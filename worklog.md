@@ -687,3 +687,17 @@ Stage Summary:
 - DEFERRED (by design → C/D): tools/dough/shop (C); search/favorites/auth/me/404-as-route + use-page-meta removal + dead-dep cleanup (D). Also deferred: /log index page stays legacy until C or D (owner scoped it out of B); metadata OG images still SVG (post-migration polish).
 - NEXT: owner sends fresh GitHub token → push 253c9c6 to origin main → then Batch C on owner confirmation.
 - Frozen: E4/E4b unchanged; src/data untouched.
+---
+Task ID: 28
+Agent: Z.ai Code (main — direct user message: push Batch B with fresh token)
+Task: Push pending R2 Batch B commits to GitHub using owner's fresh fine-grained token. Token in memory only. Proof + stop for confirmation.
+
+Work Log:
+- PRE-PUSH SAFETY: remote URL clean (no embedded credential); 5 commits pending (a420da7..f6ec3ab incl. 253c9c6 Batch B + sandbox auto-commits); diff of secret paths (.env, db/custom.db, sidecar, self-heal.log, backups/) = EMPTY; content scan hits inspected line-by-line — all benign (dev.sh shell code referencing variable NAMES + worklog prose; zero real values). Cleared to push.
+- PUSH: one-shot in-memory credential helper (same Task 24 pattern) → `a420da7..f6ec3ab main -> main` OK, upstream tracking set.
+- PROOF: git log --oneline -3 = f6ec3ab / 253c9c6 (R2 Batch B) / 31d2820; git status = working tree clean, up to date with origin/main.
+- LEAK CHECK: git config 0 credential hits; remote URL clean; zero tracked files contain the token string. Token never written to any file; used in one command env var only. Owner revokes it immediately after.
+
+Stage Summary:
+- GitHub origin/main now = f6ec3ab (contains R2 Batch B: variation/article/tags → SSR). Every verified batch gets pushed from now on (owner's standing rule).
+- STOPPED per owner instruction: Batch C (tools/dough/shop) starts ONLY on explicit owner confirmation.
