@@ -701,3 +701,30 @@ Work Log:
 Stage Summary:
 - GitHub origin/main now = f6ec3ab (contains R2 Batch B: variation/article/tags → SSR). Every verified batch gets pushed from now on (owner's standing rule).
 - STOPPED per owner instruction: Batch C (tools/dough/shop) starts ONLY on explicit owner confirmation.
+---
+Task ID: 29
+Agent: Z.ai Code (main — direct user message: START CHANGE R2 Batch C)
+Task: R2 BATCH C: Tools hub + Dough calculator + Shop → real server routes. Zero visual change. Audit fix: hardcoded SOON cards → data array. Full regression + commit + ask for fresh token.
+
+Work Log:
+- TOOLS HUB (/tools): app/tools/page.tsx (revalidate 60, generateMetadata FA title "آزمایشگاه بایت — BYTE LAB", canonical /tools, OG). Audit finding FIXED: the 3 SOON cards (RATIO.LAB/LAMINATION.CALC/DILUTION.SYS) were hardcoded JSX → moved to src/data/lab-modules.json (+ LabModule type in types.ts, getLabModules() accessor, icon-key map calculator/scale/layers/droplets in screen). Adding a future tool = append one JSON row, zero code. Cards/chips pixel-identical (strings copied verbatim from ui.json; active card still shows FA name ماشین‌حساب خمیر).
+- DOUGH CALC (/tools/dough): app/tools/dough/page.tsx (metadata + canonical + Suspense for useSearchParams). Screen stays fully client — only router plumbing swapped: react-router useSearchParams/useLocation/setSearchParams → next/navigation (useRouter/usePathname/useSearchParams, push scroll:false); searchParams identity replaces location.key as the re-seed trigger (documented in code). Receipt UX, 3 target modes, editable %, weigh checklist (key calc:<r>/<v> UNCHANGED), save (byte:my_formulas + fire-and-forget /api/me/formulas sync), share, window.print all untouched. Data access still 100% repository layer.
+- SHOP (/shop): app/shop/page.tsx (revalidate 60, metadata FA, canonical /shop, SERVER-side CollectionPage+ItemList JSON-LD with REAL URLs https://byte.food/shop#<slug> — legacy client effect emitted byte.food/#/shop... hash links). Published-only filter unchanged (getProducts filters p.published). Product cards server-rendered (ProductCard has no Links — display-only).
+- LEGACY SHIM SHRUNK: tools/tools-dough/shop lazy imports removed → static imports (in-router reachability preserved); catch-all now serves only Batch D: search, favorites, about, contact, login, register, me + construction.
+- QA (curl + agent-browser, all green):
+  - SSR: /tools <title>آزمایشگاه بایت — BYTE LAB | BYTE</title> + canonical + 4 module ids in HTML; /tools/dough title + canonical; /shop title + canonical + CollectionPage JSON-LD + 4 published products (digital-scale, banneton, bench-scraper, cold-brew-bottle) in raw HTML, ZERO hash URLs.
+  - INTERACTIVITY: /tools DOUGH.CALC card click → /tools/dough picker; pick AVPN → ?v=napoletana-pizza/avpn-traditional, inputs 6×250 seeded; ×2 test: pieces 6→12 → آرد 920G→1839G (same math engine as variation page); cold open /tools/dough?v=barbari-bread/high-hydration → 4×300 preloaded + receipt header نان بربری — هیدراتاسیون بالا; SAVE logged-out → byte:my_formulas 1 row.
+  - AUTH+SYNC: registered QA user via real UI (qa-batchc@byte.test) → auto signed-in → save barbari-bread/traditional → DB SavedFormula rows = 2 (sync pushed the earlier local one too) → /me formulas tab count 02, both formulas visible; /api/me/formulas unauthenticated → unauthorized (correct).
+  - CROSS-BOUNDARY: legacy /me → server /tools (h1 آزمایشگاه) → legacy /favorites (h1 علاقه‌مندی‌ها) — both directions sync.
+  - SHOP UX: coffee chip → ?vertical=coffee, 1 card; language toggle → THE PANTRY, ltr/en, URL preserved.
+  - ROUTE SWEEP: 19/19 → 200 (migrated + legacy + construction). dev.log 0 errors.
+  - lint ✓ tsc ✓ (src zero errors).
+- CLEANUP: QA user deleted via cascade (SavedFormula/Favorite/Comment(authorId)/User — Comment model uses authorId not userId), SavedFormula count = 0; browser storage cleared, lang=fa restored, browser closed.
+- COMMIT: bdcca99 "R2 Batch C: tools/calculator/shop → SSR". NOT pushed — awaiting owner's fresh token.
+
+Stage Summary:
+- BATCH C BUILT: tools hub (data-driven), dough calculator (server shell + client body), shop (server-rendered shelf + server JSON-LD) are real SSR routes; legacy catch-all down to 7 Batch-D screens.
+- DEFERRED (by design → D): search/favorites/auth/me/404-as-route + use-page-meta removal + dead-dep cleanup + leftover ui.json tools strings (dough_name_fa/soon_note_* now unused but harmless).
+- NEXT: owner sends fresh GitHub token → push bdcca99 → Batch D on owner confirmation (last batch: shim dies).
+- Note: worklog numbering — user message said "worklog.md (Task 28)" but 28 was the push record; Batch C recorded as Task 29.
+- Frozen: E4/E4b unchanged; src/data repository API unchanged (only ADDED lab-modules accessor — no existing signature touched).
