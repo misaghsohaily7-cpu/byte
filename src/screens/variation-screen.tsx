@@ -11,9 +11,11 @@
  * (R2 Batch B SSR migration).
  */
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Calculator, Copy, Heart, Printer, RotateCcw } from "lucide-react";
+import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
 import {
@@ -110,6 +112,20 @@ export function VariationScreen({
   const vertical = recipe ? getVertical(recipe.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
+
+  /* live tab title — flips with the language toggle (server metadata stays FA) */
+  useEffect(() => {
+    const hit = getVariation(slug, variationSlug);
+    setLiveTabTitle(
+      hit
+        ? {
+            fa: `${hit.variation.name_fa} — ${hit.recipe.title_fa}`,
+            en: `${hit.variation.name_en} — ${hit.recipe.title_en}`,
+          }
+        : null,
+    );
+    return () => setLiveTabTitle(null);
+  }, [slug, variationSlug]);
 
   /* step ticks — recipe-scope key so a variation shares progress across languages */
   const progressKey = found ? `${found.recipe.slug}/${variation!.slug}` : "";

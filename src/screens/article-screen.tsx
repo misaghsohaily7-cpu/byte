@@ -10,8 +10,10 @@
  * src/app/log/[slug]/page.tsx (R2 Batch B SSR migration).
  */
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Link2 } from "lucide-react";
+import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import {
   UI,
@@ -41,6 +43,13 @@ export function ArticleScreen({ slug }: { slug: string }) {
   const vertical = article ? getVertical(article.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
+
+  /* live tab title — flips with the language toggle (server metadata stays FA) */
+  useEffect(() => {
+    const a = getArticleBySlug(slug);
+    setLiveTabTitle(a ? { fa: a.title_fa, en: a.title_en } : null);
+    return () => setLiveTabTitle(null);
+  }, [slug]);
 
 
   /* ---------------- not found: CRUMB state ---------------- */

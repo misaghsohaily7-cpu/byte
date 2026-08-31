@@ -10,6 +10,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
 import { KeyShortcuts } from "@/components/system/key-shortcuts";
+import { TabTitleSync } from "@/components/system/tab-title";
 import { AccountSync } from "@/components/system/account-sync";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
@@ -135,6 +136,9 @@ export default function RootLayout({
           <div className="flex min-h-screen flex-col bg-cream text-ink">
             <SkipToContent />
             <KeyShortcuts />
+            {/* live tab-title language switch — document.title only,
+                server metadata (FA) stays untouched for crawlers */}
+            <TabTitleSync />
             <Header />
             {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
             <AccountSync />

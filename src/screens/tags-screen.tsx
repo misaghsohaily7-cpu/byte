@@ -9,8 +9,10 @@
  * server-side by src/app/tags/[slug]/page.tsx (R2 Batch B SSR migration).
  */
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { UI, getTagBySlug, getTaggables } from "@/data";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -30,6 +32,13 @@ export function TagsScreen({ slug }: { slug: string }) {
     ? getTaggables(slug)
     : { recipes: [], articles: [], products: [] };
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : (slug ?? "");
+
+  /* live tab title — flips with the language toggle (server metadata stays FA) */
+  useEffect(() => {
+    const tg = getTagBySlug(slug);
+    setLiveTabTitle(tg ? { fa: `#${tg.name_fa}`, en: `#${tg.name_en}` } : null);
+    return () => setLiveTabTitle(null);
+  }, [slug]);
 
 
   /* ---------------- not found: CRUMB state ---------------- */

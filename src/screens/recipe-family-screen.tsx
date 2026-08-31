@@ -8,8 +8,10 @@
  * src/app/recipes/[slug]/page.tsx (R2 SSR migration).
  */
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Heart } from "lucide-react";
+import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
 import {
@@ -58,6 +60,13 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
   const vertical = recipe ? getVertical(recipe.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
+
+  /* live tab title — flips with the language toggle (server metadata stays FA) */
+  useEffect(() => {
+    const r = getRecipeBySlug(slug);
+    setLiveTabTitle(r ? { fa: r.title_fa, en: r.title_en } : null);
+    return () => setLiveTabTitle(null);
+  }, [slug]);
 
 
   /* ---------------- not found: CRUMB state ---------------- */
