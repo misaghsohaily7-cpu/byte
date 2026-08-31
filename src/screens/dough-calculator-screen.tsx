@@ -18,10 +18,14 @@
  * SAVE → MY_FORMULAS.DAT (localStorage byte:my_formulas; migrates to
  * real accounts when auth lands) · SHARE → copies the ?v= deep link ·
  * RESET → back to the canonical formula · PRINT → receipt-only page.
+ * The screen stays a fully-interactive client component; page-level
+ * metadata is rendered server-side by src/app/tools/dough/page.tsx
+ * (R2 Batch C). Data access remains 100% via the repository layer.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -150,8 +154,9 @@ export function DoughCalculatorScreen() {
   const { toast } = useToast();
   const { list: savedList, save, remove } = useMyFormulas();
 
-  const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const vParam = searchParams.get("v") ?? "";
   const verticalFilter = searchParams.get("vertical") ?? "";
 
@@ -200,7 +205,10 @@ export function DoughCalculatorScreen() {
     setTotalG(String(Math.round(formulaTotalG(f))));
     setFlourG(String(Math.round(formulaFlourG(f))));
     setMode("pieces");
-  }, [vParam, applySaved, location.key]);
+  }, [vParam, applySaved, searchParams]);
+  /* ^ searchParams identity plays the role location.key played under the
+     legacy router: every navigation (even same-?v=) re-seeds the panel,
+     except when a saved formula is pending in pendingLoad.current */
 
   /* ---------------- live math ---------------- */
   const calc = useMemo(() => {
@@ -300,7 +308,7 @@ export function DoughCalculatorScreen() {
       return;
     }
     pendingLoad.current = f;
-    setSearchParams({ v: f.key });
+    router.push(`/tools/dough?v=${f.key}`, { scroll: false });
   }
 
   function onShare() {
@@ -321,7 +329,8 @@ export function DoughCalculatorScreen() {
     params.delete("v");
     if (!next) params.delete("vertical");
     else params.set("vertical", next);
-    setSearchParams(params);
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   /* ---------------- render ---------------- */
@@ -370,7 +379,7 @@ export function DoughCalculatorScreen() {
                 return (
                   <Link
                     key={v.slug}
-                    to={`/tools/dough?v=${family.slug}/${v.slug}`}
+                    href={`/tools/dough?v=${family.slug}/${v.slug}`}
                     className="group flex items-center justify-between gap-3 border-2 border-ink bg-surface p-4 shadow-hard hover-lift"
                   >
                     <div className="min-w-0">
@@ -420,7 +429,7 @@ export function DoughCalculatorScreen() {
           <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">{t(ui, "calc_sub")}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <RetroButton asChild tone="secondary" className="font-mono text-[11px]">
-              <Link to="/tools">
+              <Link href="/tools">
                 <Arrow className="h-3.5 w-3.5" aria-hidden />
                 {t(ui, "back_tools")}
               </Link>
@@ -431,7 +440,7 @@ export function DoughCalculatorScreen() {
                 tone="secondary"
                 className="font-mono text-[11px]"
               >
-                <Link to={`/recipes/${found.recipe.slug}/${found.variation.slug}`}>
+                <Link href={`/recipes/${found.recipe.slug}/${found.variation.slug}`}>
                   {isFa ? found.recipe.title_fa : found.recipe.title_en}
                 </Link>
               </RetroButton>
@@ -452,7 +461,7 @@ export function DoughCalculatorScreen() {
                 {isFa ? ui.not_found_fa : ui.not_found_en}
               </p>
               <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_FORMULA</p>
-              <RetroButton tone="primary" className="mt-8 font-mono text-xs" onClick={() => setSearchParams({})}>
+              <RetroButton tone="primary" className="mt-8 font-mono text-xs" onClick={() => router.push(pathname, { scroll: false })}>
                 {t(ui, "pick_prompt")}
               </RetroButton>
             </div>

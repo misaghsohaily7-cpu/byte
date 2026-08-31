@@ -6,16 +6,12 @@ import { Outlet, useParams, useLocation } from "react-router-dom";
 /* ------------------------------------------------------------------ */
 /* LEGACY ROUTES (R2 strangler-fig shim).                              */
 /* Serves the screens that have NOT been migrated to App Router yet    */
-/* (Batches C–D). Consumed by createBrowserRouter in legacy-app.tsx.   */
+/* (Batch D). Consumed by createBrowserRouter in legacy-app.tsx.       */
 /* Deleted in Batch D when the last screen becomes a server page.      */
 /* ------------------------------------------------------------------ */
 
-const LogScreen = lazy(() => import("@/screens/log-screen").then((m) => ({ default: m.LogScreen })));
 const SearchScreen = lazy(() => import("@/screens/search-screen").then((m) => ({ default: m.SearchScreen })));
 const FavoritesScreen = lazy(() => import("@/screens/favorites-screen").then((m) => ({ default: m.FavoritesScreen })));
-const ToolsScreen = lazy(() => import("@/screens/tools-screen").then((m) => ({ default: m.ToolsScreen })));
-const DoughCalculatorScreen = lazy(() => import("@/screens/dough-calculator-screen").then((m) => ({ default: m.DoughCalculatorScreen })));
-const ShopScreen = lazy(() => import("@/screens/shop-screen").then((m) => ({ default: m.ShopScreen })));
 const AboutScreen = lazy(() => import("@/screens/about-screen").then((m) => ({ default: m.AboutScreen })));
 const ContactScreen = lazy(() => import("@/screens/contact-screen").then((m) => ({ default: m.ContactScreen })));
 const AuthScreen = lazy(() => import("@/screens/auth-screen").then((m) => ({ default: m.AuthScreen })));
@@ -28,8 +24,12 @@ import { HomeScreen } from "@/screens/home-screen";
 import { RecipesScreen } from "@/screens/recipes-screen";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
 import { VariationScreen } from "@/screens/variation-screen";
+import { LogScreen } from "@/screens/log-screen";
 import { ArticleScreen } from "@/screens/article-screen";
 import { TagsScreen } from "@/screens/tags-screen";
+import { ToolsScreen } from "@/screens/tools-screen";
+import { DoughCalculatorScreen } from "@/screens/dough-calculator-screen";
+import { ShopScreen } from "@/screens/shop-screen";
 
 function RouteFallback() {
   return (

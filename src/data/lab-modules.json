@@ -1,0 +1,36 @@
+[
+  {
+    "id": "DOUGH.CALC",
+    "name_fa": "ماشین‌حساب خمیر",
+    "to": "/tools/dough",
+    "active": true,
+    "icon": "calculator",
+    "vertical": "bakery",
+    "desc_fa": "درصد نان‌وا به گرم؛ سه حالت هدف، رسید چاپی و ذخیره‌ی فرمول‌ها.",
+    "desc_en": "Baker's % to grams: three target modes, a printable receipt and saved formulas."
+  },
+  {
+    "id": "RATIO.LAB",
+    "active": false,
+    "icon": "scale",
+    "vertical": "coffee",
+    "desc_fa": "این ماژول هنوز در نوبت ساخت است.",
+    "desc_en": "THIS MODULE IS QUEUED FOR BUILD."
+  },
+  {
+    "id": "LAMINATION.CALC",
+    "active": false,
+    "icon": "layers",
+    "vertical": "pastry",
+    "desc_fa": "این ماژول هنوز در نوبت ساخت است.",
+    "desc_en": "THIS MODULE IS QUEUED FOR BUILD."
+  },
+  {
+    "id": "DILUTION.SYS",
+    "active": false,
+    "icon": "droplets",
+    "vertical": "cold-bar",
+    "desc_fa": "این ماژول هنوز در نوبت ساخت است.",
+    "desc_en": "THIS MODULE IS QUEUED FOR BUILD."
+  }
+]

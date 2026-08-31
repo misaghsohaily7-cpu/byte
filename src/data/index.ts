@@ -5,10 +5,12 @@ import recipesData from "./recipes.json";
 import articlesData from "./articles.json";
 import tagsData from "./tags.json";
 import productsData from "./products.json";
+import labModulesData from "./lab-modules.json";
 import type {
   Article,
   Formula,
   Ingredient,
+  LabModule,
   Product,
   RecipeFamily,
   Tag,
@@ -25,6 +27,7 @@ export type {
   FormulaItem,
   FormulaTarget,
   Ingredient,
+  LabModule,
   Product,
   RecipeFamily,
   StepBlock,
@@ -51,6 +54,7 @@ export const RECIPES = recipesData as unknown as RecipeFamily[];
 export const ARTICLES = articlesData as unknown as Article[];
 export const TAGS = tagsData as unknown as Tag[];
 export const PRODUCTS = productsData as unknown as Product[];
+export const LAB_MODULES = labModulesData as unknown as LabModule[];
 
 /* ------------------------------------------------------------------ */
 /* Bilingual field picking                                             */
@@ -228,6 +232,11 @@ export function getProducts(vertical?: string): Product[] {
 
 export function getProductBySlug(slug: string): Product | undefined {
   return PRODUCTS.find((p) => p.slug === slug);
+}
+
+/** BYTE LAB hub cards — data-driven (lab-modules.json), in file order. */
+export function getLabModules(): LabModule[] {
+  return [...LAB_MODULES];
 }
 
 /**

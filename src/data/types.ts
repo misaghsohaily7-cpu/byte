@@ -170,3 +170,24 @@ export interface Product {
   related_article_ids: string[];
   related_product_ids: string[];
 }
+
+/**
+ * BYTE LAB module card — the /tools hub grid is DATA-DRIVEN: adding a
+ * future lab tool (RATIO.LAB, LAMINATION.CALC, …) means appending one
+ * row to lab-modules.json, no JSX changes. `icon` is a key resolved to
+ * a lucide icon by the tools screen (calculator/scale/layers/droplets).
+ */
+export interface LabModule {
+  /** mono module id — stays EN in both languages, like FERMENT.SYS */
+  id: string;
+  /** localized display name (active modules show it in FA) */
+  name_fa?: string;
+  /** route for active modules */
+  to?: string;
+  active: boolean;
+  icon: string;
+  /** owner world — shows as the little color square */
+  vertical: string;
+  desc_fa: string;
+  desc_en: string;
+}

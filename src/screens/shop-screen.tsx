@@ -4,11 +4,12 @@
  * /shop — THE PANTRY shelf (CHANGE 2 item 2).
  * Published products only, vertical filter chips on ?vertical= (same
  * URL-as-state contract as /recipes and /log). Display-only commerce:
- * no cart, no checkout. CollectionPage + ItemList JSON-LD.
+ * no cart, no checkout.
+ * The CollectionPage + ItemList JSON-LD is rendered server-side by
+ * src/app/shop/page.tsx with REAL de-hashed URLs (R2 Batch C).
  */
 
-import { useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/language-context";
 import { UI, getProducts, getVerticals, type Product } from "@/data";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -20,7 +21,9 @@ import { usePageMeta } from "@/hooks/use-page-meta";
 export function ShopScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.shop as Record<string, string>;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const verticalParam = searchParams.get("vertical") ?? "";
 
   const all = getProducts();
@@ -35,44 +38,12 @@ export function ShopScreen() {
     descriptionEn: ui.sub_en,
   });
 
-  /* -------- client-side CollectionPage + ItemList JSON-LD -------- */
-  useEffect(() => {
-    const items = products.map(
-      (p) => `https://byte.food/#/shop?vertical=${p.vertical ?? ""}#${p.slug}`,
-    );
-    const script = document.createElement("script");
-    script.type = "application/ld+json";
-    script.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: isFa ? ui.title_fa : ui.title_en,
-      inLanguage: isFa ? "fa" : "en",
-      mainEntity: {
-        "@type": "ItemList",
-        numberOfItems: products.length,
-        itemListElement: products.map((p, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          item: {
-            "@type": "Product",
-            name: isFa ? p.name_fa : p.name_en,
-            description: isFa ? p.blurb_fa : p.blurb_en,
-            url: `https://byte.food/#/shop#${p.slug}`,
-          },
-        })),
-      },
-    });
-    document.head.appendChild(script);
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, [verticalParam, isFa]);
-
   function pickWorld(next: string) {
     const params = new URLSearchParams(searchParams);
     if (!next) params.delete("vertical");
     else params.set("vertical", next);
-    setSearchParams(params);
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   return (

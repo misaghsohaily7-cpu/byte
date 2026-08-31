@@ -5,29 +5,26 @@
  * Window-panel cards, one per lab module. DOUGH.CALC is live (mustard
  * accent, links to /tools/dough); the other three are disabled slots
  * with mono SOON chips until their CHANGE lands.
+ * The module grid is DATA-DRIVEN from lab-modules.json (R2 Batch C):
+ * adding a future tool means appending one JSON row — no JSX changes.
+ * Page-level metadata is rendered server-side by src/app/tools/page.tsx.
  */
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, Calculator, Droplets, Layers, Scale } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVertical } from "@/data";
+import { UI, getLabModules, getVertical } from "@/data";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { cn } from "@/lib/utils";
 
-interface LabModule {
-  /** mono module id — stays EN in both languages, like FERMENT.SYS */
-  id: string;
-  /** localized display name (active modules only) */
-  nameFa?: string;
-  to?: string;
-  active: boolean;
-  icon: typeof Calculator;
-  /** owner world — shows as the little color square */
-  vertical: string;
-  descFa: string;
-  descEn: string;
-}
+/** icon-key → lucide component (keys come from lab-modules.json) */
+const ICONS = {
+  calculator: Calculator,
+  scale: Scale,
+  layers: Layers,
+  droplets: Droplets,
+} as const;
 
 export function ToolsScreen() {
   const { t, isFa } = useLanguage();
@@ -39,42 +36,7 @@ export function ToolsScreen() {
     descriptionEn: ui.sub_en,
   });
 
-  const MODULES: LabModule[] = [
-    {
-      id: "DOUGH.CALC",
-      nameFa: ui.dough_name_fa,
-      to: "/tools/dough",
-      active: true,
-      icon: Calculator,
-      vertical: "bakery",
-      descFa: ui.dough_desc_fa,
-      descEn: ui.dough_desc_en,
-    },
-    {
-      id: "RATIO.LAB",
-      active: false,
-      icon: Scale,
-      vertical: "coffee",
-      descFa: ui.soon_note_fa,
-      descEn: ui.soon_note_en,
-    },
-    {
-      id: "LAMINATION.CALC",
-      active: false,
-      icon: Layers,
-      vertical: "pastry",
-      descFa: ui.soon_note_fa,
-      descEn: ui.soon_note_en,
-    },
-    {
-      id: "DILUTION.SYS",
-      active: false,
-      icon: Droplets,
-      vertical: "cold-bar",
-      descFa: ui.soon_note_fa,
-      descEn: ui.soon_note_en,
-    },
-  ];
+  const MODULES = getLabModules();
 
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
@@ -95,7 +57,7 @@ export function ToolsScreen() {
       <section aria-label={t(ui, "title")} className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 md:py-14">
           {MODULES.map((m) => {
-            const Icon = m.icon;
+            const Icon = ICONS[m.icon as keyof typeof ICONS] ?? Calculator;
             const vertical = getVertical(m.vertical);
             const color = getVerticalColor(vertical?.color ?? "mustard");
 
@@ -134,10 +96,10 @@ export function ToolsScreen() {
                   </span>
                   <div className="min-w-0">
                     <h2 className="font-display text-lg font-bold leading-snug">
-                      {m.active ? (isFa ? m.nameFa : m.id) : m.id}
+                      {m.active && isFa ? m.name_fa : m.id}
                     </h2>
                     <p className="mt-1 text-sm leading-6 text-ink-soft">
-                      {isFa ? m.descFa : m.descEn}
+                      {isFa ? m.desc_fa : m.desc_en}
                     </p>
                   </div>
                 </div>
@@ -159,7 +121,7 @@ export function ToolsScreen() {
             return m.active ? (
               <Link
                 key={m.id}
-                to={m.to ?? "/tools"}
+                href={m.to ?? "/tools"}
                 className="group block border-2 border-ink bg-surface shadow-hard hover-lift"
               >
                 {titleBar}
