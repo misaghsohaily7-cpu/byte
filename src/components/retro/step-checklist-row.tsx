@@ -1,0 +1,127 @@
+"use client";
+
+import { Check, Timer } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export interface StepChecklistRowProps {
+  /** zero-based — displayed as 01, 02, … */
+  index: number;
+  text: string;
+  checked: boolean;
+  onToggle: () => void;
+  /** hides the dashed connector that leads to the next row */
+  isLast?: boolean;
+  /** optional duration in whole minutes — mono TIMER chip */
+  timerMin?: number;
+  /** PRO tip — mono pixel badge (flag stored now, gated in CHANGE 7) */
+  proTip?: boolean;
+  /** accessible label for the toggle, e.g. "Mark this step done" */
+  checkLabel?: string;
+  /** extra right-side mono slot — the dough calculator reuses rows
+      for ingredient lines and passes the live gram readout here */
+  endSlot?: React.ReactNode;
+}
+
+/**
+ * BYTE CHECKLIST.ROW — one tickable line of a checklist.
+ * The whole row is one big button (≥44px touch target): clicking it
+ * ticks the pixel checkbox, strikes the text through and plays the
+ * physical press animation (140ms — reduced-motion snaps instantly).
+ *
+ * Reusable by design: the variation METHOD timeline uses text+timer+PRO,
+ * the dough calculator reuses the same row for its ingredient lines
+ * (endSlot carries the gram readout).
+ */
+export function StepChecklistRow({
+  index,
+  text,
+  checked,
+  onToggle,
+  isLast = false,
+  timerMin,
+  proTip = false,
+  checkLabel,
+  endSlot,
+}: StepChecklistRowProps) {
+  return (
+    <li className="print-avoid-break relative">
+      {/* dashed connector to the next row (timeline rail) */}
+      {!isLast && (
+        <span
+          aria-hidden
+          className="absolute start-[13px] top-10 h-[calc(100%-2.5rem)] border-s-2 border-dashed border-line"
+        />
+      )}
+
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={checked}
+        aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
+        className="group flex w-full items-start gap-3 pb-7 text-start transition-transform duration-150 last:pb-0 active:translate-y-0.5 sm:gap-4"
+      >
+        {/* pixel checkbox — square, 2px ink border, leaf fill + tick when done */}
+        <span
+          aria-hidden
+          className={cn(
+            "mt-1 flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-150 group-active:translate-y-0.5",
+            checked ? "bg-leaf text-surface" : "bg-cream group-hover:bg-surface-dim",
+          )}
+        >
+          <Check
+            strokeWidth={3.5}
+            className={cn(
+              "h-5 w-5 transition-opacity duration-150",
+              checked ? "opacity-100" : "opacity-0",
+            )}
+          />
+        </span>
+
+        {/* step number — mono, data not decoration */}
+        <span
+          dir="ltr"
+          className={cn(
+            "mt-1.5 w-7 shrink-0 font-mono text-xs font-bold transition-colors",
+            checked ? "text-line" : "text-ink-soft",
+          )}
+        >
+          {String(index + 1).padStart(2, "0")}
+        </span>
+
+        {/* text + chips */}
+        <span className="min-w-0 flex-1">
+          <span
+            className={cn(
+              "block max-w-[75ch] leading-8 text-ink-soft transition-colors duration-150",
+              checked && "text-line line-through decoration-2",
+            )}
+          >
+            {text}
+          </span>
+
+          {(typeof timerMin === "number" || proTip) && (
+            <span className="mt-2 flex flex-wrap items-center gap-1.5">
+              {typeof timerMin === "number" && (
+                <span
+                  dir="ltr"
+                  className="inline-flex items-center gap-1 border-2 border-ink bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-widest text-ink"
+                >
+                  <Timer className="h-3 w-3" aria-hidden />
+                  {timerMin} MIN
+                </span>
+              )}
+              {proTip && (
+                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
+                  PRO
+                </span>
+              )}
+            </span>
+          )}
+        </span>
+
+        {/* calculator gram readouts etc. */}
+        {endSlot && <span className="shrink-0 self-center">{endSlot}</span>}
+      </button>
+    </li>
+  );
+}

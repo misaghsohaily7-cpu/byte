@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "digital-scale",
+    "name_fa": "ترازوی دیجیتال ۰٫۱ گرمی",
+    "name_en": "0.1G DIGITAL SCALE",
+    "blurb_fa": "شمارش تا دهم گرم؛ ابزار پایه هر فرمول بایری و شات اسپرسو.",
+    "blurb_en": "Counts to a tenth of a gram — the base instrument of every baker's formula and espresso shot.",
+    "price_fa": "۸۵۰٬۰۰۰ تومان",
+    "price_en": "850,000 IRR",
+    "vertical": "coffee",
+    "published": true,
+    "tags": ["coffee", "ingredients"],
+    "related_recipe_ids": [],
+    "related_article_ids": ["flour-guide"],
+    "related_product_ids": []
+  },
+  {
+    "slug": "banneton",
+    "name_fa": "بسکتن چوبی",
+    "name_en": "WOODEN BANNETON",
+    "blurb_fa": "سبد تخمیر چوبی با پارچه کتان؛ به خمیر استراحت و فرم می‌دهد.",
+    "blurb_en": "Wood proofing basket with a linen liner — holds the dough's shape while it rests.",
+    "price_fa": "۴۶۰٬۰۰۰ تومان",
+    "price_en": "460,000 IRR",
+    "vertical": "bakery",
+    "published": true,
+    "tags": ["bread", "dough"],
+    "related_recipe_ids": ["focaccia"],
+    "related_article_ids": ["cold-fermentation"],
+    "related_product_ids": []
+  },
+  {
+    "slug": "bench-scraper",
+    "name_fa": "کتانهٔ کار",
+    "name_en": "BENCH SCRAPER",
+    "blurb_fa": "برش، جابه‌جایی و تمیزکردن خمیر؛ کوچک‌ترین ابزار پرکاربرد آشپزخانه.",
+    "blurb_en": "Cuts, lifts and clears dough — the smallest, most-used tool on the bench.",
+    "price_fa": "۱۸۰٬۰۰۰ تومان",
+    "price_en": "180,000 IRR",
+    "vertical": "pastry",
+    "published": true,
+    "tags": ["dough", "flatbread"],
+    "related_recipe_ids": ["barbari-bread"],
+    "related_article_ids": [],
+    "related_product_ids": []
+  },
+  {
+    "slug": "cold-brew-bottle",
+    "name_fa": "بطری دم‌آوری سرد",
+    "name_en": "COLD BREW BOTTLE",
+    "blurb_fa": "فیلتر شیشه‌ای جداشدنی برای ۱۲ ساعت دم‌آوری سرد در یخچال.",
+    "blurb_en": "Removable glass filter for 12 hours of slow, cold extraction in the fridge.",
+    "price_fa": "۶۲۰٬۰۰۰ تومان",
+    "price_en": "620,000 IRR",
+    "vertical": "cold-bar",
+    "published": true,
+    "tags": ["coffee"],
+    "related_recipe_ids": [],
+    "related_article_ids": [],
+    "related_product_ids": []
+  }
+]

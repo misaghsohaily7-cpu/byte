@@ -1,0 +1,348 @@
+"use client";
+
+/**
+ * /recipes/:slug — RECIPE FAMILY page.
+ * Hero + technical badges + SAVE key (favorites store) · editorial story ·
+ * VARIATION formula cards (mono math via the data layer) · related articles ·
+ * client-side Recipe JSON-LD.
+ */
+
+import { useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Heart } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
+import { useFavorites } from "@/context/favorites-context";
+import {
+  UI,
+  formulaHydration,
+  formulaSalt,
+  formulaTotalG,
+  getRecipeBySlug,
+  getRelatedArticles,
+  getVertical,
+} from "@/data";
+import { getVerticalColor } from "@/lib/vertical-colors";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { RetroButton } from "@/components/retro/retro-button";
+import { ImageFrame } from "@/components/retro/image-frame";
+import { SpecBadge } from "@/components/retro/spec-badge";
+import { ArticleCard } from "@/components/retro/article-card";
+import { TagChip } from "@/components/retro/tag-chip";
+import { usePageMeta } from "@/hooks/use-page-meta";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+/** one mono row of the variation formula card */
+function SpecRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-line py-1.5 last:border-b-0">
+      <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{label}</span>
+      <span dir="ltr" className="font-mono text-xs font-bold text-ink">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+export function RecipeFamilyScreen() {
+  const { slug } = useParams<{ slug: string }>();
+  const { t, isFa } = useLanguage();
+  const ui = UI.family as Record<string, string>;
+  const recipesUi = UI.recipes as Record<string, string>;
+  const home = UI.home as Record<string, string>;
+  const difficulty = UI.difficulty as Record<string, string>;
+  const favs = UI.favorites as Record<string, string>;
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const { toast } = useToast();
+
+  const recipe = slug ? getRecipeBySlug(slug) : undefined;
+  const vertical = recipe ? getVertical(recipe.vertical) : undefined;
+  const color = getVerticalColor(vertical?.color ?? "mustard");
+  const Arrow = isFa ? ArrowLeft : ArrowRight;
+
+  usePageMeta({
+    titleFa: recipe ? recipe.title_fa : "دستور پیدا نشد",
+    titleEn: recipe ? recipe.title_en : "Recipe not found",
+    descriptionFa: recipe?.description_fa,
+    descriptionEn: recipe?.description_en,
+  });
+
+  /* -------- client-side JSON-LD (hash routing cannot SSR structured data) -------- */
+  useEffect(() => {
+    if (!recipe) return;
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.text = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Recipe",
+      name: isFa ? recipe.title_fa : recipe.title_en,
+      description: isFa ? recipe.description_fa : recipe.description_en,
+      image: `https://byte.food${recipe.image}`,
+      recipeCategory: recipe.category,
+      recipeYield: `${recipe.variations[0]?.formula.target.pieces ?? ""} ${
+        isFa ? ui.spec_target_fa : ui.spec_target_en
+      }`.trim(),
+      totalTime: `PT${recipe.prep_min + recipe.cook_min}M`,
+      keywords: recipe.tags.join(", "),
+      author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.head.removeChild(script);
+    };
+  }, [recipe, isFa, ui.spec_target_fa, ui.spec_target_en]);
+
+  /* ---------------- not found: CRUMB state ---------------- */
+  if (!recipe) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center">
+        <PixelCrumb size={120} />
+        <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
+        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_RECIPE</p>
+        <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+          <Link to="/recipes">{t(ui, "back_all")}</Link>
+        </RetroButton>
+      </div>
+    );
+  }
+
+  const saved = isFavorite(recipe.slug);
+
+  function onSave() {
+    toggleFavorite(recipe!.slug);
+    toast({ description: isFa ? (saved ? favs.removed_fa : favs.added_fa) : saved ? favs.removed_en : favs.added_en });
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <Breadcrumbs
+        items={[
+          { label: isFa ? recipesUi.title_fa : recipesUi.title_en, to: "/recipes" },
+          { label: isFa ? recipe.title_fa : recipe.title_en },
+        ]}
+      />
+
+      {/* ---------------- hero ---------------- */}
+      <section className="border-b-2 border-ink bg-cream">
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 md:py-14">
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {"// RECIPE.LOAD"}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
+                  color.chip,
+                )}
+              >
+                {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
+              </span>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                {recipe.category}
+              </span>
+            </div>
+            <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
+              {isFa ? recipe.title_fa : recipe.title_en}
+            </h1>
+            <p className="mt-4 max-w-[60ch] text-start leading-7 text-ink-soft">
+              {isFa ? recipe.description_fa : recipe.description_en}
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-2">
+              <SpecBadge label={t(home, "time_label")} value={`${recipe.prep_min + recipe.cook_min} ${t(home, "min")}`} />
+              <SpecBadge label={t(home, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
+              <SpecBadge
+                label={t(home, "variations_label")}
+                value={String(recipe.variations.length).padStart(2, "0")}
+              />
+            </div>
+
+            {/* tag chips → /tags/:slug aggregate pages */}
+            {recipe.tags.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                {recipe.tags.map((tag) => (
+                  <TagChip key={tag} slug={tag} />
+                ))}
+              </div>
+            )}
+
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <RetroButton
+                tone={saved ? "mustard" : "secondary"}
+                onClick={onSave}
+                aria-pressed={saved}
+                aria-label={t(ui, "save_aria")}
+                className="font-mono text-xs"
+              >
+                <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
+                {saved ? t(ui, "saved") : t(ui, "save")}
+              </RetroButton>
+              <span dir="ltr" className="font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+                {recipe.tags.map((tag) => `#${tag}`).join(" ")}
+              </span>
+            </div>
+          </div>
+
+          <ImageFrame
+            src={recipe.image}
+            alt={isFa ? recipe.title_fa : recipe.title_en}
+            label={`${recipe.slug.toUpperCase()}.SVG`}
+            aspect="aspect-[4/3]"
+            className="shadow-hard-lg hover-lift-lg"
+          />
+        </div>
+      </section>
+
+      {/* ---------------- story ---------------- */}
+      <section aria-label={t(ui, "story_title")} className="border-b-2 border-ink bg-surface">
+        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {ui.story_kicker}
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{t(ui, "story_title")}</h2>
+          <div className="mt-6 grid gap-8 md:grid-cols-[1fr_220px]">
+            <div className="max-w-[70ch] space-y-5">
+              {(isFa ? recipe.story_fa : recipe.story_en).map((paragraph, i) => (
+                <p
+                  key={i}
+                  className={cn(
+                    "leading-8 text-ink-soft",
+                    i === 0 && "text-lg font-medium leading-9 text-ink",
+                  )}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+            {/* spec side panel */}
+            <aside className="h-fit border-2 border-ink bg-cream p-4 shadow-hard md:sticky md:top-24">
+              <p className="font-pixel text-[9px] leading-relaxed text-ink">SPEC.SYS</p>
+              <div className="mt-3 space-y-1.5">
+                <SpecRow
+                  label="TIME"
+                  value={`${recipe.prep_min + recipe.cook_min} MIN`}
+                />
+                <SpecRow label="VARIATIONS" value={String(recipe.variations.length).padStart(2, "0")} />
+                <SpecRow
+                  label="TARGET"
+                  value={`${recipe.variations[0]?.formula.target.pieces ?? "—"}×${
+                    recipe.variations[0]?.formula.target.weight_per_piece_g ?? "—"
+                  }G`}
+                />
+                <SpecRow
+                  label="HYD"
+                  value={
+                    recipe.variations[0]
+                      ? `${formulaHydration(recipe.variations[0].formula).toFixed(0)}%`
+                      : "—"
+                  }
+                />
+              </div>
+              <p className="mt-3 border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
+                {t(ui, "source_label")}: {recipe.variations[0]?.source}
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- variations ---------------- */}
+      <section aria-label={t(ui, "vars_title")} className="border-b-2 border-ink bg-surface-dim">
+        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {ui.vars_kicker}
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{t(ui, "vars_title")}</h2>
+          <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">{t(ui, "vars_sub")}</p>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {recipe.variations.map((variation, index) => {
+              const hydration = formulaHydration(variation.formula);
+              const salt = formulaSalt(variation.formula);
+              const totalG = formulaTotalG(variation.formula);
+              const fermentLabel =
+                variation.fermentation.type === "cold"
+                  ? t(ui, "ferment_cold")
+                  : variation.fermentation.type === "room"
+                    ? t(ui, "ferment_room")
+                    : variation.fermentation.type.toUpperCase();
+              return (
+                <article
+                  key={variation.slug}
+                  className="group flex flex-col border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      dir="ltr"
+                      className="font-display text-3xl font-bold text-line transition-colors group-hover:text-mustard"
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span
+                      className={cn(
+                        "border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
+                        variation.fermentation.type === "cold" ? "bg-leaf text-surface" : "bg-mustard text-ink",
+                      )}
+                    >
+                      {fermentLabel}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-display text-xl font-bold leading-snug">
+                    {isFa ? variation.name_fa : variation.name_en}
+                  </h3>
+
+                  {/* formula card — mono because numbers must be precise */}
+                  <div className="mt-4 border-2 border-ink bg-cream px-3 py-2">
+                    <SpecRow
+                      label={t(ui, "spec_target")}
+                      value={`${variation.formula.target.pieces}×${variation.formula.target.weight_per_piece_g}G = ${totalG}G`}
+                    />
+                    <SpecRow label={t(ui, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
+                    <SpecRow label={t(ui, "spec_salt")} value={`${salt.toFixed(1)}%`} />
+                    <SpecRow
+                      label={t(ui, "spec_ferment")}
+                      value={`${variation.fermentation.time_h}H @ ${variation.fermentation.temp_c}°C`}
+                    />
+                  </div>
+
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-5">
+                    <RetroButton asChild tone="primary" className="font-mono text-[11px]">
+                      <Link to={`/recipes/${recipe.slug}/${variation.slug}`}>
+                        {t(ui, "see_variation")}
+                        <Arrow className="h-3.5 w-3.5" aria-hidden />
+                      </Link>
+                    </RetroButton>
+                    <span className="max-w-[45%] truncate font-mono text-[10px] text-ink-soft" title={variation.source}>
+                      {variation.source}
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- related articles ---------------- */}
+      {getRelatedArticles(recipe).length > 0 && (
+        <section aria-label={t(ui, "related_title")} className="bg-cream">
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {ui.related_kicker}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {t(ui, "related_title")}
+            </h2>
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {getRelatedArticles(recipe).map((article) => (
+                <ArticleCard key={article.slug} article={article} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

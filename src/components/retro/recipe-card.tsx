@@ -1,0 +1,86 @@
+"use client";
+
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
+import { UI, getVertical, type RecipeFamily } from "@/data";
+import { getVerticalColor } from "@/lib/vertical-colors";
+import { ImageFrame } from "@/components/retro/image-frame";
+import { SpecBadge } from "@/components/retro/spec-badge";
+import { TagChip } from "@/components/retro/tag-chip";
+
+/**
+ * Shared recipe FAMILY card — used on the /recipes listing grid,
+ * and later on search results + favorites. Links to the family page.
+ */
+export function RecipeCard({ recipe }: { recipe: RecipeFamily }) {
+  const { t, isFa } = useLanguage();
+  const ui = UI.home as Record<string, string>;
+  const difficulty = UI.difficulty as Record<string, string>;
+  const vertical = getVertical(recipe.vertical);
+  const color = getVerticalColor(vertical?.color ?? "mustard");
+  const Arrow = isFa ? ArrowLeft : ArrowRight;
+
+  return (
+    <Link
+      to={`/recipes/${recipe.slug}`}
+      className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift"
+    >
+      <ImageFrame
+        src={recipe.image}
+        alt={isFa ? recipe.title_fa : recipe.title_en}
+        label={`${recipe.slug.toUpperCase()}.SVG`}
+        aspect="aspect-[16/10]"
+        className="border-0 border-b-2"
+      />
+      <div className="flex flex-1 flex-col p-4">
+        {/* world + category rail */}
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
+          >
+            <span aria-hidden className="inline-block h-2 w-2 border border-ink bg-current opacity-40" />
+            {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            {recipe.category}
+          </span>
+        </div>
+
+        <h3 className="mt-3 font-display text-xl font-bold leading-snug">
+          {isFa ? recipe.title_fa : recipe.title_en}
+        </h3>
+        <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-ink-soft">
+          {isFa ? recipe.description_fa : recipe.description_en}
+        </p>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <SpecBadge label={t(ui, "time_label")} value={`${recipe.prep_min + recipe.cook_min}′`} />
+          <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
+          <SpecBadge
+            label={t(ui, "variations_label")}
+            value={String(recipe.variations.length).padStart(2, "0")}
+          />
+        </div>
+
+        {/* tag chips (visual only — the whole card is one <Link>; max 3 so the
+            grid stays even; full list lives on the family page) */}
+        {recipe.tags.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {recipe.tags.slice(0, 3).map((tag) => (
+              <TagChip key={tag} slug={tag} interactive={false} />
+            ))}
+          </div>
+        )}
+
+        <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-brand-deep">
+          {t(ui, "see_recipe")}
+          <Arrow
+            className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5 rtl:group-hover:-translate-x-0.5 rtl:group-hover:translate-y-0.5"
+            aria-hidden
+          />
+        </span>
+      </div>
+    </Link>
+  );
+}

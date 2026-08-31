@@ -1,0 +1,171 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+/**
+ * /api/me/formulas — server copy of MY_FORMULAS.DAT (C5-2).
+ *
+ * GET   → SavedFormula[] (deserialized, newest ts first)
+ * POST  → { mode: "merge", formulas: [...] } — newest-ts-wins upsert per key,
+ *         returns the full merged list (capped at 24, newest first).
+ * DELETE /api/me/formulas?key=… — remove one, returns the full list.
+ *
+ * Error contract (JSON): { error: "code" } — invalid_input | server_error
+ */
+
+const CAP = 24;
+
+const anchorSchema = z
+  .object({
+    flourG: z.number().finite().nonnegative().optional(),
+    totalG: z.number().finite().nonnegative().optional(),
+    pieces: z.number().finite().nonnegative().optional(),
+    pieceG: z.number().finite().nonnegative().optional(),
+  })
+  .partial()
+  .transform((a) => ({
+    ...(a.flourG !== undefined ? { flourG: a.flourG } : {}),
+    ...(a.totalG !== undefined ? { totalG: a.totalG } : {}),
+    ...(a.pieces !== undefined ? { pieces: a.pieces } : {}),
+    ...(a.pieceG !== undefined ? { pieceG: a.pieceG } : {}),
+  }));
+
+const formulaSchema = z.object({
+  key: z.string().trim().min(1).max(120),
+  ts: z.number().int().nonnegative(),
+  label_fa: z.string().trim().min(1).max(160),
+  label_en: z.string().trim().min(1).max(160),
+  mode: z.enum(["flour", "total", "pieces"]),
+  pcts: z.array(z.number().finite()).min(1).max(40),
+  anchor: anchorSchema,
+});
+
+const postSchema = z.object({
+  mode: z.literal("merge"),
+  formulas: z.array(formulaSchema).max(CAP),
+});
+
+/** Serialize one client formula into a SavedFormula row payload. */
+function toRow(userId: string, f: z.infer<typeof formulaSchema>) {
+  return {
+    userId,
+    key: f.key,
+    ts: BigInt(f.ts), // epoch ms — BIGINT column
+    labelsJson: JSON.stringify({ label_fa: f.label_fa, label_en: f.label_en }),
+    mode: f.mode,
+    pctsJson: JSON.stringify(f.pcts),
+    anchorJson: JSON.stringify(f.anchor),
+  };
+}
+
+/** Deserialize a DB row back into the client shape (defensive parse). */
+function fromRow(row: {
+  key: string;
+  ts: bigint | number;
+  createdAt: Date;
+  labelsJson: string;
+  mode: string;
+  pctsJson: string;
+  anchorJson: string;
+}) {
+  try {
+    const labels = JSON.parse(row.labelsJson) as { label_fa?: unknown; label_en?: unknown };
+    const pcts = JSON.parse(row.pctsJson) as unknown;
+    const anchor = JSON.parse(row.anchorJson) as unknown;
+    return {
+      key: row.key,
+      ts: Number(row.ts) || row.createdAt.getTime(),
+      label_fa: typeof labels.label_fa === "string" ? labels.label_fa : row.key,
+      label_en: typeof labels.label_en === "string" ? labels.label_en : row.key,
+      mode: (row.mode === "flour" || row.mode === "total" || row.mode === "pieces"
+        ? row.mode
+        : "pieces") as "flour" | "total" | "pieces",
+      pcts: Array.isArray(pcts) ? pcts.filter((p): p is number => typeof p === "number") : [],
+      anchor: (typeof anchor === "object" && anchor !== null ? anchor : {}) as Record<string, number>,
+    };
+  } catch {
+    return null; // corrupted row — skip it, never break the shelf
+  }
+}
+
+async function listRows(userId: string) {
+  const rows = await db.savedFormula.findMany({ where: { userId }, orderBy: { ts: "desc" } });
+  return rows
+    .map(fromRow)
+    .filter((f): f is NonNullable<ReturnType<typeof fromRow>> => f !== null)
+    .slice(0, CAP);
+}
+
+async function guard() {
+  const session = await getServerSession(authOptions);
+  return session?.user?.id ?? null;
+}
+
+export async function GET() {
+  const userId = await guard();
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  try {
+    return NextResponse.json(await listRows(userId));
+  } catch (error) {
+    console.error("[api/me/formulas GET]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  const userId = await guard();
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  const parsed = postSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  try {
+    for (const f of parsed.data.formulas) {
+      const existing = await db.savedFormula.findUnique({
+        where: { userId_key: { userId, key: f.key } },
+      });
+      // newest-wins: only overwrite when the incoming save is fresher
+      if (!existing || f.ts > existing.ts) {
+        await db.savedFormula.upsert({
+          where: { userId_key: { userId, key: f.key } },
+          create: toRow(userId, f),
+          update: toRow(userId, f),
+        });
+      }
+    }
+    return NextResponse.json(await listRows(userId));
+  } catch (error) {
+    console.error("[api/me/formulas POST]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const userId = await guard();
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  const key = new URL(request.url).searchParams.get("key")?.trim();
+  if (!key || key.length > 120) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  try {
+    await db.savedFormula.deleteMany({ where: { userId, key } });
+    return NextResponse.json(await listRows(userId));
+  } catch (error) {
+    console.error("[api/me/formulas DELETE]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}

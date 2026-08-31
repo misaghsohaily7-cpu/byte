@@ -1,0 +1,279 @@
+"use client";
+
+/**
+ * /log/:slug — a single LOG note.
+ * Editorial layout: hero (meta + title + lede) · framed cover · body with
+ * drop-cap first paragraph · COPY LINK share · Article JSON-LD ·
+ * related recipes · prev/next note navigation (wrap-around).
+ * Reading progress bar pinned under the header.
+ */
+
+import { useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Link2 } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
+import {
+  UI,
+  getArticleBySlug,
+  getArticles,
+  getReadingMinutes,
+  getRelatedRecipes,
+  getVertical,
+} from "@/data";
+import { getVerticalColor } from "@/lib/vertical-colors";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { RetroButton } from "@/components/retro/retro-button";
+import { ImageFrame } from "@/components/retro/image-frame";
+import { RecipeCard } from "@/components/retro/recipe-card";
+import { TagChip } from "@/components/retro/tag-chip";
+import { ReadingProgress } from "@/components/retro/reading-progress";
+import { usePageMeta } from "@/hooks/use-page-meta";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+export function ArticleScreen() {
+  const { slug } = useParams<{ slug: string }>();
+  const { t, lang, isFa } = useLanguage();
+  const ui = UI.log as Record<string, string>;
+  const { toast } = useToast();
+
+  const article = slug ? getArticleBySlug(slug) : undefined;
+  const vertical = article ? getVertical(article.vertical) : undefined;
+  const color = getVerticalColor(vertical?.color ?? "mustard");
+  const Arrow = isFa ? ArrowLeft : ArrowRight;
+
+  usePageMeta({
+    titleFa: article ? article.title_fa : "یادداشت پیدا نشد",
+    titleEn: article ? article.title_en : "Note not found",
+    descriptionFa: article?.excerpt_fa,
+    descriptionEn: article?.excerpt_en,
+  });
+
+  /* -------- client-side Article JSON-LD -------- */
+  useEffect(() => {
+    if (!article) return;
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.text = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Article",
+      headline: isFa ? article.title_fa : article.title_en,
+      description: isFa ? article.excerpt_fa : article.excerpt_en,
+      image: `https://byte.food${article.cover}`,
+      datePublished: article.publish_date,
+      inLanguage: isFa ? "fa" : "en",
+      keywords: article.tags.join(", "),
+      author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
+      publisher: {
+        "@type": "Organization",
+        name: "BYTE",
+        logo: { "@type": "ImageObject", url: "https://byte.food/img/hydration.svg" },
+      },
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.head.removeChild(script);
+    };
+  }, [article, isFa]);
+
+  /* ---------------- not found: CRUMB state ---------------- */
+  if (!article) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center">
+        <PixelCrumb size={120} />
+        <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
+        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_NOTE</p>
+        <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+          <Link to="/log">{t(ui, "back_all")}</Link>
+        </RetroButton>
+      </div>
+    );
+  }
+
+  const body = isFa ? article.body_fa : article.body_en;
+  const minutes = getReadingMinutes(article, lang);
+  const localizedDate = new Date(article.publish_date).toLocaleDateString(isFa ? "fa-IR" : "en-US");
+
+  /* prev/next note — chronological, wrap-around; hidden when there is only one */
+  const all = getArticles(); // date-desc
+  const idx = all.findIndex((a) => a.slug === article.slug);
+  const hasNav = all.length > 1;
+  const newer = all[(idx - 1 + all.length) % all.length];
+  const older = all[(idx + 1) % all.length];
+
+  function onShare() {
+    const url = window.location.href;
+    const okMsg = isFa ? ui.copied_fa : ui.copied_en;
+    const failMsg = isFa ? ui.copy_failed_fa : ui.copy_failed_en;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(url)
+        .then(() => toast({ description: okMsg }))
+        .catch(() => toast({ description: failMsg }));
+    } else {
+      toast({ description: failMsg });
+    }
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <ReadingProgress />
+      <Breadcrumbs
+        items={[
+          { label: isFa ? ui.title_fa : ui.title_en, to: "/log" },
+          { label: isFa ? article.title_fa : article.title_en },
+        ]}
+      />
+
+      {/* ---------------- hero ---------------- */}
+      <section className="border-b-2 border-ink bg-cream">
+        <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {ui.read_kicker}
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-bold",
+                color.chip,
+              )}
+            >
+              {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : article.vertical}
+            </span>
+            <span dir="ltr">{localizedDate}</span>
+            <span aria-hidden className="text-ink-soft/50">
+              ·
+            </span>
+            <span dir="ltr" className="font-bold text-ink">
+              {minutes} {t(ui, "min_read")}
+            </span>
+          </div>
+
+          <h1 className="mt-4 font-display text-4xl font-bold leading-[1.15] sm:text-5xl">
+            {isFa ? article.title_fa : article.title_en}
+          </h1>
+
+          <p className="mt-5 border-s-4 border-brand ps-4 text-lg leading-8 text-ink-soft">
+            {isFa ? article.excerpt_fa : article.excerpt_en}
+          </p>
+
+          <div className="mt-7 flex flex-wrap items-center gap-4">
+            <RetroButton
+              tone="secondary"
+              onClick={onShare}
+              aria-label={t(ui, "share_aria")}
+              className="no-print font-mono text-xs"
+            >
+              <Link2 className="h-4 w-4" aria-hidden />
+              {t(ui, "share")}
+            </RetroButton>
+            {/* tags are real links to their /tags/:slug aggregate page
+                (deep-read → discovery) */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {article.tags.map((tag) => (
+                <TagChip key={tag} slug={tag} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- cover ---------------- */}
+      <section className="border-b-2 border-ink bg-surface">
+        <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+          <ImageFrame
+            src={article.cover}
+            alt={isFa ? article.title_fa : article.title_en}
+            label={`${article.slug.toUpperCase()}.SVG`}
+            aspect="aspect-[16/9]"
+            className="shadow-hard-lg hover-lift-lg"
+          />
+        </div>
+      </section>
+
+      {/* ---------------- body ---------------- */}
+      <section aria-label={isFa ? article.title_fa : article.title_en} className="bg-cream">
+        <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
+          <div className="space-y-6">
+            {body.map((paragraph, i) =>
+              i === 0 ? (
+                <p
+                  key={i}
+                  className="text-lg font-medium leading-9 text-ink first-letter:float-start first-letter:me-3 first-letter:mt-1 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.75] first-letter:text-brand-deep"
+                >
+                  {paragraph}
+                </p>
+              ) : (
+                <p key={i} className="leading-8 text-ink-soft">
+                  {paragraph}
+                </p>
+              ),
+            )}
+          </div>
+
+          {/* footer meta rail */}
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t-2 border-line pt-6">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+              {t(ui, "published")}: <span dir="ltr">{localizedDate}</span>
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft" dir="ltr">
+              EOF · {article.slug.toUpperCase()}.MD
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- related recipes ---------------- */}
+      {getRelatedRecipes(article).length > 0 && (
+        <section aria-label={t(ui, "related_title")} className="border-t-2 border-ink bg-surface-dim">
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {ui.related_kicker}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {t(ui, "related_title")}
+            </h2>
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {getRelatedRecipes(article).map((recipe) => (
+                <RecipeCard key={recipe.slug} recipe={recipe} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- prev / next note ---------------- */}
+      {hasNav && (
+        <nav aria-label={t(ui, "next_en")} className="no-print bg-cream">
+          <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-10 sm:grid-cols-2 sm:px-6 md:py-12">
+            {[
+              { note: newer, label: isFa ? ui.next_fa : ui.next_en },
+              { note: older, label: isFa ? ui.prev_fa : ui.prev_en },
+            ].map(({ note, label }) => (
+              <Link
+                key={`${label}-${note.slug}`}
+                to={`/log/${note.slug}`}
+                className="group flex items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                    {label}
+                  </p>
+                  <p className="mt-1 truncate font-display text-lg font-bold group-hover:text-brand-deep">
+                    {isFa ? note.title_fa : note.title_en}
+                  </p>
+                </div>
+                <Arrow
+                  className="h-5 w-5 shrink-0 text-ink-soft transition-colors group-hover:text-brand-deep"
+                  aria-hidden
+                />
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}

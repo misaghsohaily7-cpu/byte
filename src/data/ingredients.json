@@ -1,0 +1,12 @@
+[
+  { "id": "farina-00", "name_fa": "آرد ۰۰ ایتالیایی", "name_en": "Italian 00 Flour", "type": "flour" },
+  { "id": "bread-flour", "name_fa": "آرد نان (پروتئین بالا)", "name_en": "Bread Flour", "type": "flour" },
+  { "id": "whole-wheat-flour", "name_fa": "آرد سبوس‌دار", "name_en": "Whole Wheat Flour", "type": "flour" },
+  { "id": "water", "name_fa": "آب", "name_en": "Water", "type": "water" },
+  { "id": "sea-salt", "name_fa": "نمک دریا", "name_en": "Sea Salt", "type": "salt" },
+  { "id": "fresh-yeast", "name_fa": "مخمر تازه", "name_en": "Fresh Yeast", "type": "leaven" },
+  { "id": "dry-yeast", "name_fa": "مخمر خشک", "name_en": "Dry Yeast", "type": "leaven" },
+  { "id": "olive-oil", "name_fa": "روغن زیتون", "name_en": "Olive Oil", "type": "fat" },
+  { "id": "diastatic-malt", "name_fa": "مالت دیاستاتیک", "name_en": "Diastatic Malt", "type": "additive" },
+  { "id": "sugar", "name_fa": "شکر", "name_en": "Sugar", "type": "additive" }
+]

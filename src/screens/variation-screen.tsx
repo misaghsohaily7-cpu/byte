@@ -1,0 +1,647 @@
+"use client";
+
+/**
+ * /recipes/:slug/:variation — VARIATION page.
+ * Hero with technical spec badges + FERMENT.SYS panel · interactive METHOD
+ * timeline (tick steps while cooking — persisted in localStorage) ·
+ * FULL FORMULA table (baker's % ↔ grams via data-layer math) ·
+ * prev/next variation navigation · PRINT paper-recipe mode ·
+ * client-side Recipe JSON-LD with HowToStep instructions.
+ */
+
+import { useEffect } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Calculator, Copy, Heart, Printer, RotateCcw } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
+import { useFavorites } from "@/context/favorites-context";
+import {
+  UI,
+  formulaHydration,
+  formulaSalt,
+  formulaTotalG,
+  getIngredient,
+  getVertical,
+  getVariation,
+  itemGrams,
+  type Formula,
+} from "@/data";
+import { getVerticalColor } from "@/lib/vertical-colors";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { FilterChip } from "@/components/retro/filter-chip";
+import { RetroButton } from "@/components/retro/retro-button";
+import { StepChecklistRow } from "@/components/retro/step-checklist-row";
+import { SpecBadge } from "@/components/retro/spec-badge";
+import { usePageMeta } from "@/hooks/use-page-meta";
+import { useStepProgress } from "@/hooks/use-step-progress";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+/** batch multiplier choices for the SCALE.SYS panel (×1 = the canonical formula) */
+const SCALES = [0.5, 1, 1.5, 2, 3];
+
+/** one mono row of the ferment panel */
+function SpecRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-line py-1.5 last:border-b-0">
+      <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{label}</span>
+      <span dir="ltr" className="font-mono text-xs font-bold text-ink">
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Segmented pixel progress meter — one hard-edged cell per step,
+ * filled with brand red (leaf when the checklist is complete).
+ */
+function ProgressMeter({ done, total, complete }: { done: number; total: number; complete: boolean }) {
+  return (
+    <div
+      dir="ltr"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={done}
+      className="flex gap-0.5"
+    >
+      {Array.from({ length: total }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className={cn(
+            "h-3 w-3 border border-ink transition-colors duration-150",
+            i < done ? (complete ? "bg-leaf" : "bg-brand") : "bg-cream",
+          )}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function VariationScreen() {
+  const { slug, variation: variationSlug } = useParams<{
+    slug: string;
+    variation: string;
+  }>();
+  const { t, isFa } = useLanguage();
+  const ui = UI.variation as Record<string, string>;
+  const familyUi = UI.family as Record<string, string>;
+  const recipesUi = UI.recipes as Record<string, string>;
+  const favs = UI.favorites as Record<string, string>;
+  const logUi = UI.log as Record<string, string>;
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const { toast } = useToast();
+
+  /* batch scale — lives in the URL (?x=2) like every other BYTE control,
+     so a doubled batch is shareable and survives a reload */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const rawX = Number(searchParams.get("x"));
+  const scale = SCALES.includes(rawX) ? rawX : 1;
+
+  const found = slug && variationSlug ? getVariation(slug, variationSlug) : undefined;
+  const recipe = found?.recipe;
+  const variation = found?.variation;
+  const vertical = recipe ? getVertical(recipe.vertical) : undefined;
+  const color = getVerticalColor(vertical?.color ?? "mustard");
+  const Arrow = isFa ? ArrowLeft : ArrowRight;
+
+  /* step ticks — recipe-scope key so a variation shares progress across languages */
+  const progressKey = found ? `${found.recipe.slug}/${variation!.slug}` : "";
+  const stepCount = variation ? variation.steps.length : 0;
+  const steps = useStepProgress(progressKey || "none", stepCount);
+
+  usePageMeta({
+    titleFa: variation ? `${variation.name_fa} — ${recipe!.title_fa}` : "روایت پیدا نشد",
+    titleEn: variation ? `${variation.name_en} — ${recipe!.title_en}` : "Variation not found",
+    descriptionFa: recipe?.description_fa,
+    descriptionEn: recipe?.description_en,
+  });
+
+  /* -------- client-side JSON-LD: Recipe with HowToStep instructions -------- */
+  useEffect(() => {
+    if (!recipe || !variation) return;
+    const formula: Formula = variation.formula;
+    const stepBlocks = variation.steps;
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.text = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Recipe",
+      name: isFa
+        ? `${variation.name_fa} — ${recipe.title_fa}`
+        : `${variation.name_en} — ${recipe.title_en}`,
+      description: isFa ? recipe.description_fa : recipe.description_en,
+      image: `https://byte.food${recipe.image}`,
+      recipeCategory: recipe.category,
+      recipeCuisine: isFa ? "ایرانی/ایتالیایی" : "Persian/Italian",
+      recipeYield: `${formula.target.pieces} × ${formula.target.weight_per_piece_g} g`,
+      totalTime: `PT${recipe.prep_min + recipe.cook_min}M`,
+      keywords: recipe.tags.join(", "),
+      author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
+      recipeIngredient: formula.items.map((item) => {
+        const ingredient = getIngredient(item.ingredient);
+        const name = ingredient
+          ? isFa
+            ? ingredient.name_fa
+            : ingredient.name_en
+          : item.ingredient;
+        return `${itemGrams(formula, item.bakers_pct).toFixed(0)} g ${name}`;
+      }),
+      recipeInstructions: stepBlocks.map((block, i) => ({
+        "@type": "HowToStep",
+        position: i + 1,
+        text: isFa ? block.text_fa : block.text_en,
+      })),
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.head.removeChild(script);
+    };
+  }, [recipe, variation, isFa]);
+
+  /* ---------------- not found: CRUMB state ---------------- */
+  if (!recipe || !variation) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center">
+        <PixelCrumb size={120} />
+        <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
+        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_VARIATION</p>
+        <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+          <Link to={slug ? `/recipes/${slug}` : "/recipes"}>{t(familyUi, "back_all")}</Link>
+        </RetroButton>
+      </div>
+    );
+  }
+
+  const formula = variation.formula;
+  const hydration = formulaHydration(formula);
+  const salt = formulaSalt(formula);
+  const totalG = formulaTotalG(formula);
+  const totalPct = formula.items.reduce((sum, item) => sum + item.bakers_pct, 0);
+  /* scaled batch math — baker's % is invariant, grams scale linearly */
+  const scaledPieces = formula.target.pieces * scale;
+  const piecesFmt = Number.isInteger(scaledPieces) ? String(scaledPieces) : scaledPieces.toFixed(1);
+  const scaledTotal = totalG * scale;
+  const saved = isFavorite(recipe.slug);
+  const stepBlocks = variation.steps;
+  const checklistComplete = steps.done === steps.total && steps.total > 0;
+
+  const fermentLabel =
+    variation.fermentation.type === "cold"
+      ? t(familyUi, "ferment_cold")
+      : variation.fermentation.type === "room"
+        ? t(familyUi, "ferment_room")
+        : variation.fermentation.type.toUpperCase();
+
+  /* prev/next — wrap-around (retro game style); hidden for single-variation families */
+  const varIndex = recipe.variations.findIndex((v) => v.slug === variation.slug);
+  const hasNav = recipe.variations.length > 1;
+  const prevVariation =
+    recipe.variations[(varIndex - 1 + recipe.variations.length) % recipe.variations.length];
+  const nextVariation = recipe.variations[(varIndex + 1) % recipe.variations.length];
+
+  function onSave() {
+    toggleFavorite(recipe!.slug);
+    toast({
+      description: isFa
+        ? saved
+          ? favs.removed_fa
+          : favs.added_fa
+        : saved
+          ? favs.removed_en
+          : favs.added_en,
+    });
+  }
+
+  function setScale(next: number) {
+    const params = new URLSearchParams(searchParams);
+    if (next === 1) params.delete("x");
+    else params.set("x", String(next));
+    setSearchParams(params, { replace: true });
+  }
+
+  /* CLIP.SYS — the formula as a plain-text shopping list, at the CURRENT
+     batch scale, ready for the notes app or a phone message */
+  function buildFormulaText(): string {
+    const title = isFa
+      ? `${recipe!.title_fa} — ${variation!.name_fa}`
+      : `${recipe!.title_en} — ${variation!.name_en}`;
+    const lines: string[] = [];
+    lines.push(`BYTE // ${title}`);
+    lines.push(
+      `${piecesFmt} × ${formula.target.weight_per_piece_g}G = ${scaledTotal.toFixed(0)}G` +
+        (scale !== 1 ? ` (×${scale} BATCH)` : ""),
+    );
+    lines.push("-".repeat(32));
+    for (const item of formula.items) {
+      const ingredient = getIngredient(item.ingredient);
+      const name = ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient;
+      lines.push(
+        `${name} — ${item.bakers_pct.toFixed(1)}% — ${(itemGrams(formula, item.bakers_pct) * scale).toFixed(0)}g`,
+      );
+    }
+    lines.push("-".repeat(32));
+    lines.push(`TOTAL — ${totalPct.toFixed(1)}% — ${scaledTotal.toFixed(0)}g`);
+    lines.push(`— byte.food/#/recipes/${recipe!.slug}/${variation!.slug}`);
+    return lines.join("\n");
+  }
+
+  function onCopyFormula() {
+    const okMsg = isFa ? ui.formula_copied_fa : ui.formula_copied_en;
+    const failMsg = isFa ? logUi.copy_failed_fa : logUi.copy_failed_en;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(buildFormulaText())
+        .then(() => toast({ description: okMsg }))
+        .catch(() => toast({ description: failMsg }));
+    } else {
+      toast({ description: failMsg });
+    }
+  }
+
+  return (
+    <div className="flex flex-1 flex-col">
+      {/* print-only masthead — branded paper recipes */}
+      <div className="hidden border-b-2 border-ink px-6 py-4 print:block">
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="font-display text-xl font-black tracking-tight">
+            BYTE<span className="text-brand">.</span>
+          </p>
+          <p dir="ltr" className="font-mono text-[9pt] text-neutral-500">
+            byte.food/#/recipes/{recipe.slug}/{variation.slug}
+          </p>
+        </div>
+        <p className="mt-1 font-mono text-[8pt] uppercase tracking-widest text-neutral-500">
+          {isFa ? recipe.title_fa : recipe.title_en} — {isFa ? variation.name_fa : variation.name_en} ·{" "}
+          {new Date().toLocaleDateString(isFa ? "fa-IR" : "en-US")}
+          {scale !== 1 ? ` · ×${scale} BATCH` : ""}
+        </p>
+      </div>
+
+      <Breadcrumbs
+        items={[
+          { label: isFa ? recipesUi.title_fa : recipesUi.title_en, to: "/recipes" },
+          { label: isFa ? recipe.title_fa : recipe.title_en, to: `/recipes/${recipe.slug}` },
+          { label: isFa ? variation.name_fa : variation.name_en },
+        ]}
+      />
+
+      {/* ---------------- hero ---------------- */}
+      <section className="border-b-2 border-ink bg-cream">
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_300px] md:py-14">
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {ui.kicker}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
+                  color.chip,
+                )}
+              >
+                {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
+              </span>
+              <span
+                className={cn(
+                  "border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
+                  variation.fermentation.type === "cold" ? "bg-leaf text-surface" : "bg-mustard text-ink",
+                )}
+              >
+                {fermentLabel}
+              </span>
+            </div>
+
+            <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
+              {isFa ? variation.name_fa : variation.name_en}
+            </h1>
+            <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">
+              {t(ui, "family_label")}{" "}
+              <Link
+                to={`/recipes/${recipe.slug}`}
+                className="font-bold text-ink underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-deep"
+              >
+                {isFa ? recipe.title_fa : recipe.title_en}
+              </Link>
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-2">
+              <SpecBadge
+                label={t(familyUi, "spec_target")}
+                value={`${formula.target.pieces}×${formula.target.weight_per_piece_g}G`}
+              />
+              <SpecBadge label={t(familyUi, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
+              <SpecBadge label={t(familyUi, "spec_salt")} value={`${salt.toFixed(1)}%`} />
+              <SpecBadge
+                label={t(familyUi, "spec_ferment")}
+                value={`${variation.fermentation.time_h}H @ ${variation.fermentation.temp_c}°C`}
+              />
+            </div>
+
+            <div className="no-print mt-7 flex flex-wrap items-center gap-4">
+              <RetroButton
+                tone={saved ? "mustard" : "secondary"}
+                onClick={onSave}
+                aria-pressed={saved}
+                aria-label={t(familyUi, "save_aria")}
+                className="font-mono text-xs"
+              >
+                <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
+                {saved ? t(familyUi, "saved") : t(familyUi, "save")}
+              </RetroButton>
+              <RetroButton
+                tone="primary"
+                onClick={() => window.print()}
+                aria-label={t(ui, "print_aria")}
+                className="font-mono text-xs"
+              >
+                <Printer className="h-4 w-4" aria-hidden />
+                {t(ui, "print")}
+              </RetroButton>
+            </div>
+          </div>
+
+          {/* FERMENT.SYS side panel */}
+          <aside className="h-fit border-2 border-ink bg-surface p-4 shadow-hard-lg">
+            <p className="font-pixel text-[9px] leading-relaxed text-ink">{ui.ferment_title_en}</p>
+            <div className="mt-3 space-y-1.5">
+              <SpecRow label="TIME" value={`${variation.fermentation.time_h}H`} />
+              <SpecRow label="TEMP" value={`${variation.fermentation.temp_c}°C`} />
+              <SpecRow label="TYPE" value={fermentLabel} />
+              <SpecRow
+                label={t(familyUi, "spec_target")}
+                value={`${formula.target.pieces}×${formula.target.weight_per_piece_g}G`}
+              />
+            </div>
+
+            {/* hydration meter — ASCII cells, the BYTE way */}
+            <div className="mt-4 border-t-2 border-line pt-3">
+              <div className="flex items-baseline justify-between">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                  {t(familyUi, "spec_hyd")}
+                </span>
+                <span dir="ltr" className="font-mono text-xs font-bold">
+                  {hydration.toFixed(0)}%
+                </span>
+              </div>
+              <div dir="ltr" className="mt-1.5 flex gap-0.5" aria-hidden>
+                {Array.from({ length: 10 }, (_, i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "h-3 w-3 border border-ink",
+                      i < Math.round(hydration / 10) ? "bg-brand" : "bg-cream",
+                    )}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <p className="mt-3 border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
+              {t(familyUi, "source_label")}: {variation.source}
+            </p>
+          </aside>
+        </div>
+      </section>
+
+      {/* ---------------- METHOD timeline ---------------- */}
+      <section aria-label={t(ui, "method_title")} className="border-b-2 border-ink bg-surface">
+        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+                {"// METHOD.RUN"}
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+                {t(ui, "method_title")}
+              </h2>
+              <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">
+                {t(ui, "method_sub")}
+              </p>
+            </div>
+
+            {/* live progress meter */}
+            <div className="flex flex-col items-start gap-1.5 border-2 border-ink bg-cream px-4 py-3 shadow-hard-sm sm:items-end">
+              <div className="flex items-baseline gap-2">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                  {t(ui, "step_label")}
+                </span>
+                <span dir="ltr" className="font-mono text-sm font-bold">
+                  {String(steps.done).padStart(2, "0")}/{String(steps.total).padStart(2, "0")}
+                </span>
+              </div>
+              <ProgressMeter done={steps.done} total={steps.total} complete={checklistComplete} />
+              {steps.done > 0 && (
+                <button
+                  type="button"
+                  onClick={steps.reset}
+                  className="no-print font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 hover:text-brand-deep"
+                >
+                  <RotateCcw className="me-1 inline h-3 w-3" aria-hidden />
+                  RESET
+                </button>
+              )}
+            </div>
+          </div>
+
+          <ol className="mt-10 space-y-0">
+            {stepBlocks.map((block, i) => (
+              <StepChecklistRow
+                key={i}
+                index={i}
+                text={isFa ? block.text_fa : block.text_en}
+                checked={steps.state[i] ?? false}
+                onToggle={() => steps.toggle(i)}
+                isLast={i === stepBlocks.length - 1}
+                timerMin={block.timer_min}
+                proTip={block.is_pro_tip}
+                checkLabel={t(ui, "check_aria")}
+              />
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ---------------- FULL FORMULA ---------------- */}
+      <section aria-label={t(ui, "formula_title")} className="border-b-2 border-ink bg-surface-dim">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_280px] md:py-14">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {"// FORMULA.CAT"}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {t(ui, "formula_title")}
+            </h2>
+            <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">{t(ui, "formula_sub")}</p>
+
+            {/* SCALE.SYS — batch multiplier; the control is screen-only, the
+                scaled grams below it DO print (that's the point of scaling) */}
+            <div
+              role="group"
+              aria-label={t(ui, "scale_aria")}
+              className="no-print mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm"
+            >
+              <span className="font-pixel text-[9px] leading-relaxed text-ink">SCALE.SYS</span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {SCALES.map((s) => (
+                  <FilterChip
+                    key={s}
+                    active={scale === s}
+                    activeClass={scale === s ? "bg-mustard text-ink" : undefined}
+                    onClick={() => setScale(s)}
+                  >
+                    <span dir="ltr">×{s}</span>
+                  </FilterChip>
+                ))}
+              </div>
+              <p
+                dir="ltr"
+                className="ms-auto font-mono text-[11px] font-bold tracking-wider text-ink"
+              >
+                YIELD: {piecesFmt}×{formula.target.weight_per_piece_g}G={scaledTotal.toFixed(0)}G
+              </p>
+            </div>
+            <p className="no-print mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+              {t(ui, "scale_note")}
+            </p>
+
+            <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
+              <table className="w-full min-w-[420px] border-collapse text-start">
+                <thead>
+                  <tr className="border-b-2 border-ink bg-ink font-mono text-[10px] uppercase tracking-widest text-cream">
+                    <th scope="col" className="px-4 py-2.5 text-start font-bold">
+                      {t(ui, "col_ingredient")}
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 text-end font-bold">
+                      {t(ui, "col_pct")}
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 text-end font-bold">
+                      {t(ui, "col_grams")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-sm">
+                  {formula.items.map((item) => {
+                    const ingredient = getIngredient(item.ingredient);
+                    const grams = itemGrams(formula, item.bakers_pct) * scale;
+                    return (
+                      <tr
+                        key={item.ingredient}
+                        className={cn(
+                          "border-b border-dashed border-line last:border-b-0",
+                          item.is_flour && "bg-cream",
+                        )}
+                      >
+                        <td className="px-4 py-3 font-body text-base font-medium">
+                          {item.is_flour && (
+                            <span
+                              aria-hidden
+                              className="me-2 inline-block h-2.5 w-2.5 bg-crust align-middle"
+                              title={t(ui, "flour_note")}
+                            />
+                          )}
+                          {ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient}
+                        </td>
+                        <td dir="ltr" className="px-4 py-3 text-end text-ink-soft">
+                          {item.bakers_pct.toFixed(1)}%
+                        </td>
+                        <td dir="ltr" className="px-4 py-3 text-end font-bold">
+                          {grams.toFixed(0)}g
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  <tr className="bg-ink font-bold text-cream">
+                    <td className="px-4 py-3 font-body text-base">{t(ui, "total_row")}</td>
+                    <td dir="ltr" className="px-4 py-3 text-end">
+                      {totalPct.toFixed(1)}%
+                    </td>
+                    <td dir="ltr" className="px-4 py-3 text-end">
+                      {scaledTotal.toFixed(0)}g
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* formula notes panel */}
+          <aside className="h-fit space-y-5 border-2 border-ink bg-surface p-4 shadow-hard md:sticky md:top-24">
+            <div>
+              <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
+              <div className="mt-3 space-y-1.5">
+                <SpecRow
+                  label={t(familyUi, "spec_target")}
+                  value={`${piecesFmt}×${formula.target.weight_per_piece_g}G=${scaledTotal.toFixed(0)}G`}
+                />
+                <SpecRow label={t(familyUi, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
+                <SpecRow label={t(familyUi, "spec_salt")} value={`${salt.toFixed(1)}%`} />
+              </div>
+            </div>
+            <p className="border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
+              ■ {t(ui, "flour_note")}
+            </p>
+            <RetroButton
+              tone="mustard"
+              onClick={onCopyFormula}
+              aria-label={t(ui, "copy_formula_aria")}
+              className="w-full font-mono text-[11px]"
+            >
+              <Copy className="h-3.5 w-3.5" aria-hidden />
+              {t(ui, "copy_formula")}
+            </RetroButton>
+            {/* DOUGH.CALC deep link — this exact formula, preloaded */}
+            <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
+              <Link
+                to={`/tools/dough?v=${recipe.slug}/${variation.slug}`}
+                aria-label={t(ui, "calc_aria")}
+              >
+                <Calculator className="h-3.5 w-3.5" aria-hidden />
+                {t(ui, "calc_btn")}
+              </Link>
+            </RetroButton>
+            <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
+              <Link to={`/recipes/${recipe.slug}`}>
+                {t(ui, "back_family")}
+                <Arrow className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </RetroButton>
+          </aside>
+        </div>
+      </section>
+
+      {/* ---------------- prev / next variation ---------------- */}
+      {hasNav && (
+        <nav aria-label={t(ui, "next_en")} className="no-print bg-cream">
+          <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-10 sm:grid-cols-2 sm:px-6 md:py-12">
+            {[
+              { variation: prevVariation, label: isFa ? ui.prev_fa : ui.prev_en },
+              { variation: nextVariation, label: isFa ? ui.next_fa : ui.next_en },
+            ].map(({ variation: navVar, label }) => (
+              <Link
+                key={`${label}-${navVar.slug}`}
+                to={`/recipes/${recipe.slug}/${navVar.slug}`}
+                className="group flex items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                    {label}
+                  </p>
+                  <p className="mt-1 truncate font-display text-lg font-bold group-hover:text-brand-deep">
+                    {isFa ? navVar.name_fa : navVar.name_en}
+                  </p>
+                </div>
+                <Arrow
+                  className="h-5 w-5 shrink-0 text-ink-soft transition-colors group-hover:text-brand-deep"
+                  aria-hidden
+                />
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
+    </div>
+  );
+}

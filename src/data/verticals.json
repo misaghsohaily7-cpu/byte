@@ -1,0 +1,34 @@
+[
+  {
+    "id": "bakery",
+    "name_fa": "نان",
+    "name_en": "BAKERY",
+    "color": "mustard",
+    "tagline_fa": "نان، خمیر و هر چه درون فر می‌رود",
+    "tagline_en": "Bread, dough and everything the oven touches"
+  },
+  {
+    "id": "pastry",
+    "name_fa": "شیرینی",
+    "name_en": "PASTRY",
+    "color": "brand",
+    "tagline_fa": "شیرینی‌پزی دقیق و هندسی",
+    "tagline_en": "Precise, geometric pastry"
+  },
+  {
+    "id": "coffee",
+    "name_fa": "قهوه",
+    "name_en": "COFFEE",
+    "color": "crust",
+    "tagline_fa": "دانه، اسپرسو و روش‌های دم‌آوری",
+    "tagline_en": "Beans, espresso and brew methods"
+  },
+  {
+    "id": "cold-bar",
+    "name_fa": "بار سرد",
+    "name_en": "COLD BAR",
+    "color": "leaf",
+    "tagline_fa": "نوشیدنی سرد و دسرهای یخی",
+    "tagline_en": "Cold drinks and frozen treats"
+  }
+]

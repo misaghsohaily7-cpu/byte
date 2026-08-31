@@ -1,0 +1,83 @@
+// BYTE — CHANGE 5 schema (Task C5-1)
+// Full rewrite of the placeholder User/Post demo.
+//
+// Notes:
+// - SQLite has no JSON primitive in Prisma, so structured payloads
+//   (labels / percentages / anchors) are stored as serialized String
+//   columns (`*Json`) and (de)serialized in the API layer.
+// - `role` is a plain string enum kept as text: "user" | "staff".
+// - Comments default to "published" (Decision B) and can be hidden
+//   by staff moderation later (C5-4).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  passwordHash String?
+  role         String   @default("user") // "user" | "staff"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  favorites Favorite[]
+  formulas  SavedFormula[]
+  comments  Comment[]
+
+  @@index([role])
+}
+
+/// Server-side mirror of the client favorites (byte:favs) — synced/migrated in C5-2.
+model Favorite {
+  id          String   @id @default(cuid())
+  userId      String
+  contentType String // "recipe" | "product" | "article"
+  contentId   String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contentType, contentId])
+  @@index([userId])
+}
+
+/// Cloud copy of MY_FORMULAS (byte:my_formulas) — migrate-on-login in C5-2.
+model SavedFormula {
+  id         String   @id @default(cuid())
+  userId     String
+  key        String // stable id, mirrors client-side formula key ("recipe/variation")
+  ts         BigInt // client save epoch (ms) — newest-wins merge on sync (ms needs BIGINT)
+  labelsJson String // { label_fa, label_en }
+  mode       String // "pieces" | "total" | "flour"
+  pctsJson   String // [{ id, label_fa, label_en, pct, kind }]
+  anchorJson String // { target, value } anchor of the active mode
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+/// Comments on variations ("variation") and articles ("article") — C5-3.
+model Comment {
+  id          String   @id @default(cuid())
+  text        String
+  authorId    String
+  contentType String // "variation" | "article"
+  contentId   String
+  status      String   @default("published") // Decision B: publish-now; staff can hide
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([contentType, contentId, status])
+  @@index([authorId])
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "slug": "what-is-hydration",
+    "title_fa": "هیدراتاسیون چیست؟",
+    "title_en": "What is Hydration?",
+    "excerpt_fa": "درصد آب نسبت به آرد، مهم‌ترین عدد هر دستور نان است؛ چرا فقط ۶ درصد بیشتر می‌تواند همه‌چیز — از مغز تا پوسته — را عوض کند؟",
+    "excerpt_en": "Water as a share of flour is the single most important number in bread. Why can 6% more change everything, from crumb to crust?",
+    "body_fa": [
+      "درصد نانوا یک زبان جهانی است: آرد همیشه ۱۰۰ است و بقیه‌ی مواد نسبت به آن سنجیده می‌شوند. وقتی می‌گوییم خمیری «هیدراتاسیون ۶۰ درصد» دارد، یعنی برای هر ۱۰۰ گرم آرد، ۶۰ گرم آب. ساده است، اما همین عدد رفتار کل خمیر را تعیین می‌کند.",
+      "شصت درصد خمیری منظم و قابل کنترل می‌سازد؛ خوب برای پیتزای سنتی که باید گوی بگیرد و با دست باز شود. هفتاد درصد خمیری آزاد و چسبنده می‌سازد؛ خمیری که در سینی جریان دارد و در فر حباب‌های درشت می‌ترکاند — دنیای فوکاچا.",
+      "آب دو کار می‌کند: اول گلوتن را انعطاف می‌دهد تا گاز نگه دارد، دوم نشاسته را برای پخت آماده می‌کند. آب بیشتر یعنی شبکه‌ی گلوتنی کش‌تر، مغز بازتر و پوسته‌ی نازک‌تر؛ آب کمتر یعنی خمیر سفت‌تر، مغز متراکم‌تر و ماندگاری بیشتر — همان منطق نان بربری سنتی با ۵۶ درصد.",
+      "قانون ساده برای خانه: هر درصد آبِ بیشتر، خمیر را یک پله دست‌ورزانه‌تر می‌کند. اگر تاخواژ بلد نیستید، از ۶۰ شروع کنید؛ اگر ابزار و حوصله دارید، به ۷۰ برسید. بین این دو، تمام دنیای نان خانه است.",
+      "یک تله‌ی رایج: آردها آب یکسان نمی‌خواهند. آرد ۰۰ ایتالیایی ریز و پُرپروتئین است و آب زیادی می‌بلعد؛ آرد سبوس‌دار حتی بیشتر. پس همیشه هیدراتاسیون را نسبت به آردِ همان دستور بسنجید، نه عددی که در دستور قبلی جواب داد.",
+      "در BYTE برای هر روایت از هر دستور، هیدراتاسیون روی کارت فنی نوشته می‌شود — همان عددی که می‌توانید امشب با یک ترازو آزمایش کنید."
+    ],
+    "body_en": [
+      "Baker's percentage is a universal language: flour is always 100, everything else is measured against it. When we say a dough is \"60% hydration\", we mean 60 grams of water for every 100 grams of flour. Simple — and that one number decides how the whole dough behaves.",
+      "Sixty percent builds an orderly, controllable dough: ideal for traditional pizza that must become balls and open by hand. Seventy percent builds a loose, sticky creature that flows in the tray and bursts into huge blisters in the oven — the world of focaccia.",
+      "Water does two jobs: it makes gluten elastic enough to trap gas, and it prepares starch for baking. More water means a stretchier gluten network, a more open crumb, a thinner crust. Less water means a tighter dough, denser crumb, longer shelf life — exactly the logic of traditional barbari at 56%.",
+      "A simple home rule: every extra point of hydration makes the dough one step more demanding. If you haven't mastered coil folds, start at 60; if you have the tools and patience, climb to 70. Between those two numbers lives the entire world of home bread.",
+      "One common trap: flours do not drink equally. Italian 00 is finely milled and high-protein, absorbing a lot; whole wheat absorbs even more. So always read hydration against the flour in that specific recipe — not against a number that worked last time.",
+      "At BYTE, hydration is printed on the technical card of every variation of every recipe — the same number you can test tonight with a kitchen scale."
+    ],
+    "cover": "/img/hydration.svg",
+    "vertical": "bakery",
+    "tags": ["theory", "hydration", "beginner"],
+    "related_recipe_ids": ["napoletana-pizza", "focaccia"],
+    "related_article_ids": [],
+    "related_product_ids": [],
+    "publish_date": "2025-11-02"
+  },
+  {
+    "slug": "flour-guide",
+    "title_fa": "راهنمای آرد",
+    "title_en": "Flour Guide",
+    "excerpt_fa": "از آرد ۰۰ ایتالیایی تا آرد نان و سبوس‌دار: پروتئین، خاکستر و اینکه برای هر خمیر کدام آرد انتخاب درست است.",
+    "excerpt_en": "From Italian 00 to bread and whole wheat: protein, ash, and how to pick the right flour for every dough you want to build.",
+    "body_fa": [
+      "روی بسته‌ی آرد دو عدد مهم هست که کمتر کسی می‌خواند: پروتئین و خاکستر. پروتئین ظرفیت ساخت گلوتن است — اسکلت کشسانی خمیر. خاکستر (مقدار مواد معدنی) می‌گوید چقدر از گندمِ کامل در آرد مانده؛ هرچه بیشتر، عطر گندم‌تر و رنگ تیره‌تر.",
+      "آرد ۰۰ ایتالیایی در واقع «اندازه‌ی آسیاب» را توصیف می‌کند نه پروتئین را: خیلی ریز، براق، با پروتئین حدود ۱۱ تا ۱۲.۵ درصد. همین ریز بودن است که به پیتزای ناپلی آن لبه‌ی ابریشمی می‌دهد؛ خمیر زیر دست مثل پارچه کش می‌آید نه مثل خمیر دندانه‌دار.",
+      "آرد نان (Bread Flour) با پروتئین ۱۲.۵ تا ۱۴ درصد ورزشکار تیم است: برای خمیرهای آبیِ بالا مثل فوکاچای ۷۰ درصد و بربری ۶۸ درصد، شبکه‌ی گلوتنی می‌سازد که زیر وزن آب فرو نمی‌ریزد.",
+      "آرد سبوس‌دار روح دارد اما آب هم می‌خواهد: سبوس تیز، حباب‌های گاز را می‌ترکاند و خمیر را زودتر می‌شکند. قانون کار، همان قانون بربریِ هیدراتاسیون بالای ماست: ۱۰ تا ۲۰ درصد سبوس‌دار + چند درصد آب بیشتر.",
+      "برای انتخاب سریع: پیتزای ناپلی و شیرینی‌های ظریف ← ۰۰؛ نان‌های آبیِ بالا و خمیرهای تخمیر بلند ← آرد نان؛ عطر و فیبر ← جایگزینی ۱۰ تا ۲۰ درصد با سبوس‌دار. هیچ‌وقت دو آرد را فقط با «قیمت» مقایسه نکنید؛ با پروتئینش مقایسه کنید.",
+      "در هر کارت فنی BYTE، آردِ هر روایت با شناسه‌ی دقیقش آمده تا بتوانید همان بسته را بخرید یا معادلش را در بازار خودتان پیدا کنید."
+    ],
+    "body_en": [
+      "On every bag of flour there are two numbers almost nobody reads: protein and ash. Protein is the capacity to build gluten — the elastic skeleton of dough. Ash (mineral content) tells you how much of the whole wheat grain survived milling; more ash means more flavor and a darker crumb.",
+      "Italian 00 actually describes the grind, not the protein: extremely fine, silky, around 11–12.5% protein. That fineness is what gives Napoletana its satin cornicione — the dough stretches under your hands like fabric, not like ratchety dough.",
+      "Bread flour, at 12.5–14% protein, is the athlete of the team: for wet doughs like 70% focaccia or 68% barbari it builds a gluten network that doesn't collapse under its own water.",
+      "Whole wheat has soul — and thirst. Its sharp bran pops gas bubbles and cuts dough structure early. The working rule is the one our high-hydration barbari uses: 10–20% whole wheat plus a few extra points of water.",
+      "Quick chooser: Napoletana pizza and delicate pastry → 00. Wet, long-fermented doughs → bread flour. Aroma and fiber → substitute 10–20% whole wheat. Never compare two flours by price; compare them by protein.",
+      "Every BYTE variation card lists its flour by exact ingredient ID, so you can buy the same bag — or find its fair equivalent in your own market."
+    ],
+    "cover": "/img/flour-guide.svg",
+    "vertical": "bakery",
+    "tags": ["theory", "flour", "ingredients"],
+    "related_recipe_ids": ["napoletana-pizza", "barbari-bread"],
+    "related_article_ids": [],
+    "related_product_ids": [],
+    "publish_date": "2025-11-16"
+  },
+  {
+    "slug": "cold-fermentation",
+    "title_fa": "تخمیر سرد",
+    "title_en": "Cold Fermentation",
+    "excerpt_fa": "چرا یخچال بهترین هم‌اتاق خمیر شماست: شیمی طعم، برنامه‌ریزی هفتگی و نشانه‌هایی که می‌گویند خمیر الان در بهترین لحظه‌اش است.",
+    "excerpt_en": "Why the fridge is your dough's best roommate: the chemistry of flavor, weekly scheduling, and the signs that say the dough is at its peak right now.",
+    "body_fa": [
+      "تخمیر دو کار هم‌زمان انجام می‌دهد: مخمر گاز تولید می‌کند (پف) و آنزیم‌ها طعم می‌سازند (مزه). در دمای اتاق هر دو سریع‌اند؛ در ۴ درجه، گاز تقریباً متوقف می‌شود اما آنزیم‌ها به کار آرامشان ادامه می‌دهند. نتیجه: نانی که پفش متعادل و طعمش عمیق است.",
+      "چهل‌وهشت ساعت در یخچال به خمیر ناپلی ما عطر لبنی و کمی شارابی می‌دهد؛ همان نوت‌هایی که در نانوایی‌های حرفه‌ای با استارتر به‌دست می‌آید، این‌جا فقط با زمان و سرما ساخته می‌شود.",
+      "برنامه‌ریزی، قشنگ‌ترین بخش ماجراست: پنج‌شنبه شب مخلوط کنید، جمعه شب بپزید. خمیر ۴۸ ساعت منتظر شماست؛ به تعطیلات و مهمانی‌های بی‌برنامه سلام کنید.",
+      "نشانه‌ی رسیدگی درست: سطح براق، حباب‌های ریز زیر پوسته، بوی شیرینِ ملایم. نشانه‌ی ردشدن از حد: بوی تند الکلی، فروپاشی ساختار با یک لمس، و گاززدگی از درز جعبه.",
+      "قانون دمای برگشت: خمیر سرد را ۲ تا ۳ ساعت قبل از کار بیرون بیاورید. خمیرِ یخ‌زده باز نمی‌شود؛ فقط پاره می‌شود. صبر، آخرین مرحله‌ی هر دستور BYTE است.",
+      "همه‌ی خمیرها از سرما خوششان نمی‌آید؛ بربری سنتی با مخمر زیادش برای یخچال ساخته نشده. به همین دلیل روی هر روایت، دما و زمان تخمیر دقیق نوشته شده — به آن‌ها مثل دمای فر اعتماد کنید."
+    ],
+    "body_en": [
+      "Fermentation runs two jobs at once: yeast makes gas (rise) while enzymes make flavor (taste). At room temperature both run fast. At 4°C, gas production almost stalls while enzymes keep working quietly. The result: bread with balanced lift and deep flavor.",
+      "Forty-eight hours in the fridge gives our Napoletana a dairy, faintly boozy aroma — notes professionals usually buy with a sourdough starter, built here with nothing but time and cold.",
+      "Scheduling is the beautiful part: mix Thursday night, bake Saturday night. The dough waits 48 hours for you. Say hello to holidays and surprise guests.",
+      "Signs of perfect ripeness: a glossy surface, fine bubbles under the skin, a gentle sweet smell. Signs of overshoot: a harsh alcoholic sting, structure that collapses at one touch, gas escaping around the box lid.",
+      "The warm-up law: bring cold dough out 2–3 hours before shaping. Dough straight from the fridge will not open — it only tears. Patience is the final step of every BYTE recipe.",
+      "Not every dough likes the cold: traditional barbari with its eager yeast was never built for the fridge. That is why every variation at BYTE lists its exact fermentation time and temperature — trust them like you trust an oven temperature."
+    ],
+    "cover": "/img/cold-fermentation.svg",
+    "vertical": "bakery",
+    "tags": ["theory", "fermentation", "planning"],
+    "related_recipe_ids": ["napoletana-pizza", "barbari-bread", "focaccia"],
+    "related_article_ids": [],
+    "related_product_ids": [],
+    "publish_date": "2025-12-01"
+  }
+]

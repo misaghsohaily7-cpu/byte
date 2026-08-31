@@ -1,0 +1,118 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/lib/auth";
+import { db } from "@/lib/db";
+
+/**
+ * /api/me/favorites — server mirror of the favorites shelf (C5-2).
+ *
+ * GET   → [{ contentType, contentId }]
+ * POST  → { mode: "toggle", type, id }   → flip one entry, return { on }
+ *         { mode: "remove", type, id }   → delete one entry
+ *         { mode: "clear" }              → wipe the user's shelf
+ *         { mode: "merge", items: […] }  → union-add (skip duplicates), return all
+ *
+ * Union-only sync policy: sign-in merges local→server (nothing is ever
+ * lost); deletions propagate per-toggle while signed in.
+ * Error contract (JSON): { error: "code" } — invalid_input | server_error
+ */
+
+const favType = z.enum(["recipe", "product", "article"]);
+const favItem = z.object({ type: favType, id: z.string().trim().min(1).max(120) });
+
+const bodySchema = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("toggle"), type: favType, id: favItem.shape.id }),
+  z.object({ mode: z.literal("remove"), type: favType, id: favItem.shape.id }),
+  z.object({ mode: z.literal("clear") }),
+  z.object({ mode: z.literal("merge"), items: z.array(favItem).max(500) }),
+]);
+
+async function guard() {
+  const session = await getServerSession(authOptions);
+  return session?.user?.id ?? null;
+}
+
+export async function GET() {
+  const userId = await guard();
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  try {
+    const rows = await db.favorite.findMany({
+      where: { userId },
+      select: { contentType: true, contentId: true },
+      orderBy: { createdAt: "asc" },
+    });
+    return NextResponse.json(rows);
+  } catch (error) {
+    console.error("[api/me/favorites GET]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  const userId = await guard();
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  const parsed = bodySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+  const data = parsed.data;
+
+  try {
+    switch (data.mode) {
+      case "toggle": {
+        const where = { userId_contentType_contentId: { userId, contentType: data.type, contentId: data.id } };
+        const existing = await db.favorite.findUnique({ where });
+        if (existing) {
+          await db.favorite.delete({ where: { id: existing.id } });
+          return NextResponse.json({ on: false });
+        }
+        await db.favorite.create({ data: { userId, contentType: data.type, contentId: data.id } });
+        return NextResponse.json({ on: true });
+      }
+      case "remove": {
+        await db.favorite.deleteMany({
+          where: { userId, contentType: data.type, contentId: data.id },
+        });
+        return NextResponse.json({ ok: true });
+      }
+      case "clear": {
+        await db.favorite.deleteMany({ where: { userId } });
+        return NextResponse.json({ ok: true });
+      }
+      case "merge": {
+        /* SQLite createMany has no skipDuplicates — union-add via per-item
+           findUnique/create on the unique triple (items ≤ 500, local DB) */
+        for (const item of data.items) {
+          const where = {
+            userId_contentType_contentId: { userId, contentType: item.type, contentId: item.id },
+          };
+          const existing = await db.favorite.findUnique({ where });
+          if (!existing) {
+            await db.favorite.create({
+              data: { userId, contentType: item.type, contentId: item.id },
+            });
+          }
+        }
+        const rows = await db.favorite.findMany({
+          where: { userId },
+          select: { contentType: true, contentId: true },
+          orderBy: { createdAt: "asc" },
+        });
+        return NextResponse.json(rows);
+      }
+    }
+  } catch (error) {
+    console.error("[api/me/favorites POST]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}

@@ -1,0 +1,69 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import bcrypt from "bcryptjs";
+import { db } from "@/lib/db";
+
+/**
+ * POST /api/auth/register — BYTE.ID account creation (C5-1).
+ *
+ * Staff policy (R1-2):
+ *   - "staff" is granted ONLY to emails on the ADMIN_EMAILS allow-list
+ *     (comma separated env var). There is NO positional bootstrap —
+ *     registration order must never decide privilege.
+ * Everything else is a plain "user".
+ *
+ * Error contract (JSON): { error: "code" }
+ *   invalid_input | email_taken | server_error
+ */
+
+const registerSchema = z.object({
+  email: z.string().email(),
+  name: z.string().trim().min(2).max(40),
+  password: z.string().min(8).max(72),
+});
+
+function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  const parsed = registerSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  const email = parsed.data.email.trim().toLowerCase();
+  const name = parsed.data.name.trim();
+  const password = parsed.data.password;
+
+  try {
+    const existing = await db.user.findUnique({ where: { email } });
+    if (existing) {
+      return NextResponse.json({ error: "email_taken" }, { status: 409 });
+    }
+
+    // R1-2: allow-list ONLY — registration order never grants privilege.
+    const role = adminEmails().includes(email) ? "staff" : "user";
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await db.user.create({
+      data: { email, name, passwordHash, role },
+      select: { id: true, email: true, name: true, role: true },
+    });
+
+    return NextResponse.json(user, { status: 201 });
+  } catch (error) {
+    console.error("[api/auth/register]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}

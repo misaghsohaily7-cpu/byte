@@ -1,0 +1,172 @@
+/**
+ * BYTE content model — bilingual by contract.
+ * Every displayable text field exists as `xxx_fa` / `xxx_en` pairs.
+ * Verticals are open-ended: add a new entry to verticals.json and every
+ * filter/world-card UI picks it up automatically.
+ */
+
+export type VerticalId = string; // "bakery" | "pastry" | "coffee" | "cold-bar" | ... (open)
+export type ColorToken =
+  | "mustard"
+  | "brand"
+  | "crust"
+  | "leaf"
+  | "olive";
+
+export interface Vertical {
+  id: VerticalId;
+  name_fa: string;
+  name_en: string;
+  /** token from the BYTE palette — mapped to utility classes in src/lib/vertical-colors.ts */
+  color: ColorToken;
+  tagline_fa: string;
+  tagline_en: string;
+}
+
+export interface Ingredient {
+  id: string;
+  name_fa: string;
+  name_en: string;
+  type: "flour" | "water" | "salt" | "leaven" | "fat" | "additive";
+}
+
+export interface FormulaTarget {
+  pieces: number;
+  weight_per_piece_g: number;
+}
+
+export interface FormulaItem {
+  /** id from ingredients.json */
+  ingredient: string;
+  /** baker's percentage (flour = 100) */
+  bakers_pct: number;
+  is_flour?: boolean;
+  is_water?: boolean;
+}
+
+export interface Formula {
+  target: FormulaTarget;
+  items: FormulaItem[];
+}
+
+export type FermentationType = "room" | "cold" | string; // open for biga/poolish later
+
+export interface Fermentation {
+  time_h: number;
+  temp_c: number;
+  type: FermentationType;
+}
+
+/**
+ * Structured METHOD step (CHANGE 3) — one bilingual block per step.
+ * Replaces the old parallel steps_fa[]/steps_en[] string arrays.
+ */
+export interface StepBlock {
+  text_fa: string;
+  text_en: string;
+  /** optional step photo path (reserved for the admin media step) */
+  image?: string;
+  /** optional duration in whole minutes — renders a mono timer chip */
+  timer_min?: number;
+  /** PRO tip flag — visible with a chip for now; CHANGE 7 gates it */
+  is_pro_tip?: boolean;
+}
+
+export interface Variation {
+  slug: string;
+  name_fa: string;
+  name_en: string;
+  formula: Formula;
+  fermentation: Fermentation;
+  steps: StepBlock[];
+  source: string;
+}
+
+export type Difficulty = "easy" | "medium" | "advanced";
+
+/**
+ * Tag registry entry — every content tag resolves here for its bilingual
+ * name. `tags` arrays on recipes/articles/products store THESE slugs.
+ */
+export interface Tag {
+  /** seed rows: id === slug · DB-created rows (admin phase): cuid */
+  id: string;
+  /** URL key → /tags/:slug */
+  slug: string;
+  name_fa: string;
+  name_en: string;
+}
+
+export interface RecipeFamily {
+  slug: string;
+  title_fa: string;
+  title_en: string;
+  vertical: VerticalId;
+  category: string;
+  difficulty: Difficulty;
+  prep_min: number;
+  cook_min: number;
+  description_fa: string;
+  description_en: string;
+  /** multi-paragraph editorial story */
+  story_fa: string[];
+  story_en: string[];
+  image: string;
+  /** tag slugs referencing the tags.json registry */
+  tags: string[];
+  /** home page hero pick (optional) */
+  featured?: boolean;
+  variations: Variation[];
+  /** related_content triple — sibling recipe family slugs */
+  related_recipe_ids: string[];
+  /** article slugs from articles.json */
+  related_article_ids: string[];
+  /** product slugs from products.json */
+  related_product_ids: string[];
+}
+
+export interface Article {
+  slug: string;
+  title_fa: string;
+  title_en: string;
+  excerpt_fa: string;
+  excerpt_en: string;
+  /** multi-paragraph editorial body */
+  body_fa: string[];
+  body_en: string[];
+  cover: string;
+  vertical: VerticalId;
+  /** tag slugs referencing the tags.json registry */
+  tags: string[];
+  /** related_content triple — recipe family slugs */
+  related_recipe_ids: string[];
+  /** sibling note slugs */
+  related_article_ids: string[];
+  /** product slugs from products.json */
+  related_product_ids: string[];
+  publish_date: string; // ISO
+}
+
+/**
+ * PANTRY product — minimal commerce surface (display only; checkout is
+ * NOT in scope). Public pages show only docs with published: true.
+ */
+export interface Product {
+  slug: string;
+  name_fa: string;
+  name_en: string;
+  blurb_fa: string;
+  blurb_en: string;
+  /** display strings — localized prices are editorial, not computed */
+  price_fa?: string;
+  price_en?: string;
+  image?: string;
+  vertical?: VerticalId;
+  published: boolean;
+  /** tag slugs referencing the tags.json registry */
+  tags: string[];
+  /** related_content triple */
+  related_recipe_ids: string[];
+  related_article_ids: string[];
+  related_product_ids: string[];
+}

@@ -1,0 +1,581 @@
+# BYTE — Worklog
+
+---
+
+Task ID: 1
+Agent: Z.ai Code (main coordinator, executed directly)
+Task: STEP 1 — Scaffold + design tokens + fonts + language context (FA default, RTL)
+
+Work Log:
+- Confirmed environment: Next.js 16 App Router + Tailwind CSS 4 + shadcn/ui (sandbox constraint: Vite not available; react-router-dom requested by user was installed — v7.18.3)
+- Installed `react-router-dom` and `@fontsource/estedad` (Persian display font, self-hosted npm package; jsdelivr CDN paths for Estedad returned 404, fontsource is more reliable)
+- Rewrote `src/app/globals.css`: BYTE design tokens in Tailwind 4 `@theme` (cream/surface/surface-dim/ink/ink-soft/line/brand/brand-deep/mustard/leaf/leaf-deep/crust/olive), hard shadows (`shadow-hard-sm/-hard/-hard-lg`, 0 blur), `--radius: 0.125rem` (square corners), marquee + blink keyframes, `.btn-key` physical-key press effect (translate 2px,2px + shadow shrink, 140ms), `.sticker` mono label, retro scrollbar, `prefers-reduced-motion` kill-switch
+- Rewrote `src/app/layout.tsx`: fonts via next/font/google (Space Grotesk → `--font-grotesk`, IBM Plex Mono → `--font-plex-mono`, Vazirmatn → `--font-vazir`, Press Start 2P → `--font-pixel-face`) + fontsource Estedad imports; bilingual metadata (title/description/OG/Twitter, metadataBase https://byte.food); `<html lang="fa" dir="rtl" suppressHydrationWarning>` default
+- Language stack switching via CSS vars: `--app-font-display` / `--app-font-body` swap per `html[lang]` (EN = Space Grotesk; FA = Estedad display + Vazirmatn body); mono always IBM Plex Mono; pixel font only for badges
+- Created `src/data/ui.json` (bilingual UI strings, `_fa`/`_en` suffix convention) + `src/data/index.ts` (single data layer entry: `UI`, `pickField()` with fa→en fallback, `normalizeFa()` for step-7 search: ي→ی, ك→ک, ZWNJ strip, Persian/Arabic digits → Latin)
+- Created `src/context/language-context.tsx`: FA default, dir derived (rtl/ltr), persisted in localStorage (`byte:lang`) via `useSyncExternalStore` external store (lint-clean — no setState in effect), mirrors lang/dir onto `<html>`, exposes `t(obj, field)` bilingual picker
+- Created `src/components/pixel/pixel-crumb.tsx`: CRUMB mascot as crispEdges SVG pixel map (12×12, brand colors only, bite missing top-right corner + floating mustard crumbs)
+- Created `src/components/retro/retro-button.tsx`: physical retro key on top of shadcn Button (5 tones, `.btn-key`)
+- Created `src/byte-app.tsx` (HashRouter + LanguageProvider + shell with sticky footer `mt-auto`, safe-area padding) and `src/byte-client.tsx` (`next/dynamic` ssr:false — HashRouter cannot SSR; server renders cream shell, app hydrates client-side; `src/app/page.tsx` mounts it)
+- Created `src/screens/foundation-screen.tsx`: STEP 01 verification screen (temporary, real Home is step 3) — demo top bar with FA/EN toggle, marquee strip, hero + CRUMB, palette swatches, typography specimens (display/body/mono/pixel), button key demo with press counter, image-frame + shape demos, next-step note
+- Fixed lint error `react-hooks/set-state-in-effect` by migrating language state to `useSyncExternalStore`
+- Fixed RTL logo punctuation flip with `dir="ltr"` on the BYTE wordmark
+- Verified with agent-browser: title correct; `fa/rtl` default → toggle → `en/ltr`; localStorage persists; press counter increments (mono, zero-padded); screenshots desktop FA (step1-fa.png), EN (step1-en.png), mobile (step1-mobile.png); footer pinned at bottom (pageHeight 2195 > viewport); zero console errors; `bun run lint` clean; GET / → 200
+
+Stage Summary:
+- Step 1 of 8 COMPLETE. Foundation is stable: tokens, 5 fonts, bilingual RTL/LTR context, data-layer stub, CRUMB, retro atoms, shell + sticky footer.
+- Key decisions: (a) sandbox runs Next.js not Vite — same React/TS/Tailwind result, static-deployable; (b) routing = react-router-dom HashRouter, so public URLs look like `/#/recipes`; app mounts client-side only; (c) per-page SEO will be done client-side (document.title/meta/JSON-LD) — inherent to hash routing; (d) all content MUST live in /src/data JSON + only `src/data/index.ts` touches it.
+- Next: STEP 2 — data layer types + seed JSON (recipes.json with 3 families: Napoletana Pizza ×3 variations, Barbari ×2, Focaccia ×1; articles.json ×3; ingredients.json), all real Persian + English.
+
+---
+Task ID: 2
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + STEP 2 — data layer + seed JSON content (real bilingual)
+
+Work Log:
+- Reviewed worklog (step 1 complete), smoke-tested current state with agent-browser: page 200, no errors, FA/RTL + toggle healthy
+- Created `src/data/types.ts` — full content model: Vertical (open-ended ids), Ingredient, FormulaTarget/FormulaItem/Formula, Fermentation (open type), Variation, RecipeFamily (optional `featured` flag for home hero), Article; every display field is _fa/_en pairs
+- Created `src/data/verticals.json` — 4 worlds with color tokens: bakery=mustard, pastry=brand, coffee=crust, cold-bar=leaf; adding new entries requires zero UI changes (fallback color built in)
+- Created `src/data/ingredients.json` — 10 bilingual ingredients (flour/water/salt/leaven/fat/additive)
+- Created `src/data/recipes.json` — 3 families, 6 variations, ALL real content: Napoletana Pizza (AVPN Traditional HYD60/8h@22°C, 65% Hydration, 48h Cold), Barbari Bread (Traditional 56% + rumal glaze method, High Hydration 68% w/ 12h cold), Focaccia (Classic Genovese 70% + 8% EVOO); multi-paragraph bilingual stories, 6–8 real steps per variation in FA+EN, sources attributed
+- Created `src/data/articles.json` — 3 real editorial articles (What is Hydration? / Flour Guide / Cold Fermentation), 6 substantive paragraphs each in both languages, excerpts, tags, related_recipes, ISO dates, cover paths
+- Extended `src/data/index.ts` — typed exports + query helpers (getVerticals/getRecipes/getRecipeBySlug/getVariation/getFeaturedRecipe/getArticles/getLatestArticles/getRelatedArticles/getRelatedRecipes/getIngredient/getDataStats) + formula math (formulaTotalG/formulaFlourG/itemGrams/formulaHydration/formulaSalt) + working searchByte() with normalizeFa (ready for step 7 page)
+- Created `src/lib/vertical-colors.ts` — token→static utility class map with mustard fallback
+- Generated 6 pixel-bread placeholder SVGs via `scripts/gen-placeholders.ts` (bun script, deterministic, brand colors) → public/img/*.svg; recipes/articles reference them from JSON
+- Foundation screen: added live "DATA LAYER · STEP 02" terminal strip (ink panel, mono, mustard PASS line, blinking block cursor) proving counts + formula math end-to-end; applied `.hover-lift` (translate −2px + shadow grows to 6px) to palette cards; updated next-step note
+- Fixed tsc strict errors: Record<string,unknown> → Record<string,string> for UI renders; gen script import.meta.dir → process.cwd()
+- QA: bun run lint clean; tsc clean for app code (examples/ + skills/ scaffold noise pre-exists, not part of app); agent-browser: terminal shows "03 FAMILIES · 06 VARIATIONS · 03 ARTICLES · 04 WORLDS · 10 ITEMS" and "HYD 060% · SALT 2.8% · 8H @ 22°C → PASS"; placeholder SVG serves 200; FA/RTL toggle round-trip OK; zero console errors (step2-data-strip.png)
+
+Stage Summary:
+- Step 2 of 8 COMPLETE. Content layer is fully typed, bilingual, and queryable; UI never touches JSON directly (contract held).
+- Notes: body/story fields are string[] (paragraph arrays) — renders as editorial paragraphs; searchByte() already works and will be mounted in step 7; formula math verified live on screen.
+- Risks: none known. Placeholder SVGs intentional (real imagery later).
+- Next: STEP 3 — real header (logo, worlds, LOG, search icon, FA/EN), fullscreen mobile drawer with 4 world blocks, real footer, HOME page (hero + CRUMB + marquee, 4 world cards, featured recipe, 3 latest articles, dummy newsletter).
+
+---
+Task ID: 3
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + STEP 3 — Header / mobile drawer / footer + HOME page
+
+Work Log:
+- Reviewed worklog (steps 1–2 complete), QA'd state: server 200, zero console errors
+- Expanded `src/data/ui.json` with bilingual sections: header, footer, home (hero copy, CTAs, world/featured/latest/newsletter labels), construction (CRUMB "This page got eaten"), difficulty labels; foundation note updated (now a dev harness)
+- Created `src/components/layout/marquee.tsx` — shared mustard marquee strip (two-copy seamless loop, dir=ltr)
+- Created `src/components/retro/image-frame.tsx` — the BYTE image treatment: 2px ink frame + monospace label sticker (top-start), reusable aspect
+- Created `src/components/layout/header.tsx` — sticky h-16, 2px ink rail: BYTE. logo (ltr-locked), 4 world links with accent dots (localized), boxed LOG key, search icon key, FA/EN toggle key, hamburger (lg:hidden). All 44px+ touch targets
+- Created `src/components/layout/mobile-drawer.tsx` — fullscreen dialog: 4 BIG world blocks in accent colors (taglines + live recipe counts + arrows), LOG + SEARCH rows, mustard lang toggle w/ current path; Escape closes, body scroll locks, aria-modal, animate-in 200ms
+- Created `src/components/layout/footer.tsx` — ink 3-column footer (brand+tagline / worlds / menu incl. /foundation), mono sign-off line + build stamp, safe-area padding, mt-auto sticky pattern (kept from shell)
+- Created `src/screens/home-screen.tsx` — real HOME: hero (kicker, display headline, bilingual sub, CRUMB 150px, 2 CTA keys), MarqueeStrip, 4 world cards (accent bg, live counts from data layer, hover-lift), featured recipe section on surface-dim (ImageFrame + TIME/DIFFICULTY/VARIATIONS mono spec badges + SEE RECIPE key), 3 latest article cards (cover frame, mono date+vertical, title, excerpt, READ link), dummy newsletter ink panel (pixel NEWS.SYS badge, validated email input + SUBSCRIBE key → radix toast demo message)
+- Created `src/screens/construction-screen.tsx` — catch-all: big CRUMB + pixel PAGE 404 badge + "این صفحه خورده شده!/THIS PAGE GOT EATEN." + current route in mono + BACK TO HOME key (foundation for step-8 empty states)
+- Updated `src/byte-app.tsx` — routes: / → Home, /foundation → harness, * → Construction; global Header + Footer in shell; ScrollToTop on pathname change
+- Fixed: useToast import path (@/hooks/use-toast), foundation lang/site references after header removal, footer t() call cleanup
+- QA (agent-browser): home FA full-page screenshot (step3-home-fa.png) — hero/worlds/featured/articles/newsletter/footer all render RTL; world card → /#/recipes?vertical=pastry → construction screen → back home; newsletter submit → Persian toast "عضویت شما ثبت شد — نسخه نمایشی!" visible (step3-toast.png); EN toggle → full LTR mirror verified (step3-home-en.png); mobile 390px drawer — 4 accent blocks, scroll-lock (body.overflow=hidden), close/Escape (step3-drawer.png); /foundation harness intact; zero console errors; lint + tsc clean; language reset to fa/rtl for the user
+
+Stage Summary:
+- Step 3 of 8 COMPLETE. The product now has its real chrome + landing page; every link routes through the hash router; construction screen covers all future routes gracefully.
+- Notes: recipes listing links carry ?vertical= — step 4 must read it (useSearchParams). Featured = featured:true recipe (napoletana). Counts computed live from data layer.
+- Risks: sticky header band may appear mid-page in full-page screenshots (position:sticky capture artifact — not a bug).
+- Next: STEP 4 — recipe listing (/recipes with vertical+category filters, reading ?vertical=) + recipe family page (/recipes/:slug with hero, badges, story, VARIATION technical cards with HYD/SALT/FERMENT mono + [SEE RECIPE], related articles).
+
+---
+Task ID: 4
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + STEP 4 — /recipes listing (filters) + /recipes/:slug family page + UX/feature layer
+
+Work Log:
+- Reviewed worklog (steps 1–3 complete); QA'd baseline via agent-browser: home 200, zero fresh console errors, /recipes?vertical=pastry correctly hit the construction screen (pre-step-4)
+- Extended src/data/ui.json: new bilingual sections — common (home/to-top), recipes (filters/sort/empty copy), family (story/vars/spec/source/save), favorites (header label + toast feedback)
+- Created src/context/favorites-context.tsx — localStorage store "byte:favs" via useSyncExternalStore (same lint-clean external-store pattern as language); API: favorites/count/isFavorite/toggleFavorite; persisted across lang switches
+- Created src/hooks/use-page-meta.ts — client-side per-page document.title + meta[name=description] (bilingual; foundation for SEO across hash-routed pages)
+- Created shared retro atoms: spec-badge.tsx (mono LABEL value), recipe-card.tsx (family card: frame, world chip in accent color, category, title, clamp-2 excerpt, TIME/DIFF/VARS badges, arrow), article-card.tsx (extracted from home inline markup), breadcrumbs.tsx (mono uppercase rail, HOME/x/y), back-to-top.tsx (square ink key, appears >600px, reduced-motion aware)
+- Built src/screens/recipes-screen.tsx — /recipes: breadcrumb, kicker + title (world suffix when filtered), STICKY filter console under header (top-16): world chips (ALL + verticals, active = accent bg), category chips (auto-derived per world, hidden when <2), difficulty chips, sort select (A–Z / FASTEST / MOST VARIATIONS); ALL filter state lives in the URL (?vertical= ?category= ?difficulty= ?sort=) with replace-navigation — home world cards deep-link correctly; stale category auto-invalidated on world switch; result count mono (03 RECIPES FOUND), CLEAR FILTERS key, CRUMB empty state ("CRUMB ATE THEM ALL!" + ERR_NO_RECIPE pixel badge), cross-link to /log
+- Built src/screens/recipe-family-screen.tsx — /recipes/:slug: breadcrumbs (HOME/RECIPES/title), hero (kicker, world chip + category, display title, description, TIME/DIFF/VARS SpecBadges, SAVE key w/ aria-pressed + heart fill, #tags dir=ltr), ImageFrame shadow-hard-lg; STORY section (first paragraph emphasized) + sticky SPEC.SYS side panel (TIME/VARIATIONS/TARGET/HYD mono readout + source); VARIATIONS section: index numbers 01/02/03 (line→mustard on hover), ferment-type chip (COLD=leaf/ROOM=mustard), formula card rows via data-layer math — TARGET 6×250G=1500G, HYD %, SALT %, FERMENT 8H @ 22°C — [OPEN RECIPE] key → /recipes/:slug/:variation; FROM THE BYTE LOG (related articles via ArticleCard); Recipe JSON-LD injected client-side (name/description/image/category/yield/totalTime/keywords/author) with cleanup on unmount; unknown slug → CRUMB not-found state
+- Wired routes in byte-app.tsx: /recipes + /recipes/:slug; wrapped app in FavoritesProvider; mounted BackToTop in shell
+- Header: new FAVORITES heart key with mono count badge (brand fill when >0, 01 shown), links to /favorites; world nav links now show ACTIVE state (accent bg + aria-current) when on /recipes?vertical=<id>; MobileDrawer: added full-width FAVORITES row (scroll-lock verified)
+- Refactored home-screen.tsx to consume shared SpecBadge + ArticleCard (removed duplicated markup)
+- Styling details: global :focus-visible outline (2px brand red, offset 2) for keyboard a11y; RTL bidi fix on hashtags (dir=ltr); hover-lift on all new cards; sort select styled as retro key
+- Fixed TS error (UI.recipes.title_fa unknown → Record cast) and wrong SpecRow label keys in SPEC.SYS panel (fixed EN terminal labels, consistent with kicker convention)
+- QA (agent-browser): /recipes FA screenshot — full RTL filter console + 3 cards; /recipes?vertical=pastry — title "PASTRY — RECIPES | BYTE", 00 found, CRUMB empty state, header PASTRY pill active red; /recipes/napoletana-pizza — title + JSON-LD YES; SAVE click → localStorage byte:favs=["napoletana-pizza"] + toast "به علاقه‌مندی‌ها اضافه شد ✓" + header badge 01 + button flips to mustard "ذخیره شد"; EN toggle → full LTR mirror (TARGET/HYD/SALT/FERMENT, OPEN RECIPE, FROM THE BYTE LOG) with favs persisted; mobile 390px drawer — FAVORITES row + body overflow hidden; stale console errors from step-3 session identified as old HMR history (fresh reload clean); /foundation intact; lint + tsc clean; user state reset (fa + favorites cleared)
+
+Stage Summary:
+- Step 4 of 8 COMPLETE. The core content loop works: home → world → filtered listing → family page → (variation links target step-5 URLs, gracefully hitting CRUMB until then).
+- New platform capabilities shipped this round: favorites store (step-7 UI will mount on it), per-page title/meta hook (reusable for all remaining pages), shared Recipe/Article card + breadcrumb + spec badge components, back-to-top, JSON-LD pattern.
+- Notes: variation deep links (/recipes/:slug/:variation) intentionally land on the construction screen until step 5; favorites page link shows construction until step 7 — both per the agreed build order.
+- Risks: none known. Sticky filter console stacks under sticky header (z-40 vs z-50) — verified visually.
+- Next: STEP 5 — variation page (/recipes/:slug/:variation): step-by-step method timeline, full formula table with grams, JSON-LD with HowTo steps; suggested extras: prev/next variation navigation, print-friendly layout.
+
+---
+Task ID: 5
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + STEP 5 — variation page (/recipes/:slug/:variation) + cooking UX layer
+
+Work Log:
+- Reviewed worklog (steps 1–4 complete); QA'd baseline: server 200, family page healthy (FA/RTL, 3 variation links, Recipe JSON-LD present); stale console entries from old HMR sessions identified and dismissed via --clear + fresh reload (zero fresh errors; dev.log all "✓ Compiled")
+- Extended src/data/ui.json with new bilingual "variation" section (method/formula/print/prev-next/not-found strings, 25+ keys, FA+EN)
+- Created src/hooks/use-step-progress.ts — per-variation METHOD step ticking persisted in localStorage ("byte:steps:<recipe>/<variation>") via the same lint-clean useSyncExternalStore external-store pattern (module cache + per-key listeners, getServerSnapshot → stable EMPTY)
+- Created src/screens/variation-screen.tsx — full variation page:
+  · Breadcrumbs HOME/RECIPES/family/variation; hero with world chip + ferment chip (cold=leaf/room=mustard), bilingual title, "PART OF FAMILY" underlined link, 4 SpecBadges (TARGET/HYD/SALT/FERMENT) via data-layer math
+  · SAVE key (family-level favorites, aria-pressed + toast) + PRINT key (window.print)
+  · FERMENT.SYS side panel (TIME/TEMP/TYPE/TARGET rows + 10-cell hydration meter in brand red + source), shadow-hard-lg
+  · METHOD.RUN timeline: numbered 44px key buttons double as tick checkboxes (Check icon when done, leaf bg), dashed vertical connectors between steps, done steps get line-through + muted color, live progress meter (■■■□□□□□ ASCII cells + 03/08 counter + RESET key appears when >0)
+  · FULL FORMULA table: ink header row, flour rows highlighted cream with ■ marker, baker's % + grams columns (dir=ltr mono), ink TOTAL row — all grams from itemGrams(); verified math (AVPN: 163.1% → 920g flour/552g water/26g salt/3g yeast = 1500g; 65% HYD: 618/402/17/2 = 1040g)
+  · FORMULA.SYS sticky notes panel + "ALL VARIATIONS" back-link
+  · Prev/next variation navigation — wrap-around (retro game style), hidden for single-variation families (focaccia), hover-lift cards with RTL-aware arrows
+  · Client-side Recipe JSON-LD with recipeIngredient (grams) + recipeInstructions as 8 HowToSteps; cleaned up on unmount (verified replaced on variation switch)
+- Wired route /recipes/:slug/:variation in byte-app.tsx
+- PRINT experience: global @media print block in globals.css (header/footer/.no-print hidden, toner-safe: all hard shadows/animations flattened, tinted bgs → white, hash-links print their href in 8pt mono, .print-avoid-break on steps) + hidden-until-print branded masthead on the variation page (BYTE. wordmark + canonical URL + family—variation + locale date via toLocaleDateString(fa-IR/en-US))
+- FIXED real bug found by QA: mobile grid blowout on the formula section (min-w-[420px] table forced 440px doc width on 390px viewport) → min-w-0 on the grid column; re-verified ALL routes overflow-free at 390px (home, /recipes, family, variation)
+- QA (agent-browser): FA full-page screenshot (step5-variation-fa-full.png) — full RTL mirror verified (timeline numbers right, table columns mirrored, arrows correct); EN mirror (step5-variation-en.png + step5-variation-en-full.png): title "AVPN Traditional — Napoletana Pizza | BYTE", LTR, English steps; step ticking → storage [true,true,true,…] + meter 03/08 + cells ■■■□□□□□ + RESET works (→ []); per-variation progress isolation verified (65-hydration starts 00/06, own storage key); next-nav → hash change + scrollY=0 + JSON-LD swap; print masthead display:none on screen, print:block class generated; mobile 390px clean; unknown variation → CRUMB not-found (ERR_NO_VARIATION); zero fresh console errors; lint + tsc clean; user state restored (fa/rtl, step progress + test storage cleared)
+
+Stage Summary:
+- Step 5 of 8 COMPLETE. The full content loop now works: home → listing → family → variation (method + formula + print). Deep links from family cards land on real pages.
+- New platform capabilities: use-step-progress hook (reusable ticked-state pattern), print stylesheet system (any page can opt in with .no-print/print-only), HowToStep JSON-LD pattern.
+- Notes: step progress intentionally scoped per recipe/variation (language-independent); prev/next wraps; "Issue" badge seen in dev overlay was residual HMR session history — fresh loads show none (dev-only indicator, absent in production).
+- Risks: none known. Print CSS untested on paper (no printer in sandbox) — rules are conservative (hide chrome, flatten shadows).
+- Next: STEP 6 — /log article listing + /log/:slug article page (editorial layout, article JSON-LD, related recipes). Suggested extras: reading-time estimate, tags page seeds for step-7 search.
+
+---
+Task ID: 6
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + STEP 6 — /log listing + /log/:slug article page + reading UX
+
+Work Log:
+- Reviewed worklog (steps 1–5 complete); baseline QA: server 200, zero fresh console errors after --clear + fresh reload
+- Extended src/data/ui.json with bilingual "log" section (listing/reading/share/prev-next/empty strings, 25+ keys FA+EN)
+- Data layer: added getReadingMinutes(article, lang) — words/200, ceil, min 1 (ceil chosen so estimates never undercut the read)
+- Extracted shared src/components/retro/filter-chip.tsx (was duplicated in recipes-screen); refactored recipes-screen to consume it (sed-replaced Chip→FilterChip incl. multiline JSX tags); zero visual change
+- Created src/components/retro/reading-progress.tsx — thin brand-red bar fixed under the header (top-16, h-1), grows from the START side (right in RTL) via CSS logical property, rAF-throttled passive scroll listener, lint-clean (no synchronous setState in effect)
+- Created src/screens/log-screen.tsx — /log: breadcrumb, kicker + title (+ world suffix when filtered), LOG.SYS terminal strip (ink band, mono "LOG.SYS v1.0 | 03 NOTES · LAST COMMIT 2025-12-01", blinking mustard cursor), world filter chips with per-world counts (only populated worlds; ALL default), URL state ?vertical= (same contract as /recipes), "03 یادداشت پیدا شد" count, ArticleCard grid, CRUMB empty state (ERR_NO_NOTE) for hand-typed empty worlds
+- Created src/screens/article-screen.tsx — /log/:slug: ReadingProgress bar; hero (kicker // LOG.READ, world chip + LOCALIZED date (fa-IR → jalali ۱۴۰۴/۱۱/۱۲) + N MIN READ, display title, lede with brand start-border), COPY LINK key (navigator.clipboard + toast; graceful fallback message when clipboard denied), #tags; framed cover; body with drop-cap first paragraph (first-letter:float-start — RTL-correct) + emphasized lede, EOF rail (منتشر شده date | EOF · SLUG.MD); Article JSON-LD (headline/description/image/datePublished/inLanguage/keywords/publisher); RELATED RECIPES via getRelatedRecipes (RecipeCard grid); prev/next note nav (chronological, wrap-around, hidden when <2); CRUMB not-found
+- Wired routes /log + /log/:slug; header LOG key now shows ACTIVE state (ink bg + aria-current) on /log/* (styling detail); ArticleCard meta line gained reading time (benefits home + family pages too)
+- FIXED real bug: document.title race — on some fresh loads the SSR <title> re-asserted itself after effects ran, reverting usePageMeta's title until next interaction; hardened use-page-meta.ts to re-apply title on a 0ms macrotask (wins any hydration/HMR race); verified titles correct on repeated fresh loads in FA and EN ("لاگ | BYTE", "What is Hydration? | BYTE")
+- QA (agent-browser): /log FA full screenshot (step6-log-fa-full.png) — terminal strip, chips w/ counts, 3 cards RTL; /log?vertical=pastry → "THE LOG / PASTRY" + CRUMB empty + 00 count; article FA (step6-article-fa-full.png): jalali date, drop cap, 6 paras, Article JSON-LD, 2 related recipes, prev/next; EN mirror on both pages (title/dir/h1/body); toast system re-verified end-to-end after a false alarm (SAVE toast + newsletter toast + copy-link fallback toast all render in radix viewport — earlier "no toast" was my requestSubmit synthetic test not driving React flow + headless clipboard denial); reading-progress bar tracks scroll (68.7% at half-page); reading-time consistency card↔hero (now ceil: 1/2/2 min); mobile 390px: /log + article overflow-free (step6-article-mobile.png); route sweep (#/, /recipes, family, variation, /log, article, bad slug, /foundation) → zero console errors; lint + tsc clean; user state reset (fa, favs cleared)
+
+Stage Summary:
+- Step 6 of 8 COMPLETE. Both main content verticals are live: recipes (listing→family→variation) AND editorial (log listing→article). Every header/footer link except /search, /favorites, /about, /contact now lands on a real page.
+- New platform capabilities: ReadingProgress (reusable), FilterChip (shared), reading-time in data layer, Article JSON-LD pattern, COPY LINK share pattern (clipboard + fallback toast).
+- Notes: only bakery has articles so the chips row shows ALL + نان(03) — new verticals/articles appear automatically; /log?vertical=<empty> hand-typed URLs hit the CRUMB empty state by design.
+- Risks: none known. Clipboard API denied in some headless/embedded contexts — handled with an explicit fallback toast.
+- Next: STEP 7 — /search (searchByte() is already implemented + normalizeFa ready; build the page: big retro input, live results grouped recipes/variations/articles, empty+no-query states) + /favorites (grid of saved families from the favorites store + empty state). Suggested extras: recent-searches in localStorage, clear-all favorites.
+
+---
+Task ID: 7
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + STEP 7 — /search (GREP.BYTE) + /favorites (FAV.DAT)
+
+Work Log:
+- Reviewed worklog (steps 1–6 complete); baseline QA: server 200, zero fresh errors
+- Extended src/data/ui.json: new bilingual "search" section (25+ keys: console/placeholder/hint/groups/empty/recent) + extended "favorites" (sub/count/empty/clear/cleared/browse/err_badge)
+- Data layer: favorites context gained clearAll(); new src/hooks/use-recent-searches.ts — recent search terms in localStorage ("byte:search:recent"), max 5, deduped, newest first, same lint-clean external-store pattern
+- Created src/screens/search-screen.tsx — /search:
+  · Query IS the URL (?q=, replace-navigation) — shareable, consistent with /recipes filter contract; zero local state (URL-driven)
+  · Ink console band: cream input with mustard search key, custom square CLEAR key (X), "/" hint line, autofocus on mount
+  · Live grouped results via searchByte(): RECIPES / VARIATIONS / NOTES group rails with counts + result rows (EN terminal type badges in both languages: RECIPE=mustard, VAR=brand, LOG=leaf; title + clamp-1 excerpt; links to family/variation/article)
+  · Idle state (no query): CRUMB + AWAITING.INPUT pixel badge; no matches: CRUMB + "CRUMB ATE THAT WORD TOO" + ERR_NO_MATCH
+  · Recent searches: chip row under the console when idle; click chip → restores query; per-chip ✕ removes; saved on form submit
+- Created src/screens/favorites-screen.tsx — /favorites: FAV.DAT kicker + blinking dot (brand when has items, line when empty), count line (02 دستور ذخیره شده), RecipeCard grid of saved families with stale-slug filtering, CLEAR ALL key → toast "همهٔ علاقه‌مندی‌ها پاک شد" + CRUMB empty state (ERR_NO_FAV + BROWSE RECIPES key), cross-link to /recipes when populated
+- Wired routes /search + /favorites in byte-app.tsx; added global SearchShortcut component — "/" anywhere jumps to /search (ignored while typing in inputs/textareas/select/contenteditable); search input also focuses on "/" when already on the page; autoFocus added
+- Styling details: header SEARCH + FAVORITES keys now show ACTIVE state (ink bg + aria-current) on their routes; global CSS hides the native webkit search-cancel ✕ (the console has its own square clear key)
+- FIXED styling wart found in QA: native blue webkit ✕ inside the search input clashed with the custom clear key → appearance:none in globals.css
+- Persian search verified end-to-end in browser: تخمیر → 04 results (01 recipes + 01 variations + 02 notes); تخمير (Arabic yeh) → identical 04 (normalizeFa works); هماتاق (no ZWNJ) and هم‌اتاق (with ZWNJ) → identical 01 result (ZWNJ-insensitive both directions)
+- QA (agent-browser): search FA screenshot with live results (step7-search-fa.png) + EN (step7-search-en.png, "02 RESULTS FOUND" for "flour"); URL sync #/search?q=…; recent-search chip → click → query restored; favorites: empty state → set 2 favs → shelf (2 cards + count + header badge 02 + CLEAR ALL) → clear → toast + empty state again; "/" from /favorites navigates + focuses; EN mirror both pages (title/dir/h1/placeholder); mobile 390px overflow-free; 11-route sweep (#/, recipes, family, variation, log, article, search, search?q=, favorites, /about→CRUMB, foundation) → zero console errors; lint + tsc clean; user state reset (fa, storage cleared)
+
+Stage Summary:
+- Step 7 of 8 COMPLETE. Every interactive element in the chrome now lands on a real page: header keys (worlds/LOG/search/favorites), drawer rows, footer menu — all functional. The two localStorage products (favorites, recent searches) are live.
+- Platform capabilities added: URL-as-state search, global "/" shortcut pattern, stale-slug tolerance, recent-searches store.
+- Notes: favorites/recent are per-browser by design (no accounts per spec); direct localStorage writes from other tabs don't live-sync (storage-event listener could be added later if multi-tab matters).
+- Risks: none known.
+- Next: STEP 8 — final polish pass: /about + /contact pages (last construction routes), 404 meta tightening, OG image, lighthouse-ish a11y pass, then the agreed "polish" step closes the build order. Suggested: /about tells the BYTE origin story bilingually; /contact = mailto + social pixel links (no backend).
+
+---
+Task ID: 8
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + STEP 8 — /about + /contact pages, 404 meta tightening, a11y pass — BUILD ORDER COMPLETE
+
+Work Log:
+- Reviewed worklog (steps 1–7 complete); baseline QA: server 200, home renders, zero fresh console errors
+- Extended src/data/ui.json with two new bilingual sections: "about" (lede, 4 manifesto entries, stats labels, 8 build-step captions, KEYS.SYS strings, ~40 keys FA+EN) and "contact" (channels, PING.SYS form labels + 5 validation/success strings, META.SYS rows, ~45 keys FA+EN)
+- Created src/screens/about-screen.tsx — /about:
+  · Hero: kicker // ABOUT.BYTE + display title + lede + PixelCrumb (lg only) + CTA keys to /recipes and /log
+  · MANIFESTO.CAT: 4 numbered principle cards (01/ mono index, hard shadows, hover-lift): RECIPES ARE CODE / NUMBERS STAY MONOSPACE / NO ACCOUNTS NO TRACKING / CRUMB IS SACRED
+  · STATS.SYS: ink terminal band with 4 LIVE counters from getDataStats() (03 families · 06 variations · 03 notes · 04 worlds, padStart 2, mustard mono) + "$ stats --live --from=src/data" terminal line with blinking cursor
+  · BUILD.LOG: 8-step timeline grid (STEP_01..08 mono + status chips DONE=leaf / BAKING=mustard) mirroring the real build order
+  · KEYS.SYS: physical <kbd> keys for "/" (jump to search) and CTRL+P (print variation) — retro documentation of real shortcuts
+- Created src/screens/contact-screen.tsx — /contact:
+  · Hero: kicker // CONTACT.PING + 3 SpecBadges (REPLY ~48H / LANG FA+EN / TZ UTC+3:30)
+  · CHANNELS.LS: real mailto card (hello@byte.food with encodeURIComponent subject PING // BYTE) + 3 social demo keys (Instagram/Twitter/YouTube icons, DEMO.SYS corner tag, click → toast "به‌زودی — نسخهٔ نمایشی!")
+  · PING.SYS demo form: name/email/message, inline Persian validation (3 rules, aria-invalid + aria-describedby wiring), 0/500 mono char counter (over-limit turns brand red), fake-async submit (SENDING… + blink cursor) → success toast + auto-reset, RESET ghost key, dashed-border demo-honesty note
+  · META.SYS sticky ink side panel + CRUMB pixel peeking below
+- Wired routes /about + /contact in byte-app.tsx (footer MENU links now all land on real pages)
+- A11y pass: added SkipToContent button + #byte-main focus target (tabIndex=-1) — implemented as a BUTTON not href="#id" because HashRouter would hijack an anchor hash change as a route change (real bug caught in self-review); focus-visible outline inherited from step-4 global rule
+- 404 meta tightening: ConstructionScreen now calls usePageMeta ("صفحه پیدا نشد | BYTE" / "Page not found | BYTE") — unknown routes get honest titles in both languages
+- Footer version stamp bumped: BYTE.BUILD v1.0.0 · 8/8 STEPS · HASH-ROUTED · STATIC-READY
+- FIXED 3 real bugs found by self-QA:
+  1. About screen initially shipped without usePageMeta (title never changed) → added
+  2. Double "| BYTE" suffix in titles (usePageMeta appends it itself; about/contact/construction all passed pre-suffixed strings) → removed suffixes
+  3. construction usePageMeta initially used t(c,"text_fa") which double-suffixes field names (t appends _fa/_en) → direct c.text_fa access
+- QA (agent-browser): /about FA full screenshot (step8-about-fa-full.png) — full RTL mirror: manifesto 2×2 with 01 top-right, stats band, 8 STEP cards RTL, KEYS.SYS keys; live stats verified 03/06/03/04 from data layer; /contact FA full screenshot (step8-contact-fa-full.png) — toast visible, 3 SpecBadges RTL, form + counter + META.SYS panel; form flow end-to-end: empty submit → 3 Persian errors → fill → submit → SENDING… → toast "پینگ شما ثبت شد — نسخهٔ نمایشی!" + fields cleared; social key → toast; EN mirrors verified on both pages (titles "About | BYTE"/"Contact | BYTE", dir=ltr, EN copy, mailto subject encoded, 0/500 counter); 404 title verified both langs ("Page not found | BYTE" no double suffix); skip-link: focus → click → document.activeElement=byte-main; mobile 390px: /about + /contact overflow-free (docW=390); 12-route sweep (home/recipes/family/variation/log/article/search/favorites/about/contact/foundation/ghost) → zero console errors; lint exit 0; tsc clean in src/ (only pre-existing examples/ + skills/ errors); user state reset (fa/rtl, home)
+
+Stage Summary:
+- STEP 8 of 8 COMPLETE — the full build order (steps 1–8) is DONE. Every route in the IA is a real page: home, recipes listing, family, variation, log, article, search, favorites, about, contact, foundation, 404. Footer version reads v1.0.0 · 8/8 STEPS.
+- The MVP scope from the original brief is fully covered: Recipes (Families→Variations with formula math + step ticking + print), Articles (/log), Search (Persian-normalized, URL-as-state), Favorites (localStorage), About/Contact (honest demo forms, real mailto). No e-commerce, no accounts, no interactive calculator — per spec.
+- Platform capabilities added this round: SkipToContent pattern (hash-router-safe), 404 meta pattern, live stats readout from the data layer, demo-form pattern (validation + fake async + honest labeling).
+- Notes: /about BUILD.LOG shows all 8 steps DONE (true as of this round); KEYS.SYS documents the two real global shortcuts. Social links are intentionally demo toasts (no real accounts exist) — swap hrefs when real profiles exist. PING.SYS form never leaves the browser — wire an API route later if a backend appears.
+- Risks: none known. Print CSS still untested on paper (no printer in sandbox).
+- Next: the agreed build order is complete. Candidate next-phase ideas (not committed): OG image generation for social cards, multi-tab live-sync for favorites (storage event), /log tag filter pages, recipe scaling (servings multiplier on formula tables), PWA offline shell, or a "random recipe" dice key. Await next cron round.
+
+---
+Task ID: 9
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + post-build enhancement phase 1 — SCALE.SYS (batch scaling), /log tag filter, RANDOM.BAT dice, multi-tab favorites sync
+
+Work Log:
+- Reviewed worklog: build order steps 1–8 COMPLETE (v1.0.0). Baseline QA: server 200, zero fresh console errors (HMR/DevTools entries only). This round = first post-completion enhancement phase, drawn from Task 8's candidate list.
+- FIXED real bug found by inspection: corrupted CSS selector in the print block — `aref^="/#"]::after` (lost `a[h`, so hash-link printing in paper recipes was dead) → repaired to `a[href^="/#"]::after` and re-verified (0 corrupt / 1 correct occurrences)
+- DATA LAYER (src/data/index.ts): added getArticleTags() (tag→count map, most-used first, ties A→Z — also seeds future tag pages/search) and getRandomVariation() (dice-key deep-link pair; called from click handlers only, never render, so SSR stays deterministic)
+- FEATURE A — SCALE.SYS batch scaling on /recipes/:slug/:variation:
+  · Batch multiplier lives in the URL (?x=0.5|1|1.5|2|3) — same URL-as-state contract as every other BYTE control; shareable, reload-safe, ×1 removes the param
+  · New bilingual strings in ui.json variation section (scale_label/scale_note/scale_aria)
+  · Physical FilterChip key row in a SCALE.SYS panel above the formula table (mustard active state), live mono YIELD readout (YIELD: 12×250G=3000G), GRAMS RECALC LIVE note
+  · Table grams + TOTAL row + FORMULA.SYS aside target all scale linearly (itemGrams × scale); baker's % invariant; hero SpecBadges + FERMENT.SYS stay canonical
+  · JSON-LD deliberately canonical (×1) — structured data unaffected by screen scaling
+  · Print: control + note are .no-print, scaled grams DO print, print-only masthead gains `· ×2 BATCH` marker
+- FEATURE B — /log tag filtering: ?tag= joins ?vertical= in the URL (both chips rows in one filter band, counts on chips, toggle-to-clear, world/tag params ride along in each other's setters); combined deep links verified (/?vertical=bakery&tag=planning → 01 note); hand-typed garbage tag → CRUMB/ERR_NO_NOTE; article page #tags became real <Link>s into /log?tag= (hover → mustard fill); ArticleCard gained non-interactive tag chips that light up on card hover (card is one big <Link>, so spans)
+- FEATURE C — RANDOM.BAT dice key on the home hero (ghost tone, Dices icon rotates 180° on hover, FA label "تاس بنداز", bilingual aria+title): click → data-layer random variation deep link; verified lands on a valid /recipes/:slug/:variation route
+- FEATURE D — multi-tab favorites live-sync: module-level storage-event listener in favorites-context (guarded typeof window; key-filtered incl. clear(); invalidates cache + wakes listeners; own writes go through write() so no echo). Verified by simulating an external write + StorageEvent in the browser → header badge 02 appeared instantly
+- STYLING details: SCALE.SYS mustard active key, YIELD terminal readout, article tag chips system (cards: 1px border → ink on hover; article page: 2px border → mustard fill), dice icon spin, scale note under panel. (Global ::selection mustard rule already existed from an earlier round.)
+- QA (agent-browser): scale math ×2 = flour 1839g / total 3000g / YIELD 12×250G=3000G (honest linear math: canonical row displays rounded 920g but stores 919.56 — ×2 shows 1839; 1g display artifact, see notes), ×0.5 = 460g/750g, ×1 reset removes param; JSON-LD stayed canonical; masthead text verified "… · ۱۴۰۵/۶/۶ · ×2 BATCH"; /log chips = 7 tags (theory 03 + 6×01), filter round-trips FA+EN; dice nav works; storage-sync badge test passed; EN mirrors verified (aria "Choose batch scale", note EN, TAG: label, RANDOM.BAT); mobile 390px: variation?x=2, /log (two chip rows) and home all overflow-free (docW=390); 13-route sweep incl. ?x=2 and ?tag= URLs → zero console errors; lint exit 0; tsc clean in src/; screenshots: step9-scale-fa.png, step9-log-tags-fa.png, step9-home-dice-fa.png; user state restored (fa/rtl, favs + test keys cleared)
+
+Stage Summary:
+- Post-v1.0.0 enhancement phase 1 shipped. The formula table is now a live scaled baker's tool (shareable ×N batches), the log gained a real faceted filter (world × tag), home gained the dice easter-egg utility, and favorites sync across tabs.
+- Notes: scaled flour shows 1839g at ×2 because canonical display rounds 919.56→920 (1g display-only artifact; total always exact 1500×N). Scale, tag and dice all ride the URL/handlers — no new state systems.
+- Risks: none known. getArticleTags grows O(articles×tags) per call — trivial at this scale; memoized in /log.
+- Next candidates (not committed): OG image generation for social cards, /log tag pages as standalone routes (currently query-param only), recipe print scale echo in step list, keyboard shortcut for dice (R key), PWA offline shell, home hero mini "stats band" from getDataStats. Await next cron round.
+
+---
+Task ID: 10
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + post-build enhancement phase 2 — OG share card, R-key dice, CLIP.SYS formula copy, 404 dice escape, footer KEYS hints
+
+Work Log:
+- Reviewed worklog (Task 9 complete; v1.0.0 + phase 1 enhancements). Baseline QA: server 200, zero fresh console errors. Dropped "scroll-to-top key" idea after discovering back-to-top.tsx already shipped in an earlier round.
+- FEATURE A — site-wide OG share card (src/app/opengraph-image.tsx):
+  · next/og ImageResponse, 1200×630 PNG; App Router file convention auto-injects og:image(+width/height/type/alt) and twitter:image into every route's head — verified via curl + HTML grep
+  · Design: BYTE. wordmark + red dot, EST.1404 · v1.0.0 ink badge, DIGITAL FOOD CULTURE display line, 4 world chips (mustard/pastry-red/coffee-crust/leaf), 8-bit CRUMB toast built from divs, byte.food footer rail
+  · twitter card upgraded summary → summary_large_image in layout.tsx
+  · FONT LESSON (cost 1 failed render): Estedad's arabic subset woff uses OpenType Chaining Contextual Substitution (lookupType 6 / substFormat 1) which satori cannot parse → "failed to pipe response" 500. Switched to the LATIN subset files (parse fine); card is latin-only, FA tagline lives in og:image:alt + metadata. Also fixed a crumb overflow (long subtitle line pushed it past the padding edge → flex:1 on text column + flexShrink:0 on crumb).
+- FEATURE B — global R-key dice (byte-app.tsx): SearchShortcut grew into KeyShortcuts ("/" → search unchanged; "R" via e.code === "KeyR" — PHYSICAL key so Persian layout users get it too; modifiers blocked so Cmd/Ctrl+R reload is safe; typing-context guard kept). Verified: R anywhere → random variation route; R while typing in search input → just types the letter; "/" still works.
+- FEATURE C — CLIP.SYS on the variation page: mustard COPY FORMULA key in the FORMULA.SYS aside copies the formula as a plain-text shopping list (bilingual ingredient names, %, grams at the CURRENT batch scale — text includes "(×2 BATCH)" when scaled — plus the canonical deep link). Clipboard + toast with graceful fallback (reuses log.copy_failed). Verified end-to-end in browser: toast fired (fallback path, headless denies clipboard), button renders mustard w/ copy icon.
+- FEATURE D — 404 escape hatch: ConstructionScreen gained the RANDOM.BAT ghost key next to BACK HOME (reuses home.random strings + dice spin detail). Verified from a ghost route → landed on /recipes/barbari-bread/high-hydration.
+- STYLING details: about KEYS.SYS now documents 3 real keys ("/", CTRL+P, R — new bilingual key_random_desc strings); footer bottom bar gained a terminal KEYS hint line (KEYS: / SEARCH · R RANDOM · CTRL+P PRINT with bordered kbd chips) above the version stamp.
+- QA (agent-browser + curl): OG route 200 image/png 1200×630 (41KB), meta tags verified in HTML (og:image/alt/dimensions + twitter:card summary_large_image); R + / shortcuts incl. typing-guard; CLIP.SYS click → toast; 404 dice → real route; KEYS.SYS shows R row (EN desc verified); mobile 390px: home / variation?x=2 / 404 / about / log?tag=theory all zero horizontal overflow; 13-route sweep (incl. ?x=1.5 and /opengraph-image) → zero console errors; lint exit 0; tsc clean in src/; screenshot: download/step10-og-card.png; user state restored (fa/rtl, favs cleared, only byte:lang remains)
+
+Stage Summary:
+- Enhancement phase 2 shipped: BYTE now has a real social share card, two global keyboard reflexes ("/", "R"), a scale-aware copy-formula utility, and a 404 that throws the dice instead of a dead end.
+- Notes: OG image is latin-only by satori limitation (documented in-file); if FA glyphs are ever needed, pre-render a PNG offline or swap in a font without contextual-substitution tables. twitter:image verified injected by the convention.
+- Risks: none known. CLIP.SYS success path (clipboard granted) verified by wiring + fallback toast; actual paste not testable in headless.
+- Next candidates (not committed): PWA manifest + offline shell, /log standalone tag routes, home hero live stats band (getDataStats), print stylesheet: include scale stamp in printed step list, ingredient glossary page (/foundation grows), favorites export/import as JSON text. Await next cron round.
+
+---
+Task ID: 11
+Agent: Z.ai Code (cron webDevReview round — autonomous)
+Task: QA round + post-build enhancement phase 3 — app identity (icon/manifest/JSON-LD), FAV.DAT export/import, home STATS.SYS band
+
+Work Log:
+- Reviewed worklog (Task 10 complete). Baseline QA: server 200, zero fresh console errors. Theme of the round: identity + data ownership, from Task 10's candidate list.
+- FEATURE A — app identity:
+  · src/app/icon.svg — favicon generated programmatically from the PixelCrumb component's exact 12×12 CRUMB_MAP + palette (python script → static SVG, cream tile + ink border, crispEdges); App Router convention auto-injects <link rel="icon">
+  · src/app/manifest.ts — /manifest.webmanifest (name/short_name/id/start_url, display standalone, cream theme + background colors, lang fa + dir rtl, categories, /icon.svg as any-size SVG icon); metadata-only PWA (no SW by design — hash-routed SPA)
+  · WebSite JSON-LD in layout.tsx (name/alternateName FA, inLanguage [fa,en], SearchAction → byte.food/#/search?q={search_term_string}) — wires the search console into sitelinks search boxes
+  · Verified via curl: manifest 200 application/manifest+json (valid JSON, icon field ok), /icon.svg 200 image/svg+xml, head contains both <link rel="manifest"> and <link rel="icon">
+- FEATURE B — FAV.DAT export/import round-trip (/favorites):
+  · Store: importFavorites(slugs) — union-merge, dedupe, returns count of genuinely NEW slugs
+  · EXPORT key → real byte-favs-YYYY-MM-DD.json download ({app:"byte.favs", version:1, exportedAt, favorites[]}) via Blob + object URL + toast
+  · IMPORT keys (shelf header + ALSO in the empty state — the recovery path) → hidden sr-only file input; accepts BOTH the BYTE export shape and a bare string array; union-merge (never replaces); honest toast: "{n} FAVORITES IMPORTED" / "NOTHING NEW TO IMPORT"; corrupt file → "INVALID FILE — FEED ME A BYTE EXPORT."; e.target.value reset so the same file can be re-picked
+  · 8 new bilingual strings in ui.json favorites section
+  · FULL round-trip verified in browser with agent-browser download/upload commands: seed 2 favs → EXPORT → file validated (app/version/favorites correct) → CLEAR ALL (empty state, IMPORT still reachable) → IMPORT the exported file → shelf restored to 2 cards + storage exact; corrupt-file upload → error toast visible, shelf intact
+- FEATURE C — home STATS.SYS band: ink terminal strip between the marquee and FOUR WORLDS ($ STATS --LIVE | 03 RECIPE FAMILIES · 06 VARIATIONS · 03 LOG NOTES · 04 WORLDS + blinking cursor), counters LIVE from getDataStats(), reusing about-section stat labels (no duplicate strings); FA renders labels in Persian with mono latin numbers
+- QA: home band verified FA+EN (label swap, dir flip); favicon SVG viewed in browser (CRUMB legible at 96px, cream tile); mobile 390px: home/favorites/log zero overflow (band wraps cleanly); 14-route sweep incl. direct /manifest.webmanifest + /icon.svg hits → zero console errors; lint exit 0; tsc clean; screenshots: download/step11-home-stats.png, download/step11-fav-keys.png; user state restored (fa/rtl, favs cleared, only byte:lang)
+
+Stage Summary:
+- Enhancement phase 3 shipped: BYTE now has a real identity layer (favicon + installable-grade manifest + sitelinks-search JSON-LD), users OWN their favorites data (file round-trip), and the home page shows its pulse.
+- Notes: manifest is metadata-only (no service worker → not fully installable offline; deliberate). Import accepts bare arrays for friendliness; unknown/stale slugs are kept but invisible (shelf filters at render, same as always).
+- Risks: none known. SVG favicons are supported by all modern browsers; a PNG fallback for legacy Safari could be added later.
+- Next candidates (not committed): PWA service worker (offline shell), ingredient glossary on /foundation, print scale stamp in printed steps, favorites drag-to-reorder, JSON-LD BreadcrumbList per route, light/dark theme token (retro "green phosphor" night mode). Await next cron round.
+
+---
+Task ID: 12
+Agent: Z.ai Code (main — direct user message)
+Task: CHANGE 1 "TAGS + CONTENT LINKING" — deliver schema diff FIRST (user gate: build only after explicit confirmation, ONE step per message)
+
+Work Log:
+- Read worklog: Tasks 1–11 complete (v1.0.0 + enhancement phases 1–3). `cron list` showed 0 active jobs → re-armed the mandatory 15-min webDevReview cron (kind=webDevReview, tz Asia/Tehran).
+- Reality-mapped the user's spec context onto the actual build for the diff: no Firebase in this build (data = typed static JSON behind src/data/index.ts — already the "only src/data touches content" repository rule; Prisma/SQLite wired but unused); NO /admin exists yet; NO products collection exists yet. Concepts from the spec preserved 1:1: tags/{id,slug,name_fa,name_en}, related_recipe_ids/related_article_ids/related_product_ids triple, /tags/:slug aggregation, published-only visibility, admin email login.
+- SCHEMA DIFF delivered in chat (nothing in src/ touched — user contract):
+  1) NEW `Tag { id, slug, name_fa, name_en }` + src/data/tags.json seeded from the 16 distinct tag slugs already present in recipes.json + articles.json (theory, hydration, beginner, flour, ingredients, fermentation, planning, pizza, italian, dough, wood-oven, bread, iranian, flatbread, breakfast, olive-oil)
+  2) types.ts: RecipeFamily/Article `tags` become registry-slug refs (values unchanged); mechanical renames `related_articles→related_article_ids` (recipes.json ×3) and `related_recipes→related_recipe_ids` (articles.json ×3); every content type gains the full related_*_ids triple (missing slots seeded empty)
+  3) NEW `Product { slug, name_fa/en, blurb_fa/en, price?, image?, vertical?, tags, related_*_ids, published }` + src/data/products.json (4 seed items so tags aggregation + related tabs have data day one)
+  4) index.ts additions: getTags / getTagBySlug / getTagUsage (delete-warning counts) / getTaggables (/tags/:slug aggregation) / searchTags (create-on-type existence check) / autoFillRelated (explicit links first, same-tag fill to ≥3)
+  5) Routes: public `/tags/:slug` (TagsScreen — aggregated published recipes/articles/products); `/#/admin` gated section (NextAuth v4 email login, Tags CRUD table, editors) — to be created, does not exist today
+  6) Prisma (admin step): `model Tag { id @id @default(cuid()) slug @unique name_fa name_en }`; repository DB-first with seed fallback; /api/tags + /api/tags/[id] CRUD (delete 409s when tag in use)
+- 4-step build plan proposed: (1) types + seeds + data helpers + TagChip + /tags/:slug; (2) Related sections w/ autofill ≥3 on recipe/article(/variation) pages; (3) admin shell + email login + Tags CRUD (Prisma + API); (4) editors: Tags multi-select (searchable, create-on-type) + reusable RelatedContentPicker modal (tabs Recipes/Articles/Products).
+- ⚠️ RULE FOR FUTURE CRON ROUNDS: CHANGE 1 is USER-GATED — do NOT build its steps autonomously. Cron rounds = QA + fixes + independent polish only, until the user confirms Step 1.
+
+Stage Summary:
+- Schema diff for CHANGE 1 delivered; zero code changes this round (read-only by contract).
+- Risks: none. Cron re-armed after gap discovered.
+- Next: on user "go" → Step 1 (types.ts diff + tags.json/products.json seeds + index.ts helpers + TagChip component + /tags/:slug screen + route registration).
+
+---
+Task ID: 13
+Agent: Z.ai Code (main — direct user message)
+Task: CHANGE 2 "NAVIGATION + TOOLS PAGE" — deliver implementation plan FIRST (user gate: confirmation before build, ONE step per message)
+
+Work Log:
+- CHANGE 1 status: schema diff delivered (Task 12), still NOT confirmed. User sent CHANGE 2 without a "go" — CHANGE 1 stays gated.
+- Read current chrome to ground the plan: header.tsx (desktop nav = 4 verticals + LOG; actions = favorites/search/lang/hamburger), mobile-drawer.tsx (4 big world blocks + LOG/SEARCH/FAVORITES rows), footer.tsx (verticals sitemap EXISTS ✓ — spec item 4 needs no change), recipes-screen.tsx (vertical FilterChips on ?vertical= EXIST ✓).
+- Gaps: no HOME/RECIPES/PRODUCTS/TOOLS nav items; ARTICLES label missing (nav says LOG → /log); no /tools; no /shop; drawer has worlds as PRIMARY blocks (must become secondary chip row per spec).
+- DEPENDENCY found: CHANGE 2 needs PRODUCTS nav + /shop → requires CHANGE 1 Step 1 (Product type + products.json + helpers). Plan offers path A (recommended): confirm C1-S1 first, then C2 lands complete; path B: standalone C2 with PRODUCTS nav as disabled SOON stub.
+- CHANGE 2 plan delivered in chat (nothing built):
+  C2-1 Nav restructure — header becomes exactly HOME · RECIPES · ARTICLES · PRODUCTS · TOOLS (+ actions: ♥ (recommend keep) / search / FA-EN / hamburger); ARTICLES label swap (route /log unchanged, URLs stable); drawer: 5 primary rows + verticals demoted to secondary chip row → /recipes?vertical=; footer verify-only.
+  C2-2 /shop shelf — ProductCards (mono price, published only) + vertical chips (needs C1-S1).
+  C2-3 /tools/dough-calculator — real DOUGH.CALC tool (baker's-% calculator: flour↔total mode, hydration/salt/leaven/fat/sugar %, pieces×weight split, live mono readouts, print) so the hub's active card lands somewhere real.
+  C2-4 /tools = BYTE LAB hub — window-panel cards: DOUGH.CALC active (mustard accent) → /tools/dough-calculator; RATIO.LAB (coffee) / LAMINATION.CALC (pastry) / DILUTION.SYS (cold bar) disabled with mono SOON chip.
+- Open decisions flagged to user: (A) C1-S1 first vs PRODUCTS stub; (B) dough calc = real tool page (recommended) vs deep-link into existing SCALE.SYS variation demo; (C) favorites heart stays in header actions (recommended — not in spec list but removing it is a UX regression).
+- Cron gate unchanged: CHANGE 1 AND CHANGE 2 are user-gated; cron rounds do QA/fixes/independent polish only.
+
+Stage Summary:
+- CHANGE 2 plan delivered; zero code changes (read-only round, per user's step contract).
+- Risks: none. Pending: user decision on A/B/C + "go".
+- Next: on confirmation → build sequence C1-S1 → C2-1 → C2-2 → C2-3 → C2-4 (one per message).
+
+---
+Task ID: 14
+Agent: Z.ai Code (main — direct user message)
+Task: C1-S1 BUILT (CHANGE 1 Step 1: tags registry + products + chips + /tags/:slug) — user confirmed Path A; CHANGE 3 plan delivered, gated
+
+Work Log:
+- User confirmed Path A (C1-S1 first, then CHANGE 2) with defaults B (real tool page) + C (keep favorites ♥).
+- C1-S1 SHIPPED:
+  · NEW src/data/tags.json — 17 registry tags ({id=slug, slug, name_fa, name_en}): 16 from existing content + `coffee` (introduced by products). NEW src/data/products.json — 4 seed items (digital-scale/coffee, banneton/bakery, bench-scraper/pastry, cold-brew-bottle/cold-bar), all published:true, each carrying the related_*_ids triple. (Replaced earlier tea-glass idea with cold-brew-bottle so every world has ≥1 product.)
+  · types.ts: Tag + Product interfaces; RecipeFamily/Article gained the uniform related_recipe_ids/related_article_ids/related_product_ids triple (mechanical renames of related_articles/related_recipes in both JSON files + index.ts getters).
+  · index.ts: TAGS/PRODUCTS consts + type exports; getTags/getTagBySlug/getTaggables(published-only, articles date-desc)/getTagUsage(raw incl. unpublished — admin delete warning)/searchTags(normalized fa-aware)/getProducts/getProductBySlug; searchByte haystacks now include registry FA+EN tag names (tagSearchNames).
+  · NEW TagChip component (border-2 ink, mono EN uppercase wide-tracking / FA body font without tracking — letter-spacing breaks Persian joining; interactive=<Link> to /tags/:slug, non-interactive span for cards since cards are one big <Link> — nested interactive content is invalid HTML).
+  · Wired: article-card chips (registry-localized names now), recipe-card chips row (first 3, non-interactive), article page #tags repointed /log?tag= → interactive TagChips → /tags/:slug, recipe family page got an interactive chips row under spec badges, /log in-feed TAG filter untouched (Task 9 regression-checked OK).
+  · NEW /tags/:slug TagsScreen (TAG.SYS kicker, #localized name + slug badge, sub copy, live mono counters 00/03/00 pattern, in-log cross-link when notes exist, three sections RECIPES/NOTES/PANTRY with RecipeCard/ArticleCard/pantry rows incl. localized price, CRUMB+ERR_NO_TAG for unknown slugs, CollectionPage+ItemList JSON-LD). Route registered before catch-all. ui.json: new "tags" section (kicker single-key + 14 bilingual strings).
+- QA (agent-browser): /tags/bread=2 recipes+1 pantry (banneton tagged bread), /tags/theory=3 notes+in-log btn, /tags/dough=mixed 1+2, /tags/coffee=2 pantry, /tags/does-not-exist=CRUMB ERR_NO_TAG; article chip "#آبروری" → /tags/hydration; family chip "#پیتزا" → /tags/pizza; /recipes cards show 9 non-interactive chips + 0 nested links; EN mirror (#BREAD, RECIPES/PANTRY labels, EN sub); 390px /tags/dough docW=390 no overflow; 14-route sweep zero console errors; lint exit 0; tsc clean in src/ (examples/+skills/ pre-existing errors unrelated); JSON validity + registry-coverage asserted via python (no content tag missing from registry); user state restored (fa/rtl, storage=byte:lang only). Screenshots: download/step14-tags-bread-fa.png, step14-tags-dough-fa.png.
+- CHANGE 3 (structured steps + check-off UX) plan delivered in chat, GATED like the others. Key findings for it: use-step-progress hook ALREADY persists per-variation ticks (byte:steps:<recipe>/<variation>) with toggle/reset/done — CHANGE 3 is mostly data reshape (steps_fa/en[] → steps blocks {text_fa,text_en,image?,timer_min?,is_pro_tip}), checklist row upgrade (pixel checkbox, strikethrough+tick+press anim, reduced-motion), reusable StepChecklistRow extraction, PRO chip; admin Step List editor is BLOCKED on C1 Steps 3-4 (no /admin exists yet).
+
+Stage Summary:
+- C1-S1 complete: registry + products + chips + aggregate pages live and verified. Foundation for CHANGE 2 (PRODUCTS nav + /shop) now exists.
+- Risks: none known. FA-in-mono rendering avoided by design (chips use body font for FA names).
+- Next (awaiting user): C2-1 nav restructure; then C2-2 /shop, C2-3 dough calculator, C2-4 BYTE LAB hub; CHANGE 3 front-end parts can interleave, admin parts after C1-3/4.
+
+---
+Task ID: 15
+Agent: Z.ai Code (main — direct user message)
+Task: CHANGE 4 "DOUGH CALCULATOR (database-driven)" — plan delivered, gated. No code changes (read-only round).
+
+Work Log:
+- Reality-mapped CHANGE 4 onto the actual build (no Firebase/auth yet):
+  · "Firestore via the repository" → src/data/index.ts static repository (formula JSON already lives there; ZERO hardcoded formulas is ALREADY true — formulaFlourG/itemGrams/formulaHydration helpers reused).
+  · ?v=<variationId> → variations have no ids; propose single composite param ?v=<recipeSlug>/<variationSlug> (e.g. ?v=napoletana-pizza/high-hydration).
+  · "logged-in saves to Firestore my_formulas" → auth is C1 Step 3 (not built); C4 ships localStorage `byte:my_formulas` + the soft "sign in to sync" toast as an honest placeholder until auth lands.
+- DEPENDENCY: item 5 (ingredient rows reuse the CHANGE 3 checklist component) makes C4 hard-blocked on C3-1 (StepChecklistRow extraction).
+- C4 plan delivered in chat: route /tools/dough (+picker with search + ?vertical= chips when no ?v=); 3 target-mode tabs (flour / total / pieces×weight, defaults from formula.target) with new pure helpers (formulaRowsAtFlour, flourFromTotal); prominent auto hydration; RECEIPT component (perforated edge via clip-path zigzag — no gradients per design law; staggered line reveal, reduced-motion instant); SAVE (localStorage my_formulas + toast) / SHARE (clipboard ?v= URL, CLIP.SYS pattern) / RESET; variation page button «حسابش کن»/[CALCULATE IT] → /tools/dough?v=…; ui.json "tools" section.
+- Queue update: C2-3 (old dough-calculator slot) is REPLACED by CHANGE 4 at /tools/dough; C2-4 hub card will link there.
+- Proposed build order (gated): C2-1 → C3-1 → C4 → C2-2 → C2-4 → C1-3/4 (admin+editors) → C3-2 (admin step editor). Await user "go".
+- Cron gate refreshed (delete+recreate): all queued CHANGEs 1–4 user-gated; cron rounds QA/fix/independent-polish only.
+
+Stage Summary:
+- CHANGE 4 planned; zero code changes. C1-S1 remains the newest shipped step (Task 14).
+- Risks: none. Watch: receipt stagger animation must respect prefers-reduced-motion; checklist row API must be generic enough for ingredient lines (C3-1 design constraint).
+- Next: user picks C2-1 or C3-1 to start; C4 follows C3-1.
+
+---
+Task ID: 16
+Agent: Z.ai Code (main — direct user message)
+Task: Language policy enforcement — user objected to Chinese ("not anything chinese!")
+
+Work Log:
+- Root cause: the 15-min webDevReview cron had been created with a CHINESE task description (previous round followed a "user language = Chinese" heuristic triggered by a system-generated summary request). The user received recurring Chinese messages every 15 min and could not read them.
+- Verified cron list showed 0 jobs (old one gone). Recreated webDevReview cron (fixed_rate 900s, job_id 343268) with the ENGLISH mandatory description + explicit "ENGLISH ONLY, never Chinese in user-visible text" rule + the project gate (all CHANGEs user-gated; cron rounds QA/fix/polish only).
+- Language policy now permanent: ALL user-facing messages, UI copy, worklog entries, and cron payloads are ENGLISH ONLY (UI itself stays bilingual FA/EN by design — that is product content, unaffected).
+
+Stage Summary:
+- No code changes. Cron re-armed in English (job 343268).
+- Next: awaiting user "go" on the gated build queue (C2-1 nav → C3-1 checklist row → C4 dough calc → C2-2 /shop → C2-4 BYTE LAB hub → admin phases).
+
+---
+Task ID: 17
+Agent: Z.ai Code (main — user said "go" to the full queue)
+Task: BUILD QUEUE EXECUTED — CHANGE 3 front-end (structured steps + check-off UX) + CHANGE 4 (DOUGH.CALC) + CHANGE 2 complete (/tools hub, /shop, nav restructure). Screens-first order so the app stays green at every step; nav flipped last.
+
+Work Log:
+- EXECUTION ORDER used (deviation from queue on purpose): C3 data → C3 UI → C4 calculator → C2-4 hub → C2-2 shop → C2-1 nav. /shop and /tools existed before the header pointed at them, so no broken links at any point.
+- CHANGE 3 DATA: recipes.json reshaped — parallel steps_fa[]/steps_en[] replaced by single `steps` blocks {text_fa, text_en, timer_min?, is_pro_tip?}. 39 blocks across 6 variations; 12 timers (concrete single durations only: e.g. autolyse 20, first rise 120, knead 8, proof 45–60; ranges/fridge hours deliberately got NO timer); 3 PRO tips (sensory/technique steps: hand-opening only, gravity-not-fingertips, bubble/aroma check). types.ts: new StepBlock interface, Variation.steps. Verified via python: no steps_fa refs left outside the two expected code files (both updated).
+- CHANGE 3 UI: NEW src/components/retro/step-checklist-row.tsx — reusable CHECKLIST.ROW: whole row = one 44px+ button, pixel checkbox (2px ink, leaf fill + tick when done), mono 01/02 index, strikethrough+fade on check, 140ms press animation (reduced-motion snaps via global media rule), TIMER chip (mono digits + lucide Timer, LTR), PRO badge (pixel font, mustard — flag stored, gating stays with CHANGE 7), generic endSlot for calculator reuse. variation-screen.tsx: METHOD section rebuilt on the component; ProgressCells ASCII replaced by segmented pixel progressbar (brand cells, leaf when complete) + mono 0X/0X count + RESET; JSON-LD HowToStep now maps blocks; stepCount from steps.length.
+- CHANGE 4 (C4): /tools/dough. NEW helpers in index.ts (formulaRowsAtFlour, flourFromTotal — canonical-formula inversion). NEW use-my-formulas.ts (useSyncExternalStore store, localStorage byte:my_formulas, cap 24, validated reads). NEW dough-calculator-screen.tsx: FORMULA.PICK when no ?v= (vertical chips + family-grouped variation rows with HYD/target mono meta); calculator with TARGET.SYS mode tabs (PIECES × WEIGHT default seeded from formula.target · BY TOTAL · BY FLOUR), tolerant number inputs, live recompute (grams per row, Σ%, hydration auto from water rows relative to flour %, salt, per-piece), WEIGH.LIST = formula items as real tickable checklist (byte:steps:calc:<key>, same row component, gram chips in endSlot), READOUT.SYS panel, RECEIPT.SYS (clip-path zigzag perforation, staggered 40ms line reveal via --i, print-only page target), SAVE/SHARE(?v= clipboard)/RESET/PRINT, MY_FORMULAS.DAT list (load via pendingLoad ref so ?v= effect doesn't clobber, delete). Variation page got «حسابش کن/CALCULATE IT» deep-link button in the formula aside.
+- CHANGE 2-4: NEW tools-screen.tsx — BYTE LAB hub: window-panel cards (ink title bar + chrome dots + mono module id + status chip). DOUGH.CALC active (mustard, → /tools/dough); RATIO.LAB (coffee) / LAMINATION.CALC (pastry) / DILUTION.SYS (cold bar) disabled with SOON pixel chips + owner-world color dot.
+- CHANGE 2-2: NEW product-card.tsx (display-only: ink SKU rail with window dots, vertical chip, IN STOCK mono, tag chips, price footer) + shop-screen.tsx (/shop, ?vertical= chips matching /recipes pattern, published-only via getProducts, count "04 ITEMS FOUND", CRUMB empty state, CollectionPage+ItemList JSON-LD with nested Product entries, mono honesty footnote).
+- CHANGE 2-1: header.tsx rewritten — desktop nav now exactly HOME · RECIPES · ARTICLES · PRODUCTS · TOOLS (mono terminal chips, ink when active; ARTICLES → /log label-only; verticals REMOVED from top nav per spec, still in footer sitemap + /recipes chips); actions ♥(count)/search/FA-EN/hamburger kept. mobile-drawer.tsx rewritten — 5 primary accent-square rows, verticals demoted to secondary chip row (→ /recipes?vertical=, btn-key styled links — no button-in-link nesting), SEARCH + FAVORITES rows, lang toggle footer. footer.tsx: MENU column = ARTICLES/PRODUCTS/TOOLS/SEARCH/ABOUT/CONTACT/FOUNDATION; WORLDS column untouched (spec item 4 ✓).
+- ui.json: header 5 nav keys; variation calc_btn/calc_aria; NEW tools section (25 strings: hub + picker + calculator + receipt + my_formulas); NEW shop section (7 strings); added weigh_aria, price_label, stock_in.
+- BUGS FOUND & FIXED during QA: (1) t() misuse t(ui,"x_fa") in 3 new screens (breadcrumb label rendered empty; usePageMeta empty) — t() appends lang itself; fixed to direct ui.x_fa or t(ui,"x"). (2) Runtime TypeError fmtG(undefined): first paint after ?v= deep link ran receipt math before the seeding effect filled pcts — calc now falls back to canonical pcts when lengths mismatch + fmtG guards non-finite.
+- QA (agent-browser, all verified): 5-item nav active states; picker chips; calculator live math (pieces 1→2: 900G→1800G, flour 494→988G, Σ% invariant 182.1%/163%); weighing ticks persist (byte:steps:calc:… [true,true,…], 02/06); SAVE → byte:my_formulas + toast; deep link ?v= avpn-traditional loads 7 rows; PRO chip + 20/120 MIN chips on pizza variation; focaccia TIMER 60 MIN + no PRO (correct per data); variation tick → strikethrough + 6-cell progressbar 1 filled + 01/06 + RESET; drawer 5 rows + world chips → /recipes?vertical=pastry + auto-close; shop 4 cards, coffee filter → digital-scale only; EN mirror (DOUGH.CALC/modes/readouts/MY_FORMULAS.DAT, ltr); 390px no overflow on calc/shop/variation/tools, footer pushed naturally on long pages; 17-route sweep zero page errors; tsc clean; lint clean; user state restored (fa/rtl, only byte:lang left, viewport reset). Screenshots: download/step17-dough-calc-fa.png, step17-shop-fa.png.
+
+Stage Summary:
+- SHIPPED: CHANGE 2 complete (nav + /shop + /tools hub), CHANGE 3 front-end complete (structured steps + checklist UX + reusable row), CHANGE 4 complete (database-driven DOUGH.CALC with zero hardcoded formulas).
+- Note: lint/tsc pass; the two "Fast Refresh full reload" warnings in dev.log are stale dev-time artifacts of the fixed fmtG bug, not runtime issues.
+- REMAINING (user-gated): CHANGE 1 steps 2–4 (admin login, tag CRUD, three editors) + CHANGE 3's admin Step List editor (blocked on admin editors) + CHANGE 7 (PRO gating) + future LAB modules (RATIO.LAB, LAMINATION.CALC, DILUTION.SYS) + auth-backed my_formulas sync.
+
+---
+Task ID: 18
+Agent: Z.ai Code (main — direct user message)
+Task: CHANGE 5 (USER ACCOUNTS + PROFILE + COMMENTS) spec received — PLAN DELIVERED, GATED. No code changes (read-only round, per step contract).
+
+Work Log:
+- Stack verified for planning: next-auth 4.24.11 + prisma 6 + zod ALREADY in package.json; bcryptjs missing (will bun add); prisma schema is still the placeholder User/Post demo — full rewrite needed; favorites-context today = localStorage recipe-slugs only (byte:favs), needs typed entries for Recipes/Products/Articles tabs.
+- CHANGE 5 plan delivered in chat: Firebase→stack reality map (Auth→NextAuth v4 credentials + conditional Google; Firestore rules→server-side API guards + Prisma scoping; my_formulas→SavedFormula table + migrate-on-login; staff→User.role).
+- Schema diff proposed: User (passwordHash, role) · Favorite (userId, contentType, contentId, unique triple) · SavedFormula (userId, key, labels, mode, pctsJson, anchorJson) · Comment (text, authorId, contentType variation|article, contentId, status published|hidden, createdAt). Post demo table dropped.
+- API surface: /api/auth/register, /api/auth/[...nextauth], /api/me (GET/PATCH), /api/me/favorites (GET/POST toggle/migrate), /api/me/formulas (GET/migrate), /api/comments (GET published by ref, POST auth-only), /api/admin/comments (GET all, PATCH status, DELETE — staff-only).
+- UI: /login+register screen; header login button ↔ avatar dropdown; protected /me with PROFILE/FAVORITES(3 tabs)/FORMULAS/COMMENTS; comments on variation + article pages; /admin/comments moderation.
+- Open decisions flagged: (A) staff bootstrap (env list + first-user fallback, recommended) · (B) comment default status (publish-now + hide/unhide, recommended) · (C) Google button conditional on env creds (recommended — honest UI) · (D) local favs format byte:favs → byte:favs:v2 typed auto-upgrade.
+- Risk noted: next-auth v4 on Next 16 (peer wants React ≤18) — already installed and expected to work via route-handler pattern; fallback = hand-rolled jose JWT cookie auth if v4 misbehaves.
+- Queue (gated, on "go"): C5-1 schema+auth+login+header → C5-2 /me + favorites/formulas sync+migration → C5-3 comments → C5-4 moderation.
+
+Stage Summary:
+- CHANGE 5 planned; zero code changes. CHANGEs 1(2–4)/5 admin phases remain gated.
+- Next: user confirms decisions A–D (or defaults) + "go" → C5-1 starts.
+
+---
+Task ID: 19
+Agent: Z.ai Code (main — user said "use defaults go" → CHANGE 5 decisions A–D adopted as recommended)
+Task: C5-1 — Prisma schema rewrite + NextAuth credentials auth + /login & /register screens + header/drawer auth UI. One step, then stop.
+
+Work Log:
+- DECISIONS LOCKED (user: "use defaults"): (A) staff = first-ever user OR ADMIN_EMAILS list; (B) comments default "published"; (C) Google button only when NEXT_PUBLIC_GOOGLE_ENABLED=true (hidden today — honest UI); (D) byte:favs v2 migration deferred to C5-2 as planned.
+- SCHEMA: prisma/schema.prisma fully rewritten — User(email unique, name, passwordHash, role "user"|"staff") · Favorite(userId, contentType recipe|product|article, contentId, unique triple) · SavedFormula(userId, key, labelsJson/mode/pctsJson/anchorJson as String columns — SQLite has no list/JSON primitives, unique userId+key) · Comment(text, authorId, contentType variation|article, contentId, status published|hidden, indexes for feed + moderation). Placeholder Post demo table dropped. `bun run db:push` OK (client 6.19.2 regenerated).
+- AUTH LIB: src/lib/auth.ts — NextAuth v4 options: Credentials provider (bcrypt compare via bcryptjs@3), JWT session (30d) carrying id+role; GoogleProvider registered ONLY if GOOGLE_CLIENT_ID/SECRET exist (Decision C). src/types/next-auth.d.ts augments Session/JWT with id+role. Fixed one tsc error: dropped `next-auth/providers` type import (not resolvable in v4.24) — inference instead.
+- ENV: appended NEXTAUTH_URL=http://localhost:3000, NEXTAUTH_SECRET (generated 64-hex), ADMIN_EMAILS= (empty), NEXT_PUBLIC_GOOGLE_ENABLED=false to .env (existing DATABASE_URL untouched).
+- API: /api/auth/register (zod: email/name≥2/pw≥8≤72, email lowercased, 409 email_taken, 400 invalid_input, 500 server_error; staff role per Decision A: db.user.count()===0 OR email in ADMIN_EMAILS; bcrypt 10 rounds; returns safe select) + /api/auth/[...nextauth]/route.ts (v4 App-Router handler pattern). Verified: /api/auth/session 200; callback 401 on wrong password (expected).
+- SCREEN: src/screens/auth-screen.tsx — terminal-window card (ink title bar + chrome dots + BYTE.ID.SYS + SECURE pixel chip), login/register in one component (mode prop; routes /login + /register added to byte-app.tsx). Fields use contact-screen input styling; password show/hide toggle; client validation mirroring server; form errors rendered from KEYS (codeToKey map) — re-translate live on FA↔EN flip; mode flips wipe error state via render-time prevMode adjustment (lint react-hooks/set-state-in-effect compliant, keeps typed email across mode switch). Register→auto signIn({redirect:false})→toast welcome→navigate home (▲ /me lands on construction until C5-2 — noted on screen copy). "Already signed in" state when authenticated.
+- HEADER: signed-out → 44px UserRound key → /login (active state on /login|/register); loading → blink placeholder (no CLS); signed-in → mustard initials key opening DropdownMenu (name+email, mustard pixel STAFF chip, PROFILE→/me, SIGN OUT in brand red → signOut({redirect:false})→home). Mobile drawer: new full-width auth row under SEARCH/FAVORITES (signed-out: ورود→/login; signed-in: initial square + name→/me).
+- QA (agent-browser, all green): /#/login renders FA/RTL (nav 5 items + card + worlds/footer intact); register "QA Crumb" → auto-login, header shows "حساب: QA Crumb" dropdown with staff chip "کارمند بایت" (Decision A proven); PROFILE+SIGN OUT items; sign-out reverts to LOGIN key; wrong password → correct FA error; duplicate email → 409 "این ایمیل قبلاً ثبت شده است."; EN mode → "Sign in to BYTE"/EMAIL/PASSWORD/SIGN IN/REGISTER + dir=ltr + title; 390px: no h-overflow, header rail fits (♥/search/user/menu), drawer shows LOGIN row (screenshot step19-drawer-fa.png); BUG FOUND+FIXED during QA: stale error strings didn't re-translate on language flip → errors now stored as keys. Post-refactor regression re-test: second registration succeeded end-to-end. Console: only HMR fast-refresh chatter from editing; no runtime errors.
+- CLEANUP: both QA users deleted (users remaining: 0 — first-user-staff still available for the real user), cookies+test storage cleared, byte:lang restored to fa (rtl), viewport reset, browser closed. lint ✓ tsc(src) ✓ (remaining tsc noise is pre-existing examples/ + skills/ template folders outside the app graph).
+
+Stage Summary:
+- C5-1 SHIPPED: real accounts work end-to-end (register/login/signout, staff bootstrap, bilingual retro UI, header+drawer wired).
+- Screenshots: download/step19-dropdown-fa.png, step19-login-en.png, step19-drawer-fa.png.
+- Deferred (by design): PROFILE→/me currently hits the construction catch-all — C5-2 (/me + favorites/formulas sync + byte:favs v2 migration, Decision D) replaces it; comments = C5-3; moderation = C5-4.
+- Next: STOP and await user confirmation → C5-2.
+- Post-task ops: the 15-min webDevReview cron was found EMPTY after the session gap → recreated as job 343354 (English description, English-only rule, project gate: cron rounds may only QA/fix/polish shipped features — never build gated CHANGE steps; state-restore rules included).
+---
+Task ID: 20
+Agent: Z.ai Code (main — user said "go" → C5-2 authorized)
+Task: C5-2 — /me profile screen + typed favorites v2 (Decision D migration) + favorites/formulas account sync. One step, then stop.
+
+Work Log:
+- NOTE: session summary was stale (described pre-queue state); worklog was authoritative — C2/C3/C4 shipped in Task 17, C5-1 in Task 19, so "go" mapped to C5-2.
+- SCHEMA: SavedFormula gained `ts BigInt` (client save epoch for newest-wins merge; first try `Int` failed at runtime — epoch ms overflows 32-bit, Prisma error caught in QA and migrated to BIGINT). `bun run db:push` OK.
+- API (all getServerSession-guarded, zod-validated, JSON {error:"code"} contract):
+  - /api/me GET (user + counts {favorites,formulas,comments}) · PATCH (rename, 2–40 chars).
+  - /api/me/favorites GET · POST {mode:"toggle"|"remove"|"clear"|"merge"} — union-add merge implemented as per-item findUnique/create because SQLite createMany has NO skipDuplicates (tsc `never` error caught at build).
+  - /api/me/formulas GET · POST {mode:"merge"} (newest-ts-wins upsert per unique userId+key, cap 24) · DELETE ?key= (returns full list). Rows serialize labels/pcts/anchor as *Json strings; ts BigInt↔Number at the boundary.
+- AUTH: jwt callback now handles trigger==="update" → update({name}) refreshes the session name without re-sign-in.
+- FAVORITES V2 (Decision D): favorites-context rewritten — `byte:favs:v2` = {recipes,products,articles} slug arrays; legacy `byte:favs` auto-upgrades on first read (union-merge → remove old key, idempotent). API kept back-compatible: isFavorite(slug, type="recipe") / toggleFavorite(slug, type="recipe") → zero churn in family/variation screens; `count` = total across all three (header ♥).
+- SYNC POLICY (union-only, nothing lost): signed-out = localStorage only. Sign-in = one-time per sign-in per tab (ref-guarded, retries on fetch failure): GET server rows ∪ local → write local → POST union up to server. Signed-in mirrors (fire-and-forget): toggle/remove/clear/import favorites; save/remove formulas (remove only DELETEs server copy when no same-key tweak remains locally). Optimistic local writes keep UI instant; no sync toasts (silent).
+- FORMULAS SYNC: use-my-formulas hooks the session; exported migrateFormulasOnce() called from NEW <AccountSync/> (invisible, mounted in Shell after Header) — proven in QA by healing an earlier failed POST after server restart.
+- /me SCREEN: guarded (loading skeleton blink; unauthenticated → navigate /login, verified). Profile card = window-panel (ink title bar + chrome dots + BYTE.ID.SYS + ONLINE chip): mustard initials square, name + email + STAFF chip, MEMBER SINCE (fa-IR/en-US locale date), inline EDIT NAME (PATCH→update({name})→optimistic card update; validation + toasts), sync note. Tab strip in URL (?tab=favorites|formulas|comments, URL-as-state convention):
+  - FAVORITES: 3 type chips (RECIPES/PRODUCTS/ARTICLES) with RESOLVED counts (stale slugs drop silently so count==cards; QA found raw-count inflation and fixed it), RecipeCard/ProductCard/ArticleCard grids, per-type empty states with browse CTAs (/recipes, /shop, /log).
+  - FORMULAS: mono rows (01 index, label, mode chip, HYD% from canonical formula, ≈ target G from anchor), OPEN → /tools/dough?v=<key>, DELETE with aria-label, max-h scroll rail; empty state → DOUGH.CALC CTA.
+  - COMMENTS: honest SOON pixel-chip state (lands with C5-3).
+- WIRES: /me route in byte-app; favorites-screen updated to typed shelf (recipes slice; export stays v1 flat-array = full backward import compat; import accepts v2 object, v1 file, bare array).
+- BUGS FOUND & FIXED during QA: (1) me/route.ts lost in a failed Write (parent dir missing) → /api/me 404 with HTML → card showed error state; recreated file. (2) ts Int overflow → BigInt migration + route Number()/BigInt() boundary. (3) SQLite createMany skipDuplicates unsupported → per-item merge. (4) rename flow: update() alone never touched the DB and the me-refetch reverted the optimistic name → fixed to PATCH-first-then-update({name}); header/card/DB now all agree.
+- QA (agent-browser, all green): register → header dropdown → PROFILE lands on /me (no longer construction); heart toggle on family page mirrors server both directions (focaccia off→row gone, toggle API off/on verified); formula save → server row + /me FORMULAS row (HYD 60%, ≈1,500 G) → OPEN deep link seeds calculator 6×250 + load row; legacy migration: seeded byte:favs → v2 merged (3 recipes), legacy key removed; server-restore: wiped local shelf+formulas → reload → union merge pulled 3 favs back (server = source of truth signed-in); seeded ghost-product + espresso-ratios → products 01/cards 1, articles 00 (stale drops); rename end-to-end; EN mirror (MY ACCOUNT, ONLINE, EDIT NAME, MEMBER SINCE, tabs, dir=ltr, title); COMMENTS SOON; 390px no h-overflow; /me signed-out → /#/login. lint ✓ tsc ✓ (app graph).
+- CLEANUP: real user discovered (misaghsohaily7@gmail.com, staff — first-user privilege already claimed; QA user was plain "user", Decision A proven). QA user deleted; orphaned QA favorites/formulas rows removed (raw sqlite DELETE skips FK cascade — pragma off; noted for future: use prisma db.user.delete). Browser storage/cookies cleared, byte:lang=fa (rtl) restored, viewport reset. dev.log clean (no runtime errors). Screenshots: download/step20-me-en.png, step20-me-mobile.png.
+
+Stage Summary:
+- C5-2 SHIPPED: typed favorites (v2 + legacy auto-upgrade), account-backed favorites & formulas sync (union-only, optimistic), protected /me with profile editing and FAVORITES/FORMULAS tabs; COMMENTS tab honest SOON.
+- Deferred by design: comments posting/moderation = C5-3/C5-4; product/article heart buttons on cards (typed shelf ready for them); server-side "replace" sync semantics stay union-only.
+- Next: STOP and await user confirmation → C5-3 (comments: POST/GET per variation+article, comment lists, C5-4 moderation after).
+
+---
+Task ID: 21
+Agent: Z.ai Code (main — direct user message)
+Task: PROJECT AUDIT — full read-only snapshot (PROJECT_SNAPSHOT.md ×4) for an external senior review. NO code changes.
+
+Work Log:
+- Read the full worklog (Tasks 1–20) as the authoritative build history; verified live state vs. records. Code untouched — audit only.
+- Gathered evidence: package.json, .env, git log (20 UUID-message commits), tsc --noEmit, bun run lint, dev.log tail, Prisma DB query, seed JSON counts, full reads of key files (byte-app.tsx, lib/auth.ts, lib/db.ts, data/types.ts, data/index.ts, prisma/schema.prisma, API routes, layout.tsx, recipes.json family 1).
+- Wrote PROJECT_SNAPSHOT.md (index) + PROJECT_SNAPSHOT_1.md (Parts 1–3: meta/feature matrix/file tree) + PROJECT_SNAPSHOT_2.md (Part 4: verbatim key files, masked env) + PROJECT_SNAPSHOT_3.md (Parts 5–7: collections/admin/self-review).
+- ⚠️ CRITICAL FINDING for future agents: .env contains ONLY DATABASE_URL. The NEXTAUTH_URL / NEXTAUTH_SECRET / ADMIN_EMAILS / NEXT_PUBLIC_GOOGLE_ENABLED vars recorded as appended in Task 19 are GONE (sandbox reset presumed); dev.log fires the NextAuth no_secret warning. Sessions currently ride the dev fallback secret. Restoring these vars is the top-priority fix before anything else.
+- Other audit findings: lint PASS; tsc clean in src/ (4 pre-existing errors only in examples/ + skills/ scaffold folders); DB = 1 user (misaghsohaily7@gmail.com, staff), 0 favorites/formulas/comments; no /admin routes, no E4 bread builder, no publish pipeline, no sitemap, Comment model orphaned (no API/UI); SavedFormula.pctsJson schema comment contradicts actual stored shape (plain number array); roles are "user"|"staff" only and role is never enforced anywhere.
+
+Stage Summary:
+- Deliverables: PROJECT_SNAPSHOT.md (+_1/_2/_3) — honest audit: polished verified public product (content loop, accounts, favorites/formulas sync, tools) on demo-stage platform (static JSON bundle, HashRouter, zero admin, no tests).
+- Feature matrix verdict: working = pages/FA-EN-RTL/recipes/steps-checkoff/tags/favorites/accounts/JSON-LD/print/search; partial = calculator-sync/roles/shop; missing = E4 builder, preferment logic, comments, admin, premium, analytics, SEO panel, media, auto-publish, sitemap.
+- Next: awaiting owner/reviewer decisions; recommended fix order recorded in snapshot Part 7 §5 (env restore → content backend → escape HashRouter → auth middleware pattern → import-time validation).
+
+---
+Task ID: 22
+Agent: Z.ai Code (main — direct user message)
+Task: Unify interactive shadow physics on ALL cards & image frames (hover lift + press sink — calculator-key feel). User-approved boundary: btn-key physical keys untouched; form inputs, tiny badges, and pure display panels (calculator result, terminal, tables, sticky asides) stay static.
+
+Work Log:
+- Read worklog (Tasks 1–21); this entry = 22.
+- Confirmed regression in code: `.hover-lift` had ONLY :hover — the old press rule was lost in a later refactor; many shadowed cards (product-card, foundation image-frame/verticals cards, tags pantry rows, contact/about cards, tools locked card, hero ImageFrames) never had any animation.
+- ROOT-CAUSED the "reverted to old state" bug: rules inside `@layer components` are ALWAYS beaten by Tailwind v4's utilities layer — a card's `shadow-hard` utility kills any layered hover/press box-shadow (transform survived only because no competing utility exists). FIX: card-physics block now lives UNLAYERED in globals.css with a warning header (unlayered declarations beat every layer). Same lesson as Task 39 — do not move it back into a @layer.
+- globals.css: added `--shadow-hard-xl: 8px` token. `.hover-lift` = 3-state anchored physics: rest 4px → hover (−2,−2)+6px → press (2,2)+2px (drawn shadow edge pinned at +4px in ALL states — zero shadow-follow). New `.hover-lift-lg` for 6px-rest frames: hover (−2,−2)+8px → press (2,2)+4px (edge pinned at +6px). Press transition 120ms vs release 180ms (real-key feel). reduced-motion + print overrides still win.
+- Wired `hover-lift` into: product-card, foundation-screen (image-frame + verticals card), tags-screen pantry rows, contact-screen email/social cards, about-screen manifesto cards, tools-screen locked card — the contact/about edits also removed ad-hoc `transition-transform hover:-translate-y-1` duplicates. Wired `hover-lift-lg` into recipe-family hero + article cover ImageFrames (standalone frames only; frames nested inside animated cards intentionally not double-wired).
+- Turbopack gotcha for future agents: a CSS-only edit sometimes leaves the served CSS STALE (hover-lift was absent from the compiled chunk even after reload) until the next source change forces a full recompile. If a CSS edit "doesn't apply", force a recompile with a trivial edit before debugging cascade issues.
+- QA (agent-browser, REAL mouse events — synthetic events do not trigger :hover/:active):
+  - Home vertical card: REST none|4px → HOVER matrix(1,0,0,1,-2,-2)|6px → PRESS matrix(1,0,0,1,2,2)|2px → RELEASE back to rest. Shadow edge constant +4px. ✓
+  - Recipe-family hero (lg): REST 6px → HOVER (−2,−2)+8px → PRESS (2,2)+4px → RELEASE 6px. Edge constant +6px. ✓
+  - Foundation: 10 animated cards; swatch hover/press verified; correctly static: press-counter badge, terminal box, back-to-top. ✓
+  - Coverage sweep: /shop 4 · /about 4 · /contact 4 · /tools 4 (incl. locked) · /tags/bread 3 (2 recipe cards + 1 pantry row; ERR_NO_TAG earlier was my bad probe — "bakery" is a vertical, not a tag) · / home cards + featured frame · recipe/article pages. No unanimated shadowed cards remain outside the agreed boundary.
+  - Screenshot: download/task22-card-hover.png (mustard "نان" card lifted vs siblings). lint ✓ · dev.log clean (compiles only) · zero page errors.
+
+Stage Summary:
+- SHIPPED: site-wide unified card physics — every card and standalone image frame with a hard shadow lifts on hover, sinks on press, shadow anchored (never follows the element), exact .btn-key feel.
+- Root cause of the historical regressions is documented in globals.css comments: layered CSS always loses to Tailwind v4 utilities; card physics must stay UNLAYERED.
+- Next: await user confirmation. Still FROZEN: CHANGE E4 (bread builder + auto-publish) and E4b (dynamic steps wizard) per STOP scenario.
+
+---
+Task ID: 23
+Agent: Z.ai Code (main — direct user message)
+Task: CHANGE R1 — STABILIZE. Four small verifiable fixes ONLY, no redesign: (1) recreate .env with NextAuth vars, (2) staff via ADMIN_EMAILS allow-list only, (3) unregister /foundation + delete scaffold /api, (4) React.lazy + Suspense for every screen route.
+
+Work Log:
+- R1-1 BUILT: .env recreated (DATABASE_URL preserved): NEXTAUTH_SECRET = fresh `openssl rand -base64 36` (48 chars ≈ 288-bit, printed masked only), NEXTAUTH_URL=http://localhost:3000, ADMIN_EMAILS=misaghsohaily7@gmail.com. Owner instructed to back it up in a password manager (sandbox resets wipe .env). Server restart lesson: the running dev server survived earlier kills because its process name is `next-server` not `next dev` — `pkill -f "next dev"` never matched; must kill the next-server pid (checked /proc/<pid>/environ + start time to prove it predated the .env write). Fresh dev.log after page + /api/auth/session hits: ZERO no_secret warnings (previously fired every request).
+- R1-2 BUILT: api/auth/register/route.ts — removed Decision A first-user bootstrap (`db.user.count() === 0 → staff`). Role now = ADMIN_EMAILS allow-list ONLY; comment updated. E2E proof: registered r1-qa@byte.test through the real UI form → /api/me returned role "user". DB unchanged for owner (misaghsohaily7@gmail.com stays staff — on the allow-list, so consistent).
+- R1-3 BUILT: byte-app.tsx — FoundationScreen import + route removed (file kept at src/screens/foundation-screen.tsx); footer /FOUNDATION dead link removed (would have hit the catch-all). Scaffold src/app/api/route.ts ("Hello, world!") deleted → GET /api = 404; /api/auth/register GET = 405 (POST-only, intact); /#/foundation renders the 404 page ("این صفحه خورده شده · مسیر: /foundation").
+- R1-4 BUILT: all 17 screen routes converted to React.lazy (named exports mapped via .then(m => ({default: m.X}))) inside <Suspense> with an on-brand LOADING… fallback (role=status, aria-live). Header/Footer/BackToTop/AccountSync stay eager. NETWORK PROOF on fresh load of /: only `src_screens_home-screen_tsx_*.js` fetched; `dough-calculator` chunk NOT in resources (was previously one big graph incl. the 743-line calculator). After navigating to /#/tools/dough the calculator chunk loads on demand and renders.
+- Route sweep after lazy conversion (all render, none stuck on fallback, none blank): / · /recipes · /log · /tools · /tools/dough · /search · /about · /contact · /favorites · /login · /tags/bread · /recipes/napoletana-pizza · /register · /foundation(→404).
+- Cleanup: QA user + related rows deleted via prisma (users table = owner only); browser cookies cleared, byte:lang=fa restored; lint ✓; dev.log clean (no errors/warnings).
+
+Stage Summary:
+- BUILT: R1-1 ✓ R1-2 ✓ R1-3 ✓ R1-4 ✓ — all four verified in browser / network / DB.
+- DEFERRED: none within R1 scope. Honest notes: (a) "first user on an empty DB would be user not staff" is proven at code level (no count()/isFirstUser anywhere) — a true empty-DB behavioral test would require wiping the owner account, not done; (b) NEXTAUTH_SECRET rotation invalidates existing sessions — owner must log in once; (c) foundation-screen.tsx intentionally kept but unreachable.
+- Frozen: CHANGE E4 (bread builder + auto-publish) and E4b (dynamic steps wizard) remain FROZEN pending owner approval.
+
+---
+Task ID: 23-b
+Agent: Z.ai Code (main — re-verification round after session continuation; user re-issued VERIFICATION PROTOCOL)
+Task: CHANGE R1 re-verify + R1-1 RE-APPLIED (sandbox wiped .env a SECOND time). Also root-caused WHY .env keeps vanishing.
+
+Work Log:
+- Found code from Task 23 fully intact (R1-2/3/4 all persisted): register route allow-list-only, /foundation unregistered, /api scaffold gone, all 17 screens lazy. ONLY .env was gutted again (DATABASE_URL only) → dev.log firing NO_SECRET + NEXTAUTH_URL warnings on every auth request.
+- ROOT CAUSE (no longer a hypothesis — read /start.sh): the sandbox boot script UNCONDITIONALLY overwrites .env with `echo "DATABASE_URL=file:..." > /home/z/my-project/.env` on EVERY cold boot (both clean-project and repo-restore branches, AFTER tar extraction). .env can never survive a sandbox restart. This also retroactively explains the Task 21 audit finding.
+- R1-1 re-applied: .env rebuilt (DATABASE_URL preserved + NEXTAUTH_URL=http://localhost:3000 + NEXTAUTH_SECRET fresh openssl rand -base64 36 + ADMIN_EMAILS=misaghsohaily7@gmail.com + NEXT_PUBLIC_GOOGLE_ENABLED=false).
+- Server restart lessons: `nohup ... &` and `setsid nohup ... &` both DIED between tool calls; the pattern that survives is DOUBLE-FORK: `( setsid nohup bun run dev >> dev.log 2>&1 < /dev/null & )`. Must kill the whole tree (bun run dev → bash → node next dev → next-server) before restarting; `pkill -f "next dev"` never matches (worklog Task 23 was right).
+- FULL RE-VERIFICATION of all four R1 items in the running app:
+  - R1-1: GET / → 200, GET /api/auth/session → 200, dev.log = 0 × NO_SECRET, 0 × NEXTAUTH_URL, 0 errors/warnings. lint clean.
+  - R1-2: POST /api/auth/register (r1-recheck@byte.test via real API) → 201 {"role":"user"}; DB shows owner misaghsohaily7@gmail.com = staff (allow-listed, untouched), QA = user. Real-UI sign-in with the NEW secret → header shows avatar initials (session minted post-rotation). QA user + all related rows deleted after test (users = owner only).
+  - R1-3: footer has 0 /foundation links (only the 10 legit routes); /#/foundation renders the construction 404; GET /api → 404; GET /api/auth/register → 405.
+  - R1-4: fresh load of / fetches ONLY src_screens_home-screen chunk (no dough-calculator); navigating to /#/tools/dough loads the dough chunk on demand and renders the calculator.
+- Cleanup: browser cookies+storage cleared, byte:lang=fa restored, browser closed.
+
+Stage Summary:
+- R1: all four items BUILT and re-verified end-to-end in the running app. Code untouched this round except .env.
+- ⚠️ PERMANENT RISK for future agents/owners: .env will be wiped again on the next sandbox cold boot (infrastructure behavior, cannot be fixed from inside the project without approval). Session will fall back to no_secret + owner must log in again. PROPOSED (NOT BUILT — awaiting owner approval): a small /home/z/my-project/.zscripts/dev.sh boot hook that re-writes the three missing NextAuth vars before `bun run dev` — that file DOES persist across reboots via repo.tar. Deferred because R1 scope says small fixes only and boot-script bugs risk boot loops.
+- Frozen: CHANGE E4 / E4b remain FROZEN.

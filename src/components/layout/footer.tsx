@@ -1,0 +1,93 @@
+"use client";
+
+import { Link } from "react-router-dom";
+import { useLanguage } from "@/context/language-context";
+import { UI, getVerticals } from "@/data";
+import { getVerticalColor } from "@/lib/vertical-colors";
+
+/**
+ * BYTE footer — pinned to the bottom by mt-auto in the shell.
+ * Ink block: worlds nav, meta links, mono sign-off with safe-area padding.
+ */
+export function Footer() {
+  const { t, isFa } = useLanguage();
+  const footer = UI.footer as Record<string, string>;
+  const header = UI.header as Record<string, string>;
+  const site = UI.site as Record<string, string>;
+  const verticals = getVerticals();
+
+  return (
+    <footer className="mt-auto border-t-2 border-ink bg-ink text-cream">
+      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:grid-cols-3 sm:px-6">
+        {/* brand */}
+        <div>
+          <p dir="ltr" className="font-display text-2xl font-bold">
+            BYTE<span className="text-mustard">.</span>
+          </p>
+          <p className="mt-2 max-w-[30ch] text-sm leading-6 text-cream/80">
+            {t(site, "tagline")}
+          </p>
+          <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-mustard">
+            {t(footer, "made")}
+          </p>
+        </div>
+
+        {/* worlds */}
+        <nav aria-label={t(footer, "worlds")}>
+          <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">
+            {t(footer, "worlds")}
+          </p>
+          <ul className="space-y-2">
+            {verticals.map((v) => {
+              const c = getVerticalColor(v.color);
+              return (
+                <li key={v.id}>
+                  <Link
+                    to={`/recipes?vertical=${v.id}`}
+                    className="inline-flex items-center gap-2 text-sm hover:text-mustard"
+                  >
+                    <span aria-hidden className={`inline-block h-2 w-2 border border-cream/40 ${c.bg}`} />
+                    {isFa ? v.name_fa : v.name_en}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* menu */}
+        <nav aria-label={t(footer, "menu")}>
+          <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">
+            {t(footer, "menu")}
+          </p>
+          <ul className="space-y-2 font-mono text-xs uppercase tracking-widest">
+            <li><Link to="/log" className="hover:text-mustard">{t(header, "articles")}</Link></li>
+            <li><Link to="/shop" className="hover:text-mustard">{t(header, "products")}</Link></li>
+            <li><Link to="/tools" className="hover:text-mustard">{t(header, "tools")}</Link></li>
+            <li><Link to="/search" className="hover:text-mustard">{t(header, "search")}</Link></li>
+            <li><Link to="/about" className="hover:text-mustard">{t(footer, "about")}</Link></li>
+            <li><Link to="/contact" className="hover:text-mustard">{t(footer, "contact")}</Link></li>
+          </ul>
+        </nav>
+      </div>
+
+      <div className="border-t border-cream/20">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <p className="font-mono text-xs tracking-widest">{t(footer, "line")}</p>
+          <div className="flex flex-col items-start gap-1.5 sm:items-end">
+            {/* terminal shortcut hints — the real global keys, documented in place */}
+            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-cream/60">
+              KEYS:{" "}
+              <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">/</kbd> SEARCH ·{" "}
+              <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">R</kbd> RANDOM ·{" "}
+              <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">CTRL+P</kbd> PRINT
+            </p>
+            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-cream/60">
+              BYTE.BUILD v1.0.0 · 8/8 STEPS · HASH-ROUTED · STATIC-READY
+            </p>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
