@@ -54,3 +54,9 @@ server.log
 /skills/
 # database file (owner data + password hashes — never push)
 db/custom.db
+
+# self-heal secrets / logs / DB backups (Task 25 — never push)
+.zscripts/nextauth-secret
+.zscripts/self-heal.log
+.zscripts/*.pid
+backups/

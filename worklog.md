@@ -598,3 +598,25 @@ Stage Summary:
 - BUILT: private repo live at https://github.com/misaghsohaily7-cpu/byte — single clean commit, all six exclusion rules honored, token never persisted anywhere.
 - Notes for owner: revoke the token now (as planned); repo is empty of secrets; future pushes can reuse same clean-remote + one-shot helper pattern.
 - Frozen: E4/E4b unchanged.
+
+---
+Task ID: 25
+Agent: Z.ai Code (main — owner APPROVED the .env self-heal boot hook)
+Task: Build .zscripts/dev.sh self-heal boot hook (owner-approved) + DB backup on every boot (keep last 10). Then SIMULATE a sandbox cold boot: wipe .env, run the boot flow, prove .env + server + DB backup all come back healthy.
+
+Work Log:
+- DISCOVERY: .zscripts/dev.sh ALREADY EXISTS — it is the platform's own boot script (its log proves it ran at today's 09:42 boot: bun install → db:push → bun run dev & → wait_for_service → health check → mini-services; `set -euo pipefail`). The "default flow" in /start.sh only runs when this file is absent, so the custom flow has been the real boot path all along. DECISION: insert-only edit — self-heal block added between the bun check and `bun install`; platform logic untouched, bash -n syntax-checked.
+- SELF-HEAL BLOCK (byte_self_heal): recreates ONLY missing .env vars (grep-guard per var: DATABASE_URL / NEXTAUTH_URL / ADMIN_EMAILS / NEXT_PUBLIC_GOOGLE_ENABLED), never overwrites existing ones. NEXTAUTH_SECRET gets sidecar continuity: mirrored to .zscripts/nextauth-secret (chmod 600) whenever present in .env; restored FROM sidecar when .env lacks it (sessions survive cold boots); regenerated only when both are gone. Logs every action (var NAMES only — never values) to .zscripts/self-heal.log (64KB rotate). DB backup: cp db/custom.db → backups/db-YYYY-MM-DD-HHMM.db (TZ=Asia/Tehran stamp) BEFORE server start (SQLite closed = safe copy); retention ls -1t | tail -n +11 prune, limit 10, prunes logged.
+- GITIGNORE: added .zscripts/nextauth-secret, .zscripts/self-heal.log, .zscripts/*.pid, backups/ (DB copies + secret must never reach GitHub; platform scripts in .zscripts/ remain tracked for persistence).
+- COLD-BOOT SIMULATION (faithful to /start.sh behavior):
+  - Run 1 (init while server up): self-heal ran — all vars present (zero "restored" lines = only-missing proven), sidecar synced from .env, backup taken, EADDRINUSE from the running server absorbed by the platform's wait_for_service (same pattern as this morning's real boot), clean exit.
+  - Run 2 (the real simulation): killed server tree → wiped .env to EXACTLY what /start.sh writes (DATABASE_URL only) → seeded 12 dummy 2020 backups → launched `bash .zscripts/dev.sh` detached (double-fork setsid).
+  - RESULTS: self-heal restored NEXTAUTH_URL + ADMIN_EMAILS + NEXT_PUBLIC_GOOGLE_ENABLED, NEXTAUTH_SECRET "restored FROM SIDECAR (sessions preserved)", DATABASE_URL untouched (absent from restored list); new backup created; retention pruned 3 oldest dummies → exactly 10 on disk; server up in ~5s (GET / 200, /api/auth/session 200); dev.log = 0 × NO_SECRET/NEXTAUTH_URL warnings; secret in .env MATCHES sidecar (no rotation → owner sessions survive reboots).
+  - Health proof: backup file opened read-only via sqlite3 → VALID DB, all 4 tables (User/Favorite/SavedFormula/Comment), owner user present (misaghsohaily7@gmail.com, staff). Real-UI register+auto-sign-in ("Boot QA") → header avatar "BQ" — auth stack healthy post-restore. QA user + rows deleted (users = owner only); dummy backups removed → backups/ = 1 real backup; byte:lang=fa restored; server left running.
+- Known cosmetic edge: two boots within the same minute share one backup filename (user-specified YYYY-MM-DD-HHMM format) — the newer copy wins; retention math unaffected.
+- NOTE for future agents: dev.sh now runs the self-heal on EVERY boot (real and manual). If .env looks wiped, the fix is just: run the boot flow — do NOT hand-edit .env.
+
+Stage Summary:
+- BUILT: self-heal boot hook live in the platform's own .zscripts/dev.sh (env-only-missing + secret sidecar + DB backup w/ 10-slot retention + boot log). Cold-boot simulation passed end-to-end with hard evidence.
+- DEFERRED: (a) same-minute backup filename collision (cosmetic); (b) the updated .gitignore + dev.sh changes are NOT pushed to GitHub yet (token revoked — needs a new token or SSH; nothing sensitive is in the diff); (c) sandbox pre-stop tar is presumed filesystem-based so the sidecar survives reboots — if a future cold boot logs "generated NEW", the tar is git-based and sessions will reset per boot (honest fallback, self-heals regardless).
+- Frozen: E4/E4b unchanged.
