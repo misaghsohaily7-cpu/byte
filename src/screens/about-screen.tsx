@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
-import { UI, getDataStats } from "@/data";
+import { UI, getDataStats } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";

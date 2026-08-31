@@ -1,0 +1,168 @@
+import ui from "./ui.json";
+import labModulesData from "./lab-modules.json";
+import type { Article, Formula, LabModule } from "./types";
+
+/**
+ * BYTE data layer - SHARED half (R3-M Step 3, repository switch).
+ *
+ * Client-safe, context-free, Prisma-free: pure helpers + static registries
+ * (ui.json + lab-modules.json) needed by BOTH the server ("@/data") and the
+ * browser ("@/data/client"). NOTHING in this module may import @prisma/client.
+ *
+ * Content (recipes/variations/articles/products/tags/verticals/ingredients)
+ * now lives in PostgreSQL: the server module ("@/data") maps Prisma rows 1:1
+ * onto the shapes in ./types.ts, and "@/data/client" serves the same shapes
+ * to the browser from the layout-level content snapshot.
+ *
+ * Bilingual convention: every localizable field exists as `xxx_fa` / `xxx_en` pairs.
+ * Persian (fa) is the default language of the product.
+ */
+
+export type {
+  Article,
+  Difficulty,
+  Fermentation,
+  FermentationType,
+  Formula,
+  FormulaItem,
+  FormulaTarget,
+  Ingredient,
+  LabModule,
+  Product,
+  RecipeFamily,
+  StepBlock,
+  Tag,
+  Variation,
+  Vertical,
+} from "./types";
+// shared aliases
+export type Bilingual = Record<string, unknown>;
+export type Lang = "fa" | "en";
+
+export const UI = ui as unknown as Record<string, Record<string, unknown>>;
+export const LAB_MODULES = labModulesData as unknown as LabModule[];
+
+/** BYTE LAB hub cards - data-driven (lab-modules.json), in file order. */
+export function getLabModules(): LabModule[] {
+  return [...LAB_MODULES];
+}
+
+/* ------------------------------------------------------------------ */
+/* Bilingual field picking                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Pick the `${field}_${lang}` value from a bilingual object.
+ * Falls back: current lang -> fa -> en -> empty string.
+ */
+export function pickField(obj: Bilingual, field: string, lang: Lang): string {
+  const primary = obj[`${field}_${lang}`];
+  if (typeof primary === "string" && primary.trim()) return primary;
+  const fa = obj[`${field}_fa`];
+  if (typeof fa === "string" && fa.trim()) return fa;
+  const en = obj[`${field}_en`];
+  if (typeof en === "string" && en.trim()) return en;
+  return "";
+}
+
+/* ------------------------------------------------------------------ */
+/* Persian-aware text normalization (search)                           */
+/* ------------------------------------------------------------------ */
+
+const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/**
+ * Normalize a string for Persian-aware search:
+ * - Arabic yeh/keh → Persian yeh/kaf (ي→ی, ك→ک)
+ * - strip ZWNJ (نیم‌فاصله)
+ * - Persian (۰-۹) and Arabic-Indic (٠-٩) digits → Latin digits
+ */
+export function normalizeFa(input: string): string {
+  return input
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/\u200c/g, "")
+    .replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
+    .toLowerCase()
+    .trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* Reading time                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Reading-time estimate for an article, in whole minutes (min 1).
+ * ~200 words per minute for both fa and en; rounds UP so an estimate
+ * never undercuts the actual read.
+ */
+export function getReadingMinutes(article: Article, lang: Lang): number {
+  const body = lang === "fa" ? article.body_fa : article.body_en;
+  const words = body.join(" ").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
+/* ------------------------------------------------------------------ */
+/* Formula math (baker's percentages -> grams) - pure, registry-free   */
+/* ------------------------------------------------------------------ */
+
+/** Total dough weight the formula targets, in grams. */
+export function formulaTotalG(formula: Formula): number {
+  return formula.target.pieces * formula.target.weight_per_piece_g;
+}
+
+/** Flour weight (total of all is_flour items' baker's pct = 100) in grams. */
+export function formulaFlourG(formula: Formula): number {
+  const totalPct = formula.items.reduce((sum, item) => sum + item.bakers_pct, 0);
+  if (totalPct <= 0) return 0;
+  return (formulaTotalG(formula) * 100) / totalPct;
+}
+
+/** Grams for a single formula item, derived from its baker's percentage. */
+export function itemGrams(formula: Formula, itemBakersPct: number): number {
+  return (formulaFlourG(formula) * itemBakersPct) / 100;
+}
+
+/** Hydration % of a formula (sum of is_water items). */
+export function formulaHydration(formula: Formula): number {
+  return formula.items
+    .filter((i) => i.is_water)
+    .reduce((sum, i) => sum + i.bakers_pct, 0);
+}
+
+/**
+ * Grams for every item when the FLOUR total is anchored at `flourG`.
+ * (DOUGH.CALC "BY FLOUR" mode - the user dials a flour weight, everything
+ * else follows the baker's percentages.)
+ */
+export function formulaRowsAtFlour(formula: Formula, flourG: number): number[] {
+  return formula.items.map((item) => (flourG * item.bakers_pct) / 100);
+}
+
+/**
+ * Flour weight that yields `totalG` of total dough for this formula.
+ * (DOUGH.CALC "BY TOTAL"/"PIECES x WEIGHT" modes - invert the sum.)
+ */
+export function flourFromTotal(formula: Formula, totalG: number): number {
+  const totalPct = formula.items.reduce((sum, item) => sum + item.bakers_pct, 0);
+  if (totalPct <= 0) return 0;
+  return (totalG * 100) / totalPct;
+}
+
+/* ------------------------------------------------------------------ */
+/* Search hit shape (search stays client-side for now;                 */
+/* R4 plan: server-built /api/search-index)                            */
+/* ------------------------------------------------------------------ */
+
+export interface SearchHit {
+  type: "recipe" | "variation" | "article";
+  slug: string;
+  /** recipe slug for variation hits (deep link target) */
+  recipeSlug?: string;
+  titleFa: string;
+  titleEn: string;
+  excerptFa: string;
+  excerptEn: string;
+}

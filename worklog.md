@@ -817,3 +817,124 @@ Stage Summary:
 - NEXT (awaiting owner confirmation): M2 Prisma switch — datasource postgresql + full model set (Recipe, RecipeVariation, Article, Product, ProductVariant, Tag, Ingredient, Vertical, Category self-relation + published/is_pro/per-locale status/timestamps; Comment kept; User/Favorite/SavedFormula MIGRATED), DATABASE_URL flip + hook wiring atomically.
 
 NOT BUILT: Prisma schema switch, seed, repository async, pg_dump backup, all verification — pending owner go for Step 2.
+
+---
+Task ID: 31 (R3-M Step 2 — PRISMA SWITCH, complete)
+Agent: Z.ai Code
+Task: Datasource → PostgreSQL, full model set, content seed, user-data migration (owner non-negotiables), atomic DATABASE_URL flip. One step per message; site stayed on SQLite until the flip.
+
+Work Log:
+- SECRET INCIDENT (caught + purged BEFORE any push): the sandbox auto-commit daemon (UUID-message commits) swept the credential sidecars into two UNPUSHED local commits (0cd59e8, 89dad80). Verified via git log -S + origin/main..HEAD that the remote NEVER received them; history rewritten: reset to c43fea5, sidecars unstaged (now gitignored), clean commit 9ebaf38, reflog expire + gc --prune=now; git log -S "npg_" --all = EMPTY. Owner informed in report.
+- SCHEMA (prisma/schema.prisma → postgresql + directUrl env(DIRECT_URL)): content = Vertical(id natural key), Ingredient(id), Tag(cuid+unique slug), Recipe(+slug unique, category raw string for later taxonomy link, storyFa/En Json, related* Json, difficulty/prep/cook/featured), RecipeVariation(+embedded formula target + fermentation, steps Json), FormulaItem(variationId+ingredientId unique, bakersPct, order), Article, Product(priceFa/En display strings, published from JSON), ProductVariant(placeholder), Category(SELF-RELATION parent/children, slug, nameFa/En, keywordsFa Json, priority, meta*Fa/En, published/isPro/statusFa/statusEn). Convention honored: Json columns instead of scalar lists. published+isPro+statusFa/statusEn on ALL content models. Account models User/Favorite/SavedFormula/Comment MIGRATED byte-identical (BigInt ts kept; API call sites compile unchanged). Pre-push self-correction: removed accidental @unique on Category.parentId (would have made hierarchy 1:1).
+- PUSH: prisma db push --skip-generate (inline env, DIRECT host) → "in sync" in 18.25s. Live SQLite client untouched → site still on SQLite during seed (owner atomicity rule).
+- SCRATCH CLIENT: derived prisma/schema.seed.prisma (PG_SEED_URL + custom output node_modules/.prisma-pg-seed/client) so seed/migrate scripts could write Neon while the default client still served SQLite; DELETED after flip (single source of truth restored).
+- SEED (bun run db:seed-content, zod v4, idempotent upserts): 2 Prisma semantics fixes during dev (m2m `set` invalid in upsert-create branch → connect; FormulaItem deleteMany+create invalid in create branch → create-only). FINAL COUNTS = JSON counts: Vertical 4, Ingredient 10, Tag 17, Recipe 3, RecipeVariation 6, FormulaItem 28, Article 3, Product 4, ProductVariant 0 (placeholder), Category 0 (model only).
+- USER MIGRATION (bun prisma/migrate-users.ts, upserts by id, createdAt/updatedAt preserved): BEFORE SQLite U1/F0/SF0/C0 → AFTER Postgres U1/F0/SF0/C0 ALL OK. Owner row proof: misaghsohaily7@gmail.com · role staff · bcrypt $2b$10$… len 60 · hash matches source: YES → same email+password keeps working.
+- ATOMIC FLIP: .env DATABASE_URL=pooled + DIRECT_URL=direct (staging POSTGRES_* removed); boot-hook now sidecar-syncs/restores DATABASE_URL+DIRECT_URL (SQLite file: as last-resort fallback; only-fills-missing preserved).
+- REAL BUG HUNT (server kept file: after flip — TWO stacked causes): (1) the sandbox shell BAKES DATABASE_URL=file:... and process env beats .env in bun/next; (2) `source .env` CANNOT fix it because the Neon URL's unquoted `&` (channel_binding=require) parses as a BACKGROUND JOB — the sourced assignment silently vanishes into a subshell. Plus a launch-path trap: a survived stale server held port 3000 and wait_for_service passed against the STALE process while the new server died on EADDRINUSE. FIXES in .zscripts/dev.sh: stale-listener kill before launch; URLs extracted as DATA (grep|cut) and passed at SPAWN level (`env DATABASE_URL=... DIRECT_URL=...` on db:push AND bun run dev). PROOF: /proc/<next-server>/environ now shows the pooled postgres URL.
+- VERIFY (all green): 21 routes 200 + unknown→404; db-counts via default client = full content + accounts from Postgres; browser golden path: register qa-r3m@byte.test → auto session (header حساب: QA R3M) → heart toggle → header (1) → /favorites card → RELOAD persists (server restore from Postgres) → Postgres rows User=2/Favorite=1 → QA user cascade-deleted → baseline User=1/F0 restored. lint 0 errors 0 warnings (2 unused eslint-disable directives removed); tsc 0 project errors (only pre-existing sandbox skills noise); dev.log clean.
+- npm scripts: db:seed-content + db:migrate-users (idempotent, re-runnable; post-flip they use the default postgres client).
+- SCOPE NOTE: content PAGES still read src/data JSON (repository server-async switch = Step M4) — Postgres already serves accounts (auth/favorites/formulas/comments). Seed JSON stays the editing source until the R4 admin (owner spec item 3 satisfied).
+
+Stage Summary:
+- STEP 2 COMPLETE: schema in Neon, content seeded, user data migrated + proven, atomic flip done, site verified running on Postgres-backed accounts with identical UX.
+- ROLLBACK (documented, not needed): /tmp/schema-sqlite-backup.prisma + .env file: line + prisma generate + restart.
+- NEXT: Step M4 — src/data repository becomes server-async (Prisma behind the SAME function contracts), revalidate-on-publish placeholder; then M5 pg_dump backup switch; then M6 full verify + final commit/push (owner token).
+
+NOT BUILT: repository async serving (M4), pg_dump backups (M5), server-side search endpoint (R4 note), admin (R4), no deploy/live-site work, no push yet (token reserved for final R3-M push).
+
+---
+Task ID: 32
+Agent: Z.ai Code
+Task: DEBUG — owner login says "wrong password" after Postgres migration. 4-point diagnosis ONLY, text verdict, NO fixes (owner-ordered: root cause first, fix awaits decision).
+
+Work Log:
+- [1] ROW EXISTS: exact owner SQL via $queryRaw on Neon (pooled) → `misaghsohaily7@gmail.com | staff | $2b$10$` — 1 row.
+- [2] HASH BYTE-MATCH: SQLite db/custom.db vs Neon — BOTH `$2b$10$iXFM…G6y` (full 60-char hash deliberately truncated pre-push — credential hygiene sweep; owner's password has since been RESET in 32-b so this hash is doubly dead), len 60, 60/60 bytes identical, same id (cmtdk4fhl0002l3wiulskh2v0) → migration copied byte-perfect, nothing overwrote it since.
+- [3] authorize() REACHED: dev.log tail (lines 77-78) — `prisma:query SELECT "public"."User" ... WHERE "email" = $1` fires immediately before `POST /api/auth/callback/credentials 401 in 2.3s` → Neon IS queried at the failing attempt (2.3s ≈ pooler cold wake + bcryptjs, vs 277ms warm 200 earlier in the same session). Same session earlier: register→auto credentials callback 200 → findUnique+compare pipeline PROVEN working against Neon hashes in this exact runtime.
+- [4] NO ESCAPING ISSUES: canonical bcrypt shape on both sides ($2b$10$ prefix intact, 60 chars, clean ./A-Za-z0-9 base64 alphabet, JSON.stringify shows zero quote/backslash/whitespace artifacts). $2b prefix survived migration intact.
+- EXTRA FACTS: owner row createdAt == updatedAt == 2026-08-28T23:02:37Z (row untouched since mint); JWT strategy → no sessions table → NO recorded proof a manual password login ever succeeded against this hash (registration auto-signs-in, so this may be the first-ever manual verification). Login UI maps ALL CredentialsSignin outcomes to one bilingual "credentials" error → owner cannot see user-not-found vs compare-false.
+- Tooling note (re-confirmed): sandbox shell bakes DATABASE_URL=file:…; diagnostics must extract .env URLs as spawn-level data (dev.sh idiom) — document for future DB scripts.
+
+ROOT CAUSE (one sentence): The migration is clean — row, hash bytes, bcrypt format and the live authorize()→Neon query are all verified correct — so the 401 is an INPUT-side mismatch: the email/password pair submitted at the login form does not match the stored row (compare-false against the registration-era hash, or a non-matching email), which the UI always renders as "wrong password".
+
+Stage Summary:
+- VERDICT DELIVERED, NO FIX APPLIED (owner ordered text-only). All 4 suspected server-side failure modes eliminated with evidence.
+- Discriminating options awaiting owner decision (none executed): (a) owner retries with eye-icon + EN keyboard (rules out lookalike/layout typos), (b) temporary NextAuth debug or one-shot authorized probe, (c) staff password-set flow (R4 admin scope). NOTHING changed in code/db.
+- ALERT FOR AUTONOMOUS REVIEWERS: login 401 root cause = input-side; auth code and User data are CORRECT — do NOT modify auth code, do NOT create/reset users, do NOT run fix scripts until owner explicitly approves a chosen option.
+
+NOT BUILT: no fix, no code change, no DB write, no push. tmp-debug script was throwaway and removed; zero repo changes except this worklog entry.
+
+---
+Task ID: 32-b (owner-approved credential reset — options b+c combined)
+Agent: Z.ai Code
+Task: Owner forgot password. APPROVED: temp strong password + bcrypt hash delivered as console SQL for the OWNER to run in Neon (learning purpose); "Forgot password" flow added to R5 backlog; Task 32 updated.
+
+Work Log:
+- APPROVAL RECORDED — this lifts the Task 32 AUTH FREEZE for THIS ACTION ONLY (reset of the owner row via owner-executed console SQL). No other auth/db work authorized.
+- Generated 24-char CSPRNG alphanumeric password (ambiguous 0/O/1/l/I excluded via rejection sampling), hashed with the app's OWN bcryptjs (cost 10) so runtime compare is guaranteed compatible; self-verified BEFORE handoff: prefix $2b$10$, len 60, compareSync(pw, hash) = true.
+- HYGIENE: password + hash shown ONCE in chat (owner request) and deliberately NOT recorded in worklog/repo (worklog eventually reaches GitHub).
+- DELIVERED: single UPDATE … RETURNING statement (+ standalone verify SELECT) for the Neon SQL console; includes "updatedAt" = now() because Prisma @updatedAt is app-level only — raw SQL bypasses it, and the row must keep an honest audit trail (Task 32 evidence relied on createdAt==updatedAt).
+- AGENT DID NOT EXECUTE THE UPDATE (owner explicitly wants to run it themselves). DB untouched by the agent. Owner logs in immediately with the temp password; agent will confirm the 200 in dev.log on owner's signal.
+- R5 BACKLOG (owner-ordered, note only): real "Forgot password" flow — request-by-email → short-lived single-use signed reset token → reset UI → rate limiting. Discovery during this incident: an in-app CHANGE-password UI also does not exist today → same R5 scope; until then, password rotation = this console-SQL pattern.
+
+Stage Summary:
+- Credential reset package delivered; owner-side execution pending; auth code untouched (Task 32 input-side diagnosis stands); R5 scope extended with forgot/change-password flows.
+
+NOT BUILT: no code changes, no agent DB writes, no forgot-password UI (R5), no change-password UI (R5), no push.
+
+---
+Task ID: 32-c (post-reset still-401 diagnosis — READ-ONLY, no fixes)
+Agent: Z.ai Code
+Task: Owner ran the console UPDATE (RETURNING showed $2b$10$/60) but login STILL 401s — diagnose without changing anything; one-sentence root cause before any fix.
+
+Work Log:
+- [1] NEON read via the APP's pooled URL (the app's exact view): row present, email raw-ASCII exact, prefix10 = $2b$10$Das, len 60, updatedAt = 2026-08-31T19:22:08Z → owner's UPDATE landed in the SAME db/branch/row the app reads.
+- [2] bcryptjs verify: stored hash === generated hash BYTE-IDENTICAL (true); compareSync(ORIGINAL temp password, CURRENT stored hash) = TRUE.
+- [3] dev.log forensics: 5 post-reset attempts all 401 WITH the authorize SELECT firing (lines 119/124/128/135/144); durations 318–486ms = Neon round-trip + bcryptjs cost-10 (~150–300ms pure JS) → compare RAN each time (row was found, compare returned false) — a not-found would skip bcrypt and be far faster.
+- [4] PAYLOAD/CHAIN PROVEN BY CLEAN REPRO (agent-browser, read-only, no DB writes): /login → fill exact email + exact 24-char temp password → DOM values verified pre-submit (emailLen 24, pwLen 24, starts J ends L, no spaces/newlines) → submit → REDIRECT to / , /api/auth/session = {signedIn:true, email:misaghsohaily7@gmail.com, role:staff}, dev.log 200 + /api/me/favorites+formulas queried with the owner userId. Automation browser closed afterwards (JWT session existed only there).
+- CONCLUSION: app code, app data, form plumbing and the full submit→authorize→Neon→bcrypt chain are CORRECT and PROVEN WORKING with the exact pasted values; the ONLY remaining variable is the owner's client-side input path.
+
+ROOT CAUSE (one sentence): Nothing server-side is broken — a clean-browser login with the exact pasted values just produced a live staff session — so the broken link is the password string sitting in the OWNER's login form at submit time, which is not byte-identical to the 24-char temp password (most probable: an invisible trailing space/newline picked up when copying from chat — the form trims the email but submits the password RAW, and incognito does not sanitize the clipboard).
+
+- Re-test protocol delivered to owner: copy via triple-click inside the code-block line (or select J→L manually), Ctrl+A + re-paste in the field, eye-icon ON, press End (cursor must sit flush after the final L) / Shift+Home (exactly 24 dots), or hand-type in EN layout (no ambiguous chars in the password by design).
+- Escalation path if a disciplined retry STILL fails (needs owner approval, NOT executed): temporary server-side capture of the POSTed password LENGTH only (no value logged) to measure the arriving string.
+
+Stage Summary:
+- Task 32-b reset package confirmed CORRECT end-to-end (hash byte-identical, compareSync true, live login reproduced). Incident now isolated to owner-side clipboard/typing; server has zero defects to fix.
+
+NOT BUILT: no code change, no DB write, no agent-side fix (none required), no push.
+
+---
+Task ID: 32-d (owner decision + pre-push disclosure)
+Agent: Z.ai Code
+Task: Owner decision — login issue PARKED; plus disclosure of daemon-commit hygiene issue found during Step 3 pre-flight.
+
+Work Log:
+- OWNER DECISION (recorded as the open item): owner login currently INACCESSIBLE (input-side mismatch, Task 32-c) — debugging STOPS tonight. Resolution planned with R4 admin user management: owner will CREATE A FRESH ADMIN USER there. Do NOT spend more time on it tonight.
+- VERIFY ADAPTATION (owner-ordered): any test needing owner login → verify via API/DB directly or a temporary QA user + cascade-delete cleanup. Owner personally tests public pages.
+- DISCLOSURE: sandbox auto-commit daemon created 4 unpushed UUID commits (34bac35, 477ddfb, 2f9cd66, 7d812b3). 34bac35 = real Step 2 work (schema/seed/migrate-users/dev.sh/package.json/db-counts) — will be recommitted with a proper message. 7d812b3 swept the throwaway tmp-debug-reset.ts containing the TEMP PASSWORD + its hash → file already deleted from tree; because nothing is pushed (origin = c43fea5), history will be SURGICALLY REWRITTEN before push (soft-reset to 9ebaf38, clean named commits, reflog expire + gc). Password never reaches GitHub. git log -S "npg_" hit in 34bac35 is worklog PROSE (pattern name only) — verified no real credential in any commit.
+- Step 3 (repository switch) starts now per owner GO.
+
+NOT BUILT: nothing yet this entry (bookkeeping only).
+
+---
+Task ID: 31 (R3-M Step 3 — REPOSITORY SWITCH, complete)
+Agent: Z.ai Code
+Task: src/data → server-async PostgreSQL behind SAME function names/contracts; site serves recipes/variations/articles/products/tags/verticals/ingredients from Neon; ISR intact + revalidate-on-publish placeholder; search stays client-side; full regression (no-owner-login adaptation); golden-test SQL handoff.
+
+Work Log:
+- ARCHITECTURE: Prisma cannot exist in the browser bundle, so the data layer is split three ways with the OLD contract preserved 1:1: (1) src/data/shared.ts — client-safe pure helpers + static registries (UI, lab-modules), byte-exact Unicode blocks extracted from the original index.ts via sed (zero retyping — normalizeFa verified byte-identical by diff); (2) src/data/index.ts — SERVER-async Prisma getters, SAME names/shapes, rows mapped camelCase→JSON-era snake_case with optional-key parity (featured/is_flour/is_water/price/image) and JSON-file ordering restored via createdAt+cuid (seed inserted in JSON order) and FormulaItem.order; (3) src/data/client.tsx — layout-level ContentProvider snapshot + SAME-name sync getters so client screens changed ONE import line ("@/data"→"@/data/client"), bodies untouched. Root layout awaits ONE buildContentSnapshot() round per render (baked by ISR 60). React-compiler lint rule (react-hooks/globals) on the render-body store sync: suppressed with full justification (SSR renders children before effects; single-snapshot invariant, idempotent). Server-side searchByte intentionally not carried (zero server callers; /api/search-index = R4).
+- REAL BUG CAUGHT BY THE BYTE-IDENTICAL PROOF: Prisma implicit m2m carries NO order — my orderBy(createdAt) restored GLOBAL tag-creation order, not per-content chip order (napoletana rendered dough-first instead of pizza-first). FIX: additive `tagSlugs Json?` on Recipe/Article/Product (project Json-column convention), seed fills ordered slugs, mappers read tagSlugs (relation fallback). db push (additive) + prisma generate + idempotent re-seed (counts unchanged).
+- SECRET-HYGIENE SURGERY (as promised in 32-d): all unpushed UUID daemon commits collapsed via soft-reset to 9ebaf38 — tmp-debug-reset.ts (contained temp password) PURGED from history; reflog expire + gc --prune=now; git log -S for the password string across --all = EMPTY before push. Step-2-era artifacts (schema/seed/migrate-users/dev.sh) ride in the same clean commit because tonight's tagSlugs edit overlaps those files — step boundaries documented HERE instead of in separate commits.
+- VERIFY (all green): 21 routes 200 + unknown→404; GREEN-BOARD deep comparison — Postgres snapshot vs JSON seed source canonically IDENTICAL for all 6 entities (data + element order; Tag.id cuid = documented convention, zero UI usage of tag.id — grep-proven); lint 0 errors; tsc 0 project errors (migrate-users.ts module-scope fix: export {}); dev.log 0 errors; revalidate placeholder probes honest 503 with R4 message.
+- GOLDEN PATH e2e (owner-login-free adaptation): registered qa-r3m3@byte.test via REAL form → auto sign-in (session live) → heart on /recipes/napoletana-pizza → aria-pressed true → RELOAD persists (server restore from Postgres; DB row verified: favorite recipe:napoletana-pizza) → /tools/dough SAVE → POST /api/me/formulas 200 → SavedFormula row napoletana-pizza/avpn-traditional verified in DB → visible on /me (header count 01, avatar QR) → "/" key → /search; "R" dice from /recipes → /recipes/barbari-bread/high-hydration (snapshot-driven dice in event handler works) → footer stickiness 0px gap on /login → QA user cascade-deleted (favs=1, formulas=1 removed) → BASELINE users=1/favorites=0/savedFormulas=0 restored. Browser closed; storage untouched.
+- GOLDEN TEST (owner runs in Neon console — ASCII-safe, zero Persian typing needed): UPDATE "Recipe" SET "titleFa" = "titleFa" || ' [PG]', "updatedAt" = now() WHERE slug = 'napoletana-pizza' RETURNING slug, "titleFa"; → reload site → FA title shows the [PG] suffix on home/recipes/family + browser tab. REVERT: UPDATE "Recipe" SET "titleFa" = REPLACE("titleFa", ' [PG]', ''), "updatedAt" = now() WHERE slug = 'napoletana-pizza' RETURNING slug, "titleFa"; (dev mode: visible on next reload; production ISR 60 semantics = within 60s + one reload).
+- STEP 4 ESTIMATE (owner asked, honest): pg_dump rotation + boot-hook wiring + scratch-restore row-count proof ≈ 30–45 minutes; recommended immediately after tonight's push.
+
+Stage Summary:
+- STEP 3 COMPLETE: the site's content is now served from PostgreSQL through the repository layer with byte-identical UI (proven by canonical data comparison, not just eyeballing); search intentionally still client-side; ISR intact; revalidate-on-publish placeholder live (honest 503 until R4).
+- OPEN ITEM (32-d): owner login still parked — resolution = R4 admin user management (fresh admin user).
+- NEXT: owner runs golden test SQL → owner sends fresh token → push closes steps 2+3 → Step 4 (pg_dump backups, 30–45 min).
+
+NOT BUILT: R4 admin (publish/revalidate trigger, user management, /api/search-index), Step 4 pg_dump backups (estimate delivered), no deploy/live-site work, no forgot/change-password flows (R5), no push yet (awaiting fresh token).

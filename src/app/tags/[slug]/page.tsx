@@ -11,8 +11,8 @@ import { TagsScreen } from "@/screens/tags-screen";
  */
 export const revalidate = 60;
 
-export function generateStaticParams() {
-  return getTags().map((tag) => ({ slug: tag.slug }));
+export async function generateStaticParams() {
+  return (await getTags()).map((tag) => ({ slug: tag.slug }));
 }
 
 export async function generateMetadata({
@@ -21,7 +21,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const tag = getTagBySlug(slug);
+  const tag = await getTagBySlug(slug);
   if (!tag) {
     return { title: "برچسب پیدا نشد" };
   }
@@ -44,9 +44,9 @@ export default async function TagPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const tag = getTagBySlug(slug);
+  const tag = await getTagBySlug(slug);
   const taggables = tag
-    ? getTaggables(slug)
+    ? await getTaggables(slug)
     : { recipes: [], articles: [], products: [] };
 
   /* Server-side CollectionPage JSON-LD — same shape the old client effect

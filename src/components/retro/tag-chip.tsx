@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
-import { UI, getTagBySlug } from "@/data";
+import { UI, getTagBySlug } from "@/data/client";
 import { cn } from "@/lib/utils";
 
 interface TagChipProps {

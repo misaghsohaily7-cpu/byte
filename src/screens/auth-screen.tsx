@@ -17,7 +17,7 @@ import { signIn } from "next-auth/react";
 import { Eye, EyeOff, House, Loader2 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useSession } from "next-auth/react";
-import { UI } from "@/data";
+import { UI } from "@/data/client";
 import { RetroButton } from "@/components/retro/retro-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

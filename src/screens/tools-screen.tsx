@@ -13,7 +13,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Calculator, Droplets, Layers, Scale } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getLabModules, getVertical } from "@/data";
+import { UI, getLabModules, getVertical } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
 

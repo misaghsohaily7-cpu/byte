@@ -11,7 +11,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/language-context";
-import { UI, getProducts, getVerticals, type Product } from "@/data";
+import { UI, getProducts, getVerticals, type Product } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { FilterChip } from "@/components/retro/filter-chip";

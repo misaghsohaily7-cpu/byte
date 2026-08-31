@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Heart, Search, UserRound, Wrench, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVerticals } from "@/data";
+import { UI, getVerticals } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { RetroButton } from "@/components/retro/retro-button";
 import { cn } from "@/lib/utils";

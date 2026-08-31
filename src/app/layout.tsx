@@ -9,6 +9,8 @@ import "@fontsource/estedad/900.css";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
+import { ContentProvider } from "@/data/client";
+import { buildContentSnapshot } from "@/data";
 import { KeyShortcuts } from "@/components/system/key-shortcuts";
 import { TabTitleSync } from "@/components/system/tab-title";
 import { AccountSync } from "@/components/system/account-sync";
@@ -96,11 +98,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // R3-M Step 3: content lives in PostgreSQL. ONE snapshot round-trip per
+  // render (baked into ISR by revalidate: 60) feeds every client screen.
+  const content = await buildContentSnapshot();
   return (
     // FA is the default language: lang="fa" dir="rtl" until the client says otherwise
     <html lang="fa" dir="rtl" suppressHydrationWarning>
@@ -132,23 +137,25 @@ export default function RootLayout({
         {/* App Router shell (R2): providers + chrome wrap every real route.
             LanguageProvider is hydration-safe — SSR renders FA, the client
             store flips to the saved language right after hydration. */}
-        <Providers>
-          <div className="flex min-h-screen flex-col bg-cream text-ink">
-            <SkipToContent />
-            <KeyShortcuts />
-            {/* live tab-title language switch — document.title only,
-                server metadata (FA) stays untouched for crawlers */}
-            <TabTitleSync />
-            <Header />
-            {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
-            <AccountSync />
-            <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
-              {children}
+        <ContentProvider content={content}>
+          <Providers>
+            <div className="flex min-h-screen flex-col bg-cream text-ink">
+              <SkipToContent />
+              <KeyShortcuts />
+              {/* live tab-title language switch - document.title only,
+                  server metadata (FA) stays untouched for crawlers */}
+              <TabTitleSync />
+              <Header />
+              {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
+              <AccountSync />
+              <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+                {children}
+              </div>
+              <Footer />
+              <BackToTop />
             </div>
-            <Footer />
-            <BackToTop />
-          </div>
-        </Providers>
+          </Providers>
+        </ContentProvider>
         <Toaster />
       </body>
     </html>

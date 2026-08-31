@@ -1,22 +1,36 @@
-// BYTE — CHANGE 5 schema (Task C5-1)
-// Full rewrite of the placeholder User/Post demo.
+// BYTE — R3-M schema: CONTENT → POSTGRESQL (Task 31, Step 2)
 //
-// Notes:
-// - SQLite has no JSON primitive in Prisma, so structured payloads
-//   (labels / percentages / anchors) are stored as serialized String
-//   columns (`*Json`) and (de)serialized in the API layer.
-// - `role` is a plain string enum kept as text: "user" | "staff".
-// - Comments default to "published" (Decision B) and can be hidden
-//   by staff moderation later (C5-4).
+// Target architecture (owner-fixed): Next.js SSR frontend+API now,
+// PostgreSQL for ALL data (content + accounts). The four account
+// models (User / Favorite / SavedFormula / Comment) are MIGRATED
+// 1:1 from the SQLite era — field names and semantics unchanged.
+//
+// Content models mirror src/data JSON 1:1 (seed: `bun run db:seed-content`).
+// - Bilingual fields are `xxxFa` / `xxxEn` pairs (JSON: xxx_fa / xxx_en).
+// - Array-shaped editorial data (stories, bodies, related slugs, keywords)
+//   is stored as Json — this project keeps Prisma scalar columns
+//   non-list (Json instead of String[]).
+// - published + isPro booleans and per-locale status (statusFa/statusEn)
+//   exist on ALL content models per R3-M spec.
+// - Category is hierarchical (self-relation) NOW; the owner's taxonomy
+//   imports LATER — Recipe.category keeps the raw JSON string meanwhile.
+// - Tag/Vertical/Ingredient use natural keys where src/data already
+//   defines stable ids/slugs; Tag gets cuid + unique slug (admin-phase
+//   convention documented in src/data/types.ts).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")   // pooled (pgbouncer) — app runtime
+  directUrl = env("DIRECT_URL")     // direct — migrations / db push
 }
+
+/* ------------------------------------------------------------------ */
+/* ACCOUNTS — MIGRATED from SQLite unchanged (R3-M owner requirement)  */
+/* ------------------------------------------------------------------ */
 
 model User {
   id           String   @id @default(cuid())
@@ -80,4 +94,260 @@ model Comment {
 
   @@index([contentType, contentId, status])
   @@index([authorId])
+}
+
+/* ------------------------------------------------------------------ */
+/* CONTENT — registries                                                */
+/* ------------------------------------------------------------------ */
+
+/// World/vertical registry — natural key from src/data/verticals.json.
+model Vertical {
+  id         String   @id // "bakery" | "pastry" | "coffee" | "cold-bar" (open)
+  nameFa     String
+  nameEn     String
+  color      String // token → src/lib/vertical-colors.ts
+  taglineFa  String
+  taglineEn  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  recipes  Recipe[]
+  articles Article[]
+  products Product[]
+
+  @@index([nameEn])
+}
+
+/// Ingredient registry — natural key from src/data/ingredients.json.
+model Ingredient {
+  id        String   @id // e.g. "farina-00"
+  nameFa    String
+  nameEn    String
+  type      String // "flour" | "water" | "salt" | "leaven" | "fat" | "additive" (open)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items FormulaItem[]
+
+  @@index([type])
+}
+
+/// Tag registry — cuid id + unique slug (admin-phase convention).
+model Tag {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameFa    String
+  nameEn    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  recipes  Recipe[]
+  articles Article[]
+  products Product[]
+}
+
+/* ------------------------------------------------------------------ */
+/* CONTENT — recipes                                                   */
+/* ------------------------------------------------------------------ */
+
+model Recipe {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  verticalId  String
+  vertical    Vertical @relation(fields: [verticalId], references: [id])
+  category    String? // raw JSON category — hierarchical Category links later
+  titleFa     String
+  titleEn     String
+  descriptionFa String
+  descriptionEn String
+  storyFa     Json // string[]
+  storyEn     Json // string[]
+  image       String
+  difficulty  String // "easy" | "medium" | "advanced" (open)
+  prepMin     Int
+  cookMin     Int
+  featured    Boolean  @default(false)
+  published   Boolean  @default(true)
+  isPro       Boolean  @default(false)
+  statusFa    String   @default("published") // per-locale status (R3-M)
+  statusEn    String   @default("published")
+  /// ORDERED tag slug list (chip order) — the implicit m2m carries no order;
+  /// seed fills this in JSON order, R4 admin must keep it in sync with `tags`.
+  tagSlugs    Json?
+  relatedRecipeIds  Json // slug string[]
+  relatedArticleIds Json // slug string[]
+  relatedProductIds Json // slug string[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  variations RecipeVariation[]
+  tags       Tag[]
+
+  @@index([verticalId])
+  @@index([published, featured])
+}
+
+model RecipeVariation {
+  id        String @id @default(cuid())
+  recipeId  String
+  recipe    Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  slug      String
+  nameFa    String
+  nameEn    String
+  source    String
+  // formula target — embedded (spec has no separate Formula model)
+  targetPieces         Int
+  targetWeightPerPieceG Float
+  // fermentation — embedded
+  fermentType  String
+  fermentHours Float
+  fermentTempC Float
+  // method — bilingual StepBlock[] (CHANGE 3 shape) as JSON
+  steps     Json
+  published Boolean @default(true)
+  isPro     Boolean @default(false)
+  statusFa  String  @default("published")
+  statusEn  String  @default("published")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items FormulaItem[]
+
+  @@unique([recipeId, slug])
+  @@index([recipeId])
+}
+
+/// One formula row — baker's % against Ingredient registry.
+model FormulaItem {
+  id           String          @id @default(cuid())
+  variationId  String
+  variation    RecipeVariation @relation(fields: [variationId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient      @relation(fields: [ingredientId], references: [id])
+  bakersPct    Float
+  isFlour      Boolean         @default(false)
+  isWater      Boolean         @default(false)
+  order        Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@unique([variationId, ingredientId])
+  @@index([variationId])
+  @@index([ingredientId])
+}
+
+/* ------------------------------------------------------------------ */
+/* CONTENT — editorial + pantry                                        */
+/* ------------------------------------------------------------------ */
+
+model Article {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  verticalId String
+  vertical   Vertical @relation(fields: [verticalId], references: [id])
+  titleFa    String
+  titleEn    String
+  excerptFa  String
+  excerptEn  String
+  bodyFa     Json // string[]
+  bodyEn     Json // string[]
+  cover      String
+  publishDate DateTime
+  published  Boolean  @default(true)
+  isPro      Boolean  @default(false)
+  statusFa   String   @default("published")
+  statusEn   String   @default("published")
+  /// ORDERED tag slug list (chip order) — see Recipe.tagSlugs note.
+  tagSlugs   Json?
+  relatedRecipeIds  Json
+  relatedArticleIds Json
+  relatedProductIds Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tags Tag[]
+
+  @@index([verticalId])
+  @@index([publishDate])
+}
+
+model Product {
+  id         String    @id @default(cuid())
+  slug       String    @unique
+  verticalId String?
+  vertical   Vertical? @relation(fields: [verticalId], references: [id])
+  nameFa     String
+  nameEn     String
+  blurbFa    String
+  blurbEn    String
+  priceFa    String?
+  priceEn    String?
+  image      String?
+  published  Boolean   @default(true)
+  isPro      Boolean   @default(false)
+  statusFa   String    @default("published")
+  statusEn   String    @default("published")
+  /// ORDERED tag slug list (chip order) — see Recipe.tagSlugs note.
+  tagSlugs   Json?
+  relatedRecipeIds  Json
+  relatedArticleIds Json
+  relatedProductIds Json
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  tags     Tag[]
+  variants ProductVariant[]
+
+  @@index([verticalId])
+  @@index([published])
+}
+
+/// Placeholder variant surface (R3-M spec — no seed data yet).
+model ProductVariant {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  nameFa    String?
+  nameEn    String?
+  sku       String? @unique
+  priceFa   String?
+  priceEn   String?
+  meta      Json?
+  published Boolean @default(true)
+  isPro     Boolean @default(false)
+  statusFa  String  @default("published")
+  statusEn  String  @default("published")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+}
+
+/* ------------------------------------------------------------------ */
+/* TAXONOMY — hierarchical Category (imports LATER; model exists NOW)  */
+/* ------------------------------------------------------------------ */
+
+model Category {
+  id                String    @id @default(cuid())
+  parentId          String?   
+  parent            Category? @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children          Category[] @relation("CategoryTree")
+  slug              String    @unique
+  nameFa            String
+  nameEn            String
+  keywordsFa        Json? // string[] (Json — no scalar list columns in this project)
+  priority          Int       @default(0)
+  metaTitleFa       String?
+  metaTitleEn       String?
+  metaDescriptionFa String?
+  metaDescriptionEn String?
+  published         Boolean   @default(true)
+  isPro             Boolean   @default(false)
+  statusFa          String    @default("published")
+  statusEn          String    @default("published")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([parentId])
+  @@index([priority])
 }

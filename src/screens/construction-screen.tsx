@@ -9,7 +9,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Dices } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getRandomVariation } from "@/data";
+import { UI, getRandomVariation } from "@/data/client";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 

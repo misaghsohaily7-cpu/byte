@@ -20,7 +20,7 @@ import {
   getFeaturedRecipe,
   getRandomVariation,
   getVerticals,
-} from "@/data";
+} from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { MarqueeStrip } from "@/components/layout/marquee";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";

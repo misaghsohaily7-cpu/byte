@@ -27,7 +27,7 @@ import {
   getVertical,
   getVariation,
   itemGrams,
-} from "@/data";
+} from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";

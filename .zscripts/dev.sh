@@ -161,7 +161,32 @@ byte_self_heal() {
                 sh_log ".env: restored missing $name"
         }
 
-        add_var "DATABASE_URL" "file:$PROJECT_DIR/db/custom.db"
+        # DATABASE_URL / DIRECT_URL — Neon Postgres (R3-M, owner-provided URLs).
+        # Sidecar continuity across .env wipes (same pattern as NEXTAUTH_SECRET):
+        # sync sidecar when .env has the value, restore from sidecar when .env
+        # lost it, SQLite file: as last-resort fallback so the app NEVER boots
+        # without a datasource. Only fills MISSING — never overwrites.
+        local pg_url_sidecar="$SCRIPT_DIR/postgres-url"
+        local pg_direct_sidecar="$SCRIPT_DIR/postgres-direct-url"
+        if grep -q '^DATABASE_URL=..*' "$env_file" 2>/dev/null; then
+                grep '^DATABASE_URL=' "$env_file" | head -n 1 | cut -d= -f2- > "$pg_url_sidecar" 2>/dev/null || true
+                chmod 600 "$pg_url_sidecar" 2>/dev/null || true
+                sh_log ".env: DATABASE_URL present (kept as-is) — sidecar synced"
+        elif [ -s "$pg_url_sidecar" ]; then
+                printf 'DATABASE_URL=%s\n' "$(head -n 1 "$pg_url_sidecar" 2>/dev/null)" >> "$env_file"
+                sh_log ".env: DATABASE_URL restored FROM SIDECAR (Neon)"
+        else
+                add_var "DATABASE_URL" "file:$PROJECT_DIR/db/custom.db"
+                sh_log ".env: DATABASE_URL defaulted to SQLite (no sidecar)"
+        fi
+        if grep -q '^DIRECT_URL=..*' "$env_file" 2>/dev/null; then
+                grep '^DIRECT_URL=' "$env_file" | head -n 1 | cut -d= -f2- > "$pg_direct_sidecar" 2>/dev/null || true
+                chmod 600 "$pg_direct_sidecar" 2>/dev/null || true
+        elif [ -s "$pg_direct_sidecar" ]; then
+                printf 'DIRECT_URL=%s\n' "$(head -n 1 "$pg_direct_sidecar" 2>/dev/null)" >> "$env_file"
+                sh_log ".env: DIRECT_URL restored FROM SIDECAR (Neon)"
+        fi
+
         add_var "NEXTAUTH_URL" "http://localhost:3000"
         add_var "ADMIN_EMAILS" "misaghsohaily7@gmail.com"
         add_var "NEXT_PUBLIC_GOOGLE_ENABLED" "false"
@@ -226,6 +251,17 @@ byte_self_heal() {
 
 byte_self_heal
 
+# R3-M: hand the server + db:push the REAL Postgres URLs. The sandbox
+# shell carries a baked-in DATABASE_URL=file:... and process env BEATS
+# .env files in both Next.js and Prisma. NOTE: do NOT `source .env` —
+# the Neon URL contains an unquoted `&` (channel_binding=require) which
+# bash parses as a BACKGROUND JOB, so a sourced assignment silently
+# vanishes into a subshell. Extract the values as DATA and pass them at
+# the spawn level instead (env VAR=... — immune to all of the above).
+PG_URL="$(grep -E '^DATABASE_URL=' "$PROJECT_DIR/.env" | head -n 1 | cut -d= -f2-)"
+PG_DIRECT="$(grep -E '^DIRECT_URL=' "$PROJECT_DIR/.env" | head -n 1 | cut -d= -f2-)"
+export PG_URL PG_DIRECT
+
 log_step_start "bun install"
 echo "[BUN] Installing dependencies..."
 bun install
@@ -233,12 +269,23 @@ log_step_end "bun install"
 
 log_step_start "bun run db:push"
 echo "[BUN] Setting up database..."
-bun run db:push
+env DATABASE_URL="$PG_URL" DIRECT_URL="$PG_DIRECT" bun run db:push
 log_step_end "bun run db:push"
 
 log_step_start "Starting Next.js dev server"
 echo "[BUN] Starting development server..."
-bun run dev &
+# Stale-server guard: a previous boot's server may have survived (e.g.
+# killed group leader, orphaned children). It would hold port 3000 and
+# silently keep serving with a STALE env while the new server dies on
+# EADDRINUSE. Kill stale listeners before launching.
+STALE_PIDS=$(pgrep -f "next dev -p 3000|next-server|bun run dev" 2>/dev/null || true)
+if [ -n "$STALE_PIDS" ]; then
+        echo "[BUN] Killing stale server processes: $STALE_PIDS"
+        kill -TERM $STALE_PIDS 2>/dev/null || true
+        sleep 2
+        kill -KILL $STALE_PIDS 2>/dev/null || true
+fi
+env DATABASE_URL="$PG_URL" DIRECT_URL="$PG_DIRECT" bun run dev &
 DEV_PID=$!
 log_step_end "Starting Next.js dev server"
 

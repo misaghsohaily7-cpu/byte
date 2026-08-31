@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI } from "@/data";
+import { UI } from "@/data/client";
 
 /**
  * Square retro "scroll to top" key — appears after 600px of scroll.

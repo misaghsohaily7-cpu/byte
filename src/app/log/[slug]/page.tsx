@@ -11,8 +11,8 @@ import { ArticleScreen } from "@/screens/article-screen";
  */
 export const revalidate = 60;
 
-export function generateStaticParams() {
-  return getArticles().map((article) => ({ slug: article.slug }));
+export async function generateStaticParams() {
+  return (await getArticles()).map((article) => ({ slug: article.slug }));
 }
 
 export async function generateMetadata({
@@ -21,7 +21,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
+  const article = await getArticleBySlug(slug);
   if (!article) {
     return { title: "یادداشت پیدا نشد" };
   }
@@ -44,7 +44,7 @@ export default async function ArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = getArticleBySlug(slug);
+  const article = await getArticleBySlug(slug);
 
   /* Server-side Article JSON-LD — same shape the old client effect
      produced, now present in the initial HTML. */

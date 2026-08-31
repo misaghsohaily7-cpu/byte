@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
-import { UI } from "@/data";
+import { UI } from "@/data/client";
 import { cn } from "@/lib/utils";
 
 export interface Crumb {

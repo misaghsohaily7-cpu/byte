@@ -14,7 +14,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
-import { UI, getTagBySlug, getTaggables } from "@/data";
+import { UI, getTagBySlug, getTaggables } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";

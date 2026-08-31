@@ -27,7 +27,7 @@ import {
   getProductBySlug,
   getArticleBySlug,
   type RecipeFamily,
-} from "@/data";
+} from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";

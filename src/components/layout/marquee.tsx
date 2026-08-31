@@ -1,7 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/context/language-context";
-import { UI } from "@/data";
+import { UI } from "@/data/client";
 
 /**
  * Retro marquee strip — mustard band with 2px ink rails.

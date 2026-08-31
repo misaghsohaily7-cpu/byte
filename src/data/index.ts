@@ -1,33 +1,12 @@
-import ui from "./ui.json";
-import verticalsData from "./verticals.json";
-import ingredientsData from "./ingredients.json";
-import recipesData from "./recipes.json";
-import articlesData from "./articles.json";
-import tagsData from "./tags.json";
-import productsData from "./products.json";
-import labModulesData from "./lab-modules.json";
+import { db } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 import type {
   Article,
-  Formula,
-  Ingredient,
-  LabModule,
-  Product,
-  RecipeFamily,
-  Tag,
-  Variation,
-  Vertical,
-} from "./types";
-
-export type {
-  Article,
+  ColorToken,
   Difficulty,
-  Fermentation,
-  FermentationType,
   Formula,
   FormulaItem,
-  FormulaTarget,
   Ingredient,
-  LabModule,
   Product,
   RecipeFamily,
   StepBlock,
@@ -35,376 +14,466 @@ export type {
   Variation,
   Vertical,
 } from "./types";
-// shared aliases
-export type Bilingual = Record<string, unknown>;
-export type Lang = "fa" | "en";
+import { normalizeFa } from "./shared";
 
 /**
- * BYTE data layer — the ONLY module allowed to touch JSON content files.
- * Swapping this file for a real database later must not change any UI code.
+ * BYTE data layer - SERVER half (R3-M Step 3: CONTENT -> POSTGRESQL).
  *
- * Bilingual convention: every localizable field exists as `xxx_fa` / `xxx_en` pairs.
- * Persian (fa) is the default language of the product.
+ * Every content getter now reads PostgreSQL (Neon) through Prisma and maps
+ * rows 1:1 onto the EXACT shapes in ./types.ts (snake_case JSON-era fields,
+ * JSON-file ordering, optional-key parity) - so the UI is byte-identical.
+ *
+ * Module layout (contract: same function names as the JSON era):
+ *   "@/data"         - THIS module: async Postgres getters (server-only)
+ *   "@/data/client"  - same-name sync getters over the layout-level
+ *                      content snapshot (browser)
+ *   "./shared"       - pure helpers + static registries (both sides)
+ *
+ * Ordering contract (restores JSON-file order after the seed):
+ *   registries + recipes/variations/articles/products -> createdAt asc
+ *   (cuid id asc as tiebreak; the seed inserted rows in JSON order)
+ *   formula items -> `order` column (JSON array index)
+ *   recipe/article/product tag chips -> relation createdAt asc
+ *
+ * NOTE: server-side searchByte() is intentionally not carried over - it had
+ * zero server callers (search stays client-side per R3-M; the server-built
+ * /api/search-index lands with R4).
  */
 
-export const UI = ui as unknown as Record<string, Record<string, unknown>>;
-export const VERTICALS = verticalsData as unknown as Vertical[];
-export const INGREDIENTS = ingredientsData as unknown as Ingredient[];
-export const RECIPES = recipesData as unknown as RecipeFamily[];
-export const ARTICLES = articlesData as unknown as Article[];
-export const TAGS = tagsData as unknown as Tag[];
-export const PRODUCTS = productsData as unknown as Product[];
-export const LAB_MODULES = labModulesData as unknown as LabModule[];
+export * from "./shared";
 
 /* ------------------------------------------------------------------ */
-/* Bilingual field picking                                             */
+/* Prisma row shapes + mappers (Prisma camelCase -> JSON snake_case)   */
 /* ------------------------------------------------------------------ */
 
-/**
- * Pick the `${field}_${lang}` value from a bilingual object.
- * Falls back: current lang → fa → en → empty string.
- */
-export function pickField(obj: Bilingual, field: string, lang: Lang): string {
-  const primary = obj[`${field}_${lang}`];
-  if (typeof primary === "string" && primary.trim()) return primary;
-  const fa = obj[`${field}_fa`];
-  if (typeof fa === "string" && fa.trim()) return fa;
-  const en = obj[`${field}_en`];
-  if (typeof en === "string" && en.trim()) return en;
-  return "";
+type FullRecipe = Prisma.RecipeGetPayload<{
+  include: { variations: { include: { items: true } }; tags: true };
+}>;
+type FullVariation = Prisma.RecipeVariationGetPayload<{ include: { items: true } }>;
+type FullArticle = Prisma.ArticleGetPayload<{ include: { tags: true } }>;
+type FullProduct = Prisma.ProductGetPayload<{ include: { tags: true } }>;
+
+const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
+
+function mapTag(t: { id: string; slug: string; nameFa: string; nameEn: string }): Tag {
+  return { id: t.id, slug: t.slug, name_fa: t.nameFa, name_en: t.nameEn };
+}
+
+function mapVertical(v: {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  color: string;
+  taglineFa: string;
+  taglineEn: string;
+}): Vertical {
+  return {
+    id: v.id,
+    name_fa: v.nameFa,
+    name_en: v.nameEn,
+    color: v.color as ColorToken,
+    tagline_fa: v.taglineFa,
+    tagline_en: v.taglineEn,
+  };
+}
+
+function mapIngredient(g: {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  type: string;
+}): Ingredient {
+  return { id: g.id, name_fa: g.nameFa, name_en: g.nameEn, type: g.type as Ingredient["type"] };
+}
+
+function mapItem(it: {
+  ingredientId: string;
+  bakersPct: number;
+  isFlour: boolean;
+  isWater: boolean;
+}): FormulaItem {
+  const out: FormulaItem = { ingredient: it.ingredientId, bakers_pct: it.bakersPct };
+  if (it.isFlour) out.is_flour = true;
+  if (it.isWater) out.is_water = true;
+  return out;
+}
+
+function mapVariation(v: FullVariation): Variation {
+  return {
+    slug: v.slug,
+    name_fa: v.nameFa,
+    name_en: v.nameEn,
+    formula: {
+      target: {
+        pieces: v.targetPieces,
+        weight_per_piece_g: v.targetWeightPerPieceG,
+      },
+      items: v.items.map(mapItem),
+    },
+    fermentation: {
+      time_h: v.fermentHours,
+      temp_c: v.fermentTempC,
+      type: v.fermentType,
+    },
+    steps: v.steps as unknown as StepBlock[],
+    source: v.source,
+  };
+}
+
+function mapRecipe(row: FullRecipe): RecipeFamily {
+  return {
+    slug: row.slug,
+    title_fa: row.titleFa,
+    title_en: row.titleEn,
+    vertical: row.verticalId,
+    category: row.category ?? "",
+    difficulty: row.difficulty as Difficulty,
+    prep_min: row.prepMin,
+    cook_min: row.cookMin,
+    description_fa: row.descriptionFa,
+    description_en: row.descriptionEn,
+    story_fa: row.storyFa as unknown as string[],
+    story_en: row.storyEn as unknown as string[],
+    image: row.image,
+    tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
+    featured: row.featured ? true : undefined,
+    variations: row.variations.map(mapVariation),
+    related_recipe_ids: row.relatedRecipeIds as unknown as string[],
+    related_article_ids: row.relatedArticleIds as unknown as string[],
+    related_product_ids: row.relatedProductIds as unknown as string[],
+  };
+}
+
+function mapArticle(row: FullArticle): Article {
+  return {
+    slug: row.slug,
+    title_fa: row.titleFa,
+    title_en: row.titleEn,
+    excerpt_fa: row.excerptFa,
+    excerpt_en: row.excerptEn,
+    body_fa: row.bodyFa as unknown as string[],
+    body_en: row.bodyEn as unknown as string[],
+    cover: row.cover,
+    vertical: row.verticalId,
+    tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
+    related_recipe_ids: row.relatedRecipeIds as unknown as string[],
+    related_article_ids: row.relatedArticleIds as unknown as string[],
+    related_product_ids: row.relatedProductIds as unknown as string[],
+    publish_date: ISO_DAY(row.publishDate),
+  };
+}
+
+function mapProduct(row: FullProduct): Product {
+  return {
+    slug: row.slug,
+    name_fa: row.nameFa,
+    name_en: row.nameEn,
+    blurb_fa: row.blurbFa,
+    blurb_en: row.blurbEn,
+    price_fa: row.priceFa ?? undefined,
+    price_en: row.priceEn ?? undefined,
+    image: row.image ?? undefined,
+    vertical: row.verticalId ?? undefined,
+    published: row.published,
+    tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
+    related_recipe_ids: row.relatedRecipeIds as unknown as string[],
+    related_article_ids: row.relatedArticleIds as unknown as string[],
+    related_product_ids: row.relatedProductIds as unknown as string[],
+  };
 }
 
 /* ------------------------------------------------------------------ */
-/* Persian-aware text normalization (search, step 7)                   */
+/* Verticals (world registry)                                          */
 /* ------------------------------------------------------------------ */
 
-const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
-const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export async function getVerticals(): Promise<Vertical[]> {
+  const rows = await db.vertical.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  return rows.map(mapVertical);
+}
 
-/**
- * Normalize a string for Persian-aware search:
- * - Arabic yeh/keh → Persian yeh/kaf (ي→ی, ك→ک)
- * - strip ZWNJ (نیم‌فاصله)
- * - Persian (۰-۹) and Arabic-Indic (٠-٩) digits → Latin digits
- */
-export function normalizeFa(input: string): string {
-  return input
-    .replace(/[يى]/g, "ی")
-    .replace(/ك/g, "ک")
-    .replace(/\u200c/g, "")
-    .replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d)))
-    .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
-    .toLowerCase()
-    .trim();
+export async function getVertical(id: string): Promise<Vertical | undefined> {
+  const row = await db.vertical.findUnique({ where: { id } });
+  return row ? mapVertical(row) : undefined;
 }
 
 /* ------------------------------------------------------------------ */
-/* Query helpers (pure, synchronous, read-only)                        */
+/* Ingredients (registry)                                              */
 /* ------------------------------------------------------------------ */
 
-export function getVerticals(): Vertical[] {
-  return VERTICALS;
+export async function getIngredient(id: string): Promise<Ingredient | undefined> {
+  const row = await db.ingredient.findUnique({ where: { id } });
+  return row ? mapIngredient(row) : undefined;
 }
 
-export function getVertical(id: string): Vertical | undefined {
-  return VERTICALS.find((v) => v.id === id);
+/* ------------------------------------------------------------------ */
+/* Recipes + variations                                                */
+/* ------------------------------------------------------------------ */
+
+const FULL_RECIPE_INCLUDE = {
+  variations: {
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    include: { items: { orderBy: { order: "asc" } } },
+  },
+  tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+} satisfies Prisma.RecipeInclude;
+
+export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
+  const rows = await db.recipe.findMany({
+    where: vertical ? { verticalId: vertical } : undefined,
+    include: FULL_RECIPE_INCLUDE,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  return rows.map(mapRecipe);
 }
 
-export function getRecipes(vertical?: string): RecipeFamily[] {
-  return vertical ? RECIPES.filter((r) => r.vertical === vertical) : [...RECIPES];
+export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | undefined> {
+  const row = await db.recipe.findUnique({ where: { slug }, include: FULL_RECIPE_INCLUDE });
+  return row ? mapRecipe(row) : undefined;
 }
 
-export function getRecipeBySlug(slug: string): RecipeFamily | undefined {
-  return RECIPES.find((r) => r.slug === slug);
-}
-
-export function getVariation(
+export async function getVariation(
   recipeSlug: string,
   variationSlug: string,
-): { recipe: RecipeFamily; variation: Variation } | undefined {
-  const recipe = getRecipeBySlug(recipeSlug);
+): Promise<{ recipe: RecipeFamily; variation: Variation } | undefined> {
+  const recipe = await getRecipeBySlug(recipeSlug);
   const variation = recipe?.variations.find((v) => v.slug === variationSlug);
   return recipe && variation ? { recipe, variation } : undefined;
 }
 
-export function getFeaturedRecipe(): RecipeFamily {
-  return RECIPES.find((r) => r.featured) ?? RECIPES[0];
+export async function getFeaturedRecipe(): Promise<RecipeFamily> {
+  const recipes = await getRecipes();
+  return recipes.find((r) => r.featured) ?? recipes[0];
 }
 
-export function getArticles(vertical?: string): Article[] {
-  const list = vertical ? ARTICLES.filter((a) => a.vertical === vertical) : [...ARTICLES];
+/* ------------------------------------------------------------------ */
+/* Articles (LOG)                                                      */
+/* ------------------------------------------------------------------ */
+
+export async function getArticles(vertical?: string): Promise<Article[]> {
+  const rows = await db.article.findMany({
+    where: vertical ? { verticalId: vertical } : undefined,
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  const list = rows.map(mapArticle);
   return list.sort((a, b) => b.publish_date.localeCompare(a.publish_date));
 }
 
-export function getArticleBySlug(slug: string): Article | undefined {
-  return ARTICLES.find((a) => a.slug === slug);
+export async function getArticleBySlug(slug: string): Promise<Article | undefined> {
+  const row = await db.article.findUnique({
+    where: { slug },
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  });
+  return row ? mapArticle(row) : undefined;
 }
 
-export function getLatestArticles(count: number): Article[] {
-  return getArticles().slice(0, count);
+export async function getLatestArticles(count: number): Promise<Article[]> {
+  return (await getArticles()).slice(0, count);
 }
 
-export function getRelatedArticles(recipe: RecipeFamily): Article[] {
-  return recipe.related_article_ids
-    .map((slug) => getArticleBySlug(slug))
-    .filter((a): a is Article => Boolean(a));
+export async function getRelatedArticles(recipe: RecipeFamily): Promise<Article[]> {
+  const found = await Promise.all(
+    recipe.related_article_ids.map((slug) => getArticleBySlug(slug)),
+  );
+  return found.filter((a): a is Article => Boolean(a));
 }
 
-export function getRelatedRecipes(article: Article): RecipeFamily[] {
-  return article.related_recipe_ids
-    .map((slug) => getRecipeBySlug(slug))
-    .filter((r): r is RecipeFamily => Boolean(r));
+export async function getRelatedRecipes(article: Article): Promise<RecipeFamily[]> {
+  const found = await Promise.all(
+    article.related_recipe_ids.map((slug) => getRecipeBySlug(slug)),
+  );
+  return found.filter((r): r is RecipeFamily => Boolean(r));
 }
 
 /**
- * All article tags with usage counts, sorted most-used first (ties: A→Z).
- * Feeds the /log tag filter chips and doubles as seed data for step-7 search.
+ * All article tags with usage counts, sorted most-used first (ties: A->Z).
+ * Feeds the /log tag filter chips.
  */
-export function getArticleTags(): Array<{ tag: string; count: number }> {
+export async function getArticleTags(): Promise<Array<{ tag: string; count: number }>> {
   const counts = new Map<string, number>();
-  for (const a of ARTICLES) for (const tag of a.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  for (const a of await getArticles()) {
+    for (const tag of a.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 }
 
 /* ------------------------------------------------------------------ */
-/* Tags registry (tags.json) + PANTRY products (products.json)         */
+/* Tags registry + PANTRY products                                     */
 /* ------------------------------------------------------------------ */
 
-export function getTags(): Tag[] {
-  return TAGS;
+export async function getTags(): Promise<Tag[]> {
+  const rows = await db.tag.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  return rows.map(mapTag);
 }
 
-export function getTagBySlug(slug: string): Tag | undefined {
-  return TAGS.find((t) => t.slug === slug);
+export async function getTagBySlug(slug: string): Promise<Tag | undefined> {
+  const row = await db.tag.findUnique({ where: { slug } });
+  return row ? mapTag(row) : undefined;
 }
 
-/**
- * Published-only content bundle for one tag — feeds the /tags/:slug page.
- * Articles are date-desc (same contract as /log).
- */
-export function getTaggables(slug: string): {
+/** Published-only content bundle for one tag - feeds the /tags/:slug page. */
+export async function getTaggables(slug: string): Promise<{
   recipes: RecipeFamily[];
   articles: Article[];
   products: Product[];
-} {
+}> {
+  const [recipes, articles, products] = await Promise.all([
+    getRecipes(),
+    getArticles(),
+    getProducts(),
+  ]);
   return {
-    recipes: RECIPES.filter((r) => r.tags.includes(slug)),
-    articles: getArticles().filter((a) => a.tags.includes(slug)),
-    products: PRODUCTS.filter((p) => p.published && p.tags.includes(slug)),
+    recipes: recipes.filter((r) => r.tags.includes(slug)),
+    articles: articles.filter((a) => a.tags.includes(slug)),
+    products: products.filter((p) => p.published && p.tags.includes(slug)),
   };
 }
 
 /**
- * Raw usage counts (incl. unpublished products) — feeds the admin's
+ * Raw usage counts (incl. unpublished products) - feeds the admin's
  * "tag is in use" delete warning.
  */
-export function getTagUsage(slug: string): {
+export async function getTagUsage(slug: string): Promise<{
   recipes: number;
   articles: number;
   products: number;
-} {
+}> {
+  const [recipes, articles, products] = await Promise.all([
+    getRecipes(),
+    getArticles(),
+    allProducts(),
+  ]);
   return {
-    recipes: RECIPES.filter((r) => r.tags.includes(slug)).length,
-    articles: ARTICLES.filter((a) => a.tags.includes(slug)).length,
-    products: PRODUCTS.filter((p) => p.tags.includes(slug)).length,
+    recipes: recipes.filter((r) => r.tags.includes(slug)).length,
+    articles: articles.filter((a) => a.tags.includes(slug)).length,
+    products: products.filter((p) => p.tags.includes(slug)).length,
   };
 }
 
 /**
- * Normalized tag lookup across slug + both names — powers the editor
+ * Normalized tag lookup across slug + both names - powers the editor
  * multi-select search and its create-on-type existence check.
  */
-export function searchTags(query: string): Tag[] {
+export async function searchTags(query: string): Promise<Tag[]> {
   const q = normalizeFa(query);
   if (!q) return [];
-  return TAGS.filter((t) =>
+  const tags = await getTags();
+  return tags.filter((t) =>
     [t.slug, t.name_fa, t.name_en].some((v) => normalizeFa(v).includes(q)),
   );
 }
 
+/** ALL products incl. unpublished (raw internal helper - parity with the JSON era). */
+async function allProducts(): Promise<Product[]> {
+  const rows = await db.product.findMany({
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  return rows.map(mapProduct);
+}
+
 /** Published products, optionally filtered by world. Shop shelf contract. */
-export function getProducts(vertical?: string): Product[] {
-  const list = vertical ? PRODUCTS.filter((p) => p.vertical === vertical) : [...PRODUCTS];
-  return list.filter((p) => p.published);
+export async function getProducts(vertical?: string): Promise<Product[]> {
+  const list = await allProducts();
+  const verticalFiltered = vertical ? list.filter((p) => p.vertical === vertical) : [...list];
+  return verticalFiltered.filter((p) => p.published);
 }
 
-export function getProductBySlug(slug: string): Product | undefined {
-  return PRODUCTS.find((p) => p.slug === slug);
+export async function getProductBySlug(slug: string): Promise<Product | undefined> {
+  const row = await db.product.findUnique({
+    where: { slug },
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  });
+  return row ? mapProduct(row) : undefined;
 }
 
-/** BYTE LAB hub cards — data-driven (lab-modules.json), in file order. */
-export function getLabModules(): LabModule[] {
-  return [...LAB_MODULES];
-}
+/* ------------------------------------------------------------------ */
+/* Misc contracts                                                      */
+/* ------------------------------------------------------------------ */
 
 /**
  * Dice-key pick: one random variation, returned as a deep-link pair.
- * Pure client-side fun — called from click handlers only, never during render,
- * so SSR/hydration stay deterministic.
+ * (Server-side twin of the client dice - kept for contract completeness.)
  */
-export function getRandomVariation(): { recipeSlug: string; variationSlug: string } {
-  const recipe = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+export async function getRandomVariation(): Promise<{ recipeSlug: string; variationSlug: string }> {
+  const recipes = await getRecipes();
+  const recipe = recipes[Math.floor(Math.random() * recipes.length)];
   const variation = recipe.variations[Math.floor(Math.random() * recipe.variations.length)];
   return { recipeSlug: recipe.slug, variationSlug: variation.slug };
 }
 
-export function getIngredient(id: string): Ingredient | undefined {
-  return INGREDIENTS.find((i) => i.id === id);
+/** Salt % of a formula (all items whose ingredient is a salt). */
+export async function formulaSalt(formula: Formula): Promise<number> {
+  const ingredients = await db.ingredient.findMany();
+  const types = new Map(ingredients.map((g) => [g.id, g.type]));
+  return formula.items
+    .filter((i) => types.get(i.ingredient) === "salt")
+    .reduce((sum, i) => sum + i.bakers_pct, 0);
 }
 
-/**
- * Reading-time estimate for an article, in whole minutes (min 1).
- * ~200 words per minute for both fa and en; rounds UP so an estimate
- * never undercuts the actual read.
- */
-export function getReadingMinutes(article: Article, lang: Lang): number {
-  const body = lang === "fa" ? article.body_fa : article.body_en;
-  const words = body.join(" ").split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(words / 200));
-}
-
-/** Stable content stats (used by the foundation data check + future dashboards). */
-export function getDataStats() {
+/** Stable content stats (used by the about screen + future dashboards). */
+export async function getDataStats() {
+  const [recipes, articles, ingredientCount, verticalCount] = await Promise.all([
+    getRecipes(),
+    getArticles(),
+    db.ingredient.count(),
+    db.vertical.count(),
+  ]);
   return {
-    families: RECIPES.length,
-    variations: RECIPES.reduce((n, r) => n + r.variations.length, 0),
-    articles: ARTICLES.length,
-    ingredients: INGREDIENTS.length,
-    worlds: VERTICALS.length,
+    families: recipes.length,
+    variations: recipes.reduce((n, r) => n + r.variations.length, 0),
+    articles: articles.length,
+    ingredients: ingredientCount,
+    worlds: verticalCount,
   };
 }
 
 /* ------------------------------------------------------------------ */
-/* Formula math (baker's percentages → grams)                          */
+/* Layout-level content snapshot (serves "@/data/client")              */
 /* ------------------------------------------------------------------ */
 
-/** Total dough weight the formula targets, in grams. */
-export function formulaTotalG(formula: Formula): number {
-  return formula.target.pieces * formula.target.weight_per_piece_g;
-}
-
-/** Flour weight (total of all is_flour items' baker's pct = 100) in grams. */
-export function formulaFlourG(formula: Formula): number {
-  const totalPct = formula.items.reduce((sum, item) => sum + item.bakers_pct, 0);
-  if (totalPct <= 0) return 0;
-  return (formulaTotalG(formula) * 100) / totalPct;
-}
-
-/** Grams for a single formula item, derived from its baker's percentage. */
-export function itemGrams(formula: Formula, itemBakersPct: number): number {
-  return (formulaFlourG(formula) * itemBakersPct) / 100;
-}
-
-/** Hydration % of a formula (sum of is_water items). */
-export function formulaHydration(formula: Formula): number {
-  return formula.items
-    .filter((i) => i.is_water)
-    .reduce((sum, i) => sum + i.bakers_pct, 0);
-}
-
-/** Salt % of a formula (all items whose ingredient is a salt). */
-export function formulaSalt(formula: Formula): number {
-  return formula.items
-    .filter((i) => getIngredient(i.ingredient)?.type === "salt")
-    .reduce((sum, i) => sum + i.bakers_pct, 0);
+export interface ContentSnapshot {
+  verticals: Vertical[];
+  ingredients: Ingredient[];
+  tags: Tag[];
+  recipes: RecipeFamily[];
+  articles: Article[];
+  products: Product[];
 }
 
 /**
- * Grams for every item when the FLOUR total is anchored at `flourG`.
- * (DOUGH.CALC "BY FLOUR" mode — the user dials a flour weight, everything
- * else follows the baker's percentages.)
+ * ONE round of Postgres queries producing the full client content bundle.
+ * Root layout awaits this once and hands it to <ContentProvider>; ISR bakes
+ * it into every page render (revalidate: 60).
  */
-export function formulaRowsAtFlour(formula: Formula, flourG: number): number[] {
-  return formula.items.map((item) => (flourG * item.bakers_pct) / 100);
-}
+export async function buildContentSnapshot(): Promise<ContentSnapshot> {
+  const [verticalRows, ingredientRows, tagRows, recipeRows, articleRows, productRows] =
+    await Promise.all([
+      db.vertical.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+      db.ingredient.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+      db.tag.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+      db.recipe.findMany({
+        include: FULL_RECIPE_INCLUDE,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+      db.article.findMany({
+        include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+      db.product.findMany({
+        include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+    ]);
 
-/**
- * Flour weight that yields `totalG` of total dough for this formula.
- * (DOUGH.CALC "BY TOTAL"/"PIECES × WEIGHT" modes — invert the sum.)
- */
-export function flourFromTotal(formula: Formula, totalG: number): number {
-  const totalPct = formula.items.reduce((sum, item) => sum + item.bakers_pct, 0);
-  if (totalPct <= 0) return 0;
-  return (totalG * 100) / totalPct;
-}
-
-/* ------------------------------------------------------------------ */
-/* Search (full implementation lands with the /search page in step 7)  */
-/* ------------------------------------------------------------------ */
-
-export interface SearchHit {
-  type: "recipe" | "variation" | "article";
-  slug: string;
-  /** recipe slug for variation hits (deep link target) */
-  recipeSlug?: string;
-  titleFa: string;
-  titleEn: string;
-  excerptFa: string;
-  excerptEn: string;
-}
-
-/** Localized registry names for tag slugs — enriches the search haystack. */
-function tagSearchNames(slugs: string[]): string[] {
-  return slugs.flatMap((s) => {
-    const t = TAGS.find((x) => x.slug === s);
-    return t ? [t.name_fa, t.name_en] : [];
-  });
-}
-
-export function searchByte(query: string): SearchHit[] {
-  const q = normalizeFa(query);
-  if (!q) return [];
-  const hits: SearchHit[] = [];
-
-  for (const recipe of RECIPES) {
-    const haystack = normalizeFa(
-      [recipe.title_fa, recipe.title_en, recipe.description_fa, recipe.description_en, ...recipe.tags, ...tagSearchNames(recipe.tags)].join(" "),
-    );
-    if (haystack.includes(q)) {
-      hits.push({
-        type: "recipe",
-        slug: recipe.slug,
-        titleFa: recipe.title_fa,
-        titleEn: recipe.title_en,
-        excerptFa: recipe.description_fa,
-        excerptEn: recipe.description_en,
-      });
-    }
-    for (const variation of recipe.variations) {
-      const vHay = normalizeFa(
-        [variation.name_fa, variation.name_en, variation.source].join(" "),
-      );
-      if (vHay.includes(q)) {
-        hits.push({
-          type: "variation",
-          slug: variation.slug,
-          recipeSlug: recipe.slug,
-          titleFa: `${recipe.title_fa} — ${variation.name_fa}`,
-          titleEn: `${recipe.title_en} — ${variation.name_en}`,
-          excerptFa: recipe.description_fa,
-          excerptEn: recipe.description_en,
-        });
-      }
-    }
-  }
-
-  for (const article of ARTICLES) {
-    const haystack = normalizeFa(
-      [article.title_fa, article.title_en, article.excerpt_fa, article.excerpt_en, ...article.tags, ...tagSearchNames(article.tags), ...article.body_fa, ...article.body_en].join(" "),
-    );
-    if (haystack.includes(q)) {
-      hits.push({
-        type: "article",
-        slug: article.slug,
-        titleFa: article.title_fa,
-        titleEn: article.title_en,
-        excerptFa: article.excerpt_fa,
-        excerptEn: article.excerpt_en,
-      });
-    }
-  }
-
-  return hits;
+  return {
+    verticals: verticalRows.map(mapVertical),
+    ingredients: ingredientRows.map(mapIngredient),
+    tags: tagRows.map(mapTag),
+    recipes: recipeRows.map(mapRecipe),
+    articles: articleRows.map(mapArticle),
+    products: productRows.map(mapProduct),
+  };
 }

@@ -65,3 +65,4 @@ tool-results/
 # Neon credential sidecars (owner-provided URLs — NEVER commit)
 .zscripts/postgres-url
 .zscripts/postgres-direct-url
+schema.seed.prisma

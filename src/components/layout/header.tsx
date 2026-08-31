@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
-import { UI } from "@/data";
+import { UI } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { RetroButton } from "@/components/retro/retro-button";
 import { cn } from "@/lib/utils";

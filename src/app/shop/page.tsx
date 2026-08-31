@@ -27,10 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function ShopPage() {
-  /* published-only — same filter the shelf renders (R2-M will keep the
-     contract when this reads from the database instead of src/data) */
-  const products = getProducts();
+export default async function ShopPage() {
+  /* published-only — same filter the shelf renders (R3-M: now served from
+     PostgreSQL via the repository layer, same contract) */
+  const products = await getProducts();
   const ui = UI.shop as Record<string, string>;
 
   const collectionLd = {

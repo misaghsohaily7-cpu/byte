@@ -1,0 +1,321 @@
+"use client";
+
+import type { ReactNode } from "react";
+import {
+  Article,
+  Formula,
+  Ingredient,
+  Product,
+  RecipeFamily,
+  Tag,
+  Variation,
+  Vertical,
+} from "./types";
+import { normalizeFa, type SearchHit } from "./shared";
+
+/**
+ * BYTE data layer - CLIENT half (R3-M Step 3, repository switch).
+ *
+ * The browser can never touch Prisma/Postgres directly, so the root layout
+ * (server) fetches the FULL content snapshot from PostgreSQL once per render
+ * and hands it to <ContentProvider>. Every sync getter below has the SAME
+ * name/contract as the pre-switch JSON getters - client call sites only
+ * changed their import path ("@/data" -> "@/data/client"), never their code.
+ *
+ * Snapshot invariant: exactly ONE layout-level provider exists, so the whole
+ * app always renders (and acts) against one identical snapshot. The provider
+ * stores it during its render body - children (SSR, hydration and event
+ * handlers alike) read the module store, mirroring how the old bundled JSON
+ * consts worked. Replaces the old static RECIPES/ARTICLES/... consts.
+ */
+
+export * from "./shared";
+
+export type Bilingual = Record<string, unknown>;
+export type Lang = "fa" | "en";
+
+type ContentSnapshot = {
+  verticals: Vertical[];
+  ingredients: Ingredient[];
+  tags: Tag[];
+  recipes: RecipeFamily[];
+  articles: Article[];
+  products: Product[];
+};
+export type { ContentSnapshot };
+
+let SNAPSHOT: ContentSnapshot | null = null;
+
+function snap(): ContentSnapshot {
+  if (!SNAPSHOT) {
+    throw new Error(
+      "BYTE content snapshot not ready - ContentProvider must mount before any data read",
+    );
+  }
+  return SNAPSHOT;
+}
+
+export function ContentProvider({
+  content,
+  children,
+}: {
+  content: ContentSnapshot;
+  children: ReactNode;
+}) {
+  // Deliberate render-body store sync (react-hooks/globals suppressed):
+  // SSR renders children synchronously BEFORE any effect can run, so the
+  // store must be ready during the first render pass. SAFE by invariant:
+  // exactly ONE layout-level provider exists and every render assigns the
+  // SAME immutable snapshot - idempotent, no cross-render divergence.
+  // eslint-disable-next-line react-hooks/globals
+  SNAPSHOT = content;
+  return <>{children}</>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Query helpers (pure, synchronous, read-only) - same contracts       */
+/* ------------------------------------------------------------------ */
+
+export function getVerticals(): Vertical[] {
+  return snap().verticals;
+}
+
+export function getVertical(id: string): Vertical | undefined {
+  return snap().verticals.find((v) => v.id === id);
+}
+
+export function getRecipes(vertical?: string): RecipeFamily[] {
+  const recipes = snap().recipes;
+  return vertical ? recipes.filter((r) => r.vertical === vertical) : [...recipes];
+}
+
+export function getRecipeBySlug(slug: string): RecipeFamily | undefined {
+  return snap().recipes.find((r) => r.slug === slug);
+}
+
+export function getVariation(
+  recipeSlug: string,
+  variationSlug: string,
+): { recipe: RecipeFamily; variation: Variation } | undefined {
+  const recipe = getRecipeBySlug(recipeSlug);
+  const variation = recipe?.variations.find((v) => v.slug === variationSlug);
+  return recipe && variation ? { recipe, variation } : undefined;
+}
+
+export function getFeaturedRecipe(): RecipeFamily {
+  const recipes = snap().recipes;
+  return recipes.find((r) => r.featured) ?? recipes[0];
+}
+
+export function getArticles(vertical?: string): Article[] {
+  const articles = snap().articles;
+  const list = vertical ? articles.filter((a) => a.vertical === vertical) : [...articles];
+  return list.sort((a, b) => b.publish_date.localeCompare(a.publish_date));
+}
+
+export function getArticleBySlug(slug: string): Article | undefined {
+  return snap().articles.find((a) => a.slug === slug);
+}
+
+export function getLatestArticles(count: number): Article[] {
+  return getArticles().slice(0, count);
+}
+
+export function getRelatedArticles(recipe: RecipeFamily): Article[] {
+  return recipe.related_article_ids
+    .map((slug) => getArticleBySlug(slug))
+    .filter((a): a is Article => Boolean(a));
+}
+
+export function getRelatedRecipes(article: Article): RecipeFamily[] {
+  return article.related_recipe_ids
+    .map((slug) => getRecipeBySlug(slug))
+    .filter((r): r is RecipeFamily => Boolean(r));
+}
+
+/**
+ * All article tags with usage counts, sorted most-used first (ties: A->Z).
+ * Feeds the /log tag filter chips and doubles as seed data for step-7 search.
+ */
+export function getArticleTags(): Array<{ tag: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const a of snap().articles) for (const tag of a.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/* ------------------------------------------------------------------ */
+/* Tags registry + PANTRY products (Postgres snapshots)                */
+/* ------------------------------------------------------------------ */
+
+export function getTags(): Tag[] {
+  return snap().tags;
+}
+
+export function getTagBySlug(slug: string): Tag | undefined {
+  return snap().tags.find((t) => t.slug === slug);
+}
+
+/**
+ * Published-only content bundle for one tag - feeds the /tags/:slug page.
+ * Articles are date-desc (same contract as /log).
+ */
+export function getTaggables(slug: string): {
+  recipes: RecipeFamily[];
+  articles: Article[];
+  products: Product[];
+} {
+  return {
+    recipes: getRecipes().filter((r) => r.tags.includes(slug)),
+    articles: getArticles().filter((a) => a.tags.includes(slug)),
+    products: getProducts().filter((p) => p.published && p.tags.includes(slug)),
+  };
+}
+
+/**
+ * Raw usage counts (incl. unpublished products) - feeds the admin's
+ * "tag is in use" delete warning.
+ */
+export function getTagUsage(slug: string): {
+  recipes: number;
+  articles: number;
+  products: number;
+} {
+  const { recipes, articles, products } = snap();
+  return {
+    recipes: recipes.filter((r) => r.tags.includes(slug)).length,
+    articles: articles.filter((a) => a.tags.includes(slug)).length,
+    products: products.filter((p) => p.tags.includes(slug)).length,
+  };
+}
+
+/**
+ * Normalized tag lookup across slug + both names - powers the editor
+ * multi-select search and its create-on-type existence check.
+ */
+export function searchTags(query: string): Tag[] {
+  const q = normalizeFa(query);
+  if (!q) return [];
+  return snap().tags.filter((t) =>
+    [t.slug, t.name_fa, t.name_en].some((v) => normalizeFa(v).includes(q)),
+  );
+}
+
+/** Published products, optionally filtered by world. Shop shelf contract. */
+export function getProducts(vertical?: string): Product[] {
+  const products = snap().products;
+  const list = vertical ? products.filter((p) => p.vertical === vertical) : [...products];
+  return list.filter((p) => p.published);
+}
+
+export function getProductBySlug(slug: string): Product | undefined {
+  return snap().products.find((p) => p.slug === slug);
+}
+
+/**
+ * Dice-key pick: one random variation, returned as a deep-link pair.
+ * Pure client-side fun - called from click handlers only, never during
+ * render, so SSR/hydration stay deterministic.
+ */
+export function getRandomVariation(): { recipeSlug: string; variationSlug: string } {
+  const recipes = snap().recipes;
+  const recipe = recipes[Math.floor(Math.random() * recipes.length)];
+  const variation = recipe.variations[Math.floor(Math.random() * recipe.variations.length)];
+  return { recipeSlug: recipe.slug, variationSlug: variation.slug };
+}
+
+export function getIngredient(id: string): Ingredient | undefined {
+  return snap().ingredients.find((i) => i.id === id);
+}
+
+/** Stable content stats (used by the about screen + future dashboards). */
+export function getDataStats() {
+  const { recipes, articles, ingredients, verticals } = snap();
+  return {
+    families: recipes.length,
+    variations: recipes.reduce((n, r) => n + r.variations.length, 0),
+    articles: articles.length,
+    ingredients: ingredients.length,
+    worlds: verticals.length,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Formula math needing the ingredient registry                        */
+/* ------------------------------------------------------------------ */
+
+/** Salt % of a formula (all items whose ingredient is a salt). */
+export function formulaSalt(formula: Formula): number {
+  return formula.items
+    .filter((i) => getIngredient(i.ingredient)?.type === "salt")
+    .reduce((sum, i) => sum + i.bakers_pct, 0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Search (client-side for now - R4 plan: server /api/search-index)    */
+/* ------------------------------------------------------------------ */
+
+/** Localized registry names for tag slugs - enriches the search haystack. */
+function tagSearchNames(slugs: string[]): string[] {
+  return slugs.flatMap((s) => {
+    const t = snap().tags.find((x) => x.slug === s);
+    return t ? [t.name_fa, t.name_en] : [];
+  });
+}
+
+export function searchByte(query: string): SearchHit[] {
+  const q = normalizeFa(query);
+  if (!q) return [];
+  const hits: SearchHit[] = [];
+
+  for (const recipe of snap().recipes) {
+    const haystack = normalizeFa(
+      [recipe.title_fa, recipe.title_en, recipe.description_fa, recipe.description_en, ...recipe.tags, ...tagSearchNames(recipe.tags)].join(" "),
+    );
+    if (haystack.includes(q)) {
+      hits.push({
+        type: "recipe",
+        slug: recipe.slug,
+        titleFa: recipe.title_fa,
+        titleEn: recipe.title_en,
+        excerptFa: recipe.description_fa,
+        excerptEn: recipe.description_en,
+      });
+    }
+    for (const variation of recipe.variations) {
+      const vHay = normalizeFa(
+        [variation.name_fa, variation.name_en, variation.source].join(" "),
+      );
+      if (vHay.includes(q)) {
+        hits.push({
+          type: "variation",
+          slug: variation.slug,
+          recipeSlug: recipe.slug,
+          titleFa: `${recipe.title_fa} — ${variation.name_fa}`,
+          titleEn: `${recipe.title_en} — ${variation.name_en}`,
+          excerptFa: recipe.description_fa,
+          excerptEn: recipe.description_en,
+        });
+      }
+    }
+  }
+
+  for (const article of snap().articles) {
+    const haystack = normalizeFa(
+      [article.title_fa, article.title_en, article.excerpt_fa, article.excerpt_en, ...article.tags, ...tagSearchNames(article.tags), ...article.body_fa, ...article.body_en].join(" "),
+    );
+    if (haystack.includes(q)) {
+      hits.push({
+        type: "article",
+        slug: article.slug,
+        titleFa: article.title_fa,
+        titleEn: article.title_en,
+        excerptFa: article.excerpt_fa,
+        excerptEn: article.excerpt_en,
+      });
+    }
+  }
+
+  return hits;
+}

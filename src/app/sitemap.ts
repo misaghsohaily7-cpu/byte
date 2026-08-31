@@ -9,7 +9,7 @@ import { getArticles, getRecipes, getTags } from "@/data";
  */
 const BASE = "https://byte.food";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPaths: Array<{
     path: string;
     priority: number;
@@ -24,6 +24,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/contact", priority: 0.5, changeFrequency: "monthly" },
   ];
 
+  const [recipes, articles, tags] = await Promise.all([getRecipes(), getArticles(), getTags()]);
+
   return [
     ...staticPaths.map((entry) => ({
       url: `${BASE}${entry.path}`,
@@ -31,14 +33,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: entry.changeFrequency,
       priority: entry.priority,
     })),
-    ...getRecipes().map((recipe) => ({
+    ...recipes.map((recipe) => ({
       url: `${BASE}/recipes/${recipe.slug}`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
     /* Batch B — variation pages (deep, recipe-level pages) */
-    ...getRecipes().flatMap((recipe) =>
+    ...recipes.flatMap((recipe) =>
       recipe.variations.map((variation) => ({
         url: `${BASE}/recipes/${recipe.slug}/${variation.slug}`,
         lastModified: new Date(),
@@ -47,14 +49,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       })),
     ),
     /* Batch B — LOG notes */
-    ...getArticles().map((article) => ({
+    ...articles.map((article) => ({
       url: `${BASE}/log/${article.slug}`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
     /* Batch B — tag aggregates */
-    ...getTags().map((tag) => ({
+    ...tags.map((tag) => ({
       url: `${BASE}/tags/${tag.slug}`,
       lastModified: new Date(),
       changeFrequency: "weekly" as const,

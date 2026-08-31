@@ -13,7 +13,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, searchByte, type SearchHit } from "@/data";
+import { UI, searchByte, type SearchHit } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { useRecentSearches } from "@/hooks/use-recent-searches";

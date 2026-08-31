@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVerticals } from "@/data";
+import { UI, getVerticals } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 
 /**

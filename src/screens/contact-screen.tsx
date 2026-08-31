@@ -11,7 +11,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Instagram, Mail, Twitter, Youtube } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI } from "@/data";
+import { UI } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";

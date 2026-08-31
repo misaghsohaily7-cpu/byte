@@ -11,8 +11,8 @@ import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
  */
 export const revalidate = 60;
 
-export function generateStaticParams() {
-  return getRecipes().map((recipe) => ({ slug: recipe.slug }));
+export async function generateStaticParams() {
+  return getRecipes().then((recipes) => recipes.map((recipe) => ({ slug: recipe.slug })));
 }
 
 export async function generateMetadata({
@@ -21,7 +21,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const recipe = getRecipeBySlug(slug);
+  const recipe = await getRecipeBySlug(slug);
   if (!recipe) {
     return { title: "دستور پیدا نشد" };
   }
@@ -44,7 +44,7 @@ export default async function RecipeFamilyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const recipe = getRecipeBySlug(slug);
+  const recipe = await getRecipeBySlug(slug);
 
   /* Server-side JSON-LD — same shape the old client effect produced,
      now present in the initial HTML (crawler-visible without JS). */

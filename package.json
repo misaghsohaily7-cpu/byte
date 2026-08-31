@@ -10,7 +10,9 @@
     "db:push": "prisma db push --accept-data-loss",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "db:seed-content": "bun prisma/seed-content.ts",
+    "db:migrate-users": "bun prisma/migrate-users.ts"
   },
   "dependencies": {
     "@fontsource/estedad": "^5.3.0",

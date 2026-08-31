@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getReadingMinutes, type Article } from "@/data";
+import { UI, getReadingMinutes, type Article } from "@/data/client";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { TagChip } from "@/components/retro/tag-chip";
 

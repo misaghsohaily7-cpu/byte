@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getRandomVariation } from "@/data";
+import { getRandomVariation } from "@/data/client";
 
 /**
  * Global terminal reflexes (R2 — moved out of the old HashRouter shell):

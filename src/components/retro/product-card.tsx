@@ -1,7 +1,7 @@
 "use client";
 
 import { useLanguage } from "@/context/language-context";
-import { UI, getVertical, type Product } from "@/data";
+import { UI, getVertical, type Product } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { TagChip } from "@/components/retro/tag-chip";
 

@@ -13,7 +13,7 @@ import Link from "next/link";
 import { Download, Heart, Trash2, Upload } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
-import { UI, getRecipeBySlug, type RecipeFamily } from "@/data";
+import { UI, getRecipeBySlug, type RecipeFamily } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";

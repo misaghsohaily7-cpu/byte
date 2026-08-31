@@ -8,7 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { pickField, type Bilingual, type Lang } from "@/data";
+import { pickField, type Bilingual, type Lang } from "@/data/client";
 
 export type Dir = "rtl" | "ltr";
 

@@ -11,7 +11,7 @@
 import { useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/language-context";
-import { UI, getArticles, getArticleTags, getVerticals } from "@/data";
+import { UI, getArticles, getArticleTags, getVerticals } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";

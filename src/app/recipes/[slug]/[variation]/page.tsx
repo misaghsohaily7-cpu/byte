@@ -13,8 +13,9 @@ import { VariationScreen } from "@/screens/variation-screen";
  */
 export const revalidate = 60;
 
-export function generateStaticParams() {
-  return getRecipes().flatMap((recipe) =>
+export async function generateStaticParams() {
+  const recipes = await getRecipes();
+  return recipes.flatMap((recipe) =>
     recipe.variations.map((variation) => ({
       slug: recipe.slug,
       variation: variation.slug,
@@ -28,7 +29,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string; variation: string }>;
 }): Promise<Metadata> {
   const { slug, variation: variationSlug } = await params;
-  const found = getVariation(slug, variationSlug);
+  const found = await getVariation(slug, variationSlug);
   if (!found) {
     return { title: "روایت پیدا نشد" };
   }
@@ -53,12 +54,12 @@ export default async function VariationPage({
   params: Promise<{ slug: string; variation: string }>;
 }) {
   const { slug, variation: variationSlug } = await params;
-  const found = getVariation(slug, variationSlug);
+  const found = await getVariation(slug, variationSlug);
 
   /* Server-side JSON-LD — same shape the old client effect produced
      (FA default, now crawler-visible without JS). */
   const recipeLd = found
-    ? (() => {
+    ? await (async () => {
         const { recipe, variation } = found;
         const formula = variation.formula;
         return {
@@ -73,11 +74,13 @@ export default async function VariationPage({
           totalTime: `PT${recipe.prep_min + recipe.cook_min}M`,
           keywords: recipe.tags.join(", "),
           author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
-          recipeIngredient: formula.items.map((item) => {
-            const ingredient = getIngredient(item.ingredient);
-            const name = ingredient ? ingredient.name_fa : item.ingredient;
-            return `${itemGrams(formula, item.bakers_pct).toFixed(0)} g ${name}`;
-          }),
+          recipeIngredient: await Promise.all(
+            formula.items.map(async (item) => {
+              const ingredient = await getIngredient(item.ingredient);
+              const name = ingredient ? ingredient.name_fa : item.ingredient;
+              return `${itemGrams(formula, item.bakers_pct).toFixed(0)} g ${name}`;
+            }),
+          ),
           recipeInstructions: variation.steps.map((block, i) => ({
             "@type": "HowToStep",
             position: i + 1,

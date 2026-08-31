@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVertical, type RecipeFamily } from "@/data";
+import { UI, getVertical, type RecipeFamily } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";

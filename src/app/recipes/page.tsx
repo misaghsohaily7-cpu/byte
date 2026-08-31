@@ -20,8 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RecipesPage() {
-  const recipes = getRecipes();
+export default async function RecipesPage() {
+  const recipes = await getRecipes();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
