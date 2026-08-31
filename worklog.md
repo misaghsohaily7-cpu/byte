@@ -579,3 +579,22 @@ Stage Summary:
 - R1: all four items BUILT and re-verified end-to-end in the running app. Code untouched this round except .env.
 - ⚠️ PERMANENT RISK for future agents/owners: .env will be wiped again on the next sandbox cold boot (infrastructure behavior, cannot be fixed from inside the project without approval). Session will fall back to no_secret + owner must log in again. PROPOSED (NOT BUILT — awaiting owner approval): a small /home/z/my-project/.zscripts/dev.sh boot hook that re-writes the three missing NextAuth vars before `bun run dev` — that file DOES persist across reboots via repo.tar. Deferred because R1 scope says small fixes only and boot-script bugs risk boot loops.
 - Frozen: CHANGE E4 / E4b remain FROZEN.
+
+---
+Task ID: 24
+Agent: Z.ai Code (main — direct user message with GitHub token)
+Task: Push project to NEW PRIVATE GitHub repo "byte" (user misaghsohaily7-cpu). Rules: .gitignore must exclude node_modules/.next/db/custom.db/.env/dev.log/server.log; token never written to any file; print git remote -v + git log --oneline -3 as proof.
+
+Work Log:
+- FORENSICS: .env and db/custom.db were ALREADY tracked (sandbox auto-commits, 26 UUID-message commits; .gitignore had .env* but tracked-files ignore ignores don't untrack) → the LIVE NEXTAUTH_SECRET + owner password hash sat in local history. Full-history push would have leaked both → decision: fresh clean history via orphan branch.
+- .gitignore: appended db/custom.db (other five already present). Old history NOT pushed.
+- Orphan clean commit: checkout --orphan → rm -rf --cached . → add -A → single commit a420da7 "BYTE — clean initial snapshot (R1)" → branch -M main. Verified: git ls-files has NO .env/custom.db/dev.log/server.log/.next/node_modules; git grep "ghp_" HEAD clean; 202 files.
+- Repo created via GitHub API (token in Authorization header only): misaghsohaily7-cpu/byte, private=true, default_branch=main.
+- Remote origin = CLEAN URL (no token). Push used one-shot inline credential helper (`git -c credential.helper= -c "credential.helper=!f..." push -u origin main`, token via GH_TOKEN env) → token never touched disk: not in .git/config (grep=0), not in any file; only process memory. Upstream set to clean origin.
+- Proof captured: git remote -v (clean URL), git log --oneline -3 (a420da7 single commit), GitHub API confirms private:true + commit a420da7 on remote.
+- Local .git still holds the old secret-laden commits as dangling objects (never pushed; pruned only by future GC). Note: NEXTAUTH_SECRET existed in local history — if ever concerned, rotate via new openssl rand + .env update.
+
+Stage Summary:
+- BUILT: private repo live at https://github.com/misaghsohaily7-cpu/byte — single clean commit, all six exclusion rules honored, token never persisted anywhere.
+- Notes for owner: revoke the token now (as planned); repo is empty of secrets; future pushes can reuse same clean-remote + one-shot helper pattern.
+- Frozen: E4/E4b unchanged.
