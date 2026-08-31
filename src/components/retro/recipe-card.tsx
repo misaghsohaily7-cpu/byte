@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getVertical, type RecipeFamily } from "@/data";
@@ -23,7 +23,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeFamily }) {
 
   return (
     <Link
-      to={`/recipes/${recipe.slug}`}
+      href={`/recipes/${recipe.slug}`}
       className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift"
     >
       <ImageFrame

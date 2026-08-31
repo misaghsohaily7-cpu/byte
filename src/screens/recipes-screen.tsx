@@ -7,7 +7,8 @@
  */
 
 import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getRecipes, getVerticals, type Difficulty } from "@/data";
@@ -28,7 +29,9 @@ export function RecipesScreen() {
   const ui = UI.recipes as Record<string, string>;
   const home = UI.home as Record<string, string>;
   const difficulty = UI.difficulty as Record<string, string>;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const verticalParam = searchParams.get("vertical") ?? "";
   const categoryParam = searchParams.get("category") ?? "";
@@ -50,7 +53,13 @@ export function RecipesScreen() {
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value);
     else next.delete(key);
-    setSearchParams(next, { replace: true });
+    replaceParams(next);
+  }
+
+  /** URLSearchParams → /recipes?… (replace — keeps back button on the pre-filter page) */
+  function replaceParams(next: URLSearchParams) {
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   /** world-filtered set defines the category universe */
@@ -77,7 +86,7 @@ export function RecipesScreen() {
   const hasFilters = Boolean(verticalParam || category || difficultyParam);
 
   function clearFilters() {
-    setSearchParams(new URLSearchParams(), { replace: true });
+    replaceParams(new URLSearchParams());
   }
 
   /** switching world drops a category that no longer exists */
@@ -89,7 +98,7 @@ export function RecipesScreen() {
     if (difficultyParam && DIFFICULTIES.includes(difficultyParam as Difficulty))
       next.set("difficulty", difficultyParam);
     if (sort !== "az") next.set("sort", sort);
-    setSearchParams(next, { replace: true });
+    replaceParams(next);
   }
 
   return (
@@ -237,7 +246,7 @@ export function RecipesScreen() {
           <p className="mt-10 border-t-2 border-line pt-6 text-center font-mono text-[11px] uppercase tracking-widest text-ink-soft">
             {isFa ? "دنبال قصه می‌گردید؟ " : "LOOKING FOR STORIES? "}
             <Link
-              to="/log"
+              href="/log"
               className="font-bold text-brand-deep hover:underline hover:underline-offset-4"
             >
               {isFa ? home.cta_log_fa : home.cta_log_en} →

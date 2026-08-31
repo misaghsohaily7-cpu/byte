@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
 import { UI, getTagBySlug } from "@/data";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function TagChip({ slug, interactive = true, className }: TagChipProps) {
 
   return (
     <Link
-      to={`/tags/${encodeURIComponent(slug)}`}
+      href={`/tags/${encodeURIComponent(slug)}`}
       aria-label={`${t(tagsUi, "view_tag")} #${label}`}
       className={cls}
       dir="ltr"

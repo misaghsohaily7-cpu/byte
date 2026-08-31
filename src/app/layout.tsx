@@ -8,6 +8,13 @@ import "@fontsource/estedad/800.css";
 import "@fontsource/estedad/900.css";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import { Providers } from "@/components/system/providers";
+import { KeyShortcuts } from "@/components/system/key-shortcuts";
+import { AccountSync } from "@/components/system/account-sync";
+import { Header } from "@/components/layout/header";
+import { Footer } from "@/components/layout/footer";
+import { BackToTop } from "@/components/layout/back-to-top";
+import { SkipToContent } from "@/components/layout/skip-to-content";
 
 // EN display + body
 const spaceGrotesk = Space_Grotesk({
@@ -114,14 +121,30 @@ export default function RootLayout({
                 "@type": "SearchAction",
                 target: {
                   "@type": "EntryPoint",
-                  urlTemplate: "https://byte.food/#/search?q={search_term_string}",
+                  urlTemplate: "https://byte.food/search?q={search_term_string}",
                 },
                 "query-input": "required name=search_term_string",
               },
             }),
           }}
         />
-        {children}
+        {/* App Router shell (R2): providers + chrome wrap every real route.
+            LanguageProvider is hydration-safe — SSR renders FA, the client
+            store flips to the saved language right after hydration. */}
+        <Providers>
+          <div className="flex min-h-screen flex-col bg-cream text-ink">
+            <SkipToContent />
+            <KeyShortcuts />
+            <Header />
+            {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
+            <AccountSync />
+            <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+              {children}
+            </div>
+            <Footer />
+            <BackToTop />
+          </div>
+        </Providers>
         <Toaster />
       </body>
     </html>

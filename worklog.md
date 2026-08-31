@@ -620,3 +620,38 @@ Stage Summary:
 - BUILT: self-heal boot hook live in the platform's own .zscripts/dev.sh (env-only-missing + secret sidecar + DB backup w/ 10-slot retention + boot log). Cold-boot simulation passed end-to-end with hard evidence.
 - DEFERRED: (a) same-minute backup filename collision (cosmetic); (b) the updated .gitignore + dev.sh changes are NOT pushed to GitHub yet (token revoked — needs a new token or SSH; nothing sensitive is in the diff); (c) sandbox pre-stop tar is presumed filesystem-based so the sidecar survives reboots — if a future cold boot logs "generated NEW", the tar is git-based and sessions will reset per boot (honest fallback, self-heals regardless).
 - Frozen: E4/E4b unchanged.
+
+---
+Task ID: 26
+Agent: Z.ai Code (main — direct user message: PRE-FLIGHT + CHANGE R2 Batch A)
+Task: PRE-FLIGHT safety net (commit + tag pre-R2) → CHANGE R2 BATCH A: SSR migration (kill HashRouter → App Router) for Home + Recipes list + Recipe family. Zero visual changes. Verification protocol per batch.
+
+Work Log:
+- PRE-FLIGHT: working tree was already auto-committed by sandbox (nothing to commit); tagged HEAD ffb1225 as `pre-R2`. GET / → 200. NOT pushed (per rules).
+- ARCHITECTURE (strangler-fig): real App Router routes take precedence; a [...legacy] catch-all serves the 14 not-yet-migrated screens under REAL URLs (no hash) via a react-router v7 router; cross-batch links keep working; the shim shrinks each batch and dies in D.
+- BATCH A IMPLEMENTATION:
+  - layout.tsx: Providers (Session+Language+Favorites) + Header/Footer/BackToTop/SkipToContent/KeyShortcuts/AccountSync now live in the root layout; WebSite JSON-LD SearchAction URL de-hashed (#/search?q= → /search?q=).
+  - NEW: components/system/providers.tsx, key-shortcuts.tsx (next useRouter), layout/skip-to-content.tsx.
+  - Chrome conversions to next/link + usePathname/useRouter: header, footer, mobile-drawer, breadcrumbs, recipe-card, article-card, tag-chip. Zero markup/class changes — href semantics only.
+  - Screens converted: home-screen (Link/useRouter), recipes-screen (next useSearchParams + router.replace scroll:false; filter URLs identical), recipe-family-screen (slug as PROP, Links converted, CLIENT-SIDE JSON-LD effect REMOVED — replaced by server-side rendering in the page).
+  - Server pages: app/page.tsx (revalidate 60, canonical "/"), app/recipes/page.tsx (revalidate 60, metadata FA title/desc, ItemList JSON-LD, Suspense wrapper), app/recipes/[slug]/page.tsx (generateStaticParams from getRecipes, revalidate 60, generateMetadata FA/EN + OG image + canonical, server-side Recipe + BreadcrumbList JSON-LD).
+  - NEW: app/sitemap.ts (/, /recipes, all family slugs + section pages; utility pages excluded) + app/robots.ts (disallow /api/, /me, /admin; sitemap URL). FIXED CONFLICT: public/robots.txt removed (500 "conflicting public file and page file" → robots.ts now serves).
+  - NEW: app/[...legacy]/page.tsx + components/system/legacy-router.tsx + legacy-app.tsx (BrowserRouter shim). DELETED: byte-app.tsx + byte-client.tsx (the ssr:false shell — the root cause of empty view-source).
+- THE HARD BUG (3 iterations, documented for posterity): mixing Next transitions with a remounted BrowserRouter produced TWO competing routers:
+  1. next/dynamic(ssr:false) + key-remount: new tree suspends inside Next's transition → React keeps PREVIOUS route's tree alive (zombie: URL=/favorites, content=/log).
+  2. Plain remount: server-page → legacy navs read window.location BEFORE Next pushes history → content ONE NAVIGATION BEHIND.
+  FINAL FIX: Next owns the URL. ONE module-level createBrowserRouter singleton (exposed via useSyncExternalStore hydration gate — server null / client cached → lint-clean, no refs-in-render, no setState-in-effect) + a sync effect that mirrors Next's pathname+search into router.navigate(replace). RR-internal Links keep working natively; every Next nav re-syncs. Verified: family→favorites→log→recipes→family all URL+content synced.
+- KNOWN TRANSITIONAL QUIRKS (documented, acceptable until D): (a) after RR-internal navigation Next's usePathname is stale until the next Next nav (header active states can lag one click inside legacy sections); (b) first entry into a legacy route from a server page may show a brief cream/LOADING flash while legacy chunks load (dev-mode compile + lazy modules); (c) mixed history entries (RR pushState + Next nav) can make browser-back behave 1-step-off inside legacy sections.
+- QA (agent-browser + curl, all green):
+  - SSR PROOF: view-source of / contains hero/stats text; /recipes has <title>دستورها | BYTE</title> + ItemList JSON-LD; /recipes/napoletana-pizza has <title>پیتزای ناپولیتانا | BYTE</title> + Recipe JSON-LD + BreadcrumbList + canonical https://byte.food/recipes/napoletana-pizza + og:title Persian. NO HashRouter shell — content is in the HTML.
+  - URLs: zero #/ anywhere (header links, cards, filters all real paths). /recipes?vertical=bakery filter syncs URL ✓.
+  - ROUTE SWEEP: 20/20 URLs → 200 (incl. /log, /log/:slug, /tags/bread, /tools, /tools/dough, /shop, /search, /favorites, /about, /contact, /login, /register, /me, /foundation→construction, /sitemap.xml, /robots.txt).
+  - INTERACTIVITY: heart toggle (aria-pressed + header count 01 + favorites page shows saved card); language toggle FA↔EN after hydration (dir flips, titles flip: پیتزای ناپولیتانا ↔ Napoletana Pizza); dice key R → random variation page via catch-all; variation step checklist works; mobile drawer 12 links; 390px no h-overflow; footer sticky-bottom ✓.
+  - lint ✓ tsc ✓ (fixed: sitemap changeFrequency union; react-hooks/refs + set-state-in-effect via useSyncExternalStore hydration gate).
+  - dev.log: only Fast-Refresh reload noise from editing; browser console clean.
+- Browser storage cleaned (lang=fa restored); cookies cleared; no test data left (the QA heart toggle lived in localStorage only — wiped).
+
+Stage Summary:
+- BATCH A BUILT: Home + Recipes list + Recipe family are real SSR routes (ISR 60, generateStaticParams, per-page metadata + canonical + server JSON-LD); sitemap + robots live; HashRouter + ssr:false shell GONE; all other 14 screens fully functional under real URLs via the [...legacy] shim.
+- DEFERRED (by design → Batches B–D): variation/article/tags (B), tools/dough/shop (C), search/favorites/auth/me/404 + use-page-meta removal + dead-dep cleanup (D). Also deferred: footer "HASH-ROUTED" fine-print label still says hash (1-word text change = visual change → awaiting owner approval per rule 8); GitHub push of Batch A (no token); metadata OG images are SVG (same as before — real OG images = post-migration polish).
+- Frozen: E4/E4b unchanged.

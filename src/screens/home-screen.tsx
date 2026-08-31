@@ -8,7 +8,8 @@
  */
 
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Dices } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import {
@@ -54,7 +55,7 @@ export function HomeScreen() {
   const header = UI.header as Record<string, string>;
   const about = UI.about as Record<string, string>;
   const { toast } = useToast();
-  const navigate = useNavigate();
+  const router = useRouter();
   const [email, setEmail] = useState("");
 
   const verticals = getVerticals();
@@ -76,7 +77,7 @@ export function HomeScreen() {
   /* dice key — a random variation deep link, thrown client-side on click */
   function onRandom() {
     const { recipeSlug, variationSlug } = getRandomVariation();
-    navigate(`/recipes/${recipeSlug}/${variationSlug}`);
+    router.push(`/recipes/${recipeSlug}/${variationSlug}`);
   }
 
   return (
@@ -96,13 +97,13 @@ export function HomeScreen() {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <RetroButton asChild tone="primary">
-                <Link to="/recipes">
+                <Link href="/recipes">
                   {t(ui, "cta_recipes")}
                   <Arrow className="h-4 w-4" aria-hidden />
                 </Link>
               </RetroButton>
               <RetroButton asChild tone="secondary">
-                <Link to="/log">{t(ui, "cta_log")}</Link>
+                <Link href="/log">{t(ui, "cta_log")}</Link>
               </RetroButton>
               <RetroButton
                 tone="ghost"
@@ -161,7 +162,7 @@ export function HomeScreen() {
               return (
                 <Link
                   key={v.id}
-                  to={`/recipes?vertical=${v.id}`}
+                  href={`/recipes?vertical=${v.id}`}
                   className={`group flex min-h-36 flex-col justify-between border-2 border-ink p-4 shadow-hard hover-lift ${c.bg} ${c.text}`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -220,7 +221,7 @@ export function HomeScreen() {
               </p>
               <div className="mt-6 flex flex-wrap items-center gap-4">
                 <RetroButton asChild tone="primary">
-                  <Link to={`/recipes/${featured.slug}`}>
+                  <Link href={`/recipes/${featured.slug}`}>
                     {t(ui, "see_recipe")}
                     <Arrow className="h-4 w-4" aria-hidden />
                   </Link>

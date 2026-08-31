@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
 import { UI, getVerticals } from "@/data";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -43,7 +43,7 @@ export function Footer() {
               return (
                 <li key={v.id}>
                   <Link
-                    to={`/recipes?vertical=${v.id}`}
+                    href={`/recipes?vertical=${v.id}`}
                     className="inline-flex items-center gap-2 text-sm hover:text-mustard"
                   >
                     <span aria-hidden className={`inline-block h-2 w-2 border border-cream/40 ${c.bg}`} />
@@ -61,12 +61,12 @@ export function Footer() {
             {t(footer, "menu")}
           </p>
           <ul className="space-y-2 font-mono text-xs uppercase tracking-widest">
-            <li><Link to="/log" className="hover:text-mustard">{t(header, "articles")}</Link></li>
-            <li><Link to="/shop" className="hover:text-mustard">{t(header, "products")}</Link></li>
-            <li><Link to="/tools" className="hover:text-mustard">{t(header, "tools")}</Link></li>
-            <li><Link to="/search" className="hover:text-mustard">{t(header, "search")}</Link></li>
-            <li><Link to="/about" className="hover:text-mustard">{t(footer, "about")}</Link></li>
-            <li><Link to="/contact" className="hover:text-mustard">{t(footer, "contact")}</Link></li>
+            <li><Link href="/log" className="hover:text-mustard">{t(header, "articles")}</Link></li>
+            <li><Link href="/shop" className="hover:text-mustard">{t(header, "products")}</Link></li>
+            <li><Link href="/tools" className="hover:text-mustard">{t(header, "tools")}</Link></li>
+            <li><Link href="/search" className="hover:text-mustard">{t(header, "search")}</Link></li>
+            <li><Link href="/about" className="hover:text-mustard">{t(footer, "about")}</Link></li>
+            <li><Link href="/contact" className="hover:text-mustard">{t(footer, "contact")}</Link></li>
           </ul>
         </nav>
       </div>

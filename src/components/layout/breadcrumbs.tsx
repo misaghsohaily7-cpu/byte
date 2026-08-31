@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
       <ol className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-1.5 px-4 py-2.5 font-mono text-[11px] uppercase tracking-widest sm:px-6">
         <li>
           <Link
-            to="/"
+            href="/"
             className="text-ink-soft hover:text-ink hover:underline hover:underline-offset-4"
           >
             {isFa ? common.home_fa : common.home_en}
@@ -39,7 +39,7 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
               </span>
               {crumb.to && !isLast ? (
                 <Link
-                  to={crumb.to}
+                  href={crumb.to}
                   className="text-ink-soft hover:text-ink hover:underline hover:underline-offset-4"
                 >
                   {crumb.label}

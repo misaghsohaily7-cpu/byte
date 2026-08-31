@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getReadingMinutes, type Article } from "@/data";
@@ -19,7 +19,7 @@ export function ArticleCard({ article }: { article: Article }) {
 
   return (
     <Link
-      to={`/log/${article.slug}`}
+      href={`/log/${article.slug}`}
       className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift"
     >
       <ImageFrame

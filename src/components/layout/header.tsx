@@ -1,6 +1,7 @@
 "use client";
 
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Heart, LogOut, Menu, Search, UserRound } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import {
@@ -30,8 +31,8 @@ export function Header() {
   const ui = UI.header as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const auth = UI.auth as Record<string, string>;
-  const location = useLocation();
-  const navigate = useNavigate();
+  const pathname = usePathname();
+  const router = useRouter();
   const { count } = useFavorites();
   const { data: session, status } = useSession();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -48,15 +49,15 @@ export function Header() {
     : (user?.email?.[0] ?? "").toUpperCase();
 
   const NAV = [
-    { key: "home", to: "/", active: location.pathname === "/" },
-    { key: "recipes", to: "/recipes", active: location.pathname.startsWith("/recipes") },
+    { key: "home", to: "/", active: pathname === "/" },
+    { key: "recipes", to: "/recipes", active: pathname.startsWith("/recipes") },
     {
       key: "articles",
       to: "/log",
-      active: location.pathname.startsWith("/log") || location.pathname.startsWith("/tags"),
+      active: pathname.startsWith("/log") || pathname.startsWith("/tags"),
     },
-    { key: "products", to: "/shop", active: location.pathname.startsWith("/shop") },
-    { key: "tools", to: "/tools", active: location.pathname.startsWith("/tools") },
+    { key: "products", to: "/shop", active: pathname.startsWith("/shop") },
+    { key: "tools", to: "/tools", active: pathname.startsWith("/tools") },
   ] as const;
 
   return (
@@ -65,7 +66,7 @@ export function Header() {
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           {/* logo */}
           <Link
-            to="/"
+            href="/"
             aria-label="BYTE home"
             className="flex items-center gap-2 rounded-none px-1 py-2 outline-ring/50 hover:bg-surface-dim"
           >
@@ -83,7 +84,7 @@ export function Header() {
             {NAV.map((item) => (
               <Link
                 key={item.key}
-                to={item.to}
+                href={item.to}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
                   "border-2 border-ink px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
@@ -98,12 +99,12 @@ export function Header() {
           {/* actions */}
           <div className="flex items-center gap-2">
             <Link
-              to="/favorites"
+              href="/favorites"
               aria-label={`${t(favs, "label")} (${count})`}
-              aria-current={location.pathname === "/favorites" ? "page" : undefined}
+              aria-current={pathname === "/favorites" ? "page" : undefined}
               className={cn(
                 "relative flex h-11 w-11 items-center justify-center border-2 border-ink shadow-hard-sm",
-                location.pathname === "/favorites"
+                pathname === "/favorites"
                   ? "bg-ink text-cream"
                   : "bg-surface hover:bg-surface-dim",
               )}
@@ -119,12 +120,12 @@ export function Header() {
               )}
             </Link>
             <Link
-              to="/search"
+              href="/search"
               aria-label={t(ui, "search")}
-              aria-current={location.pathname === "/search" ? "page" : undefined}
+              aria-current={pathname === "/search" ? "page" : undefined}
               className={cn(
                 "flex h-11 w-11 items-center justify-center border-2 border-ink shadow-hard-sm",
-                location.pathname === "/search"
+                pathname === "/search"
                   ? "bg-ink text-cream"
                   : "bg-surface hover:bg-surface-dim",
               )}
@@ -146,7 +147,7 @@ export function Header() {
                     type="button"
                     aria-label={`${t(auth, "account")}: ${user.name || user.email}`}
                     aria-current={
-                      location.pathname === "/me" ? "page" : undefined
+                      pathname === "/me" ? "page" : undefined
                     }
                     className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-mustard shadow-hard-sm hover:bg-mustard/90 active:translate-x-0.5 active:translate-y-0.5"
                   >
@@ -179,7 +180,7 @@ export function Header() {
                     asChild
                     className="rounded-none font-mono text-xs font-bold uppercase tracking-widest focus:bg-surface-dim"
                   >
-                    <Link to="/me">
+                    <Link href="/me">
                       <UserRound className="h-4 w-4" aria-hidden />
                       {t(auth, "profile")}
                     </Link>
@@ -187,7 +188,7 @@ export function Header() {
                   <DropdownMenuItem
                     onSelect={(event) => {
                       event.preventDefault();
-                      void signOut({ redirect: false }).then(() => navigate("/"));
+                      void signOut({ redirect: false }).then(() => router.push("/"));
                     }}
                     aria-label={t(auth, "signout_aria")}
                     className="rounded-none font-mono text-xs font-bold uppercase tracking-widest text-brand-deep focus:bg-surface-dim"
@@ -199,12 +200,12 @@ export function Header() {
               </DropdownMenu>
             ) : (
               <Link
-                to="/login"
+                href="/login"
                 aria-label={t(auth, "signin_aria")}
-                aria-current={location.pathname === "/login" ? "page" : undefined}
+                aria-current={pathname === "/login" || pathname === "/register" ? "page" : undefined}
                 className={cn(
                   "flex h-11 w-11 items-center justify-center border-2 border-ink shadow-hard-sm",
-                  location.pathname === "/login" || location.pathname === "/register"
+                  pathname === "/login" || pathname === "/register"
                     ? "bg-ink text-cream"
                     : "bg-surface hover:bg-surface-dim",
                 )}
@@ -233,7 +234,7 @@ export function Header() {
         </div>
       </header>
 
-      <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} currentPath={location.pathname} />
+      <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} currentPath={pathname} />
     </>
   );
 }

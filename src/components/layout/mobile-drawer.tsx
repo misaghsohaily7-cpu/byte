@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, Heart, Search, UserRound, Wrench, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
@@ -87,7 +87,7 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
           {PRIMARY.map((item) => (
             <Link
               key={item.key}
-              to={item.to}
+              href={item.to}
               onClick={onClose}
               className="group flex min-h-14 items-center justify-between gap-3 border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest shadow-hard hover-lift"
             >
@@ -114,7 +114,7 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
               return (
                 <Link
                   key={v.id}
-                  to={`/recipes?vertical=${v.id}`}
+                  href={`/recipes?vertical=${v.id}`}
                   onClick={onClose}
                   className="btn-key border-2 border-ink bg-surface px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-ink hover:bg-surface-dim"
                 >
@@ -135,7 +135,7 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
         {/* secondary rows */}
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Link
-            to="/search"
+            href="/search"
             onClick={onClose}
             className="flex min-h-16 items-center justify-between border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest shadow-hard hover-lift"
           >
@@ -146,7 +146,7 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
             <Arrow className="h-4 w-4" aria-hidden />
           </Link>
           <Link
-            to="/favorites"
+            href="/favorites"
             onClick={onClose}
             className="flex min-h-16 items-center justify-between border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest shadow-hard hover-lift"
           >
@@ -161,7 +161,7 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
         {/* BYTE.ID — auth row (CHANGE 5 / C5-1) */}
         {status !== "loading" && (
           <Link
-            to={user ? "/me" : "/login"}
+            href={user ? "/me" : "/login"}
             onClick={onClose}
             className="mt-3 flex min-h-14 items-center justify-between gap-3 border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest shadow-hard hover-lift"
           >

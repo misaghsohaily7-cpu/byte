@@ -3,12 +3,12 @@
 /**
  * /recipes/:slug — RECIPE FAMILY page.
  * Hero + technical badges + SAVE key (favorites store) · editorial story ·
- * VARIATION formula cards (mono math via the data layer) · related articles ·
- * client-side Recipe JSON-LD.
+ * VARIATION formula cards (mono math via the data layer) · related articles.
+ * Page-level metadata + Recipe JSON-LD are rendered server-side by
+ * src/app/recipes/[slug]/page.tsx (R2 SSR migration).
  */
 
-import { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, Heart } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -45,8 +45,7 @@ function SpecRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function RecipeFamilyScreen() {
-  const { slug } = useParams<{ slug: string }>();
+export function RecipeFamilyScreen({ slug }: { slug: string }) {
   const { t, isFa } = useLanguage();
   const ui = UI.family as Record<string, string>;
   const recipesUi = UI.recipes as Record<string, string>;
@@ -56,7 +55,7 @@ export function RecipeFamilyScreen() {
   const { isFavorite, toggleFavorite } = useFavorites();
   const { toast } = useToast();
 
-  const recipe = slug ? getRecipeBySlug(slug) : undefined;
+  const recipe = getRecipeBySlug(slug);
   const vertical = recipe ? getVertical(recipe.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
@@ -68,31 +67,6 @@ export function RecipeFamilyScreen() {
     descriptionEn: recipe?.description_en,
   });
 
-  /* -------- client-side JSON-LD (hash routing cannot SSR structured data) -------- */
-  useEffect(() => {
-    if (!recipe) return;
-    const script = document.createElement("script");
-    script.type = "application/ld+json";
-    script.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Recipe",
-      name: isFa ? recipe.title_fa : recipe.title_en,
-      description: isFa ? recipe.description_fa : recipe.description_en,
-      image: `https://byte.food${recipe.image}`,
-      recipeCategory: recipe.category,
-      recipeYield: `${recipe.variations[0]?.formula.target.pieces ?? ""} ${
-        isFa ? ui.spec_target_fa : ui.spec_target_en
-      }`.trim(),
-      totalTime: `PT${recipe.prep_min + recipe.cook_min}M`,
-      keywords: recipe.tags.join(", "),
-      author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
-    });
-    document.head.appendChild(script);
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, [recipe, isFa, ui.spec_target_fa, ui.spec_target_en]);
-
   /* ---------------- not found: CRUMB state ---------------- */
   if (!recipe) {
     return (
@@ -101,7 +75,7 @@ export function RecipeFamilyScreen() {
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_RECIPE</p>
         <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
-          <Link to="/recipes">{t(ui, "back_all")}</Link>
+          <Link href="/recipes">{t(ui, "back_all")}</Link>
         </RetroButton>
       </div>
     );
@@ -309,7 +283,7 @@ export function RecipeFamilyScreen() {
 
                   <div className="mt-auto flex items-center justify-between gap-2 pt-5">
                     <RetroButton asChild tone="primary" className="font-mono text-[11px]">
-                      <Link to={`/recipes/${recipe.slug}/${variation.slug}`}>
+                      <Link href={`/recipes/${recipe.slug}/${variation.slug}`}>
                         {t(ui, "see_variation")}
                         <Arrow className="h-3.5 w-3.5" aria-hidden />
                       </Link>
