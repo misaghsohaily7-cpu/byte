@@ -1,17 +1,18 @@
 "use client";
 
 /**
- * /login + /register — BYTE.ID.SYS (CHANGE 5 / C5-1).
+ * /login + /register — BYTE.ID.SYS (CHANGE 5 / C5-1; R2: real server routes —
+ * per-mode metadata lives in each page, the client form hydrates inside).
  * One terminal-window card, two modes (login | register).
  * - Credentials auth via next-auth signIn({ redirect:false }) — SPA stays alive.
  * - Register → POST /api/auth/register → auto sign-in → home.
  * - Decision C: the Google button renders ONLY when the deployment
  *   sets NEXT_PUBLIC_GOOGLE_ENABLED=true (honest UI, no dead buttons).
- * - /me does not exist until C5-2 — after sign-in we land on home.
  */
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Eye, EyeOff, House, Loader2 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
@@ -20,7 +21,6 @@ import { UI } from "@/data";
 import { RetroButton } from "@/components/retro/retro-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -61,15 +61,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const { t } = useLanguage();
   const c = UI.auth as Record<string, string>;
   const { status } = useSession();
-  const navigate = useNavigate();
+  const router = useRouter();
   const { toast } = useToast();
-
-  usePageMeta({
-    titleFa: mode === "login" ? "ورود" : "ثبت‌نام",
-    titleEn: mode === "login" ? "Sign in" : "Register",
-    descriptionFa: mode === "login" ? c.login_sub_fa : c.register_sub_fa,
-    descriptionEn: mode === "login" ? c.login_sub_en : c.register_sub_en,
-  });
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -145,7 +138,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           name.trim() || email.trim().split("@")[0]
         }`,
       });
-      navigate("/");
+      router.push("/");
     } catch {
       setFormErrorKey("generic");
       setBusy(false);
@@ -160,7 +153,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         <h1 className="font-display text-2xl font-bold sm:text-3xl">{t(c, "account")}</h1>
         <p className="max-w-[46ch] leading-7 text-ink-soft">{t(c, "login_sub")}</p>
         <RetroButton asChild tone="primary" className="font-mono text-xs">
-          <Link to="/">
+          <Link href="/">
             <span className="inline-flex items-center gap-2">
               <House className="h-4 w-4" aria-hidden />
               BYTE
@@ -319,7 +312,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
               <p className="mt-6 border-t-2 border-dashed border-line pt-4 text-center font-mono text-xs text-ink-soft">
                 {mode === "login" ? t(c, "to_register_q") : t(c, "to_login_q")}{" "}
                 <Link
-                  to={mode === "login" ? "/register" : "/login"}
+                  href={mode === "login" ? "/register" : "/login"}
                   className={cn(
                     "font-bold text-brand-deep underline decoration-2 underline-offset-4",
                     "hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",

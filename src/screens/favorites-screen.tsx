@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /favorites — FAV.DAT.
+ * /favorites — FAV.DAT (R2: real server route — metadata lives in the page).
  * Recipe shelf from the typed favorites store (C5-2 v2: recipes/products/
  * articles — this screen is the RECIPES slice). Handles stale slugs
  * gracefully, CLEAR ALL with toast feedback, CRUMB empty state + browse CTA.
@@ -9,7 +9,7 @@
  */
 
 import { useRef, type ChangeEvent } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { Download, Heart, Trash2, Upload } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -18,7 +18,6 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useToast } from "@/hooks/use-toast";
 
 export function FavoritesScreen() {
@@ -29,13 +28,6 @@ export function FavoritesScreen() {
   const shelf = favorites.recipes;
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
-
-  usePageMeta({
-    titleFa: "علاقه‌مندی‌ها",
-    titleEn: "FAVORITES",
-    descriptionFa: t(ui, "sub"),
-    descriptionEn: t(ui, "sub"),
-  });
 
   /* drop slugs that no longer exist in the content (deleted/renamed recipes) */
   const saved = shelf
@@ -199,7 +191,7 @@ export function FavoritesScreen() {
                 {ui.err_badge}
               </p>
               <RetroButton asChild tone="primary" className="mt-6 font-mono text-xs">
-                <Link to="/recipes">{isFa ? ui.browse_fa : ui.browse_en}</Link>
+                <Link href="/recipes">{isFa ? ui.browse_fa : ui.browse_en}</Link>
               </RetroButton>
               <button
                 type="button"
@@ -218,7 +210,7 @@ export function FavoritesScreen() {
             <p className="mt-10 border-t-2 border-line pt-6 text-center font-mono text-[11px] uppercase tracking-widest text-ink-soft">
               {isFa ? "دنبال دستور تازه می‌گردید؟ " : "HUNTING FOR A NEW RECIPE? "}
               <Link
-                to="/recipes"
+                href="/recipes"
                 className="font-bold text-brand-deep hover:underline hover:underline-offset-4"
               >
                 {isFa ? recipesUi.title_fa : recipesUi.title_en} →

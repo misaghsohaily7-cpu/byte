@@ -16,7 +16,6 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { FilterChip } from "@/components/retro/filter-chip";
 import { ProductCard } from "@/components/retro/product-card";
-import { usePageMeta } from "@/hooks/use-page-meta";
 
 export function ShopScreen() {
   const { t, isFa } = useLanguage();
@@ -31,12 +30,6 @@ export function ShopScreen() {
     ? all.filter((p) => p.vertical === verticalParam)
     : all;
 
-  usePageMeta({
-    titleFa: ui.title_fa,
-    titleEn: ui.title_en,
-    descriptionFa: ui.sub_fa,
-    descriptionEn: ui.sub_en,
-  });
 
   function pickWorld(next: string) {
     const params = new URLSearchParams(searchParams);

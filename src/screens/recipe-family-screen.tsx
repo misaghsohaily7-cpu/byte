@@ -29,7 +29,6 @@ import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { ArticleCard } from "@/components/retro/article-card";
 import { TagChip } from "@/components/retro/tag-chip";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -60,12 +59,6 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
-  usePageMeta({
-    titleFa: recipe ? recipe.title_fa : "دستور پیدا نشد",
-    titleEn: recipe ? recipe.title_en : "Recipe not found",
-    descriptionFa: recipe?.description_fa,
-    descriptionEn: recipe?.description_en,
-  });
 
   /* ---------------- not found: CRUMB state ---------------- */
   if (!recipe) {

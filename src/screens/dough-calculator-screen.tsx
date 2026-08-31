@@ -53,7 +53,6 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { FilterChip } from "@/components/retro/filter-chip";
 import { RetroButton } from "@/components/retro/retro-button";
 import { StepChecklistRow } from "@/components/retro/step-checklist-row";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { useMyFormulas, type CalcMode, type SavedFormula } from "@/hooks/use-my-formulas";
 import { useToast } from "@/hooks/use-toast";
@@ -260,16 +259,6 @@ export function DoughCalculatorScreen() {
   const itemCount = found ? found.variation.formula.items.length : 0;
   const weigh = useStepProgress(weighKey, itemCount);
 
-  usePageMeta({
-    titleFa: found
-      ? `ماشین‌حساب خمیر — ${found.recipe.title_fa} / ${found.variation.name_fa}`
-      : "ماشین‌حساب خمیر — BYTE LAB",
-    titleEn: found
-      ? `DOUGH.CALC — ${found.recipe.title_en} / ${found.variation.name_en}`
-      : "DOUGH.CALC — BYTE LAB",
-    descriptionFa: ui.calc_sub_fa,
-    descriptionEn: ui.calc_sub_en,
-  });
 
   /* ---------------- actions ---------------- */
   function loadFormula() {

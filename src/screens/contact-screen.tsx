@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * /contact — PING.BYTE.
+ * /contact — PING.BYTE (R2: real server route — metadata lives in the page;
+ * this screen stays the client half: form state, validation, toasts).
  * Channels grid (real mailto + demo social keys) · PING.SYS demo form with
  * inline validation + fake async + toast · META.SYS side panel.
  * No backend per spec — the form honestly says so.
@@ -18,7 +19,6 @@ import { SpecBadge } from "@/components/retro/spec-badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -31,13 +31,6 @@ export function ContactScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.contact as Record<string, string>;
   const { toast } = useToast();
-
-  usePageMeta({
-    titleFa: "تماس",
-    titleEn: "Contact",
-    descriptionFa: ui.sub_fa,
-    descriptionEn: ui.sub_en,
-  });
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

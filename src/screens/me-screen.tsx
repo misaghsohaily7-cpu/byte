@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /me — MY.ACCOUNT (C5-2).
+ * /me — MY.ACCOUNT (C5-2; R2: real server route — metadata lives in the page).
  * Protected BYTE.ID file: profile card (name edit via PATCH /api/me +
  * session update()), then a tab strip — FAVORITES (typed shelf: recipes /
  * products / articles) · FORMULAS (MY_FORMULAS.DAT, opens straight into
@@ -12,7 +12,8 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
@@ -34,7 +35,6 @@ import { RecipeCard } from "@/components/retro/recipe-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { ArticleCard } from "@/components/retro/article-card";
 import { Input } from "@/components/ui/input";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -60,16 +60,17 @@ export function MeScreen() {
   const ui = UI.me as Record<string, string>;
   const favUi = UI.favorites as Record<string, string>;
   const { data: session, status, update } = useSession();
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const { favorites } = useFavorites();
   const { list: formulas, remove } = useMyFormulas();
 
   /* -------- guard: bounce signed-out visitors to /login -------- */
   useEffect(() => {
-    if (status === "unauthenticated") navigate("/login");
-  }, [status, navigate]);
+    if (status === "unauthenticated") router.push("/login");
+  }, [status, router]);
 
   /* -------- profile payload (counts + member since) -------- */
   const [me, setMe] = useState<MePayload | null>(null);
@@ -99,15 +100,11 @@ export function MeScreen() {
   const rawTab = searchParams.get("tab");
   const tab: MeTab = TABS.includes(rawTab as MeTab) ? (rawTab as MeTab) : "favorites";
   function setTab(next: MeTab) {
-    setSearchParams(next === "favorites" ? {} : { tab: next }, { replace: true });
+    const params = new URLSearchParams();
+    if (next !== "favorites") params.set("tab", next);
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
-
-  usePageMeta({
-    titleFa: ui.title_fa,
-    titleEn: ui.title_en,
-    descriptionFa: t(ui, "sub"),
-    descriptionEn: t(ui, "sub"),
-  });
 
   if (status === "unauthenticated") {
     return (
@@ -291,7 +288,7 @@ export function MeScreen() {
               {active.empty}
             </p>
             <RetroButton asChild tone="primary" className="mt-5 font-mono text-xs">
-              <Link to={active.browseTo}>
+              <Link href={active.browseTo}>
                 <Plus className="h-3.5 w-3.5" aria-hidden />
                 {active.browse}
               </Link>
@@ -332,7 +329,7 @@ export function MeScreen() {
             {isFa ? ui.formulas_empty_fa : ui.formulas_empty_en}
           </p>
           <RetroButton asChild tone="primary" className="mt-5 font-mono text-xs">
-            <Link to="/tools/dough">{isFa ? ui.formulas_cta_fa : ui.formulas_cta_en}</Link>
+            <Link href="/tools/dough">{isFa ? ui.formulas_cta_fa : ui.formulas_cta_en}</Link>
           </RetroButton>
         </div>
       );
@@ -382,7 +379,7 @@ export function MeScreen() {
                 )}
                 <div className="ms-auto flex items-center gap-1.5">
                   <RetroButton asChild tone="secondary" className="h-8 px-2.5 font-mono text-[10px]">
-                    <Link to={`/tools/dough?v=${encodeURIComponent(f.key)}`}>
+                    <Link href={`/tools/dough?v=${encodeURIComponent(f.key)}`}>
                       {isFa ? ui.formula_open_fa : ui.formula_open_en}
                     </Link>
                   </RetroButton>

@@ -1,14 +1,15 @@
 "use client";
 
 /**
- * /log — THE BYTE LOG: editorial notes directory.
+ * /log — THE BYTE LOG: editorial notes directory (R2: real server route —
+ * metadata lives in the page).
  * LOG.SYS terminal strip · world filter chips (?vertical=) + tag filter
  * chips (?tag=) in the URL — same contract as /recipes · date-desc cards
  * with reading time · CRUMB empty state.
  */
 
 import { useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/language-context";
 import { UI, getArticles, getArticleTags, getVerticals } from "@/data";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -16,22 +17,16 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { ArticleCard } from "@/components/retro/article-card";
 import { FilterChip } from "@/components/retro/filter-chip";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { cn } from "@/lib/utils";
 
 export function LogScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.log as Record<string, string>;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const verticalParam = searchParams.get("vertical") ?? "";
   const tagParam = searchParams.get("tag") ?? "";
-
-  usePageMeta({
-    titleFa: "لاگ",
-    titleEn: "THE LOG",
-    descriptionFa: t(ui, "sub"),
-    descriptionEn: t(ui, "sub"),
-  });
 
   const verticals = getVerticals();
   const activeVertical = verticals.find((v) => v.id === verticalParam);
@@ -62,11 +57,17 @@ export function LogScreen() {
   const populated = verticals.filter((v) => (counts.get(v.id) ?? 0) > 0);
   const lastCommit = all[0]?.publish_date ?? "—";
 
+  /** filter state IS the URL (replace — back button stays on the unfiltered log) */
+  function replaceParams(next: URLSearchParams) {
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }
+
   function pickWorld(id: string) {
     const next = new URLSearchParams();
     if (id) next.set("vertical", id);
     if (tagParam) next.set("tag", tagParam);
-    setSearchParams(next, { replace: true });
+    replaceParams(next);
   }
 
   /** tag chips toggle; the world filter rides along in the URL */
@@ -74,7 +75,7 @@ export function LogScreen() {
     const next = new URLSearchParams();
     if (verticalParam) next.set("vertical", verticalParam);
     if (tag) next.set("tag", tag);
-    setSearchParams(next, { replace: true });
+    replaceParams(next);
   }
 
   return (

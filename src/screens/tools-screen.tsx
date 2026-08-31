@@ -15,7 +15,6 @@ import { ArrowLeft, ArrowRight, Calculator, Droplets, Layers, Scale } from "luci
 import { useLanguage } from "@/context/language-context";
 import { UI, getLabModules, getVertical } from "@/data";
 import { getVerticalColor } from "@/lib/vertical-colors";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { cn } from "@/lib/utils";
 
 /** icon-key → lucide component (keys come from lab-modules.json) */
@@ -29,12 +28,6 @@ const ICONS = {
 export function ToolsScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
-  usePageMeta({
-    titleFa: "آزمایشگاه بایت — BYTE LAB",
-    titleEn: "BYTE LAB — Tools",
-    descriptionFa: ui.sub_fa,
-    descriptionEn: ui.sub_en,
-  });
 
   const MODULES = getLabModules();
 

@@ -7,8 +7,8 @@ import { ShopScreen } from "@/screens/shop-screen";
  * /shop — THE PANTRY shelf, real server route (R2 Batch C).
  * generateStaticParams is not needed (one page); ISR revalidates every
  * 60s. The CollectionPage + ItemList JSON-LD is rendered SERVER-SIDE
- * with REAL de-hashed URLs (the legacy client version emitted
- * byte.food/#/shop... links). Published-only filter unchanged; the
+ * with REAL de-hashed URLs (the legacy client version emitted dead
+ * hash-style shop links). Published-only filter unchanged; the
  * product cards hydrate with the vertical filter as URL state.
  */
 export const revalidate = 60;

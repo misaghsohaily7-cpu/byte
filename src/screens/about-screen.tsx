@@ -1,19 +1,18 @@
 "use client";
 
 /**
- * /about — the BYTE origin story.
+ * /about — the BYTE origin story (R2: real server route — metadata lives in the page).
  * Editorial-retro layout: hero with pixel CRUMB · MANIFESTO (4 principles) ·
  * STATS.SYS live content counters (data layer) · BUILD.LOG step timeline ·
  * KEYS.SYS keyboard shortcuts · CTA keys to recipes/log.
  */
 
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
 import { UI, getDataStats } from "@/data";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { cn } from "@/lib/utils";
 
 /** The 8-step build order — mirrored from worklog.md, status: steps 1–7 done. */
@@ -34,13 +33,6 @@ export function AboutScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.about as Record<string, string>;
   const stats = getDataStats();
-
-  usePageMeta({
-    titleFa: "درباره",
-    titleEn: "About",
-    descriptionFa: ui.lede_fa,
-    descriptionEn: ui.lede_en,
-  });
 
   const statCells = [
     { label: t(ui, "stat_families"), value: stats.families },
@@ -68,10 +60,10 @@ export function AboutScreen() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <RetroButton asChild tone="primary" className="font-mono text-xs">
-                <Link to="/recipes">{t(ui, "cta_recipes")}</Link>
+                <Link href="/recipes">{t(ui, "cta_recipes")}</Link>
               </RetroButton>
               <RetroButton asChild tone="secondary" className="font-mono text-xs">
-                <Link to="/log">{t(ui, "cta_log")}</Link>
+                <Link href="/log">{t(ui, "cta_log")}</Link>
               </RetroButton>
             </div>
           </div>

@@ -18,7 +18,6 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { ArticleCard } from "@/components/retro/article-card";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { cn } from "@/lib/utils";
 
 export function TagsScreen({ slug }: { slug: string }) {
@@ -32,12 +31,6 @@ export function TagsScreen({ slug }: { slug: string }) {
     : { recipes: [], articles: [], products: [] };
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : (slug ?? "");
 
-  usePageMeta({
-    titleFa: tag ? `#${tag.name_fa}` : "برچسب پیدا نشد",
-    titleEn: tag ? `#${tag.name_en}` : "Tag not found",
-    descriptionFa: tag ? ui.sub_fa : undefined,
-    descriptionEn: tag ? ui.sub_en : undefined,
-  });
 
   /* ---------------- not found: CRUMB state ---------------- */
   if (!tag) {

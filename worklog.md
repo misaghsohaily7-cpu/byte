@@ -728,3 +728,37 @@ Stage Summary:
 - NEXT: owner sends fresh GitHub token → push bdcca99 → Batch D on owner confirmation (last batch: shim dies).
 - Note: worklog numbering — user message said "worklog.md (Task 28)" but 28 was the push record; Batch C recorded as Task 29.
 - Frozen: E4/E4b unchanged; src/data repository API unchanged (only ADDED lab-modules accessor — no existing signature touched).
+---
+Task ID: 30
+Agent: Z.ai Code (main — direct user message: START CHANGE R2 BATCH D FINAL)
+Task: R2 BATCH D (FINAL): migrate last screens → kill the legacy router → deep cleanup. Full regression. Commit + ask owner for token. R2 ends here.
+
+Work Log:
+- PART 1 — MIGRATED ALL REMAINING ROUTES (8 server pages + not-found; owner listed 7 — /log index was the undocumented 8th legacy holdout from Batch B, it had to move or /log would 404 once the catch-all died; disclosed):
+  - /search, /favorites, /me, /log: client screens inside server shells (metadata FA title/desc/canonical/OG); Suspense wraps for useSearchParams (?q=, ?tab=, ?vertical/?tag). /me additionally robots noindex (matches robots.ts disallow).
+  - /login + /register: per-mode server shells over the shared AuthScreen (metadata per mode).
+  - /about, /contact: server routes; screens stay client (live FA/EN toggle is a product feature — same pattern as B/C).
+  - /404: NEW app/not-found.tsx (Construction screen + CRUMB, root-layout wrapped). Next 16 honors metadata export in not-found.tsx — <title>صفحه پیدا نشد | BYTE</title> verified in raw HTML AND browser tab.
+- SCREEN CONVERSIONS (8): react-router Link/useNavigate/useLocation/useSearchParams → next/link + next/navigation (router.replace scroll:false idiom, recipes-screen pattern). Every screen URL contract unchanged.
+- PART 2 — LEGACY ROUTER DEAD:
+  - DELETED: app/[...legacy]/page.tsx, legacy-router.tsx, legacy-app.tsx, foundation-screen.tsx (zero imports confirmed pre-delete).
+  - PLUMBING MOUNTED-ONCE CHECK (grep-proven): SessionProvider+LanguageProvider+FavoritesProvider (providers.tsx, rendered once), KeyShortcuts, AccountSync, SkipToContent, Header, Footer, BackToTop — each exactly ONE mount site in root layout. "/" (push /search) and "R" (dice push) verified in browser; they correctly ignore keys typed inside inputs.
+  - react-router-dom: ZERO imports in src → removed from package.json (bun.lock -770 lines).
+- PART 3 — DEEP CLEANUP (full list):
+  - use-page-meta.ts DELETED + all 16 call sites stripped (replaced by metadata API). Consequence disclosed: browser tab titles are now the server-rendered FA titles per page (exact same strings the hook used); live per-language <title> flip on client toggle is gone (flip of lang/dir/h1 still live — verified).
+  - ui.json: removed 18 keys + whole foundation section (40 keys): tools.dough_name/dough_desc/picker_title/col_item/receipt_line/soon_note (owner-named + audit), auth.session_loading, me.formula_del, home.latest_title_fa (orphan, no _en twin), variation.ferment_title_fa (EN twin used), variation.scale_label_*, foundation.* (screen deleted). KEPT after manual review of dynamic t() templates: about.m1–m4_*, contact.social_*, tools.mode_* (used via `social_${id}` / `${key}_title` / `mode_${m}`). Audit = node script over src corpus with t() base-form matching.
+  - 9 DEAD shadcn ui components deleted (zero importers): form, sonner, input-otp, carousel, chart, drawer, command, resizable, calendar.
+  - 26 deps removed (grep-proven; reasons in commit): react-router-dom + zero-import set (@dnd-kit/*3, @hookform/resolvers, @mdxeditor/editor, @reactuses/core, @tanstack/react-query, @tanstack/react-table, date-fns, framer-motion, next-intl, react-markdown, react-syntax-highlighter, uuid, tailwindcss-animate — globals.css uses tw-animate-css) + dead-ui-importer set (cmdk, embla-carousel-react, input-otp, next-themes, react-day-picker, react-hook-form, react-resizable-panels, recharts, sonner, vaul). node_modules footprint freed ≈ 96MB (date-fns 39M, react-syntax-highlighter 8.9M, @tanstack 8.7M, react-day-picker 4.8M, framer-motion 5.4M, recharts 5.4M…). Honest bundle note: all 26 were UNIMPORTED by routed code (or only by the deleted dead files), so the client bundle did not include them — the wins are install size/lockfile/dead-code elimination + react-router-dom leaving the live graph (it WAS shipped to the browser until now). Kept: zod+bcryptjs (API routes), all @radix-ui (not in owner list, live consumers), sharp, tw-animate-css (devDep, used by globals.css). deps 69 → 43.
+  - "#/" grep: src now ZERO literal hash-path references (2 historical comments reworded). HashRouter-word comments in code describe the past, kept. PROJECT_SNAPSHOT_*.md + worklog history untouched (point-in-time records, falsifying them would be worse than leaving them).
+- QA (agent-browser + curl, all green):
+  - ROUTE SWEEP: 19 routes 200 + unknown URL → 404 (construction). sitemap/robots intact.
+  - SSR: every new page has server <title> + canonical + zero "#/" in HTML; /me noindex; 404 serves construction H1 + PAGE 404 badge + real path echo + CRUMB SVG in raw HTML.
+  - BROWSER: "/" key → /search; Persian query نان → URL-encoded ?q= + grouped results (02 RECIPE / 01 VAR / 03 LOG); "R" → random variation (focaccia/classic-genovese); typing inside search input correctly does NOT trigger shortcuts; heart on /recipes/barbari-bread → aria-pressed true + header 01 → RELOAD persists → /favorites shows card; register qa-batchd@byte.test via real form → auto sign-in → header avatar QB → /me guard passes → tabs live → /tools/dough?v=barbari-bread/traditional SAVE (signed-in sync) → /me?tab=formulas selected with formula row; 404 page CRUMB + dice → real recipe; header click-nav / → recipes → log → shop → tools all real URLs; lang toggle FA↔EN (dir/lang/h1 flip both ways — the EN-side aria-label is English, correct per-language); mobile 390px drawer opens (23 links); sticky footer: /login short page footer bottom == viewport bottom (0px gap), long pages push it naturally.
+  - lint ✓ · tsc ✓ (src/ zero errors; the 4 remaining are pre-existing sandbox examples/skills) · dev.log 0 errors.
+- CLEANUP AFTER QA: QA user cascade-deleted (1 formula + 1 favorite; users = owner only, formulas = 0); browser storage cleared; byte:lang=fa restored; browser closed.
+- COMMIT: (this commit) "R2 Batch D: final screens + legacy router removed + cleanup". NOT pushed — awaiting owner's fresh token.
+
+Stage Summary:
+- R2 COMPLETE: 100% of routes are real App Router server routes (ISR 60 + per-page metadata + canonical); HashRouter-era machinery (catch-all, RR singleton, byte-app lineage, foundation screen, use-page-meta, 26 dead deps) is deleted. react-router-dom is no longer a dependency of BYTE.
+- Deferred/disclosures: (a) live per-language <title> flip replaced by fixed server FA titles (owner-ordered hack removal); (b) OG images remain SVG via opengraph-image convention; (c) /log index migrated beyond owner's literal list of 7 (was a legacy holdout — required for router removal).
+- NEXT: owner sends fresh GitHub token → push this commit → R2 officially CLOSED. No further batches. Frozen items remain: E4/E4b, src/data repository API, step-checkoff localStorage keys.

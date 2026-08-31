@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /search — GREP.BYTE.
+ * /search — GREP.BYTE (R2: real server route — metadata lives in the page).
  * The query IS the URL (?q=) — shareable, consistent with /recipes filters.
  * Live grouped results (recipes / variations / notes) from the data layer's
  * searchByte() (Persian-aware: yeh/kaf/ZWNJ/digits normalized).
@@ -9,13 +9,13 @@
  */
 
 import { useEffect, useMemo, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, searchByte, type SearchHit } from "@/data";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ function ResultRow({ hit }: { hit: SearchHit }) {
 
   return (
     <Link
-      to={href}
+      href={href}
       className="group flex items-center gap-4 border-2 border-ink bg-surface p-4 shadow-hard hover-lift"
     >
       <span
@@ -70,18 +70,13 @@ function ResultRow({ hit }: { hit: SearchHit }) {
 export function SearchScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.search as Record<string, string>;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const inputRef = useRef<HTMLInputElement>(null);
   const { recent, remember, remove } = useRecentSearches();
 
   const query = searchParams.get("q") ?? "";
-
-  usePageMeta({
-    titleFa: "جستجو",
-    titleEn: "SEARCH",
-    descriptionFa: t(ui, "sub"),
-    descriptionEn: t(ui, "sub"),
-  });
 
   const hits = useMemo(() => searchByte(query), [query]);
   const grouped = useMemo(
@@ -105,10 +100,12 @@ export function SearchScreen() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  /** ?q= IS the state — replace keeps the back button on the pre-search page. */
   function setQuery(next: string) {
     const params = new URLSearchParams();
     if (next.trim()) params.set("q", next);
-    setSearchParams(params, { replace: true });
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   function onSubmit(e: React.FormEvent) {

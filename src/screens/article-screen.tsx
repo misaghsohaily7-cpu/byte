@@ -29,7 +29,6 @@ import { ImageFrame } from "@/components/retro/image-frame";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { ReadingProgress } from "@/components/retro/reading-progress";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -43,12 +42,6 @@ export function ArticleScreen({ slug }: { slug: string }) {
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
-  usePageMeta({
-    titleFa: article ? article.title_fa : "یادداشت پیدا نشد",
-    titleEn: article ? article.title_en : "Note not found",
-    descriptionFa: article?.excerpt_fa,
-    descriptionEn: article?.excerpt_en,
-  });
 
   /* ---------------- not found: CRUMB state ---------------- */
   if (!article) {

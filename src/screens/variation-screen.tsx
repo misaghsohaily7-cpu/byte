@@ -33,7 +33,6 @@ import { FilterChip } from "@/components/retro/filter-chip";
 import { RetroButton } from "@/components/retro/retro-button";
 import { StepChecklistRow } from "@/components/retro/step-checklist-row";
 import { SpecBadge } from "@/components/retro/spec-badge";
-import { usePageMeta } from "@/hooks/use-page-meta";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -117,12 +116,6 @@ export function VariationScreen({
   const stepCount = variation ? variation.steps.length : 0;
   const steps = useStepProgress(progressKey || "none", stepCount);
 
-  usePageMeta({
-    titleFa: variation ? `${variation.name_fa} — ${recipe!.title_fa}` : "روایت پیدا نشد",
-    titleEn: variation ? `${variation.name_en} — ${recipe!.title_en}` : "Variation not found",
-    descriptionFa: recipe?.description_fa,
-    descriptionEn: recipe?.description_en,
-  });
 
   /* ---------------- not found: CRUMB state ---------------- */
   if (!recipe || !variation) {

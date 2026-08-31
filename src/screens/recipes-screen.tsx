@@ -18,7 +18,6 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { FilterChip } from "@/components/retro/filter-chip";
-import { usePageMeta } from "@/hooks/use-page-meta";
 
 const SORTS = ["az", "time", "vars"] as const;
 type Sort = (typeof SORTS)[number];
@@ -42,12 +41,6 @@ export function RecipesScreen() {
   const verticals = getVerticals();
   const activeVertical = verticals.find((v) => v.id === verticalParam);
 
-  usePageMeta({
-    titleFa: activeVertical ? `${activeVertical.name_fa} — دستورها` : "دستورها",
-    titleEn: activeVertical ? `${activeVertical.name_en} — RECIPES` : "RECIPES",
-    descriptionFa: t(ui, "sub"),
-    descriptionEn: t(ui, "sub"),
-  });
 
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams);

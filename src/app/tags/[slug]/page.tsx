@@ -5,7 +5,8 @@ import { TagsScreen } from "@/screens/tags-screen";
 /**
  * /tags/:slug — aggregated page for ONE registry tag, real server route
  * (R2 Batch B). generateStaticParams + ISR (revalidate: 60). Tag metadata
- * and the CollectionPage + ItemList JSON-LD (REAL de-hashed URLs) are
+ * and the CollectionPage + ItemList JSON-LD (REAL de-hashed URLs, where
+ * the old client version pointed at dead hash-style paths) are
  * rendered SERVER-SIDE. The interactive body stays the client screen.
  */
 export const revalidate = 60;
