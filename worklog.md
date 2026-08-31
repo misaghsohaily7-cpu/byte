@@ -655,3 +655,35 @@ Stage Summary:
 - BATCH A BUILT: Home + Recipes list + Recipe family are real SSR routes (ISR 60, generateStaticParams, per-page metadata + canonical + server JSON-LD); sitemap + robots live; HashRouter + ssr:false shell GONE; all other 14 screens fully functional under real URLs via the [...legacy] shim.
 - DEFERRED (by design → Batches B–D): variation/article/tags (B), tools/dough/shop (C), search/favorites/auth/me/404 + use-page-meta removal + dead-dep cleanup (D). Also deferred: footer "HASH-ROUTED" fine-print label still says hash (1-word text change = visual change → awaiting owner approval per rule 8); GitHub push of Batch A (no token); metadata OG images are SVG (same as before — real OG images = post-migration polish).
 - Frozen: E4/E4b unchanged.
+
+Task ID: 27
+Agent: Z.ai Code (main — direct user message: footer wordmark approval + CHANGE R2 Batch B)
+Task: Footer wordmark SSR fix (owner-approved exception) + CHANGE R2 BATCH B: Variation + Article + Tags → real server routes. Hybrid architecture preserved (Task 26 pattern). localStorage step keys MUST survive. lint+tsc clean, full regression, commit, ask owner for fresh GitHub token.
+
+Work Log:
+- FOOTER WORDMARK: chose UPDATE (not remove) — status line is 4-token terminal fine-print; removing a token breaks the rhythm. HASH-ROUTED → SSR-NATIVE (footer.tsx). Only occurrence site-wide.
+- MIGRATED 3 SCREENS (same pattern as Batch A family):
+  - variation-screen: props {slug, variation}; next/link (7 links); next useSearchParams+usePathname+useRouter for ?x= batch scale (router.replace scroll:false — recipes-screen pattern); client Recipe+HowToStep JSON-LD effect REMOVED; keep usePageMeta (live language titles until Batch D).
+  - article-screen: props {slug}; next/link; client Article JSON-LD effect REMOVED; ReadingProgress untouched.
+  - tags-screen: props {slug}; next/link; client CollectionPage JSON-LD effect REMOVED (old one still emitted byte.food/#/... URLs — now server-side with REAL URLs).
+- NEW SERVER PAGES (all revalidate:60 + generateStaticParams + generateMetadata + canonical):
+  - app/recipes/[slug]/[variation]/page.tsx: 6 static params; Recipe JSON-LD (recipeIngredient grams, 8×HowToStep positions, recipeYield, totalTime) + 4-level BreadcrumbList; Suspense wrap for useSearchParams.
+  - app/log/[slug]/page.tsx: 3 static params; Article JSON-LD (headline/image/datePublished/publisher logo) + BreadcrumbList.
+  - app/tags/[slug]/page.tsx: 17 static params; CollectionPage+ItemList JSON-LD with de-hashed URLs.
+- LEGACY SHIM SHRANK: 3 lazy imports removed; VariationRoute/ArticleRoute/TagsRoute prop-bridges added (FamilyRoute pattern) so RR-internal links inside legacy screens still reach migrated screens; catch-all comment updated (Batches C–D routes only).
+- SITEMAP: +6 variations (0.7), +3 articles (0.7), +17 tags (0.5).
+- FUNCTIONAL URL FIXES (disclosed, not visual): CLIP.SYS copy text + print masthead now byte.food/recipes/... (hash URLs would be dead links post-migration).
+- localStorage keys UNTOUCHED: use-step-progress still byte:steps:<recipe>/<variation> — verified by seeding [true,true,false×5] pre-migration format → renders ticked, toggling step 3 → [T,T,T,…] + meter 03/08, reload → persists.
+- QA (curl + agent-browser, all green):
+  - SSR: view-source of /recipes/napoletana-pizza/avpn-traditional = 84KB, <title>سنتی AVPN — پیتزای ناپولیتانا | BYTE</title>, canonical, og:title FA, Recipe JSON-LD 8 HowToSteps, آرد ×13 in raw HTML, ZERO '#/'. /log/what-is-hydration: Article JSON-LD + datePublished + FA body. /tags/bread: CollectionPage, real URLs, 0 hash.
+  - INTERACTIVITY: step tick + persistence across reload; ?x=2 → URL sync + 920g→1839g; FA↔EN live toggle (dir/lang flip, ?x= preserved); prev/next variation nav; legacy /log → article click → tag chip → migrated pages (cross-boundary both directions); /tools/dough?v= preload works; /search?q=نان preserves query; reading-progress bar on article.
+  - ROUTE SWEEP: 16/16 → 200 (incl. migrated + legacy + construction 404).
+  - lint ✓ tsc ✓ (src/ zero errors); dev.log clean; browser closed; test localStorage wiped (lang=fa restored).
+- COMMIT: 253c9c6 "R2 Batch B: variation/article/tags → SSR" (also untracked stray tool-results/ from earlier auto-commits, gitignored). NOT pushed — awaiting owner's fresh token.
+- CRON: old webDevReview (348511) was disabled by exec limits → recreated as job 348948 with updated gates (Batch B status, dev.sh self-heal boot, frozen step keys).
+
+Stage Summary:
+- BATCH B BUILT: Variation + Article + Tags are real SSR routes (ISR 60, per-page metadata + canonical + server JSON-LD with HowToStep/Article/CollectionPage); URLs de-hashed everywhere including copied text and JSON-LD; step-checkoff data 100% backward compatible (proven with seeded old-format ticks); legacy shim now serves only C–D screens.
+- DEFERRED (by design → C/D): tools/dough/shop (C); search/favorites/auth/me/404-as-route + use-page-meta removal + dead-dep cleanup (D). Also deferred: /log index page stays legacy until C or D (owner scoped it out of B); metadata OG images still SVG (post-migration polish).
+- NEXT: owner sends fresh GitHub token → push 253c9c6 to origin main → then Batch C on owner confirmation.
+- Frozen: E4/E4b unchanged; src/data untouched.
