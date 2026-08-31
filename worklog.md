@@ -782,3 +782,38 @@ Stage Summary:
 - Lessons learned: (a) strangler-fig per-batch migration kept all 17 routes alive end-to-end — no flag day; (b) real URLs + server metadata is a discoverability upgrade, not just plumbing; (c) client maps mirroring server titles are the price of live language switching without shipping content JSON to every page; (d) dep audits are grep-then-delete with honest disclosure; (e) disclose push-state drift immediately (Batch C had not actually reached the remote).
 - NOT BUILT (by design): R3-M (Postgres) not started — awaits owner confirmation; no deploy/live-site work; E4/E4b frozen; src/data repository API frozen.
 - PUSH STATUS (honest): Batch D push SUCCEEDED (f6ec3ab..278614b, proof printed). The closure push then FAILED — GitHub rejects the token now ("Invalid username or token") although the same token worked minutes earlier (likely short-lived/expired fine-grained PAT). Closure commit 7b79b1c + tag R2-complete exist LOCALLY only; push will run the moment the owner sends a fresh token. NEXT: owner confirms → CHANGE R3-M (Task 2). R2 ends here.
+
+---
+Task ID: 31 (R3-M Step 1)
+Agent: Z.ai Code
+Task: CHANGE R3-M CONTENT → POSTGRESQL — Step 1: Neon free-tier Postgres creation guide (EU/Frankfurt) delivered; awaiting owner's connection string.
+
+Work Log:
+- Owner started Task 2 («Task 2 شروع»). Binding architecture re-confirmed: Next.js SSR frontend+API now; PostgreSQL for ALL data (content + accounts); StorageProvider/CacheProvider seams; OpenAPI contract; future NestJS extraction = scheduled migration, not redesign. Hierarchical Category model MUST exist now (owner taxonomy imports LATER).
+- Pre-flight verified: tree clean at c43fea5 (R2-complete, tag pushed); .gitignore line 34 ".env*" + git ls-files = 0 tracked env files (connection string will be safe in .env); boot hook contract verified in source: .zscripts/dev.sh "restore ONLY missing .env variables — never overwrite existing" + start.sh uses ${DATABASE_URL:-default} → self-heal keeps working with Postgres URL.
+- DELIVERED: click-by-click Neon guide for a non-technical owner — free plan (no credit card), project name "byte", region Frankfurt (decision: EU/Frankfurt = lowest latency to Iran, recorded here per owner instruction), copy BOTH connection strings (pooled + direct) from the Connect dialog.
+- Nothing built this step by design; owner pastes strings → next micro-step writes .env + verifies boot hook, then STOPS for owner confirmation before the Prisma switch.
+
+Stage Summary:
+- Step 1 issued, awaiting connection string. No code touched, no push (token reserved for the final commit+push of R3-M).
+- NEXT: .env DATABASE_URL (+ directUrl for Prisma migrations) → boot-hook verify → owner confirmation → M2 Prisma switch (models: Recipe, RecipeVariation, Article, Product, ProductVariant, Tag, Ingredient, Vertical, Category self-relation + published/is_pro + per-locale status + timestamps; Comment kept with relations; User/Favorite/SavedFormula MIGRATED not recreated).
+
+NOT BUILT: Prisma switch, seed script, repository async, pg_dump backup, all R3-M verification (Steps 2-6 pending).
+
+---
+Task ID: 31 (R3-M Step 1 — completion micro-entry)
+Agent: Z.ai Code
+Task: Owner delivered Neon connection strings (POOLED + DIRECT) → staged safely, connection proven, site untouched. STOP for confirmation before Prisma switch.
+
+Work Log:
+- Owner pasted both strings (region Frankfurt confirmed in host: eu-central-1.aws.neon.tech; pooled host has -pooler).
+- STAGED in git-ignored .env under NON-LIVE names: POSTGRES_URL (pooled) + POSTGRES_DIRECT_URL (direct). Live DATABASE_URL stays file: SQLite → site behavior unchanged between steps (deliberate: flipping DATABASE_URL before the schema provider switch would crash Prisma).
+- COLD-BOOT INSURANCE: values mirrored to sidecars .zscripts/postgres-url + .zscripts/postgres-direct-url (chmod 600) — same pattern as the existing nextauth-secret sidecar. KNOWN CAVEAT (verified in hook source): boot hook does not yet know these names, so a sandbox cold-boot wipe would restore its SQLite default for DATABASE_URL and drop the staging vars; sidecars make recovery one command at Step 2, where the hook gets wired properly (add_var + DATABASE_URL flip + DIRECT_URL) atomically with the schema switch.
+- CONNECTION PROVEN: read-only `prisma db pull` from throwaway /tmp schema (provider postgresql, env-scoped test URL) → reached neondb @ ep-crimson-meadow-b1dy63qy.c-5.eu-central-1.aws.neon.tech, AUTH OK, P4001 "database empty" = expected fresh state, zero side effects on Neon or project. Prisma accepted channel_binding=require in the URL (no param surgery needed).
+- Tooling check for M5: pg_dump/psql presence probed (result recorded before backup switch).
+
+Stage Summary:
+- Step 1 COMPLETE: Neon free-tier DB exists (Frankfurt), credentials work from this machine, strings staged + sidecar-mirrored, live site still 100% SQLite.
+- NEXT (awaiting owner confirmation): M2 Prisma switch — datasource postgresql + full model set (Recipe, RecipeVariation, Article, Product, ProductVariant, Tag, Ingredient, Vertical, Category self-relation + published/is_pro/per-locale status/timestamps; Comment kept; User/Favorite/SavedFormula MIGRATED), DATABASE_URL flip + hook wiring atomically.
+
+NOT BUILT: Prisma schema switch, seed, repository async, pg_dump backup, all verification — pending owner go for Step 2.
