@@ -3,13 +3,14 @@
 /**
  * /log/:slug — a single LOG note.
  * Editorial layout: hero (meta + title + lede) · framed cover · body with
- * drop-cap first paragraph · COPY LINK share · Article JSON-LD ·
+ * drop-cap first paragraph · COPY LINK share ·
  * related recipes · prev/next note navigation (wrap-around).
  * Reading progress bar pinned under the header.
+ * Page-level metadata + the Article JSON-LD are rendered server-side by
+ * src/app/log/[slug]/page.tsx (R2 Batch B SSR migration).
  */
 
-import { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight, Link2 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import {
@@ -32,13 +33,12 @@ import { usePageMeta } from "@/hooks/use-page-meta";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-export function ArticleScreen() {
-  const { slug } = useParams<{ slug: string }>();
+export function ArticleScreen({ slug }: { slug: string }) {
   const { t, lang, isFa } = useLanguage();
   const ui = UI.log as Record<string, string>;
   const { toast } = useToast();
 
-  const article = slug ? getArticleBySlug(slug) : undefined;
+  const article = getArticleBySlug(slug);
   const vertical = article ? getVertical(article.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
@@ -50,33 +50,6 @@ export function ArticleScreen() {
     descriptionEn: article?.excerpt_en,
   });
 
-  /* -------- client-side Article JSON-LD -------- */
-  useEffect(() => {
-    if (!article) return;
-    const script = document.createElement("script");
-    script.type = "application/ld+json";
-    script.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      headline: isFa ? article.title_fa : article.title_en,
-      description: isFa ? article.excerpt_fa : article.excerpt_en,
-      image: `https://byte.food${article.cover}`,
-      datePublished: article.publish_date,
-      inLanguage: isFa ? "fa" : "en",
-      keywords: article.tags.join(", "),
-      author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
-      publisher: {
-        "@type": "Organization",
-        name: "BYTE",
-        logo: { "@type": "ImageObject", url: "https://byte.food/img/hydration.svg" },
-      },
-    });
-    document.head.appendChild(script);
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, [article, isFa]);
-
   /* ---------------- not found: CRUMB state ---------------- */
   if (!article) {
     return (
@@ -85,7 +58,7 @@ export function ArticleScreen() {
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_NOTE</p>
         <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
-          <Link to="/log">{t(ui, "back_all")}</Link>
+          <Link href="/log">{t(ui, "back_all")}</Link>
         </RetroButton>
       </div>
     );
@@ -254,7 +227,7 @@ export function ArticleScreen() {
             ].map(({ note, label }) => (
               <Link
                 key={`${label}-${note.slug}`}
-                to={`/log/${note.slug}`}
+                href={`/log/${note.slug}`}
                 className="group flex items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
               >
                 <div className="min-w-0">

@@ -60,3 +60,4 @@ db/custom.db
 .zscripts/self-heal.log
 .zscripts/*.pid
 backups/
+tool-results/

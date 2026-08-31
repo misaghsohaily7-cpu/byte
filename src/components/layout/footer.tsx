@@ -83,7 +83,7 @@ export function Footer() {
               <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">CTRL+P</kbd> PRINT
             </p>
             <p dir="ltr" className="font-mono text-[10px] tracking-widest text-cream/60">
-              BYTE.BUILD v1.0.0 · 8/8 STEPS · HASH-ROUTED · STATIC-READY
+              BYTE.BUILD v1.0.0 · 8/8 STEPS · SSR-NATIVE · STATIC-READY
             </p>
           </div>
         </div>

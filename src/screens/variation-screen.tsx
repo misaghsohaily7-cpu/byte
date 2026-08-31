@@ -5,12 +5,14 @@
  * Hero with technical spec badges + FERMENT.SYS panel · interactive METHOD
  * timeline (tick steps while cooking — persisted in localStorage) ·
  * FULL FORMULA table (baker's % ↔ grams via data-layer math) ·
- * prev/next variation navigation · PRINT paper-recipe mode ·
- * client-side Recipe JSON-LD with HowToStep instructions.
+ * prev/next variation navigation · PRINT paper-recipe mode.
+ * Page-level metadata + the Recipe JSON-LD (HowToStep instructions) are
+ * rendered server-side by src/app/recipes/[slug]/[variation]/page.tsx
+ * (R2 Batch B SSR migration).
  */
 
-import { useEffect } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Calculator, Copy, Heart, Printer, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -23,7 +25,6 @@ import {
   getVertical,
   getVariation,
   itemGrams,
-  type Formula,
 } from "@/data";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -80,11 +81,13 @@ function ProgressMeter({ done, total, complete }: { done: number; total: number;
   );
 }
 
-export function VariationScreen() {
-  const { slug, variation: variationSlug } = useParams<{
-    slug: string;
-    variation: string;
-  }>();
+export function VariationScreen({
+  slug,
+  variation: variationSlug,
+}: {
+  slug: string;
+  variation: string;
+}) {
   const { t, isFa } = useLanguage();
   const ui = UI.variation as Record<string, string>;
   const familyUi = UI.family as Record<string, string>;
@@ -96,11 +99,13 @@ export function VariationScreen() {
 
   /* batch scale — lives in the URL (?x=2) like every other BYTE control,
      so a doubled batch is shareable and survives a reload */
-  const [searchParams, setSearchParams] = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const rawX = Number(searchParams.get("x"));
   const scale = SCALES.includes(rawX) ? rawX : 1;
 
-  const found = slug && variationSlug ? getVariation(slug, variationSlug) : undefined;
+  const found = getVariation(slug, variationSlug);
   const recipe = found?.recipe;
   const variation = found?.variation;
   const vertical = recipe ? getVertical(recipe.vertical) : undefined;
@@ -119,48 +124,6 @@ export function VariationScreen() {
     descriptionEn: recipe?.description_en,
   });
 
-  /* -------- client-side JSON-LD: Recipe with HowToStep instructions -------- */
-  useEffect(() => {
-    if (!recipe || !variation) return;
-    const formula: Formula = variation.formula;
-    const stepBlocks = variation.steps;
-    const script = document.createElement("script");
-    script.type = "application/ld+json";
-    script.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Recipe",
-      name: isFa
-        ? `${variation.name_fa} — ${recipe.title_fa}`
-        : `${variation.name_en} — ${recipe.title_en}`,
-      description: isFa ? recipe.description_fa : recipe.description_en,
-      image: `https://byte.food${recipe.image}`,
-      recipeCategory: recipe.category,
-      recipeCuisine: isFa ? "ایرانی/ایتالیایی" : "Persian/Italian",
-      recipeYield: `${formula.target.pieces} × ${formula.target.weight_per_piece_g} g`,
-      totalTime: `PT${recipe.prep_min + recipe.cook_min}M`,
-      keywords: recipe.tags.join(", "),
-      author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
-      recipeIngredient: formula.items.map((item) => {
-        const ingredient = getIngredient(item.ingredient);
-        const name = ingredient
-          ? isFa
-            ? ingredient.name_fa
-            : ingredient.name_en
-          : item.ingredient;
-        return `${itemGrams(formula, item.bakers_pct).toFixed(0)} g ${name}`;
-      }),
-      recipeInstructions: stepBlocks.map((block, i) => ({
-        "@type": "HowToStep",
-        position: i + 1,
-        text: isFa ? block.text_fa : block.text_en,
-      })),
-    });
-    document.head.appendChild(script);
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, [recipe, variation, isFa]);
-
   /* ---------------- not found: CRUMB state ---------------- */
   if (!recipe || !variation) {
     return (
@@ -169,7 +132,7 @@ export function VariationScreen() {
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_VARIATION</p>
         <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
-          <Link to={slug ? `/recipes/${slug}` : "/recipes"}>{t(familyUi, "back_all")}</Link>
+          <Link href={slug ? `/recipes/${slug}` : "/recipes"}>{t(familyUi, "back_all")}</Link>
         </RetroButton>
       </div>
     );
@@ -216,10 +179,11 @@ export function VariationScreen() {
   }
 
   function setScale(next: number) {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(searchParams.toString());
     if (next === 1) params.delete("x");
     else params.set("x", String(next));
-    setSearchParams(params, { replace: true });
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
 
   /* CLIP.SYS — the formula as a plain-text shopping list, at the CURRENT
@@ -244,7 +208,7 @@ export function VariationScreen() {
     }
     lines.push("-".repeat(32));
     lines.push(`TOTAL — ${totalPct.toFixed(1)}% — ${scaledTotal.toFixed(0)}g`);
-    lines.push(`— byte.food/#/recipes/${recipe!.slug}/${variation!.slug}`);
+    lines.push(`— byte.food/recipes/${recipe!.slug}/${variation!.slug}`);
     return lines.join("\n");
   }
 
@@ -270,7 +234,7 @@ export function VariationScreen() {
             BYTE<span className="text-brand">.</span>
           </p>
           <p dir="ltr" className="font-mono text-[9pt] text-neutral-500">
-            byte.food/#/recipes/{recipe.slug}/{variation.slug}
+            byte.food/recipes/{recipe.slug}/{variation.slug}
           </p>
         </div>
         <p className="mt-1 font-mono text-[8pt] uppercase tracking-widest text-neutral-500">
@@ -320,7 +284,7 @@ export function VariationScreen() {
             <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">
               {t(ui, "family_label")}{" "}
               <Link
-                to={`/recipes/${recipe.slug}`}
+                href={`/recipes/${recipe.slug}`}
                 className="font-bold text-ink underline decoration-brand decoration-2 underline-offset-4 hover:text-brand-deep"
               >
                 {isFa ? recipe.title_fa : recipe.title_en}
@@ -595,7 +559,7 @@ export function VariationScreen() {
             {/* DOUGH.CALC deep link — this exact formula, preloaded */}
             <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
               <Link
-                to={`/tools/dough?v=${recipe.slug}/${variation.slug}`}
+                href={`/tools/dough?v=${recipe.slug}/${variation.slug}`}
                 aria-label={t(ui, "calc_aria")}
               >
                 <Calculator className="h-3.5 w-3.5" aria-hidden />
@@ -603,7 +567,7 @@ export function VariationScreen() {
               </Link>
             </RetroButton>
             <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
-              <Link to={`/recipes/${recipe.slug}`}>
+              <Link href={`/recipes/${recipe.slug}`}>
                 {t(ui, "back_family")}
                 <Arrow className="h-3.5 w-3.5" aria-hidden />
               </Link>
@@ -622,7 +586,7 @@ export function VariationScreen() {
             ].map(({ variation: navVar, label }) => (
               <Link
                 key={`${label}-${navVar.slug}`}
-                to={`/recipes/${recipe.slug}/${navVar.slug}`}
+                href={`/recipes/${recipe.slug}/${navVar.slug}`}
                 className="group flex items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
               >
                 <div className="min-w-0">

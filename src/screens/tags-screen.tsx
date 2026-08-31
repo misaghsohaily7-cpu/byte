@@ -4,11 +4,12 @@
  * /tags/:slug — aggregated page for ONE registry tag (CHANGE 1).
  * Three published-only sections: RECIPES · LOG NOTES · PANTRY.
  * Terminal hero: TAG.SYS kicker, #name, slug badge, live usage counters,
- * cross-link into the /log tag filter. CollectionPage + ItemList JSON-LD.
+ * cross-link into the /log tag filter.
+ * Page-level metadata + the CollectionPage/ItemList JSON-LD are rendered
+ * server-side by src/app/tags/[slug]/page.tsx (R2 Batch B SSR migration).
  */
 
-import { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getTagBySlug, getTaggables } from "@/data";
@@ -20,14 +21,13 @@ import { ArticleCard } from "@/components/retro/article-card";
 import { usePageMeta } from "@/hooks/use-page-meta";
 import { cn } from "@/lib/utils";
 
-export function TagsScreen() {
-  const { slug } = useParams<{ slug: string }>();
+export function TagsScreen({ slug }: { slug: string }) {
   const { t, isFa } = useLanguage();
   const ui = UI.tags as Record<string, string>;
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
-  const tag = slug ? getTagBySlug(slug) : undefined;
-  const taggables = slug
+  const tag = getTagBySlug(slug);
+  const taggables = tag
     ? getTaggables(slug)
     : { recipes: [], articles: [], products: [] };
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : (slug ?? "");
@@ -39,40 +39,6 @@ export function TagsScreen() {
     descriptionEn: tag ? ui.sub_en : undefined,
   });
 
-  /* -------- client-side CollectionPage + ItemList JSON-LD -------- */
-  useEffect(() => {
-    if (!tag) return;
-    const items = [
-      ...taggables.recipes.map(
-        (r) => `https://byte.food/#/recipes/${r.slug}`,
-      ),
-      ...taggables.articles.map(
-        (a) => `https://byte.food/#/log/${a.slug}`,
-      ),
-    ];
-    const script = document.createElement("script");
-    script.type = "application/ld+json";
-    script.text = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: `#${label}`,
-      inLanguage: isFa ? "fa" : "en",
-      mainEntity: {
-        "@type": "ItemList",
-        numberOfItems: items.length,
-        itemListElement: items.map((url, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          url,
-        })),
-      },
-    });
-    document.head.appendChild(script);
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, [tag?.slug, isFa]);
-
   /* ---------------- not found: CRUMB state ---------------- */
   if (!tag) {
     return (
@@ -83,7 +49,7 @@ export function TagsScreen() {
         </h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_TAG</p>
         <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
-          <Link to="/log">{t(ui, "back")}</Link>
+          <Link href="/log">{t(ui, "back")}</Link>
         </RetroButton>
       </div>
     );
@@ -138,7 +104,7 @@ export function TagsScreen() {
 
           {taggables.articles.length > 0 && (
             <RetroButton asChild tone="ghost" className="mt-6 font-mono text-xs">
-              <Link to={`/log?tag=${encodeURIComponent(tag.slug)}`}>
+              <Link href={`/log?tag=${encodeURIComponent(tag.slug)}`}>
                 {t(ui, "in_log")}
                 <Arrow className="h-4 w-4" aria-hidden />
               </Link>

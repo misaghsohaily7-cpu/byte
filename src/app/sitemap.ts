@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
-import { getRecipes } from "@/data";
+import { getArticles, getRecipes, getTags } from "@/data";
 
 /**
  * /sitemap.xml (R2 rule 4). Lists real indexable routes. Content pages
- * come from src/data; per-batch additions (variations, articles, tags)
- * land as those routes migrate. Utility pages (search/favorites/login)
- * are intentionally excluded — they are not indexable content.
+ * come from src/data; per-batch additions land as those routes migrate
+ * (Batch A: families · Batch B: variations/articles/tags). Utility pages
+ * (search/favorites/login) are intentionally excluded — not indexable.
  */
 const BASE = "https://byte.food";
 
@@ -36,6 +36,29 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.8,
+    })),
+    /* Batch B — variation pages (deep, recipe-level pages) */
+    ...getRecipes().flatMap((recipe) =>
+      recipe.variations.map((variation) => ({
+        url: `${BASE}/recipes/${recipe.slug}/${variation.slug}`,
+        lastModified: new Date(),
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
+    ),
+    /* Batch B — LOG notes */
+    ...getArticles().map((article) => ({
+      url: `${BASE}/log/${article.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    })),
+    /* Batch B — tag aggregates */
+    ...getTags().map((tag) => ({
+      url: `${BASE}/tags/${tag.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
     })),
   ];
 }
