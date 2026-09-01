@@ -267,6 +267,19 @@ echo "[BUN] Installing dependencies..."
 bun install
 log_step_end "bun install"
 
+# R3-M STEP 4: PostgreSQL logical backup BEFORE any schema work.
+# The sandbox has no pg_dump binary → pure-Prisma dump (bun prisma/backup-pg.ts):
+# full-fidelity JSON snapshot + replayable one-line-per-statement SQL file in
+# backups/pg/ (gitignored, keep last 10 of each). NON-FATAL: a backup failure
+# must never block the boot (same contract as the SQLite backup above).
+log_step_start "PG logical backup"
+if env DATABASE_URL="$PG_URL" DIRECT_URL="$PG_DIRECT" bun prisma/backup-pg.ts >"$PROJECT_DIR/backups/pg-backup.log" 2>&1; then
+        echo "[BUN] PG backup created (backups/pg, keep 10)"
+else
+        echo "[BUN] WARN: PG backup FAILED — continuing (database untouched)"
+fi
+log_step_end "PG logical backup"
+
 log_step_start "bun run db:push"
 echo "[BUN] Setting up database..."
 env DATABASE_URL="$PG_URL" DIRECT_URL="$PG_DIRECT" bun run db:push

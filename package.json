@@ -12,7 +12,9 @@
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "db:seed-content": "bun prisma/seed-content.ts",
-    "db:migrate-users": "bun prisma/migrate-users.ts"
+    "db:migrate-users": "bun prisma/migrate-users.ts",
+    "db:backup": "bun prisma/backup-pg.ts",
+    "db:backup-verify": "bun prisma/verify-backup-pg.ts"
   },
   "dependencies": {
     "@fontsource/estedad": "^5.3.0",

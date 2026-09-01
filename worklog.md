@@ -938,3 +938,42 @@ Stage Summary:
 - NEXT: owner runs golden test SQL → owner sends fresh token → push closes steps 2+3 → Step 4 (pg_dump backups, 30–45 min).
 
 NOT BUILT: R4 admin (publish/revalidate trigger, user management, /api/search-index), Step 4 pg_dump backups (estimate delivered), no deploy/live-site work, no forgot/change-password flows (R5), no push yet (awaiting fresh token).
+
+---
+Task ID: 34 (R3-M Step 4 — POSTGRESQL BACKUPS; re-created after cold-boot rollback, see Task 35)
+Agent: Z.ai Code
+Task: pg_dump-equivalent backup rotation + boot-hook wiring + scratch-restore row-count proof (owner pre-approved; estimate 30–45 min). Original commit 04bba5c was lost to a sandbox cold-boot rollback BEFORE push — content re-created byte-equivalent and re-proven (Task 35).
+
+Work Log:
+- CONSTRAINT: sandbox has NO pg_dump/pg_restore/psql binary → backup is a pure-Prisma logical dump. Two artifacts per run in backups/pg/ (gitignored): (1) byte-pg-<ts>.json — full-fidelity snapshot, BigInt marked {"$bigint":"…"}; (2) byte-pg-<ts>.sql — replayable dump, ONE statement per line (E'' escaped), schema-qualified, FK-safe order via topological sort from pg_constraint (self-FK tables parents-first; m2m join tables ordered by all columns — no id column, real 42703 caught at first run).
+- FUTURE-PROOF: table/column inventory read from the CATALOG (pg_class/information_schema) — R4 models picked up with zero script changes. Reads in ONE interactive transaction → consistent snapshot; runs on DIRECT_URL. Prisma lesson: interactive tx default 5s timeout dies on Neon RTT (P2028) → explicit {maxWait:30s, timeout:120–180s} on BOTH scripts.
+- ROTATION: keep last 10 per artifact type, pruned in-script. Guard: refuses to run unless URL starts with postgresql.
+- RESTORE PROOF (bun run db:backup-verify): newest .sql → scratch schema scratch_pgproof via CREATE TABLE (LIKE public.T INCLUDING ALL; FKs intentionally not copied — proof validates ROW fidelity) → all INSERTs replayed in one tx → row counts identical on ALL tables → DROP SCHEMA CASCADE, residue clean. PASSED TWICE: pre-rollback (60.8s) and post-recovery re-run (61.3s, 104/104 statements). Bugs fixed en route: Write-typo ate q()'s closing quote (42601 unclosed identifier, caught by per-statement instrumentation); .then()-derived promises break $transaction array binding ("Engine not yet connected") → interactive tx form; TS2737 BigInt literal 0n → BigInt(0).
+- BOOT WIRING: dev.sh runs `bun prisma/backup-pg.ts` between bun install and db:push (backup BEFORE schema work; NON-FATAL; log → backups/pg-backup.log). Proven by full restarts BOTH pre- and post-recovery: boot log shows PG backup created (11.3–11.6s, 104 rows) → db:push → "Health check passed".
+- npm scripts: db:backup, db:backup-verify (idempotent, owner-runnable anytime).
+
+Stage Summary:
+- STEP 4 COMPLETE (re-proven after recovery): Neon backed up on EVERY boot before db:push with rotation; backup artifact PROVEN restorable end-to-end twice.
+
+NOT BUILT: physical pg_dump -Fc (binary unavailable), scheduled off-site shipping (R4/R5 candidate), no deploy.
+
+---
+Task ID: 35 (COLD-BOOT ROLLBACK RECOVERY + R3-M CLOSURE)
+Agent: Z.ai Code
+Task: Owner sent fresh token to push Step 4 (04bba5c). Discovery: the sandbox had cold-booted to an OLD snapshot between sessions — recover from GitHub+Neon, re-create Step 4, push, close R3-M.
+
+Work Log:
+- INCIDENT (disclosed to owner): sandbox cold-boot rolled the project to an R1-era snapshot — .git/config lost origin; ALL named commits gone locally (even pushed ones); tree = JSON-era data layer + SQLite .env; the auto-commit daemon then piled ~25 UUID commits (R2-era leftovers + swept credential sidecars — npg_/bcrypt-hash hits in 2 commits, DISCARDED via reflog expire + gc, NEVER pushed). GitHub (origin/main = afca8c7, verified via ls-remote) and Neon (104 rows intact, backup+restore-proof re-run against it) were the only survivors.
+- RECOVERY: re-added origin → fetch (token, one-shot credential helper) → verified origin/main = afca8c7 → hard reset + clean (learned: .env was TRACKED in daemon HEAD, so reset --hard deleted it — .env* gitignore now effective on the clean base) → daemon chain purged.
+- .ENV REBUILD (gitignored, values never logged): DATABASE_URL pooled + DIRECT_URL direct (reconstructed from session memory, PROVEN by successful 104-row dump + restore proof against Neon), fresh NEXTAUTH_SECRET (old sessions invalidated — harmless: owner login parked, Task 32-d), NEXTAUTH_URL, ADMIN_EMAILS (owner), REVALIDATE_SECRET; sidecars postgres-url/postgres-direct-url/nextauth-secret rewritten (self-heal continuity restored). Env inventory grep: app also reads GOOGLE_CLIENT_* (left unset = Google sign-in off, as before) + NEXT_PUBLIC_GOOGLE_ENABLED.
+- STEP 4 RE-CREATION: prisma/backup-pg.ts + prisma/verify-backup-pg.ts re-written byte-equivalent to the lost verified versions (q() closing-quote byte-checked with od this time); package.json db:backup/db:backup-verify re-added; dev.sh PG-backup block re-inserted + bash -n OK.
+- FULL RE-VERIFY (all green): prisma generate (rolled-back node_modules held a SQLite-era client — regenerated for postgresql) → backup OK (104 rows) → RESTORE PROOF PASS (104/104, 61.3s) → stale R1-era server killed by PID → full dev.sh boot: self-heal kept .env, PG backup fired (11.3s), db:push, "Health check passed" → route sweep 18/18 real routes 200 + unknown 404 → lint 0/0 → tsc clean (only pre-existing sandbox skills/ noise) → dev.log 0 errors → browser: recipe page Persian content from Postgres, footer gap 0px, home h1 + stats render.
+- R3-M CLOSURE (owner's exact line, recorded verbatim): "R3-M CLOSED — content + accounts on PostgreSQL (Neon, Frankfurt), automatic backups proven (104/104 replay), repository contract intact."
+- NEXT-PHASE RECOMMENDATION (owner-requested, delivered in report): go STRAIGHT to R4 (admin panel) — defer the OpenAPI contract (R3.5-M) until after R4 settles the admin surface. Reasoning: (1) the de-facto contract (src/data signatures + one browser client) has exactly one consumer today — a spec now would document APIs R4 is about to change (admin, publish-revalidate, user management) = double work; (2) every OPEN pain item is R4-shaped: parked owner login resolves via R4 fresh admin user, non-technical content editing needs the admin UI (SQL console is not an editor), the 503 revalidate placeholder awaits R4's publish trigger, /api/search-index is an R4 note; (3) spec AFTER the surface stabilizes = written once, correct.
+
+Stage Summary:
+- R3-M CLOSED. Pushed history = R3-M steps 1+2+3 (via afca8c7) + Step 4 recovery commit (this push). Site on restored R3-M code serving from Neon; backups armed on every boot; restore-proof re-passed.
+- Owner token used ONCE for this push — revoke now. Sessions reset by fresh NEXTAUTH_SECRET.
+- NEXT: R4 (admin panel) per recommendation — owner's GO pending.
+
+NOT BUILT: R3.5-M OpenAPI (deferred until post-R4), R4 admin/publish-revalidate//api/search-index (next phase), forgot/change-password (R5), no deploy/live-site work.
