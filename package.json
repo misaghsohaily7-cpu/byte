@@ -14,6 +14,7 @@
     "db:seed-content": "bun prisma/seed-content.ts",
     "db:migrate-users": "bun prisma/migrate-users.ts",
     "db:backup": "bun prisma/backup-pg.ts",
+    "db:seed-plans": "bun prisma/seed-plans.ts",
     "db:backup-verify": "bun prisma/verify-backup-pg.ts"
   },
   "dependencies": {

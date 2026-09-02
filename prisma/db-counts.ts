@@ -29,5 +29,8 @@ await safe("Article", () => db.article.count());
 await safe("Product", () => db.product.count());
 await safe("ProductVariant", () => db.productVariant.count());
 await safe("Category", () => db.category.count());
+await safe("MembershipPlan", () => db.membershipPlan.count());
+await safe("Subscription", () => db.subscription.count());
+await safe("Payment", () => db.payment.count());
 
 await db.$disconnect();

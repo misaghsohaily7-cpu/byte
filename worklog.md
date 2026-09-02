@@ -1306,3 +1306,26 @@ Stage Summary:
 - R5a COMPLETE: auth self-service, the pantry detail pages with honest commerce, content cleanup, and the comments MVP — four owner-verified deliverables on top of the R4 CMS, with the server-lifecycle knowledge permanently documented.
 
 NOT BUILT (carried): email delivery Provider (reset stays dev.log/chat-honest), comment pagination (cap 200) / threading / editing / notifications, Redis rate-limit swap (interface documented), s3 storage adapter, per-locale public filtering, /api/search-index, R6 scope awaiting the architecture debrief. No deploy talk. STOP.
+
+---
+Task ID: 47 (R5b — BYTE CLUB: PREMIUM INFRASTRUCTURE, PHASE 1 DATA)
+Agent: Z.ai Code
+Task: Owner-ordered R5b Phase 1 — membership/payment schema (additive db:push with backup first), plan catalog seed (3 placeholders), verify is_pro present on content models. NO gating UI, NO payment flow — Phase 1 is data-only; STOP for owner VERIFY after.
+
+Work Log:
+- Backup FIRST (project convention): `bun run db:backup` + `db:backup-verify` restore-proof PASS — byte-pg-2026-09-02T13-23-45.{json,sql}, 112 rows, scratch schema residue check clean. Baseline: User 2 / Recipe 4 / RecipeVariation 7 / Article 3 / Product 4 / FormulaItem 32 / Tag 17 / Ingredient 10 / Vertical 4.
+- ENV HAZARD NOTE (generalizes the Task 45 recipe): in this sandbox shell `source .env` does NOT reliably override the preset `DATABASE_URL=file:…` (assignment silently loses). The proven pattern is dev.sh's sidecar extraction: `export DATABASE_URL="$(cat .zscripts/postgres-url)" DIRECT_URL="$(cat .zscripts/postgres-direct-url)"` at spawn level — values stay out of command output entirely.
+- `prisma/schema.prisma` — three models added (project conventions: String statuses + comments, Json arrays, no scalar lists):
+  * MembershipPlan: slug unique / nameFa,En / priceAmount Int / currency (IRR default) / interval ("monthly"|"yearly"|"lifetime", open) / featuresFa,En Json / isActive. Index isActive.
+  * Subscription: userId→User CASCADE / planId→MembershipPlan / status ("active"|"expired"|"cancelled") / startedAt / expiresAt NULL=lifetime / source ("manual"|"gateway") / gatewayRef?. Indexes (userId,status), planId, (status,expiresAt). "Unique active per user" enforced at repository layer (Prisma has no partial unique index) — documented in schema comment; the (userId,status) index keeps that check cheap.
+  * Payment: userId→User CASCADE / subscriptionId→Subscription nullable SET-NULL (ledger survives subscription deletion) / orderRef UNIQUE (ours) / amount / currency / status ("pending"|"paid"|"failed"|"cancelled") / provider (records the PAYMENT_PROVIDER value per row) / providerRef? (theirs) / createdAt. Indexes userId, status, (provider,createdAt).
+  * User gains back-relations subscriptions[] / payments[].
+- `bun run db:push` — additive, in sync 9.9s, client regenerated (Prisma 6.19.2). No data loss: post-push inventory matches the backup baseline EXACTLY on all 15 pre-existing tables.
+- `prisma/seed-plans.ts` (new, idempotent upsert-by-slug) + package.json `db:seed-plans`: monthly 290000 IRR / yearly 2900000 IRR / lifetime 9900000 IRR placeholders, bilingual marketing features. Seeded 3, re-runnable any time.
+- `prisma/db-counts.ts` extended with MembershipPlan/Subscription/Payment (canonical inventory probe stays complete).
+- is_pro VERIFY (spec item): `isPro Boolean @default(false)` present on Recipe (L184), RecipeVariation (L226), Article (L289), Product (L334) + ProductVariant/Category — NOTHING to add. NOTE for Phase 3: the public TS mapped types (Article/Product/Variation/RecipeFamily in src/data/types.ts) do NOT yet expose is_pro — deliberate; Phase 3 decides the public gating contract.
+- Catalog proof: 12 indexes/constraints on the 3 new tables verified via pg_indexes (incl. Subscription_userId_status_idx).
+- Health after push: `bun run lint` clean; dev server serving GET / 200 (first hit 5.5s cold compile, then warm).
+
+Stage Summary:
+- R5b Phase 1 COMPLETE and verified: club tables live (MembershipPlan 3 rows seeded / Subscription 0 / Payment 0), zero impact on existing data (baseline parity), payment-model proven provider-agnostic by design (per-row `provider` + unique orderRef + SetNull subscription). Backup artifact exists pre-push; restore-proofed.
