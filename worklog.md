@@ -1275,3 +1275,34 @@ Stage Summary:
 - The blank page was the dead dev server (OOM-killed platform spawn) + a wrong-env restart trap — NOT a broken route; the durable spawn recipe (double-fork orphan + spawn-level env + heap cap) is now proven and documented. Reset link delivered fresh in chat. R5a item 4 (comments MVP) is COMPLETE: role-based moderation defaults, login-gated retro public UI on both comment surfaces, full admin moderation with badge, rate limit, cascade proof — owner-verified flows end-to-end via real UI paths where possible.
 
 NOT BUILT (explicitly): email delivery Provider (reset link stays dev.log/chat-honest); comment pagination (list capped at 200; fine at private-site scale — R6 candidate); comment editing/threading/notifications (not in MVP scope); per-locale public filtering (documented R5 candidate, untouched); s3 storage adapter; Redis rate-limit swap (interface documented). STOP — awaiting owner verification + fresh push token. R5a is COMPLETE pending that verification.
+
+---
+Task ID: 45 ADDENDUM (R5a ITEM 4 VERIFIED by owner)
+Agent: Z.ai Code
+Task: Owner verification recording. Owner's words (intent verbatim): "R5a item 4 VERIFIED (after owner review — I tested comments, moderation page, login-gate)." Owner then ordered: STEP 1 — push R5a (b3d2996 + absorbed daemon commits) with a fresh fine-grained token (in-memory only, single use, revoke on report); STEP 2 — the R5a CLOSURE entry; then STOP for the architecture-review debrief in external chat.
+
+Work Log:
+- All item-4 acceptance gates crossed by the owner personally: public comment flow, /admin/comments moderation, login-gate behavior.
+
+Stage Summary:
+- R5a's final deliverable is owner-proven. Push + closure follow; no further phases until the owner's external debrief lands.
+
+---
+Task ID: 46 (R5a CLOSURE — phase summary, owner-verified)
+Agent: Z.ai Code
+Task: Write the official R5a closure entry per owner instruction: all 4 items owner-verified, server-lifecycle fix documented, R5a marked COMPLETE.
+
+Work Log:
+- R5a ITEM 1 — AUTH SELF-SERVICE (owner-verified): /forgot-password (JWT 30min single-use, jti stored SHA-256-hashed, link to dev.log/chat ONLY — honest, no fake email), /reset-password (single-use), change-password in /me + /admin/settings, sessionVersion revocation gate on sensitive surfaces, rate limit 3/h/email.
+- R5a ITEM 1.5 — LOGIN-PAGE FORGOT LINKS (owner-verified): «رمز را فراموش کرده‌اید؟» on /login + admin twin — the reset flow became reachable by real users.
+- R5a ITEM 2 — /shop/[slug] PRODUCT DETAIL (owner-verified): server-rendered gallery/price/blurb/why-chose/stock/SKU, related recipes bidirectional (focaccia↔banneton, barbari↔bench-scraper), JSON-LD Product + canonical + ISR 60, honest order CTA → /contact prefill (chip + edit-survival), publish/unpublish wired to the engine, real 404s, ≤3 queries via repository.
+- R5a ITEM 3 — CONTENT CLEANUP (owner-verified): «سلام» article + «لللل» product deleted through the REAL admin API with the revalidate engine sweeping after each deletion; test recipe my-test-bread found ALREADY ABSENT (reported, never recreated); sourdough-bread + cold-brew-bottle kept as real content; baselines reconciled with before/after table; QA residue audited to zero.
+- R5a ITEM 4 — COMMENTS MVP (owner-verified): role-based defaults (staff=published / user=hidden), 5/hour rate limit, login-gated retro comment bands on articles + variations with staff badges + honest pending notices, /admin/comments moderation (filter tabs, approve/hide/delete + confirm modal + revalidate engine), «نظرات» nav item with live pending badge, cascade-delete proven with a QA user, Comment table needed NO schema change.
+- SERVER-LIFECYCLE FIX (documented for all future sessions): the "blank page" was the OOM-killed dev server (dmesg: next-server anon-rss 2.3GB on a 4GB sandbox) compounded by the sandbox's DATABASE_URL=file:… shell pre-set beating .env on restart and the call-scoped process reaper. DURABLE RECIPE: spawn via double-fork orphan (bash -c "… setsid nohup bun run dev … & sleep 0.3; exit 0") + Neon URLs extracted from .env as spawn-level data + NODE_OPTIONS=--max-old-space-size=2560; missing tailwindcss-animate dep restored.
+- PUSH: R5a pushed to origin/main (b3d2996 lineage + daemon UUID commits absorbed per convention) using a fresh fine-grained token IN-MEMORY ONLY (single push, masked output, never written to disk/config/log) — owner revokes on report.
+- Architecture-review debrief follows in external chat; R6 does NOT start without explicit owner GO.
+
+Stage Summary:
+- R5a COMPLETE: auth self-service, the pantry detail pages with honest commerce, content cleanup, and the comments MVP — four owner-verified deliverables on top of the R4 CMS, with the server-lifecycle knowledge permanently documented.
+
+NOT BUILT (carried): email delivery Provider (reset stays dev.log/chat-honest), comment pagination (cap 200) / threading / editing / notifications, Redis rate-limit swap (interface documented), s3 storage adapter, per-locale public filtering, /api/search-index, R6 scope awaiting the architecture debrief. No deploy talk. STOP.
