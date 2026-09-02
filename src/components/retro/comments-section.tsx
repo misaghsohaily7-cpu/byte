@@ -1,0 +1,238 @@
+"use client";
+
+/**
+ * CommentsSection (R5a item 4) — the public retro comment band.
+ *
+ * Mounted on /log/:slug (article) and /recipes/:slug/:variation pages.
+ * - Lists PUBLISHED comments only (GET /api/comments) — what the API
+ *   returns is exactly what the moderation surface approved.
+ * - Login-gated posting: signed-out readers get an honest gate card.
+ * - ROLE-BASED DEFAULT STATUS (owner rule): staff posts go live instantly;
+ *   plain-reader posts land "hidden" and the UI says so — no fake success.
+ * - Rate limit feedback (429) and server errors surface as mono strips.
+ */
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
+import { LoaderCircle, MessageCircle } from "lucide-react";
+import { UI } from "@/data/client";
+import { useLanguage } from "@/context/language-context";
+import { RetroButton } from "@/components/retro/retro-button";
+import { cn } from "@/lib/utils";
+
+type CommentTarget = "article" | "variation";
+
+type CommentRow = {
+  id: string;
+  text: string;
+  createdAt: string;
+  authorName: string;
+  isStaff: boolean;
+};
+
+type Notice = "published" | "hidden" | "rate_limited" | "error" | null;
+
+const MAX_LEN = 1000;
+
+export function CommentsSection({
+  contentType,
+  contentId,
+}: {
+  contentType: CommentTarget;
+  contentId: string;
+}) {
+  const { t, isFa } = useLanguage();
+  const ui = UI.comments as Record<string, string>;
+  const { status } = useSession();
+
+  const [comments, setComments] = useState<CommentRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [text, setText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(
+        `/api/comments?contentType=${encodeURIComponent(contentType)}&contentId=${encodeURIComponent(contentId)}`,
+        { cache: "no-store" },
+      );
+      const data = (await res.json()) as { comments?: CommentRow[] };
+      setComments(data.comments ?? []);
+    } catch {
+      setComments([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [contentType, contentId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  /* fresh language toggle → re-localized dates only; comments stay put */
+  const localizedDate = (iso: string) =>
+    new Date(iso).toLocaleDateString(isFa ? "fa-IR" : "en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contentType, contentId, text: trimmed }),
+      });
+      if (res.status === 201) {
+        const data = (await res.json()) as { status?: "published" | "hidden" };
+        setText("");
+        if (data.status === "published") {
+          setNotice("published");
+          await load();
+        } else {
+          setNotice("hidden");
+        }
+      } else if (res.status === 429) {
+        setNotice("rate_limited");
+      } else {
+        setNotice("error");
+      }
+    } catch {
+      setNotice("error");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const signedIn = status === "authenticated";
+
+  return (
+    <section
+      aria-label={t(ui, "title")}
+      className="mt-14 border-t-2 border-ink pt-8"
+    >
+      {/* header */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p className="font-pixel text-[9px] tracking-widest text-ink-soft">
+            {t(ui, "kicker")}
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-bold">
+            {t(ui, "title")}
+            <span className="ms-3 align-middle font-mono text-xs font-bold text-brand-deep">
+              {loading ? "…" : comments.length} {t(ui, "count")}
+            </span>
+          </h2>
+        </div>
+        <MessageCircle className="h-5 w-5 text-ink-soft" aria-hidden />
+      </div>
+
+      {/* list */}
+      {loading ? (
+        <p className="mt-6 flex items-center gap-2 font-mono text-xs text-ink-soft">
+          <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+          {t(ui, "loading")}
+        </p>
+      ) : comments.length === 0 ? (
+        <p className="mt-6 border-2 border-dashed border-ink/40 bg-surface p-5 font-mono text-xs text-ink-soft">
+          {t(ui, "empty")}
+        </p>
+      ) : (
+        <ul className="mt-6 space-y-3">
+          {comments.map((c, idx) => (
+            <li
+              key={c.id}
+              className="border-2 border-ink bg-surface p-4 shadow-hard"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-[10px] font-bold tracking-wider text-ink-soft">
+                  #{comments.length - idx}
+                </span>
+                <span className="font-display text-sm font-bold">{c.authorName}</span>
+                {c.isStaff && (
+                  <span className="border border-ink bg-mustard px-1.5 py-px font-mono text-[9px] font-bold uppercase tracking-wider text-ink">
+                    {t(ui, "staff_badge")}
+                  </span>
+                )}
+                <time
+                  dateTime={c.createdAt}
+                  className="ms-auto font-mono text-[10px] text-ink-soft"
+                >
+                  {localizedDate(c.createdAt)}
+                </time>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-7 text-ink">
+                {c.text}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* notice strips */}
+      {notice && (
+        <p
+          role="status"
+          className={cn(
+            "mt-5 border-2 p-3 font-mono text-xs",
+            notice === "published" && "border-leaf bg-surface text-ink",
+            notice === "hidden" && "border-ink bg-mustard/30 text-ink",
+            notice === "rate_limited" && "border-brand bg-surface text-ink",
+            notice === "error" && "border-brand bg-surface text-brand-deep",
+          )}
+        >
+          {notice === "published" && t(ui, "published_notice")}
+          {notice === "hidden" && t(ui, "hidden_notice")}
+          {notice === "rate_limited" && t(ui, "rate_limited")}
+          {notice === "error" && t(ui, "error")}
+        </p>
+      )}
+
+      {/* composer / gate */}
+      {signedIn ? (
+        <form onSubmit={submit} className="mt-6 border-2 border-ink bg-surface p-4 shadow-hard">
+          <label
+            htmlFor={`comment-text-${contentType}-${contentId}`}
+            className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft"
+          >
+            {t(ui, "form_label")}
+          </label>
+          <textarea
+            id={`comment-text-${contentType}-${contentId}`}
+            value={text}
+            onChange={(e) => setText(e.target.value.slice(0, MAX_LEN))}
+            placeholder={t(ui, "placeholder")}
+            rows={4}
+            maxLength={MAX_LEN}
+            className="mt-2 w-full resize-y border-2 border-ink bg-cream p-3 font-mono text-sm leading-6 outline-none placeholder:text-ink-soft/60 focus:border-brand"
+          />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <span className="font-mono text-[10px] text-ink-soft">
+              {text.length}/{MAX_LEN} {t(ui, "char_count")}
+            </span>
+            <RetroButton type="submit" tone="primary" disabled={submitting || !text.trim()}>
+              <span className="font-mono text-xs">
+                {submitting ? t(ui, "submitting") : t(ui, "submit")}
+              </span>
+            </RetroButton>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-2 border-dashed border-ink/40 bg-surface p-4">
+          <p className="font-mono text-xs text-ink-soft">{t(ui, "gate")}</p>
+          <RetroButton asChild tone="primary" className="font-mono text-xs">
+            <Link href="/login">{t(ui, "gate_cta")}</Link>
+          </RetroButton>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -31,6 +31,7 @@ import { ImageFrame } from "@/components/retro/image-frame";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { ReadingProgress } from "@/components/retro/reading-progress";
+import { CommentsSection } from "@/components/retro/comments-section";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -282,6 +283,9 @@ export function ArticleScreen({ slug }: { slug: string }) {
           </div>
         </nav>
       )}
+
+      {/* ---------------- comments (R5a item 4) ---------------- */}
+      <CommentsSection contentType="article" contentId={article.id} />
     </div>
   );
 }

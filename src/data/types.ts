@@ -73,6 +73,8 @@ export interface StepBlock {
 }
 
 export interface Variation {
+  /** DB id — stable under slug renames; the comments contentId (R5a item 4) */
+  id: string;
   slug: string;
   name_fa: string;
   name_en: string;
@@ -136,6 +138,8 @@ export type ArticleBlock =
   | { type: "image"; src: string; alt_fa?: string; alt_en?: string };
 
 export interface Article {
+  /** DB id — stable under slug renames; the comments contentId (R5a item 4) */
+  id: string;
   slug: string;
   title_fa: string;
   title_en: string;

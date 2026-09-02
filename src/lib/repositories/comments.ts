@@ -1,0 +1,241 @@
+import { db } from "@/lib/db";
+import { isPanelRole } from "@/lib/repositories/users";
+
+/**
+ * Admin repository — COMMENTS (R5a item 4).
+ *
+ * The ONLY module allowed to touch the Comment table. API routes import
+ * from here — never Prisma in components/pages (owner rule: everything
+ * through the repository layer).
+ *
+ * STATUS POLICY (owner-ordered, overrides the schema's Decision-B default):
+ *   - comment by PANEL role (admin | editor | legacy staff) → "published"
+ *   - comment by a plain "user"                            → "hidden"
+ * Moderators flip status via the admin surface; the schema default
+ * ("published") is never relied on for creation — the role decides.
+ *
+ * Query budget: public list = 1 query; admin list = rows + counts +
+ * ≤2 title lookups (API-call scope, mirrors the registries precedent).
+ */
+
+export const COMMENT_TARGETS = ["article", "variation"] as const;
+export type CommentTarget = (typeof COMMENT_TARGETS)[number];
+
+export const COMMENT_STATUSES = ["published", "hidden"] as const;
+export type CommentStatus = (typeof COMMENT_STATUSES)[number];
+
+export function isCommentTarget(v: string): v is CommentTarget {
+  return (COMMENT_TARGETS as readonly string[]).includes(v);
+}
+
+export function isCommentStatus(v: string): v is CommentStatus {
+  return (COMMENT_STATUSES as readonly string[]).includes(v);
+}
+
+export type PublicCommentRow = {
+  id: string;
+  text: string;
+  createdAt: string;
+  authorName: string;
+  isStaff: boolean;
+};
+
+export type AdminCommentRow = {
+  id: string;
+  text: string;
+  status: CommentStatus;
+  createdAt: string;
+  authorName: string;
+  authorEmail: string;
+  authorRole: string;
+  contentType: CommentTarget;
+  contentId: string;
+  /** best-effort display title of the target content (fa + en) */
+  contentTitleFa: string | null;
+  contentTitleEn: string | null;
+};
+
+export type CommentCounts = { all: number; published: number; hidden: number };
+
+const AUTHOR_SELECT = { name: true, email: true, role: true } as const;
+
+/** Published comments for one piece of content — newest first, 1 query. */
+export async function listPublicComments(
+  contentType: CommentTarget,
+  contentId: string,
+): Promise<PublicCommentRow[]> {
+  const rows = await db.comment.findMany({
+    where: { contentType, contentId, status: "published" },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: { id: true, text: true, createdAt: true, user: { select: AUTHOR_SELECT } },
+  });
+  return rows.map((c) => ({
+    id: c.id,
+    text: c.text,
+    createdAt: c.createdAt.toISOString(),
+    authorName: c.user?.name?.trim() || "BYTE",
+    isStaff: isPanelRole(c.user?.role),
+  }));
+}
+
+/**
+ * Create a comment with the ROLE-BASED DEFAULT status (staff → published,
+ * user → hidden). Returns the effective status so the UI can give honest
+ * feedback ("live" vs "pending approval").
+ */
+export async function createComment(input: {
+  authorId: string;
+  contentType: CommentTarget;
+  contentId: string;
+  text: string;
+}): Promise<{ id: string; status: CommentStatus } | null> {
+  const author = await db.user.findUnique({
+    where: { id: input.authorId },
+    select: { id: true, role: true },
+  });
+  if (!author) return null;
+  const status: CommentStatus = isPanelRole(author.role) ? "published" : "hidden";
+  const row = await db.comment.create({
+    data: {
+      text: input.text,
+      authorId: author.id,
+      contentType: input.contentType,
+      contentId: input.contentId,
+      status,
+    },
+    select: { id: true, status: true },
+  });
+  return { id: row.id, status };
+}
+
+/** Pending (hidden) count — the admin-nav badge. 1 aggregate query. */
+export async function countHiddenComments(): Promise<number> {
+  return db.comment.count({ where: { status: "hidden" } });
+}
+
+/** Status totals for the admin filter tabs. 1 groupBy query. */
+export async function getCommentCounts(): Promise<CommentCounts> {
+  const grouped = await db.comment.groupBy({ by: ["status"], _count: { _all: true } });
+  let published = 0;
+  let hidden = 0;
+  for (const g of grouped) {
+    if (g.status === "published") published = g._count._all;
+    if (g.status === "hidden") hidden = g._count._all;
+  }
+  return { all: published + hidden, published, hidden };
+}
+
+/**
+ * Admin list — newest first, optional status filter, with author identity
+ * and the target content's title resolved for display (≤2 extra lookups
+ * for the distinct ids on the page; titles are display sugar only).
+ */
+export async function listAdminComments(options: {
+  status?: CommentStatus | "all";
+  take?: number;
+}): Promise<{ rows: AdminCommentRow[]; counts: CommentCounts }> {
+  const take = Math.min(Math.max(options.take ?? 50, 1), 200);
+  const where = options.status && options.status !== "all" ? { status: options.status } : {};
+
+  const [rows, counts] = await Promise.all([
+    db.comment.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take,
+      select: {
+        id: true,
+        text: true,
+        status: true,
+        createdAt: true,
+        contentType: true,
+        contentId: true,
+        user: { select: AUTHOR_SELECT },
+      },
+    }),
+    getCommentCounts(),
+  ]);
+
+  const articleIds = [...new Set(rows.filter((r) => r.contentType === "article").map((r) => r.contentId))];
+  const variationIds = [...new Set(rows.filter((r) => r.contentType === "variation").map((r) => r.contentId))];
+
+  const [articleRows, variationRows] = await Promise.all([
+    articleIds.length
+      ? db.article.findMany({
+          where: { id: { in: articleIds } },
+          select: { id: true, titleFa: true, titleEn: true },
+        })
+      : Promise.resolve([]),
+    variationIds.length
+      ? db.recipeVariation.findMany({
+          where: { id: { in: variationIds } },
+          select: { id: true, nameFa: true, nameEn: true, recipe: { select: { titleFa: true, titleEn: true } } },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const articleTitles = new Map(articleRows.map((a) => [a.id, { fa: a.titleFa, en: a.titleEn }]));
+  const variationTitles = new Map(
+    variationRows.map((v) => [
+      v.id,
+      { fa: `${v.recipe.titleFa} — ${v.nameFa}`, en: `${v.recipe.titleEn} — ${v.nameEn}` },
+    ]),
+  );
+
+  return {
+    rows: rows.map((c) => {
+      const titles = c.contentType === "article" ? articleTitles.get(c.contentId) : variationTitles.get(c.contentId);
+      return {
+        id: c.id,
+        text: c.text,
+        status: (isCommentStatus(c.status) ? c.status : "hidden") as CommentStatus,
+        createdAt: c.createdAt.toISOString(),
+        authorName: c.user?.name?.trim() || "—",
+        authorEmail: c.user?.email ?? "—",
+        authorRole: c.user?.role ?? "—",
+        contentType: (isCommentTarget(c.contentType) ? c.contentType : "article") as CommentTarget,
+        contentId: c.contentId,
+        contentTitleFa: titles?.fa ?? null,
+        contentTitleEn: titles?.en ?? null,
+      };
+    }),
+    counts,
+  };
+}
+
+/** Approve / hide. Returns the row (with target) so the caller can revalidate. */
+export async function setCommentStatus(
+  id: string,
+  status: CommentStatus,
+): Promise<{ contentType: string; contentId: string } | null> {
+  try {
+    const row = await db.comment.update({
+      where: { id },
+      data: { status },
+      select: { contentType: true, contentId: true },
+    });
+    return row;
+  } catch {
+    return null; // P2025 — gone
+  }
+}
+
+export async function deleteAdminComment(id: string): Promise<boolean> {
+  try {
+    await db.comment.delete({ where: { id } });
+    return true;
+  } catch {
+    return false; // P2025 — already gone
+  }
+}
+
+/** Target existence check before accepting a comment (1 query). */
+export async function commentTargetExists(
+  contentType: CommentTarget,
+  contentId: string,
+): Promise<boolean> {
+  if (contentType === "article") {
+    return !!(await db.article.findUnique({ where: { id: contentId }, select: { id: true } }));
+  }
+  return !!(await db.recipeVariation.findUnique({ where: { id: contentId }, select: { id: true } }));
+}

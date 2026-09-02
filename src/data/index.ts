@@ -101,6 +101,7 @@ function mapItem(it: {
 
 function mapVariation(v: FullVariation): Variation {
   return {
+    id: v.id,
     slug: v.slug,
     name_fa: v.nameFa,
     name_en: v.nameEn,
@@ -176,6 +177,7 @@ function normalizeBodyBlocks(raw: unknown): ArticleBlock[] {
 
 function mapArticle(row: FullArticle): Article {
   return {
+    id: row.id,
     slug: row.slug,
     title_fa: row.titleFa,
     title_en: row.titleEn,

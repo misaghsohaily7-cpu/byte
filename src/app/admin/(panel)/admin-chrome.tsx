@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import {
   Settings,
@@ -11,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   FileJson,
+  MessageSquare,
   Newspaper,
   Package,
   Shapes,
@@ -44,6 +46,7 @@ const NAV: NavItem[] = [
   { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: true },
   { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: true },
   { href: "/admin/products", label: "Products", icon: Package, enabled: true },
+  { href: "/admin/comments", label: "Comments", icon: MessageSquare, enabled: true },
   { href: "/admin/tags", label: "Tags", icon: Tags, enabled: true },
   { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
   { href: "/admin/import", label: "Import", icon: FileJson, enabled: true },
@@ -51,6 +54,45 @@ const NAV: NavItem[] = [
   { href: "/admin/settings", label: "Settings", icon: Settings, enabled: true },
   { href: "/admin/users", label: "Users", icon: Users, enabled: true },
 ];
+
+/**
+ * PendingBadge (R5a item 4) — hidden-comment count next to the Comments
+ * nav item. Fetches the counts scope once per admin mount and re-fetches
+ * when the moderation client dispatches byte:comments-updated. Renders
+ * nothing at zero (and until the first count lands) — honest, no jank.
+ */
+function PendingBadge() {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/admin/comments?scope=counts", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as { counts?: { hidden?: number } };
+          if (alive) setN(data.counts?.hidden ?? 0);
+        }
+      } catch {
+        /* badge is best-effort */
+      }
+    };
+    void load();
+    window.addEventListener("byte:comments-updated", load);
+    return () => {
+      alive = false;
+      window.removeEventListener("byte:comments-updated", load);
+    };
+  }, []);
+  if (n === null || n <= 0) return null;
+  return (
+    <span
+      aria-label={`${n} comments pending moderation`}
+      className="ml-auto shrink-0 bg-brand px-1.5 py-px font-mono text-[9px] font-bold leading-4 text-ink"
+    >
+      {n}
+    </span>
+  );
+}
 
 function NavLinks({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
@@ -71,6 +113,7 @@ function NavLinks({ compact = false }: { compact?: boolean }) {
                 {item.phase}
               </span>
             )}
+            {item.href === "/admin/comments" && <PendingBadge />}
           </>
         );
         const base = cn(

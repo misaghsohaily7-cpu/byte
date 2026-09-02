@@ -34,6 +34,7 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { FilterChip } from "@/components/retro/filter-chip";
 import { RetroButton } from "@/components/retro/retro-button";
 import { StepChecklistRow } from "@/components/retro/step-checklist-row";
+import { CommentsSection } from "@/components/retro/comments-section";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { useToast } from "@/hooks/use-toast";
@@ -615,6 +616,9 @@ export function VariationScreen({
           </div>
         </nav>
       )}
+
+      {/* ---------------- comments (R5a item 4) ---------------- */}
+      <CommentsSection contentType="variation" contentId={variation.id} />
     </div>
   );
 }
