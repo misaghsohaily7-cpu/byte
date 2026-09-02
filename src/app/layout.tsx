@@ -9,15 +9,6 @@ import "@fontsource/estedad/900.css";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
-import { ContentProvider } from "@/data/client";
-import { buildContentSnapshot } from "@/data";
-import { KeyShortcuts } from "@/components/system/key-shortcuts";
-import { TabTitleSync } from "@/components/system/tab-title";
-import { AccountSync } from "@/components/system/account-sync";
-import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
-import { BackToTop } from "@/components/layout/back-to-top";
-import { SkipToContent } from "@/components/layout/skip-to-content";
 
 // EN display + body
 const spaceGrotesk = Space_Grotesk({
@@ -98,64 +89,33 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default async function RootLayout({
+/**
+ * ROOT layout — R4a slim-down.
+ *
+ * Pre-R4a this layout carried the public chrome (header/footer/shortcuts)
+ * AND the content snapshot around every route. The chrome + snapshot now
+ * live in the (site) route-group layout / <PublicShell>, so:
+ *   - public routes: identical rendering, zero design change
+ *   - /admin routes: own utilitarian shell, NO public chrome, NO content
+ *     snapshot round-trip (0 content queries on admin renders)
+ *
+ * The root layer keeps only what BOTH surfaces share: fonts, global
+ * providers (session/language/favorites), the toast layer.
+ */
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // R3-M Step 3: content lives in PostgreSQL. ONE snapshot round-trip per
-  // render (baked into ISR by revalidate: 60) feeds every client screen.
-  const content = await buildContentSnapshot();
   return (
     // FA is the default language: lang="fa" dir="rtl" until the client says otherwise
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <body
         className={`${spaceGrotesk.variable} ${plexMono.variable} ${vazirmatn.variable} ${pressStart2P.variable} antialiased`}
       >
-        {/* WebSite JSON-LD — wires the /search console into sitelinks search boxes */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "WebSite",
-              name: "BYTE",
-              alternateName: "دیجیتال فود کالچر",
-              url: "https://byte.food",
-              inLanguage: ["fa", "en"],
-              potentialAction: {
-                "@type": "SearchAction",
-                target: {
-                  "@type": "EntryPoint",
-                  urlTemplate: "https://byte.food/search?q={search_term_string}",
-                },
-                "query-input": "required name=search_term_string",
-              },
-            }),
-          }}
-        />
-        {/* App Router shell (R2): providers + chrome wrap every real route.
-            LanguageProvider is hydration-safe — SSR renders FA, the client
-            store flips to the saved language right after hydration. */}
-        <ContentProvider content={content}>
-          <Providers>
-            <div className="flex min-h-screen flex-col bg-cream text-ink">
-              <SkipToContent />
-              <KeyShortcuts />
-              {/* live tab-title language switch - document.title only,
-                  server metadata (FA) stays untouched for crawlers */}
-              <TabTitleSync />
-              <Header />
-              {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
-              <AccountSync />
-              <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
-                {children}
-              </div>
-              <Footer />
-              <BackToTop />
-            </div>
-          </Providers>
-        </ContentProvider>
+        {/* App Router shell: providers are surface-agnostic (the admin panel
+            uses the same NextAuth session context); chrome is per-surface. */}
+        <Providers>{children}</Providers>
         <Toaster />
       </body>
     </html>

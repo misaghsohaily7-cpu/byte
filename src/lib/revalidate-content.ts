@@ -1,0 +1,72 @@
+import { revalidatePath } from "next/cache";
+
+/**
+ * REVALIDATE-ON-PUBLISH ENGINE (R4a) — replaces the R3-M placeholder.
+ *
+ * Owner propagation rule: "Publish flow must auto-propagate: listing,
+ * vertical page, tag pages, related sections, sitemap — no manual rebuild
+ * buttons."
+ *
+ * Design decision (documented in worklog Task 36): ANY publish/unpublish
+ * purges the FULL content surface in one deterministic sweep, using the
+ * dynamic-route form so every detail page of a kind is invalidated without
+ * enumerating slugs:
+ *   /  ·  /recipes  ·  /recipes/[slug]  ·  /recipes/[slug]/[variation]
+ *   /log  ·  /log/[slug]  ·  /shop  ·  /shop/[slug]
+ *   /tags/<slug> for the tags passed in scope  ·  /sitemap.xml
+ *
+ * Why full-sweep instead of minimal per-slug paths: related sections cross
+ * all three models (a recipe page shows article+product chips), verticals
+ * surface through the recipes list, and the (site) layout snapshot is part
+ * of every baked route — a full sweep is the ONLY guarantee that nothing
+ * stale survives. Private-site scale makes the cost trivial (~10 cache
+ * invalidations per publish, no DB round-trips).
+ *
+ * R4b editors call this after EVERY successful publish-state write; the
+ * /api/admin/revalidate endpoint exposes it to staff sessions + the
+ * REVALIDATE_SECRET script path.
+ */
+
+export type RevalidateType = "recipe" | "article" | "product";
+
+export type RevalidateScope = {
+  /** tag slugs affected by the change — their /tags/<slug> pages get purged */
+  tags?: string[];
+};
+
+/** Purge the full content surface. Returns the touched paths (for audit). */
+export function revalidateContent(scope: RevalidateScope = {}): string[] {
+  const touched: string[] = [];
+
+  const purge = (path: string) => {
+    revalidatePath(path);
+    touched.push(path);
+  };
+  // dynamic-route form: invalidates EVERY concrete page under the segment
+  const purgeAll = (path: string) => {
+    revalidatePath(path, "page");
+    touched.push(`${path}#all`);
+  };
+
+  // listings + home
+  purge("/");
+  purge("/recipes");
+  purge("/log");
+  purge("/shop");
+
+  // detail routes (all) — covers fresh slugs + related sections everywhere
+  purgeAll("/recipes/[slug]");
+  purgeAll("/recipes/[slug]/[variation]");
+  purgeAll("/log/[slug]");
+  purgeAll("/shop/[slug]");
+
+  // tag pages (open registry — no fixed route enumeration by design)
+  for (const slug of scope.tags ?? []) {
+    if (slug) purge(`/tags/${slug}`);
+  }
+
+  // sitemap regeneration on next request
+  purge("/sitemap.xml");
+
+  return touched;
+}

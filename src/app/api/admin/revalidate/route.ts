@@ -1,17 +1,37 @@
-import { revalidatePath } from "next/cache";
+import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { getUserRole, isPanelRole } from "@/lib/repositories/users";
+import {
+  revalidateContent,
+  type RevalidateType,
+} from "@/lib/revalidate-content";
 
 /**
- * R3-M Step 3 — REVALIDATE-ON-PUBLISH PLACEHOLDER.
+ * POST /api/admin/revalidate — PUBLISH TRIGGER (R4a).
  *
- * Real trigger lands with the R4 admin (publish/unpublish buttons call this
- * endpoint server-side after a successful write). Until then:
- *   - staff session (role=staff) OR `x-revalidate-secret` header matching
- *     process.env.REVALIDATE_SECRET may force it,
- *   - with neither configured/authorized it fails HONESTLY (503) and
- *     ISR (revalidate: 60) remains the only refresh path.
+ * REPLACES the R3-M placeholder (which could only nuke "/" with layout
+ * scope and answered 503 until R4). Now the real engine:
+ *
+ *   staff session (role admin|editor|legacy-staff, LIVE from the DB) OR
+ *   `x-revalidate-secret` header matching REVALIDATE_SECRET (script path)
+ *     → body { type?: "recipe"|"article"|"product", tags?: string[] }
+ *     → full content-surface sweep via revalidateContent()
+ *
+ * The type/tags fields are audit + forward-compat (R4b editors pass the
+ * published entity's kind and affected tag slugs); the sweep itself is
+ * full-surface by design — see src/lib/revalidate-content.ts.
+ *
+ * R4b integration contract: after ANY successful publish-state write,
+ * call this server-side (or import revalidateContent directly in the
+ * same route handler — the direct import avoids a self-HTTP round-trip).
+ *
+ * Error contract (JSON): { revalidated: false, reason }
+ * with 401 when neither credential path matches.
  */
+
+const VALID_TYPES: RevalidateType[] = ["recipe", "article", "product"];
+
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET;
   const provided = request.headers.get("x-revalidate-secret");
@@ -19,28 +39,46 @@ export async function POST(request: Request) {
   let staffAuthorized = false;
   try {
     const session = await getServerSession(authOptions);
-    staffAuthorized = session?.user?.role === "staff";
+    const userId = session?.user?.id;
+    staffAuthorized = isPanelRole(userId ? await getUserRole(userId) : null);
   } catch {
     staffAuthorized = false;
   }
 
   const secretAuthorized = Boolean(secret) && provided === secret;
   if (!staffAuthorized && !secretAuthorized) {
-    return Response.json(
+    return NextResponse.json(
       {
         revalidated: false,
-        reason: secret
-          ? "unauthorized (need staff session or matching x-revalidate-secret)"
-          : "not configured (set REVALIDATE_SECRET; real trigger lands with R4 admin)",
+        reason:
+          "unauthorized (need staff session or matching x-revalidate-secret)",
       },
-      { status: secret ? 401 : 503 },
+      { status: 401 },
     );
   }
 
-  revalidatePath("/", "layout");
-  return Response.json({
+  let body: {
+    type?: string;
+    tags?: string[];
+  } = {};
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    body = {};
+  }
+  const type: RevalidateType | undefined = VALID_TYPES.includes(
+    body.type as RevalidateType,
+  )
+    ? (body.type as RevalidateType)
+    : undefined;
+
+  const touched = revalidateContent({ tags: body.tags });
+
+  return NextResponse.json({
     revalidated: true,
-    scope: "layout /",
+    scope: "content-surface (R4a engine)",
+    type: type ?? "all",
+    touched,
     triggeredBy: staffAuthorized ? "staff-session" : "secret",
   });
 }

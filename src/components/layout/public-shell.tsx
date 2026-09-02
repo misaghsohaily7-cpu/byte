@@ -1,0 +1,65 @@
+/**
+ * PublicShell — the PUBLIC site chrome wrapper (R4a).
+ *
+ * R4a route-group split: the root layout used to carry the whole public
+ * chrome (header/footer/shortcuts) around EVERY route, which forced the
+ * retro identity onto /admin too. The chrome now lives here and is mounted
+ * by the (site) route group layout + the root not-found boundary — so:
+ *   - public pages  → identical chrome, byte-for-byte same DOM order
+ *   - /admin/*      → its own utilitarian shell (no public chrome)
+ *
+ * ZERO visual change for the public site — this is the same element tree
+ * the root layout rendered before R4a (same order, same classes).
+ */
+import { SkipToContent } from "@/components/layout/skip-to-content";
+import { KeyShortcuts } from "@/components/system/key-shortcuts";
+import { TabTitleSync } from "@/components/system/tab-title";
+import { Header } from "@/components/layout/header";
+import { AccountSync } from "@/components/system/account-sync";
+import { Footer } from "@/components/layout/footer";
+import { BackToTop } from "@/components/layout/back-to-top";
+
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      {/* WebSite JSON-LD — wires the /search console into sitelinks search boxes
+          (public-site-only: the admin surface must not emit it) */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "BYTE",
+            alternateName: "دیجیتال فود کالچر",
+            url: "https://byte.food",
+            inLanguage: ["fa", "en"],
+            potentialAction: {
+              "@type": "SearchAction",
+              target: {
+                "@type": "EntryPoint",
+                urlTemplate: "https://byte.food/search?q={search_term_string}",
+              },
+              "query-input": "required name=search_term_string",
+            },
+          }),
+        }}
+      />
+      <div className="flex min-h-screen flex-col bg-cream text-ink">
+        <SkipToContent />
+        <KeyShortcuts />
+        {/* live tab-title language switch - document.title only,
+            server metadata (FA) stays untouched for crawlers */}
+        <TabTitleSync />
+        <Header />
+        {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
+        <AccountSync />
+        <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+          {children}
+        </div>
+        <Footer />
+        <BackToTop />
+      </div>
+    </>
+  );
+}

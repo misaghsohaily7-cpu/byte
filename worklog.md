@@ -977,3 +977,67 @@ Stage Summary:
 - NEXT: R4 (admin panel) per recommendation — owner's GO pending.
 
 NOT BUILT: R3.5-M OpenAPI (deferred until post-R4), R4 admin/publish-revalidate//api/search-index (next phase), forgot/change-password (R5), no deploy/live-site work.
+
+---
+Task ID: 36 (R4a — ADMIN FOUNDATION, complete)
+Agent: Z.ai Code
+Task: Owner GO for R4 (admin panel). Build R4a: /admin routes with role gate + dark-ink/cream layout + dashboard, user management (search/role-change/create) + first-run bootstrap resolving the parked owner login (32-d), and REPLACE the R3-M revalidate placeholder with the real publish trigger. Zero public design change.
+
+Work Log:
+- AUTH SCOPE (freeze lift recorded): Task 32-d AUTH FREEZE lifted BY OWNER INSTRUCTION for R4a scope only. auth.ts (providers/callbacks) UNTOUCHED — role flows through the existing generic session string. What changed: role CONVENTION extends to "admin" | "editor" (+ legacy "staff" treated as editor for panel access); owner rule: admin = user management, editor = content (R4b). Registration allow-list still grants legacy "staff" (register route untouched). Live-role gate: every admin render/API re-reads the role from DB — JWT snapshots are never trusted (PROVEN in QA: a demoted user's still-valid JWT was correctly denied).
+- SHELL RESTRUCTURE (public design untouched): public routes moved git-mv into src/app/(site)/ route group; chrome (Header/Footer/KeyShortcuts/TabTitleSync/AccountSync/BackToTop/SkipToContent + WebSite JSON-LD) extracted to components/layout/public-shell.tsx; (site)/layout.tsx carries the ONE buildContentSnapshot() round (ISR per-page revalidate:60 unchanged); ROOT layout slimmed to fonts+Providers+Toaster — /admin gets NO public chrome and NO content snapshot (0 content queries on admin renders); root not-found.tsx self-mounts PublicShell so 404 keeps header/footer byte-identical behavior. URL set unchanged (route groups don't affect paths).
+- REPOSITORIES (no Prisma outside them): src/lib/repositories/users.ts (list/search/getRole/countAdmins/create bcrypt-cost-10/role update), src/lib/repositories/admin-stats.ts (dashboard = 1 subselect query + 1 UNION recent-edits query, ::int casts — no BigInt marshalling).
+- /admin GATE: (panel) route-group layout — no session → redirect /admin/login; wrong role → honest 403 notice; login/setup pages OUTSIDE the gate. /admin/login = dedicated utilitarian sign-in (eye toggle + server-side trim — the 32-c trailing-space failure class is structurally removed on the admin surface; public /login untouched).
+- FIRST-RUN BOOTSTRAP: /admin/setup + POST /api/admin/setup — TWO gates both required: ADMIN_SETUP_TOKEN (new env var, generated into gitignored .env; value delivered in chat ONLY, never worklog/repo; sha256+timingSafeEqual compare) AND zero-admins-in-DB; page renders a LOCKED card once any admin exists; endpoint re-validates both gates. WordPress-style one-shot. TRIMMED passwords at creation.
+- USER MANAGEMENT (/admin/users, admin-only): server page gate + APIs re-check independently (2 queries/call). GET ?q= server-side insensitive search (email|name); POST create (zod: name 2-40/email/password 8-72/role in admin|editor|user, P2002→409 email_taken); PATCH [id] role with SELF-ROLE-CHANGE guard (409) and LAST-ADMIN guard (409 when demoting the only admin). UI: searchable table (250ms debounce, max-h scroll), role Select → AlertDialog confirm, create Dialog with eye toggle, toasts, "YOU" badge replaces own-row dropdown.
+- DASHBOARD (/admin): 3 queries total per render (1 layout gate + stats + recent, logged to dev.log as "[admin] dashboard render Xms · 2 DB queries"); stat cards RECIPES/ARTICLES/PRODUCTS/USERS-TAGS with mono padStart(2,'0') numbers + PUB/DRAFT splits; recently-edited list (kind chip, FA title dir=rtl, pub dot, timestamp) links to per-kind stubs; quick actions (+New Recipe/Article/Product) → stubs.
+- REVALIDATE ENGINE (placeholder REPLACED): src/lib/revalidate-content.ts — ANY publish sweeps the FULL content surface: / + /recipes + /log + /shop + dynamic-segment purge of /recipes/[slug], /recipes/[slug]/[variation], /log/[slug], /shop/[slug] + /tags/<slug> per affected tag + /sitemap.xml (dynamic-route form = every detail page invalidated without slug enumeration; full sweep chosen because related sections cross all three models and the layout snapshot rides in every baked route). /api/admin/revalidate accepts staff session (LIVE role) OR x-revalidate-secret; body {type,tags} is audit/forward-compat. R4b editors will import revalidateContent() directly in their write handlers (documented in the endpoint).
+- STUBS: 6 phase-stub pages (/admin/{recipes,articles,products}[/new]) — "ships in R4b" cards so NO admin link 404s; nav shows disabled R4b/R4c items with phase chips (no dead links, no fake UI).
+- QA (transparent, AUTH-approved scope): temp QA admin created VIA THE REAL /api/admin/setup (token path) → agent-browser: /admin logged-out → 307 /admin/login ✓; login → dashboard with REAL Neon numbers (RECIPES 03/ARTICLES 03/PRODUCTS 04/USERS 02·TAGS 17, matching DB baseline read pre-QA) ✓; created qa-editor via UI dialog ✓; role change editor→admin via confirm modal ✓ (toast+badge); owner-row select present, own-row = badge (self-guard visual) ✓; server search filters ✓. Editor-session probes: /api/admin/users GET+PATCH → 403 forbidden ✓; /admin/users page → "Admin role required" ✓; /admin dashboard → 200 (editor is panel role) ✓. STALE-JWT PROOF: demoted qa-admin's still-valid JWT → ACCESS DENIED (live DB role wins) ✓. Revalidate API: secret path → {"revalidated":true, touched:10 paths incl. dynamic+#all + /tags/coffee + sitemap} ✓; no-auth → 401 ✓. Wrong setup token → 401 ✓; setup page LOCKED after admin existed → LOCKED card ✓, and back to FORM after QA cleanup ✓. Mobile 390px: horizontal nav strip + full dashboard ✓. Public regression after restructure: 17/17 routes 200 + home screenshot eyeballed (header/marquee/worlds identical) + unknown 404 ✓.
+- QA CLEANUP: both qa-* users DELETED (users table back to EXACT baseline: 1 row = misaghsohaily7@gmail.com | staff); temp creds files wiped from /tmp; agent-browser closed. QA passwords existed only in chat/automation memory — never in repo/worklog.
+- FIXES en route: lucide-react NewspaperPlus doesn't exist (dashboard 500) → Newspaper; "BYTE//ADMIN" JSX text nodes tripped react/jsx-no-comment-textnodes → {"//"}; untyped session lets narrowed to never → getServerSession(...).catch(()=>null) idiom; dead "staff" ternary removed from ROLE_OPTIONS map.
+- HYGIENE: pre-commit scan of 291be65 for github_pat/npg_/postgresql:///$2b$10$/QA-passwords = CLEAN; dev.sh PG backup fired on boot (byte-pg-2026-09-01T07-52-05.* present); sandbox boot quirk re-confirmed: dev.sh MUST launch via `( setsid nohup bash .zscripts/dev.sh … & )` — plain nohup+disown dies silently or gets SIGTERM'd.
+
+Stage Summary:
+- R4a COMPLETE at local commit 291be65 (not pushed — owner token discipline; push when owner sends a token). Admin panel live at /admin with gate, dashboard, user management; /admin/setup UNLOCKED NOW (zero admins) awaiting the OWNER's one-shot admin creation; revalidate placeholder replaced by the real engine.
+- Owner login resolution path armed: owner creates fresh admin click-by-click → logs in immediately.
+- Users table byte-identical to pre-R4a baseline (1 user, staff role) — owner's legacy row untouched.
+
+NOT BUILT (by design): R4b content editors (recipes+variations+formula tables+steps wizard, articles, products, tags, ingredients), R4c media library + JSON import + per-item SEO panel, /api/search-index (server search), publish buttons (R4b editors call the engine), forgot/change-password (R5), DELETE-user API, pagination for users (list is small; search covers), no deploy/live-site work, NO push (awaiting owner token).
+
+---
+Task ID: 36-b (RECOVERY ADDENDUM — cold-boot .env wipe + server down; owner-reported "preview not loading", R4a VERIFY not yet done)
+Agent: Z.ai Code
+Task: Owner's ordered recovery: (1) boot check, (2) .env hygiene via self-heal rules, (3) fresh setup token, (4) one-line confirmations, then STOP for owner's 12-step VERIFY.
+
+Work Log:
+- STATE ON ARRIVAL (2026-09-02 06:36 UTC): server DOWN (port 3000 dead); R4a commit 291be65 SURVIVED locally + one benign daemon UUID commit (30ffdd2: screenshots/dev.pid/bun.lock + worklog Task 36 — secret-scanned CLEAN, the lone neon.tech/postgresql:// hit is my own hygiene-scan PROSE pattern names, not values); admin files intact; .env rewrote by the sandbox: DATABASE_URL=file:… (SQLite default), DIRECT_URL/REVALIDATE_SECRET/ADMIN_SETUP_TOKEN GONE; NEXTAUTH_SECRET/NEXTAUTH_URL/ADMIN_EMAILS present and kept (never-overwrite rule).
+- SIDECAR POST-MORTEM: the cold boot also poisoned the self-heal chain — .zscripts/postgres-url had been OVERWRITTEN (37 bytes = the file: path synced from the wiped .env by dev.sh's sync-any-value logic) and postgres-direct-url deleted entirely. WEAKNESS NOTED (recommendation only, NOT changed this round): dev.sh treats ANY DATABASE_URL value incl. file: as "present (kept as-is)" → a wiped .env poisons its own sidecar instead of refusing. Suggest: treat file:/sqlite values as ABSENT during sync.
+- RECOVERY PATH: full filesystem hunt → the pre-cold-boot project copy /tmp/my-project/ (Aug 31 16:28) still held REAL sidecars (postgres-url 155B / postgres-direct-url 148B, both neon.tech strings). Copied into .zscripts/ (chmod 600); removed the poisoned file: line from .env so dev.sh self-heal restored DATABASE_URL + DIRECT_URL FROM SIDECARS on boot; regenerated REVALIDATE_SECRET + ADMIN_SETUP_TOKEN fresh (self-issued secrets, not external credentials).
+- BOOT (canonical setsid idiom): bun install → PG logical backup OK (13s — connection to Neon PROVEN: the backup refuses non-postgresql URLs) → db:push → Next up → HEALTHY (~30s total). Fresh backup artifact byte-pg-2026-09-02T06-45-12.* (66,333B JSON — byte-identical size to Sep 1's = same DB).
+- PROOFS: GET / → 200 with Persian Neon content ("پیتزای ناپولیتانا" present in homepage HTML); /admin/login → 200; /admin → 307 → /admin/login (gate alive); read-only baseline query: users=1 (staff) / recipes=3 / articles=3 / products=4 / tags=17 / ADMINS=0 → exact pre-VERIFY state, setup UNLOCKED for owner.
+- DAEMON COMMIT HYGIENE: 30ffdd2 (UUID) sits on top of 291be65 — no secrets inside (verified), squash/rebase before the next push (32-d precedent).
+- Scope discipline: NO dev.sh changes, NO R4b work, NO user writes (baseline untouched, admins=0), NO push.
+
+Stage Summary:
+- Site RECOVERED: server healthy, .env complete (8 keys), Neon reachable, backups armed, admin gate armed, setup token refreshed and delivered in chat only.
+- Owner's 12-step R4a VERIFY now unblocked; token value NOT recorded here (chat only).
+
+NOT BUILT: R4b (untouched), dev.sh file:-guard hardening (recommended), daemon-commit squash (pre-push), forgot/change-password (R5), no push, no deploy talk.
+
+---
+Task ID: 37 (R4a VERIFY PASSED by owner + PUSH (token) + daemon-commit squash)
+Agent: Z.ai Code
+Task: Owner confirmed R4a VERIFY PASSED (fresh admin created via the one-time /admin/setup flow, logged in, CONTROL ROOM dashboard with real Neon data, role-change + search exercised). Owner ordered: absorb the daemon UUID commits into the R4a commit per 32-d convention, push with a fresh one-shot token, prove HEAD == origin/main. Parked owner-login issue (32-d) is now RESOLVED — record closure.
+
+Work Log:
+- OWNER VERIFY (recorded verbatim intent): admin account created by owner via /admin/setup one-time flow → login OK → dashboard showed real Neon data → role-change + search tested. The parked owner-login issue (Tasks 32/32-b/32-c/32-d) is CLOSED via the fresh admin account. Auth code was never modified (freeze held); resolution happened exactly as designed in 32-d.
+- TOKEN DISCIPLINE: fresh fine-grained GitHub token (Contents Read/Write) arrived in chat, used IN MEMORY ONLY via one-shot credential helper for a single push; never written to any file/worklog; output masked. Owner will revoke immediately after this push — old tokens from R3-M era already revoked earlier.
+- SQUASH: two daemon UUID commits (30ffdd2, 1a9a402 — screenshots/dev.pid/bun.lock/mode-changes/worklog addenda; secret-scanned CLEAN beforehand) absorbed via soft-reset to c9fc643 + one clean R4a commit. Pre-push scan of the final commit: github_pat_/npg_/$2b$10$/QA-passwords/setup-token-hex values/postgres URLs WITH credentials → all EMPTY (worklog prose pattern-name mentions are the only hits, by design).
+- PUSH: origin/main advanced with the single squashed commit; proof printed (git log --oneline -3 + rev-parse HEAD origin/main identical).
+
+Stage Summary:
+- R4a fully closed: verified by owner in the running app, pushed clean. Users table now holds owner's fresh ADMIN + the legacy staff row.
+- NEXT: R4b content editors — SPLIT DECISION delivered (R4b-1 = Recipes flagship with publish flow + golden test; R4b-2 = Articles/Products/Tags/Ingredients). Owner GO pending before ANY build.
+
+NOT BUILT: R4b-1/R4b-2 (plan delivered, awaiting GO), dev.sh file:-guard hardening (recommended), forgot/change-password (R5), no deploy talk.

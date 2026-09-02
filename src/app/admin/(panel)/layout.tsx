@@ -1,0 +1,65 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ShieldAlert } from "lucide-react";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { getUserRole, isPanelRole } from "@/lib/repositories/users";
+import { AdminChrome } from "./admin-chrome";
+
+/**
+ * (panel) route-group layout — THE ADMIN GATE (R4a).
+ *
+ * Every /admin page except /admin/login and /admin/setup renders inside
+ * this gate:
+ *   1. no session          → redirect /admin/login
+ *   2. role check vs LIVE DB row (JWT role can go stale after admin edits)
+ *      → panel roles: admin | editor | legacy staff
+ *   3. wrong role          → honest 403 notice (never a silent blank)
+ *
+ * API routes enforce the same rules independently — the layout is UX,
+ * the APIs are the boundary.
+ */
+export const dynamic = "force-dynamic";
+
+export default async function AdminPanelLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  const session = await getServerSession(authOptions).catch(() => null);
+  const userId = session?.user?.id;
+  if (!userId) redirect("/admin/login");
+
+  const role = await getUserRole(userId);
+  if (!isPanelRole(role)) {
+    return (
+      <div
+        dir="ltr"
+        className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-grotesk),sans-serif]"
+      >
+        <div className="w-full max-w-sm border-2 border-ink bg-surface p-6 shadow-hard">
+          <div className="mb-3 flex items-center gap-2">
+            <ShieldAlert className="h-5 w-5 text-brand" aria-hidden />
+            <h1 className="font-mono text-sm font-bold uppercase tracking-widest">
+              Access denied
+            </h1>
+          </div>
+          <p className="mb-4 font-mono text-xs leading-relaxed text-ink-soft">
+            The admin panel needs a staff role (admin/editor). Your account is a
+            plain reader. Ask an admin to elevate your role from /admin/users.
+          </p>
+          <Link
+            href="/"
+            className="inline-block border-2 border-ink bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+          >
+            ← Back to site
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""}>
+      {children}
+    </AdminChrome>
+  );
+}
