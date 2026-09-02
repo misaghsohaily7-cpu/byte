@@ -1,0 +1,804 @@
+import { db } from "@/lib/db";
+import { revalidateContent } from "@/lib/revalidate-content";
+
+/**
+ * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
+ * RecipeVariation / FormulaItem for the admin surface. APIs and server
+ * components import from here — no Prisma outside the repository layer.
+ *
+ * Neon lessons applied: every interactive transaction gets explicit
+ * { maxWait, timeout } (default 5s dies on Neon RTT — P2028).
+ *
+ * PUBLISH SEMANTICS (documented decision, worklog Task 38):
+ *  - public visibility today is recipe-level (`published` — the mapper the
+ *    site consumes has no per-locale filter yet)
+ *  - statusFa/statusEn record per-locale intent; publish(locale) raises the
+ *    locale status AND the master flag; unpublishing BOTH locales drops the
+ *    master flag (hard-hide). True per-locale PUBLIC filtering lands in
+ *    R4b-2 (mapper + screens) — the admin UI states this honestly.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Types                                                               */
+/* ------------------------------------------------------------------ */
+
+export type AdminRecipeListItem = {
+  id: string;
+  slug: string;
+  titleFa: string;
+  titleEn: string;
+  verticalId: string;
+  verticalNameFa: string;
+  verticalNameEn: string;
+  statusFa: string;
+  statusEn: string;
+  published: boolean;
+  featured: boolean;
+  variationCount: number;
+  updatedAt: string;
+};
+
+export type AdminFormulaRow = {
+  ingredientId: string;
+  bakersPct: number;
+  isFlour: boolean;
+  isWater: boolean;
+  ingredient?: {
+    id: string;
+    nameFa: string;
+    nameEn: string;
+    type: string;
+    waterFactor: number;
+  };
+};
+
+export type AdminStepBlock = {
+  text_fa: string;
+  text_en: string;
+  image?: string;
+  timer_min?: number;
+  is_pro_tip?: boolean;
+};
+
+export type AdminVariation = {
+  id: string;
+  slug: string;
+  nameFa: string;
+  nameEn: string;
+  source: string;
+  targetPieces: number;
+  targetWeightPerPieceG: number;
+  fermentType: string;
+  fermentHours: number;
+  fermentTempC: number;
+  steps: AdminStepBlock[];
+  published: boolean;
+  isPro: boolean;
+  statusFa: string;
+  statusEn: string;
+  proNotesFa: string | null;
+  proNotesEn: string | null;
+  prefermentType: string | null;
+  prefermentFlourPct: number | null;
+  prefermentHydrationPct: number | null;
+  prefermentYeastPct: number | null;
+  starterHydrationPct: number | null;
+  topping: unknown;
+  bakingProfile: unknown;
+  formula: AdminFormulaRow[];
+  updatedAt: string;
+};
+
+export type AdminRecipeFull = {
+  id: string;
+  slug: string;
+  titleFa: string;
+  titleEn: string;
+  descriptionFa: string;
+  descriptionEn: string;
+  storyFa: string[];
+  storyEn: string[];
+  image: string;
+  verticalId: string;
+  category: string | null;
+  difficulty: string;
+  prepMin: number;
+  cookMin: number;
+  featured: boolean;
+  published: boolean;
+  isPro: boolean;
+  statusFa: string;
+  statusEn: string;
+  tagSlugs: string[];
+  relatedRecipeIds: string[];
+  relatedArticleIds: string[];
+  relatedProductIds: string[];
+  metaTitleFa: string | null;
+  metaTitleEn: string | null;
+  metaDescriptionFa: string | null;
+  metaDescriptionEn: string | null;
+  variations: AdminVariation[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
+
+/* ------------------------------------------------------------------ */
+/* Slug helpers                                                        */
+/* ------------------------------------------------------------------ */
+
+export function slugifyEn(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 64);
+}
+
+export async function isSlugTaken(slug: string, excludeId?: string): Promise<boolean> {
+  const row = await db.recipe.findUnique({ where: { slug }, select: { id: true } });
+  return !!row && row.id !== excludeId;
+}
+
+/** Auto-gen from EN title; appends -2, -3 … until free. */
+export async function suggestRecipeSlug(titleEn: string): Promise<string> {
+  const base = slugifyEn(titleEn) || "recipe";
+  let candidate = base;
+  let n = 2;
+  while (await isSlugTaken(candidate)) {
+    candidate = `${base}-${n}`;
+    n += 1;
+  }
+  return candidate;
+}
+
+/* ------------------------------------------------------------------ */
+/* List                                                                */
+/* ------------------------------------------------------------------ */
+
+export async function listAdminRecipes(opts: {
+  q?: string;
+  verticalId?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ items: AdminRecipeListItem[]; total: number }> {
+  const page = Math.max(1, opts.page ?? 1);
+  const pageSize = Math.min(50, Math.max(5, opts.pageSize ?? 20));
+  const q = opts.q?.trim();
+
+  const where = {
+    ...(q
+      ? {
+          OR: [
+            { titleFa: { contains: q, mode: "insensitive" as const } },
+            { titleEn: { contains: q, mode: "insensitive" as const } },
+            { slug: { contains: q, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+    ...(opts.verticalId ? { verticalId: opts.verticalId } : {}),
+  };
+
+  const [rows, total] = await Promise.all([
+    db.recipe.findMany({
+      where,
+      orderBy: { updatedAt: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: {
+        vertical: { select: { nameFa: true, nameEn: true } },
+        _count: { select: { variations: true } },
+      },
+    }),
+    db.recipe.count({ where }),
+  ]);
+
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      titleFa: r.titleFa,
+      titleEn: r.titleEn,
+      verticalId: r.verticalId,
+      verticalNameFa: r.vertical.nameFa,
+      verticalNameEn: r.vertical.nameEn,
+      statusFa: r.statusFa,
+      statusEn: r.statusEn,
+      published: r.published,
+      featured: r.featured,
+      variationCount: r._count.variations,
+      updatedAt: r.updatedAt.toISOString(),
+    })),
+    total,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Read full (editor)                                                  */
+/* ------------------------------------------------------------------ */
+
+function readSteps(raw: unknown): AdminStepBlock[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (s): s is AdminStepBlock =>
+      !!s && typeof s === "object" && typeof (s as AdminStepBlock).text_fa === "string",
+  );
+}
+
+export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null> {
+  const r = await db.recipe.findUnique({
+    where: { id },
+    include: {
+      variations: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          items: {
+            orderBy: { order: "asc" },
+            include: {
+              ingredient: {
+                select: {
+                  id: true,
+                  nameFa: true,
+                  nameEn: true,
+                  type: true,
+                  waterFactor: true,
+                },
+              },
+            },
+          },
+        },
+      },
+      tags: { select: { slug: true } },
+    },
+  });
+  if (!r) return null;
+
+  return {
+    id: r.id,
+    slug: r.slug,
+    titleFa: r.titleFa,
+    titleEn: r.titleEn,
+    descriptionFa: r.descriptionFa,
+    descriptionEn: r.descriptionEn,
+    storyFa: (r.storyFa as string[]) ?? [],
+    storyEn: (r.storyEn as string[]) ?? [],
+    image: r.image,
+    verticalId: r.verticalId,
+    category: r.category,
+    difficulty: r.difficulty,
+    prepMin: r.prepMin,
+    cookMin: r.cookMin,
+    featured: r.featured,
+    published: r.published,
+    isPro: r.isPro,
+    statusFa: r.statusFa,
+    statusEn: r.statusEn,
+    tagSlugs: (r.tagSlugs as string[] | null) ?? r.tags.map((t) => t.slug),
+    relatedRecipeIds: (r.relatedRecipeIds as string[]) ?? [],
+    relatedArticleIds: (r.relatedArticleIds as string[]) ?? [],
+    relatedProductIds: (r.relatedProductIds as string[]) ?? [],
+    metaTitleFa: r.metaTitleFa,
+    metaTitleEn: r.metaTitleEn,
+    metaDescriptionFa: r.metaDescriptionFa,
+    metaDescriptionEn: r.metaDescriptionEn,
+    variations: r.variations.map((v) => ({
+      id: v.id,
+      slug: v.slug,
+      nameFa: v.nameFa,
+      nameEn: v.nameEn,
+      source: v.source,
+      targetPieces: v.targetPieces,
+      targetWeightPerPieceG: v.targetWeightPerPieceG,
+      fermentType: v.fermentType,
+      fermentHours: v.fermentHours,
+      fermentTempC: v.fermentTempC,
+      steps: readSteps(v.steps),
+      published: v.published,
+      isPro: v.isPro,
+      statusFa: v.statusFa,
+      statusEn: v.statusEn,
+      proNotesFa: v.proNotesFa,
+      proNotesEn: v.proNotesEn,
+      prefermentType: v.prefermentType,
+      prefermentFlourPct: v.prefermentFlourPct,
+      prefermentHydrationPct: v.prefermentHydrationPct,
+      prefermentYeastPct: v.prefermentYeastPct,
+      starterHydrationPct: v.starterHydrationPct,
+      topping: v.toppingJson ?? null,
+      bakingProfile: v.bakingProfileJson ?? null,
+      formula: v.items.map((it) => ({
+        ingredientId: it.ingredientId,
+        bakersPct: it.bakersPct,
+        isFlour: it.isFlour,
+        isWater: it.isWater,
+        ingredient: {
+          id: it.ingredient.id,
+          nameFa: it.ingredient.nameFa,
+          nameEn: it.ingredient.nameEn,
+          type: it.ingredient.type,
+          waterFactor: it.ingredient.waterFactor,
+        },
+      })),
+      updatedAt: v.updatedAt.toISOString(),
+    })),
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Create                                                              */
+/* ------------------------------------------------------------------ */
+
+export async function createAdminRecipe(input: {
+  titleFa: string;
+  titleEn: string;
+  verticalId: string;
+  slug?: string;
+}): Promise<{ id: string; slug: string }> {
+  const slug = input.slug?.trim()
+    ? await (async () => {
+        const wanted = slugifyEn(input.slug!);
+        if (!wanted) return suggestRecipeSlug(input.titleEn);
+        if (await isSlugTaken(wanted)) throw new Error("slug_taken");
+        return wanted;
+      })()
+    : await suggestRecipeSlug(input.titleEn);
+
+  const recipe = await db.recipe.create({
+    data: {
+      slug,
+      titleFa: input.titleFa.trim(),
+      titleEn: input.titleEn.trim(),
+      // honest empty defaults — the editor fills the rest
+      descriptionFa: "",
+      descriptionEn: "",
+      storyFa: [],
+      storyEn: [],
+      image: "",
+      verticalId: input.verticalId,
+      difficulty: "easy",
+      prepMin: 0,
+      cookMin: 0,
+      published: false, // drafts NEVER start public
+      statusFa: "draft",
+      statusEn: "draft",
+      relatedRecipeIds: [],
+      relatedArticleIds: [],
+      relatedProductIds: [],
+    },
+    select: { id: true, slug: true },
+  });
+  return recipe;
+}
+
+/* ------------------------------------------------------------------ */
+/* Update (base + SEO + variation meta/steps)                          */
+/* ------------------------------------------------------------------ */
+
+export type RecipeUpdateBase = {
+  titleFa?: string;
+  titleEn?: string;
+  descriptionFa?: string;
+  descriptionEn?: string;
+  storyFa?: string[];
+  storyEn?: string[];
+  image?: string;
+  verticalId?: string;
+  category?: string | null;
+  difficulty?: string;
+  prepMin?: number;
+  cookMin?: number;
+  featured?: boolean;
+  isPro?: boolean;
+  tagSlugs?: string[];
+  relatedRecipeIds?: string[];
+  relatedArticleIds?: string[];
+  relatedProductIds?: string[];
+  slug?: string; // rename — uniqueness enforced
+};
+
+export type RecipeSeoFields = {
+  metaTitleFa?: string | null;
+  metaTitleEn?: string | null;
+  metaDescriptionFa?: string | null;
+  metaDescriptionEn?: string | null;
+};
+
+export type VariationMetaUpdate = {
+  id: string;
+  slug?: string;
+  nameFa?: string;
+  nameEn?: string;
+  source?: string;
+  targetPieces?: number;
+  targetWeightPerPieceG?: number;
+  fermentType?: string;
+  fermentHours?: number;
+  fermentTempC?: number;
+  published?: boolean;
+  isPro?: boolean;
+  proNotesFa?: string | null;
+  proNotesEn?: string | null;
+  prefermentType?: string | null;
+  prefermentFlourPct?: number | null;
+  prefermentHydrationPct?: number | null;
+  prefermentYeastPct?: number | null;
+  starterHydrationPct?: number | null;
+  topping?: unknown;
+  bakingProfile?: unknown;
+  steps?: AdminStepBlock[];
+};
+
+export async function updateAdminRecipe(
+  id: string,
+  data: {
+    base?: RecipeUpdateBase;
+    seo?: RecipeSeoFields;
+    variations?: VariationMetaUpdate[];
+  },
+): Promise<boolean> {
+  const patch: Record<string, unknown> = {};
+  if (data.base) {
+    Object.assign(patch, data.base);
+    if (typeof patch.slug === "string") {
+      const wanted = slugifyEn(patch.slug);
+      if (!wanted) delete patch.slug;
+      else {
+        if (await isSlugTaken(wanted, id)) throw new Error("slug_taken");
+        patch.slug = wanted;
+      }
+    }
+  }
+  if (data.seo) Object.assign(patch, data.seo);
+
+  await db.$transaction(
+    async (tx) => {
+      if (Object.keys(patch).length > 0) {
+        await tx.recipe.update({ where: { id }, data: patch });
+      }
+      for (const v of data.variations ?? []) {
+        const { id: vid, steps, topping, bakingProfile, ...meta } = v;
+        const vPatch: Record<string, unknown> = {
+          ...meta,
+          // client shape (topping/bakingProfile) → DB columns (…Json)
+          ...(topping !== undefined ? { toppingJson: topping ?? null } : {}),
+          ...(bakingProfile !== undefined ? { bakingProfileJson: bakingProfile ?? null } : {}),
+        };
+        if (steps) vPatch.steps = steps;
+        await tx.recipeVariation.update({ where: { id: vid }, data: vPatch });
+      }
+    },
+    TX_OPTS,
+  );
+  return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Formula replace (one atomic sweep per variation)                    */
+/* ------------------------------------------------------------------ */
+
+export async function replaceFormula(
+  variationId: string,
+  rows: AdminFormulaRow[],
+): Promise<void> {
+  await db.$transaction(
+    async (tx) => {
+      await tx.formulaItem.deleteMany({ where: { variationId } });
+      // dedupe by ingredientId (join table is @@unique(variationId, ingredientId))
+      const seen = new Set<string>();
+      const unique = rows.filter((r) => {
+        if (!r.ingredientId || seen.has(r.ingredientId)) return false;
+        seen.add(r.ingredientId);
+        return true;
+      });
+      if (unique.length > 0) {
+        await tx.formulaItem.createMany({
+          data: unique.map((r, i) => ({
+            variationId,
+            ingredientId: r.ingredientId,
+            bakersPct: r.bakersPct,
+            isFlour: r.isFlour,
+            isWater: r.isWater,
+            order: i,
+          })),
+        });
+      }
+    },
+    TX_OPTS,
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Variations CRUD + clone                                             */
+/* ------------------------------------------------------------------ */
+
+export async function createVariation(
+  recipeId: string,
+  input: { nameFa: string; nameEn: string; slug?: string },
+): Promise<{ id: string; slug: string }> {
+  const recipe = await db.recipe.findUnique({
+    where: { id: recipeId },
+    select: { slug: true },
+  });
+  if (!recipe) throw new Error("not_found");
+
+  const base = slugifyEn(input.slug || input.nameEn) || "variation";
+  let slug = base;
+  let n = 2;
+  // @@unique(recipeId, slug) — unique-ify within this recipe
+  while (
+    await db.recipeVariation.findFirst({
+      where: { recipeId, slug },
+      select: { id: true },
+    })
+  ) {
+    slug = `${base}-${n}`;
+    n += 1;
+  }
+
+  const v = await db.recipeVariation.create({
+    data: {
+      recipeId,
+      slug,
+      nameFa: input.nameFa.trim() || input.nameEn.trim(),
+      nameEn: input.nameEn.trim() || input.nameFa.trim(),
+      source: "",
+      targetPieces: 1,
+      targetWeightPerPieceG: 0,
+      fermentType: "room",
+      fermentHours: 0,
+      fermentTempC: 22,
+      steps: [],
+      published: false,
+      statusFa: "draft",
+      statusEn: "draft",
+    },
+    select: { id: true, slug: true },
+  });
+  return v;
+}
+
+export async function cloneVariation(vid: string): Promise<{ id: string; slug: string }> {
+  const result = await db.$transaction(
+    async (tx) => {
+      const v = await tx.recipeVariation.findUnique({
+        where: { id: vid },
+        include: { items: { orderBy: { order: "asc" } } },
+      });
+      if (!v) throw new Error("not_found");
+
+      const base = `${v.slug}-copy`;
+      let slug = base;
+      let n = 2;
+      while (
+        await tx.recipeVariation.findFirst({
+          where: { recipeId: v.recipeId, slug },
+          select: { id: true },
+        })
+      ) {
+        slug = `${base}-${n}`;
+        n += 1;
+      }
+
+      const copy = await tx.recipeVariation.create({
+        data: {
+          recipeId: v.recipeId,
+          slug,
+          nameFa: `${v.nameFa} (کپی)`,
+          nameEn: `${v.nameEn} (copy)`,
+          source: v.source,
+          targetPieces: v.targetPieces,
+          targetWeightPerPieceG: v.targetWeightPerPieceG,
+          fermentType: v.fermentType,
+          fermentHours: v.fermentHours,
+          fermentTempC: v.fermentTempC,
+          steps: v.steps as unknown as AdminStepBlock[],
+          published: false, // clones always start as drafts
+          statusFa: "draft",
+          statusEn: "draft",
+          isPro: v.isPro,
+          proNotesFa: v.proNotesFa,
+          proNotesEn: v.proNotesEn,
+          prefermentType: v.prefermentType,
+          prefermentFlourPct: v.prefermentFlourPct,
+          prefermentHydrationPct: v.prefermentHydrationPct,
+          prefermentYeastPct: v.prefermentYeastPct,
+          starterHydrationPct: v.starterHydrationPct,
+          toppingJson: v.toppingJson ?? undefined,
+          bakingProfileJson: v.bakingProfileJson ?? undefined,
+        },
+        select: { id: true, slug: true },
+      });
+
+      if (v.items.length > 0) {
+        await tx.formulaItem.createMany({
+          data: v.items.map((it, i) => ({
+            variationId: copy.id,
+            ingredientId: it.ingredientId,
+            bakersPct: it.bakersPct,
+            isFlour: it.isFlour,
+            isWater: it.isWater,
+            order: i,
+          })),
+        });
+      }
+      return copy;
+    },
+    TX_OPTS,
+  );
+  return result;
+}
+
+export async function deleteVariation(vid: string): Promise<boolean> {
+  try {
+    await db.recipeVariation.delete({ where: { id: vid } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Publish / unpublish                                                 */
+/* ------------------------------------------------------------------ */
+
+export type PublishOutcome = {
+  published: boolean;
+  statusFa: string;
+  statusEn: string;
+  touched: string[];
+};
+
+export async function setRecipePublish(
+  id: string,
+  locale: "fa" | "en" | "all",
+  action: "publish" | "unpublish",
+): Promise<PublishOutcome | null> {
+  const recipe = await db.recipe.findUnique({
+    where: { id },
+    select: { tagSlugs: true, statusFa: true, statusEn: true },
+  });
+  if (!recipe) return null;
+
+  let statusFa = recipe.statusFa;
+  let statusEn = recipe.statusEn;
+  if (locale === "fa" || locale === "all") {
+    statusFa = action === "publish" ? "published" : "draft";
+  }
+  if (locale === "en" || locale === "all") {
+    statusEn = action === "publish" ? "published" : "draft";
+  }
+  // master visibility: on when ANY locale is published (mapper contract)
+  const published =
+    action === "publish" ? true : !(statusFa === "published" || statusEn === "published");
+
+  await db.recipe.update({ where: { id }, data: { statusFa, statusEn, published } });
+
+  const tagSlugs = (recipe.tagSlugs as string[] | null) ?? [];
+  const touched = revalidateContent({ tags: tagSlugs });
+  return { published, statusFa, statusEn, touched };
+}
+
+/* ------------------------------------------------------------------ */
+/* Delete recipe                                                       */
+/* ------------------------------------------------------------------ */
+
+export async function deleteAdminRecipe(id: string): Promise<boolean> {
+  const recipe = await db.recipe.findUnique({
+    where: { id },
+    select: { tagSlugs: true },
+  });
+  if (!recipe) return false;
+  await db.recipe.delete({ where: { id } }); // variations+items cascade
+  revalidateContent({ tags: (recipe.tagSlugs as string[] | null) ?? [] });
+  return true;
+}
+
+/* ------------------------------------------------------------------ */
+/* Registries (editor pickers) — API-call scope, not per-render        */
+/* ------------------------------------------------------------------ */
+
+export type RegistryBundle = {
+  verticals: { id: string; nameFa: string; nameEn: string }[];
+  tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
+  ingredients: {
+    id: string;
+    nameFa: string;
+    nameEn: string;
+    type: string;
+    waterFactor: number;
+  }[];
+  recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
+  articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
+  productsLight: { id: string; slug: string; nameFa: string; nameEn: string }[];
+};
+
+export async function getRegistries(): Promise<RegistryBundle> {
+  const [verticals, tags, ingredients, recipesLight, articlesLight, productsLight] =
+    await Promise.all([
+      db.vertical.findMany({
+        orderBy: { createdAt: "asc" },
+        select: { id: true, nameFa: true, nameEn: true },
+      }),
+      db.tag.findMany({
+        orderBy: { createdAt: "asc" },
+        select: { id: true, slug: true, nameFa: true, nameEn: true },
+      }),
+      db.ingredient.findMany({
+        orderBy: [{ type: "asc" }, { createdAt: "asc" }],
+        select: { id: true, nameFa: true, nameEn: true, type: true, waterFactor: true },
+      }),
+      db.recipe.findMany({
+        orderBy: { createdAt: "asc" },
+        select: { id: true, slug: true, titleFa: true, titleEn: true },
+      }),
+      db.article.findMany({
+        orderBy: { createdAt: "asc" },
+        select: { id: true, slug: true, titleFa: true, titleEn: true },
+      }),
+      db.product.findMany({
+        orderBy: { createdAt: "asc" },
+        select: { id: true, slug: true, nameFa: true, nameEn: true },
+      }),
+    ]);
+  return { verticals, tags, ingredients, recipesLight, articlesLight, productsLight };
+}
+
+/* ------------------------------------------------------------------ */
+/* Inline registry creates (create-on-type)                            */
+/* ------------------------------------------------------------------ */
+
+function slugifyTag(name: string): string {
+  const ascii = slugifyEn(name);
+  return ascii || `tag-${Date.now().toString(36)}`;
+}
+
+export async function createTag(input: {
+  nameFa: string;
+  nameEn?: string;
+  slug?: string;
+}): Promise<{ id: string; slug: string; nameFa: string; nameEn: string }> {
+  const base = slugifyEn(input.slug || input.nameEn || input.nameFa);
+  let slug = slugifyTag(base);
+  let n = 2;
+  while (await db.tag.findUnique({ where: { slug }, select: { id: true } })) {
+    slug = `${slugifyTag(base)}-${n}`;
+    n += 1;
+  }
+  const t = await db.tag.create({
+    data: {
+      slug,
+      nameFa: input.nameFa.trim(),
+      nameEn: (input.nameEn?.trim() || input.nameFa.trim()),
+    },
+    select: { id: true, slug: true, nameFa: true, nameEn: true },
+  });
+  revalidateContent({ tags: [t.slug] }); // new tag pages/sitemaps
+  return t;
+}
+
+export async function createIngredient(input: {
+  nameFa: string;
+  nameEn?: string;
+  type: string;
+  waterFactor?: number;
+}): Promise<{ id: string; nameFa: string; nameEn: string; type: string; waterFactor: number }> {
+  const id = slugifyEn(input.nameEn || input.nameFa) || `ing-${Date.now().toString(36)}`;
+  const exists = await db.ingredient.findUnique({ where: { id }, select: { id: true } });
+  const g = await db.ingredient.create({
+    data: {
+      id: exists ? `${id}-${Date.now().toString(36)}` : id,
+      nameFa: input.nameFa.trim(),
+      nameEn: input.nameEn?.trim() || input.nameFa.trim(),
+      type: input.type,
+      waterFactor: input.waterFactor ?? 1.0,
+    },
+    select: { id: true, nameFa: true, nameEn: true, type: true, waterFactor: true },
+  });
+  return g;
+}

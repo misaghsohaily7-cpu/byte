@@ -120,12 +120,16 @@ model Vertical {
 
 /// Ingredient registry — natural key from src/data/ingredients.json.
 model Ingredient {
-  id        String   @id // e.g. "farina-00"
-  nameFa    String
-  nameEn    String
-  type      String // "flour" | "water" | "salt" | "leaven" | "fat" | "additive" (open)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String   @id // e.g. "farina-00"
+  nameFa      String
+  nameEn      String
+  type        String // "flour" | "water" | "salt" | "leaven" | "fat" | "additive" (open)
+  /// Water-contribution factor for HYDRATION math (R4b-1 Bread Builder):
+  /// water=1.0, milk=0.87, yogurt=0.85, egg=0.75 — registry DATA, never
+  /// hardcoded in components (owner rule: no hardcoded formulas).
+  waterFactor Float    @default(1.0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   items FormulaItem[]
 
@@ -171,6 +175,11 @@ model Recipe {
   isPro       Boolean  @default(false)
   statusFa    String   @default("published") // per-locale status (R3-M)
   statusEn    String   @default("published")
+  /// SEO (R4b-1) — mirrors the Category SEO convention
+  metaTitleFa       String?
+  metaTitleEn       String?
+  metaDescriptionFa String?
+  metaDescriptionEn String?
   /// ORDERED tag slug list (chip order) — the implicit m2m carries no order;
   /// seed fills this in JSON order, R4 admin must keep it in sync with `tags`.
   tagSlugs    Json?
@@ -208,6 +217,20 @@ model RecipeVariation {
   isPro     Boolean @default(false)
   statusFa  String  @default("published")
   statusEn  String  @default("published")
+  /// PRO NOTES — premium field (R4b-1 Bread Builder), gated by isPro
+  proNotesFa String?
+  proNotesEn String?
+  /// PREFERMENT (R4b-1) — biga/poolish/levain/starter; folded into totals
+  /// by src/lib/bread-math.ts. Nullable = group absent.
+  prefermentType         String?
+  prefermentFlourPct     Float?
+  prefermentHydrationPct Float?
+  prefermentYeastPct     Float?
+  /// LEAVENING group: starter/levain hydration % question (spec S5)
+  starterHydrationPct    Float?
+  /// TOPPING/GLAZE + BAKING PROFILE (R4b-1) — open shapes per spec
+  toppingJson       Json?
+  bakingProfileJson Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

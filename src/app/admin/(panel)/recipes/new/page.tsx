@@ -1,7 +1,13 @@
-import { PhaseStub } from "../../phase-stub";
+import type { Metadata } from "next";
+import { NewRecipeForm } from "./new-recipe-form";
 
-export const metadata = { title: "Admin — New recipe", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
 
-export default function NewRecipeStubPage() {
-  return <PhaseStub title="New recipe" phase="R4b" />;
+export const metadata: Metadata = {
+  title: "Admin — New recipe",
+  robots: { index: false, follow: false },
+};
+
+export default function NewRecipePage() {
+  return <NewRecipeForm />;
 }

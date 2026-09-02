@@ -1,0 +1,754 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Eye,
+  EyeOff,
+  Globe,
+  LoaderCircle,
+  Save,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+import { toNumber } from "@/lib/bread-math";
+import type { AdminRecipeFull } from "@/lib/repositories/recipes";
+import { BreadBuilder } from "./bread-builder";
+import { StepsWizard } from "./steps-wizard";
+
+/**
+ * RecipeEditor (R4b-1) — 4 tabs: BASE · BREAD BUILDER · STEPS · SEO.
+ *
+ * Persistence contract:
+ *  - AUTOSAVE every 15s → PATCH { base, seo, variations: meta+steps }
+ *    (formula ROWS are NEVER autosaved — explicit SAVE FORMULA per variation,
+ *    mid-typing math must not hit the DB)
+ *  - explicit SAVE button = same payload, with toast
+ *  - publish states change ONLY via the publish endpoint (top bar)
+ *  - unsaved-changes warning (beforeunload) while anything is dirty
+ */
+
+type RegistryBundle = {
+  verticals: { id: string; nameFa: string; nameEn: string }[];
+  tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
+  ingredients: { id: string; nameFa: string; nameEn: string; type: string; waterFactor: number }[];
+  recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
+  articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
+  productsLight: { id: string; slug: string; nameFa: string; nameEn: string }[];
+};
+
+const TABS = ["BASE", "BUILDER", "STEPS", "SEO"] as const;
+type Tab = (typeof TABS)[number];
+
+export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull }) {
+  const router = useRouter();
+  const { toast } = useToast();
+
+  /* ── slices ─────────────────────────────────────────────── */
+  const [base, setBase] = useState({
+    titleFa: initialRecipe.titleFa,
+    titleEn: initialRecipe.titleEn,
+    slug: initialRecipe.slug,
+    descriptionFa: initialRecipe.descriptionFa,
+    descriptionEn: initialRecipe.descriptionEn,
+    storyFaText: initialRecipe.storyFa.join("\n"),
+    storyEnText: initialRecipe.storyEn.join("\n"),
+    image: initialRecipe.image,
+    verticalId: initialRecipe.verticalId,
+    category: initialRecipe.category ?? "",
+    difficulty: initialRecipe.difficulty,
+    prepMin: String(initialRecipe.prepMin),
+    cookMin: String(initialRecipe.cookMin),
+    featured: initialRecipe.featured,
+    isPro: initialRecipe.isPro,
+    tagSlugs: initialRecipe.tagSlugs,
+    relatedRecipeIds: initialRecipe.relatedRecipeIds,
+    relatedArticleIds: initialRecipe.relatedArticleIds,
+    relatedProductIds: initialRecipe.relatedProductIds,
+  });
+  const [seo, setSeo] = useState({
+    metaTitleFa: initialRecipe.metaTitleFa ?? "",
+    metaTitleEn: initialRecipe.metaTitleEn ?? "",
+    metaDescriptionFa: initialRecipe.metaDescriptionFa ?? "",
+    metaDescriptionEn: initialRecipe.metaDescriptionEn ?? "",
+  });
+  const [variations, setVariations] = useState<
+    (AdminRecipeFull["variations"][number] & { _formulaDirty?: boolean })[]
+  >(initialRecipe.variations);
+  const [pub, setPub] = useState({
+    published: initialRecipe.published,
+    statusFa: initialRecipe.statusFa,
+    statusEn: initialRecipe.statusEn,
+  });
+
+  const [tab, setTab] = useState<Tab>("BASE");
+  const [selectedVariationId, setSelectedVariationId] = useState<string>(
+    initialRecipe.variations[0]?.id ?? "",
+  );
+  const [registries, setRegistries] = useState<RegistryBundle | null>(null);
+  const [autosaveDirty, setAutosaveDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [tagInput, setTagInput] = useState("");
+
+  /* ── dirty tracking (skeleton-diff on JSON) ─────────────── */
+  const snapshot = useMemo(
+    () => JSON.stringify({ base, seo, variations }),
+    [base, seo, variations],
+  );
+  const cleanRef = useRef(snapshot);
+  useEffect(() => {
+    setAutosaveDirty(snapshot !== cleanRef.current);
+  }, [snapshot]);
+
+  /* ── payload builders ───────────────────────────────────── */
+  const buildAutosavePayload = useCallback(
+    () => ({
+      base: {
+        titleFa: base.titleFa.trim(),
+        titleEn: base.titleEn.trim(),
+        slug: base.slug,
+        descriptionFa: base.descriptionFa,
+        descriptionEn: base.descriptionEn,
+        storyFa: base.storyFaText.split("\n").map((s) => s.trim()).filter(Boolean),
+        storyEn: base.storyEnText.split("\n").map((s) => s.trim()).filter(Boolean),
+        image: base.image,
+        verticalId: base.verticalId,
+        category: base.category || null,
+        difficulty: base.difficulty,
+        prepMin: toNumber(base.prepMin),
+        cookMin: toNumber(base.cookMin),
+        featured: base.featured,
+        isPro: base.isPro,
+        tagSlugs: base.tagSlugs,
+        relatedRecipeIds: base.relatedRecipeIds,
+        relatedArticleIds: base.relatedArticleIds,
+        relatedProductIds: base.relatedProductIds,
+      },
+      seo: {
+        metaTitleFa: seo.metaTitleFa || null,
+        metaTitleEn: seo.metaTitleEn || null,
+        metaDescriptionFa: seo.metaDescriptionFa || null,
+        metaDescriptionEn: seo.metaDescriptionEn || null,
+      },
+      variations: variations.map((v) => ({
+        id: v.id,
+        slug: v.slug,
+        nameFa: v.nameFa,
+        nameEn: v.nameEn,
+        source: v.source,
+        targetPieces: v.targetPieces,
+        targetWeightPerPieceG: v.targetWeightPerPieceG,
+        fermentType: v.fermentType,
+        fermentHours: v.fermentHours,
+        fermentTempC: v.fermentTempC,
+        published: v.published,
+        isPro: v.isPro,
+        proNotesFa: v.proNotesFa,
+        proNotesEn: v.proNotesEn,
+        prefermentType: v.prefermentType,
+        prefermentFlourPct: v.prefermentFlourPct,
+        prefermentHydrationPct: v.prefermentHydrationPct,
+        prefermentYeastPct: v.prefermentYeastPct,
+        starterHydrationPct: v.starterHydrationPct,
+        topping: v.topping,
+        bakingProfile: v.bakingProfile,
+        steps: v.steps,
+      })),
+    }),
+    [base, seo, variations],
+  );
+
+  const saveNow = useCallback(
+    async (mode: "autosave" | "explicit") => {
+      if (mode === "explicit" && base.slug.trim()) {
+        const check = await fetch(
+          `/api/admin/recipes/slug-check?slug=${encodeURIComponent(base.slug)}&excludeId=${initialRecipe.id}`,
+        ).then((r) => (r.ok ? r.json() : null));
+        if (check?.taken) {
+          toast({
+            title: "Slug taken",
+            description: `Free suggestion: ${check.suggestion}`,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+      setSaving(true);
+      try {
+        const res = await fetch(`/api/admin/recipes/${initialRecipe.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildAutosavePayload()),
+        });
+        if (res.status === 409) {
+          toast({ title: "Slug taken", variant: "destructive" });
+          return;
+        }
+        if (!res.ok) throw new Error(String(res.status));
+        cleanRef.current = snapshot;
+        setAutosaveDirty(false);
+        if (mode === "explicit") {
+          toast({ title: "Saved", description: "Draft stored in PostgreSQL." });
+        }
+      } catch {
+        if (mode === "explicit") {
+          toast({ title: "Save failed", variant: "destructive" });
+        }
+      } finally {
+        setSaving(false);
+      }
+    },
+    [base.slug, buildAutosavePayload, initialRecipe.id, snapshot, toast],
+  );
+
+  // 15s autosave — only while dirty, never mid-flight
+  useEffect(() => {
+    const iv = setInterval(() => {
+      if (autosaveDirty && !saving) void saveNow("autosave");
+    }, 15_000);
+    return () => clearInterval(iv);
+  }, [autosaveDirty, saving, saveNow]);
+
+  // unsaved-changes warning covers autosavable + formula dirt
+  const anyDirty =
+    autosaveDirty || variations.some((v) => v._formulaDirty);
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (anyDirty) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [anyDirty]);
+
+  /* ── registries (once) ──────────────────────────────────── */
+  useEffect(() => {
+    fetch("/api/admin/registries")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setRegistries(d))
+      .catch(() => undefined);
+  }, []);
+
+  /* ── publish ────────────────────────────────────────────── */
+  async function doPublish(locale: "fa" | "en" | "all", action: "publish" | "unpublish") {
+    setPublishing(`${locale}:${action}`);
+    try {
+      const res = await fetch(`/api/admin/recipes/${initialRecipe.id}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale, action }),
+      });
+      const data = (await res.json()) as {
+        published?: boolean;
+        statusFa?: string;
+        statusEn?: string;
+        touched?: string[];
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error ?? String(res.status));
+      setPub({
+        published: data.published ?? false,
+        statusFa: data.statusFa ?? "draft",
+        statusEn: data.statusEn ?? "draft",
+      });
+      if (action === "publish") {
+        toast({ title: "منتشر شد — در دسترس عموم", description: `${data.touched?.length ?? 0} routes revalidated.` });
+      } else {
+        toast({ title: "Unpublished", description: "Hidden from the public site." });
+      }
+    } catch {
+      toast({ title: "Publish failed", variant: "destructive" });
+    } finally {
+      setPublishing(null);
+    }
+  }
+
+  /* ── delete recipe ──────────────────────────────────────── */
+  async function doDelete() {
+    const res = await fetch(`/api/admin/recipes/${initialRecipe.id}`, { method: "DELETE" });
+    if (res.ok) {
+      toast({ title: "Recipe deleted" });
+      router.push("/admin/recipes");
+    } else {
+      toast({ title: "Delete failed", variant: "destructive" });
+    }
+  }
+
+  /* ── tag create-on-type ─────────────────────────────────── */
+  async function addTag(raw: string) {
+    const name = raw.trim();
+    if (!name) return;
+    const existing = registries?.tags.find(
+      (t) => t.nameFa === name || t.nameEn.toLowerCase() === name.toLowerCase() || t.slug === name,
+    );
+    if (existing) {
+      if (!base.tagSlugs.includes(existing.slug)) {
+        setBase((b) => ({ ...b, tagSlugs: [...b.tagSlugs, existing.slug] }));
+      }
+      setTagInput("");
+      return;
+    }
+    const res = await fetch("/api/admin/tags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nameFa: name, nameEn: name }),
+    });
+    if (res.status === 201) {
+      const tag = (await res.json()) as RegistryBundle["tags"][number];
+      setRegistries((r) => (r ? { ...r, tags: [...r.tags, tag] } : r));
+      setBase((b) => ({ ...b, tagSlugs: [...b.tagSlugs, tag.slug] }));
+      setTagInput("");
+      toast({ title: `Tag created: ${tag.slug}` });
+    }
+  }
+
+  /* ── publish gate ───────────────────────────────────────── */
+  const selectedVariation = variations.find((v) => v.id === selectedVariationId) ?? variations[0];
+  const blockers: string[] = [];
+  if (!base.titleFa.trim()) blockers.push("FA title");
+  if (!base.titleEn.trim()) blockers.push("EN title");
+  if (!selectedVariation || !selectedVariation.formula.some((f) => f.isFlour && f.bakersPct > 0))
+    blockers.push("≥1 flour in formula");
+  const hasTarget =
+    selectedVariation &&
+    ((selectedVariation.targetPieces > 0 && selectedVariation.targetWeightPerPieceG > 0));
+  if (!hasTarget) blockers.push("target (pieces×weight or total)");
+  if (!selectedVariation || !selectedVariation.steps.some((s) => s.text_fa.trim()))
+    blockers.push("≥1 step with FA text");
+
+  const selected = variations.find((v) => v.id === selectedVariationId) ?? null;
+  const patchVariation = useCallback(
+    (vid: string, patch: Partial<AdminRecipeFull["variations"][number]>) => {
+      setVariations((prev) => prev.map((v) => (v.id === vid ? { ...v, ...patch } : v)));
+    },
+    [],
+  );
+
+  const inputCls = "h-10 border-2 border-ink bg-cream text-sm";
+  const labelCls = "font-mono text-xs uppercase tracking-wider";
+
+  return (
+    <div className="space-y-4" dir="ltr">
+      {/* ── header: titles + save + publish bar ─────────────── */}
+      <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
+              recipe editor · /recipes/{base.slug}
+            </p>
+            <h1 dir="rtl" className="truncate text-lg font-bold">{base.titleFa || "—"}</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              onClick={() => void saveNow("explicit")}
+              disabled={saving}
+              className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
+            >
+              {saving ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
+              Save
+            </Button>
+            <span
+              className={cn(
+                "border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest",
+                autosaveDirty ? "border-mustard bg-mustard/20 text-crust" : "border-leaf-deep bg-leaf/10 text-leaf-deep",
+              )}
+            >
+              {autosaveDirty ? "unsaved · autosave 15s" : "all saved"}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t-2 border-line pt-3">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">publish:</span>
+          <Button
+            onClick={() => void doPublish("fa", pub.statusFa === "published" ? "unpublish" : "publish")}
+            disabled={!!publishing || (pub.statusFa !== "published" && blockers.length > 0)}
+            className={cn(
+              "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
+              pub.statusFa === "published" ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
+            )}
+          >
+            {pub.statusFa === "published" ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
+            FA
+          </Button>
+          <Button
+            onClick={() => void doPublish("en", pub.statusEn === "published" ? "unpublish" : "publish")}
+            disabled={!!publishing || (pub.statusEn !== "published" && blockers.length > 0)}
+            className={cn(
+              "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
+              pub.statusEn === "published" ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
+            )}
+          >
+            {pub.statusEn === "published" ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
+            EN
+          </Button>
+          <Button
+            onClick={() => void doPublish("all", pub.published ? "unpublish" : "publish")}
+            disabled={!!publishing || (!pub.published && blockers.length > 0)}
+            className={cn(
+              "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
+              pub.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
+            )}
+          >
+            <Globe className="mr-1 inline h-3.5 w-3.5" />
+            {pub.published ? "PUBLIC" : "HIDDEN"}
+          </Button>
+          {blockers.length > 0 && (
+            <span className="flex items-center gap-1.5 border-2 border-mustard bg-mustard/10 px-2 py-1 font-mono text-[10px] text-crust">
+              <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              publish blocked: {blockers.join(" · ")}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* ── tabs ──────────────────────────────────────────────── */}
+      <div className="flex gap-1 overflow-x-auto border-b-2 border-ink" role="tablist" aria-label="Editor sections">
+        {TABS.map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={cn(
+              "min-h-[40px] shrink-0 border-2 border-b-0 px-4 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors",
+              tab === t ? "border-ink bg-ink text-cream" : "border-transparent text-ink-soft hover:text-ink",
+            )}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {/* ── BASE ──────────────────────────────────────────────── */}
+      {tab === "BASE" && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Identity</h2>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-fa">عنوان فارسی</Label>
+              <Input id="ed-fa" dir="rtl" value={base.titleFa} onChange={(e) => setBase((b) => ({ ...b, titleFa: e.target.value }))} className={cn(inputCls, "text-right")} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-en">English title</Label>
+              <Input id="ed-en" value={base.titleEn} onChange={(e) => setBase((b) => ({ ...b, titleEn: e.target.value }))} className={cn(inputCls, "font-mono")} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-slug">Slug</Label>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs text-ink-soft">/recipes/</span>
+                <Input id="ed-slug" value={base.slug} onChange={(e) => setBase((b) => ({ ...b, slug: e.target.value }))} className={cn(inputCls, "flex-1 font-mono")} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className={labelCls} htmlFor="ed-diff">Difficulty</Label>
+                <Select value={base.difficulty} onValueChange={(v) => setBase((b) => ({ ...b, difficulty: v }))}>
+                  <SelectTrigger id="ed-diff" className={cn(inputCls, "w-full font-mono text-xs uppercase")}><SelectValue /></SelectTrigger>
+                  <SelectContent className="border-2 border-ink font-mono text-xs">
+                    <SelectItem value="easy">EASY</SelectItem>
+                    <SelectItem value="medium">MEDIUM</SelectItem>
+                    <SelectItem value="advanced">ADVANCED</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className={labelCls} htmlFor="ed-vert">World</Label>
+                <Select value={base.verticalId} onValueChange={(v) => setBase((b) => ({ ...b, verticalId: v }))}>
+                  <SelectTrigger id="ed-vert" className={cn(inputCls, "w-full font-mono text-xs uppercase")}><SelectValue /></SelectTrigger>
+                  <SelectContent className="border-2 border-ink font-mono text-xs">
+                    {(registries?.verticals ?? []).map((v) => (
+                      <SelectItem key={v.id} value={v.id}>{v.nameEn.toUpperCase()}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label className={labelCls} htmlFor="ed-prep">Prep min</Label>
+                <Input id="ed-prep" inputMode="numeric" value={base.prepMin} onChange={(e) => setBase((b) => ({ ...b, prepMin: e.target.value }))} className={cn(inputCls, "font-mono")} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className={labelCls} htmlFor="ed-cook">Cook min</Label>
+                <Input id="ed-cook" inputMode="numeric" value={base.cookMin} onChange={(e) => setBase((b) => ({ ...b, cookMin: e.target.value }))} className={cn(inputCls, "font-mono")} />
+              </div>
+              <div className="space-y-1.5">
+                <Label className={labelCls} htmlFor="ed-cat">Category</Label>
+                <Input id="ed-cat" value={base.category} onChange={(e) => setBase((b) => ({ ...b, category: e.target.value }))} className={cn(inputCls, "font-mono text-xs")} />
+              </div>
+            </div>
+            <div className="flex gap-6 pt-1">
+              <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+                <Switch checked={base.featured} onCheckedChange={(c) => setBase((b) => ({ ...b, featured: c }))} /> featured
+              </label>
+              <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
+                <Switch checked={base.isPro} onCheckedChange={(c) => setBase((b) => ({ ...b, isPro: c }))} /> is PRO
+              </label>
+            </div>
+          </div>
+
+          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Description + story</h2>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-desc-fa">توضیح کوتاه (FA)</Label>
+              <Textarea id="ed-desc-fa" dir="rtl" value={base.descriptionFa} onChange={(e) => setBase((b) => ({ ...b, descriptionFa: e.target.value }))} className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-desc-en">Short description (EN)</Label>
+              <Textarea id="ed-desc-en" value={base.descriptionEn} onChange={(e) => setBase((b) => ({ ...b, descriptionEn: e.target.value }))} className="min-h-[70px] border-2 border-ink bg-cream text-sm" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-story-fa">داستان (FA) — هر پاراگراف در یک خط</Label>
+              <Textarea id="ed-story-fa" dir="rtl" value={base.storyFaText} onChange={(e) => setBase((b) => ({ ...b, storyFaText: e.target.value }))} className="min-h-[100px] border-2 border-ink bg-cream text-right text-sm" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-story-en">Story (EN) — one paragraph per line</Label>
+              <Textarea id="ed-story-en" value={base.storyEnText} onChange={(e) => setBase((b) => ({ ...b, storyEnText: e.target.value }))} className="min-h-[100px] border-2 border-ink bg-cream text-sm" />
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-img">Hero image URL</Label>
+              <Input id="ed-img" value={base.image} onChange={(e) => setBase((b) => ({ ...b, image: e.target.value }))} placeholder="/img/… (media library lands R4c)" className={cn(inputCls, "font-mono text-xs")} />
+            </div>
+          </div>
+
+          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Tags</h2>
+            <div className="flex flex-wrap gap-1.5">
+              {base.tagSlugs.map((slug) => {
+                const t = registries?.tags.find((x) => x.slug === slug);
+                return (
+                  <span key={slug} dir="rtl" className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+                    {t?.nameFa ?? slug}
+                    <button
+                      type="button"
+                      aria-label={`remove tag ${slug}`}
+                      onClick={() => setBase((b) => ({ ...b, tagSlugs: b.tagSlugs.filter((s) => s !== slug) }))}
+                      className="font-mono text-[10px] text-brand-deep hover:text-brand"
+                    >
+                      ✕
+                    </button>
+                  </span>
+                );
+              })}
+              {base.tagSlugs.length === 0 && <span className="font-mono text-[10px] text-ink-soft">no tags yet</span>}
+            </div>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-tag">Add tag (type + Enter — creates on the fly)</Label>
+              <Input
+                id="ed-tag"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void addTag(tagInput);
+                  }
+                }}
+                list="tag-suggestions"
+                className={cn(inputCls, "text-sm")}
+              />
+              <datalist id="tag-suggestions">
+                {(registries?.tags ?? []).map((t) => (
+                  <option key={t.id} value={t.nameFa}>{t.nameEn}</option>
+                ))}
+              </datalist>
+            </div>
+          </div>
+
+          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Related content</h2>
+            {([
+              ["recipes", "Related recipes", "recipesLight", base.relatedRecipeIds, (x: { id: string; slug: string; titleFa: string }) => x.titleFa],
+              ["articles", "Related articles", "articlesLight", base.relatedArticleIds, (x: { id: string; slug: string; titleFa: string }) => x.titleFa],
+              ["products", "Related products", "productsLight", base.relatedProductIds, (x: { id: string; slug: string; nameFa: string }) => x.nameFa],
+            ] as const).map(([key, label, lightKey, selectedIds, titleOf]) => (
+              <div key={key} className="space-y-1.5">
+                <Label className={labelCls}>{label}</Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedIds.map((rid) => {
+                    const item = (registries?.[lightKey] ?? []).find((x) => x.id === rid);
+                    return (
+                      <span key={rid} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+                        <span dir="rtl">{item ? titleOf(item as never) : rid}</span>
+                        <button
+                          type="button"
+                          aria-label={`remove ${key} ${rid}`}
+                          onClick={() =>
+                            setBase((b) => ({ ...b, [`related${key[0].toUpperCase()}${key.slice(1)}Ids`]: (b as unknown as Record<string, string[]>)[`related${key[0].toUpperCase()}${key.slice(1)}Ids`].filter((x) => x !== rid) }))
+                          }
+                          className="font-mono text-[10px] text-brand-deep hover:text-brand"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    );
+                  })}
+                  {selectedIds.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
+                </div>
+                <Select
+                  onValueChange={(rid) => {
+                    if (!rid) return;
+                    setBase((b) => {
+                      const field = `related${key[0].toUpperCase()}${key.slice(1)}Ids`;
+                      const cur = (b as unknown as Record<string, string[]>)[field];
+                      if (cur.includes(rid)) return b;
+                      return { ...b, [field]: [...cur, rid] };
+                    });
+                  }}
+                  value=""
+                >
+                  <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs">
+                    <SelectValue placeholder="+ add…" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
+                    {(registries?.[lightKey] ?? [])
+                      .filter((x) => x.id !== initialRecipe.id && !selectedIds.includes(x.id))
+                      .map((x) => (
+                        <SelectItem key={x.id} value={x.id}>{titleOf(x as never)}</SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ))}
+            <div className="border-t-2 border-line pt-3">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteOpen(true)}
+                className="min-h-[38px] border-2 border-brand-deep bg-surface font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep hover:bg-brand/10"
+              >
+                <Trash2 className="mr-1 inline h-3.5 w-3.5" /> Delete recipe
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── BUILDER ───────────────────────────────────────────── */}
+      {tab === "BUILDER" && (
+        <BreadBuilder
+          recipeId={initialRecipe.id}
+          variations={variations}
+          selectedId={selectedVariationId}
+          onSelect={setSelectedVariationId}
+          onPatch={patchVariation}
+          onVariationsChange={(next) => setVariations(next)}
+          registries={registries}
+        />
+      )}
+
+      {/* ── STEPS ─────────────────────────────────────────────── */}
+      {tab === "STEPS" && (
+        <StepsWizard
+          variations={variations}
+          selectedId={selectedVariationId}
+          onSelect={setSelectedVariationId}
+          onPatch={patchVariation}
+        />
+      )}
+
+      {/* ── SEO ───────────────────────────────────────────────── */}
+      {tab === "SEO" && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">SEO fields</h2>
+            {([
+              ["metaTitleFa", "Meta title (FA)", true],
+              ["metaTitleEn", "Meta title (EN)", false],
+              ["metaDescriptionFa", "Meta description (FA)", true],
+              ["metaDescriptionEn", "Meta description (EN)", false],
+            ] as const).map(([key, label, rtl]) => (
+              <div key={key} className="space-y-1.5">
+                <Label className={labelCls}>{label}</Label>
+                {key.startsWith("metaDescription") ? (
+                  <Textarea
+                    dir={rtl ? "rtl" : "ltr"}
+                    value={seo[key]}
+                    onChange={(e) => setSeo((s) => ({ ...s, [key]: e.target.value }))}
+                    className={cn("min-h-[60px] border-2 border-ink bg-cream text-sm", rtl && "text-right")}
+                  />
+                ) : (
+                  <Input
+                    dir={rtl ? "rtl" : "ltr"}
+                    value={seo[key]}
+                    onChange={(e) => setSeo((s) => ({ ...s, [key]: e.target.value }))}
+                    className={cn(inputCls, rtl && "text-right")}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Google preview</h2>
+            {(["fa", "en"] as const).map((loc) => (
+              <div key={loc} className="space-y-1 rounded border-2 border-line bg-white p-3" dir={loc === "fa" ? "rtl" : "ltr"}>
+                <p className={cn("text-[#1a0dab] text-lg leading-snug", loc === "fa" && "text-right")}>
+                  {(loc === "fa" ? seo.metaTitleFa : seo.metaTitleEn).slice(0, 60) || (loc === "fa" ? base.titleFa : base.titleEn).slice(0, 60)}
+                  {(loc === "fa" ? seo.metaTitleFa || base.titleFa : seo.metaTitleEn || base.titleEn).length > 60 ? "…" : ""}
+                </p>
+                <p className="font-mono text-xs text-[#006621]">byte.food › recipes › {base.slug}</p>
+                <p className={cn("text-sm leading-snug text-[#545454]", loc === "fa" && "text-right")}>
+                  {(loc === "fa" ? seo.metaDescriptionFa || base.descriptionFa : seo.metaDescriptionEn || base.descriptionEn).slice(0, 155)}
+                  {(loc === "fa" ? seo.metaDescriptionFa || base.descriptionFa : seo.metaDescriptionEn || base.descriptionEn).length > 155 ? "…" : ""}
+                </p>
+              </div>
+            ))}
+            <p className="font-mono text-[10px] text-ink-soft">
+              Empty meta falls back to title/description — the live snippet shows exactly that fallback.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── delete confirm ───────────────────────────────────── */}
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Delete recipe?</AlertDialogTitle>
+            <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
+              «{base.titleFa}» and ALL its variations + formula rows are removed
+              permanently (cascade). Public pages revalidate immediately.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase shadow-hard-sm">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void doDelete();
+              }}
+              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
+            >
+              Delete permanently
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
