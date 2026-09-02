@@ -179,6 +179,16 @@ export interface Product {
   related_recipe_ids: string[];
   related_article_ids: string[];
   related_product_ids: string[];
+  /* ---- /shop/:slug detail surface (R5a item 2) ---- */
+  /** editorial "why we chose it" — admin-managed, fa/en */
+  why_chose_fa?: string | null;
+  why_chose_en?: string | null;
+  /** storefront flag — honest chip on the detail page */
+  in_stock: boolean;
+  /** stock keeping unit (unique) — mono on the detail page + Product JSON-LD */
+  sku?: string | null;
+  /** gallery beyond the primary image (imagesJson) — sanitized string[] */
+  images?: string[];
 }
 
 /**

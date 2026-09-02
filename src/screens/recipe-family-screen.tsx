@@ -21,6 +21,7 @@ import {
   formulaTotalG,
   getRecipeBySlug,
   getRelatedArticles,
+  getRelatedProductsForRecipe,
   getVertical,
 } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -30,6 +31,7 @@ import { RetroButton } from "@/components/retro/retro-button";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { ArticleCard } from "@/components/retro/article-card";
+import { ProductCard } from "@/components/retro/product-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -300,6 +302,33 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
           </div>
         </div>
       </section>
+
+      {/* ---------------- related pantry products (bidirectional mirror) ---------------- */}
+      {getRelatedProductsForRecipe(recipe).length > 0 && (
+        <section
+          aria-label={t(ui, "related_products_title")}
+          className="border-b-2 border-ink bg-surface"
+        >
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {ui.related_kicker}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {t(ui, "related_products_title")}
+            </h2>
+            <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">
+              {isFa
+                ? "ابزار و لوازمی که برای این دستور در قفسه‌ی بایت پیشنهاد شده‌اند."
+                : "Tools and pantry hardware picked for this recipe — straight from THE PANTRY."}
+            </p>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {getRelatedProductsForRecipe(recipe).map((product) => (
+                <ProductCard key={product.slug} product={product} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ---------------- related articles ---------------- */}
       {getRelatedArticles(recipe).length > 0 && (

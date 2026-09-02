@@ -193,6 +193,22 @@ function mapArticle(row: FullArticle): Article {
   };
 }
 
+/**
+ * imagesJson sanitizer — editorial garbage (non-strings / blanks / dupes)
+ * must never crash or flicker a public gallery (same spirit as
+ * normalizeBodyBlocks). Order preserved, primary cover deduped by callers.
+ */
+function sanitizeImageList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const out: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry === "string" && entry.trim() && !out.includes(entry.trim())) {
+      out.push(entry.trim());
+    }
+  }
+  return out;
+}
+
 function mapProduct(row: FullProduct): Product {
   return {
     slug: row.slug,
@@ -209,6 +225,12 @@ function mapProduct(row: FullProduct): Product {
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
+    /* /shop/:slug detail surface (R5a item 2) */
+    why_chose_fa: row.whyChoseFa,
+    why_chose_en: row.whyChoseEn,
+    in_stock: row.inStock,
+    sku: row.sku,
+    images: sanitizeImageList(row.imagesJson),
   };
 }
 
@@ -417,6 +439,21 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
     include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
   });
   return row ? mapProduct(row) : undefined;
+}
+
+/**
+ * Published-only product lookup — the /shop/:slug detail contract (R5a
+ * item 2). Mirrors the shop shelf filter (published flag only; per-locale
+ * public filtering stays a documented R5 candidate). Unpublished or unknown
+ * slugs → null → the route renders a real 404.
+ */
+export async function getPublicProductBySlug(slug: string): Promise<Product | null> {
+  const row = await db.product.findUnique({
+    where: { slug },
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  });
+  if (!row || !row.published) return null;
+  return mapProduct(row);
 }
 
 /* ------------------------------------------------------------------ */

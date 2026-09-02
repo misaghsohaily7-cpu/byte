@@ -1,31 +1,39 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getVertical, type Product } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { TagChip } from "@/components/retro/tag-chip";
 
 /**
- * PANTRY product card — display-only commerce (no checkout, no detail
- * page: the card IS the page). Typographic by design: the seed catalog
- * carries no photography, so the ink SKU rail + mono price do the work.
+ * PANTRY product card — links to /shop/:slug (R5a item 2: the detail page
+ * now exists, so the shelf card is the doorway, not the destination).
+ * Typographic by design: the seed catalog carries no photography, so the
+ * ink SKU rail + mono price do the work. Stock chip is HONEST — reads the
+ * in_stock flag instead of always shouting IN STOCK.
  */
 export function ProductCard({ product }: { product: Product }) {
   const { t, isFa } = useLanguage();
   const ui = UI.shop as Record<string, string>;
+  const pUi = UI.product as Record<string, string>;
   const vertical = product.vertical ? getVertical(product.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const price = (isFa ? product.price_fa : product.price_en) ?? "";
+  const inStock = product.in_stock;
+  const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   return (
-    <article
+    <Link
+      href={`/shop/${product.slug}`}
       aria-label={isFa ? product.name_fa : product.name_en}
-      className="flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift"
+      className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       {/* SKU rail — window-panel chrome */}
       <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
         <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
-          {product.slug.toUpperCase()}.SKU
+          {(product.sku ?? product.slug).toUpperCase()}.SKU
         </span>
         <span aria-hidden className="flex gap-1">
           <span className="h-2 w-2 bg-brand" />
@@ -35,7 +43,7 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        {/* world rail */}
+        {/* world rail + honest stock flag */}
         <div className="flex items-center justify-between gap-2">
           <span
             className={`inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
@@ -43,8 +51,8 @@ export function ProductCard({ product }: { product: Product }) {
             <span aria-hidden className="inline-block h-2 w-2 border border-ink bg-current opacity-40" />
             {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : product.vertical}
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-            {t(ui, "stock_in")}
+          <span className={cnStock(inStock)}>
+            {inStock ? t(ui, "stock_in") : t(pUi, "stock_out")}
           </span>
         </div>
 
@@ -63,14 +71,27 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
         )}
 
-        {/* price footer */}
+        {/* price footer + view affordance */}
         <div className="mt-4 flex items-baseline justify-between gap-2 border-t-2 border-dashed border-line pt-3">
           <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
             {t(ui, "price_label")}
           </span>
           <p className="font-mono text-sm font-bold">{price}</p>
         </div>
+        <span className="mt-2 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+          {isFa ? "مشاهده" : "VIEW"}
+          <Arrow
+            className="h-3 w-3 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5 rtl:group-hover:-translate-x-0.5 rtl:group-hover:translate-y-0.5"
+            aria-hidden
+          />
+        </span>
       </div>
-    </article>
+    </Link>
   );
+}
+
+function cnStock(inStock: boolean): string {
+  return inStock
+    ? "font-mono text-[10px] uppercase tracking-widest text-ink-soft"
+    : "border-2 border-ink bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-surface";
 }

@@ -48,7 +48,8 @@ export default async function ShopPage() {
           "@type": "Product",
           name: p.name_fa,
           description: p.blurb_fa,
-          url: `https://byte.food/shop#${p.slug}`,
+          /* R5a item 2: real detail URLs — the dead #anchor era is over */
+          url: `https://byte.food/shop/${p.slug}`,
         },
       })),
     },

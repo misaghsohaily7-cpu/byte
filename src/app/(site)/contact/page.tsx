@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { UI } from "@/data";
 import { ContactScreen } from "@/screens/contact-screen";
 
@@ -22,5 +23,19 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ContactPage() {
-  return <ContactScreen />;
+  /* ?product= order prefill (R5a item 2) is read via useSearchParams —
+     Suspense boundary for static prerendering (same pattern as /shop). */
+  return (
+    <Suspense
+      fallback={
+        <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
+          <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
+            LOADING…
+          </p>
+        </div>
+      }
+    >
+      <ContactScreen />
+    </Suspense>
+  );
 }

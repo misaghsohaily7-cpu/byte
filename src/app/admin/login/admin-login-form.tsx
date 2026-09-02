@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Eye, EyeOff, LoaderCircle, ShieldCheck } from "lucide-react";
@@ -111,6 +112,13 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
             <p className="font-mono text-[10px] leading-relaxed text-ink-soft">
               Pasted values are trimmed automatically. Eye icon = read what you submit.
             </p>
+            {/* R5a item 1 follow-up — shared reset flow (public retro page) */}
+            <Link
+              href="/forgot-password"
+              className="inline-block font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              Forgot your password?
+            </Link>
           </div>
 
           {error && (

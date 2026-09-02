@@ -1,11 +1,12 @@
 import type { MetadataRoute } from "next";
-import { getArticles, getRecipes, getTags } from "@/data";
+import { getArticles, getProducts, getRecipes, getTags } from "@/data";
 
 /**
  * /sitemap.xml (R2 rule 4). Lists real indexable routes. Content pages
  * come from src/data; per-batch additions land as those routes migrate
- * (Batch A: families · Batch B: variations/articles/tags). Utility pages
- * (search/favorites/login) are intentionally excluded — not indexable.
+ * (Batch A: families · Batch B: variations/articles/tags · R5a item 2:
+ * pantry item details). Utility pages (search/favorites/login) are
+ * intentionally excluded — not indexable.
  */
 const BASE = "https://byte.food";
 
@@ -24,7 +25,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/contact", priority: 0.5, changeFrequency: "monthly" },
   ];
 
-  const [recipes, articles, tags] = await Promise.all([getRecipes(), getArticles(), getTags()]);
+  const [recipes, articles, tags, products] = await Promise.all([
+    getRecipes(),
+    getArticles(),
+    getTags(),
+    getProducts(),
+  ]);
 
   return [
     ...staticPaths.map((entry) => ({
@@ -61,6 +67,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.5,
+    })),
+    /* R5a item 2 — pantry item details (published only, mirrors /shop) */
+    ...products.map((product) => ({
+      url: `${BASE}/shop/${product.slug}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
     })),
   ];
 }

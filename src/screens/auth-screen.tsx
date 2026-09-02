@@ -267,6 +267,16 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
                       {t(c, errors.password)}
                     </p>
                   )}
+                  {/* self-service reset — R5a item 1 follow-up: without this
+                      link the reset flow is unreachable by real users */}
+                  {mode === "login" && (
+                    <Link
+                      href="/forgot-password"
+                      className="inline-block font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                    >
+                      {t(c, "forgot_link")}
+                    </Link>
+                  )}
                 </div>
 
                 {/* form-level error (stored as key → always current language) */}

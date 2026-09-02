@@ -6,12 +6,16 @@
  * Channels grid (real mailto + demo social keys) · PING.SYS demo form with
  * inline validation + fake async + toast · META.SYS side panel.
  * No backend per spec — the form honestly says so.
+ * R5a item 2: ?product=slug (from the pantry detail CTA) prefills the
+ * message with an honest order intent — the chip is clearable and the
+ * prefill never clobbers typed text.
  */
 
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Instagram, Mail, Twitter, Youtube } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeft, ArrowRight, Check, Instagram, Mail, Package, Twitter, X, Youtube } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI } from "@/data/client";
+import { UI, getProductBySlug, type Product } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -31,6 +35,8 @@ export function ContactScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.contact as Record<string, string>;
   const { toast } = useToast();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -38,6 +44,38 @@ export function ContactScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+
+  /* ---- order prefill (?product=slug from /shop/:slug CTA) ----
+     Derived during RENDER (no effect-setState): the chip is a pure
+     function of the ?product= param against the content snapshot. */
+  const productParam = searchParams.get("product");
+  const orderProduct = useMemo(() => {
+    if (!productParam) return undefined;
+    const p = getProductBySlug(productParam);
+    return p && p.published ? p : undefined;
+  }, [productParam]);
+  /** typed text is never clobbered by a late prefill (render-readable) */
+  const [messageDirty, setMessageDirty] = useState(false);
+
+  /* render-time adjustment (AuthScreen precedent) — prefill the message
+     once per product, only when the user hasn't typed anything yet */
+  const [prefilledFor, setPrefilledFor] = useState<string | null>(null);
+  if (orderProduct && prefilledFor !== orderProduct.slug) {
+    setPrefilledFor(orderProduct.slug);
+    if (!messageDirty) {
+      setMessage((cur) => cur || orderIntent(orderProduct, isFa));
+    }
+  }
+
+  /** clears the chip; the message survives only if the user edited it.
+      prefilledFor is deliberately LEFT as-is: during the one render frame
+      before router.replace drops ?product=, orderProduct is still truthy —
+      resetting the key here would instantly re-prefill. Cross-page CTA
+      clicks remount this screen anyway (fresh state → fresh prefill). */
+  function clearOrder() {
+    setMessage((cur) => (messageDirty ? cur : ""));
+    router.replace("/contact", { scroll: false });
+  }
 
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
@@ -187,6 +225,31 @@ export function ContactScreen() {
               {t(ui, "form_title")}
             </h2>
 
+            {/* order chip — the ?product= prefill source, always clearable */}
+            {orderProduct && (
+              <div
+                role="status"
+                className="mt-4 flex max-w-2xl flex-wrap items-center gap-2 border-2 border-ink bg-mustard/25 px-3 py-2"
+              >
+                <Package className="h-4 w-4 shrink-0 text-crust" aria-hidden />
+                <span className="font-mono text-[10px] uppercase tracking-widest text-crust">
+                  {t(ui, "order_chip")}:
+                </span>
+                <span className="font-display text-sm font-bold">
+                  {isFa ? orderProduct.name_fa : orderProduct.name_en}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearOrder}
+                  aria-label={t(ui, "order_clear")}
+                  className="ms-auto inline-flex items-center gap-1 border-2 border-ink bg-surface px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  <X className="h-3 w-3" aria-hidden />
+                  {t(ui, "order_clear")}
+                </button>
+              </div>
+            )}
+
             <form onSubmit={onSubmit} noValidate className="mt-7 max-w-2xl space-y-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <div className="space-y-2">
@@ -249,7 +312,10 @@ export function ContactScreen() {
                 <Textarea
                   id="ping-message"
                   value={message}
-                  onChange={(e) => setMessage(e.target.value.slice(0, MESSAGE_MAX + 40))}
+                  onChange={(e) => {
+                    setMessageDirty(true);
+                    setMessage(e.target.value.slice(0, MESSAGE_MAX + 40));
+                  }}
                   placeholder={t(ui, "form_message_ph")}
                   rows={6}
                   maxLength={MESSAGE_MAX + 40}
@@ -292,6 +358,7 @@ export function ContactScreen() {
                     setEmail("");
                     setMessage("");
                     setErrors({});
+                    setMessageDirty(false);
                   }}
                 >
                   {t(ui, "form_reset")}
@@ -334,4 +401,12 @@ export function ContactScreen() {
       </section>
     </div>
   );
+}
+
+/** Honest order-intent prefill — names the product, asks for facts, promises nothing. */
+function orderIntent(product: Product, isFa: boolean): string {
+  const name = isFa ? product.name_fa : product.name_en;
+  return isFa
+    ? `سلام! می‌خواهم «${name}» را سفارش بدهم. لطفاً موجودی، قیمت نهایی و روش ارسال را بگویید.`
+    : `Hi! I'd like to order "${name}". Please share availability, the final price and shipping options.`;
 }

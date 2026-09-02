@@ -94,6 +94,7 @@ const SECTION_TITLES: ReadonlyArray<readonly [string, BilingualTitle]> = [
   ["/recipes", { fa: "دستورها | BYTE", en: "RECIPES | BYTE" }],
   ["/log", { fa: "لاگ | BYTE", en: "THE LOG | BYTE" }],
   ["/tags", { fa: "برچسب | BYTE", en: "TAG | BYTE" }],
+  ["/shop", { fa: "قفسه‌ی بایت | BYTE", en: "THE PANTRY | BYTE" }],
 ];
 
 /* Unknown paths are 404s — same strings the not-found shell serves. */

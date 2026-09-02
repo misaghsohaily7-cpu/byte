@@ -6,7 +6,94 @@ import { slugifyEn } from "@/lib/repositories/recipes";
  * Admin repository — PRODUCTS (R4b-2).
  * New editorial fields live in dedicated columns (whyChoseFa/En, inStock,
  * sku, imagesJson). `image` remains the primary/cover image.
+ * R5a item 2: relatedRecipeIds is BIDIRECTIONALLY synced with
+ * recipe.relatedProductIds (same contract as the article↔recipe precedent).
  */
+
+type TxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+const TX_OPTS = {
+  maxWait: 5_000,
+  timeout: 10_000,
+} as const;
+
+/**
+ * Reverse-link maintenance: recipe.relatedProductIds ⊆ mirror of
+ * product.relatedRecipeIds. `newSlug` is the product slug written into the
+ * recipes' JSON arrays; backlinks carrying any other (stale) slug for THIS
+ * product id are scrubbed.
+ */
+async function syncProductRecipeLinks(
+  tx: TxClient,
+  newSlug: string,
+  recipeSlugs: string[],
+) {
+  const linkedRecipes = await tx.recipe.findMany({
+    where: { slug: { in: recipeSlugs } },
+    select: { id: true, relatedProductIds: true },
+  });
+  const linkedIds = new Set(linkedRecipes.map((r) => r.id));
+
+  // recipes currently pointing back at this product (any slug variant)
+  const backLinks = await tx.recipe.findMany({
+    where: { relatedProductIds: { array_contains: newSlug } },
+    select: { id: true, relatedProductIds: true },
+  });
+
+  for (const recipe of backLinks) {
+    const has = (recipe.relatedProductIds as string[] | null) ?? [];
+    if (!linkedIds.has(recipe.id)) {
+      // link removed on the product side → scrub the recipe's reverse link
+      await tx.recipe.update({
+        where: { id: recipe.id },
+        data: { relatedProductIds: has.filter((s) => s !== newSlug) },
+      });
+    }
+  }
+  for (const recipe of linkedRecipes) {
+    const has = (recipe.relatedProductIds as string[] | null) ?? [];
+    if (!has.includes(newSlug)) {
+      await tx.recipe.update({
+        where: { id: recipe.id },
+        data: { relatedProductIds: [...has, newSlug] },
+      });
+    }
+  }
+}
+
+/**
+ * Slug rename with NO related-recipes change — carry every recipe's
+ * reverse link from the old slug to the new one, in place.
+ */
+async function renameProductBacklinks(tx: TxClient, oldSlug: string, newSlug: string) {
+  const backLinks = await tx.recipe.findMany({
+    where: { relatedProductIds: { array_contains: oldSlug } },
+    select: { id: true, relatedProductIds: true },
+  });
+  for (const recipe of backLinks) {
+    const has = (recipe.relatedProductIds as string[] | null) ?? [];
+    if (has.includes(oldSlug)) {
+      await tx.recipe.update({
+        where: { id: recipe.id },
+        data: {
+          relatedProductIds: has.map((s) => (s === oldSlug ? newSlug : s)),
+        },
+      });
+    }
+  }
+}
+
+/**
+ * Non-tx variant for the import pipeline — mirrors one freshly imported
+ * product's relatedRecipeIds into the recipes' relatedProductIds.
+ */
+export async function mirrorProductRecipeLinks(productSlug: string, recipeSlugs: string[]) {
+  if (recipeSlugs.length === 0) return;
+  await db.$transaction(
+    async (tx) => syncProductRecipeLinks(tx, productSlug, recipeSlugs),
+    TX_OPTS,
+  );
+}
 
 export type AdminProductListItem = {
   id: string;
@@ -211,6 +298,12 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData): P
     // client shape (images) → DB column (imagesJson)
     ...(images !== undefined ? { imagesJson: images } : {}),
   };
+  const current = await db.product.findUnique({
+    where: { id },
+    select: { slug: true },
+  });
+  if (!current) return false;
+  let oldSlug = current.slug;
   if (typeof patch.slug === "string") {
     const wanted = slugifyEn(patch.slug);
     if (!wanted) delete patch.slug;
@@ -219,14 +312,32 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData): P
       patch.slug = wanted;
     }
   }
-  if (Object.keys(patch).length === 0) return true;
+  const newSlug = typeof patch.slug === "string" ? patch.slug : current.slug;
+  if (Object.keys(patch).length === 0 && !data.relatedRecipeIds) return true;
   try {
-    await db.product.update({ where: { id }, data: patch });
-    return true;
+    await db.$transaction(
+      async (tx) => {
+        if (Object.keys(patch).length > 0) {
+          await tx.product.update({ where: { id }, data: patch });
+        }
+        if (data.relatedRecipeIds) {
+          // BIDIRECTIONAL SYNC — mirror onto the recipes' relatedProductIds
+          await syncProductRecipeLinks(tx, newSlug, data.relatedRecipeIds);
+        } else if (newSlug !== oldSlug) {
+          // slug rename with no related change — rewrite old references so the
+          // recipes' reverse links never rot (improvement over the article
+          // precedent, which leaks stale slugs on rename)
+          await renameProductBacklinks(tx, oldSlug, newSlug);
+        }
+      },
+      TX_OPTS,
+    );
   } catch (error) {
+    // unique-column conflicts surface as user-facing editor errors
     if ((error as { code?: string }).code === "P2002") throw new Error("sku_taken");
     throw error;
   }
+  return true;
 }
 
 export async function setProductPublish(
@@ -255,10 +366,29 @@ export async function setProductPublish(
 export async function deleteAdminProduct(id: string): Promise<boolean> {
   const product = await db.product.findUnique({
     where: { id },
-    select: { tagSlugs: true },
+    select: { slug: true, tagSlugs: true },
   });
   if (!product) return false;
-  await db.product.delete({ where: { id } }); // variants cascade
+  await db.$transaction(
+    async (tx) => {
+      await tx.product.delete({ where: { id } }); // variants cascade
+      // scrub the reverse links — no orphan «related product» chips
+      const backLinks = await tx.recipe.findMany({
+        where: { relatedProductIds: { array_contains: product.slug } },
+        select: { id: true, relatedProductIds: true },
+      });
+      for (const recipe of backLinks) {
+        const has = (recipe.relatedProductIds as string[] | null) ?? [];
+        if (has.includes(product.slug)) {
+          await tx.recipe.update({
+            where: { id: recipe.id },
+            data: { relatedProductIds: has.filter((s) => s !== product.slug) },
+          });
+        }
+      }
+    },
+    TX_OPTS,
+  );
   revalidateContent({ tags: (product.tagSlugs as string[] | null) ?? [] });
   return true;
 }

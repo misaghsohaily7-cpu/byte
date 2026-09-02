@@ -134,6 +134,39 @@ export function getRelatedRecipes(article: Article): RecipeFamily[] {
 }
 
 /**
+ * Product page «دستورهای مرتبط» — the recipes a product is paired with.
+ * The product↔recipe relation is maintained BIDIRECTIONALLY by the admin
+ * repository (product.relatedRecipeIds ↔ recipe.relatedProductIds).
+ */
+export function getProductRelatedRecipes(product: Product): RecipeFamily[] {
+  return product.related_recipe_ids
+    .map((slug) => getRecipeBySlug(slug))
+    .filter((r): r is RecipeFamily => Boolean(r));
+}
+
+/**
+ * Product page «محصولات مرتبط» — sibling products by explicit slug
+ * (product.relatedProductIds; import + seed write it, admin editor next).
+ * Published-only — the snapshot also carries drafts for the admin half.
+ */
+export function getRelatedProducts(product: Product): Product[] {
+  return product.related_product_ids
+    .map((slug) => getProductBySlug(slug))
+    .filter((p): p is Product => Boolean(p) && p!.published);
+}
+
+/**
+ * Recipe page «محصولات مرتبط» — the REVERSE side of the product↔recipe
+ * relation: recipe.relatedProductIds is kept mirrored by the admin
+ * repository (and the import engine). Published-only.
+ */
+export function getRelatedProductsForRecipe(recipe: RecipeFamily): Product[] {
+  return recipe.related_product_ids
+    .map((slug) => getProductBySlug(slug))
+    .filter((p): p is Product => Boolean(p) && p!.published);
+}
+
+/**
  * All article tags with usage counts, sorted most-used first (ties: A->Z).
  * Feeds the /log tag filter chips and doubles as seed data for step-7 search.
  */

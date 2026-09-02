@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { mirrorProductRecipeLinks } from "@/lib/repositories/products";
 import type { ArticleBlock } from "@/data/types";
 
 /**
@@ -426,6 +427,9 @@ export async function commitImport(
             tags: { connect: d.tags.map((slug) => ({ slug })) },
           },
         });
+        // BIDIRECTIONAL SYNC — mirror relatedRecipeIds onto the recipes'
+        // relatedProductIds so /recipes/:slug shows «محصولات مرتبط» too
+        await mirrorProductRecipeLinks(d.slug, d.related_recipe_ids);
         summary.created += 1;
       } else if (type === "tags") {
         const d = data as unknown as z.infer<typeof tagSchema>;
