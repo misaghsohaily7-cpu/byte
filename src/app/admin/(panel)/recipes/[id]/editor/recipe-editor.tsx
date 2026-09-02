@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { PickMediaButton } from "@/components/admin/media-picker";
 import { toNumber } from "@/lib/bread-math";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
@@ -533,7 +534,8 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-img">Hero image URL</Label>
-              <Input id="ed-img" value={base.image} onChange={(e) => setBase((b) => ({ ...b, image: e.target.value }))} placeholder="/img/… (media library lands R4c)" className={cn(inputCls, "font-mono text-xs")} />
+              <Input id="ed-img" value={base.image} onChange={(e) => setBase((b) => ({ ...b, image: e.target.value }))} placeholder="/uploads/… or /img/…" className={cn(inputCls, "font-mono text-xs")} />
+              <PickMediaButton onPick={(url) => setBase((b) => ({ ...b, image: url }))} />
             </div>
           </div>
 

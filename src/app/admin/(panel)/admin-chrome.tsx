@@ -9,6 +9,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  FileJson,
   Newspaper,
   Package,
   Shapes,
@@ -44,7 +45,8 @@ const NAV: NavItem[] = [
   { href: "/admin/products", label: "Products", icon: Package, enabled: true },
   { href: "/admin/tags", label: "Tags", icon: Tags, enabled: true },
   { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
-  { href: "/admin/media", label: "Media", icon: Wand2, enabled: false, phase: "R4c" },
+  { href: "/admin/import", label: "Import", icon: FileJson, enabled: true },
+  { href: "/admin/media", label: "Media", icon: Wand2, enabled: true },
   { href: "/admin/users", label: "Users", icon: Users, enabled: true },
 ];
 

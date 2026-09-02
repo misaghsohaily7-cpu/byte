@@ -125,15 +125,25 @@ export interface RecipeFamily {
   related_product_ids: string[];
 }
 
+/**
+ * Article body BLOCK (R4c-2) — extensible editorial model.
+ * "paragraph" renders exactly like the pre-blocks string[] era (identical
+ * DOM); "image" renders in the retro frame. Storage: Article.bodyFa/bodyEn
+ * Json. Legacy string[] rows are normalized by the mapper on read.
+ */
+export type ArticleBlock =
+  | { type: "paragraph"; text: string }
+  | { type: "image"; src: string; alt_fa?: string; alt_en?: string };
+
 export interface Article {
   slug: string;
   title_fa: string;
   title_en: string;
   excerpt_fa: string;
   excerpt_en: string;
-  /** multi-paragraph editorial body */
-  body_fa: string[];
-  body_en: string[];
+  /** editorial body — BLOCK model (R4c-2): paragraphs + images */
+  body_fa: ArticleBlock[];
+  body_en: ArticleBlock[];
   cover: string;
   vertical: VerticalId;
   /** tag slugs referencing the tags.json registry */

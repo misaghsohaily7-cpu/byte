@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import type {
   Article,
+  ArticleBlock,
   ColorToken,
   Difficulty,
   Formula,
@@ -144,6 +145,35 @@ function mapRecipe(row: FullRecipe): RecipeFamily {
   };
 }
 
+/**
+ * BODY BLOCKS (R4c-2) — normalize legacy string[] rows AND tag-of-union
+ * blocks into ArticleBlock[]; garbage entries are dropped (never crash a
+ * public render over editorial data).
+ */
+function normalizeBodyBlocks(raw: unknown): ArticleBlock[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry): ArticleBlock[] => {
+    if (typeof entry === "string") {
+      return entry.trim() ? [{ type: "paragraph", text: entry }] : [];
+    }
+    if (entry && typeof entry === "object") {
+      const b = entry as Record<string, unknown>;
+      if (b.type === "image" && typeof b.src === "string" && b.src.trim()) {
+        return [{
+          type: "image",
+          src: b.src,
+          ...(typeof b.alt_fa === "string" ? { alt_fa: b.alt_fa } : {}),
+          ...(typeof b.alt_en === "string" ? { alt_en: b.alt_en } : {}),
+        }];
+      }
+      if (typeof b.text === "string" && b.text.trim()) {
+        return [{ type: "paragraph", text: b.text }];
+      }
+    }
+    return [];
+  });
+}
+
 function mapArticle(row: FullArticle): Article {
   return {
     slug: row.slug,
@@ -151,8 +181,8 @@ function mapArticle(row: FullArticle): Article {
     title_en: row.titleEn,
     excerpt_fa: row.excerptFa,
     excerpt_en: row.excerptEn,
-    body_fa: row.bodyFa as unknown as string[],
-    body_en: row.bodyEn as unknown as string[],
+    body_fa: normalizeBodyBlocks(row.bodyFa),
+    body_en: normalizeBodyBlocks(row.bodyEn),
     cover: row.cover,
     vertical: row.verticalId,
     tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),

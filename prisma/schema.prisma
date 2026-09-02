@@ -391,3 +391,26 @@ model Category {
   @@index([parentId])
   @@index([priority])
 }
+
+/* ------------------------------------------------------------------ */
+/* MEDIA LIBRARY (R4c-1) — StorageProvider local adapter registry      */
+/* ------------------------------------------------------------------ */
+
+model Media {
+  id        String   @id @default(cuid())
+  /// storage key (filename under the local uploads root / S3 object key)
+  key       String   @unique
+  /// public URL served for the asset (adapter-computed)
+  url       String
+  filename  String
+  mime      String
+  size      Int
+  width     Int?
+  height    Int?
+  altFa     String?
+  altEn     String?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

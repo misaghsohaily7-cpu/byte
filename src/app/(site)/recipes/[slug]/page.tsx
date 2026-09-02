@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getRecipeBySlug, getRecipes } from "@/data";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
 
@@ -45,6 +46,7 @@ export default async function RecipeFamilyPage({
 }) {
   const { slug } = await params;
   const recipe = await getRecipeBySlug(slug);
+  if (!recipe) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
 
   /* Server-side JSON-LD — same shape the old client effect produced,
      now present in the initial HTML (crawler-visible without JS). */

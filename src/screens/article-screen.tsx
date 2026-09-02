@@ -172,20 +172,53 @@ export function ArticleScreen({ slug }: { slug: string }) {
       <section aria-label={isFa ? article.title_fa : article.title_en} className="bg-cream">
         <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
           <div className="space-y-6">
-            {body.map((paragraph, i) =>
-              i === 0 ? (
-                <p
-                  key={i}
-                  className="text-lg font-medium leading-9 text-ink first-letter:float-start first-letter:me-3 first-letter:mt-1 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.75] first-letter:text-brand-deep"
-                >
-                  {paragraph}
-                </p>
-              ) : (
-                <p key={i} className="leading-8 text-ink-soft">
-                  {paragraph}
-                </p>
-              ),
-            )}
+            {/* R4c-2: BLOCK model — paragraphs render EXACTLY as the
+                string[] era did (drop cap on the FIRST paragraph);
+                images render in a retro frame. */}
+            {(() => {
+              const firstParagraphIdx = body.findIndex(
+                (b) => b.type === "paragraph",
+              );
+              return body.map((block, i) => {
+                if (block.type === "image") {
+                  return (
+                    <figure
+                      key={i}
+                      className="border-2 border-ink bg-surface shadow-hard"
+                    >
+                      { }
+                      <img
+                        src={block.src}
+                        alt={isFa ? block.alt_fa ?? "" : block.alt_en ?? ""}
+                        className="w-full object-cover"
+                        loading="lazy"
+                      />
+                      {(isFa ? block.alt_fa : block.alt_en) && (
+                        <figcaption
+                          dir={isFa ? "rtl" : "ltr"}
+                          className="border-t-2 border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft"
+                        >
+                          {isFa ? block.alt_fa : block.alt_en}
+                        </figcaption>
+                      )}
+                    </figure>
+                  );
+                }
+                const isFirstParagraph = i === firstParagraphIdx;
+                return isFirstParagraph ? (
+                  <p
+                    key={i}
+                    className="text-lg font-medium leading-9 text-ink first-letter:float-start first-letter:me-3 first-letter:mt-1 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.75] first-letter:text-brand-deep"
+                  >
+                    {block.text}
+                  </p>
+                ) : (
+                  <p key={i} className="leading-8 text-ink-soft">
+                    {block.text}
+                  </p>
+                );
+              });
+            })()}
           </div>
 
           {/* footer meta rail */}

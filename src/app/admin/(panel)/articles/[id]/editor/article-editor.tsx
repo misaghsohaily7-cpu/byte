@@ -26,7 +26,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { PickMediaButton } from "@/components/admin/media-picker";
 import type { AdminArticleFull } from "@/lib/repositories/articles";
+import type { ArticleBlock } from "@/data/types";
 
 /**
  * ArticleEditor (R4b-2) — single-page editor: identity, excerpt, BODY
@@ -43,7 +45,7 @@ type RegistryBundle = {
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
 };
 
-type Block = { type: "paragraph"; text: string };
+
 
 const TABS = ["CONTENT", "LINKS", "SEO"] as const;
 type Tab = (typeof TABS)[number];
@@ -65,12 +67,8 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
     tagSlugs: initial.tagSlugs,
     relatedRecipeIds: initial.relatedRecipeIds,
   });
-  const [blocksFa, setBlocksFa] = useState<Block[]>(
-    initial.bodyFa.map((text) => ({ type: "paragraph" as const, text })),
-  );
-  const [blocksEn, setBlocksEn] = useState<Block[]>(
-    initial.bodyEn.map((text) => ({ type: "paragraph" as const, text })),
-  );
+  const [blocksFa, setBlocksFa] = useState<ArticleBlock[]>(initial.bodyFa);
+  const [blocksEn, setBlocksEn] = useState<ArticleBlock[]>(initial.bodyEn);
   const [seo, setSeo] = useState({
     metaTitleFa: initial.metaTitleFa ?? "",
     metaTitleEn: initial.metaTitleEn ?? "",
@@ -105,8 +103,8 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
       slug: base.slug,
       excerptFa: base.excerptFa,
       excerptEn: base.excerptEn,
-      bodyFa: blocksFa.map((b) => b.text).filter((t) => t.trim()),
-      bodyEn: blocksEn.map((b) => b.text).filter((t) => t.trim()),
+      bodyFa: blocksFa,
+      bodyEn: blocksEn,
       cover: base.cover,
       verticalId: base.verticalId,
       tagSlugs: base.tagSlugs,
@@ -237,11 +235,21 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
   const blocks = lang === "fa" ? blocksFa : blocksEn;
   const setBlocks = lang === "fa" ? setBlocksFa : setBlocksEn;
 
-  function patchBlock(i: number, text: string) {
-    setBlocks((prev) => prev.map((b, idx) => (idx === i ? { ...b, text } : b)));
+  function patchBlock(i: number, patch: Partial<Extract<ArticleBlock, { type: "paragraph" }>>) {
+    setBlocks((prev) =>
+      prev.map((b, idx) => (idx === i && b.type === "paragraph" ? { ...b, ...patch } : b)),
+    );
   }
-  function addBlock() {
-    setBlocks((prev) => [...prev, { type: "paragraph", text: "" }]);
+  function patchImage(i: number, patch: Partial<Extract<ArticleBlock, { type: "image" }>>) {
+    setBlocks((prev) =>
+      prev.map((b, idx) => (idx === i && b.type === "image" ? { ...b, ...patch } : b)),
+    );
+  }
+  function addBlock(kind: "paragraph" | "image") {
+    setBlocks((prev) => [
+      ...prev,
+      kind === "paragraph" ? { type: "paragraph", text: "" } : { type: "image", src: "" },
+    ]);
   }
   function removeBlock(i: number) {
     setBlocks((prev) => prev.filter((_, idx) => idx !== i));
@@ -343,7 +351,8 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ae-cover">Cover image URL</Label>
-              <Input id="ae-cover" value={base.cover} onChange={(e) => setBase((b) => ({ ...b, cover: e.target.value }))} placeholder="/img/…" className={cn(inputCls, "font-mono text-xs")} />
+              <Input id="ae-cover" value={base.cover} onChange={(e) => setBase((b) => ({ ...b, cover: e.target.value }))} placeholder="/uploads/… or /img/…" className={cn(inputCls, "font-mono text-xs")} />
+              <PickMediaButton onPick={(url) => setBase((b) => ({ ...b, cover: url }))} />
             </div>
           </div>
 
@@ -370,9 +379,14 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
                     {l}
                   </button>
                 ))}
-                <Button variant="outline" onClick={addBlock} className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
-                  <Plus className="mr-0.5 inline h-3 w-3" /> block
-                </Button>
+                <span className="flex items-center gap-1">
+                  <Button variant="outline" onClick={() => addBlock("paragraph")} className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+                    <Plus className="mr-0.5 inline h-3 w-3" /> paragraph
+                  </Button>
+                  <Button variant="outline" onClick={() => addBlock("image")} className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+                    <Plus className="mr-0.5 inline h-3 w-3" /> image
+                  </Button>
+                </span>
               </div>
             </div>
             <p className="font-mono text-[10px] leading-relaxed text-ink-soft">
@@ -385,13 +399,46 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
               {blocks.map((b, i) => (
                 <li key={i} className="flex items-start gap-2">
                   <span className="mt-2 flex h-7 w-9 shrink-0 items-center justify-center border-2 border-ink bg-ink font-mono text-[11px] font-bold text-cream">{String(i + 1).padStart(2, "0")}</span>
-                  <Textarea
-                    dir={lang === "fa" ? "rtl" : "ltr"}
-                    aria-label={`body block ${i + 1} (${lang})`}
-                    value={b.text}
-                    onChange={(e) => patchBlock(i, e.target.value)}
-                    className={cn("min-h-[70px] flex-1 border-2 border-ink bg-cream text-sm", lang === "fa" && "text-right")}
-                  />
+                  {b.type === "paragraph" ? (
+                    <Textarea
+                      dir={lang === "fa" ? "rtl" : "ltr"}
+                      aria-label={`body block ${i + 1} (${lang})`}
+                      value={b.text}
+                      onChange={(e) => patchBlock(i, { text: e.target.value })}
+                      className={cn("min-h-[70px] flex-1 border-2 border-ink bg-cream text-sm", lang === "fa" && "text-right")}
+                    />
+                  ) : (
+                    <div className="flex-1 space-y-1.5 border-2 border-line bg-cream p-2">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          dir="ltr"
+                          aria-label={`image src block ${i + 1}`}
+                          value={b.src}
+                          onChange={(e) => patchImage(i, { src: e.target.value })}
+                          placeholder="/uploads/… image url"
+                          className="h-9 flex-1 border-2 border-ink bg-surface font-mono text-xs"
+                        />
+                        <PickMediaButton label="pick" onPick={(url) => patchImage(i, { src: url })} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input
+                          dir="rtl"
+                          aria-label={`image alt fa block ${i + 1}`}
+                          value={b.alt_fa ?? ""}
+                          onChange={(e) => patchImage(i, { alt_fa: e.target.value || undefined })}
+                          placeholder="متن جایگزین (FA)"
+                          className="h-8 border-2 border-ink bg-surface text-right text-xs"
+                        />
+                        <Input
+                          aria-label={`image alt en block ${i + 1}`}
+                          value={b.alt_en ?? ""}
+                          onChange={(e) => patchImage(i, { alt_en: e.target.value || undefined })}
+                          placeholder="alt (EN)"
+                          className="h-8 border-2 border-ink bg-surface font-mono text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
                   <div className="mt-1 flex flex-col gap-1">
                     <button type="button" aria-label={`move block ${i + 1} up`} disabled={i === 0} onClick={() => moveBlock(i, -1)} className="border-2 border-ink bg-cream px-1.5 py-0.5 font-mono text-[10px] disabled:opacity-30">↑</button>
                     <button type="button" aria-label={`move block ${i + 1} down`} disabled={i === blocks.length - 1} onClick={() => moveBlock(i, 1)} className="border-2 border-ink bg-cream px-1.5 py-0.5 font-mono text-[10px] disabled:opacity-30">↓</button>

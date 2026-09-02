@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { PickMediaButton } from "@/components/admin/media-picker";
 import type { AdminProductFull } from "@/lib/repositories/products";
 
 type RegistryBundle = {
@@ -324,10 +325,12 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
           <div className="space-y-1.5">
             <Label className={labelCls} htmlFor="pe-img">Primary image URL</Label>
             <Input id="pe-img" value={base.image} onChange={(e) => setBase((b) => ({ ...b, image: e.target.value }))} className={cn(inputCls, "font-mono text-xs")} />
+            <PickMediaButton onPick={(url) => setBase((b) => ({ ...b, image: url }))} />
           </div>
           <div className="space-y-1.5">
             <Label className={labelCls} htmlFor="pe-imgs">Gallery URLs (one per line)</Label>
             <Textarea id="pe-imgs" value={base.imagesText} onChange={(e) => setBase((b) => ({ ...b, imagesText: e.target.value }))} className="min-h-[60px] border-2 border-ink bg-cream font-mono text-xs" />
+            <PickMediaButton label="add to gallery" onPick={(url) => setBase((b) => ({ ...b, imagesText: b.imagesText ? `${b.imagesText.replace(/\n$/, "")}\n${url}` : url }))} />
           </div>
         </div>
 

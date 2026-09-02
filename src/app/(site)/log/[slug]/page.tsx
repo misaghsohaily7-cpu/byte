@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { getArticleBySlug, getArticles } from "@/data";
 import { ArticleScreen } from "@/screens/article-screen";
 
@@ -22,9 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
-  if (!article) {
-    return { title: "یادداشت پیدا نشد" };
-  }
+  if (!article) notFound(); // R4c-1: real 404 status
   return {
     title: article.title_fa,
     description: article.excerpt_fa,
@@ -45,6 +44,7 @@ export default async function ArticlePage({
 }) {
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
+  if (!article) notFound(); // R4c-1: real 404 status
 
   /* Server-side Article JSON-LD — same shape the old client effect
      produced, now present in the initial HTML. */

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getIngredient, getRecipes, getVariation, itemGrams } from "@/data";
 import { VariationScreen } from "@/screens/variation-screen";
@@ -55,6 +56,7 @@ export default async function VariationPage({
 }) {
   const { slug, variation: variationSlug } = await params;
   const found = await getVariation(slug, variationSlug);
+  if (!found) notFound(); // R4c-1: real 404 status
 
   /* Server-side JSON-LD — same shape the old client effect produced
      (FA default, now crawler-visible without JS). */

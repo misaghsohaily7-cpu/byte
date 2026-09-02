@@ -21,8 +21,34 @@ const patchSchema = z.object({
   slug: z.string().max(80).optional(),
   excerptFa: z.string().max(2000).optional(),
   excerptEn: z.string().max(2000).optional(),
-  bodyFa: z.array(z.string().max(12000)).max(80).optional(),
-  bodyEn: z.array(z.string().max(12000)).max(80).optional(),
+  bodyFa: z
+    .array(
+      z.union([
+        z.object({ type: z.literal("paragraph"), text: z.string().max(12000) }),
+        z.object({
+          type: z.literal("image"),
+          src: z.string().min(1).max(500),
+          alt_fa: z.string().max(300).optional(),
+          alt_en: z.string().max(300).optional(),
+        }),
+      ]),
+    )
+    .max(80)
+    .optional(),
+  bodyEn: z
+    .array(
+      z.union([
+        z.object({ type: z.literal("paragraph"), text: z.string().max(12000) }),
+        z.object({
+          type: z.literal("image"),
+          src: z.string().min(1).max(500),
+          alt_fa: z.string().max(300).optional(),
+          alt_en: z.string().max(300).optional(),
+        }),
+      ]),
+    )
+    .max(80)
+    .optional(),
   cover: z.string().max(500).optional(),
   verticalId: z.string().min(1).optional(),
   tagSlugs: z.array(z.string().max(80)).max(30).optional(),

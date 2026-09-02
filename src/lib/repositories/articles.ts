@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
+import type { ArticleBlock } from "@/data/types";
 
 /**
  * Admin repository — ARTICLES (R4b-2).
@@ -40,8 +41,8 @@ export type AdminArticleFull = {
   titleEn: string;
   excerptFa: string;
   excerptEn: string;
-  bodyFa: string[];
-  bodyEn: string[];
+  bodyFa: ArticleBlock[];
+  bodyEn: ArticleBlock[];
   cover: string;
   verticalId: string;
   tagSlugs: string[];
@@ -60,6 +61,31 @@ export type AdminArticleFull = {
 };
 
 const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
+
+/** Defensive block normalization on read (legacy string[] tolerated). */
+function normalizeArticleBlocks(raw: unknown): ArticleBlock[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((entry): ArticleBlock[] => {
+    if (typeof entry === "string") {
+      return entry.trim() ? [{ type: "paragraph", text: entry }] : [];
+    }
+    if (entry && typeof entry === "object") {
+      const b = entry as Record<string, unknown>;
+      if (b.type === "image" && typeof b.src === "string" && b.src.trim()) {
+        return [{
+          type: "image",
+          src: b.src,
+          ...(typeof b.alt_fa === "string" ? { alt_fa: b.alt_fa } : {}),
+          ...(typeof b.alt_en === "string" ? { alt_en: b.alt_en } : {}),
+        }];
+      }
+      if (typeof b.text === "string" && b.text.trim()) {
+        return [{ type: "paragraph", text: b.text }];
+      }
+    }
+    return [];
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /* List / read                                                         */
@@ -128,8 +154,8 @@ export async function getAdminArticle(id: string): Promise<AdminArticleFull | nu
     titleEn: a.titleEn,
     excerptFa: a.excerptFa,
     excerptEn: a.excerptEn,
-    bodyFa: (a.bodyFa as string[]) ?? [],
-    bodyEn: (a.bodyEn as string[]) ?? [],
+    bodyFa: normalizeArticleBlocks(a.bodyFa),
+    bodyEn: normalizeArticleBlocks(a.bodyEn),
     cover: a.cover,
     verticalId: a.verticalId,
     tagSlugs: (a.tagSlugs as string[] | null) ?? a.tags.map((t) => t.slug),
@@ -213,13 +239,14 @@ export type ArticleUpdateData = {
   slug?: string;
   excerptFa?: string;
   excerptEn?: string;
-  bodyFa?: string[];
-  bodyEn?: string[];
+  bodyFa?: ArticleBlock[];
+  bodyEn?: ArticleBlock[];
   cover?: string;
   verticalId?: string;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
   publishDate?: string; // ISO
+  // body arrives as BLOCKS from the editor (paragraph | image)
   isPro?: boolean;
   metaTitleFa?: string | null;
   metaTitleEn?: string | null;

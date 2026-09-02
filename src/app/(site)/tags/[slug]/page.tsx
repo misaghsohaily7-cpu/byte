@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { UI, getTagBySlug, getTaggables, getTags } from "@/data";
 import { TagsScreen } from "@/screens/tags-screen";
 
@@ -22,9 +23,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const tag = await getTagBySlug(slug);
-  if (!tag) {
-    return { title: "برچسب پیدا نشد" };
-  }
+  if (!tag) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
   const ui = UI.tags as Record<string, string>;
   return {
     title: `#${tag.name_fa}`,
@@ -45,9 +44,8 @@ export default async function TagPage({
 }) {
   const { slug } = await params;
   const tag = await getTagBySlug(slug);
-  const taggables = tag
-    ? await getTaggables(slug)
-    : { recipes: [], articles: [], products: [] };
+  if (!tag) notFound(); // R4c-1: real 404 status
+  const taggables = await getTaggables(slug);
 
   /* Server-side CollectionPage JSON-LD — same shape the old client effect
      produced, but with REAL post-migration URLs (the legacy version still
