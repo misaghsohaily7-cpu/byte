@@ -1,18 +1,31 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
-import { createIngredient } from "@/lib/repositories/recipes";
+import { createIngredientFull, listIngredientsWithUsage } from "@/lib/repositories/taxonomy";
 
 /**
- * POST /api/admin/ingredients (R4b-1) — create-on-type from the Bread
- * Builder's ingredient pickers (name + registry type + optional water
- * factor). Full ingredients manager = R4b-2.
+ * /api/admin/ingredients (R4b-2) — GET list with usage counts / POST create
+ * with unit + waterFactor (create-on-type from the Bread Builder lands here
+ * too — without unit, factor default 1.0).
  */
-const schema = z.object({
+export async function GET() {
+  const guard = await requirePanel();
+  if (!guard.ok) return guard.res;
+  try {
+    const ingredients = await listIngredientsWithUsage();
+    return NextResponse.json({ ingredients });
+  } catch (error) {
+    console.error("[api/admin/ingredients GET]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}
+
+const createSchema = z.object({
   nameFa: z.string().trim().min(1).max(60),
   nameEn: z.string().trim().max(60).optional(),
   type: z.string().trim().min(1).max(30),
   waterFactor: z.number().min(0).max(2).optional(),
+  unit: z.string().trim().max(20).nullable().optional(),
 });
 
 export async function POST(request: Request) {
@@ -24,12 +37,12 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
-  const parsed = schema.safeParse(body);
+  const parsed = createSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
   try {
-    const ingredient = await createIngredient(parsed.data);
+    const ingredient = await createIngredientFull(parsed.data);
     return NextResponse.json(ingredient, { status: 201 });
   } catch (error) {
     console.error("[api/admin/ingredients POST]", error);

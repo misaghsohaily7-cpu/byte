@@ -1,0 +1,372 @@
+import { db } from "@/lib/db";
+import { revalidateContent } from "@/lib/revalidate-content";
+import { slugifyEn } from "@/lib/repositories/recipes";
+
+/**
+ * Admin repository — ARTICLES (R4b-2).
+ *
+ * BODY MODEL (owner-confirmed, honest #3): the editor keeps PARAGRAPH
+ * BLOCKS ({ type: "paragraph", text }[]) — extensible for image-blocks in
+ * R4c+ — and SERIALIZES to the existing string[] columns (bodyFa/bodyEn)
+ * so the PUBLIC mapper and retro template stay untouched. When image
+ * blocks land, storage migrates to tagged blocks together with the public
+ * mapper upgrade (same phase, by design).
+ *
+ * BIDIRECTIONAL CONTENT LINKS (owner addition, R4b-2): linking a recipe in
+ * an article's related picker ALSO maintains the reverse — the recipe's
+ * relatedArticleIds gains/removes this article, so the public recipe page's
+ * «مقالات مرتبط» section stays true in BOTH directions.
+ */
+
+export type AdminArticleListItem = {
+  id: string;
+  slug: string;
+  titleFa: string;
+  titleEn: string;
+  verticalId: string;
+  verticalNameFa: string;
+  verticalNameEn: string;
+  statusFa: string;
+  statusEn: string;
+  published: boolean;
+  publishDate: string;
+  updatedAt: string;
+};
+
+export type AdminArticleFull = {
+  id: string;
+  slug: string;
+  titleFa: string;
+  titleEn: string;
+  excerptFa: string;
+  excerptEn: string;
+  bodyFa: string[];
+  bodyEn: string[];
+  cover: string;
+  verticalId: string;
+  tagSlugs: string[];
+  relatedRecipeIds: string[];
+  publishDate: string;
+  published: boolean;
+  isPro: boolean;
+  statusFa: string;
+  statusEn: string;
+  metaTitleFa: string | null;
+  metaTitleEn: string | null;
+  metaDescriptionFa: string | null;
+  metaDescriptionEn: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
+
+/* ------------------------------------------------------------------ */
+/* List / read                                                         */
+/* ------------------------------------------------------------------ */
+
+export async function listAdminArticles(opts: {
+  q?: string;
+  verticalId?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<{ items: AdminArticleListItem[]; total: number }> {
+  const page = Math.max(1, opts.page ?? 1);
+  const pageSize = Math.min(50, Math.max(5, opts.pageSize ?? 20));
+  const q = opts.q?.trim();
+  const where = {
+    ...(q
+      ? {
+          OR: [
+            { titleFa: { contains: q, mode: "insensitive" as const } },
+            { titleEn: { contains: q, mode: "insensitive" as const } },
+            { slug: { contains: q, mode: "insensitive" as const } },
+          ],
+        }
+      : {}),
+    ...(opts.verticalId ? { verticalId: opts.verticalId } : {}),
+  };
+  const [rows, total] = await Promise.all([
+    db.article.findMany({
+      where,
+      orderBy: { publishDate: "desc" },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: { vertical: { select: { nameFa: true, nameEn: true } } },
+    }),
+    db.article.count({ where }),
+  ]);
+  return {
+    items: rows.map((a) => ({
+      id: a.id,
+      slug: a.slug,
+      titleFa: a.titleFa,
+      titleEn: a.titleEn,
+      verticalId: a.verticalId,
+      verticalNameFa: a.vertical.nameFa,
+      verticalNameEn: a.vertical.nameEn,
+      statusFa: a.statusFa,
+      statusEn: a.statusEn,
+      published: a.published,
+      publishDate: a.publishDate.toISOString(),
+      updatedAt: a.updatedAt.toISOString(),
+    })),
+    total,
+  };
+}
+
+export async function getAdminArticle(id: string): Promise<AdminArticleFull | null> {
+  const a = await db.article.findUnique({
+    where: { id },
+    include: { tags: { select: { slug: true } } },
+  });
+  if (!a) return null;
+  return {
+    id: a.id,
+    slug: a.slug,
+    titleFa: a.titleFa,
+    titleEn: a.titleEn,
+    excerptFa: a.excerptFa,
+    excerptEn: a.excerptEn,
+    bodyFa: (a.bodyFa as string[]) ?? [],
+    bodyEn: (a.bodyEn as string[]) ?? [],
+    cover: a.cover,
+    verticalId: a.verticalId,
+    tagSlugs: (a.tagSlugs as string[] | null) ?? a.tags.map((t) => t.slug),
+    relatedRecipeIds: (a.relatedRecipeIds as string[]) ?? [],
+    publishDate: a.publishDate.toISOString(),
+    published: a.published,
+    isPro: a.isPro,
+    statusFa: a.statusFa,
+    statusEn: a.statusEn,
+    metaTitleFa: a.metaTitleFa,
+    metaTitleEn: a.metaTitleEn,
+    metaDescriptionFa: a.metaDescriptionFa,
+    metaDescriptionEn: a.metaDescriptionEn,
+    createdAt: a.createdAt.toISOString(),
+    updatedAt: a.updatedAt.toISOString(),
+  };
+}
+
+export async function isArticleSlugTaken(slug: string, excludeId?: string): Promise<boolean> {
+  const row = await db.article.findUnique({ where: { slug }, select: { id: true } });
+  return !!row && row.id !== excludeId;
+}
+
+export async function suggestArticleSlug(titleEn: string): Promise<string> {
+  const base = slugifyEn(titleEn) || "article";
+  let candidate = base;
+  let n = 2;
+  while (await isArticleSlugTaken(candidate)) {
+    candidate = `${base}-${n}`;
+    n += 1;
+  }
+  return candidate;
+}
+
+/* ------------------------------------------------------------------ */
+/* Create / update                                                     */
+/* ------------------------------------------------------------------ */
+
+export async function createAdminArticle(input: {
+  titleFa: string;
+  titleEn: string;
+  verticalId: string;
+  slug?: string;
+}): Promise<{ id: string; slug: string }> {
+  const slug = input.slug?.trim()
+    ? await (async () => {
+        const wanted = slugifyEn(input.slug!);
+        if (!wanted) return suggestArticleSlug(input.titleEn);
+        if (await isArticleSlugTaken(wanted)) throw new Error("slug_taken");
+        return wanted;
+      })()
+    : await suggestArticleSlug(input.titleEn);
+
+  const a = await db.article.create({
+    data: {
+      slug,
+      titleFa: input.titleFa.trim(),
+      titleEn: input.titleEn.trim(),
+      excerptFa: "",
+      excerptEn: "",
+      bodyFa: [],
+      bodyEn: [],
+      cover: "",
+      verticalId: input.verticalId,
+      publishDate: new Date(),
+      published: false,
+      statusFa: "draft",
+      statusEn: "draft",
+      relatedRecipeIds: [],
+      relatedArticleIds: [],
+      relatedProductIds: [],
+    },
+    select: { id: true, slug: true },
+  });
+  return a;
+}
+
+export type ArticleUpdateData = {
+  titleFa?: string;
+  titleEn?: string;
+  slug?: string;
+  excerptFa?: string;
+  excerptEn?: string;
+  bodyFa?: string[];
+  bodyEn?: string[];
+  cover?: string;
+  verticalId?: string;
+  tagSlugs?: string[];
+  relatedRecipeIds?: string[];
+  publishDate?: string; // ISO
+  isPro?: boolean;
+  metaTitleFa?: string | null;
+  metaTitleEn?: string | null;
+  metaDescriptionFa?: string | null;
+  metaDescriptionEn?: string | null;
+};
+
+export async function updateAdminArticle(
+  id: string,
+  data: ArticleUpdateData,
+): Promise<boolean> {
+  const patch: Record<string, unknown> = { ...data };
+  if (typeof patch.slug === "string") {
+    const wanted = slugifyEn(patch.slug);
+    if (!wanted) delete patch.slug;
+    else {
+      if (await isArticleSlugTaken(wanted, id)) throw new Error("slug_taken");
+      patch.slug = wanted;
+    }
+  }
+  if (typeof patch.publishDate === "string") {
+    const d = new Date(patch.publishDate);
+    patch.publishDate = Number.isNaN(d.getTime()) ? new Date() : d;
+  }
+
+  await db.$transaction(
+    async (tx) => {
+      if (Object.keys(patch).length > 0) {
+        await tx.article.update({ where: { id }, data: patch });
+      }
+      if (data.relatedRecipeIds) {
+        // BIDIRECTIONAL SYNC — mirror onto the recipes' relatedArticleIds
+        await syncArticleRecipeLinks(tx, id, data.relatedRecipeIds);
+      }
+    },
+    TX_OPTS,
+  );
+  return true;
+}
+
+type TxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/** Reverse-link maintenance: recipe.relatedArticleIds ⊆ mirror of article.relatedRecipeIds. */
+async function syncArticleRecipeLinks(tx: TxClient, articleId: string, recipeSlugs: string[]) {
+  const article = await tx.article.findUnique({
+    where: { id: articleId },
+    select: { slug: true },
+  });
+  if (!article) return;
+
+  const linkedRecipes = await tx.recipe.findMany({
+    where: { slug: { in: recipeSlugs } },
+    select: { id: true, relatedArticleIds: true },
+  });
+  const linkedIds = new Set(linkedRecipes.map((r) => r.id));
+
+  // recipes currently pointing back at this article
+  const backLinks = await tx.recipe.findMany({
+    where: { relatedArticleIds: { array_contains: article.slug } },
+    select: { id: true, relatedArticleIds: true },
+  });
+
+  for (const recipe of backLinks) {
+    const has = (recipe.relatedArticleIds as string[] | null) ?? [];
+    if (!linkedIds.has(recipe.id)) {
+      // link removed on the article side → scrub the recipe's reverse link
+      await tx.recipe.update({
+        where: { id: recipe.id },
+        data: { relatedArticleIds: has.filter((s) => s !== article.slug) },
+      });
+    }
+  }
+  for (const recipe of linkedRecipes) {
+    const has = (recipe.relatedArticleIds as string[] | null) ?? [];
+    if (!has.includes(article.slug)) {
+      await tx.recipe.update({
+        where: { id: recipe.id },
+        data: { relatedArticleIds: [...has, article.slug] },
+      });
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Publish / delete                                                    */
+/* ------------------------------------------------------------------ */
+
+export type PublishOutcome = {
+  published: boolean;
+  statusFa: string;
+  statusEn: string;
+  touched: string[];
+};
+
+export async function setArticlePublish(
+  id: string,
+  locale: "fa" | "en" | "all",
+  action: "publish" | "unpublish",
+): Promise<PublishOutcome | null> {
+  const article = await db.article.findUnique({
+    where: { id },
+    select: { tagSlugs: true, statusFa: true, statusEn: true },
+  });
+  if (!article) return null;
+
+  let statusFa = article.statusFa;
+  let statusEn = article.statusEn;
+  if (locale === "fa" || locale === "all") statusFa = action === "publish" ? "published" : "draft";
+  if (locale === "en" || locale === "all") statusEn = action === "publish" ? "published" : "draft";
+  const published =
+    action === "publish" ? true : !(statusFa === "published" || statusEn === "published");
+
+  await db.article.update({ where: { id }, data: { statusFa, statusEn, published } });
+  const touched = revalidateContent({
+    tags: (article.tagSlugs as string[] | null) ?? [],
+  });
+  return { published, statusFa, statusEn, touched };
+}
+
+export async function deleteAdminArticle(id: string): Promise<boolean> {
+  const article = await db.article.findUnique({
+    where: { id },
+    select: { slug: true, tagSlugs: true },
+  });
+  if (!article) return false;
+
+  await db.$transaction(
+    async (tx) => {
+      await tx.article.delete({ where: { id } });
+      // scrub reverse links off recipes («مقالات مرتبط» must not ghost)
+      const backLinks = await tx.recipe.findMany({
+        where: { relatedArticleIds: { array_contains: article.slug } },
+        select: { id: true, relatedArticleIds: true },
+      });
+      for (const recipe of backLinks) {
+        await tx.recipe.update({
+          where: { id: recipe.id },
+          data: {
+            relatedArticleIds: ((recipe.relatedArticleIds as string[] | null) ?? []).filter(
+              (s) => s !== article.slug,
+            ),
+          },
+        });
+      }
+    },
+    TX_OPTS,
+  );
+  revalidateContent({ tags: (article.tagSlugs as string[] | null) ?? [] });
+  return true;
+}

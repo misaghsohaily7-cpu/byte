@@ -1,7 +1,15 @@
-import { PhaseStub } from "../phase-stub";
+import type { Metadata } from "next";
+import { listAdminArticles } from "@/lib/repositories/articles";
+import { ArticlesClient } from "./articles-client";
 
-export const metadata = { title: "Admin — Articles", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
 
-export default function ArticlesStubPage() {
-  return <PhaseStub title="Articles" phase="R4b" />;
+export const metadata: Metadata = {
+  title: "Admin — Articles",
+  robots: { index: false, follow: false },
+};
+
+export default async function AdminArticlesPage() {
+  const initial = await listAdminArticles({ page: 1 });
+  return <ArticlesClient initial={initial} />;
 }

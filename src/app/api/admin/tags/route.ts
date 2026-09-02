@@ -1,13 +1,25 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
-import { createTag } from "@/lib/repositories/recipes";
+import { createTagFull, listTagsWithUsage } from "@/lib/repositories/taxonomy";
 
 /**
- * POST /api/admin/tags (R4b-1) — create-on-type from the editor's tag
- * multiselect. Full tags manager (CRUD + in-use warnings) = R4b-2.
+ * /api/admin/tags (R4b-2) — GET list with usage counts / POST create
+ * (the editor create-on-type also lands here). PATCH/DELETE on [id].
  */
-const schema = z.object({
+export async function GET() {
+  const guard = await requirePanel();
+  if (!guard.ok) return guard.res;
+  try {
+    const tags = await listTagsWithUsage();
+    return NextResponse.json({ tags });
+  } catch (error) {
+    console.error("[api/admin/tags GET]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}
+
+const createSchema = z.object({
   nameFa: z.string().trim().min(1).max(60),
   nameEn: z.string().trim().max(60).optional(),
   slug: z.string().trim().max(60).optional(),
@@ -22,13 +34,13 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
-  const parsed = schema.safeParse(body);
+  const parsed = createSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
   try {
-    const tag = await createTag(parsed.data);
-    return NextResponse.json(tag, { status: 201 });
+    const id = await createTagFull(parsed.data);
+    return NextResponse.json({ id }, { status: 201 });
   } catch (error) {
     console.error("[api/admin/tags POST]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });

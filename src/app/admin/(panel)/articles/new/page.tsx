@@ -1,7 +1,13 @@
-import { PhaseStub } from "../../phase-stub";
+import type { Metadata } from "next";
+import { NewArticleForm } from "./new-article-form";
 
-export const metadata = { title: "Admin — New article", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
 
-export default function NewArticleStubPage() {
-  return <PhaseStub title="New article" phase="R4b" />;
+export const metadata: Metadata = {
+  title: "Admin — New article",
+  robots: { index: false, follow: false },
+};
+
+export default function NewArticlePage() {
+  return <NewArticleForm />;
 }

@@ -39,11 +39,11 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, enabled: true },
-  { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: false, phase: "R4b" },
-  { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: false, phase: "R4b" },
-  { href: "/admin/products", label: "Products", icon: Package, enabled: false, phase: "R4b" },
-  { href: "/admin/tags", label: "Tags", icon: Tags, enabled: false, phase: "R4b" },
-  { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: false, phase: "R4b" },
+  { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: true },
+  { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: true },
+  { href: "/admin/products", label: "Products", icon: Package, enabled: true },
+  { href: "/admin/tags", label: "Tags", icon: Tags, enabled: true },
+  { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
   { href: "/admin/media", label: "Media", icon: Wand2, enabled: false, phase: "R4c" },
   { href: "/admin/users", label: "Users", icon: Users, enabled: true },
 ];

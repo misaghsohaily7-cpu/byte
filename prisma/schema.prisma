@@ -128,6 +128,8 @@ model Ingredient {
   /// water=1.0, milk=0.87, yogurt=0.85, egg=0.75 — registry DATA, never
   /// hardcoded in components (owner rule: no hardcoded formulas).
   waterFactor Float    @default(1.0)
+  /// measurement unit (R4b-2) — e.g. "g"; registry data, admin-managed
+  unit        String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -280,6 +282,11 @@ model Article {
   isPro      Boolean  @default(false)
   statusFa   String   @default("published")
   statusEn   String   @default("published")
+  /// SEO (R4b-2) — mirrors the Recipe/Category SEO convention
+  metaTitleFa       String?
+  metaTitleEn       String?
+  metaDescriptionFa String?
+  metaDescriptionEn String?
   /// ORDERED tag slug list (chip order) — see Recipe.tagSlugs note.
   tagSlugs   Json?
   relatedRecipeIds  Json
@@ -306,6 +313,16 @@ model Product {
   priceFa    String?
   priceEn    String?
   image      String?
+  /// "why we chose it" — editorial field (R4b-2), admin-managed
+  whyChoseFa String?
+  whyChoseEn String?
+  /// storefront flags (R4b-2)
+  inStock    Boolean   @default(true)
+  sku        String?   @unique
+  /// gallery beyond the primary image (R4b-2)
+  imagesJson Json?
+  /// raw category string (Recipe.category convention) — hierarchical links later
+  category   String?
   published  Boolean   @default(true)
   isPro      Boolean   @default(false)
   statusFa   String    @default("published")
