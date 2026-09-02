@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import {
-  getUserRole,
+  getLiveUser,
   isPanelRole,
   isAdminRole,
+  sessionVersionMatches,
 } from "@/lib/repositories/users";
 
 /**
@@ -24,7 +25,10 @@ export async function requirePanel(): Promise<
       res: NextResponse.json({ error: "unauthorized" }, { status: 401 }),
     };
   }
-  if (!isPanelRole(await getUserRole(userId))) {
+  const live = await getLiveUser(userId);
+  // R5a: session-version gate — a password change/reset elsewhere kills
+  // this session on every sensitive surface
+  if (!live || !isPanelRole(live.role) || !sessionVersionMatches(session?.user?.sver, live)) {
     return {
       ok: false,
       res: NextResponse.json({ error: "forbidden" }, { status: 403 }),
@@ -44,7 +48,8 @@ export async function requireAdmin(): Promise<
       res: NextResponse.json({ error: "unauthorized" }, { status: 401 }),
     };
   }
-  if (!isAdminRole(await getUserRole(userId))) {
+  const live = await getLiveUser(userId);
+  if (!live || !isAdminRole(live.role) || !sessionVersionMatches(session?.user?.sver, live)) {
     return {
       ok: false,
       res: NextResponse.json({ error: "forbidden" }, { status: 403 }),

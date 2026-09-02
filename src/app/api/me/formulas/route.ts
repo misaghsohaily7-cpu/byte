@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { requireLiveMe } from "@/lib/me-guard";
 import { db } from "@/lib/db";
 
 /**
@@ -99,8 +100,9 @@ async function listRows(userId: string) {
 }
 
 async function guard() {
-  const session = await getServerSession(authOptions);
-  return session?.user?.id ?? null;
+  const gate = await requireLiveMe();
+  if (!gate.ok) return null;
+  return gate.userId;
 }
 
 export async function GET() {

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { requireLiveMe } from "@/lib/me-guard";
 import { db } from "@/lib/db";
 
 /**
@@ -17,20 +18,19 @@ const nameSchema = z.object({
 });
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const gate = await requireLiveMe();
+  if (!gate.ok) return gate.res;
+  const sessionUserId = gate.userId;
 
   try {
     const [user, favCount, formulaCount, commentCount] = await Promise.all([
       db.user.findUnique({
-        where: { id: session.user.id },
+        where: { id: sessionUserId },
         select: { id: true, email: true, name: true, role: true, createdAt: true },
       }),
-      db.favorite.count({ where: { userId: session.user.id } }),
-      db.savedFormula.count({ where: { userId: session.user.id } }),
-      db.comment.count({ where: { authorId: session.user.id } }),
+      db.favorite.count({ where: { userId: sessionUserId } }),
+      db.savedFormula.count({ where: { userId: sessionUserId } }),
+      db.comment.count({ where: { authorId: sessionUserId } }),
     ]);
 
     if (!user) {
@@ -48,10 +48,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const gate = await requireLiveMe();
+  if (!gate.ok) return gate.res;
+  const sessionUserId = gate.userId;
 
   let body: unknown;
   try {
@@ -67,7 +66,7 @@ export async function PATCH(request: Request) {
 
   try {
     const user = await db.user.update({
-      where: { id: session.user.id },
+      where: { id: sessionUserId },
       data: { name: parsed.data.name },
       select: { id: true, email: true, name: true, role: true, createdAt: true },
     });

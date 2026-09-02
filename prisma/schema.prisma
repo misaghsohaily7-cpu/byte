@@ -38,6 +38,13 @@ model User {
   name         String?
   passwordHash String?
   role         String   @default("user") // "user" | "staff" (legacy ≡ editor) | "editor" | "admin" (R4a)
+  /// R5a auth hardening: bump on password change/reset — admin + /me
+  /// surfaces compare this against the JWT `sver` claim (stale sessions
+  /// bounce). Public ISR pages intentionally don't check (documented).
+  sessionVersion      Int      @default(0)
+  /// single-active password-reset token (JWT jti, 30min expiry)
+  passwordResetJti    String?
+  passwordResetExpires DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

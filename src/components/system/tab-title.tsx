@@ -84,6 +84,8 @@ const STATIC_TITLES: Record<string, BilingualTitle> = {
   "/contact": { fa: "تماس | BYTE", en: "PING BYTE | BYTE" },
   "/login": { fa: "ورود | BYTE", en: "SIGN IN | BYTE" },
   "/register": { fa: "ثبت‌نام | BYTE", en: "REGISTER | BYTE" },
+  "/forgot-password": { fa: "بازیابی رمز عبور | BYTE", en: "PASSWORD RECOVER | BYTE" },
+  "/reset-password": { fa: "تعیین رمز جدید | BYTE", en: "PASSWORD RESET | BYTE" },
   "/me": { fa: "حساب من | BYTE", en: "MY ACCOUNT | BYTE" },
 };
 

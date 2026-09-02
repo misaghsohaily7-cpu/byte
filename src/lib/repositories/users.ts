@@ -1,4 +1,6 @@
 import bcrypt from "bcryptjs";
+import { createHash, randomUUID } from "node:crypto";
+import { SignJWT, jwtVerify } from "jose";
 import { db } from "@/lib/db";
 
 /**
@@ -100,6 +102,173 @@ export async function listUsers(q?: string): Promise<AdminUserRow[]> {
 export async function getUserRole(id: string): Promise<string | null> {
   const row = await db.user.findUnique({ where: { id }, select: { role: true } });
   return row?.role ?? null;
+}
+
+export type LiveUser = {
+  id: string;
+  role: string;
+  sessionVersion: number;
+};
+
+/** Live row for session gates that ALSO enforce the session version. */
+export async function getLiveUser(id: string): Promise<LiveUser | null> {
+  const row = await db.user.findUnique({
+    where: { id },
+    select: { id: true, role: true, sessionVersion: true },
+  });
+  return row ?? null;
+}
+
+/**
+ * Session-version gate (R5a): true when the JWT `sver` matches the live row.
+ * Enforced on the SENSITIVE surfaces only (admin + /me + their APIs) —
+ * public ISR pages intentionally skip the check (documented in worklog).
+ */
+export function sessionVersionMatches(
+  tokenSver: number | undefined,
+  live: LiveUser,
+): boolean {
+  return (tokenSver ?? 0) === live.sessionVersion;
+}
+
+/* ------------------------------------------------------------------ */
+/* PASSWORD RESET + CHANGE (R5a)                                       */
+/* ------------------------------------------------------------------ */
+
+const RESET_TTL_MIN = 30;
+const secretKey = () =>
+  new TextEncoder().encode(process.env.NEXTAUTH_SECRET ?? "byte-dev-secret");
+
+function hashJti(jti: string): string {
+  return createHash("sha256").update(jti).digest("hex");
+}
+
+export type ForgotResult =
+  | { ok: true; emailed: false; devLink?: string }
+  | { ok: false; reason: "rate_limited" };
+
+/**
+ * Forgot-password: rate-limited upstream (3/h/email). Generates a 30min
+ * single-use signed JWT whose jti is stored (hashed) on the user — only
+ * ONE active reset token per user; a newer request invalidates the older.
+ * NO email service yet: the link is returned for the SERVER LOG only —
+ * the API never claims an email was sent (honest UX, owner-ordered).
+ * Passwordless accounts (Google-only) get no link (logged instead).
+ */
+export async function requestPasswordReset(email: string): Promise<ForgotResult> {
+  const user = await db.user.findUnique({
+    where: { email },
+    select: { id: true, passwordHash: true },
+  });
+  if (!user || !user.passwordHash) {
+    return { ok: true, emailed: false };
+  }
+  const jti = randomUUID();
+  const token = await new SignJWT({ purpose: "password-reset", jti })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(user.id)
+    .setIssuedAt()
+    .setExpirationTime(`${RESET_TTL_MIN}m`)
+    .sign(secretKey());
+
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      passwordResetJti: hashJti(jti),
+      passwordResetExpires: new Date(Date.now() + RESET_TTL_MIN * 60_000),
+    },
+  });
+
+  return {
+    ok: true,
+    emailed: false,
+    devLink: `/reset-password?token=${token}`,
+  };
+}
+
+export type ResetResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid_or_expired" };
+
+/** Single-use: the stored jti is cleared on success + sessionVersion bumps. */
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<ResetResult> {
+  let sub: string;
+  let jti: string;
+  try {
+    const verified = await jwtVerify(token, secretKey());
+    if (verified.payload.purpose !== "password-reset" || !verified.payload.sub) {
+      return { ok: false, reason: "invalid_or_expired" };
+    }
+    sub = verified.payload.sub;
+    jti = String(verified.payload.jti ?? "");
+  } catch {
+    return { ok: false, reason: "invalid_or_expired" };
+  }
+  if (!jti) return { ok: false, reason: "invalid_or_expired" };
+
+  const user = await db.user.findUnique({
+    where: { id: sub },
+    select: {
+      id: true,
+      passwordResetJti: true,
+      passwordResetExpires: true,
+    },
+  });
+  if (
+    !user ||
+    !user.passwordResetJti ||
+    user.passwordResetJti !== hashJti(jti) ||
+    !user.passwordResetExpires ||
+    user.passwordResetExpires.getTime() < Date.now()
+  ) {
+    return { ok: false, reason: "invalid_or_expired" };
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash,
+      passwordResetJti: null,
+      passwordResetExpires: null,
+      sessionVersion: { increment: 1 }, // stale admin//me sessions bounce
+    },
+  });
+  return { ok: true };
+}
+
+export type ChangeResult =
+  | { ok: true }
+  | { ok: false; reason: "wrong_current" }
+  | { ok: false; reason: "not_found" };
+
+/** Change own password: current verified, new hashed, other sessions die. */
+export async function changeUserPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<ChangeResult> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: { id: true, passwordHash: true },
+  });
+  if (!user || !user.passwordHash) return { ok: false, reason: "not_found" };
+  const ok = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!ok) return { ok: false, reason: "wrong_current" };
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await db.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash,
+      sessionVersion: { increment: 1 },
+      passwordResetJti: null,
+      passwordResetExpires: null,
+    },
+  });
+  return { ok: true };
 }
 
 export async function countAdmins(): Promise<number> {

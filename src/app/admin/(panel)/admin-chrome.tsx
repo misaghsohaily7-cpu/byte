@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
+  Settings,
   ChefHat,
   Cookie,
   ExternalLink,
@@ -47,6 +48,7 @@ const NAV: NavItem[] = [
   { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
   { href: "/admin/import", label: "Import", icon: FileJson, enabled: true },
   { href: "/admin/media", label: "Media", icon: Wand2, enabled: true },
+  { href: "/admin/settings", label: "Settings", icon: Settings, enabled: true },
   { href: "/admin/users", label: "Users", icon: Users, enabled: true },
 ];
 

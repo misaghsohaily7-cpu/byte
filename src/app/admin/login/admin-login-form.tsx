@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label";
  * password) are structurally removed on the admin surface. The public
  * /login is untouched.
  */
-export function AdminLoginForm() {
+export function AdminLoginForm({ notice }: { notice?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -56,6 +56,11 @@ export function AdminLoginForm() {
           </span>
         </div>
 
+        {notice && (
+          <p role="status" className="border-2 border-mustard bg-mustard/20 p-2 font-mono text-xs text-crust">
+            {notice}
+          </p>
+        )}
         <form
           onSubmit={onSubmit}
           className="space-y-4 border-2 border-ink bg-surface p-6 shadow-hard"

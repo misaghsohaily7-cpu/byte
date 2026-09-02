@@ -10,11 +10,14 @@ declare module "next-auth" {
     user: {
       id: string;
       role: string;
+      /** session version — bumped on password change/reset (R5a) */
+      sver: number;
     } & DefaultSession["user"];
   }
 
   interface User {
     role?: string;
+    sessionVersion?: number;
   }
 }
 
@@ -22,5 +25,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: string;
+    sver?: number;
   }
 }

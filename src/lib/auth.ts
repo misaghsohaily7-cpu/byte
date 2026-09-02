@@ -52,7 +52,13 @@ export const authOptions: NextAuthOptions = {
         const ok = await compare(password, user.passwordHash);
         if (!ok) return null;
 
-        return { id: user.id, email: user.email, name: user.name, role: user.role };
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          sessionVersion: user.sessionVersion,
+        };
       },
     }),
     ...googleProvider(),
@@ -62,6 +68,17 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role ?? "user";
+        token.sver = user.sessionVersion ?? 0;
+      }
+      // R5a: after the CURRENT user changes their own password, update()
+      // refreshes the live sessionVersion here — this session survives,
+      // everyone else's (older sver) bounces off admin//me surfaces.
+      if (trigger === "update" && token.id) {
+        const live = await db.user.findUnique({
+          where: { id: token.id },
+          select: { sessionVersion: true },
+        });
+        if (live) token.sver = live.sessionVersion;
       }
       // C5-2: PATCH /api/me → client calls update({ name }) → the new name
       // lands in the JWT without a full re-sign-in.
@@ -74,6 +91,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.id = (token.id as string) ?? "";
         session.user.role = (token.role as string) ?? "user";
+        session.user.sver = (token.sver as number) ?? 0;
       }
       return session;
     },

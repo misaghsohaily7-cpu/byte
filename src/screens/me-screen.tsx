@@ -37,6 +37,7 @@ import { ArticleCard } from "@/components/retro/article-card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { ChangePasswordCard } from "@/components/auth/change-password-card";
 
 type MeUser = {
   id: string;

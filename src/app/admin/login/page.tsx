@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getUserRole, isPanelRole } from "@/lib/repositories/users";
+import {
+  getLiveUser,
+  isPanelRole,
+  sessionVersionMatches,
+} from "@/lib/repositories/users";
 import { AdminLoginForm } from "./admin-login-form";
 
 /**
@@ -17,11 +21,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function AdminLoginPage() {
+export default async function AdminLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ expired?: string }>;
+}) {
+  const { expired } = await searchParams;
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
-  if (userId && isPanelRole(await getUserRole(userId))) {
-    redirect("/admin");
+  if (userId) {
+    const live = await getLiveUser(userId);
+    if (live && isPanelRole(live.role) && sessionVersionMatches(session?.user?.sver, live)) {
+      redirect("/admin");
+    }
   }
-  return <AdminLoginForm />;
+  return <AdminLoginForm notice={expired === "1" ? "نشست شما منقضی شد — برای امنیت دوباره وارد شوید." : undefined} />;
 }

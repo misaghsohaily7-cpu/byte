@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getUserRole, isPanelRole } from "@/lib/repositories/users";
+import {
+  getLiveUser,
+  isPanelRole,
+  sessionVersionMatches,
+} from "@/lib/repositories/users";
 import { AdminChrome } from "./admin-chrome";
 
 /**
@@ -28,7 +32,9 @@ export default async function AdminPanelLayout({
   const userId = session?.user?.id;
   if (!userId) redirect("/admin/login");
 
-  const role = await getUserRole(userId);
+  // R5a: live role + session-version gate (password change elsewhere bounces)
+  const live = await getLiveUser(userId);
+  const role = live?.role ?? null;
   if (!isPanelRole(role)) {
     return (
       <div
@@ -55,6 +61,10 @@ export default async function AdminPanelLayout({
         </div>
       </div>
     );
+  }
+
+  if (!sessionVersionMatches(session?.user?.sver, live!)) {
+    redirect("/admin/login?expired=1");
   }
 
   return (
