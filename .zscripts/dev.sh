@@ -190,6 +190,8 @@ byte_self_heal() {
         add_var "NEXTAUTH_URL" "http://localhost:3000"
         add_var "ADMIN_EMAILS" "misaghsohaily7@gmail.com"
         add_var "NEXT_PUBLIC_GOOGLE_ENABLED" "false"
+        # R5b Phase 2 — payment provider socket (mock = simulated PSP, no money)
+        add_var "PAYMENT_PROVIDER" "mock"
 
         # NEXTAUTH_SECRET — sidecar continuity across .env wipes
         if grep -q '^NEXTAUTH_SECRET=..*' "$env_file" 2>/dev/null; then

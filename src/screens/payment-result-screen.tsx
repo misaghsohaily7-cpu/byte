@@ -1,0 +1,147 @@
+"use client";
+
+/**
+ * RECEIPT.DAT (R5b Phase 2) — retro ledger card. Status-driven tone:
+ * paid = leaf, cancelled = mustard, failed/pending = ink. Shows the
+ * gateway receipt id for BOTH outcomes (audit-trail rule) + orderRef +
+ * provider + fa-IR date. Honest on every path, including unknown ref.
+ */
+import Link from "next/link";
+import { BadgeCheck, Ban, FileQuestion, Home, ReceiptText, RefreshCcw } from "lucide-react";
+import { UI, type Bilingual } from "@/data/client";
+import { useLanguage } from "@/context/language-context";
+import type { PaymentView } from "@/lib/repositories/payments";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { RetroButton } from "@/components/retro/retro-button";
+import { cn } from "@/lib/utils";
+
+const ui = UI.payments as Bilingual & Record<string, string>;
+
+const STATUS_TONE: Record<string, string> = {
+  paid: "bg-leaf text-surface",
+  cancelled: "bg-mustard text-ink",
+  failed: "bg-ink text-surface",
+  pending: "bg-surface-dim text-ink",
+};
+
+function fmtAmount(amount: number, isFa: boolean): string {
+  return new Intl.NumberFormat(isFa ? "fa-IR" : "en-US").format(amount);
+}
+
+export function PaymentResultScreen({ payment }: { payment: PaymentView | null }) {
+  const { t, isFa } = useLanguage();
+
+  const statusLabel = (status: string) =>
+    t(ui, `status_${status}`) || status.toUpperCase();
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <Breadcrumbs items={[{ label: isFa ? ui.result_title_fa : ui.result_title_en }]} />
+
+      {/* ---------------- page header ---------------- */}
+      <section className="border-b-2 border-ink bg-cream">
+        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {t(ui, "result_kicker")}
+          </p>
+          <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">
+            {t(ui, "result_title")}
+          </h1>
+          <p className="mt-4 max-w-[65ch] leading-7 text-ink-soft">{t(ui, "result_sub")}</p>
+        </div>
+      </section>
+
+      {/* ---------------- receipt card ---------------- */}
+      <section className="bg-surface-dim">
+        <div className="mx-auto w-full max-w-md px-4 py-10 sm:px-6">
+          {!payment ? (
+            <div className="border-2 border-ink bg-surface p-8 text-center shadow-hard">
+              <FileQuestion className="mx-auto h-10 w-10 text-ink-soft" aria-hidden />
+              <p className="mt-5 font-display text-lg font-bold leading-relaxed">
+                {t(ui, "missing")}
+              </p>
+              <RetroButton asChild tone="secondary" className="mt-6">
+                <Link href="/payments/mock/new">{t(ui, "back_console")}</Link>
+              </RetroButton>
+            </div>
+          ) : (
+            <div className="border-2 border-ink bg-surface shadow-hard">
+              {/* status strip */}
+              <div
+                className={cn(
+                  "flex items-center justify-between border-b-2 border-ink px-5 py-3",
+                  STATUS_TONE[payment.status] ?? STATUS_TONE.failed,
+                )}
+              >
+                <span className="flex items-center gap-2 font-display text-lg font-black">
+                  {payment.status === "paid" ? (
+                    <BadgeCheck className="h-5 w-5" aria-hidden />
+                  ) : payment.status === "cancelled" ? (
+                    <Ban className="h-5 w-5" aria-hidden />
+                  ) : (
+                    <RefreshCcw className="h-5 w-5" aria-hidden />
+                  )}
+                  {statusLabel(payment.status)}
+                </span>
+                <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] opacity-80">
+                  {payment.status}
+                </span>
+              </div>
+
+              <div className="p-5">
+                <p className="text-center font-display text-4xl font-black tabular-nums">
+                  {fmtAmount(payment.amount, isFa)}
+                  <span className="ms-2 font-mono text-sm font-bold text-ink-soft">
+                    {payment.currency}
+                  </span>
+                </p>
+
+                <dl className="mt-5 divide-y divide-dashed divide-line border-t border-dashed border-line">
+                  {(
+                    [
+                      ["order_ref", payment.orderRef, true],
+                      ["provider_ref", payment.providerRef ?? "—", true],
+                      ["provider", payment.provider, true],
+                      [
+                        "date",
+                        new Intl.DateTimeFormat(isFa ? "fa-IR" : "en-US", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        }).format(new Date(payment.createdAt)),
+                        false,
+                      ],
+                    ] as const
+                  ).map(([key, value, ltr]) => (
+                    <div key={key} className="flex items-center justify-between gap-3 py-2.5">
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
+                        {t(ui, key)}
+                      </dt>
+                      <dd dir={ltr ? "ltr" : undefined} className="font-mono text-xs font-bold">
+                        {value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="mt-6 grid gap-3">
+                  <RetroButton asChild tone="primary">
+                    <Link href="/">
+                      <Home className="me-2 h-4 w-4" aria-hidden />
+                      {t(ui, "back_home")}
+                    </Link>
+                  </RetroButton>
+                  <RetroButton asChild tone="secondary">
+                    <Link href="/payments/mock/new">
+                      <ReceiptText className="me-2 h-4 w-4" aria-hidden />
+                      {t(ui, "back_console")}
+                    </Link>
+                  </RetroButton>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
