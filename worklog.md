@@ -1210,3 +1210,35 @@ Stage Summary:
 - Item 1.5 + item 2 COMPLETE and self-verified (owner VERIFY pending). The reset flow is reachable from both login surfaces; the pantry has real detail pages with honest commerce (no fake checkout), bidirectional product↔recipe relations are maintained everywhere (editor tx, import, delete, rename, one-time backfill), and publish/unpublish propagates through the existing engine unchanged.
 
 NOT BUILT (explicitly, per owner sequencing): R5a items 3 (content cleanup) and 4 (comments MVP) — STOP here for owner verification; email delivery Provider (reset link stays dev.log-honest); per-locale public product filtering (documented candidate); admin product↔product picker UI (relatedProductIds is seed/import-managed until the owner asks); s3 gallery (imagesJson URLs are local/external strings by contract); no push (token discipline). STOP.
+
+---
+Task ID: 43 ADDENDUM (R5a ITEMS 1.5 + 2 VERIFIED by owner — CLOSED)
+Agent: Z.ai Code
+Task: Owner verification recording. Owner's words (intent verbatim): "Item 2 VERIFIED by owner — product detail page, both login-page links, contact prefill (chip + edit-survival), bidirectional mirrors (focaccia/banneton, barbari/bench-scraper), real 404."
+
+Work Log:
+- Owner confirmed every item-2 acceptance gate on the live app: /shop/[slug] detail (gallery, fa/en mono price, blurb, why-chose, stock chip, SKU, related recipes), both login pages' forgot-password links, /contact?product= prefill (chip + typed-text survival), bidirectional product↔recipe mirrors (focaccia↔banneton, barbari↔bench-scraper), unknown-slug real 404.
+- R5a items 1.5 + 2 officially COMPLETE. Sequencing released for item 3 (content cleanup) per the approved plan.
+
+Stage Summary:
+- Both R5a deliverables so far are owner-proven. Next per owner order: item 3 content cleanup (delete test recipe/article/product, keep sourdough-bread, revalidate per deletion, before/after counts), then STOP before item 4 (comments MVP).
+
+---
+Task ID: 44 (R5a ITEM 3 — CONTENT CLEANUP; complete, owner VERIFY pending)
+Agent: Z.ai Code
+Task: Owner-ordered cleanup, exactly per plan: delete test recipe «نان آزمایشی من» (my-test-bread), test article «سلام» (salam), test product «لللل»; do NOT touch «نون خمیر ترش» (sourdough-bread); revalidate affected paths after each deletion; before/after count table with baseline reconciliation.
+
+Work Log:
+- PRE-FLIGHT PROBE: new read-only ops script prisma/content-inventory.ts (DIRECT_URL discipline, kept alongside db-counts.ts as a maintenance tool) — prints every recipe/article/product row (id/slug/published/relation arrays/tagSlugs) + loose-ref totals. BEFORE: recipes 4 (napoletana-pizza, barbari-bread, focaccia, sourdough-bread — ALL pub=true) / articles 4 (3 seed + «سلام» slug=salam) / products 5 (4 seed + «لللل» slug=product) / comments=favorites=savedFormulas=0.
+- HONEST FINDING: the test recipe «نان آزمایشی من» (my-test-bread) was NOT in the database — the recipes table held exactly 3 seed rows + sourdough-bread. Already absent before this item started (presumably swept by an earlier QA cleanup pass). Nothing was recreated to chase the count; no row with that title/slug exists after the item either (public /recipes/my-test-bread answers REAL 404 — route-level).
+- DELETION PATH (standing disclosed QA pattern, zero special-casing): temp panel account qa-r5a-item3@byte.local (role editor; bcrypt cost-10 identical to createUserAdmin) created via ephemeral prisma/qa-editor-bootstrap.ts (touches User table ONLY — no content ops in scripts); NextAuth credentials login → cookie jar; then the REAL admin APIs: DELETE /api/admin/articles/cmtjvaoaf0006rtkgsr0wy4do → 200 {ok:true} and DELETE /api/admin/products/cmtjvddqg0007rtkg3qd9qkhq → 200 {ok:true}. Each deletion runs the production path end-to-end: guard → repository transaction (article: reverse-link scrub off recipes; product: relatedProductIds mirror scrub) → revalidateContent() FULL-SWEEP INSIDE THE LIVE SERVER — "revalidate affected paths after each deletion" satisfied by the engine itself, no manual purge, no cache luck. Recipe deletion: nothing to delete (row absent) — documented, not simulated.
+- MIRROR SAFETY (checked BEFORE deleting): zero references to salam / product / my-test-bread in ANY relation array on any row — no ghost chips possible; loose-ref tables all zero → no orphan favorites/comments/formulas.
+- TEARDOWN + RESIDUE AUDIT: QA user row deleted (deleteMany count=1), bootstrap script + cookie jar + login outputs removed; audit: email contains "qa-" → []; users table back to the owner's own rows only (their admin + their personal reader account created via public register — owner data, untouched, users table off-limits as always); comments/favorites/savedFormulas still 0/0/0.
+- AFTER (probe re-run): recipes=4 / articles=3 / products=4; relation arrays contain zero deleted slugs.
+- BASELINE RECONCILIATION (two owner decision points flagged, NOTHING extra deleted): (a) RECIPES — stated baseline 3, actual 4 = 3 seed + sourdough-bread which the owner ordered KEPT as real content (pub=true → it shows on /recipes; unpublish via panel if the public shelf should read 3); (b) ARTICLES — 3 ✓ exact match; (c) PRODUCTS — stated 3, actual 4 = ALL SEED (the 4th is cold-brew-bottle «بطری دم‌آوری سرد», seed content, NOT a test row) — left untouched without an explicit owner order; the only test row «لللل» is gone.
+- VERIFY (curl + agent-browser): status sweep 200: /recipes /log /shop / /recipes/focaccia /recipes/sourdough-bread /shop/banneton /shop/bench-scraper; REAL 404: /recipes/my-test-bread, /log/salam, /shop/product. Visual: /recipes exactly 4 real cards (no «نان آزمایشی من»), /log exactly 3 (no «سلام»), /shop 4 cards + counter «کالا پیدا شد: 04» (no «لللل»), /log/salam renders the designed CRUMB screen (ERR_NO_ARTICLE) with real status, focaccia «محصولات مرتبط» band intact (بسکتن چوبی mirror preserved), home 200. Console clean, dev.log no new errors, lint clean.
+
+Stage Summary:
+- Item 3 executed with the smallest honest deletion surface (2 rows, both through the real admin path with the engine sweeping after each); the test recipe was already absent — reported, not fabricated; baselines reconciled with two flagged owner decision points (sourdough visibility, cold-brew-bottle seed row — both real content, untouched).
+
+NOT BUILT: R5a item 4 (comments MVP) — STOP here for owner verification; no schema changes; no push (token discipline); nothing else modified. prisma/content-inventory.ts kept as a read-only ops probe. STOP.
