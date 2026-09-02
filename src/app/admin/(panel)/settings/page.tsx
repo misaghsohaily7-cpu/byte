@@ -8,7 +8,9 @@ import {
   isPanelRole,
   sessionVersionMatches,
 } from "@/lib/repositories/users";
+import { isGatingEnabled } from "@/lib/settings";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
+import { GatingToggleCard } from "@/components/admin/gating-toggle-card";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +45,8 @@ export default async function AdminSettingsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3">
           <ChangePasswordCard tone="admin" />
+          {/* BYTE CLUB gating — the owner's runtime switch (R5b Phase 3) */}
+          <GatingToggleCard initialEnabled={await isGatingEnabled()} />
         </div>
         <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Account</h2>

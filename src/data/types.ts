@@ -70,6 +70,15 @@ export interface StepBlock {
   timer_min?: number;
   /** PRO tip flag — visible with a chip for now; CHANGE 7 gates it */
   is_pro_tip?: boolean;
+  /**
+   * SERVER-SET LOCK MARKER (R5b Phase 3): when gating is ON and the
+   * viewer is not a member, the data layer replaces the REAL text with
+   * a locked placeholder BEFORE the payload leaves the server and sets
+   * this flag — the UI renders the locked block (never the real text).
+   * Absent when gating is OFF (today's exact shape). Server-only field:
+   * the client never sets it.
+   */
+  locked?: boolean;
 }
 
 export interface Variation {
@@ -82,6 +91,19 @@ export interface Variation {
   fermentation: Fermentation;
   steps: StepBlock[];
   source: string;
+  /**
+   * PRO NOTES (R5b Phase 3) — served ONLY when gating is ON and the
+   * viewer is unlocked (admin/member); the formula stays free, this is
+   * the baker's private notebook. Absent when gating is OFF (today's
+   * exact shape) and when the viewer is locked.
+   */
+  pro_notes?: { fa: string | null; en: string | null };
+  /**
+   * SERVER-SET LOCK MARKER (R5b Phase 3): the row HAS pro notes in the
+   * DB but the viewer is locked — the UI renders a locked PRO NOTES
+   * block. Never present together with pro_notes.
+   */
+  pro_notes_locked?: true;
 }
 
 export type Difficulty = "easy" | "medium" | "advanced";

@@ -1,5 +1,5 @@
 import { ContentProvider } from "@/data/client";
-import { buildContentSnapshot } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { PublicShell } from "@/components/layout/public-shell";
 
 /**
@@ -11,6 +11,13 @@ import { PublicShell } from "@/components/layout/public-shell";
  *
  * URLs are unchanged (route groups don't affect paths) — this is a pure
  * shell restructure so /admin can opt out of the retro chrome entirely.
+ *
+ * R5b Phase 3 — BYTE CLUB gating: the flag lives in the Setting table.
+ * While OFF (default) the layout takes the EXACT pre-gating path — no
+ * session read, snapshot byte-identical, ISR untouched. While ON the
+ * layout resolves the viewer (server-side authorization — the data
+ * layer strips gated fields before anything reaches the browser) and
+ * the route renders per-request; a flip fires the revalidate sweep.
  */
 export default async function SiteLayout({
   children,
@@ -19,7 +26,9 @@ export default async function SiteLayout({
 }>) {
   // R3-M Step 3: content lives in PostgreSQL. ONE snapshot round-trip per
   // render (baked into ISR by revalidate: 60) feeds every client screen.
-  const content = await buildContentSnapshot();
+  // R5b Phase 3: the gating-aware builder (OFF = pre-Club path, ON =
+  // viewer-resolved, server-sanitized snapshot).
+  const content = await buildSiteSnapshot();
   return (
     <ContentProvider content={content}>
       <PublicShell>{children}</PublicShell>

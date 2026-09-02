@@ -897,6 +897,18 @@
     "back_home_fa": "بازگشت به بایت",
     "back_home_en": "BACK TO BYTE",
     "back_console_fa": "پرداخت آزمایشی بعدی",
-    "back_console_en": "NEXT TEST PAYMENT"
+    "back_console_en": "NEXT TEST PAYMENT",
+    "locked_cta_fa": "با BYTE CLUB بازش کن",
+    "locked_cta_en": "Unlock with BYTE CLUB",
+    "locked_badge_fa": "قفل شده",
+    "locked_badge_en": "LOCKED",
+    "pro_notes_kicker_fa": "// PRO.NOTES",
+    "pro_notes_kicker_en": "// PRO.NOTES",
+    "pro_notes_title_fa": "یادداشت‌های حرفه‌ای نانوا",
+    "pro_notes_title_en": "The baker's pro notes",
+    "pro_notes_sub_fa": "نکته‌هایی که فقط اعضای بایت کلاب می‌بینند — از تجربهٔ واقعی نانوایی.",
+    "pro_notes_sub_en": "Notes only BYTE CLUB members see — from real bakery experience.",
+    "locked_notes_fa": "این یادداشت‌های حرفه‌ای نانوا است — دستور تخمیر، بافت خمیر و نکات پخت که فقط اعضای بایت کلاب می‌بینند. با عضویت بازش کن.",
+    "locked_notes_en": "These are the baker's pro notes — fermentation timing, dough feel and bake cues only BYTE CLUB members see. Unlock with a membership."
   }
 }

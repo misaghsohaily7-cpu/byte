@@ -1351,3 +1351,44 @@ Work Log:
 
 Stage Summary:
 - R5b Phase 2 COMPLETE and click-proven end-to-end: the payment socket is provider-agnostic by construction (Payment table untouched by any future gateway; per-row provider + unique orderRef + SetNull subscription from Phase 1), the mock PSP exercises the EXACT browser flow a real gateway will use (checkout → settle → server verify → callback → receipt). Owner can now flip PAYMENT_PROVIDER to a real PSP later by adding one file. Awaiting owner VERIFY before Phase 3 (gating).
+
+---
+Task ID: 47 · ADDENDUM (PHASE 2 VERIFIED by owner)
+Agent: Z.ai Code
+Task: Owner verification recording. Owner's words (intent verbatim): "Phase 2 VERIFIED by owner — walked the mock checkout myself: created payments, clicked «پرداخت موفق» and «لغو», saw both receipts with correct status strips and the DB ledger evidence."
+
+Work Log:
+- All Phase-2 acceptance gates crossed personally by the owner: payment creation, both mock outcomes, receipt status strips, DB ledger evidence.
+
+Stage Summary:
+- The payment socket is owner-proven. Phase 3 (GATING) proceeds on explicit GO.
+
+---
+Task ID: 47 · PHASE 3 (R5b — BYTE CLUB GATING)
+Agent: Z.ai Code
+Task: Owner-ordered R5b Phase 3 — server-side gating enforcement (backend authorization, NOT frontend hiding): settings-doc toggle (default OFF), data-layer field stripping, locked-block rendering, role resolution (admin OR active member; expiry respected), SEO honesty (JSON-LD/meta free-portion only), calculator untouched, gating OFF = zero visual change.
+
+Work Log:
+- BACKUP + one additive db:push: `Setting` model { key @id, value, updatedAt } — the runtime settings doc store (byte-pg-2026-09-02T16-24-13.* taken first; baseline parity held post-push).
+- src/lib/settings.ts — typed key/value doc store: GATING_KEY="gating_enabled", getSetting/setSetting, isGatingEnabled (absent/"0" = OFF), setGatingEnabled.
+- src/lib/membership.ts — resolveViewer(): session → getLiveUser → admin role (isAdminRole + sessionVersion gate) → unlocked; else findActiveSubscription (payments repo): status="active" AND (expiresAt NULL | expiresAt > now) → unlocked; else locked. ≤2 queries, ONLY when gating is ON. Expiry evaluated at read time (past expiresAt locks again, zero cron).
+- src/data/types.ts — additive optional fields: StepBlock.locked (server-set marker), Variation.pro_notes { fa, en } (served ONLY when gating ON + unlocked), Variation.pro_notes_locked (marker: row HAS notes, viewer locked).
+- src/data/index.ts — the enforcement choke point: mapVariation/mapRecipe gain includeProNotes (default false = today's exact shape); lockVariationForViewer() replaces is_pro_tip step BODIES with the bilingual locked placeholder + locked:true BEFORE the payload leaves the server; lockRecipeFamilyForFree() for the JSON-LD path; buildContentSnapshot(viewer?) — no-arg call byte-identical to pre-gating; viewer path attaches pro_notes (unlocked) or applies locks (locked, per-variation only when the raw VARIATION row carries notes).
+- src/lib/site-content.ts — buildSiteSnapshot(): THE one snapshot entry for (site) chrome; both the layout AND not-found.tsx consume it. CRITICAL FINDING: Next.js embeds the root not-found boundary (its own ContentProvider + snapshot) into EVERY route's RSC payload (×2 dev passes) — an ungated builder there = guaranteed payload leak; verified empirically (raw-pro occurrences 2 → 0 after the fix).
+- src/app/(site)/layout.tsx + src/app/not-found.tsx — both now call buildSiteSnapshot(); no session read while OFF (ISR untouched).
+- /recipes/[slug]/[variation]/page.tsx — JSON-LD: while gating ON, recipeInstructions built from lockRecipeFamilyForFree(found.recipe) for EVERYONE (crawlers see the anonymous view; member HTML must not leak pro text into structured data either). generateMetadata uses only free description fields.
+- src/components/retro/locked-block.tsx — the locked block per spec: 2-line blurred preview (of the SERVER-provided placeholder — real text never reaches the browser), ink lock tile, mono «PRO» pixel chip + «قفل شده» badge, CTA «با BYTE CLUB بازش کن» → /club (lands in Phase 4; 404 until then).
+- src/screens/variation-screen.tsx — METHOD timeline renders LockedBlock for locked steps (numbered, non-tickable, excluded from the progress meter via a declarative dense-index map — lint's react-hooks/immutability satisfied); PRO NOTES section between METHOD and FORMULA (member: notes panel; locked: LockedBlock panel; OFF: section absent entirely). Formula/calculator untouched (formula stays free).
+- /api/admin/settings/gating (requirePanel; GET + PATCH {enabled}) — every flip fires revalidateContent() full sweep; /admin/settings gains the CLUB.GATING toggle card (components/admin/gating-toggle-card.tsx: optimistic Switch, server-truth settle, rollback on failure, mono status line).
+- ui.json: locked_cta/badge/notes + PRO.NOTES strings (payments node, 78 keys).
+- VERIFY (gating OFF, pre/post): pro step text present everywhere, 0 placeholders/markers/pro_notes/PRO.NOTES section; JSON-LD carries pro text (today's behavior). lint clean, dev.log 0 ⨯.
+- VERIFY (gating ON, anonymous): JSON-LD pro-text leak NONE (position 5 = placeholder) for EVERYONE; real pro text 0 occurrences across the whole HTML+RSC payload (65-hydration AND sourdough/variation); "ddd" proNotes absent; pro_notes absent; locked markers present ×3 provider mounts; PRO NOTES section renders the locked panel; step numbering/timers preserved, formula untouched.
+- VERIFY (gating ON, member): QA temp user via real /api/auth/register + subscription row (Subscription table only, source=manual, +30d) → same URL shows REAL pro text + PRO chip + pro_notes "ddd" served, 0 locked markers. EXPIRY: expiresAt flipped to -1h → member locked again instantly (placeholders + markers return, pro_notes gone).
+- VERIFY (gating OFF again): flip + sweep → all baseline invariants restored (0 placeholders/markers/pro_notes, pro text present, no PRO.NOTES section). Final flag state = OFF.
+- Admin API guard: unauth GET/PATCH → 401. Admin panel toggle card left for owner verification (needs the owner's admin session).
+- INCIDENT/BUGS FIXED en route: (1) running server held pre-Setting Prisma client → documented restart recipe; (2) phantom `row.proNotesFa` on the Recipe row (column lives on RecipeVariation) — caught by adding `bunx tsc --noEmit` to the loop (eslint doesn't typecheck); zipped-row fix applied; (3) `rows.map(mapRecipe)` index-bleed into the optional boolean param — fixed with an explicit lambda.
+- TEARDOWN: QA user deleted → cascade subscription; residue audit User=2 / Subscription=0 / Payment=0 CLEAN; tmp creds scrubbed; screenshots: r5b3-anon-locked-{top,steps,notes}.png, r5b3-member-unlocked.png, r5b3-off-baseline.png.
+- Note: pre-existing tsc noise in comments.ts(179/198/199) + shop/[slug] BigInt + examples/* — NOT from this phase, runtime-proven fine since R5a, left untouched.
+
+Stage Summary:
+- R5b Phase 3 COMPLETE and click-proven: gating is real server-side authorization (the payload itself is sanitized on every mount, including the not-found boundary's), expiry works with zero cron, SEO describes only the free portion, and flipping the switch OFF restores today's site byte-for-byte. Awaiting owner VERIFY before Phase 4 (/club + /admin/members + /me card).

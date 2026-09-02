@@ -494,6 +494,21 @@ model Payment {
 }
 
 /* ------------------------------------------------------------------ */
+/* APP SETTINGS — key/value doc store (R5b Phase 3)                    */
+/*                                                                     */
+/* The gating_enabled flag lives here ("1" = ON, absent/"0" = OFF).    */
+/* Deliberately NOT env: the owner flips it at runtime from            */
+/* /admin/settings without a redeploy; every flip fires the revalidate */
+/* sweep so ISR shells re-bake with the new state.                     */
+/* ------------------------------------------------------------------ */
+
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+/* ------------------------------------------------------------------ */
 /* MEDIA LIBRARY (R4c-1) — StorageProvider local adapter registry      */
 /* ------------------------------------------------------------------ */
 

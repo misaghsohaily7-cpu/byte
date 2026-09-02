@@ -113,3 +113,21 @@ export async function settlePaymentFromPending(
   });
   return getPaymentByOrderRef(orderRef);
 }
+
+/**
+ * The membership check behind BYTE CLUB gating (R5b Phase 3):
+ * status "active" AND not past expiry. expiresAt NULL = lifetime.
+ * Expiry is evaluated at read time — a past expiresAt locks the viewer
+ * again with zero cron work. Returns the row (source/plan available to
+ * /me + admin surfaces later) or null when locked.
+ */
+export async function findActiveSubscription(userId: string) {
+  return db.subscription.findFirst({
+    where: {
+      userId,
+      status: "active",
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    },
+    orderBy: [{ createdAt: "desc" }],
+  });
+}

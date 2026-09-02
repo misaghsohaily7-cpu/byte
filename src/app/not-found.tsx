@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ConstructionScreen } from "@/screens/construction-screen";
 import { ContentProvider } from "@/data/client";
-import { buildContentSnapshot } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { PublicShell } from "@/components/layout/public-shell";
 
 /**
@@ -20,7 +20,10 @@ export const metadata: Metadata = {
 };
 
 export default async function NotFound() {
-  const content = await buildContentSnapshot();
+  // R5b Phase 3: the not-found boundary's payload ships with EVERY route
+  // (client-side notFound() handling) — it MUST follow the same gating
+  // rule as the layout or it would leak the raw content graph.
+  const content = await buildSiteSnapshot();
   return (
     <ContentProvider content={content}>
       <PublicShell>

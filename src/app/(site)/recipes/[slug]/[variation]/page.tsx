@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getIngredient, getRecipes, getVariation, itemGrams } from "@/data";
+import { getIngredient, getRecipes, getVariation, itemGrams, lockRecipeFamilyForFree } from "@/data";
+import { isGatingEnabled } from "@/lib/settings";
 import { VariationScreen } from "@/screens/variation-screen";
 
 /**
@@ -59,7 +60,12 @@ export default async function VariationPage({
   if (!found) notFound(); // R4c-1: real 404 status
 
   /* Server-side JSON-LD — same shape the old client effect produced
-     (FA default, now crawler-visible without JS). */
+     (FA default, now crawler-visible without JS).
+     R5b Phase 3 — SEO honesty: while gating is ON, structured data
+     describes ONLY the FREE portion (HowToStep texts of pro tips are
+     stripped for EVERYONE — crawlers see the anonymous view; a member's
+     HTML must not leak pro text into structured data either). */
+  const freeRecipe = (await isGatingEnabled()) ? lockRecipeFamilyForFree(found.recipe) : found.recipe;
   const recipeLd = found
     ? await (async () => {
         const { recipe, variation } = found;
@@ -83,7 +89,7 @@ export default async function VariationPage({
               return `${itemGrams(formula, item.bakers_pct).toFixed(0)} g ${name}`;
             }),
           ),
-          recipeInstructions: variation.steps.map((block, i) => ({
+          recipeInstructions: freeRecipe.variations.find((v) => v.slug === variation.slug)!.steps.map((block, i) => ({
             "@type": "HowToStep",
             position: i + 1,
             text: block.text_fa,

@@ -99,8 +99,8 @@ function mapItem(it: {
   return out;
 }
 
-function mapVariation(v: FullVariation): Variation {
-  return {
+function mapVariation(v: FullVariation, includeProNotes = false): Variation {
+  const out: Variation = {
     id: v.id,
     slug: v.slug,
     name_fa: v.nameFa,
@@ -120,9 +120,15 @@ function mapVariation(v: FullVariation): Variation {
     steps: v.steps as unknown as StepBlock[],
     source: v.source,
   };
+  // R5b Phase 3: pro notes leave the DB only for unlocked viewers AND
+  // only while gating is ON — gating OFF reproduces today's exact shape.
+  if (includeProNotes) {
+    out.pro_notes = { fa: v.proNotesFa ?? null, en: v.proNotesEn ?? null };
+  }
+  return out;
 }
 
-function mapRecipe(row: FullRecipe): RecipeFamily {
+function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
   return {
     slug: row.slug,
     title_fa: row.titleFa,
@@ -139,7 +145,7 @@ function mapRecipe(row: FullRecipe): RecipeFamily {
     image: row.image,
     tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
     featured: row.featured ? true : undefined,
-    variations: row.variations.map(mapVariation),
+    variations: row.variations.map((v) => mapVariation(v, includeProNotes)),
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
@@ -277,7 +283,7 @@ export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
     include: FULL_RECIPE_INCLUDE,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  return rows.map(mapRecipe);
+  return rows.map((row) => mapRecipe(row)); // never pass the array index through
 }
 
 export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | undefined> {
@@ -512,12 +518,65 @@ export interface ContentSnapshot {
   products: Product[];
 }
 
+/* ------------------- BYTE CLUB gating (R5b Phase 3) ------------------ */
+
+/** Honest locked placeholder — the REAL text never leaves the server. */
+export const LOCKED_STEP_TEXT = {
+  fa: "این نکتهٔ حرفه‌ای برای اعضای بایت کلاب قفل شده است — با عضویت بازش کن.",
+  en: "This pro tip is locked — BYTE CLUB members open it with a membership.",
+} as const;
+
+/**
+ * SERVER-SIDE AUTHORIZATION (the architecture-review rule): locked
+ * viewers get the step NUMBER/TIMER and the PRO chip, but the body is
+ * replaced by the locked placeholder + `locked: true` marker BEFORE the
+ * payload leaves the server. Pure — also used by the JSON-LD path so
+ * structured data describes only the FREE portion.
+ */
+export function lockVariationForViewer(v: Variation, lockProNotes: boolean): Variation {
+  const out: Variation = {
+    ...v,
+    steps: v.steps.map((block) =>
+      block.is_pro_tip
+        ? { ...block, text_fa: LOCKED_STEP_TEXT.fa, text_en: LOCKED_STEP_TEXT.en, locked: true }
+        : block,
+    ),
+  };
+  if (lockProNotes) {
+    // the row HAS pro notes; this viewer may not see them
+    delete out.pro_notes;
+    out.pro_notes_locked = true;
+  }
+  return out;
+}
+
+/**
+ * SERVER-SIDE AUTHORIZATION — recipe-level wrapper for the JSON-LD path:
+ * when gating is ON, structured data (HowToStep texts) must describe
+ * only the FREE portion for EVERYONE (crawlers see the anonymous view).
+ */
+export function lockRecipeFamilyForFree(r: RecipeFamily): RecipeFamily {
+  return { ...r, variations: r.variations.map((v) => lockVariationForViewer(v, false)) };
+}
+
 /**
  * ONE round of Postgres queries producing the full client content bundle.
  * Root layout awaits this once and hands it to <ContentProvider>; ISR bakes
  * it into every page render (revalidate: 60).
+ *
+ * R5b Phase 3 — viewer-aware variant: when the caller passes a viewer
+ * (ONLY while gating is ON), unlocked viewers additionally receive
+ * variation pro_notes, locked viewers get the sanitized bundle (pro step
+ * bodies + pro notes replaced server-side). The default call (no viewer)
+ * is byte-identical to the pre-gating behavior — gating OFF changes
+ * nothing anywhere.
  */
-export async function buildContentSnapshot(): Promise<ContentSnapshot> {
+export async function buildContentSnapshot(
+  viewer?: { unlocked: boolean } | null,
+): Promise<ContentSnapshot> {
+  const gating = viewer !== undefined && viewer !== null;
+  const includeProNotes = gating && viewer!.unlocked;
+
   const [verticalRows, ingredientRows, tagRows, recipeRows, articleRows, productRows] =
     await Promise.all([
       db.vertical.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
@@ -537,11 +596,28 @@ export async function buildContentSnapshot(): Promise<ContentSnapshot> {
       }),
     ]);
 
+  const recipes = recipeRows.map((row) => {
+    const mapped = mapRecipe(row, includeProNotes);
+    if (!gating || viewer!.unlocked) return mapped;
+    return {
+      ...mapped,
+      variations: mapped.variations.map((v, i) =>
+        // lockProNotes only when the RAW VARIATION row actually carries pro
+        // notes — rows without pro notes have nothing to gate (no lock
+        // block). mapped.variations mirrors row.variations order (same map).
+        lockVariationForViewer(
+          v,
+          Boolean(row.variations[i]?.proNotesFa || row.variations[i]?.proNotesEn),
+        ),
+      ),
+    };
+  });
+
   return {
     verticals: verticalRows.map(mapVertical),
     ingredients: ingredientRows.map(mapIngredient),
     tags: tagRows.map(mapTag),
-    recipes: recipeRows.map(mapRecipe),
+    recipes,
     articles: articleRows.map(mapArticle),
     products: productRows.map(mapProduct),
   };

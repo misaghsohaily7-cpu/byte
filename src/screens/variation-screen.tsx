@@ -35,6 +35,7 @@ import { FilterChip } from "@/components/retro/filter-chip";
 import { RetroButton } from "@/components/retro/retro-button";
 import { StepChecklistRow } from "@/components/retro/step-checklist-row";
 import { CommentsSection } from "@/components/retro/comments-section";
+import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { useToast } from "@/hooks/use-toast";
@@ -93,6 +94,7 @@ export function VariationScreen({
   const { t, isFa } = useLanguage();
   const ui = UI.variation as Record<string, string>;
   const familyUi = UI.family as Record<string, string>;
+  const payUi = UI.payments as Record<string, string>;
   const recipesUi = UI.recipes as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const logUi = UI.log as Record<string, string>;
@@ -128,9 +130,11 @@ export function VariationScreen({
     return () => setLiveTabTitle(null);
   }, [slug, variationSlug]);
 
-  /* step ticks — recipe-scope key so a variation shares progress across languages */
+  /* step ticks — recipe-scope key so a variation shares progress across languages.
+     R5b Phase 3: locked steps stay visible in the timeline but are NOT
+     tickable and NOT counted (the checklist tracks only openable work). */
   const progressKey = found ? `${found.recipe.slug}/${variation!.slug}` : "";
-  const stepCount = variation ? variation.steps.length : 0;
+  const stepCount = variation ? variation.steps.filter((b) => !b.locked).length : 0;
   const steps = useStepProgress(progressKey || "none", stepCount);
 
 
@@ -159,6 +163,12 @@ export function VariationScreen({
   const scaledTotal = totalG * scale;
   const saved = isFavorite(recipe.slug);
   const stepBlocks = variation.steps;
+  /* dense progress index per step (unlocked steps only) — declarative, so
+     the persisted tick array stays compact and the meter stays honest */
+  const stepRenderList = stepBlocks.map((block, i) => ({
+    block,
+    progressIdx: block.locked ? -1 : stepBlocks.slice(0, i).filter((b) => !b.locked).length,
+  }));
   const checklistComplete = steps.done === steps.total && steps.total > 0;
 
   const fermentLabel =
@@ -421,22 +431,82 @@ export function VariationScreen({
           </div>
 
           <ol className="mt-10 space-y-0">
-            {stepBlocks.map((block, i) => (
-              <StepChecklistRow
-                key={i}
-                index={i}
-                text={isFa ? block.text_fa : block.text_en}
-                checked={steps.state[i] ?? false}
-                onToggle={() => steps.toggle(i)}
-                isLast={i === stepBlocks.length - 1}
-                timerMin={block.timer_min}
-                proTip={block.is_pro_tip}
-                checkLabel={t(ui, "check_aria")}
-              />
-            ))}
+            {stepRenderList.map(({ block, progressIdx }, i) => {
+              if (block.locked) {
+                return (
+                  <li key={i} className="relative pb-7 print-avoid-break">
+                    <span dir="ltr" aria-hidden className="absolute start-[13px] top-10 h-[calc(100%-2.5rem)] border-s-2 border-dashed border-line" />
+                    <div className="flex items-start gap-3 sm:gap-4">
+                      <span dir="ltr" className="mt-1.5 w-7 shrink-0 pt-4 text-end font-mono text-xs font-bold text-ink-soft">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <LockedBlock text={isFa ? block.text_fa : block.text_en} />
+                      </div>
+                    </div>
+                  </li>
+                );
+              }
+              return (
+                <StepChecklistRow
+                  key={i}
+                  index={i}
+                  text={isFa ? block.text_fa : block.text_en}
+                  checked={steps.state[progressIdx] ?? false}
+                  onToggle={() => steps.toggle(progressIdx)}
+                  isLast={i === stepBlocks.length - 1}
+                  timerMin={block.timer_min}
+                  proTip={block.is_pro_tip}
+                  checkLabel={t(ui, "check_aria")}
+                />
+              );
+            })}
           </ol>
         </div>
       </section>
+
+      {/* ---------------- PRO NOTES (BYTE CLUB, R5b Phase 3) ----------------
+          Rendered ONLY while gating is ON: members see the baker's notes,
+          locked viewers see a server-sanitized lock block, gating OFF
+          renders NOTHING here (pre-Club pages, byte for byte). */}
+      {(variation.pro_notes || variation.pro_notes_locked) && (
+        <section
+          aria-label={t(payUi, "pro_notes_title")}
+          className="border-b-2 border-ink bg-surface-dim"
+        >
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {t(payUi, "pro_notes_kicker")}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {t(payUi, "pro_notes_title")}
+            </h2>
+            <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">
+              {t(payUi, "pro_notes_sub")}
+            </p>
+
+            {variation.pro_notes ? (
+              <div className="mt-8 max-w-3xl border-2 border-ink bg-surface p-5 shadow-hard-sm sm:p-6">
+                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
+                  PRO
+                </span>
+                <p className="mt-4 whitespace-pre-line leading-8 text-ink">
+                  {isFa
+                    ? variation.pro_notes.fa ?? variation.pro_notes.en
+                    : variation.pro_notes.en ?? variation.pro_notes.fa}
+                </p>
+              </div>
+            ) : (
+              <div className="mt-8 max-w-3xl">
+                <LockedBlock
+                  variant="panel"
+                  text={isFa ? ui.locked_notes_fa : ui.locked_notes_en}
+                />
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ---------------- FULL FORMULA ---------------- */}
       <section aria-label={t(ui, "formula_title")} className="border-b-2 border-ink bg-surface-dim">
