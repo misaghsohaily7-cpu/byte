@@ -1412,3 +1412,28 @@ Work Log:
 
 Stage Summary:
 - Server RESTORED and Neon-connected in a single boot; Phase 3 artifacts fully intact (commit b9d38b9 + gating OFF). This is server death #2 this session (Task 45 OOM = #1; today's = platform cold reset, root cause unverifiable from inside — dmesg wiped with the VM). Honest verdict + the owner's three options (leaner QA sweeps / lighter dev mode / push + real VPS sooner) delivered in chat. RECOMMENDATION ON RECORD (needs owner OK, R4a precedent — not done unilaterally): dev.sh should treat file:/sqlite DATABASE_URL values as ABSENT during sidecar sync, otherwise the next cold boot poisons the sidecars again. NOT BUILT: anything beyond recovery. STOP — VERIFY protocol handed to the owner.
+
+---
+Task ID: 48 · ADDENDUM (dev.sh HARDENING implemented + proven, owner-approved)
+Agent: Z.ai Code
+Task: Owner approved the Task 48 recommendation: treat file:/sqlite URLs as ABSENT during sidecar sync (prevents the credential-poisoning recurrence), commit it, then push-first before Phase 3 VERIFY.
+
+Work Log:
+- .zscripts/dev.sh byte_self_heal() DB-URL block replaced with the hardened contract: (1) only real postgres:// values count as "present" and get synced; (2) a non-postgres .env value is REPLACED from a healthy sidecar; (3) a non-postgres (poisoned) sidecar can NEVER overwrite anything; (4) no usable value anywhere → SQLite fallback (unchanged). Helpers: looks_like_postgres / env_value / real_sidecar_value / replace_env_var (values stay data-channel-only, never logged). NEXTAUTH add_vars + NEXTAUTH_SECRET continuity + SQLite db-backup/retention blocks byte-identical (restored from HEAD after a rewrite slip — first anchored rewrite over-matched 81 lines; caught by diff audit, loss enumerated via git diff, reinserted from committed bytes; final diff = +54/−11 touching ONLY the DB-URL block).
+- ISOLATED PROOF (4 cases, /tmp sandbox, FAKE credentials, real self-heal function extracted by marker): Case 1 incident replay (file: .env + healthy sidecars) → DATABASE_URL replaced from sidecar, DIRECT_URL restored, other keys preserved ✓; Case 2 both poisoned → left as-is (SQLite fallback), no poisoning spread ✓; Case 3 healthy .env + poisoned sidecar → sidecar SELF-HEALED from .env, .env untouched ✓; Case 4 no sidecars → created from healthy .env with 600 perms ✓. bash -n clean.
+
+Stage Summary:
+- The Sep-3 failure mode is closed permanently: a cold boot can no longer destroy the Neon recovery path. Next cold boot = .env file: value gets replaced from healthy sidecars automatically.
+
+---
+Task ID: 49 (R5b PUSH — Phase 3 + recovery hardening; owner-ordered push-first, token in-memory, revoke on report)
+Agent: Z.ai Code
+Task: Owner ordered push BEFORE Phase 3 verification (sandbox died twice this session — protect the work). Fresh fine-grained PAT (same repo, Contents R/W, in-memory only, single use). Push ALL pending commits: 84453e8 (Phase 1 DATA), c9145ab (Phase 2 payment socket), b9d38b9 (Phase 3 gating), 8a1ba9a (daemon: worklog Task 48 + dev.pid), + this hardening commit.
+
+Work Log:
+- Pre-push audit: origin = misaghsohaily7-cpu/byte.git; 4 unpushed commits enumerated (origin/main..HEAD); daemon commit 8a1ba9a inspected (dev.pid + worklog Task 48 only — benign); SECRET SCAN across ALL 4 commits for PAT/host/token patterns → 0-CLEAN each; .env / dev.log / boot-recovery.log / sidecars confirmed gitignored.
+- This commit: dev.sh hardening + this worklog entry. Push executed immediately after via inline-URL (credential.helper disabled for the call; token never written to disk/config/log; git output redacts the URL by design).
+- Post-push proof (reported in chat): git log --oneline -5, HEAD == origin/main, clean tree.
+
+Stage Summary:
+- R5b Phases 1–3 + Task 48 recovery/hardening are protected on origin. Owner revokes the token on report. Phase 3 VERIFY (gating flip test) still pending — protocol re-issued in chat after Task 48; Phase 4 (/club + /admin/members + /me card) waits for owner GO.

@@ -168,23 +168,66 @@ byte_self_heal() {
         # without a datasource. Only fills MISSING — never overwrites.
         local pg_url_sidecar="$SCRIPT_DIR/postgres-url"
         local pg_direct_sidecar="$SCRIPT_DIR/postgres-direct-url"
-        if grep -q '^DATABASE_URL=..*' "$env_file" 2>/dev/null; then
-                grep '^DATABASE_URL=' "$env_file" | head -n 1 | cut -d= -f2- > "$pg_url_sidecar" 2>/dev/null || true
+        # ------------------------------------------------------------------
+        # Task 48 HARDENING (owner-approved after the Sep-3 cold boot):
+        # a file:/sqlite DATABASE_URL -- the sandbox's cold-boot default --
+        # must NOT count as "present" and must NEVER be synced into the
+        # sidecars. That exact weakness poisoned postgres-url (37-byte
+        # file: value) and destroyed the Neon recovery path on cold boots
+        # (worklog Task 48; R4a precedent). Rules now:
+        #   1. only real postgres:// values count as present (and get synced)
+        #   2. a non-postgres .env value is REPLACED from a healthy sidecar
+        #   3. a non-postgres (poisoned) sidecar can NEVER overwrite anything
+        #   4. no usable value anywhere -> SQLite fallback (unchanged)
+        # ------------------------------------------------------------------
+        looks_like_postgres() {
+                printf '%s' "$1" | grep -Eq '^postgres(ql)?://' 2>/dev/null
+        }
+        env_value() {
+                grep "^${1}=" "$env_file" 2>/dev/null | head -n 1 | cut -d= -f2-
+        }
+        real_sidecar_value() {
+                local v
+                v="$(head -n 1 "$1" 2>/dev/null || true)"
+                if looks_like_postgres "$v"; then printf '%s' "$v"; fi
+        }
+        replace_env_var() {
+                local name="$1" value="$2"
+                grep -v "^${name}=" "$env_file" > "$env_file.rec" 2>/dev/null || true
+                printf '%s=%s\n' "$name" "$value" >> "$env_file.rec"
+                mv "$env_file.rec" "$env_file"
+                chmod 600 "$env_file" 2>/dev/null || true
+        }
+        url_val="$(env_value DATABASE_URL)"
+        sc_val="$(real_sidecar_value "$pg_url_sidecar")"
+        if looks_like_postgres "$url_val"; then
+                printf '%s\n' "$url_val" > "$pg_url_sidecar" 2>/dev/null || true
                 chmod 600 "$pg_url_sidecar" 2>/dev/null || true
-                sh_log ".env: DATABASE_URL present (kept as-is) — sidecar synced"
-        elif [ -s "$pg_url_sidecar" ]; then
-                printf 'DATABASE_URL=%s\n' "$(head -n 1 "$pg_url_sidecar" 2>/dev/null)" >> "$env_file"
-                sh_log ".env: DATABASE_URL restored FROM SIDECAR (Neon)"
+                sh_log ".env: DATABASE_URL present (postgres) -- sidecar synced"
+        elif [ -n "$sc_val" ]; then
+                if [ -n "$url_val" ]; then
+                        replace_env_var "DATABASE_URL" "$sc_val"
+                        sh_log ".env: DATABASE_URL was non-postgres (file:?) -- REPLACED FROM SIDECAR (poisoning prevented)"
+                else
+                        printf 'DATABASE_URL=%s\n' "$sc_val" >> "$env_file"
+                        sh_log ".env: DATABASE_URL restored FROM SIDECAR (Neon)"
+                fi
+        elif [ -n "$url_val" ]; then
+                sh_log ".env: DATABASE_URL non-postgres and sidecar unusable -- left as-is (SQLite fallback)"
         else
                 add_var "DATABASE_URL" "file:$PROJECT_DIR/db/custom.db"
                 sh_log ".env: DATABASE_URL defaulted to SQLite (no sidecar)"
         fi
-        if grep -q '^DIRECT_URL=..*' "$env_file" 2>/dev/null; then
-                grep '^DIRECT_URL=' "$env_file" | head -n 1 | cut -d= -f2- > "$pg_direct_sidecar" 2>/dev/null || true
+        dr_val="$(env_value DIRECT_URL)"
+        dsc_val="$(real_sidecar_value "$pg_direct_sidecar")"
+        if looks_like_postgres "$dr_val"; then
+                printf '%s\n' "$dr_val" > "$pg_direct_sidecar" 2>/dev/null || true
                 chmod 600 "$pg_direct_sidecar" 2>/dev/null || true
-        elif [ -s "$pg_direct_sidecar" ]; then
-                printf 'DIRECT_URL=%s\n' "$(head -n 1 "$pg_direct_sidecar" 2>/dev/null)" >> "$env_file"
-                sh_log ".env: DIRECT_URL restored FROM SIDECAR (Neon)"
+        elif [ -n "$dsc_val" ] && [ -n "$dr_val" ]; then
+                replace_env_var "DIRECT_URL" "$dsc_val"
+                sh_log ".env: DIRECT_URL was non-postgres -- REPLACED FROM SIDECAR"
+        elif [ -n "$dsc_val" ]; then
+                printf 'DIRECT_URL=%s\n' "$dsc_val" >> "$env_file"
         fi
 
         add_var "NEXTAUTH_URL" "http://localhost:3000"
