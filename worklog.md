@@ -1437,3 +1437,14 @@ Work Log:
 
 Stage Summary:
 - R5b Phases 1–3 + Task 48 recovery/hardening are protected on origin. Owner revokes the token on report. Phase 3 VERIFY (gating flip test) still pending — protocol re-issued in chat after Task 48; Phase 4 (/club + /admin/members + /me card) waits for owner GO.
+
+---
+Task ID: 50 · ADDENDUM (PHASE 3 VERIFIED by owner)
+Agent: Z.ai Code
+Task: Owner verification recording. Owner's words (intent verbatim): "Phase 3 VERIFIED by owner — gating flip tested personally: OFF baseline identical, ON in incognito showed locked blocks + PRO chips + no pro-text leak in view-source, flip OFF restored baseline. «عشق کردم»."
+
+Work Log:
+- All Phase-3 acceptance gates crossed personally by the owner: OFF baseline identity, ON incognito locked blocks + PRO chips, view-source zero pro-text leak, OFF restore.
+
+Stage Summary:
+- Gating is owner-proven. Phase 4 (CLUB SURFACE: /club + /admin/members + /me card + loop wiring) proceeds on explicit GO — the last phase of R5b.

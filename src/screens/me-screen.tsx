@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Crown } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites, type FavType } from "@/context/favorites-context";
@@ -38,6 +38,8 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
+import { MembershipStatusChip } from "@/screens/club-screen";
+import type { MembershipView } from "@/lib/repositories/members";
 
 type MeUser = {
   id: string;
@@ -161,6 +163,9 @@ export function MeScreen() {
                 setMe((prev) => (prev ? { ...prev, user: { ...prev.user, name } } : prev));
               }}
             />
+
+            {/* ============ BYTE CLUB membership card (R5b Phase 4) ============ */}
+            <MembershipCard />
 
             {/* ============ tabs column ============ */}
             <div className="min-w-0">
@@ -423,7 +428,140 @@ export function MeScreen() {
   }
 }
 
-/* =================== profile card =================== */
+/* =================== BYTE CLUB membership card =================== */
+
+/**
+ * BYTE.CLUB.SYS card (R5b Phase 4) — the /me membership file.
+ * Non-member: honest empty card + CTA to /club. Member: plan, expiry
+ * (or مادام‌العمر), days remaining, status chip, mustard warning ≤7d.
+ * One fetch to /api/me/membership per mount (1 query server-side).
+ */
+function MembershipCard() {
+  const { t, isFa } = useLanguage();
+  const ui = UI.me as Record<string, string>;
+  const { status } = useSession();
+
+  const [membership, setMembership] = useState<MembershipView | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let alive = true;
+    setLoading(true);
+    void (async () => {
+      try {
+        const res = await fetch("/api/me/membership", { cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        const data = (await res.json()) as { membership: MembershipView | null };
+        if (alive) {
+          setMembership(data.membership);
+          setFailed(false);
+        }
+      } catch {
+        if (alive) setFailed(true);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [status]);
+
+  const isMember = membership?.status === "active";
+  const daysLeft =
+    membership?.expiresAt && isMember
+      ? Math.max(0, Math.ceil((new Date(membership.expiresAt).getTime() - Date.now()) / 86_400_000))
+      : null;
+
+  return (
+    <div className="border-2 border-ink bg-surface shadow-hard">
+      {/* ink title bar */}
+      <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
+        <span aria-hidden className="flex gap-1">
+          <span className="h-2 w-2 bg-brand" />
+          <span className="h-2 w-2 bg-mustard" />
+          <span className="h-2 w-2 bg-leaf" />
+        </span>
+        <span dir="ltr" className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
+          <Crown className="h-3 w-3 text-mustard" aria-hidden />
+          BYTE.CLUB.SYS
+        </span>
+        {membership && <MembershipStatusChip status={membership.status} isFa={isFa} />}
+      </div>
+
+      <div className="p-4 sm:p-5">
+        {loading ? (
+          <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+            <span aria-hidden className="h-2 w-2 animate-blink bg-brand" />
+            {isFa ? ui.club_loading_fa : ui.club_loading_en}
+          </p>
+        ) : failed ? (
+          <p className="font-mono text-xs font-bold text-brand">
+            {isFa ? ui.club_err_fa : ui.club_err_en}
+          </p>
+        ) : isMember && membership ? (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold">
+                {isFa ? membership.planNameFa : membership.planNameEn}
+              </h3>
+              <span
+                dir="ltr"
+                className="flex items-center gap-1 border-2 border-ink bg-leaf px-2 py-0.5 font-pixel text-[9px] leading-none text-ink"
+              >
+                <Crown className="h-3 w-3" aria-hidden />
+                {isFa ? ui.club_title_fa : ui.club_title_en}
+              </span>
+            </div>
+            <dl className="mt-4 space-y-2 border-t-2 border-line pt-3 font-mono text-[11px]">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="uppercase tracking-widest text-ink-soft">
+                  {isFa ? ui.club_expires_fa : ui.club_expires_en}
+                </dt>
+                <dd dir="ltr" className="font-bold">
+                  {membership.expiresAt
+                    ? new Date(membership.expiresAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")
+                    : isFa
+                      ? ui.club_lifetime_fa
+                      : ui.club_lifetime_en}
+                </dd>
+              </div>
+              {daysLeft !== null && (
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="uppercase tracking-widest text-ink-soft">
+                    {isFa ? ui.club_days_fa : ui.club_days_en}
+                  </dt>
+                  <dd dir="ltr" className="font-bold">
+                    {String(daysLeft).padStart(3, "0")}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {daysLeft !== null && daysLeft <= 7 && (
+              <p className="mt-3 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[11px] font-bold leading-relaxed text-ink">
+                {isFa ? ui.club_soon_fa : ui.club_soon_en}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            <h3 className="font-display text-lg font-bold">
+              {isFa ? ui.club_not_member_fa : ui.club_not_member_en}
+            </h3>
+            <p className="mt-1.5 text-sm leading-7 text-ink-soft">
+              {isFa ? ui.club_not_member_sub_fa : ui.club_not_member_sub_en}
+            </p>
+            <RetroButton asChild tone="primary" className="mt-4 font-mono text-xs">
+              <Link href="/club">{isFa ? ui.club_cta_fa : ui.club_cta_en}</Link>
+            </RetroButton>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function ProfileCard({
   me,

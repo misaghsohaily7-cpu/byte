@@ -8,6 +8,7 @@ import {
   Settings,
   ChefHat,
   Cookie,
+  Crown,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -53,6 +54,7 @@ const NAV: NavItem[] = [
   { href: "/admin/media", label: "Media", icon: Wand2, enabled: true },
   { href: "/admin/settings", label: "Settings", icon: Settings, enabled: true },
   { href: "/admin/users", label: "Users", icon: Users, enabled: true },
+  { href: "/admin/members", label: "Members", icon: Crown, enabled: true },
 ];
 
 /**

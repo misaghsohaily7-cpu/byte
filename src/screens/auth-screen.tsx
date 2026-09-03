@@ -10,9 +10,9 @@
  *   sets NEXT_PUBLIC_GOOGLE_ENABLED=true (honest UI, no dead buttons).
  */
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Eye, EyeOff, House, Loader2 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
@@ -57,11 +57,36 @@ function codeToKey(code: ServerCode): string {
   }
 }
 
+/**
+ * Suspense boundary — ?next= is read via useSearchParams (R5b Phase 4:
+ * the /club funnel lands on /login?next=/club), which requires one for
+ * static prerendering on both /login and /register shells.
+ */
 export function AuthScreen({ mode }: { mode: AuthMode }) {
+  return (
+    <Suspense
+      fallback={
+        <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
+          <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
+            LOADING…
+          </p>
+        </div>
+      }
+    >
+      <AuthScreenInner mode={mode} />
+    </Suspense>
+  );
+}
+
+function AuthScreenInner({ mode }: { mode: AuthMode }) {
   const { t } = useLanguage();
   const c = UI.auth as Record<string, string>;
   const { status } = useSession();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  /* ?next= funnel target — same-origin paths only (open-redirect guard) */
+  const nextParam = searchParams.get("next") ?? "/";
+  const safeNext = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
   const { toast } = useToast();
 
   const [name, setName] = useState("");
@@ -138,7 +163,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
           name.trim() || email.trim().split("@")[0]
         }`,
       });
-      router.push("/");
+      router.push(safeNext);
     } catch {
       setFormErrorKey("generic");
       setBusy(false);
