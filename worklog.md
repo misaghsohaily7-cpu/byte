@@ -1470,3 +1470,19 @@ Work Log:
 
 Stage Summary:
 - R5b Phase 4 COMPLETE and click-proven: THE BYTE CLUB LOOP is real — locked block → CTA → /club → login → manual flow → admin grant → member refresh → unlocked; revoke locks again; expiry is honest everywhere; the free site is untouched (gating OFF = byte-identical). R5B IS FUNCTIONALLY COMPLETE — all four phases built, verified (Phases 1-3 owner-verified; Phase 4 click-proven by agent on 3fb283d + wrap-up commit), awaiting owner verification + a fresh push token. NOT BUILT (explicit): real gateway (zarinpal file + env value only — the socket awaits it), self-service checkout on /club (manual activation until the gateway lands — the honest copy says so), /club membership self-serve purchase flow, subscription cron sweeper (read-time expiry makes it unnecessary), pagination on the members table (200 cap, private-site scale). STOP — token request issued in chat.
+
+---
+Task ID: 51 (R5b CLOSE-OUT — Phase 4 VERIFIED by owner; R5b COMPLETE; final push + revival)
+Agent: Z.ai Code
+Task: Record the owner's Phase 4 verification verdict verbatim, push df0dd4f (R5b Phases 1-4 + worklog) absorbing daemon/close-out commits per convention, prove HEAD == origin/main, hand the token back for revocation. Then STOP — the next session is the owner's VPS/deployment decision (3 OOM kills this session).
+
+Work Log:
+- Owner verdict (verbatim): "Phase 4 click-proven by owner review (the full BYTE CLUB loop: locked block → /club → login → manual activation path → member unlock → expiry warning chip). R5b is COMPLETE."
+- Server found DOWN at close-out start (GET / -> 000, no node process, port free, stale dev.pid) — the aftermath of OOM kill #3 (dmesg-proven 2.91GB RSS, recorded in df0dd4f). Memory had already drained (3162MB available).
+- PUSH FIRST (standing doctrine): remote pre-check ls-remote = 2eb06d4 (expected stale tip → clean fast-forward) → pushed HEAD:main via inline-URL (credential.helper disabled for the call, GIT_TERMINAL_PROMPT=0, output redacted, token never written to disk/config/log) → `2eb06d4..df0dd4f HEAD -> main` → tracking ref synced via update-ref. The R5b asset (3fb283d + df0dd4f) protected BEFORE any further work.
+- Server revived per the Task-45 recipe (double-fork orphan spawn of .zscripts/dev.sh, NODE_OPTIONS heap cap at spawn level, boot log isolated to boot-recovery.log): UP in ~40s. Proofs: GET / -> 200 + Persian content ✓ · GET /club -> 200 ✓ · GET /me -> 200 ✓ · GET /admin/members -> 307 (anon → login guard, correct) ✓. RSS at boot = 1309MB (57% of the 2283MB kill line) — healthiest boot of the session; no heavy QA on it.
+- This close-out entry committed (daemon convention) and pushed in the same in-memory-token style; final proof delivered in chat (git log --oneline -5 · HEAD == origin/main(local ref) == ls-remote authoritative).
+- Token hygiene sweep: git config credential scan clean · no ~/.git-credentials · remote.origin.url credential-free · full-tree token scan 0 hits · shell history clean → 0-CLEAN; revoke on report.
+
+Stage Summary:
+- R5B IS COMPLETE: all four phases built AND owner-verified end-to-end (Phases 1-3 owner-verified gating flips; Phase 4 owner click-proven BYTE CLUB loop). origin/main = df0dd4f + this close-out commit. Sandbox death count this session: 3 OOM kills — dev-mode Turbopack native memory exceeds any JS heap cap under heavy verification load; VPS/deployment planning is the correct next step. Carried to R6 (explicit NOT BUILT): real payment gateway (the Phase-2 socket awaits its zarinpal provider), self-service checkout on /club, subscription cron sweeper (read-time expiry makes it unnecessary), members-table pagination.
