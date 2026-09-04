@@ -1563,3 +1563,31 @@ Work Log:
 Stage Summary:
 - STEP C COMPLETE — DESIGN PHASE COMPLETE (A theme infrastructure, B GSAP motion, C mobile UX). Mobile is now a first-class BYTE citizen: pixel-sprite key deck docked at the thumb, pressed-key active states, sheet menu with the remaining links, 48px touch world, 16px forms, zero overflow at 320/390, reduced-motion honored everywhere. Light desktop identity untouched by the nav (md/lg-gated); the only global visual deltas are the sanctioned 48px controls. Local commits 841f2b8 + d964b3a — NO PUSH (no token in hand; asking owner).
 - NOT BUILT (explicit, candidates): footer sitemap/breadcrumb/in-copy text links at <48px (inline exception — owner may override); auth/contact forms lack kb-aware padding (owner named comment+editor forms only); comment-stagger on first list fill (kept static on purpose since Step B); leaf-green dark-lift warming (owner's call, flagged in Task 53).
+
+---
+Task ID: 54 addendum · R6 STEP C — OWNER GOLDEN MOBILE TEST (real-device verification)
+Agent: Z.ai Code
+Task: Record owner verification of STEP C — "GOLDEN MOBILE TEST PASSED by owner — bottom nav, dock behavior, sheet slide-up, /tags index, 48px targets, forms, no overflow at 390/320 — all verified on a REAL phone."
+
+Work Log:
+- Owner tested STEP C on a REAL phone (not emulation) and confirmed every spec item: bottom nav ✓, dock behavior (scroll-down hide / scroll-up return) ✓, sheet slide-up ✓, /tags index reachable from the sheet ✓, 48px touch targets ✓, forms (16px, no iOS zoom) ✓, zero horizontal overflow at BOTH 390px and 320px ✓.
+- No code changes in this addendum; commits 841f2b8 + d964b3a stand as the verified state (worklog 440897f already recorded).
+
+Stage Summary:
+- STEP C is OWNER-VERIFIED on real hardware. All three design-phase steps now carry a personal owner verification: STEP A theme infrastructure ✓, STEP B WARM NIGHT + GSAP ✓, STEP C MOBILE UX ✓ (golden mobile test).
+
+---
+Task ID: 54 closure · R6 DESIGN PHASE — COMPLETE (all steps owner-verified)
+Agent: Z.ai Code
+Task: Closure entry for the design phase. Owner: "Then: DESIGN PHASE is COMPLETE. Write a closure entry — total design tokens, animations, dark mode, mobile UX all owner-verified. STOP."
+
+Work Log:
+- DESIGN PHASE CLOSED after three steps, each personally verified by the owner:
+  1. TOKENS + DARK MODE (Steps A + B revision, Task 52/53): one [data-theme] token scope drives the entire dark surface — WARM NIGHT palette bg #1A1612 / surface #241E18 / surface-alt #2E261E / text #EFE6D8 / text-soft #A89A87 / line #3A322A / accent amber #E8B04B, with red #E8432D + mustard #F2B72E carried through unchanged; no-flash ThemeProvider (useSyncExternalStore over html[data-theme], byte-theme key, system-pref first visit), THE SWITCH (CRUMB 16×16 pixel knob, role=switch, zero-flash), admin force-light scope, AA contrast repairs inside the dark scope (dark-ink-on-mustard 9.9:1, crust-on-cream 6:1, crust fills get cream text, selection+sticker fixed), light mode byte-identical (proven vs r6a). OWNER-VERIFIED ("palette… confirmed personally").
+  2. ANIMATIONS (Step B, Task 53): lazy GSAP gateway (lib/motion.ts dynamic import, reduced-motion guard), MotionRoot hero entrance timeline (crumb→kicker→title→sub→CTAs→marquee) + ScrollTrigger data-reveal fade-slide 16px once, 12-particle CRUMB pixel burst on favorite-add, comments slide-in on publish; receipt print stagger stays CSS. gsap.matchMedia + armed-only-when-motion-allowed pattern everywhere. OWNER-VERIFIED ("reveals, burst, reduced-motion all confirmed personally").
+  3. MOBILE UX (Step C, Task 54): bottom nav (HOME·RECIPES·TOOLS·SHOP·ME, 8×8 pixel sprites, pressed-key active, safe-area, dock-on-scroll), simplified mobile header + bottom-sheet drawer (GSAP slide-up, backdrop close, scroll-lock), /tags index route, ≥48px touch world (inline-text-link WCAG exception documented), 16px forms + keyboard-aware focus-within padding, zero overflow at 320/390 (family-variation min-w-0 fix). OWNER-VERIFIED on a real phone ("GOLDEN MOBILE TEST PASSED").
+- Push: local commits 841f2b8 (Step C part 1) + d964b3a (Step C part 2) + 440897f (worklog) + this addendum/closure entry pushed to origin/main with the owner-issued token (proof recorded in the session log; owner revokes the token immediately after).
+
+Stage Summary:
+- DESIGN PHASE COMPLETE. Nothing left on the design backlog: tokens, dark mode, animations, and mobile UX are all shipped AND owner-verified. The codebase identity: warm bakery night dark mode behind THE SWITCH, pixel-sprite motion layer that respects reduced-motion, and a first-class mobile experience. Remaining NOT-BUILT candidates are recorded in Task 54 for a future polish pass; none block closure.
+- NEXT (owner decision, separate session): VPS/deployment planning — the deciding context is 4 sandbox OOM deaths + the Neon P2024 pool pattern (RSS kill line 2283MB, worst observed 2501MB); Task 45 respawn recipe + RSS watchdog cron stay armed until then. No further design work scheduled. STOP.
