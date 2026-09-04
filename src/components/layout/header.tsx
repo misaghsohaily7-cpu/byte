@@ -16,6 +16,7 @@ import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
 import { UI } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { RetroButton } from "@/components/retro/retro-button";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -221,6 +222,8 @@ export function Header() {
             >
               {isFa ? ui.toggle_to_en : ui.toggle_to_fa}
             </RetroButton>
+            {/* THE SWITCH — dark CRT mode (R6 STEP A; desktop + mobile rail) */}
+            <ThemeSwitch />
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}

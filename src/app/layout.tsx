@@ -90,6 +90,15 @@ export const viewport: Viewport = {
 };
 
 /**
+ * Theme boot script — runs as the FIRST element of <body>, during parse,
+ * so <html data-theme> is set BEFORE first paint (zero flash). Priority:
+ * stored choice ("byte-theme") → system preference → light. Visuals are
+ * CSS-driven off [data-theme]; this only paints the attribute early.
+ * (KEY HYGIENE: "byte-theme" is a NEW storage key — existing keys untouched.)
+ */
+const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('byte-theme');if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
+
+/**
  * ROOT layout — R4a slim-down.
  *
  * Pre-R4a this layout carried the public chrome (header/footer/shortcuts)
@@ -113,6 +122,8 @@ export default function RootLayout({
       <body
         className={`${spaceGrotesk.variable} ${plexMono.variable} ${vazirmatn.variable} ${pressStart2P.variable} antialiased`}
       >
+        {/* theme boot — MUST stay the first body child (pre-paint, no flash) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* App Router shell: providers are surface-agnostic (the admin panel
             uses the same NextAuth session context); chrome is per-surface. */}
         <Providers>{children}</Providers>

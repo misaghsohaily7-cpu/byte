@@ -25,6 +25,7 @@ export default async function AdminSetupPage() {
     return (
       <div
         dir="ltr"
+        data-theme="light"
         className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-grotesk),sans-serif]"
       >
         <div className="w-full max-w-sm border-2 border-ink bg-surface p-6 shadow-hard">
@@ -48,5 +49,9 @@ export default async function AdminSetupPage() {
       </div>
     );
   }
-  return <AdminSetupForm />;
+  return (
+    <div data-theme="light">
+      <AdminSetupForm />
+    </div>
+  );
 }

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { SessionProvider } from "next-auth/react";
+import { ThemeProvider } from "@/components/system/theme-provider";
 import { LanguageProvider } from "@/context/language-context";
 import { FavoritesProvider } from "@/context/favorites-context";
 
@@ -14,9 +15,11 @@ import { FavoritesProvider } from "@/context/favorites-context";
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <SessionProvider>
-      <LanguageProvider>
-        <FavoritesProvider>{children}</FavoritesProvider>
-      </LanguageProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <FavoritesProvider>{children}</FavoritesProvider>
+        </LanguageProvider>
+      </ThemeProvider>
     </SessionProvider>
   );
 }

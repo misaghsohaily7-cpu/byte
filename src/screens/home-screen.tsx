@@ -83,7 +83,7 @@ export function HomeScreen() {
   return (
     <div className="flex flex-1 flex-col">
       {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
+      <section className="crt-scanlines border-b-2 border-ink bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] md:py-16">
           <div>
             <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.25em] text-brand-deep">

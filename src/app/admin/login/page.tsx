@@ -35,5 +35,9 @@ export default async function AdminLoginPage({
       redirect("/admin");
     }
   }
-  return <AdminLoginForm notice={expired === "1" ? "نشست شما منقضی شد — برای امنیت دوباره وارد شوید." : undefined} />;
+  return (
+    <div data-theme="light">
+      <AdminLoginForm notice={expired === "1" ? "نشست شما منقضی شد — برای امنیت دوباره وارد شوید." : undefined} />
+    </div>
+  );
 }

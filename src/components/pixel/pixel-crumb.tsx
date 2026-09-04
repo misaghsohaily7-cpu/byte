@@ -6,6 +6,10 @@
  * variant "chef" (R5b Phase 4, /club hero): CRUMB wearing a chef's toque
  * — cream puff + mustard band on top of the usual slice. One variant,
  * default "slice" renders byte-identical to the pre-Phase-4 art.
+ *
+ * variants "asleep" / "awake" (R6 STEP A, theme-switch knob): the slice
+ * redrawn on a 16×16 grid — asleep = closed eyes + Zz particles, awake =
+ * open eyes + smile + a mustard star. Existing variants are untouched.
  */
 
 const PALETTE: Record<string, string> = {
@@ -45,13 +49,53 @@ const CRUMB_CHEF_MAP = [
   ".OOOOOOOOOO.",
 ];
 
+// 16×16 — knob sprite, asleep: closed eyes + Zz drifting off top-right
+const CRUMB_ASLEEP_MAP = [
+  ".............MMM",
+  "..............M.",
+  "......OOOO...MMM",
+  "....OCCCCCO.....",
+  "...OCBBBBBBO..M.",
+  "...OCBBBBBBCO...",
+  "...OCBBBBBBCO...",
+  "...OCBMMBBCO....",
+  "...OCBBBBBBCO...",
+  "...OCBOOBOOCO...",
+  "...OCBBBBBBCO...",
+  "...OCBBBBBBCO...",
+  "...OCCCCCCCCO...",
+  "...OOOOOOOOOO...",
+  "................",
+  "................",
+];
+
+// 16×16 — knob sprite, awake: open eyes + mustard smile + star top-right
+const CRUMB_AWAKE_MAP = [
+  "..............M.",
+  ".............MMM",
+  "......OOOO...M..",
+  "....OCCCCCO.....",
+  "...OCBBBBBBO....",
+  "...OCBBBBBBCO...",
+  "...OCBBBBBBCO...",
+  "...OCBMMBBCO....",
+  "...OCBOBBOBCO...",
+  "...OCBOBBOBCO...",
+  "...OCBBBBBBCO...",
+  "...OCBMMMMBCO...",
+  "...OCCCCCCCCO...",
+  "...OOOOOOOOOO...",
+  "................",
+  "................",
+];
+
 interface PixelCrumbProps {
   /** Rendered size in px (square). */
   size?: number;
   className?: string;
   title?: string;
-  /** "slice" = the classic mascot (default) · "chef" = toque variant */
-  variant?: "slice" | "chef";
+  /** "slice" = classic mascot (default) · "chef" = toque · "asleep"/"awake" = 16×16 knob sprites */
+  variant?: "slice" | "chef" | "asleep" | "awake";
 }
 
 export function PixelCrumb({
@@ -60,10 +104,19 @@ export function PixelCrumb({
   title = "CRUMB",
   variant = "slice",
 }: PixelCrumbProps) {
-  const map = variant === "chef" ? CRUMB_CHEF_MAP : CRUMB_MAP;
+  const map =
+    variant === "chef"
+      ? CRUMB_CHEF_MAP
+      : variant === "asleep"
+        ? CRUMB_ASLEEP_MAP
+        : variant === "awake"
+          ? CRUMB_AWAKE_MAP
+          : CRUMB_MAP;
+  const rows = map.length;
+  const cols = map[0]?.length ?? rows;
   return (
     <svg
-      viewBox="0 0 12 12"
+      viewBox={`0 0 ${cols} ${rows}`}
       width={size}
       height={size}
       shapeRendering="crispEdges"

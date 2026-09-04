@@ -39,6 +39,7 @@ export default async function AdminPanelLayout({
     return (
       <div
         dir="ltr"
+        data-theme="light"
         className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-grotesk),sans-serif]"
       >
         <div className="w-full max-w-sm border-2 border-ink bg-surface p-6 shadow-hard">
@@ -68,8 +69,12 @@ export default async function AdminPanelLayout({
   }
 
   return (
-    <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""}>
-      {children}
-    </AdminChrome>
+    /* force-light scope: the admin panel keeps its utilitarian style even
+       when the public site runs the dark CRT theme (owner rule, R6 A) */
+    <div data-theme="light">
+      <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""}>
+        {children}
+      </AdminChrome>
+    </div>
   );
 }
