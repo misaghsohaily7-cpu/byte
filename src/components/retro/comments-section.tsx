@@ -12,13 +12,14 @@
  * - Rate limit feedback (429) and server errors surface as mono strips.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { LoaderCircle, MessageCircle } from "lucide-react";
 import { UI } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
 import { RetroButton } from "@/components/retro/retro-button";
+import { loadMotion, prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 type CommentTarget = "article" | "variation";
@@ -71,6 +72,32 @@ export function CommentsSection({
     void load();
   }, [load]);
 
+  /* R6 STEP B — fresh comments slide in after a successful publish.
+     The very first fill stays static: page load must never animate
+     content that was already there. Reduced motion → no-op. */
+  const knownIds = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const prev = knownIds.current;
+    const fresh = prev ? comments.filter((c) => !prev.has(c.id)) : [];
+    knownIds.current = new Set(comments.map((c) => c.id));
+    if (fresh.length === 0 || prefersReducedMotion()) return;
+    const freshIds = new Set(fresh.map((c) => c.id));
+    void (async () => {
+      const gsap = await loadMotion();
+      if (!gsap) return;
+      const dir = document.documentElement.dir === "rtl" ? -14 : 14;
+      document.querySelectorAll<HTMLElement>("[data-comment-id]").forEach((el) => {
+        if (freshIds.has(el.dataset.commentId ?? "")) {
+          gsap.fromTo(
+            el,
+            { opacity: 0, x: dir },
+            { opacity: 1, x: 0, duration: 0.35, ease: "power2.out" },
+          );
+        }
+      });
+    })();
+  }, [comments]);
+
   /* fresh language toggle → re-localized dates only; comments stay put */
   const localizedDate = (iso: string) =>
     new Date(iso).toLocaleDateString(isFa ? "fa-IR" : "en-US", {
@@ -117,6 +144,7 @@ export function CommentsSection({
   return (
     <section
       aria-label={t(ui, "title")}
+      data-reveal
       className="mt-14 border-t-2 border-ink pt-8"
     >
       {/* header */}
@@ -150,6 +178,7 @@ export function CommentsSection({
           {comments.map((c, idx) => (
             <li
               key={c.id}
+              data-comment-id={c.id}
               className="border-2 border-ink bg-surface p-4 shadow-hard"
             >
               <div className="flex flex-wrap items-center gap-2">

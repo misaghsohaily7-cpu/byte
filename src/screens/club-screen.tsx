@@ -134,7 +134,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
       </section>
 
       {/* ---------------- plans ---------------- */}
-      <section className="flex-1 border-t-2 border-ink bg-cream">
+      <section data-reveal className="flex-1 border-t-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
             {ui.plans_kicker}

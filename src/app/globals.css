@@ -22,9 +22,12 @@
   --color-crust: #7a4a2b;
   --color-olive: #7e7c3f;
 
-  /* CRT phosphor — dark-theme accents only (unused by the light identity) */
-  --color-phosphor: #3ecf6e;
-  --color-phosphor-dim: #1f5133;
+  /* warm night accent — dark-theme only (the amber that replaced the
+     retired CRT phosphor). NOTE: the name is NOT shadcn's --accent
+     (that bridge slot is taken); BYTE calls the owner's "accent"
+     amber. Unused by the light identity. */
+  --color-amber: #e8b04b;
+  --color-amber-dim: #8a6a34;
 
   /* hard offset shadows — NO blur, NO gradients, ever */
   --shadow-hard-sm: 2px 2px 0 0 var(--color-ink);
@@ -157,24 +160,69 @@ html[lang="fa"] {
 /* utility, the shadcn bridge and the hard shadows follow on their own  */
 /* (they all reference var(--color-*)). No component hardcodes colors.  */
 /* ------------------------------------------------------------------ */
+/* THE WARM NIGHT PALETTE (R6 owner revision) — "a warm bakery at 11pm:
+   soft amber lighting, quiet, inviting" — NOT a hacker terminal.
+   bg #1A1612 · surface #241E18 · surface-alt #2E261E · text #EFE6D8 ·
+   text-soft #A89A87 · line #3A322A · accent/amber #E8B04B.
+   Brand red #E8432D + mustard #F2B72E stay EXACTLY as light (owner).
+   Phosphor green, scanlines and mono glow are gone for good.        */
 [data-theme="dark"] {
-  --color-cream: #0b0f0b; /* page background */
-  --color-surface: #121812; /* cards */
-  --color-surface-dim: #18211a; /* hover / dim fill */
-  --color-ink: #d8e8d0; /* primary text; borders + hard shadows invert */
-  --color-ink-soft: #8fa88a; /* soft text */
-  --color-line: #223022;
-  --color-brand: #e8432d; /* unchanged */
+  --color-cream: #1a1612; /* page background — warm brown-black */
+  --color-surface: #241e18; /* cards — dark warm cream */
+  --color-surface-dim: #2e261e; /* hover / dim fill (surface-alt) */
+  --color-ink: #efe6d8; /* primary text — warm cream-white; borders + hard shadows invert */
+  --color-ink-soft: #a89a87; /* soft text — warm beige */
+  --color-line: #3a322a;
+  --color-brand: #e8432d; /* unchanged (owner) */
   --color-brand-deep: #f06a50; /* lifted for dark-bg contrast */
-  --color-mustard: #f2b72e; /* unchanged */
+  --color-mustard: #f2b72e; /* unchanged (owner) */
   --color-leaf: #35b267;
   --color-leaf-deep: #2e9c5c;
   --color-crust: #7a4a2b; /* CRUMB art — unchanged */
   --color-olive: #96944c;
 
-  /* switch tracks: dark spec — off #0F150F · on phosphor-dim */
-  --switch-track-off: #0f150f;
-  --switch-track-on: var(--color-phosphor-dim);
+  /* warm night accent — the amber that replaced phosphor */
+  --color-amber: #e8b04b;
+  --color-amber-dim: #8a6a34;
+
+  /* the warm near-black, constant under the token flip — used by the
+     contrast repairs below (dark text on bright warm fills) */
+  --ink-on-fill: #1a1612;
+
+  /* switch tracks: warm night — off quiet brown · on soft amber */
+  --switch-track-off: #1f1914;
+  --switch-track-on: var(--color-amber-dim);
+}
+
+/* ------------------------------------------------------------------ */
+/* WARM NIGHT CONTRAST REPAIRS — dark scope ONLY, light untouched.      */
+/* Bright warm fills must keep their light-mode text intent: dark ink   */
+/* on mustard, warm crust accents on the ink-inverted cream panels.     */
+/* Without these, the flipped tokens would pair cream text with         */
+/* mustard (1.55:1) or mustard text with cream (1.47:1) — both AA       */
+/* failures. Utilities are layered; these unlayered rules win without   */
+/* touching a single component. All pairs ≥ 4.5:1 on the new palette.   */
+/* ------------------------------------------------------------------ */
+[data-theme="dark"] .bg-mustard,
+[data-theme="dark"] .bg-mustard .text-ink {
+  color: var(--ink-on-fill); /* 9.9:1 on mustard — chips, tabs, marquee, badges */
+}
+[data-theme="dark"] .sticker {
+  color: var(--ink-on-fill); /* @apply'd text-ink — no .bg-mustard class to key on */
+}
+[data-theme="dark"] .hover\:bg-mustard:hover {
+  color: var(--ink-on-fill); /* hover-fill state flips its own icon/text */
+}
+[data-theme="dark"] .bg-crust.text-surface {
+  color: var(--color-ink); /* crust is a DARK warm fill — cream text, 6:1 (was 2.2:1) */
+}
+[data-theme="dark"] .bg-ink.text-mustard,
+[data-theme="dark"] .bg-ink .text-mustard,
+[data-theme="dark"] .bg-ink .hover\:text-mustard:hover {
+  color: var(--color-crust); /* mustard accents on cream panels → roasted crust, 6:1 (was 1.47:1) */
+}
+[data-theme="dark"] ::selection {
+  color: var(--ink-on-fill); /* mustard selection keeps dark text, like light */
 }
 
 /* Force-light scope — the ADMIN panel keeps its utilitarian cream/ink
@@ -196,8 +244,6 @@ html[lang="fa"] {
   --color-leaf-deep: #1e7a45;
   --color-crust: #7a4a2b;
   --color-olive: #7e7c3f;
-  --color-phosphor: #3ecf6e;
-  --color-phosphor-dim: #1f5133;
   --switch-track-off: #f6f0e1;
   --switch-track-on: #f2b72e;
 
@@ -333,31 +379,6 @@ html[lang="fa"] {
   }
   [data-theme="dark"] .theme-switch .theme-sprite-asleep {
     display: none;
-  }
-
-  /* CRT touches — DARK ONLY, subtle by design:
-     1) scanline raster on the hero only (≤4% opacity, phosphor-tinted)
-     2) soft phosphor bloom on monospace text (numbers, prices, labels) */
-  [data-theme="dark"] .crt-scanlines {
-    position: relative;
-  }
-  [data-theme="dark"] .crt-scanlines::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background: repeating-linear-gradient(
-      0deg,
-      rgba(62, 207, 110, 0.55) 0px,
-      rgba(62, 207, 110, 0.55) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-    opacity: 0.04;
-  }
-  [data-theme="dark"] .font-mono {
-    text-shadow: 0 0 6px rgba(62, 207, 110, 0.3);
   }
 
   /* RECEIPT.SYS — perforated tear edges via clip-path zigzag (no gradients) */

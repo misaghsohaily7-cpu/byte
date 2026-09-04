@@ -18,6 +18,7 @@ import { Header } from "@/components/layout/header";
 import { AccountSync } from "@/components/system/account-sync";
 import { Footer } from "@/components/layout/footer";
 import { BackToTop } from "@/components/layout/back-to-top";
+import { MotionRoot } from "@/components/motion/motion-root";
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
@@ -59,6 +60,8 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         </div>
         <Footer />
         <BackToTop />
+        {/* R6 STEP B — lazy GSAP conductor (hero entrance + scroll reveals) */}
+        <MotionRoot />
       </div>
     </>
   );

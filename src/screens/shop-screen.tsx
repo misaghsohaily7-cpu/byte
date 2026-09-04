@@ -80,7 +80,7 @@ export function ShopScreen() {
       </section>
 
       {/* ---------------- shelf ---------------- */}
-      <section aria-label={t(ui, "title")} className="bg-surface-dim">
+      <section aria-label={t(ui, "title")} data-reveal className="bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
           {products.length === 0 ? (
             <div className="flex flex-col items-center border-2 border-dashed border-line py-16 text-center">

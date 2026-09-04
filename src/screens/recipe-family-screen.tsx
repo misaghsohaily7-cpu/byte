@@ -35,6 +35,7 @@ import { ProductCard } from "@/components/retro/product-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { pixelBurst } from "@/lib/motion";
 
 /** one mono row of the variation formula card */
 function SpecRow({ label, value }: { label: string; value: string }) {
@@ -87,8 +88,11 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
 
   const saved = isFavorite(recipe.slug);
 
-  function onSave() {
+  function onSave(el?: HTMLButtonElement) {
+    const adding = !saved;
     toggleFavorite(recipe!.slug);
+    /* signature interaction: CRUMB pixel burst on ADD only (R6 STEP B) */
+    if (adding) void pixelBurst(el ?? null);
     toast({ description: isFa ? (saved ? favs.removed_fa : favs.added_fa) : saved ? favs.removed_en : favs.added_en });
   }
 
@@ -149,7 +153,7 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <RetroButton
                 tone={saved ? "mustard" : "secondary"}
-                onClick={onSave}
+                onClick={(e) => onSave(e.currentTarget)}
                 aria-pressed={saved}
                 aria-label={t(ui, "save_aria")}
                 className="font-mono text-xs"
@@ -227,7 +231,7 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
       </section>
 
       {/* ---------------- variations ---------------- */}
-      <section aria-label={t(ui, "vars_title")} className="border-b-2 border-ink bg-surface-dim">
+      <section aria-label={t(ui, "vars_title")} data-reveal className="border-b-2 border-ink bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
             {ui.vars_kicker}

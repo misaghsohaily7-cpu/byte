@@ -107,7 +107,7 @@ export function AboutScreen() {
       </section>
 
       {/* ---------------- stats terminal ---------------- */}
-      <section aria-label={t(ui, "stats_title")} className="border-b-2 border-ink bg-ink text-cream">
+      <section aria-label={t(ui, "stats_title")} data-reveal className="border-b-2 border-ink bg-ink text-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
             {ui.stats_kicker}

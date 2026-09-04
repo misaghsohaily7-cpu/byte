@@ -38,6 +38,7 @@ import { CommentsSection } from "@/components/retro/comments-section";
 import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { useStepProgress } from "@/hooks/use-step-progress";
+import { pixelBurst } from "@/lib/motion";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -185,8 +186,11 @@ export function VariationScreen({
     recipe.variations[(varIndex - 1 + recipe.variations.length) % recipe.variations.length];
   const nextVariation = recipe.variations[(varIndex + 1) % recipe.variations.length];
 
-  function onSave() {
+  function onSave(el?: HTMLButtonElement) {
+    const adding = !saved;
     toggleFavorite(recipe!.slug);
+    /* signature interaction: CRUMB pixel burst on ADD only (R6 STEP B) */
+    if (adding) void pixelBurst(el ?? null);
     toast({
       description: isFa
         ? saved
@@ -327,7 +331,7 @@ export function VariationScreen({
             <div className="no-print mt-7 flex flex-wrap items-center gap-4">
               <RetroButton
                 tone={saved ? "mustard" : "secondary"}
-                onClick={onSave}
+                onClick={(e) => onSave(e.currentTarget)}
                 aria-pressed={saved}
                 aria-label={t(familyUi, "save_aria")}
                 className="font-mono text-xs"

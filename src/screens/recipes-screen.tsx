@@ -197,7 +197,7 @@ export function RecipesScreen() {
       </div>
 
       {/* ---------------- results ---------------- */}
-      <section className="bg-cream">
+      <section data-reveal className="bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">

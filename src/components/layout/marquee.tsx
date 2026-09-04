@@ -16,6 +16,7 @@ export function MarqueeStrip() {
     <div
       dir="ltr"
       aria-hidden
+      data-hero="marquee"
       className="select-none overflow-hidden border-y-2 border-ink bg-mustard py-2"
     >
       <div className="flex w-max animate-marquee whitespace-nowrap">

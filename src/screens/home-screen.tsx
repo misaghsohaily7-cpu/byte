@@ -83,19 +83,19 @@ export function HomeScreen() {
   return (
     <div className="flex flex-1 flex-col">
       {/* ---------------- hero ---------------- */}
-      <section className="crt-scanlines border-b-2 border-ink bg-cream">
+      <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1fr_auto] md:py-16">
           <div>
-            <p className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.25em] text-brand-deep">
+            <p data-hero="kicker" className="mb-3 font-mono text-xs font-semibold uppercase tracking-[0.25em] text-brand-deep">
               {t(ui, "kicker")}
             </p>
-            <h1 className="font-display text-4xl font-bold leading-[1.1] sm:text-5xl md:text-6xl">
+            <h1 data-hero="title" className="font-display text-4xl font-bold leading-[1.1] sm:text-5xl md:text-6xl">
               {t(ui, "hero_title")}
             </h1>
-            <p className="mt-5 max-w-[60ch] text-start text-base leading-8 text-ink-soft md:text-lg">
+            <p data-hero="sub" className="mt-5 max-w-[60ch] text-start text-base leading-8 text-ink-soft md:text-lg">
               {t(ui, "hero_sub")}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-4">
+            <div data-hero="ctas" className="mt-7 flex flex-wrap items-center gap-4">
               <RetroButton asChild tone="primary">
                 <Link href="/recipes">
                   {t(ui, "cta_recipes")}
@@ -120,7 +120,7 @@ export function HomeScreen() {
               </RetroButton>
             </div>
           </div>
-          <div className="justify-self-center md:justify-self-end">
+          <div data-hero="crumb" className="justify-self-center md:justify-self-end">
             <PixelCrumb size={150} />
             <p className="mt-3 text-center font-pixel text-[9px] text-ink-soft">CRUMB SAYS HI</p>
           </div>
@@ -152,7 +152,7 @@ export function HomeScreen() {
       </section>
 
       {/* ---------------- 4 world cards ---------------- */}
-      <section aria-label={t(ui, "worlds_title")} className="border-b-2 border-ink bg-cream">
+      <section data-reveal aria-label={t(ui, "worlds_title")} className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <SectionHeading kicker="// WORLDS.SYS" title={t(ui, "worlds_title")} />
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -187,7 +187,7 @@ export function HomeScreen() {
       </section>
 
       {/* ---------------- featured recipe ---------------- */}
-      <section aria-label={t(ui, "featured_title")} className="border-b-2 border-ink bg-surface-dim">
+      <section data-reveal aria-label={t(ui, "featured_title")} className="border-b-2 border-ink bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <SectionHeading kicker="// FEATURED.LOAD" title={t(ui, "featured_title")} />
           <div className="grid items-center gap-6 md:grid-cols-2">
@@ -236,7 +236,7 @@ export function HomeScreen() {
       </section>
 
       {/* ---------------- latest articles ---------------- */}
-      <section aria-label={t(ui, "latest_en")} className="border-b-2 border-ink bg-cream">
+      <section data-reveal aria-label={t(ui, "latest_en")} className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <SectionHeading kicker="// LOG.TAIL -3" title={t(ui, "latest_en")} />
           <div className="grid gap-6 md:grid-cols-3">
@@ -248,7 +248,7 @@ export function HomeScreen() {
       </section>
 
       {/* ---------------- newsletter (dummy) ---------------- */}
-      <section aria-label={t(ui, "news_title")} className="bg-cream">
+      <section data-reveal aria-label={t(ui, "news_title")} className="bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <div className="border-2 border-ink bg-ink p-6 text-cream shadow-hard sm:p-10">
             <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
