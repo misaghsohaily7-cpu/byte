@@ -354,7 +354,7 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
   const labelCls = "font-mono text-xs uppercase tracking-wider";
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="kb-aware space-y-4" dir="ltr">
       {/* ── header: titles + save + publish bar ─────────────── */}
       <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">

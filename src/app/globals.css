@@ -225,6 +225,96 @@ html[lang="fa"] {
   color: var(--ink-on-fill); /* mustard selection keeps dark text, like light */
 }
 
+/* ------------------------------------------------------------------ */
+/* R6 STEP C — MOBILE UX                                               */
+/* ------------------------------------------------------------------ */
+
+/* BOTTOM NAV accent tokens — each key's 8×8 sprite uses currentColor for
+   the body pixels and --nav-accent for the brand pixels. The accent is
+   picked per data-accent, and the DIM/BRIGHT pair is swapped so the
+   pixels always read: dim on paper/dark-surface (inactive), bright on
+   the ink-inverted pressed key. Dark scope flips the pairing because
+   the active key's bg-ink becomes a CREAM panel there (Task 53). */
+.nav-item {
+  --nav-accent-dim: #c2321f;
+  --nav-accent-bright: #e8432d;
+  --nav-accent: var(--nav-accent-dim);
+}
+.nav-item[aria-current="page"] {
+  --nav-accent: var(--nav-accent-bright);
+}
+[data-theme="dark"] .nav-item {
+  --nav-accent: var(--nav-accent-bright);
+}
+[data-theme="dark"] .nav-item[aria-current="page"] {
+  --nav-accent: var(--nav-accent-dim);
+}
+.nav-item[data-accent="red"] {
+  --nav-accent-dim: #c2321f;
+  --nav-accent-bright: #e8432d;
+}
+.nav-item[data-accent="crust"] {
+  --nav-accent-dim: #7a4a2b;
+  --nav-accent-bright: #8f5a36;
+}
+.nav-item[data-accent="leaf"] {
+  --nav-accent-dim: #1e7a45;
+  --nav-accent-bright: #2e9c5c;
+}
+.nav-item[data-accent="mustard"] {
+  --nav-accent-dim: #8a6a34;
+  --nav-accent-bright: #f2b72e;
+}
+
+/* the fixed bottom nav overlays the footer on phones — the public shell
+   reserves its height (bar 72px + border 2px) + the iOS safe area */
+@media (max-width: 767px) {
+  .public-shell {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+}
+
+/* iOS auto-zoom guard: focus on any field smaller than 16px zooms the
+   viewport. shadcn Input/Textarea already go text-base on mobile, but
+   raw inputs (comment composer, search, selects, admin) need the net. */
+@media (max-width: 767px), (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* KEYBOARD-AWARE forms — the on-screen keyboard covers the lower
+   viewport; when a kb-aware form/container has a focused field its
+   bottom padding grows by the keyboard inset (--byte-kb is written by
+   KeyboardInsetReporter from visualViewport) so the submit key stays
+   reachable above the keyboard. Unlayered → beats the p-4 utilities. */
+:root {
+  --byte-kb: 0px;
+}
+@media (max-width: 767px) {
+  .kb-aware {
+    transition: padding-bottom 180ms ease;
+  }
+  .kb-aware:focus-within {
+    padding-bottom: calc(1rem + var(--byte-kb));
+  }
+}
+
+/* TOUCH-TARGET helper — small inline keys (tag chips) keep their visual
+   size but get an invisible hit-area expansion to the 48px minimum. */
+@media (max-width: 767px), (pointer: coarse) {
+  .tap-48 {
+    position: relative;
+  }
+  .tap-48::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+}
+
 /* Force-light scope — the ADMIN panel keeps its utilitarian cream/ink
    style no matter what the public theme switch does (owner rule). The
    shadcn bridge vars must be RE-DECLARED here: custom properties inherit
@@ -320,8 +410,10 @@ html[lang="fa"] {
 }
 
 @layer components {
-  /* physical retro key — press translates (2px,2px) and shadow shrinks */
+  /* physical retro key — press translates (2px,2px) and shadow shrinks.
+     R6 STEP C: min-height 48px — every retro key is a touch target. */
   .btn-key {
+    min-height: 3rem;
     box-shadow: var(--shadow-hard);
     transition:
       transform 140ms ease,
@@ -358,7 +450,7 @@ html[lang="fa"] {
   }
   .theme-switch .theme-knob {
     position: absolute;
-    top: 4px;
+    top: 6px; /* 48px track − 4px borders − 32px knob, centered */
     left: 2px;
     width: 32px;
     height: 32px;
@@ -366,7 +458,7 @@ html[lang="fa"] {
     transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); /* pixel bounce */
   }
   [data-theme="dark"] .theme-switch .theme-knob {
-    transform: translateX(24px);
+    transform: translateX(30px); /* 72px track − 4px borders − 32px knob − 2px left */
   }
   .theme-switch .theme-sprite-asleep {
     display: block;

@@ -227,7 +227,7 @@ export function CommentsSection({
 
       {/* composer / gate */}
       {signedIn ? (
-        <form onSubmit={submit} className="mt-6 border-2 border-ink bg-surface p-4 shadow-hard">
+        <form onSubmit={submit} className="kb-aware mt-6 border-2 border-ink bg-surface p-4 shadow-hard">
           <label
             htmlFor={`comment-text-${contentType}-${contentId}`}
             className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft"

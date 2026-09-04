@@ -110,7 +110,7 @@ export function NewRecipeForm() {
           starts as a private draft — publish happens inside the editor
         </p>
       </div>
-      <form onSubmit={onSubmit} className="space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create recipe">
+      <form onSubmit={onSubmit} className="kb-aware space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create recipe">
         <div className="space-y-1.5">
           <Label htmlFor="nr-fa" className="font-mono text-xs uppercase tracking-wider">
             عنوان فارسی <span className="text-brand">*</span>

@@ -31,7 +31,7 @@ export function BackToTop() {
       type="button"
       onClick={scrollTop}
       aria-label={isFa ? common.to_top_fa : common.to_top_en}
-      className={`fixed bottom-4 end-4 z-40 flex h-11 w-11 items-center justify-center border-2 border-ink bg-ink text-cream shadow-hard transition-all duration-200 hover:bg-brand focus-visible:outline-brand ${
+      className={`fixed bottom-4 end-4 z-40 flex h-12 w-12 items-center justify-center border-2 border-ink bg-ink text-cream shadow-hard transition-all duration-200 hover:bg-brand focus-visible:outline-brand max-md:bottom-[calc(86px+env(safe-area-inset-bottom))] ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >

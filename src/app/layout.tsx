@@ -9,6 +9,7 @@ import "@fontsource/estedad/900.css";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
+import { KeyboardInsetReporter } from "@/components/system/keyboard-inset";
 
 // EN display + body
 const spaceGrotesk = Space_Grotesk({
@@ -127,6 +128,8 @@ export default function RootLayout({
         {/* App Router shell: providers are surface-agnostic (the admin panel
             uses the same NextAuth session context); chrome is per-surface. */}
         <Providers>{children}</Providers>
+        {/* R6 STEP C — visualViewport → --byte-kb for .kb-aware forms */}
+        <KeyboardInsetReporter />
         <Toaster />
       </body>
     </html>

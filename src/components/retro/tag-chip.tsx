@@ -33,7 +33,7 @@ export function TagChip({ slug, interactive = true, className }: TagChipProps) {
     "inline-flex max-w-full items-center border-2 border-ink bg-surface px-1.5 py-0.5 text-ink transition-colors",
     isFa ? "text-[11px] leading-5" : "font-mono text-[10px] uppercase tracking-widest",
     interactive
-      ? "hover:bg-mustard"
+      ? "tap-48 hover:bg-mustard" /* R6 STEP C: invisible hit-area → 48px touch target */
       : "border-line text-ink-soft group-hover:border-ink group-hover:text-ink",
     className,
   );

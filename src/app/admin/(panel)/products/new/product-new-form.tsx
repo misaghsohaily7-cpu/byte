@@ -66,7 +66,7 @@ export function NewProductForm() {
         <h1 className="font-mono text-xl font-bold uppercase tracking-widest">New product</h1>
         <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">starts as a private draft</p>
       </div>
-      <form onSubmit={onSubmit} className="space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create product">
+      <form onSubmit={onSubmit} className="kb-aware space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create product">
         <div className="space-y-1.5">
           <Label htmlFor="np-fa" className="font-mono text-xs uppercase tracking-wider">نام فارسی *</Label>
           <Input id="np-fa" dir="rtl" value={nameFa} onChange={(e) => setNameFa(e.target.value)} required minLength={2} className={cn(inputCls, "text-right")} />

@@ -104,7 +104,7 @@ export function Header() {
               aria-label={`${t(favs, "label")} (${count})`}
               aria-current={pathname === "/favorites" ? "page" : undefined}
               className={cn(
-                "relative flex h-11 w-11 items-center justify-center border-2 border-ink shadow-hard-sm",
+                "relative hidden h-12 w-12 items-center justify-center border-2 border-ink shadow-hard-sm md:flex",
                 pathname === "/favorites"
                   ? "bg-ink text-cream"
                   : "bg-surface hover:bg-surface-dim",
@@ -125,7 +125,7 @@ export function Header() {
               aria-label={t(ui, "search")}
               aria-current={pathname === "/search" ? "page" : undefined}
               className={cn(
-                "flex h-11 w-11 items-center justify-center border-2 border-ink shadow-hard-sm",
+                "flex h-12 w-12 items-center justify-center border-2 border-ink shadow-hard-sm",
                 pathname === "/search"
                   ? "bg-ink text-cream"
                   : "bg-surface hover:bg-surface-dim",
@@ -137,7 +137,7 @@ export function Header() {
             {status === "loading" ? (
               <span
                 aria-hidden
-                className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-surface shadow-hard-sm"
+                className="hidden h-12 w-12 items-center justify-center border-2 border-ink bg-surface shadow-hard-sm md:flex"
               >
                 <span className="h-3 w-3 animate-blink bg-surface-dim" />
               </span>
@@ -150,7 +150,7 @@ export function Header() {
                     aria-current={
                       pathname === "/me" ? "page" : undefined
                     }
-                    className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-mustard shadow-hard-sm hover:bg-mustard/90 active:translate-x-0.5 active:translate-y-0.5"
+                    className="hidden h-12 w-12 items-center justify-center border-2 border-ink bg-mustard shadow-hard-sm hover:bg-mustard/90 active:translate-x-0.5 active:translate-y-0.5 md:flex"
                   >
                     <span
                       dir="ltr"
@@ -205,7 +205,7 @@ export function Header() {
                 aria-label={t(auth, "signin_aria")}
                 aria-current={pathname === "/login" || pathname === "/register" ? "page" : undefined}
                 className={cn(
-                  "flex h-11 w-11 items-center justify-center border-2 border-ink shadow-hard-sm",
+                  "hidden h-12 w-12 items-center justify-center border-2 border-ink shadow-hard-sm md:flex",
                   pathname === "/login" || pathname === "/register"
                     ? "bg-ink text-cream"
                     : "bg-surface hover:bg-surface-dim",
@@ -218,18 +218,18 @@ export function Header() {
               tone="secondary"
               onClick={toggle}
               aria-label={t(ui, "switch_lang")}
-              className="hidden h-11 min-w-16 px-3 font-mono text-sm sm:inline-flex"
+              className="hidden h-12 min-w-16 px-3 font-mono text-sm md:inline-flex"
             >
               {isFa ? ui.toggle_to_en : ui.toggle_to_fa}
             </RetroButton>
-            {/* THE SWITCH — dark CRT mode (R6 STEP A; desktop + mobile rail) */}
+            {/* THE SWITCH — warm night mode (R6 STEP A; desktop + mobile rail) */}
             <ThemeSwitch />
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={t(ui, "menu_open")}
               aria-expanded={drawerOpen}
-              className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-surface shadow-hard-sm hover:bg-surface-dim active:translate-x-0.5 active:translate-y-0.5 lg:hidden"
+              className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-surface shadow-hard-sm hover:bg-surface-dim active:translate-x-0.5 active:translate-y-0.5 lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden />
             </button>

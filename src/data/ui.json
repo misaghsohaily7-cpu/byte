@@ -26,7 +26,15 @@
     "products_fa": "محصولات",
     "products_en": "PRODUCTS",
     "tools_fa": "ابزارها",
-    "tools_en": "TOOLS"
+    "tools_en": "TOOLS",
+    "shop_fa": "فروشگاه",
+    "shop_en": "SHOP",
+    "me_fa": "من",
+    "me_en": "ME",
+    "tags_fa": "برچسب‌ها",
+    "tags_en": "TAGS",
+    "club_fa": "کلاب",
+    "club_en": "CLUB"
   },
   "footer": {
     "worlds_fa": "دنیاها",

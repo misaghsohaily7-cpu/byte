@@ -18,6 +18,7 @@ import { Header } from "@/components/layout/header";
 import { AccountSync } from "@/components/system/account-sync";
 import { Footer } from "@/components/layout/footer";
 import { BackToTop } from "@/components/layout/back-to-top";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { MotionRoot } from "@/components/motion/motion-root";
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
@@ -46,7 +47,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           }),
         }}
       />
-      <div className="flex min-h-screen flex-col bg-cream text-ink">
+      <div className="public-shell flex min-h-screen flex-col bg-cream text-ink">
         <SkipToContent />
         <KeyShortcuts />
         {/* live tab-title language switch - document.title only,
@@ -60,6 +61,8 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         </div>
         <Footer />
         <BackToTop />
+        {/* R6 STEP C — the phone key deck (mobile only, docks on scroll) */}
+        <BottomNav />
         {/* R6 STEP B — lazy GSAP conductor (hero entrance + scroll reveals) */}
         <MotionRoot />
       </div>

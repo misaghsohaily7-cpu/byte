@@ -27,7 +27,7 @@ export function ThemeSwitch({ className = "" }: { className?: string }) {
       aria-checked={theme === "dark"}
       aria-label="حالت شب / Warm night mode"
       onClick={toggle}
-      className={`theme-switch relative inline-flex h-11 w-16 shrink-0 items-center border-2 border-ink shadow-hard-sm outline-ring/50 ${className}`}
+      className={`theme-switch relative inline-flex h-12 w-[4.5rem] shrink-0 items-center border-2 border-ink shadow-hard-sm outline-ring/50 ${className}`}
     >
       <span aria-hidden className="theme-knob">
         <PixelCrumb

@@ -92,7 +92,7 @@ export function NewArticleForm() {
         <h1 className="font-mono text-xl font-bold uppercase tracking-widest">New article</h1>
         <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">starts as a private draft</p>
       </div>
-      <form onSubmit={onSubmit} className="space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create article">
+      <form onSubmit={onSubmit} className="kb-aware space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create article">
         <div className="space-y-1.5">
           <Label htmlFor="na-fa" className="font-mono text-xs uppercase tracking-wider">عنوان فارسی *</Label>
           <Input id="na-fa" dir="rtl" value={titleFa} onChange={(e) => setTitleFa(e.target.value)} required minLength={2} className={cn(inputCls, "text-right")} />

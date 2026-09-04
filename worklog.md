@@ -1530,3 +1530,15 @@ Stage Summary:
 - WARM NIGHT is live: the dark theme is a warm bakery at 11pm — soft amber accents, cream paper panels, zero CRT residue; AA holds everywhere measured; light mode byte-identical; red/mustard/fonts/layout/CRUMB switch untouched. GSAP STEP B is wired lazy (zero initial-bundle growth) with entrance/reveals/burst/comment-slide all click-proven and reduced-motion-proof. Local commit 39f3971 (no push token in hand — push awaits owner, per convention).
 - Screenshots for owner comparison: download/r6b-before-{home,recipe,shop}.png vs r6b-after-{home,recipe,shop}.png (+ r6b-after-home-light.png identity check).
 - NOT BUILT (explicit): STEP C mobile UX (bottom nav HOME·RECIPES·TOOLS·SHOP·ACCOUNT, ≥48px touch audit, ≥16px form inputs, slide-up drawers) — next owner-gated step; receipt GSAP stagger (CSS version exists, kept); leaf green dark-lift warming (brand semantic — owner's call); comment stagger on FIRST list fill (kept static on purpose).
+
+---
+Task ID: 53 · ADDENDUM
+Agent: Z.ai Code
+Task: Owner verification record for Task 53 (WARM NIGHT palette + GSAP motion layer).
+
+Work Log:
+- Owner reviewed the live site personally and confirmed: warm bakery palette ✓, reveals ✓, favorite pixel burst ✓, reduced-motion behavior ✓ ("WARM NIGHT + GSAP VERIFIED by owner — palette, reveals, burst, reduced-motion all confirmed personally").
+- No code changes in this addendum; local commits 39f3971 (Step B) + token-named commit stand as the verified state.
+
+Stage Summary:
+- STEP B (and the warm-night palette revision) is OWNER-VERIFIED. STEP C — MOBILE UX is authorized as the final step of the design phase (Task 54).
