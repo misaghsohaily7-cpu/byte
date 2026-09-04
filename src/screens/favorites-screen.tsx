@@ -149,7 +149,7 @@ export function FavoritesScreen() {
                     tone="ghost"
                     onClick={() => fileRef.current?.click()}
                     aria-label={isFa ? ui.import_aria_fa : ui.import_aria_en}
-                    className="no-print h-9 px-3 font-mono text-[11px]"
+                    className="no-print h-12 px-3 font-mono text-[11px]"
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden />
                     {isFa ? ui.import_fa : ui.import_en}
@@ -158,7 +158,7 @@ export function FavoritesScreen() {
                     tone="ghost"
                     onClick={onExport}
                     aria-label={isFa ? ui.export_aria_fa : ui.export_aria_en}
-                    className="no-print h-9 px-3 font-mono text-[11px]"
+                    className="no-print h-12 px-3 font-mono text-[11px]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden />
                     {isFa ? ui.export_fa : ui.export_en}
@@ -166,7 +166,7 @@ export function FavoritesScreen() {
                   <RetroButton
                     tone="ghost"
                     onClick={onClearAll}
-                    className="no-print h-9 px-3 font-mono text-[11px]"
+                    className="no-print h-12 px-3 font-mono text-[11px]"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                     {isFa ? ui.clear_fa : ui.clear_en}
@@ -197,7 +197,7 @@ export function FavoritesScreen() {
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 aria-label={isFa ? ui.import_aria_fa : ui.import_aria_en}
-                className="no-print mt-4 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-brand-deep"
+                className="no-print mt-4 inline-flex min-h-12 items-center gap-1.5 px-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-brand-deep"
               >
                 <Upload className="h-3 w-3" aria-hidden />
                 {isFa ? ui.import_fa : ui.import_en}

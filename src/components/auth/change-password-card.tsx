@@ -75,7 +75,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
 
   const inputCls =
     tone === "admin"
-      ? "h-9 border-2 border-ink bg-cream font-mono text-xs"
+      ? "h-12 border-2 border-ink bg-cream font-mono text-xs"
       : "h-10 border-2 border-ink bg-cream text-sm";
   const labelCls =
     tone === "admin"
@@ -145,7 +145,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
             onClick={() => setShowPw((v) => !v)}
             aria-label={showPw ? "پنهان" : "نمایش"}
             className={cn(
-              "absolute top-1/2 -translate-y-1/2 p-1 text-ink-soft hover:text-ink",
+              "absolute top-1/2 -translate-y-1/2 p-3 text-ink-soft hover:text-ink",
               tone === "admin" ? "left-2" : "left-2.5",
             )}
           >

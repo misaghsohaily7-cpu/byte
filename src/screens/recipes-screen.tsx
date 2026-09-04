@@ -185,7 +185,7 @@ export function RecipesScreen() {
               <select
                 value={sort}
                 onChange={(e) => setParam("sort", e.target.value === "az" ? "" : e.target.value)}
-                className="h-9 border-2 border-ink bg-surface px-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-brand"
+                className="h-12 border-2 border-ink bg-surface px-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-brand"
               >
                 <option value="az">{t(ui, "sort_az")}</option>
                 <option value="time">{t(ui, "sort_time")}</option>

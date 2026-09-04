@@ -253,7 +253,7 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
               return (
                 <article
                   key={variation.slug}
-                  className="group flex flex-col border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+                  className="group flex min-w-0 flex-col border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span

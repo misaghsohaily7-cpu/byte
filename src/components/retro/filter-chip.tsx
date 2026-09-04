@@ -23,7 +23,7 @@ export function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "btn-key border-2 border-ink px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest",
+        "btn-key min-w-12 border-2 border-ink px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest",
         active ? (activeClass ?? "bg-ink text-cream") : "bg-surface text-ink hover:bg-surface-dim",
       )}
     >

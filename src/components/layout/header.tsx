@@ -69,7 +69,7 @@ export function Header() {
           <Link
             href="/"
             aria-label="BYTE home"
-            className="flex items-center gap-2 rounded-none px-1 py-2 outline-ring/50 hover:bg-surface-dim"
+            className="flex min-h-12 items-center gap-2 rounded-none px-1 py-2 outline-ring/50 hover:bg-surface-dim"
           >
             <span
               dir="ltr"

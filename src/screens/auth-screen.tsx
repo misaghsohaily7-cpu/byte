@@ -269,7 +269,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                       onClick={() => setShowPw((v) => !v)}
                       aria-pressed={showPw}
                       aria-label={showPw ? t(c, "hide_pw") : t(c, "show_pw")}
-                      className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft hover:text-brand"
+                      className="inline-flex min-h-12 items-center gap-1 px-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft hover:text-brand"
                     >
                       {showPw ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
                       {showPw ? t(c, "hide_pw") : t(c, "show_pw")}
@@ -297,7 +297,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                   {mode === "login" && (
                     <Link
                       href="/forgot-password"
-                      className="inline-block font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                      className="inline-flex min-h-12 items-center font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                     >
                       {t(c, "forgot_link")}
                     </Link>

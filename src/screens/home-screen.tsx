@@ -274,9 +274,9 @@ export function HomeScreen() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder={t(ui, "news_placeholder")}
                   aria-label={t(ui, "news_placeholder")}
-                  className="h-11 rounded-none border-2 border-cream bg-surface font-mono text-sm shadow-hard-sm focus-visible:ring-mustard"
+                  className="h-12 rounded-none border-2 border-cream bg-surface font-mono text-sm shadow-hard-sm focus-visible:ring-mustard"
                 />
-                <RetroButton type="submit" tone="mustard" className="h-11 shrink-0 px-4 font-mono text-sm">
+                <RetroButton type="submit" tone="mustard" className="h-12 shrink-0 px-4 font-mono text-sm">
                   {t(ui, "news_button")}
                 </RetroButton>
               </form>

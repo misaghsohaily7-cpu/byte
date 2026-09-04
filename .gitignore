@@ -67,3 +67,4 @@ tool-results/
 .zscripts/postgres-direct-url
 schema.seed.prisma
 uploads/
+download/
