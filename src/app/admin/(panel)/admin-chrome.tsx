@@ -177,6 +177,7 @@ export function AdminChrome({
             <p className="truncate font-mono text-[11px] font-bold">{userName || "staff"}</p>
             <p className="font-mono text-[10px] uppercase tracking-wider text-cream/50">role: {role}</p>
           </div>
+          <p className="text-[10px] text-ink-soft/50">v1.0</p>
           <div className="flex items-center gap-2">
             <a
               href="/"

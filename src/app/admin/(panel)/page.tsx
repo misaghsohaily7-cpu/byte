@@ -71,7 +71,7 @@ export default async function AdminDashboardPage() {
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <h1 className="font-mono text-xl font-bold uppercase tracking-widest">
-            Control room
+            🍞 Control room
           </h1>
           <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
             BYTE content state — live from PostgreSQL
@@ -90,6 +90,39 @@ export default async function AdminDashboardPage() {
           ))}
         </div>
       </div>
+
+      {/* quick stats — published content counts */}
+      <section aria-label="Quick stats" className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
+          QUICK.STATS
+        </p>
+        <div className="mt-3 grid grid-cols-3 gap-4">
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              Published recipes
+            </p>
+            <p className="mt-1 font-mono text-2xl font-bold">
+              {String(stats.recipes.total - stats.recipes.draft).padStart(2, "0")}
+            </p>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              Published articles
+            </p>
+            <p className="mt-1 font-mono text-2xl font-bold">
+              {String(stats.articles.total - stats.articles.draft).padStart(2, "0")}
+            </p>
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              Published products
+            </p>
+            <p className="mt-1 font-mono text-2xl font-bold">
+              {String(stats.products.total - stats.products.draft).padStart(2, "0")}
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* stat cards */}
       <section aria-label="Content statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
