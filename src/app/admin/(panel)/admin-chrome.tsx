@@ -11,6 +11,7 @@ import {
   Crown,
   ExternalLink,
   LayoutDashboard,
+  LayoutList,
   LogOut,
   FileJson,
   MessageSquare,
@@ -44,6 +45,7 @@ type NavItem = {
 
 const NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, enabled: true },
+  { href: "/admin/content", label: "Content", icon: LayoutList, enabled: true },
   { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: true },
   { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: true },
   { href: "/admin/products", label: "Products", icon: Package, enabled: true },

@@ -290,7 +290,10 @@ export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
 }
 
 export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | undefined> {
-  const row = await db.recipe.findUnique({ where: { slug }, include: FULL_RECIPE_INCLUDE });
+  const row = await db.recipe.findUnique({
+    where: { slug, published: true },  // ← این خط تغییر کرد
+    include: FULL_RECIPE_INCLUDE,
+  });
   return row ? mapRecipe(row) : undefined;
 }
 
@@ -332,7 +335,7 @@ export async function getArticles(vertical?: string): Promise<Article[]> {
 
 export async function getArticleBySlug(slug: string): Promise<Article | undefined> {
   const row = await db.article.findUnique({
-    where: { slug },
+    where: { slug, published: true },  // ← این خط تغییر کرد
     include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
   });
   return row ? mapArticle(row) : undefined;
