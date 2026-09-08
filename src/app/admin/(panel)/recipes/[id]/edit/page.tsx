@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminRecipeByRef } from "@/lib/repositories/recipes";
 import { getRegistries } from "@/lib/repositories/recipes";
+import { listAuthors } from "@/lib/repositories/users";
 import { RecipeEditClient } from "./edit-client";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,7 @@ export default async function RecipeEditPage({
   if (!recipe) redirect("/admin/content");
 
   const registries = await getRegistries();
+  const authors = await listAuthors();
 
   return (
     <div className="space-y-4" dir="ltr">
@@ -59,6 +61,7 @@ export default async function RecipeEditPage({
           featured: recipe.featured,
           published: recipe.published,
           isPro: recipe.isPro,
+          authorId: recipe.authorId,
           verticalId: recipe.verticalId,
           category: recipe.category,
           tagSlugs: recipe.tagSlugs,
@@ -76,6 +79,7 @@ export default async function RecipeEditPage({
             formulaCount: v.formula.length,
           })),
         }}
+        authors={authors}
         verticals={registries.verticals}
         tags={registries.tags}
       />

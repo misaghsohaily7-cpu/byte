@@ -117,6 +117,8 @@ export type AdminRecipeFull = {
   metaTitleEn: string | null;
   metaDescriptionFa: string | null;
   metaDescriptionEn: string | null;
+  /// C1 — current author linkage (null = unattributed)
+  authorId: string | null;
   variations: AdminVariation[];
   createdAt: string;
   updatedAt: string;
@@ -253,6 +255,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
         },
       },
       tags: { select: { slug: true } },
+      author: { select: { id: true, name: true, slug: true } },
     },
   });
   if (!r) return null;
@@ -285,6 +288,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     metaTitleEn: r.metaTitleEn,
     metaDescriptionFa: r.metaDescriptionFa,
     metaDescriptionEn: r.metaDescriptionEn,
+    authorId: r.authorId,
     variations: r.variations.map((v) => ({
       id: v.id,
       slug: v.slug,
@@ -398,6 +402,9 @@ export type RecipeUpdateBase = {
   /// B3 editor: master visibility flag ONLY (mirrors the B1/B2 toggle
   /// scope — per-locale statuses stay owned by the R4b publish engine).
   published?: boolean;
+  /// C1: author attribution (null clears; validated against an authorable
+  /// user by the route layer)
+  authorId?: string | null;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
   relatedArticleIds?: string[];

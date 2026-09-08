@@ -58,7 +58,14 @@ export default async function ArticlePage({
         datePublished: article.publish_date,
         inLanguage: "fa",
         keywords: article.tags.join(", "),
-        author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
+        author: article.author
+          ? {
+              "@type": "Person",
+              name: article.author.name,
+              ...(article.author.title ? { jobTitle: article.author.title } : {}),
+              url: `https://byte.food/writers/${article.author.slug}`,
+            }
+          : { "@type": "Organization", name: "BYTE — Digital Food Culture" },
         publisher: {
           "@type": "Organization",
           name: "BYTE",

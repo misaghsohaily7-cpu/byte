@@ -31,6 +31,7 @@ import { ImageFrame } from "@/components/retro/image-frame";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { ReadingProgress } from "@/components/retro/reading-progress";
+import { AuthorBadge } from "@/components/public/author-badge";
 import { CommentsSection } from "@/components/retro/comments-section";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -130,6 +131,9 @@ export function ArticleScreen({ slug }: { slug: string }) {
           <h1 className="mt-4 font-display text-4xl font-bold leading-[1.15] sm:text-5xl">
             {isFa ? article.title_fa : article.title_en}
           </h1>
+
+          {/* C1 — author attribution (absent when unattributed) */}
+          {article.author && <AuthorBadge author={article.author} />}
 
           <p className="mt-5 border-s-4 border-brand ps-4 text-lg leading-8 text-ink-soft">
             {isFa ? article.excerpt_fa : article.excerpt_en}

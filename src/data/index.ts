@@ -9,6 +9,7 @@ import type {
   FormulaItem,
   Ingredient,
   Product,
+  PublicAuthor,
   RecipeFamily,
   StepBlock,
   Tag,
@@ -48,13 +49,53 @@ export * from "./shared";
 /* ------------------------------------------------------------------ */
 
 type FullRecipe = Prisma.RecipeGetPayload<{
-  include: { variations: { include: { items: true } }; tags: true };
+  include: {
+    variations: { include: { items: true } };
+    tags: true;
+    author: { select: { name: true; title: true; avatar: true; slug: true; email: true } };
+  };
 }>;
 type FullVariation = Prisma.RecipeVariationGetPayload<{ include: { items: true } }>;
-type FullArticle = Prisma.ArticleGetPayload<{ include: { tags: true } }>;
+type FullArticle = Prisma.ArticleGetPayload<{
+  include: {
+    tags: true;
+    author: { select: { name: true; title: true; avatar: true; slug: true; email: true } };
+  };
+}>;
 type FullProduct = Prisma.ProductGetPayload<{ include: { tags: true } }>;
 
 const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
+
+/** C1 — shared author include for every article query (public-safe fields only). */
+const AUTHOR_INCLUDE = {
+  author: { select: { name: true, title: true, avatar: true, slug: true, email: true } },
+} satisfies Prisma.ArticleInclude;
+
+/**
+ * C1 AUTHOR ATTRIBUTION — public-safe projection. Present ONLY when the
+ * user has a public profile slug (unpublished authors never reach the
+ * browser); name falls back to the email local-part when unset.
+ */
+function mapAuthor(
+  author:
+    | {
+        name: string | null;
+        title: string | null;
+        avatar: string | null;
+        slug: string | null;
+        email: string;
+      }
+    | null
+    | undefined,
+): PublicAuthor | undefined {
+  if (!author?.slug) return undefined;
+  return {
+    name: author.name?.trim() || author.email.split("@")[0],
+    title: author.title,
+    avatar: author.avatar,
+    slug: author.slug,
+  };
+}
 
 function mapTag(t: { id: string; slug: string; nameFa: string; nameEn: string }): Tag {
   return { id: t.id, slug: t.slug, name_fa: t.nameFa, name_en: t.nameEn };
@@ -145,6 +186,7 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     image: row.image,
     tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
     featured: row.featured ? true : undefined,
+    author: mapAuthor(row.author),
     variations: row.variations.map((v) => mapVariation(v, includeProNotes)),
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
@@ -197,6 +239,7 @@ function mapArticle(row: FullArticle): Article {
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
+    author: mapAuthor(row.author),
     publish_date: ISO_DAY(row.publishDate),
   };
 }
@@ -275,6 +318,7 @@ const FULL_RECIPE_INCLUDE = {
     include: { items: { orderBy: { order: "asc" } } },
   },
   tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  author: { select: { name: true, title: true, avatar: true, slug: true, email: true } },
 } satisfies Prisma.RecipeInclude;
 
 export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
@@ -326,7 +370,7 @@ export async function getArticles(vertical?: string): Promise<Article[]> {
       published: true,  // ← این خط اضافه شد
       ...(vertical ? { verticalId: vertical } : {}),
     },
-    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   const list = rows.map(mapArticle);
@@ -336,7 +380,7 @@ export async function getArticles(vertical?: string): Promise<Article[]> {
 export async function getArticleBySlug(slug: string): Promise<Article | undefined> {
   const row = await db.article.findUnique({
     where: { slug, published: true },  // ← این خط تغییر کرد
-    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
   });
   return row ? mapArticle(row) : undefined;
 }
@@ -524,6 +568,65 @@ export async function getDataStats() {
 }
 
 /* ------------------------------------------------------------------ */
+/* C1 AUTHOR PROFILES — /writers/[slug]                                */
+/* ------------------------------------------------------------------ */
+
+export interface AuthorProfile {
+  name: string;
+  title: string | null;
+  avatar: string | null;
+  slug: string;
+  bio_fa: string | null;
+  bio_en: string | null;
+  articles: Article[];
+  recipes: RecipeFamily[];
+}
+
+/**
+ * Public author profile by slug: the user (must have a slug — users
+ * without one are not authors and 404 here) plus their PUBLISHED
+ * articles/recipes, newest articles first, seed-order recipes.
+ */
+export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfile | undefined> {
+  const user = await db.user.findUnique({
+    where: { slug },
+    select: {
+      name: true,
+      email: true,
+      title: true,
+      avatar: true,
+      bioFa: true,
+      bioEn: true,
+      articles: {
+        where: { published: true },
+        orderBy: [{ publishDate: "desc" }],
+        include: {
+          tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+          ...AUTHOR_INCLUDE,
+        },
+      },
+      recipes: {
+        where: { published: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        include: FULL_RECIPE_INCLUDE,
+      },
+    },
+  });
+  if (!user) return undefined;
+
+  return {
+    name: user.name?.trim() || user.email.split("@")[0],
+    title: user.title,
+    avatar: user.avatar,
+    slug,
+    bio_fa: user.bioFa,
+    bio_en: user.bioEn,
+    articles: user.articles.map(mapArticle),
+    recipes: user.recipes.map((row) => mapRecipe(row)),
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* Layout-level content snapshot (serves "@/data/client")              */
 /* ------------------------------------------------------------------ */
 
@@ -607,7 +710,7 @@ export async function buildContentSnapshot(
       }),
       db.article.findMany({
         where: { published: true },  // ← این خط اضافه شد
-        include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+        include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
       db.product.findMany({

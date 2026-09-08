@@ -4,6 +4,7 @@ import {
   articleBlocksToText,
   getAdminArticleByRef,
 } from "@/lib/repositories/articles";
+import { listAuthors } from "@/lib/repositories/users";
 import { getRegistries } from "@/lib/repositories/recipes";
 import { ArticleEditClient } from "./edit-client";
 
@@ -35,6 +36,7 @@ export default async function ArticleEditPage({
   if (!article) redirect("/admin/content");
 
   const registries = await getRegistries();
+  const authors = await listAuthors();
 
   return (
     <div className="space-y-4" dir="ltr">
@@ -63,11 +65,13 @@ export default async function ArticleEditPage({
           publishDate: article.publishDate.slice(0, 10),
           published: article.published,
           isPro: article.isPro,
+          authorId: article.authorId,
           metaTitleFa: article.metaTitleFa,
           metaTitleEn: article.metaTitleEn,
           metaDescriptionFa: article.metaDescriptionFa,
           metaDescriptionEn: article.metaDescriptionEn,
         }}
+        authors={authors}
         verticals={registries.verticals}
         tags={registries.tags}
       />

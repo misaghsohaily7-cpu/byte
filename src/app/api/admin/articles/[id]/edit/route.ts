@@ -7,6 +7,7 @@ import {
   updateAdminArticle,
   type ArticleUpdateData,
 } from "@/lib/repositories/articles";
+import { listAuthors } from "@/lib/repositories/users";
 import { revalidateContent } from "@/lib/revalidate-content";
 
 /**
@@ -43,6 +44,7 @@ const editSchema = z.object({
   publishDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date"),
   published: z.boolean(),
   isPro: z.boolean(),
+  authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
   metaTitleFa: z.string().max(200).nullable(),
@@ -78,6 +80,16 @@ export async function PUT(
 
   try {
     const d = parsed.data;
+
+    // C1 — validate the author linkage against authorable users (a bogus
+    // id would otherwise surface as an FK 500)
+    if (d.authorId) {
+      const authors = await listAuthors();
+      if (!authors.some((a) => a.id === d.authorId)) {
+        return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+      }
+    }
+
     const data: ArticleUpdateData = {
       titleFa: d.titleFa,
       titleEn: d.titleEn,
@@ -91,6 +103,7 @@ export async function PUT(
       publishDate: d.publishDate,
       isPro: d.isPro,
       published: d.published,
+      authorId: d.authorId,
       metaTitleFa: d.metaTitleFa,
       metaTitleEn: d.metaTitleEn,
       metaDescriptionFa: d.metaDescriptionFa,

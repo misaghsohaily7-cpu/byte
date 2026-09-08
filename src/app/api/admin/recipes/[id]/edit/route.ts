@@ -5,6 +5,7 @@ import {
   getAdminRecipeByRef,
   updateAdminRecipe,
 } from "@/lib/repositories/recipes";
+import { listAuthors } from "@/lib/repositories/users";
 import { revalidateContent } from "@/lib/revalidate-content";
 
 /**
@@ -47,6 +48,7 @@ const editSchema = z.object({
   featured: z.boolean(),
   published: z.boolean(),
   isPro: z.boolean(),
+  authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
   category: z.string().max(200).nullable(),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
@@ -91,6 +93,15 @@ export async function PUT(
 
   try {
     const d = parsed.data;
+
+    // C1 — validate the author linkage against authorable users
+    if (d.authorId) {
+      const authors = await listAuthors();
+      if (!authors.some((a) => a.id === d.authorId)) {
+        return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+      }
+    }
+
     await updateAdminRecipe(recipe.id, {
       base: {
         titleFa: d.titleFa,
@@ -106,6 +117,7 @@ export async function PUT(
         featured: d.featured,
         published: d.published,
         isPro: d.isPro,
+        authorId: d.authorId,
         verticalId: d.verticalId,
         category: d.category,
         tagSlugs: d.tagSlugs,

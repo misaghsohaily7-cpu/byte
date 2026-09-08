@@ -36,6 +36,7 @@ import { TagChip } from "@/components/retro/tag-chip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { pixelBurst } from "@/lib/motion";
+import { AuthorBadge } from "@/components/public/author-badge";
 
 /** one mono row of the variation formula card */
 function SpecRow({ label, value }: { label: string; value: string }) {
@@ -128,6 +129,9 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
             <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
               {isFa ? recipe.title_fa : recipe.title_en}
             </h1>
+
+            {/* C1 — author attribution (absent when unattributed) */}
+            {recipe.author && <AuthorBadge author={recipe.author} />}
             <p className="mt-4 max-w-[60ch] text-start leading-7 text-ink-soft">
               {isFa ? recipe.description_fa : recipe.description_en}
             </p>

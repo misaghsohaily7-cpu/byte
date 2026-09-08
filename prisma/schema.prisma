@@ -45,8 +45,14 @@ model User {
   /// single-active password-reset token (JWT jti, 30min expiry)
   passwordResetJti    String?
   passwordResetExpires DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  /// C1 AUTHOR ATTRIBUTION — public profile (nullable: only authors)
+  bioFa      String? // Persian bio (max 500, enforced app-side)
+  bioEn      String? // English bio (max 500, enforced app-side)
+  avatar     String? // avatar image URL
+  title      String? // e.g. "نویسنده ارشد" / "Senior Writer"
+  slug       String? @unique // public profile slug → /writers/[slug]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   favorites Favorite[]
   formulas  SavedFormula[]
@@ -54,6 +60,9 @@ model User {
   /// BYTE CLUB (R5b) — membership + payment ledger
   subscriptions Subscription[]
   payments      Payment[]
+  /// C1 — content authored by this user
+  articles Article[]
+  recipes  Recipe[]
 
   @@index([role])
 }
@@ -198,6 +207,10 @@ model Recipe {
   relatedRecipeIds  Json // slug string[]
   relatedArticleIds Json // slug string[]
   relatedProductIds Json // slug string[]
+  /// C1 AUTHOR ATTRIBUTION — nullable; SetNull keeps content working if
+  /// the author user is ever deleted
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -206,6 +219,7 @@ model Recipe {
 
   @@index([verticalId])
   @@index([published, featured])
+  @@index([authorId])
 }
 
 model RecipeVariation {
@@ -302,6 +316,10 @@ model Article {
   relatedRecipeIds  Json
   relatedArticleIds Json
   relatedProductIds Json
+  /// C1 AUTHOR ATTRIBUTION — nullable; SetNull keeps content working if
+  /// the author user is ever deleted
+  authorId  String?
+  author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -309,6 +327,7 @@ model Article {
 
   @@index([verticalId])
   @@index([publishDate])
+  @@index([authorId])
 }
 
 model Product {

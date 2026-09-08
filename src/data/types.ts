@@ -109,6 +109,18 @@ export interface Variation {
 export type Difficulty = "easy" | "medium" | "advanced";
 
 /**
+ * C1 AUTHOR ATTRIBUTION — public-safe author projection. Present ONLY when
+ * the user has a public profile slug (unpublished authors never reach the
+ * browser); name falls back to the email local-part when unset.
+ */
+export interface PublicAuthor {
+  name: string;
+  title: string | null;
+  avatar: string | null;
+  slug: string;
+}
+
+/**
  * Tag registry entry — every content tag resolves here for its bilingual
  * name. `tags` arrays on recipes/articles/products store THESE slugs.
  */
@@ -140,6 +152,8 @@ export interface RecipeFamily {
   tags: string[];
   /** home page hero pick (optional) */
   featured?: boolean;
+  /** C1 author — absent when unattributed or author has no public slug */
+  author?: PublicAuthor;
   variations: Variation[];
   /** related_content triple — sibling recipe family slugs */
   related_recipe_ids: string[];
@@ -180,6 +194,8 @@ export interface Article {
   related_article_ids: string[];
   /** product slugs from products.json */
   related_product_ids: string[];
+  /** C1 author — absent when unattributed or author has no public slug */
+  author?: PublicAuthor;
   publish_date: string; // ISO
 }
 

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { AuthorOption } from "@/lib/repositories/users";
 
 type VariationLite = {
   id: string;
@@ -46,6 +47,7 @@ export type RecipeEditData = {
   featured: boolean;
   published: boolean;
   isPro: boolean;
+  authorId: string | null;
   verticalId: string;
   category: string | null;
   tagSlugs: string[];
@@ -55,6 +57,10 @@ export type RecipeEditData = {
   metaDescriptionEn: string | null;
   variations: VariationLite[];
 };
+
+function authorLabel(a: AuthorOption): string {
+  return `${a.name || a.email.split("@")[0]}${a.title ? ` · ${a.title}` : ""} (@${a.slug})`;
+}
 
 type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
 type VerticalOption = { id: string; nameFa: string; nameEn: string };
@@ -100,16 +106,19 @@ function BilingualGroup({
 
 export function RecipeEditClient({
   recipe,
+  authors,
   verticals,
   tags,
 }: {
   recipe: RecipeEditData;
+  authors: AuthorOption[];
   verticals: VerticalOption[];
   tags: TagOption[];
 }) {
   const router = useRouter();
   const { toast } = useToast();
 
+  const [authorId, setAuthorId] = useState(recipe.authorId ?? "");
   const [titleFa, setTitleFa] = useState(recipe.titleFa);
   const [titleEn, setTitleEn] = useState(recipe.titleEn);
   const [descriptionFa, setDescriptionFa] = useState(recipe.descriptionFa);
@@ -190,6 +199,7 @@ export function RecipeEditClient({
           featured,
           published,
           isPro,
+          authorId: authorId || null,
           verticalId,
           category: category.trim() || null,
           tagSlugs: [...selectedTags],
@@ -451,6 +461,36 @@ export function RecipeEditClient({
           <span className="font-mono text-[10px] text-ink-soft">
             slug (fixed): <span dir="ltr">{recipe.slug}</span>
           </span>
+        </div>
+      </section>
+
+      {/* ---- author ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          AUTHOR.SYS
+        </p>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <label className="block space-y-1.5">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              Author
+            </span>
+            <Select value={authorId || "none"} onValueChange={(v) => setAuthorId(v === "none" ? "" : v)}>
+              <SelectTrigger dir="ltr">
+                <SelectValue placeholder="select author" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">— none (unattributed) —</SelectItem>
+                {authors.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    {authorLabel(a)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="block font-mono text-[9px] text-ink-soft">
+              panel users with a public profile slug (manage in /admin/users)
+            </span>
+          </label>
         </div>
       </section>
 

@@ -61,7 +61,14 @@ export default async function RecipeFamilyPage({
         recipeYield: `${recipe.variations[0]?.formula.target.pieces ?? ""} تکه`.trim(),
         totalTime: `PT${recipe.prep_min + recipe.cook_min}M`,
         keywords: recipe.tags.join(", "),
-        author: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
+        author: recipe.author
+          ? {
+              "@type": "Person",
+              name: recipe.author.name,
+              ...(recipe.author.title ? { jobTitle: recipe.author.title } : {}),
+              url: `https://byte.food/writers/${recipe.author.slug}`,
+            }
+          : { "@type": "Organization", name: "BYTE — Digital Food Culture" },
       }
     : null;
 

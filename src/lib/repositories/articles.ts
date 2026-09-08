@@ -56,6 +56,8 @@ export type AdminArticleFull = {
   metaTitleEn: string | null;
   metaDescriptionFa: string | null;
   metaDescriptionEn: string | null;
+  /// C1 — current author linkage (null = unattributed)
+  authorId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -179,7 +181,10 @@ export async function listAdminArticles(opts: {
 export async function getAdminArticle(id: string): Promise<AdminArticleFull | null> {
   const a = await db.article.findUnique({
     where: { id },
-    include: { tags: { select: { slug: true } } },
+    include: {
+      tags: { select: { slug: true } },
+      author: { select: { id: true, name: true, slug: true } },
+    },
   });
   if (!a) return null;
   return {
@@ -204,6 +209,7 @@ export async function getAdminArticle(id: string): Promise<AdminArticleFull | nu
     metaTitleEn: a.metaTitleEn,
     metaDescriptionFa: a.metaDescriptionFa,
     metaDescriptionEn: a.metaDescriptionEn,
+    authorId: a.authorId,
     createdAt: a.createdAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
   };
@@ -295,6 +301,9 @@ export type ArticleUpdateData = {
   publishDate?: string; // ISO
   // body arrives as BLOCKS from the editor (paragraph | image)
   isPro?: boolean;
+  /// C1: author attribution (null clears; validated against an authorable
+  /// user by the route layer — invalid ids fall through the FK error path)
+  authorId?: string | null;
   /// B2 editor: master visibility flag ONLY (mirrors the B1 toggle scope —
   /// per-locale statuses stay owned by the R4b publish engine).
   published?: boolean;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Eye, EyeOff, LoaderCircle, Search, UserPlus } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, Pencil, Search, UserPlus } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,12 @@ const ROLE_BADGE: Record<string, string> = {
 };
 
 const ROLE_OPTIONS = ["admin", "editor", "user"] as const;
+
+/** Panel-role users (editor/staff/admin) get an author-profile editor. */
+const PANEL_ROLES = ["admin", "editor", "staff"] as const;
+function isPanelRole(role: string): boolean {
+  return (PANEL_ROLES as readonly string[]).includes(role);
+}
 
 export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const { data: session } = useSession();
@@ -232,6 +238,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Email</th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Role</th>
                 <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest md:table-cell">Since</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-mono text-[10px] font-bold uppercase tracking-widest">Edit</th>
               </tr>
             </thead>
           </table>
@@ -241,7 +248,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             <tbody>
               {users.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 font-mono text-xs text-ink-soft">
+                  <td colSpan={5} className="px-4 py-6 font-mono text-xs text-ink-soft">
                     No accounts match “{query}”.
                   </td>
                 </tr>
@@ -291,6 +298,21 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                     </td>
                     <td className="hidden px-4 py-2.5 font-mono text-[10px] text-ink-soft md:table-cell">
                       {u.createdAt.slice(0, 10)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right">
+                      {isPanelRole(u.role) ? (
+                        <a
+                          href={`/admin/users/${encodeURIComponent(u.id)}/edit`}
+                          aria-label={`Edit author profile for ${u.email}`}
+                          className="inline-flex min-h-[32px] items-center gap-1.5 border-2 border-ink bg-cream px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors hover:bg-surface-dim"
+                        >
+                          <Pencil className="h-3 w-3" aria-hidden /> Edit
+                        </a>
+                      ) : (
+                        <span aria-hidden className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
+                          —
+                        </span>
+                      )}
                     </td>
                   </tr>
                 );

@@ -325,3 +325,131 @@ export async function updateUserRole(
     return null;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* C1 AUTHOR ATTRIBUTION — public profiles + author picker             */
+/* ------------------------------------------------------------------ */
+
+export type AuthorOption = {
+  id: string;
+  name: string | null;
+  email: string;
+  slug: string;
+  title: string | null;
+};
+
+/**
+ * Author-select feed for the B2/B3 editors: panel-role users who HAVE a
+ * public profile slug. Content without a slug is never publicly
+ * attributable, so it is not offered here.
+ */
+export async function listAuthors(): Promise<AuthorOption[]> {
+  const rows = await db.user.findMany({
+    where: {
+      role: { in: [...PANEL_ROLES] },
+      slug: { not: null },
+    },
+    orderBy: [{ name: "asc" }, { email: "asc" }],
+    select: { id: true, name: true, email: true, slug: true, title: true },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    email: r.email,
+    slug: r.slug as string,
+    title: r.title,
+  }));
+}
+
+export type UserProfileRow = {
+  id: string;
+  email: string;
+  role: string;
+  name: string | null;
+  bioFa: string | null;
+  bioEn: string | null;
+  avatar: string | null;
+  title: string | null;
+  slug: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Full profile for the /admin/users/[id]/edit surface (admin-only caller). */
+export async function getUserProfile(id: string): Promise<UserProfileRow | null> {
+  const row = await db.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      email: true,
+      role: true,
+      name: true,
+      bioFa: true,
+      bioEn: true,
+      avatar: true,
+      title: true,
+      slug: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+  if (!row) return null;
+  return {
+    ...row,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function isUserSlugTaken(slug: string, excludeId?: string): Promise<boolean> {
+  const row = await db.user.findUnique({ where: { slug }, select: { id: true } });
+  return !!row && row.id !== excludeId;
+}
+
+export type UserProfileUpdate = {
+  name?: string | null;
+  bioFa?: string | null;
+  bioEn?: string | null;
+  avatar?: string | null;
+  title?: string | null;
+  slug?: string | null;
+};
+
+/**
+ * Update the PUBLIC profile fields only — never email/role/password/
+ * sessionVersion (those have their own guarded flows). Null clears a
+ * field; slug null = "not an author" (badges/profile disappear).
+ * Slug uniqueness is pre-checked by the CALLER (route layer).
+ */
+export async function updateUserProfile(
+  id: string,
+  data: UserProfileUpdate,
+): Promise<UserProfileRow | null> {
+  try {
+    const row = await db.user.update({
+      where: { id },
+      data,
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        name: true,
+        bioFa: true,
+        bioEn: true,
+        avatar: true,
+        title: true,
+        slug: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    return {
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  } catch {
+    // P2025 — record not found
+    return null;
+  }
+}

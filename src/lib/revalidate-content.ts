@@ -59,6 +59,9 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
   purgeAll("/recipes/[slug]/[variation]");
   purgeAll("/log/[slug]");
   purgeAll("/shop/[slug]");
+  // C1 — author profile pages (badges change on content writes; profiles
+  // change on profile edits — one sweep covers both)
+  purgeAll("/writers/[slug]");
 
   // tag pages (open registry — no fixed route enumeration by design)
   for (const slug of scope.tags ?? []) {
