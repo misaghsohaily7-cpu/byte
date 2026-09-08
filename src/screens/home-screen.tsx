@@ -76,8 +76,9 @@ export function HomeScreen() {
 
   /* dice key — a random variation deep link, thrown client-side on click */
   function onRandom() {
-    const { recipeSlug, variationSlug } = getRandomVariation();
-    router.push(`/recipes/${recipeSlug}/${variationSlug}`);
+    const pick = getRandomVariation();
+    if (!pick) return; // empty snapshot — nothing to jump to yet
+    router.push(`/recipes/${pick.recipeSlug}/${pick.variationSlug}`);
   }
 
   return (
@@ -190,48 +191,59 @@ export function HomeScreen() {
       <section data-reveal aria-label={t(ui, "featured_title")} className="border-b-2 border-ink bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <SectionHeading kicker="// FEATURED.LOAD" title={t(ui, "featured_title")} />
-          <div className="grid items-center gap-6 md:grid-cols-2">
-            <ImageFrame
-              src={featured.image}
-              alt={isFa ? featured.title_fa : featured.title_en}
-              label={`${featured.slug.toUpperCase()}.SVG`}
-              aspect="aspect-[4/3]"
-              className="shadow-hard hover-lift"
-            />
-            <div>
-              <div className="mb-4 flex flex-wrap gap-2">
-                <SpecBadge
-                  label={t(ui, "time_label")}
-                  value={`${featured.prep_min + featured.cook_min} ${t(ui, "min")}`}
-                />
-                <SpecBadge
-                  label={t(ui, "difficulty_label")}
-                  value={t(difficulty, featured.difficulty)}
-                />
-                <SpecBadge
-                  label={t(ui, "variations_label")}
-                  value={String(featured.variations.length).padStart(2, "0")}
-                />
-              </div>
-              <h3 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
-                {isFa ? featured.title_fa : featured.title_en}
-              </h3>
-              <p className="mt-3 max-w-[60ch] text-start leading-7 text-ink-soft">
-                {isFa ? featured.description_fa : featured.description_en}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center gap-4">
-                <RetroButton asChild tone="primary">
-                  <Link href={`/recipes/${featured.slug}`}>
-                    {t(ui, "see_recipe")}
-                    <Arrow className="h-4 w-4" aria-hidden />
-                  </Link>
-                </RetroButton>
-                <span className="font-mono text-[11px] tracking-widest text-ink-soft">
-                  {featured.variations.length}× VARIATIONS · {featured.vertical.toUpperCase()}
-                </span>
+          {featured ? (
+            <div className="grid items-center gap-6 md:grid-cols-2">
+              <ImageFrame
+                src={featured.image}
+                alt={isFa ? featured.title_fa : featured.title_en}
+                label={`${featured.slug.toUpperCase()}.SVG`}
+                aspect="aspect-[4/3]"
+                className="shadow-hard hover-lift"
+              />
+              <div>
+                <div className="mb-4 flex flex-wrap gap-2">
+                  <SpecBadge
+                    label={t(ui, "time_label")}
+                    value={`${featured.prep_min + featured.cook_min} ${t(ui, "min")}`}
+                  />
+                  <SpecBadge
+                    label={t(ui, "difficulty_label")}
+                    value={t(difficulty, featured.difficulty)}
+                  />
+                  <SpecBadge
+                    label={t(ui, "variations_label")}
+                    value={String(featured.variations.length).padStart(2, "0")}
+                  />
+                </div>
+                <h3 className="font-display text-3xl font-bold leading-tight sm:text-4xl">
+                  {isFa ? featured.title_fa : featured.title_en}
+                </h3>
+                <p className="mt-3 max-w-[60ch] text-start leading-7 text-ink-soft">
+                  {isFa ? featured.description_fa : featured.description_en}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center gap-4">
+                  <RetroButton asChild tone="primary">
+                    <Link href={`/recipes/${featured.slug}`}>
+                      {t(ui, "see_recipe")}
+                      <Arrow className="h-4 w-4" aria-hidden />
+                    </Link>
+                  </RetroButton>
+                  <span className="font-mono text-[11px] tracking-widest text-ink-soft">
+                    {featured.variations.length}× VARIATIONS · {featured.vertical.toUpperCase()}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            /* empty database — honest retro empty state, same pattern as shop/log */
+            <div className="flex flex-col items-center border-2 border-dashed border-line py-16 text-center">
+              <PixelCrumb size={100} />
+              <p className="mt-6 max-w-[40ch] font-display text-lg font-bold">
+                {t(ui, "featured_empty")}
+              </p>
+              <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_RECIPES</p>
+            </div>
+          )}
         </div>
       </section>
 

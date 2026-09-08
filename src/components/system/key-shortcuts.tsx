@@ -26,8 +26,9 @@ export function KeyShortcuts() {
         router.push("/search");
       } else if (e.code === "KeyR") {
         e.preventDefault();
-        const { recipeSlug, variationSlug } = getRandomVariation();
-        router.push(`/recipes/${recipeSlug}/${variationSlug}`);
+        const pick = getRandomVariation();
+        if (!pick) return; // empty snapshot — nothing to jump to yet
+        router.push(`/recipes/${pick.recipeSlug}/${pick.variationSlug}`);
       }
     };
     window.addEventListener("keydown", onKey);

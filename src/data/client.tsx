@@ -102,7 +102,13 @@ export function getVariation(
   return recipe && variation ? { recipe, variation } : undefined;
 }
 
-export function getFeaturedRecipe(): RecipeFamily {
+/**
+ * Featured pick for the home card. Fallback: the first snapshot recipe when
+ * nothing is marked featured. Undefined ONLY when the snapshot has zero
+ * recipes (fresh/empty database) — callers render the section's empty
+ * state, never crash on `.image`.
+ */
+export function getFeaturedRecipe(): RecipeFamily | undefined {
   const recipes = snap().recipes;
   return recipes.find((r) => r.featured) ?? recipes[0];
 }
@@ -250,11 +256,15 @@ export function getProductBySlug(slug: string): Product | undefined {
  * Dice-key pick: one random variation, returned as a deep-link pair.
  * Pure client-side fun - called from click handlers only, never during
  * render, so SSR/hydration stay deterministic.
+ * Undefined when there is no pickable variation (empty snapshot, or a
+ * snapshot whose recipes have zero variations) — callers no-op safely.
  */
-export function getRandomVariation(): { recipeSlug: string; variationSlug: string } {
+export function getRandomVariation(): { recipeSlug: string; variationSlug: string } | undefined {
   const recipes = snap().recipes;
+  if (recipes.length === 0) return undefined;
   const recipe = recipes[Math.floor(Math.random() * recipes.length)];
   const variation = recipe.variations[Math.floor(Math.random() * recipe.variations.length)];
+  if (!variation) return undefined;
   return { recipeSlug: recipe.slug, variationSlug: variation.slug };
 }
 

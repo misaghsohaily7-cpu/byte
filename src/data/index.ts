@@ -279,11 +279,14 @@ const FULL_RECIPE_INCLUDE = {
 
 export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
   const rows = await db.recipe.findMany({
-    where: vertical ? { verticalId: vertical } : undefined,
+    where: {
+      published: true,  // ← این خط اضافه شد
+      ...(vertical ? { verticalId: vertical } : {}),
+    },
     include: FULL_RECIPE_INCLUDE,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  return rows.map((row) => mapRecipe(row)); // never pass the array index through
+  return rows.map((row) => mapRecipe(row));
 }
 
 export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | undefined> {
@@ -300,7 +303,12 @@ export async function getVariation(
   return recipe && variation ? { recipe, variation } : undefined;
 }
 
-export async function getFeaturedRecipe(): Promise<RecipeFamily> {
+/**
+ * Featured pick (server twin of "@/data/client"). Fallback: the first
+ * recipe when nothing is marked featured. Undefined ONLY when the
+ * database has zero recipes — callers render an empty state, never crash.
+ */
+export async function getFeaturedRecipe(): Promise<RecipeFamily | undefined> {
   const recipes = await getRecipes();
   return recipes.find((r) => r.featured) ?? recipes[0];
 }
@@ -311,7 +319,10 @@ export async function getFeaturedRecipe(): Promise<RecipeFamily> {
 
 export async function getArticles(vertical?: string): Promise<Article[]> {
   const rows = await db.article.findMany({
-    where: vertical ? { verticalId: vertical } : undefined,
+    where: {
+      published: true,  // ← این خط اضافه شد
+      ...(vertical ? { verticalId: vertical } : {}),
+    },
     include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
@@ -471,11 +482,15 @@ export async function getPublicProductBySlug(slug: string): Promise<Product | nu
 /**
  * Dice-key pick: one random variation, returned as a deep-link pair.
  * (Server-side twin of the client dice - kept for contract completeness.)
+ * Undefined when there is no pickable variation (empty database, or zero
+ * variations on every recipe) — callers no-op safely.
  */
-export async function getRandomVariation(): Promise<{ recipeSlug: string; variationSlug: string }> {
+export async function getRandomVariation(): Promise<{ recipeSlug: string; variationSlug: string } | undefined> {
   const recipes = await getRecipes();
+  if (recipes.length === 0) return undefined;
   const recipe = recipes[Math.floor(Math.random() * recipes.length)];
   const variation = recipe.variations[Math.floor(Math.random() * recipe.variations.length)];
+  if (!variation) return undefined;
   return { recipeSlug: recipe.slug, variationSlug: variation.slug };
 }
 
@@ -583,19 +598,21 @@ export async function buildContentSnapshot(
       db.ingredient.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.tag.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.recipe.findMany({
+        where: { published: true },  // ← این خط اضافه شد
         include: FULL_RECIPE_INCLUDE,
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
       db.article.findMany({
+        where: { published: true },  // ← این خط اضافه شد
         include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
       db.product.findMany({
+        where: { published: true },  // ← این خط اضافه شد
         include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
     ]);
-
   const recipes = recipeRows.map((row) => {
     const mapped = mapRecipe(row, includeProNotes);
     if (!gating || viewer!.unlocked) return mapped;

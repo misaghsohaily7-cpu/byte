@@ -67,6 +67,8 @@
     "recipes_count_en": "RECIPES",
     "featured_title_fa": "دستور منتخب",
     "featured_title_en": "FEATURED RECIPE",
+    "featured_empty_fa": "هنوز دستوری در دفتر بایت ثبت نشده — به‌زودی برمی‌گردد.",
+    "featured_empty_en": "No recipe is on file yet — check back soon.",
     "time_label_fa": "زمان",
     "time_label_en": "TIME",
     "difficulty_label_fa": "سختی",

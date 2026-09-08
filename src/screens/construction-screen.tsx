@@ -22,8 +22,9 @@ export function ConstructionScreen() {
 
   /* even lost pages get the dice — CRUMB throws you somewhere real */
   function onRandom() {
-    const { recipeSlug, variationSlug } = getRandomVariation();
-    router.push(`/recipes/${recipeSlug}/${variationSlug}`);
+    const pick = getRandomVariation();
+    if (!pick) return; // empty snapshot — nothing to jump to yet
+    router.push(`/recipes/${pick.recipeSlug}/${pick.variationSlug}`);
   }
 
   return (

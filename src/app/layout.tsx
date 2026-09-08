@@ -10,6 +10,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
 import { KeyboardInsetReporter } from "@/components/system/keyboard-inset";
+import "@/lib/env";
 
 // EN display + body
 const spaceGrotesk = Space_Grotesk({
