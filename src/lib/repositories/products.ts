@@ -226,6 +226,28 @@ export async function isProductSlugTaken(slug: string, excludeId?: string): Prom
   return !!row && row.id !== excludeId;
 }
 
+/**
+ * Resolve a product by cuid id OR slug — the slug-based B4 editor route
+ * (/admin/products/<slug>/edit) uses this; cuid links keep working.
+ */
+export async function getAdminProductByRef(ref: string): Promise<AdminProductFull | null> {
+  const row = await db.product.findFirst({
+    where: { OR: [{ id: ref }, { slug: ref }] },
+    select: { id: true },
+  });
+  return row ? getAdminProduct(row.id) : null;
+}
+
+/**
+ * B4: explicit SKU-uniqueness pre-check for the editor (the tx still has
+ * the P2002 → "sku_taken" backstop). excludeId keeps the product's own
+ * current SKU non-conflicting.
+ */
+export async function isProductSkuTaken(sku: string, excludeId?: string): Promise<boolean> {
+  const row = await db.product.findUnique({ where: { sku }, select: { id: true } });
+  return !!row && row.id !== excludeId;
+}
+
 export async function suggestProductSlug(nameEn: string): Promise<string> {
   const base = slugifyEn(nameEn) || "product";
   let candidate = base;
@@ -289,6 +311,9 @@ export type ProductUpdateData = {
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
   isPro?: boolean;
+  /// B4 editor: master visibility flag ONLY (mirrors the B1/B2/B3 toggle
+  /// scope — per-locale statuses stay owned by the R4b publish engine).
+  published?: boolean;
 };
 
 export async function updateAdminProduct(id: string, data: ProductUpdateData): Promise<boolean> {
@@ -319,6 +344,15 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData): P
       async (tx) => {
         if (Object.keys(patch).length > 0) {
           await tx.product.update({ where: { id }, data: patch });
+        }
+        if (data.tagSlugs) {
+          // B4: keep the implicit m2m in sync with the tagSlugs JSON cache —
+          // same drift fix as the B2/B3 editors. `set` by unique slug:
+          // adds new, removes dropped, never deletes Tag rows themselves.
+          await tx.product.update({
+            where: { id },
+            data: { tags: { set: data.tagSlugs.map((slug) => ({ slug })) } },
+          });
         }
         if (data.relatedRecipeIds) {
           // BIDIRECTIONAL SYNC — mirror onto the recipes' relatedProductIds

@@ -16,7 +16,13 @@ import { ProductScreen } from "@/screens/product-screen";
 export const revalidate = 60;
 
 /** ONE deduped read shared by generateMetadata + the page (≤3 queries). */
-const readPublicProduct = cache(getPublicProductBySlug);
+const readPublicProduct = cache(async (slug: string) => {
+  try {
+    return await getPublicProductBySlug(slug);
+  } catch {
+    return null;
+  }
+});
 
 export async function generateStaticParams() {
   return getProducts().then((products) => products.map((p) => ({ slug: p.slug })));
@@ -74,7 +80,7 @@ export default async function ShopProductPage({
 }) {
   const { slug } = await params;
   const product = await readPublicProduct(slug);
-  if (!product) notFound(); // real 404 status; design lives in not-found.tsx
+  if (!product) notFound();
 
   const image = product.image ?? product.images?.[0];
   const offer = parseIrrOffer(product.price_en);

@@ -337,6 +337,11 @@ model Product {
   isPro      Boolean   @default(false)
   statusFa   String    @default("published")
   statusEn   String    @default("published")
+  /// SEO meta fields — mirrors Recipe/Article SEO convention
+  metaTitleFa       String?
+  metaTitleEn       String?
+  metaDescriptionFa String?
+  metaDescriptionEn String?
   /// ORDERED tag slug list (chip order) — see Recipe.tagSlugs note.
   tagSlugs   Json?
   relatedRecipeIds  Json

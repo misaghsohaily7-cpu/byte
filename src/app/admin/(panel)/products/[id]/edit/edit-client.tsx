@@ -1,0 +1,417 @@
+"use client";
+
+/**
+ * /admin/products/[id]/edit client (B4) — simple product form, mirroring
+ * the B2/B3 editor patterns. Save → PUT /api/admin/products/<slug>/edit;
+ * Cancel → /admin/content. Slug displayed, never editable.
+ * Gallery textarea: one URL per line → sanitized (trim/dedupe) →
+ * imagesJson array on the server.
+ * NOTE: the Product model has no SEO meta columns — no SEO section here.
+ */
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, Save } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
+type VerticalOption = { id: string; nameFa: string; nameEn: string };
+
+export type ProductEditData = {
+  id: string;
+  slug: string;
+  nameFa: string;
+  nameEn: string;
+  blurbFa: string;
+  blurbEn: string;
+  priceFa: string | null;
+  priceEn: string | null;
+  image: string | null;
+  whyChoseFa: string | null;
+  whyChoseEn: string | null;
+  imagesText: string;
+  verticalId: string | null;
+  category: string | null;
+  inStock: boolean;
+  sku: string | null;
+  tagSlugs: string[];
+  published: boolean;
+  isPro: boolean;
+};
+
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+        {label}
+      </span>
+      {children}
+      {hint && <span className="block font-mono text-[9px] text-ink-soft">{hint}</span>}
+    </label>
+  );
+}
+
+function BilingualGroup({
+  fa,
+  en,
+  faNode,
+  enNode,
+}: {
+  fa: string;
+  en: string;
+  faNode: React.ReactNode;
+  enNode: React.ReactNode;
+}) {
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <Field label={`${fa} (FA)`}>{faNode}</Field>
+      <Field label={`${en} (EN)`}>{enNode}</Field>
+    </div>
+  );
+}
+
+export function ProductEditClient({
+  product,
+  verticals,
+  tags,
+}: {
+  product: ProductEditData;
+  verticals: VerticalOption[];
+  tags: TagOption[];
+}) {
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [nameFa, setNameFa] = useState(product.nameFa);
+  const [nameEn, setNameEn] = useState(product.nameEn);
+  const [blurbFa, setBlurbFa] = useState(product.blurbFa);
+  const [blurbEn, setBlurbEn] = useState(product.blurbEn);
+  const [priceFa, setPriceFa] = useState(product.priceFa ?? "");
+  const [priceEn, setPriceEn] = useState(product.priceEn ?? "");
+  const [image, setImage] = useState(product.image ?? "");
+  const [whyChoseFa, setWhyChoseFa] = useState(product.whyChoseFa ?? "");
+  const [whyChoseEn, setWhyChoseEn] = useState(product.whyChoseEn ?? "");
+  const [imagesText, setImagesText] = useState(product.imagesText);
+  const [verticalId, setVerticalId] = useState(product.verticalId ?? "");
+  const [category, setCategory] = useState(product.category ?? "");
+  const [inStock, setInStock] = useState(product.inStock);
+  const [sku, setSku] = useState(product.sku ?? "");
+  const [published, setPublished] = useState(product.published);
+  const [isPro, setIsPro] = useState(product.isPro);
+  const [selectedTags, setSelectedTags] = useState<Set<string>>(
+    new Set(product.tagSlugs),
+  );
+
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<{ nameFa?: string; nameEn?: string }>({});
+
+  function toggleTag(slug: string) {
+    setSelectedTags((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  }
+
+  function validate(): boolean {
+    const e: { nameFa?: string; nameEn?: string } = {};
+    if (nameFa.trim().length < 2) e.nameFa = "required (min 2 chars)";
+    if (nameEn.trim().length < 2) e.nameEn = "required (min 2 chars)";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  }
+
+  async function onSave() {
+    if (saving) return;
+    if (!validate()) {
+      toast({
+        title: "Validation failed",
+        description: "Both names are required (min 2 chars).",
+        variant: "destructive",
+      });
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/products/${encodeURIComponent(product.slug)}/edit`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nameFa: nameFa.trim(),
+          nameEn: nameEn.trim(),
+          blurbFa,
+          blurbEn,
+          priceFa: priceFa.trim() || null,
+          priceEn: priceEn.trim() || null,
+          image: image.trim() || null,
+          whyChoseFa: whyChoseFa.trim() || null,
+          whyChoseEn: whyChoseEn.trim() || null,
+          inStock,
+          sku: sku.trim() || null,
+          images: imagesText
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean),
+          category: category.trim() || null,
+          published,
+          isPro,
+          verticalId: verticalId.trim() || null,
+          tagSlugs: [...selectedTags],
+        }),
+      });
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok || payload.error) {
+        throw new Error(payload.error ?? String(res.status));
+      }
+      toast({
+        title: "Saved",
+        description: `${product.slug} updated — public pages revalidated.`,
+      });
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "unknown";
+      toast({
+        title: "Save failed",
+        description:
+          msg === "forbidden"
+            ? "Your role cannot edit products."
+            : msg === "sku_conflict"
+              ? "That SKU is already used by another product."
+              : "The product was NOT saved — try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* ---- basics ---- */}
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          BASICS.SYS
+        </p>
+        <BilingualGroup
+          fa="Name"
+          en="Name"
+          faNode={
+            <>
+              <Input
+                value={nameFa}
+                onChange={(e) => setNameFa(e.target.value)}
+                dir="rtl"
+                required
+                aria-invalid={Boolean(errors.nameFa)}
+              />
+              {errors.nameFa && (
+                <span className="font-mono text-[9px] font-bold text-brand">{errors.nameFa}</span>
+              )}
+            </>
+          }
+          enNode={
+            <>
+              <Input
+                value={nameEn}
+                onChange={(e) => setNameEn(e.target.value)}
+                dir="ltr"
+                required
+                aria-invalid={Boolean(errors.nameEn)}
+              />
+              {errors.nameEn && (
+                <span className="font-mono text-[9px] font-bold text-brand">{errors.nameEn}</span>
+              )}
+            </>
+          }
+        />
+        <BilingualGroup
+          fa="Blurb"
+          en="Blurb"
+          faNode={<Textarea value={blurbFa} onChange={(e) => setBlurbFa(e.target.value)} dir="rtl" rows={3} />}
+          enNode={<Textarea value={blurbEn} onChange={(e) => setBlurbEn(e.target.value)} dir="ltr" rows={3} />}
+        />
+        <BilingualGroup
+          fa="Why we chose it"
+          en="Why we chose it"
+          faNode={
+            <Textarea value={whyChoseFa} onChange={(e) => setWhyChoseFa(e.target.value)} dir="rtl" rows={3} />
+          }
+          enNode={
+            <Textarea value={whyChoseEn} onChange={(e) => setWhyChoseEn(e.target.value)} dir="ltr" rows={3} />
+          }
+        />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Vertical">
+            <Select value={verticalId || "none"} onValueChange={(v) => setVerticalId(v === "none" ? "" : v)}>
+              <SelectTrigger dir="ltr">
+                <SelectValue placeholder="select vertical" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">— none —</SelectItem>
+                {verticals.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.nameEn} / {v.nameFa}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Category" hint="raw taxonomy string">
+            <Input value={category} onChange={(e) => setCategory(e.target.value)} dir="ltr" />
+          </Field>
+        </div>
+      </section>
+
+      {/* ---- pricing ---- */}
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          PRICING.SYS
+        </p>
+        <BilingualGroup
+          fa="Price"
+          en="Price"
+          faNode={
+            <Input
+              value={priceFa}
+              onChange={(e) => setPriceFa(e.target.value)}
+              dir="rtl"
+              placeholder="۹۵٬۰۰۰ تومان"
+            />
+          }
+          enNode={
+            <Input
+              value={priceEn}
+              onChange={(e) => setPriceEn(e.target.value)}
+              dir="ltr"
+              placeholder="95,000 IRR"
+              className="font-mono"
+            />
+          }
+        />
+        <Field label="SKU" hint="must be unique across products">
+          <Input value={sku} onChange={(e) => setSku(e.target.value)} dir="ltr" className="font-mono" />
+        </Field>
+      </section>
+
+      {/* ---- state ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          STATE.SYS
+        </p>
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
+          <label className="flex items-center gap-3">
+            <Switch checked={published} onCheckedChange={setPublished} />
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Published</span>
+          </label>
+          <label className="flex items-center gap-3">
+            <Switch checked={inStock} onCheckedChange={setInStock} />
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">In stock</span>
+          </label>
+          <label className="flex items-center gap-3">
+            <Switch checked={isPro} onCheckedChange={setIsPro} />
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">BYTE CLUB (pro)</span>
+          </label>
+          <span className="font-mono text-[10px] text-ink-soft">
+            slug (fixed): <span dir="ltr">{product.slug}</span>
+          </span>
+        </div>
+      </section>
+
+      {/* ---- tags ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          TAGS.REG ({selectedTags.size} selected)
+        </p>
+        {tags.length === 0 ? (
+          <p className="font-mono text-xs text-ink-soft">no tags in registry</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {tags.map((t) => {
+              const on = selectedTags.has(t.slug);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => toggleTag(t.slug)}
+                  aria-pressed={on}
+                  className={cn(
+                    "flex min-h-[36px] items-center gap-2 border-2 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors",
+                    on
+                      ? "border-ink bg-ink text-cream"
+                      : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
+                  )}
+                >
+                  {t.nameEn} / {t.nameFa}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* ---- gallery ---- */}
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          GALLERY.SYS
+        </p>
+        <Field label="Primary image URL">
+          <Input value={image} onChange={(e) => setImage(e.target.value)} dir="ltr" placeholder="/uploads/…" className="font-mono" />
+        </Field>
+        <Field label="Gallery URLs" hint="one URL per line — duplicates and blanks are dropped on save">
+          <Textarea
+            value={imagesText}
+            onChange={(e) => setImagesText(e.target.value)}
+            dir="ltr"
+            rows={4}
+            className="font-mono text-xs"
+            placeholder={"/uploads/a.webp\n/uploads/b.webp"}
+          />
+        </Field>
+      </section>
+
+      {/* ---- actions ---- */}
+      <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+        <Button
+          type="button"
+          onClick={onSave}
+          disabled={saving}
+          className="min-h-[40px] border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+        >
+          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+          {saving ? "Saving…" : "Save"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => router.push("/admin/content")}
+          className="min-h-[40px] border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm"
+        >
+          Cancel
+        </Button>
+        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+          PUT /api/admin/products/{product.slug}/edit
+        </span>
+      </div>
+    </div>
+  );
+}
