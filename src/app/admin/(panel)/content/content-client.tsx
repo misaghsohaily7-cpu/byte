@@ -1,18 +1,14 @@
 "use client";
 
 /**
- * /admin/content client (B1) — utilitarian, dir=ltr, English.
+ * /admin/content client (B1 + Edit Links) — utilitarian, dir=ltr, English.
  * Three tabs (RECIPES | ARTICLES | PRODUCTS, counts in labels), one row
  * per item: title (FA primary / EN secondary), slug, vertical, kind-specific
- * column, publish badge, one-click Switch toggle.
- *
- * Toggle is OPTIMISTIC: the switch flips immediately; the API write is
- * confirmed server-side (requirePanel + zod + Prisma) and on failure the
- * row reverts with an error toast. The API fires the full revalidateContent
- * sweep, so public listings/sitemap pick the change up without manual steps.
+ * column, publish badge, Edit button, and one-click Switch toggle.
  */
+import Link from "next/link";
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Pencil } from "lucide-react";
 import type { ContentOverview, ContentOverviewRow } from "@/lib/repositories/content";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -109,7 +105,7 @@ function ContentTable({
               Status
             </TableHead>
             <TableHead className="text-right font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-              Published
+              Actions
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -152,16 +148,30 @@ function ContentTable({
                 <PublishBadge published={row.published} />
               </TableCell>
               <TableCell className="text-right">
-                <Switch
-                  checked={row.published}
-                  disabled={busyId === row.id}
-                  aria-label={`Toggle publish for ${row.slug}`}
-                  onCheckedChange={() => onToggle(row)}
-                  className="ml-auto data-[state=checked]:bg-leaf data-[state=unchecked]:bg-input"
-                />
-                {busyId === row.id && (
-                  <Loader2 className="ml-2 inline h-3.5 w-3.5 animate-spin text-ink-soft" aria-hidden />
-                )}
+                <div className="flex items-center justify-end gap-2">
+                  {/* Edit Button */}
+                  <Link
+                    href={`/admin/${kind}/${row.slug}/edit`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded border border-ink/30 text-ink hover:bg-ink/5 transition-colors"
+                    title={`Edit ${meta.label.slice(0, -1)}: ${row.slug}`}
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </Link>
+
+                  {/* Publish Switch */}
+                  <Switch
+                    checked={row.published}
+                    disabled={busyId === row.id}
+                    aria-label={`Toggle publish for ${row.slug}`}
+                    onCheckedChange={() => onToggle(row)}
+                    className="data-[state=checked]:bg-leaf data-[state=unchecked]:bg-input"
+                  />
+                  
+                  {/* Loading Spinner */}
+                  {busyId === row.id && (
+                    <Loader2 className="inline h-3.5 w-3.5 animate-spin text-ink-soft" aria-hidden />
+                  )}
+                </div>
               </TableCell>
             </TableRow>
           ))}

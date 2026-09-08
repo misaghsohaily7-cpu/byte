@@ -62,6 +62,41 @@ export type AdminArticleFull = {
 
 const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
 
+/* ------------------------------------------------------------------ */
+/* BODY ⇄ PLAIN TEXT (B2 simple editor)                                */
+/*                                                                     */
+/* The B2 editor edits bodyFa/bodyEn as PLAIN TEXT (textarea). These   */
+/* pure helpers round-trip blocks ⇄ text without loss for paragraph    */
+/* blocks. Image blocks round-trip as `![alt_fa](src)` lines — alt_en  */
+/* is preserved on read but degrades on re-save via the B2 editor      */
+/* (rich-editor scope, later phase).                                   */
+/* ------------------------------------------------------------------ */
+
+const IMAGE_LINE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
+
+export function articleBlocksToText(blocks: ArticleBlock[]): string {
+  return blocks
+    .map((b) => (b.type === "image" ? `![${b.alt_fa ?? ""}](${b.src})` : b.text))
+    .join("\n\n");
+}
+
+export function articleTextToBlocks(text: string): ArticleBlock[] {
+  return text
+    .split(/\n{2,}/)
+    .map((chunk) => chunk.trim())
+    .filter(Boolean)
+    .flatMap((chunk): ArticleBlock[] => {
+      const m = IMAGE_LINE.exec(chunk);
+      if (m && chunk === m[0]) {
+        const src = m[2].trim();
+        return src
+          ? [{ type: "image", src, ...(m[1] ? { alt_fa: m[1] } : {}) }]
+          : [];
+      }
+      return [{ type: "paragraph", text: chunk }];
+    });
+}
+
 /** Defensive block normalization on read (legacy string[] tolerated). */
 function normalizeArticleBlocks(raw: unknown): ArticleBlock[] {
   if (!Array.isArray(raw)) return [];
@@ -179,6 +214,18 @@ export async function isArticleSlugTaken(slug: string, excludeId?: string): Prom
   return !!row && row.id !== excludeId;
 }
 
+/**
+ * Resolve an article by its cuid id OR its slug — the slug-based editor
+ * route (/admin/articles/<slug>/edit) uses this; cuid links keep working.
+ */
+export async function getAdminArticleByRef(ref: string): Promise<AdminArticleFull | null> {
+  const row = await db.article.findFirst({
+    where: { OR: [{ id: ref }, { slug: ref }] },
+    select: { id: true },
+  });
+  return row ? getAdminArticle(row.id) : null;
+}
+
 export async function suggestArticleSlug(titleEn: string): Promise<string> {
   const base = slugifyEn(titleEn) || "article";
   let candidate = base;
@@ -248,6 +295,9 @@ export type ArticleUpdateData = {
   publishDate?: string; // ISO
   // body arrives as BLOCKS from the editor (paragraph | image)
   isPro?: boolean;
+  /// B2 editor: master visibility flag ONLY (mirrors the B1 toggle scope —
+  /// per-locale statuses stay owned by the R4b publish engine).
+  published?: boolean;
   metaTitleFa?: string | null;
   metaTitleEn?: string | null;
   metaDescriptionFa?: string | null;
@@ -276,6 +326,16 @@ export async function updateAdminArticle(
     async (tx) => {
       if (Object.keys(patch).length > 0) {
         await tx.article.update({ where: { id }, data: patch });
+      }
+      if (data.tagSlugs) {
+        // B2: keep the implicit m2m in sync with the tagSlugs JSON cache —
+        // before this, PATCH writes updated ONLY the JSON column and the
+        // relation silently drifted. `set` by unique slug: adds new,
+        // removes dropped, never deletes Tag rows themselves.
+        await tx.article.update({
+          where: { id },
+          data: { tags: { set: data.tagSlugs.map((slug) => ({ slug })) } },
+        });
       }
       if (data.relatedRecipeIds) {
         // BIDIRECTIONAL SYNC — mirror onto the recipes' relatedArticleIds

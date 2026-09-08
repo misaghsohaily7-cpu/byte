@@ -1,0 +1,144 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requirePanel } from "@/lib/admin-guard";
+import { db } from "@/lib/db";
+import {
+  getAdminVariationForEdit,
+  updateAdminVariationFull,
+} from "@/lib/repositories/recipes";
+import { revalidateContent } from "@/lib/revalidate-content";
+
+const stepBlock = z.object({
+  text_fa: z.string().min(1).max(2000),
+  text_en: z.string().min(1).max(2000),
+  image: z.string().max(500).optional(),
+  timer_min: z.number().int().min(0).max(10_000).optional(),
+  is_pro_tip: z.boolean().optional(),
+});
+
+const formulaRow = z.object({
+  ingredientId: z.string().min(1).max(80),
+  bakersPct: z.number().min(0).max(1000),
+  isFlour: z.boolean(),
+  isWater: z.boolean(),
+});
+
+const editSchema = z.object({
+  nameFa: z.string().trim().min(1).max(120),
+  nameEn: z.string().trim().min(1).max(120),
+  source: z.string().max(200),
+  targetPieces: z.number().int().min(1).max(1000),
+  targetWeightPerPieceG: z.number().min(1).max(10_000),
+  fermentType: z.string().min(1).max(80),
+  fermentHours: z.number().min(0).max(1000),
+  fermentTempC: z.number().min(-50).max(500),
+  published: z.boolean(),
+  isPro: z.boolean(),
+  prefermentType: z.string().max(80).nullable(),
+  prefermentFlourPct: z.number().min(0).max(100).nullable(),
+  prefermentHydrationPct: z.number().min(0).max(100).nullable(),
+  prefermentYeastPct: z.number().min(0).max(100).nullable(),
+  starterHydrationPct: z.number().min(0).max(100).nullable(),
+  proNotesFa: z.string().max(4000).nullable(),
+  proNotesEn: z.string().max(4000).nullable(),
+  steps: z.array(stepBlock).max(60),
+  formula: z.array(formulaRow).max(60),
+});
+
+export async function PUT(
+  request: Request,
+  { params }: { params: Promise<{ id: string; variation: string }> },
+) {
+  const guard = await requirePanel();
+  if (!guard.ok) return guard.res;
+
+  const { id: recipeRef, variation: variationSlug } = await params;
+  const found = await getAdminVariationForEdit(recipeRef, variationSlug);
+  if (!found) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  const parsed = editSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  try {
+    await updateAdminVariationFull(found.variation.id, parsed.data);
+    revalidateContent({ tags: [] });
+
+    return NextResponse.json({
+      variation: {
+        id: found.variation.id,
+        slug: found.variation.slug,
+        recipeSlug: found.recipe.slug,
+        published: parsed.data.published,
+      },
+    });
+  } catch (error) {
+    console.error("[api/admin/recipes/[id]/[variation]/edit PUT]", error);
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ id: string; variation: string }> }
+) {
+  const guard = await requirePanel();
+  if (!guard.ok) return guard.res;
+
+  const { id: recipeRef, variation: variationSlug } = await params;
+
+  const recipe = await db.recipe.findFirst({
+    where: {
+      OR: [{ id: recipeRef }, { slug: recipeRef }],
+    },
+    include: { tags: true },
+  });
+
+  if (!recipe) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
+  const variation = await db.recipeVariation.findFirst({
+    where: {
+      recipeId: recipe.id,
+      slug: variationSlug,
+    },
+  });
+
+  if (!variation) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+
+  const variationCount = await db.recipeVariation.count({
+    where: { recipeId: recipe.id },
+  });
+
+  if (variationCount <= 1) {
+    return NextResponse.json(
+      { error: "cannot_delete_last_variation" },
+      { status: 400 }
+    );
+  }
+
+  await db.recipeVariation.delete({
+    where: { id: variation.id },
+  });
+
+  const tagSlugs = recipe.tags.map((t) => t.slug);
+  await revalidateContent({ tags: tagSlugs });
+
+  return NextResponse.json({
+    success: true,
+    message: "Variation deleted successfully",
+  });
+}

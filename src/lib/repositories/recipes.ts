@@ -395,6 +395,9 @@ export type RecipeUpdateBase = {
   cookMin?: number;
   featured?: boolean;
   isPro?: boolean;
+  /// B3 editor: master visibility flag ONLY (mirrors the B1/B2 toggle
+  /// scope — per-locale statuses stay owned by the R4b publish engine).
+  published?: boolean;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
   relatedArticleIds?: string[];
@@ -461,6 +464,15 @@ export async function updateAdminRecipe(
       if (Object.keys(patch).length > 0) {
         await tx.recipe.update({ where: { id }, data: patch });
       }
+      if (data.base?.tagSlugs) {
+        // B3: keep the implicit m2m in sync with the tagSlugs JSON cache —
+        // same drift fix as the B2 article editor. `set` by unique slug:
+        // adds new, removes dropped, never deletes Tag rows themselves.
+        await tx.recipe.update({
+          where: { id },
+          data: { tags: { set: data.base.tagSlugs.map((slug) => ({ slug })) } },
+        });
+      }
       for (const v of data.variations ?? []) {
         const { id: vid, steps, topping, bakingProfile, ...meta } = v;
         const vPatch: Record<string, unknown> = {
@@ -511,6 +523,106 @@ export async function replaceFormula(
     },
     TX_OPTS,
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* B3 — slug-based simple editors                                      */
+/*                                                                     */
+/* The [id] dynamic segment name is forced by the pre-existing R4b     */
+/* editor routes (Next.js forbids two different dynamic names at the   */
+/* same level); the VALUE these helpers receive is the recipe SLUG     */
+/* (cuid ids resolve too).                                             */
+/* ------------------------------------------------------------------ */
+
+/** Resolve a recipe by cuid id OR slug, then reuse the full read. */
+export async function getAdminRecipeByRef(ref: string): Promise<AdminRecipeFull | null> {
+  const row = await db.recipe.findFirst({
+    where: { OR: [{ id: ref }, { slug: ref }] },
+    select: { id: true },
+  });
+  return row ? getAdminRecipe(row.id) : null;
+}
+
+/** Variation for the B3 variation editor — parent resolved by slug/id ref. */
+export async function getAdminVariationForEdit(
+  recipeRef: string,
+  variationSlug: string,
+): Promise<{ recipe: { id: string; slug: string }; variation: AdminVariation } | null> {
+  const recipe = await getAdminRecipeByRef(recipeRef);
+  if (!recipe) return null;
+  const variation =
+    recipe.variations.find((v) => v.slug === variationSlug) ??
+    recipe.variations.find((v) => v.id === variationSlug);
+  if (!variation) return null;
+  return {
+    recipe: { id: recipe.id, slug: recipe.slug },
+    variation,
+  };
+}
+
+export type VariationFullUpdate = {
+  nameFa: string;
+  nameEn: string;
+  source: string;
+  targetPieces: number;
+  targetWeightPerPieceG: number;
+  fermentType: string;
+  fermentHours: number;
+  fermentTempC: number;
+  published: boolean;
+  isPro: boolean;
+  prefermentType: string | null;
+  prefermentFlourPct: number | null;
+  prefermentHydrationPct: number | null;
+  prefermentYeastPct: number | null;
+  starterHydrationPct: number | null;
+  proNotesFa: string | null;
+  proNotesEn: string | null;
+  steps: AdminStepBlock[];
+  formula: { ingredientId: string; bakersPct: number; isFlour: boolean; isWater: boolean }[];
+};
+
+/**
+ * B3 variation save — ONE atomic transaction for meta + steps + formula
+ * (meta/steps via the R4b VariationMetaUpdate mapping; formula via the
+ * replaceFormula delete+createMany sweep, deduped by ingredientId,
+ * order = array index). Only fields in VariationFullUpdate are written —
+ * the variation slug is the URL identifier and is NOT accepted.
+ */
+export async function updateAdminVariationFull(
+  variationId: string,
+  data: VariationFullUpdate,
+): Promise<boolean> {
+  await db.$transaction(
+    async (tx) => {
+      const { steps, formula, ...meta } = data;
+      await tx.recipeVariation.update({
+        where: { id: variationId },
+        data: { ...meta, steps },
+      });
+      await tx.formulaItem.deleteMany({ where: { variationId } });
+      const seen = new Set<string>();
+      const unique = formula.filter((r) => {
+        if (!r.ingredientId || seen.has(r.ingredientId)) return false;
+        seen.add(r.ingredientId);
+        return true;
+      });
+      if (unique.length > 0) {
+        await tx.formulaItem.createMany({
+          data: unique.map((r, i) => ({
+            variationId,
+            ingredientId: r.ingredientId,
+            bakersPct: r.bakersPct,
+            isFlour: r.isFlour,
+            isWater: r.isWater,
+            order: i,
+          })),
+        });
+      }
+    },
+    TX_OPTS,
+  );
+  return true;
 }
 
 /* ------------------------------------------------------------------ */
