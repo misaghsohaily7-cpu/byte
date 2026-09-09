@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ImageUpload } from "@/components/admin/image-upload";
 import type { AuthorOption } from "@/lib/repositories/users";
 
 type VariationLite = {
@@ -387,8 +388,8 @@ export function RecipeEditClient({
           }
         />
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Image URL" hint="URL input — upload lands later">
-            <Input value={image} onChange={(e) => setImage(e.target.value)} dir="ltr" placeholder="/img/…" />
+          <Field label="Image">
+            <ImageUpload value={image} onChange={setImage} label="Image" />
           </Field>
           <Field label="Difficulty">
             <Select value={difficulty} onValueChange={setDifficulty}>

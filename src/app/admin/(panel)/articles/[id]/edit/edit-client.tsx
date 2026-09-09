@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ImageUpload } from "@/components/admin/image-upload";
 
 export type ArticleEditData = {
   id: string;
@@ -284,8 +285,8 @@ export function ArticleEditClient({
           }
         />
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Cover image URL" hint="URL input — upload lands later">
-            <Input value={cover} onChange={(e) => setCover(e.target.value)} dir="ltr" placeholder="/img/…" />
+          <Field label="Cover image">
+            <ImageUpload value={cover} onChange={setCover} label="Cover image" />
           </Field>
           <Field label="Publish date">
             <Input

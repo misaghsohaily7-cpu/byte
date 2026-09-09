@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { ImageUpload } from "@/components/admin/image-upload";
 
 type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
 type VerticalOption = { id: string; nameFa: string; nameEn: string };
@@ -374,8 +375,8 @@ export function ProductEditClient({
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           GALLERY.SYS
         </p>
-        <Field label="Primary image URL">
-          <Input value={image} onChange={(e) => setImage(e.target.value)} dir="ltr" placeholder="/uploads/…" className="font-mono" />
+        <Field label="Primary image">
+          <ImageUpload value={image} onChange={setImage} label="Primary image" />
         </Field>
         <Field label="Gallery URLs" hint="one URL per line — duplicates and blanks are dropped on save">
           <Textarea
