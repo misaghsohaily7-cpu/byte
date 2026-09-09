@@ -1,44 +1,49 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin-guard";
 import {
-  countAdmins,
-  getUserRole,
-  isAdminRole,
+  countActiveAdmins,
+  getUserActiveState,
   isAssignableRole,
-  updateUserRole,
+  updateUserAdmin,
 } from "@/lib/repositories/users";
 
 /**
- * PATCH /api/admin/users/[id] — ROLE CHANGE (R4a). ADMIN-ONLY.
+ * /api/admin/users/[id] — ROLE + ACTIVE MANAGEMENT. ADMIN-ONLY
+ * (requireAdmin — live role + session-version gate).
  *
- * Body: { role: "admin" | "editor" | "user" }
+ * PUT/PATCH { role?, isActive? }
+ *   Guards:
+ *     - self-role-change forbidden (403) — accidental last-admin lockout
+ *     - self-deactivation forbidden (403 self_deactivate)
+ *     - demoting the last active admin → 409 last_admin (R4a contract)
+ *     - deactivating the last active admin → 400 last_admin
+ *   - sessionVersion bumps on role change AND deactivation (updateUserAdmin)
  *
- * Guards:
- *   - live admin role check (same as the collection route)
- *   - self-demotion forbidden (an admin cannot change their own role —
- *     locks out the last admin by accident)
- *   - last-admin guard: demoting the ONLY admin is refused (409)
+ * DELETE — SOFT delete: isActive=false (never a row removal), with the
+ * last-admin guard + sessionVersion bump. Same data effect as
+ * deactivation; exists as a verb for the UI's Delete action.
  *
  * Error contract (JSON): { error: "code" }
- *   unauthorized | forbidden | invalid_input | not_found | last_admin
+ *   unauthorized | forbidden | invalid_input | not_found |
+ *   self_role_change | self_deactivate | last_admin | server_error
  */
 
-const patchSchema = z.object({ role: z.string() });
+const putSchema = z
+  .object({
+    role: z.string().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((d) => d.role !== undefined || d.isActive !== undefined, {
+    message: "role or isActive required",
+  });
 
-export async function PATCH(
+export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const session = await getServerSession(authOptions).catch(() => null);
-  const adminId = session?.user?.id;
-  if (!adminId) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
-  if (!isAdminRole(await getUserRole(adminId))) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.res;
 
   let body: unknown;
   try {
@@ -47,26 +52,89 @@ export async function PATCH(
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
-  const parsed = patchSchema.safeParse(body);
-  if (!parsed.success || !isAssignableRole(parsed.data.role)) {
+  const parsed = putSchema.safeParse(body);
+  if (
+    !parsed.success ||
+    (parsed.data.role !== undefined && !isAssignableRole(parsed.data.role))
+  ) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
+  const { role, isActive } = parsed.data;
 
-  const { id } = await params;
+  let { id } = await params;
+  id = id.trim();
 
-  // self-demotion guard — the session admin cannot alter their own role
-  if (id === adminId) {
-    return NextResponse.json({ error: "self_role_change" }, { status: 409 });
+  const target = await getUserActiveState(id);
+  if (!target) return NextResponse.json({ error: "not_found" }, { status: 404 });
+
+  // self guards — the session admin cannot alter their own role or
+  // deactivate themselves (accidental lockout protection)
+  if (id === guard.userId && role !== undefined) {
+    return NextResponse.json({ error: "self_role_change" }, { status: 403 });
+  }
+  if (id === guard.userId && isActive === false) {
+    return NextResponse.json({ error: "self_deactivate" }, { status: 403 });
   }
 
-  // last-admin guard — demoting the only admin would lock user management
-  if (parsed.data.role !== "admin" && (await countAdmins()) <= 1) {
+  // last-admin guards — counts ACTIVE admins, and only matters when the
+  // TARGET is an admin (demoting/deactivating an editor never changes the
+  // admin count):
+  //   - role demotion of the last active admin → 409 (R4a contract)
+  //   - deactivation of the last active admin → 400
+  if (
+    role !== undefined &&
+    target.role === "admin" &&
+    role !== "admin" &&
+    (await countActiveAdmins()) <= 1
+  ) {
     return NextResponse.json({ error: "last_admin" }, { status: 409 });
   }
+  if (
+    isActive === false &&
+    target.role === "admin" &&
+    target.isActive &&
+    (await countActiveAdmins()) <= 1
+  ) {
+    return NextResponse.json({ error: "last_admin" }, { status: 400 });
+  }
 
-  const user = await updateUserRole(id, parsed.data.role);
-  if (!user) {
+  const user = await updateUserAdmin(id, { role, isActive });
+  if (!user.ok) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
-  return NextResponse.json({ user });
+  return NextResponse.json({ user: user.user });
+}
+
+/** PATCH — legacy alias of PUT (the R4a editor UI still speaks PATCH). */
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  return PUT(request, { params });
+}
+
+export async function DELETE(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const guard = await requireAdmin();
+  if (!guard.ok) return guard.res;
+
+  let { id } = await params;
+  id = id.trim();
+
+  if (id === guard.userId) {
+    return NextResponse.json({ error: "self_deactivate" }, { status: 403 });
+  }
+  const target = await getUserActiveState(id);
+  if (!target) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (target.role === "admin" && target.isActive && (await countActiveAdmins()) <= 1) {
+    return NextResponse.json({ error: "last_admin" }, { status: 400 });
+  }
+
+  const user = await updateUserAdmin(id, { isActive: false });
+  if (!user.ok) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+  return NextResponse.json({ user: user.user });
 }

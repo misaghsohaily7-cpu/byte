@@ -17,6 +17,9 @@ import { revalidateContent } from "@/lib/revalidate-content";
  * via getAdminRecipeByRef). The slug itself is NOT an accepted field —
  * the URL identifier cannot change here.
  *
+ * GET returns the same editor payload the edit page server-renders
+ * (getAdminRecipeByRef) — used by client-side round-trip checks.
+ *
  * Guard: requirePanel() — session identity + LIVE panel role + session
  * version (same pattern as every other admin API).
  *
@@ -24,6 +27,10 @@ import { revalidateContent } from "@/lib/revalidate-content";
  * and are converted to the stored string[] server-side. titleFa/titleEn
  * required. Only the master `published` flag is written — per-locale
  * statuses stay owned by the R4b publish engine (B1/B2 convention).
+ *
+ * PHASE 1.2: accepts the extended recipe fields — servings (default 4) +
+ * nutritionJson/equipmentJson/tipsJson repeater arrays (null clears the
+ * field). Shapes are validated per-row; unknown extra keys are stripped.
  *
  * After a successful write the established revalidateContent() engine
  * purges the full public content surface, scoped to the recipe's tags.
@@ -34,6 +41,25 @@ import { revalidateContent } from "@/lib/revalidate-content";
 
 const storyText = z.string().max(60_000);
 
+/* PHASE 1.2 — repeater row shapes (open text/number slots; the UI owns
+   the semantics). Empty-string optionals normalize to null. */
+const nutritionRow = z.object({
+  label: z.string().max(120),
+  amount: z.string().max(40),
+  unit: z.string().max(40),
+  dailyValue: z.string().max(40).optional().nullable(),
+});
+const equipmentRow = z.object({
+  name: z.string().max(200),
+  link: z.string().max(500).optional().nullable(),
+  image: z.string().max(500).optional().nullable(),
+});
+const tipRow = z.object({
+  text_fa: z.string().max(2000),
+  text_en: z.string().max(2000),
+  is_pro_tip: z.boolean().optional(),
+});
+
 const editSchema = z.object({
   titleFa: z.string().trim().min(2).max(160),
   titleEn: z.string().trim().min(2).max(160),
@@ -42,7 +68,9 @@ const editSchema = z.object({
   storyFa: storyText,
   storyEn: storyText,
   image: z.string().max(500),
-  difficulty: z.enum(["easy", "medium", "advanced"]),
+  /* PHASE 1.2 — legacy easy/medium/advanced stay valid (existing rows +
+     public filter); professional added for the new tier. */
+  difficulty: z.enum(["easy", "medium", "advanced", "professional"]),
   prepMin: z.number().int().min(0).max(10_000),
   cookMin: z.number().int().min(0).max(10_000),
   featured: z.boolean(),
@@ -52,6 +80,11 @@ const editSchema = z.object({
   verticalId: z.string().min(1).max(80),
   category: z.string().max(200).nullable(),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
+  /* PHASE 1.2 — extended fields. Arrays validated per-row; null clears. */
+  servings: z.number().int().min(1).max(99).default(4),
+  nutritionJson: z.array(nutritionRow).max(40).nullable(),
+  equipmentJson: z.array(equipmentRow).max(40).nullable(),
+  tipsJson: z.array(tipRow).max(40).nullable(),
   metaTitleFa: z.string().max(200).nullable(),
   metaTitleEn: z.string().max(200).nullable(),
   metaDescriptionFa: z.string().max(400).nullable(),
@@ -64,6 +97,21 @@ function storyTextToList(text: string): string[] {
     .split(/\n{2,}/)
     .map((chunk) => chunk.trim())
     .filter(Boolean);
+}
+
+export async function GET(
+  _request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const guard = await requirePanel();
+  if (!guard.ok) return guard.res;
+
+  const { id: ref } = await params;
+  const recipe = await getAdminRecipeByRef(ref);
+  if (!recipe) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+  return NextResponse.json({ recipe });
 }
 
 export async function PUT(
@@ -121,6 +169,10 @@ export async function PUT(
         verticalId: d.verticalId,
         category: d.category,
         tagSlugs: d.tagSlugs,
+        servings: d.servings,
+        nutritionJson: d.nutritionJson,
+        equipmentJson: d.equipmentJson,
+        tipsJson: d.tipsJson,
       },
       seo: {
         metaTitleFa: d.metaTitleFa,

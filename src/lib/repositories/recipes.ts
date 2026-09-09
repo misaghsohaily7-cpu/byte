@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 import { revalidateContent } from "@/lib/revalidate-content";
 
 /**
@@ -104,6 +105,12 @@ export type AdminRecipeFull = {
   difficulty: string;
   prepMin: number;
   cookMin: number;
+  /// PHASE 1.2 — extended recipe fields (nutritionJson/equipmentJson/tipsJson
+  /// arrive as raw Json; the editor client parses defensively)
+  servings: number;
+  nutritionJson: unknown;
+  equipmentJson: unknown;
+  tipsJson: unknown;
   featured: boolean;
   published: boolean;
   isPro: boolean;
@@ -275,6 +282,10 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     difficulty: r.difficulty,
     prepMin: r.prepMin,
     cookMin: r.cookMin,
+    servings: r.servings,
+    nutritionJson: r.nutritionJson ?? null,
+    equipmentJson: r.equipmentJson ?? null,
+    tipsJson: r.tipsJson ?? null,
     featured: r.featured,
     published: r.published,
     isPro: r.isPro,
@@ -397,6 +408,13 @@ export type RecipeUpdateBase = {
   difficulty?: string;
   prepMin?: number;
   cookMin?: number;
+  /// PHASE 1.2 — extended fields. The Json columns accept plain arrays from
+  /// the route layer; updateAdminRecipe maps null → Prisma.DbNull (plain
+  /// null is rejected at runtime for nullable Json columns).
+  servings?: number;
+  nutritionJson?: unknown;
+  equipmentJson?: unknown;
+  tipsJson?: unknown;
   featured?: boolean;
   isPro?: boolean;
   /// B3 editor: master visibility flag ONLY (mirrors the B1/B2 toggle
@@ -455,6 +473,13 @@ export async function updateAdminRecipe(
   const patch: Record<string, unknown> = {};
   if (data.base) {
     Object.assign(patch, data.base);
+    // PHASE 1.2 — nullable Json columns: route sends arrays or null
+    // (null = "clear the field"). Plain null is NOT a valid update value
+    // for Json? — map to the DbNull sentinel; undefined = not sent.
+    for (const key of ["nutritionJson", "equipmentJson", "tipsJson"] as const) {
+      if (patch[key] === null) patch[key] = Prisma.DbNull;
+      else if (patch[key] === undefined) delete patch[key];
+    }
     if (typeof patch.slug === "string") {
       const wanted = slugifyEn(patch.slug);
       if (!wanted) delete patch.slug;

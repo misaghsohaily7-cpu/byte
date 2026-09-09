@@ -88,6 +88,7 @@ export default async function AdminDashboardPage() {
               {label}
             </Link>
           ))}
+          <span className="self-center bg-leaf text-ink font-mono text-[10px] px-2 py-1 rounded border-2 border-ink">System Status: Online</span>
         </div>
       </div>
 

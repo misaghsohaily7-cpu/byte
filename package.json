@@ -15,6 +15,7 @@
     "db:migrate-users": "bun prisma/migrate-users.ts",
     "db:backup": "bun prisma/backup-pg.ts",
     "db:seed-plans": "bun prisma/seed-plans.ts",
+    "db:seed-taxonomy": "node prisma/seed-taxonomy.mjs",
     "db:backup-verify": "bun prisma/verify-backup-pg.ts"
   },
   "dependencies": {

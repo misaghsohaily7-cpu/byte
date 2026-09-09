@@ -11,7 +11,9 @@ export type ColorToken =
   | "brand"
   | "crust"
   | "leaf"
-  | "olive";
+  | "olive"
+  | "cooking"
+  | "health";
 
 export interface Vertical {
   id: VerticalId;
@@ -106,7 +108,7 @@ export interface Variation {
   pro_notes_locked?: true;
 }
 
-export type Difficulty = "easy" | "medium" | "advanced";
+export type Difficulty = "easy" | "medium" | "advanced" | "professional";
 
 /**
  * C1 AUTHOR ATTRIBUTION — public-safe author projection. Present ONLY when

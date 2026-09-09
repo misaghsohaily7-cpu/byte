@@ -2,14 +2,22 @@
 
 /**
  * /admin/recipes/[id]/edit client (B3 + Delete Variation)
+ *
+ * PHASE 1.2 — extended recipe fields: META.SYS (servings + featured +
+ * difficulty), and three Repeater sections (NUTRITION.SYS / EQUIPMENT.SYS /
+ * TIPS.SYS) backed by the nutritionJson / equipmentJson / tipsJson JSON
+ * columns. Shared RepeaterRow keeps the three sections DRY; all JSON
+ * fields parse defensively on mount (null/empty → empty repeater) and
+ * stringify into the PUT body on save.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, PencilLine, Plus, Save, Trash2 } from "lucide-react";
+import { FlaskConical, Loader2, PencilLine, Plus, Save, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -32,6 +40,27 @@ type VariationLite = {
   formulaCount: number;
 };
 
+/* PHASE 1.2 — repeater row shapes (mirror the API Zod schemas) */
+export type NutritionRow = {
+  label: string;
+  amount: string;
+  unit: string;
+  dailyValue?: string | null;
+};
+export type EquipmentRow = { name: string; link?: string | null; image?: string | null };
+export type TipRow = { text_fa: string; text_en: string; is_pro_tip?: boolean };
+
+/** Defensive parse for the JSON string the server page ships (null/empty/garbage → []). */
+function parseRepeater<T>(raw: string | null): T[] {
+  if (!raw) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? (v as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export type RecipeEditData = {
   id: string;
   slug: string;
@@ -45,6 +74,11 @@ export type RecipeEditData = {
   difficulty: string;
   prepMin: number;
   cookMin: number;
+  // PHASE 1.2 — extended fields (JSON arrives as a raw string or null)
+  servings: number;
+  nutritionJson: string | null;
+  equipmentJson: string | null;
+  tipsJson: string | null;
   featured: boolean;
   published: boolean;
   isPro: boolean;
@@ -105,6 +139,69 @@ function BilingualGroup({
   );
 }
 
+/**
+ * PHASE 1.2 — DRY repeater row shell: one bordered row with a per-row
+ * delete button (visible only while there is more than one row) and the
+ * "add row" action rendered by the parent section under the list.
+ */
+function RepeaterRow({
+  label,
+  onRemove,
+  canRemove,
+  children,
+}: {
+  label: string;
+  onRemove: () => void;
+  canRemove: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="border-2 border-line p-3">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
+          {label}
+        </span>
+        {canRemove && (
+          <Button
+            type="button"
+            variant="destructive"
+            size="sm"
+            onClick={onRemove}
+            aria-label={`Remove ${label}`}
+            className="min-h-[24px] border-2 border-brand bg-brand px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
+          >
+            <Trash2 className="h-3 w-3" aria-hidden /> X
+          </Button>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Shared "Add Row" button style for the three repeater sections. */
+function AddRowButton({
+  onClick,
+  children,
+  disabled,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="min-h-[32px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft disabled:opacity-50"
+    >
+      <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+      {children}
+    </Button>
+  );
+}
+
 export function RecipeEditClient({
   recipe,
   authors,
@@ -146,6 +243,17 @@ export function RecipeEditClient({
   const [metaDescriptionEn, setMetaDescriptionEn] = useState(
     recipe.metaDescriptionEn ?? "",
   );
+
+  /* PHASE 1.2 — extended fields. Servings defaults to 4; the three
+     repeaters parse the raw JSON defensively (null/empty/garbage → []). */
+  const [servings, setServings] = useState(String(recipe.servings ?? 4));
+  const [nutrition, setNutrition] = useState<NutritionRow[]>(
+    parseRepeater<NutritionRow>(recipe.nutritionJson),
+  );
+  const [equipment, setEquipment] = useState<EquipmentRow[]>(
+    parseRepeater<EquipmentRow>(recipe.equipmentJson),
+  );
+  const [tips, setTips] = useState<TipRow[]>(parseRepeater<TipRow>(recipe.tipsJson));
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titleFa?: string; titleEn?: string }>({});
@@ -197,6 +305,25 @@ export function RecipeEditClient({
           difficulty,
           prepMin: Number(prepMin) || 0,
           cookMin: Number(cookMin) || 0,
+          // PHASE 1.2 — extended fields. Empty optionals → null; arrays are
+          // sent in full (the API validates per-row shapes).
+          servings: Math.max(1, Number(servings) || 4),
+          nutritionJson: nutrition.map((r) => ({
+            label: r.label.trim(),
+            amount: r.amount.trim(),
+            unit: r.unit.trim(),
+            dailyValue: r.dailyValue?.trim() || null,
+          })),
+          equipmentJson: equipment.map((r) => ({
+            name: r.name.trim(),
+            link: r.link?.trim() || null,
+            image: r.image?.trim() || null,
+          })),
+          tipsJson: tips.map((r) => ({
+            text_fa: r.text_fa.trim(),
+            text_en: r.text_en.trim(),
+            is_pro_tip: Boolean(r.is_pro_tip),
+          })),
           featured,
           published,
           isPro,
@@ -267,6 +394,46 @@ export function RecipeEditClient({
       });
       setCreating(false);
     }
+  }
+
+  /* PHASE 1.2 — repeater row ops. `update` merges by index; clearing the
+     last remaining row empties the array (saved as null → field cleared). */
+  function updateNutrition(i: number, patch: Partial<NutritionRow>) {
+    setNutrition((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  function addNutritionRow() {
+    setNutrition((rows) => [...rows, { label: "", amount: "", unit: "", dailyValue: null }]);
+  }
+  function removeNutritionRow(i: number) {
+    setNutrition((rows) => rows.filter((_, idx) => idx !== i));
+  }
+
+  function updateEquipment(i: number, patch: Partial<EquipmentRow>) {
+    setEquipment((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  function addEquipmentRow() {
+    setEquipment((rows) => [...rows, { name: "", link: null, image: null }]);
+  }
+  function removeEquipmentRow(i: number) {
+    setEquipment((rows) => rows.filter((_, idx) => idx !== i));
+  }
+
+  function updateTip(i: number, patch: Partial<TipRow>) {
+    setTips((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  function addTipRow() {
+    setTips((rows) => [...rows, { text_fa: "", text_en: "", is_pro_tip: false }]);
+  }
+  function removeTipRow(i: number) {
+    setTips((rows) => rows.filter((_, idx) => idx !== i));
+  }
+
+  /** PHASE 1.2 placeholder — per-ingredient nutrition math lands later. */
+  function calculateNutritionFromIngredients() {
+    console.log("[nutrition] calculate from ingredients — placeholder", {
+      slug: recipe.slug,
+      rows: nutrition.length,
+    });
   }
 
   async function handleDeleteVariation(variationSlug: string, variationName: string) {
@@ -391,7 +558,7 @@ export function RecipeEditClient({
           <Field label="Image">
             <ImageUpload value={image} onChange={setImage} label="Image" />
           </Field>
-          <Field label="Difficulty">
+          <Field label="Difficulty (legacy)" hint="kept in sync — new options in META.SYS below">
             <Select value={difficulty} onValueChange={setDifficulty}>
               <SelectTrigger dir="ltr">
                 <SelectValue />
@@ -438,6 +605,214 @@ export function RecipeEditClient({
           <Field label="Category" hint="raw taxonomy string — hierarchical links later">
             <Input value={category} onChange={(e) => setCategory(e.target.value)} dir="ltr" />
           </Field>
+        </div>
+      </section>
+
+      {/* ---- meta (PHASE 1.2) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          META.SYS
+        </p>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Field label="Servings" hint="yield used by the nutrition math">
+            <Input
+              type="number"
+              min={1}
+              max={99}
+              value={servings}
+              onChange={(e) => setServings(e.target.value)}
+              dir="ltr"
+            />
+          </Field>
+          <Field label="Difficulty">
+            <Select value={difficulty} onValueChange={setDifficulty}>
+              <SelectTrigger dir="ltr">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="easy">Beginner</SelectItem>
+                <SelectItem value="medium">Intermediate</SelectItem>
+                <SelectItem value="advanced">Advanced</SelectItem>
+                <SelectItem value="professional">Professional</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <label className="flex items-center gap-3 self-end">
+            <Switch checked={featured} onCheckedChange={setFeatured} />
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">
+              Featured (spotlight)
+            </span>
+          </label>
+        </div>
+      </section>
+
+      {/* ---- nutrition repeater (PHASE 1.2) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          NUTRITION.SYS ({nutrition.length})
+        </p>
+        {nutrition.length === 0 ? (
+          <p className="mb-4 font-mono text-xs text-ink-soft">
+            no rows yet — add label / amount / unit per nutrient
+          </p>
+        ) : (
+          <div className="mb-4 space-y-3">
+            {nutrition.map((row, i) => (
+              <RepeaterRow
+                key={i}
+                label={`ROW ${String(i + 1).padStart(2, "0")}`}
+                canRemove={nutrition.length > 1}
+                onRemove={() => removeNutritionRow(i)}
+              >
+                <div className="grid gap-3 md:grid-cols-4">
+                  <Field label="Label">
+                    <Input
+                      value={row.label}
+                      onChange={(e) => updateNutrition(i, { label: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field label="Amount">
+                    <Input
+                      value={row.amount}
+                      onChange={(e) => updateNutrition(i, { amount: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field label="Unit">
+                    <Input
+                      value={row.unit}
+                      onChange={(e) => updateNutrition(i, { unit: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field label="Daily value" hint="optional">
+                    <Input
+                      value={row.dailyValue ?? ""}
+                      onChange={(e) => updateNutrition(i, { dailyValue: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                </div>
+              </RepeaterRow>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2 border-t-2 border-dashed border-line pt-3">
+          <AddRowButton onClick={addNutritionRow}>Add Row</AddRowButton>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={calculateNutritionFromIngredients}
+            className="min-h-[32px] border-2 border-ink bg-surface font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm"
+          >
+            <FlaskConical className="mr-1 h-3.5 w-3.5" aria-hidden />
+            Calculate from Ingredients
+          </Button>
+        </div>
+      </section>
+
+      {/* ---- equipment repeater (PHASE 1.2) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          EQUIPMENT.SYS ({equipment.length})
+        </p>
+        {equipment.length === 0 ? (
+          <p className="mb-4 font-mono text-xs text-ink-soft">
+            no rows yet — name required, link / image optional
+          </p>
+        ) : (
+          <div className="mb-4 space-y-3">
+            {equipment.map((row, i) => (
+              <RepeaterRow
+                key={i}
+                label={`ROW ${String(i + 1).padStart(2, "0")}`}
+                canRemove={equipment.length > 1}
+                onRemove={() => removeEquipmentRow(i)}
+              >
+                <div className="grid gap-3 md:grid-cols-3">
+                  <Field label="Name">
+                    <Input
+                      value={row.name}
+                      onChange={(e) => updateEquipment(i, { name: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field label="Link" hint="optional">
+                    <Input
+                      value={row.link ?? ""}
+                      onChange={(e) => updateEquipment(i, { link: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field label="Image" hint="optional">
+                    <Input
+                      value={row.image ?? ""}
+                      onChange={(e) => updateEquipment(i, { image: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                </div>
+              </RepeaterRow>
+            ))}
+          </div>
+        )}
+        <div className="border-t-2 border-dashed border-line pt-3">
+          <AddRowButton onClick={addEquipmentRow}>Add Row</AddRowButton>
+        </div>
+      </section>
+
+      {/* ---- tips repeater (PHASE 1.2) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          TIPS.SYS ({tips.length})
+        </p>
+        {tips.length === 0 ? (
+          <p className="mb-4 font-mono text-xs text-ink-soft">
+            no rows yet — bilingual tip blocks, flag PRO tips
+          </p>
+        ) : (
+          <div className="mb-4 space-y-3">
+            {tips.map((row, i) => (
+              <RepeaterRow
+                key={i}
+                label={`ROW ${String(i + 1).padStart(2, "0")}`}
+                canRemove={tips.length > 1}
+                onRemove={() => removeTipRow(i)}
+              >
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field label="Text (FA)">
+                    <Textarea
+                      value={row.text_fa}
+                      onChange={(e) => updateTip(i, { text_fa: e.target.value })}
+                      dir="rtl"
+                      rows={2}
+                    />
+                  </Field>
+                  <Field label="Text (EN)">
+                    <Textarea
+                      value={row.text_en}
+                      onChange={(e) => updateTip(i, { text_en: e.target.value })}
+                      dir="ltr"
+                      rows={2}
+                    />
+                  </Field>
+                </div>
+                <label className="mt-2 flex items-center gap-2">
+                  <Checkbox
+                    checked={Boolean(row.is_pro_tip)}
+                    onCheckedChange={(v) => updateTip(i, { is_pro_tip: v === true })}
+                  />
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    Pro Tip
+                  </span>
+                </label>
+              </RepeaterRow>
+            ))}
+          </div>
+        )}
+        <div className="border-t-2 border-dashed border-line pt-3">
+          <AddRowButton onClick={addTipRow}>Add Row</AddRowButton>
         </div>
       </section>
 

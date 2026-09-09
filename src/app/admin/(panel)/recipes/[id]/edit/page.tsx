@@ -58,6 +58,14 @@ export default async function RecipeEditPage({
           difficulty: recipe.difficulty,
           prepMin: recipe.prepMin,
           cookMin: recipe.cookMin,
+          // PHASE 1.2 — repeater fields ship as raw JSON strings; the client
+          // parses defensively (null/empty → empty repeater).
+          servings: recipe.servings,
+          nutritionJson:
+            recipe.nutritionJson == null ? null : JSON.stringify(recipe.nutritionJson),
+          equipmentJson:
+            recipe.equipmentJson == null ? null : JSON.stringify(recipe.equipmentJson),
+          tipsJson: recipe.tipsJson == null ? null : JSON.stringify(recipe.tipsJson),
           featured: recipe.featured,
           published: recipe.published,
           isPro: recipe.isPro,

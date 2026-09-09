@@ -49,6 +49,7 @@ export type AdminUserRow = {
   email: string;
   name: string | null;
   role: string;
+  isActive: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -58,6 +59,7 @@ const USER_SELECT = {
   email: true,
   name: true,
   role: true,
+  isActive: true,
   createdAt: true,
   updatedAt: true,
 } as const;
@@ -67,6 +69,7 @@ function serialize(row: {
   email: string;
   name: string | null;
   role: string;
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }): AdminUserRow {
@@ -75,6 +78,7 @@ function serialize(row: {
     email: row.email,
     name: row.name,
     role: row.role,
+    isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -104,19 +108,106 @@ export async function getUserRole(id: string): Promise<string | null> {
   return row?.role ?? null;
 }
 
+/**
+ * Role + raw active state (independent of getLiveUser, which hides
+ * inactive users) — powers the admin-update last-admin guard, where the
+ * TARGET's deactivation state (not the admin's) matters.
+ */
+export async function getUserActiveState(
+  id: string,
+): Promise<{ role: string; isActive: boolean } | null> {
+  const row = await db.user.findUnique({
+    where: { id },
+    select: { role: true, isActive: true },
+  });
+  return row ?? null;
+}
+
 export type LiveUser = {
   id: string;
   role: string;
   sessionVersion: number;
+  isActive: boolean;
 };
 
-/** Live row for session gates that ALSO enforce the session version. */
+/**
+ * Live row for session gates that ALSO enforce the session version.
+ * INACTIVE users read as NULL: every gate built on this live row (admin
+ * guards, /me, membership viewer) treats a soft-disabled account as if it
+ * did not exist — that is what gives the isActive switch its teeth.
+ */
 export async function getLiveUser(id: string): Promise<LiveUser | null> {
   const row = await db.user.findUnique({
     where: { id },
-    select: { id: true, role: true, sessionVersion: true },
+    select: { id: true, role: true, sessionVersion: true, isActive: true },
   });
-  return row ?? null;
+  if (!row || !row.isActive) return null;
+  return row;
+}
+
+/**
+ * Active admins (role admin AND isActive) — the LAST-ADMIN guard counts
+ * THESE, not mere admin roles: deactivating the second admin leaves one
+ * working admin, deactivating the last one locks the panel.
+ */
+export async function countActiveAdmins(): Promise<number> {
+  return db.user.count({ where: { role: "admin", isActive: true } });
+}
+
+/**
+ * Admin-surface updates (role / isActive) with session invalidation:
+ * - role change     → sessionVersion bump (role snapshot in JWT is stale)
+ * - deactivating    → sessionVersion bump (sensitive surfaces bounce)
+ * - re-activating   → no bump (harmless; no live sessions to preserve)
+ * Last-admin guards are enforced by the CALLER (route), matching the
+ * R4a "guard at the API layer" convention (cf. updateUserRole).
+ */
+export async function updateUserAdmin(
+  id: string,
+  data: { role?: AssignableRole; isActive?: boolean },
+): Promise<{ ok: true; user: AdminUserRow } | { ok: false; code: "not_found" }> {
+  const current = await db.user.findUnique({ where: { id }, select: { role: true, isActive: true } });
+  if (!current) return { ok: false, code: "not_found" };
+  const roleChanged = data.role !== undefined && data.role !== current.role;
+  const deactivate = data.isActive === false && current.isActive;
+  const patch: Record<string, unknown> = { ...data };
+  if (roleChanged || deactivate) {
+    patch.sessionVersion = { increment: 1 };
+  }
+  try {
+    const row = await db.user.update({ where: { id }, data: patch, select: USER_SELECT });
+    return { ok: true, user: serialize(row) };
+  } catch {
+    // P2025 — record vanished between the reads
+    return { ok: false, code: "not_found" };
+  }
+}
+
+/**
+ * Admin-initiated password reset: hash cost-10 (same method as every
+ * auth flow), bump sessionVersion (all of the user's sessions die), and
+ * clear any outstanding reset token.
+ */
+export async function setUserPassword(
+  id: string,
+  password: string,
+): Promise<{ ok: true; user: AdminUserRow } | { ok: false; code: "not_found" }> {
+  const passwordHash = await bcrypt.hash(password, 10);
+  try {
+    const row = await db.user.update({
+      where: { id },
+      data: {
+        passwordHash,
+        sessionVersion: { increment: 1 },
+        passwordResetJti: null,
+        passwordResetExpires: null,
+      },
+      select: USER_SELECT,
+    });
+    return { ok: true, user: serialize(row) };
+  } catch {
+    return { ok: false, code: "not_found" };
+  }
 }
 
 /**

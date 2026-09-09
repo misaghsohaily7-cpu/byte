@@ -106,7 +106,9 @@
     "medium_fa": "متوسط",
     "medium_en": "MEDIUM",
     "advanced_fa": "پیشرفته",
-    "advanced_en": "ADVANCED"
+    "advanced_en": "ADVANCED",
+    "professional_fa": "حرفه‌ای",
+    "professional_en": "PROFESSIONAL"
   },
   "construction": {
     "badge": "PAGE 404",

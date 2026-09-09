@@ -51,6 +51,10 @@ model User {
   avatar     String? // avatar image URL
   title      String? // e.g. "نویسنده ارشد" / "Senior Writer"
   slug       String? @unique // public profile slug → /writers/[slug]
+  /// Soft-disable switch (default true) — inactive users cannot sign in
+  /// (auth.ts authorize) and lose admin/me access (getLiveUser gate).
+  /// "Delete" in /admin/users is THIS soft-disable, never a row removal.
+  isActive   Boolean @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -149,6 +153,13 @@ model Ingredient {
   waterFactor Float    @default(1.0)
   /// measurement unit (R4b-2) — e.g. "g"; registry data, admin-managed
   unit        String?
+  /// PHASE 1.1 — nutrition reference values per 100 g (nullable until
+  /// lab/USDA-style data is filled in; all additive, no backfill needed)
+  caloriesPer100g Float?
+  proteinPer100g  Float?
+  carbsPer100g    Float?
+  fatPer100g      Float?
+  fiberPer100g    Float?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -191,6 +202,18 @@ model Recipe {
   difficulty  String // "easy" | "medium" | "advanced" (open)
   prepMin     Int
   cookMin     Int
+  /// PHASE 1.1 — extended recipe fields (additive: nullable or defaulted).
+  /// NOTE: `difficulty String` + `prepMin Int` above ALREADY cover the
+  /// requested `difficulty String?` / `prepTimeMin Int?` semantics — no
+  /// duplicate columns added for those.
+  /// Structured nutrition per serving — open JSON shape (calories, protein_g, …)
+  nutritionJson Json?
+  /// Required equipment — open JSON shape (slug string[] or objects)
+  equipmentJson Json?
+  /// Ordered bilingual tip blocks — open JSON shape (StepBlock-like)
+  tipsJson      Json?
+  /// Servings yield for the nutrition/serving math (owner spec: default 4)
+  servings      Int @default(4)
   featured    Boolean  @default(false)
   published   Boolean  @default(true)
   isPro       Boolean  @default(false)
@@ -403,7 +426,9 @@ model ProductVariant {
 
 model Category {
   id                String    @id @default(cuid())
-  parentId          String?   
+  /// PHASE 1.1 — hierarchical self-relation: parentId is VarChar(30) to
+  /// match the cuid ids; NULL = top-level category.
+  parentId          String? @db.VarChar(30)
   parent            Category? @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
   children          Category[] @relation("CategoryTree")
   slug              String    @unique

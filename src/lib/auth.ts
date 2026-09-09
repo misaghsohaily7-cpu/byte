@@ -48,6 +48,8 @@ export const authOptions: NextAuthOptions = {
 
         const user = await db.user.findUnique({ where: { email } });
         if (!user?.passwordHash) return null;
+        // soft-disabled account (isActive=false) cannot sign in
+        if (!user.isActive) return null;
 
         const ok = await compare(password, user.passwordHash);
         if (!ok) return null;
