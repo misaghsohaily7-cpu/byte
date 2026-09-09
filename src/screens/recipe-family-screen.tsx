@@ -10,7 +10,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Heart } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Heart, Wrench } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -310,6 +310,141 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
           </div>
         </div>
       </section>
+
+      {/* ---------------- equipment (PHASE 1.3) ---------------- */}
+      {recipe.equipment && recipe.equipment.length > 0 && (
+        <section aria-label={isFa ? "تجهیزات لازم" : "Equipment"} className="border-b-2 border-ink bg-cream">
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {"// EQUIPMENT.SYS"}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {isFa ? "تجهیزات لازم" : "Equipment"}
+            </h2>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recipe.equipment.map((item, i) => {
+                const shell =
+                  "flex items-center gap-3 border-2 border-ink bg-surface p-3 shadow-hard-sm hover-lift";
+                const body = (
+                  <>
+                    <span
+                      aria-hidden
+                      className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim"
+                    >
+                      <Wrench className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1 font-display text-base font-bold leading-snug">
+                      {item.name}
+                    </span>
+                    {item.link && (
+                      <ExternalLink className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden />
+                    )}
+                  </>
+                );
+                return item.link ? (
+                  <a
+                    key={`${item.name}-${i}`}
+                    href={item.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={shell}
+                  >
+                    {body}
+                  </a>
+                ) : (
+                  <div key={`${item.name}-${i}`} className={shell}>
+                    {body}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- nutrition (PHASE 1.3) ---------------- */}
+      {recipe.nutrition && recipe.nutrition.length > 0 && (
+        <section aria-label={isFa ? "ارزش‌های تغذیه‌ای" : "Nutrition"} className="border-b-2 border-ink bg-surface">
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {"// NUTRITION.SYS"}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {isFa ? "ارزش‌های تغذیه‌ای" : "Nutrition"}
+            </h2>
+            {typeof recipe.servings === "number" && (
+              <p dir="ltr" className="mt-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                YIELD: {String(recipe.servings).padStart(2, "0")} SERVINGS
+              </p>
+            )}
+            <div className="mt-8 overflow-x-auto border-2 border-ink bg-cream shadow-hard">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-ink text-cream">
+                    <th scope="col" className="px-4 py-2.5 text-start font-mono text-[10px] font-bold uppercase tracking-widest">
+                      {isFa ? "ماده" : "Nutrient"}
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 text-start font-mono text-[10px] font-bold uppercase tracking-widest">
+                      {isFa ? "مقدار" : "Amount"}
+                    </th>
+                    <th scope="col" className="px-4 py-2.5 text-start font-mono text-[10px] font-bold uppercase tracking-widest">
+                      {"%DV"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recipe.nutrition.map((row, i) => (
+                    <tr key={`${row.label}-${i}`} className="border-t-2 border-line">
+                      <td className="px-4 py-2.5 text-sm font-semibold">{row.label}</td>
+                      <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-bold">
+                        {[row.amount, row.unit].filter(Boolean).join(" ")}
+                      </td>
+                      <td dir="ltr" className="px-4 py-2.5 font-mono text-xs text-ink-soft">
+                        {row.daily_value ?? "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- pro tips (PHASE 1.3) ---------------- */}
+      {recipe.tips && recipe.tips.length > 0 && (
+        <section aria-label={isFa ? "نکته‌های سرآشپز" : "Pro Tips"} className="border-b-2 border-ink bg-surface-dim">
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              {"// PRO.TIPS"}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {isFa ? "نکته‌های سرآشپز" : "Pro Tips"}
+            </h2>
+            <div className="mt-8 space-y-4">
+              {recipe.tips.map((tip, i) => {
+                const text = isFa ? tip.text_fa || tip.text_en : tip.text_en || tip.text_fa;
+                if (!text) return null;
+                return tip.is_pro_tip ? (
+                  <div
+                    key={`tip-${i}`}
+                    className="border-2 border-dashed border-ink bg-surface p-5"
+                  >
+                    <span className="inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink">
+                      PRO TIP
+                    </span>
+                    <p className="mt-3 leading-8 text-ink">{text}</p>
+                  </div>
+                ) : (
+                  <div key={`tip-${i}`} className="border-2 border-line bg-surface p-5">
+                    <p className="leading-8 text-ink-soft">{text}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ---------------- related pantry products (bidirectional mirror) ---------------- */}
       {getRelatedProductsForRecipe(recipe).length > 0 && (

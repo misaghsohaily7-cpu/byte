@@ -5,14 +5,17 @@ import type {
   ArticleBlock,
   ColorToken,
   Difficulty,
+  EquipmentRow,
   Formula,
   FormulaItem,
   Ingredient,
+  NutritionRow,
   Product,
   PublicAuthor,
   RecipeFamily,
   StepBlock,
   Tag,
+  TipRow,
   Variation,
   Vertical,
 } from "./types";
@@ -169,6 +172,59 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
   return out;
 }
 
+/* PHASE 1.3 — public sanitizers for the recipe JSON columns. Malformed or
+   empty editorial data never reaches the browser (mirrors normalizeBodyBlocks). */
+
+function sanitizeNutrition(raw: unknown): NutritionRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): NutritionRow[] => {
+    if (!e || typeof e !== "object") return [];
+    const r = e as Record<string, unknown>;
+    if (typeof r.label !== "string" || !r.label.trim()) return [];
+    return [{
+      label: r.label,
+      amount: typeof r.amount === "string" ? r.amount : String(r.amount ?? ""),
+      unit: typeof r.unit === "string" ? r.unit : String(r.unit ?? ""),
+      ...(typeof r.dailyValue === "string" && r.dailyValue.trim()
+        ? { daily_value: r.dailyValue }
+        : {}),
+    }];
+  });
+  return rows.length ? rows : undefined;
+}
+
+function sanitizeEquipment(raw: unknown): EquipmentRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): EquipmentRow[] => {
+    if (!e || typeof e !== "object") return [];
+    const r = e as Record<string, unknown>;
+    if (typeof r.name !== "string" || !r.name.trim()) return [];
+    return [{
+      name: r.name,
+      ...(typeof r.link === "string" && r.link.trim() ? { link: r.link } : {}),
+      ...(typeof r.image === "string" && r.image.trim() ? { image: r.image } : {}),
+    }];
+  });
+  return rows.length ? rows : undefined;
+}
+
+function sanitizeTips(raw: unknown): TipRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): TipRow[] => {
+    if (!e || typeof e !== "object") return [];
+    const r = e as Record<string, unknown>;
+    const fa = typeof r.text_fa === "string" ? r.text_fa.trim() : "";
+    const en = typeof r.text_en === "string" ? r.text_en.trim() : "";
+    if (!fa && !en) return [];
+    return [{
+      text_fa: fa,
+      text_en: en,
+      ...(r.is_pro_tip === true ? { is_pro_tip: true } : {}),
+    }];
+  });
+  return rows.length ? rows : undefined;
+}
+
 function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
   return {
     slug: row.slug,
@@ -187,6 +243,11 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
     featured: row.featured ? true : undefined,
     author: mapAuthor(row.author),
+    // PHASE 1.3 — extended fields (absent when the recipe has none)
+    ...(row.servings && row.servings !== 4 ? { servings: row.servings } : {}),
+    nutrition: sanitizeNutrition(row.nutritionJson),
+    equipment: sanitizeEquipment(row.equipmentJson),
+    tips: sanitizeTips(row.tipsJson),
     variations: row.variations.map((v) => mapVariation(v, includeProNotes)),
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
@@ -744,4 +805,49 @@ export async function buildContentSnapshot(
     articles: articleRows.map(mapArticle),
     products: productRows.map(mapProduct),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* PHASE 1.3 — homepage dynamic queries (server components)            */
+/* ------------------------------------------------------------------ */
+
+/** Homepage "Featured Recipes" — published + featured, seed order, capped. */
+export async function getFeaturedRecipes(limit = 6): Promise<RecipeFamily[]> {
+  const rows = await db.recipe.findMany({
+    where: { published: true, featured: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: limit,
+    include: FULL_RECIPE_INCLUDE,
+  });
+  return rows.map((row) => mapRecipe(row));
+}
+
+/** Homepage "Recently Added" — latest published, newest first. */
+export async function getRecentRecipes(limit = 6): Promise<RecipeFamily[]> {
+  const rows = await db.recipe.findMany({
+    where: { published: true },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+    include: FULL_RECIPE_INCLUDE,
+  });
+  return rows.map((row) => mapRecipe(row));
+}
+
+/** Homepage "Explore Categories" — up to `perVertical` newest recipes per vertical id. */
+export async function getRecipesByVerticals(
+  verticalIds: string[],
+  perVertical = 3,
+): Promise<Record<string, RecipeFamily[]>> {
+  const rows = await db.recipe.findMany({
+    where: { published: true, verticalId: { in: verticalIds } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    include: FULL_RECIPE_INCLUDE,
+  });
+  const out: Record<string, RecipeFamily[]> = {};
+  for (const id of verticalIds) out[id] = [];
+  for (const row of rows) {
+    const bucket = out[row.verticalId];
+    if (bucket && bucket.length < perVertical) bucket.push(mapRecipe(row));
+  }
+  return out;
 }

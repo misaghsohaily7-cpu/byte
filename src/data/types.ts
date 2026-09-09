@@ -135,6 +135,32 @@ export interface Tag {
   name_en: string;
 }
 
+/**
+ * PHASE 1.3 — public projections of the recipe JSON columns
+ * (nutritionJson / equipmentJson / tipsJson). Shapes mirror the editor's
+ * stored rows (snake_case public convention; the editor's camelCase
+ * `dailyValue` normalizes to `daily_value` in the mapper). Rows are
+ * sanitized server-side — malformed entries never reach the browser.
+ */
+export interface NutritionRow {
+  label: string;
+  amount: string;
+  unit: string;
+  daily_value?: string;
+}
+
+export interface EquipmentRow {
+  name: string;
+  link?: string;
+  image?: string;
+}
+
+export interface TipRow {
+  text_fa: string;
+  text_en: string;
+  is_pro_tip?: boolean;
+}
+
 export interface RecipeFamily {
   slug: string;
   title_fa: string;
@@ -156,6 +182,11 @@ export interface RecipeFamily {
   featured?: boolean;
   /** C1 author — absent when unattributed or author has no public slug */
   author?: PublicAuthor;
+  /** PHASE 1.3 — extended fields; absent/empty when the recipe has none */
+  servings?: number;
+  nutrition?: NutritionRow[];
+  equipment?: EquipmentRow[];
+  tips?: TipRow[];
   variations: Variation[];
   /** related_content triple — sibling recipe family slugs */
   related_recipe_ids: string[];
