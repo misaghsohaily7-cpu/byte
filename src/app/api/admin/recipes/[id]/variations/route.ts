@@ -3,16 +3,21 @@ import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import { createVariation } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { MEASURE_MODE_ENUM } from "@/lib/units";
 
 /**
  * POST /api/admin/recipes/[id]/variations (R4b-1) — add an empty variation
  * card to the recipe (draft-only defaults; unique slug within the recipe).
+ * UNIFIED QUANTITY MODEL: measureMode optional — the server derives the
+ * default from the recipe's vertical (bakery/pastry → bakers, cooking/
+ * health → standard, coffee/cold-bar → ratio) when the client omits it.
  */
 
 const schema = z.object({
   nameFa: z.string().trim().min(1).max(120),
   nameEn: z.string().trim().min(1).max(120),
   slug: z.string().trim().max(80).optional(),
+  measureMode: z.enum(MEASURE_MODE_ENUM).optional(),
 });
 
 export async function POST(

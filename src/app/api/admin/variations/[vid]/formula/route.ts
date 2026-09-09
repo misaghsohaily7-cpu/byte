@@ -3,11 +3,14 @@ import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import { replaceFormula } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { MEASURE_MODE_ENUM, UNIT_ENUM } from "@/lib/units";
 
 /**
  * PUT /api/admin/variations/[vid]/formula (R4b-1) — replace the variation's
  * formula rows as ONE atomic sweep (delete-all + create-many in a tx, order
  * = array index). Explicit save only — the editor never autosaves rows.
+ * UNIFIED QUANTITY MODEL: rows carry `unit` (default "g" for legacy
+ * callers) and optional measureMode/ratioLabel ride along in the same tx.
  */
 const formulaSchema = z.object({
   rows: z
@@ -17,9 +20,12 @@ const formulaSchema = z.object({
         bakersPct: z.number().min(0).max(1000),
         isFlour: z.boolean(),
         isWater: z.boolean(),
+        unit: z.enum(UNIT_ENUM).default("g"),
       }),
     )
     .max(60),
+  measureMode: z.enum(MEASURE_MODE_ENUM).optional(),
+  ratioLabel: z.string().trim().max(30).nullable().optional(),
 });
 
 export async function PUT(
@@ -42,7 +48,10 @@ export async function PUT(
   }
 
   try {
-    await replaceFormula(vid, parsed.data.rows);
+    await replaceFormula(vid, parsed.data.rows, {
+      measureMode: parsed.data.measureMode,
+      ratioLabel: parsed.data.ratioLabel,
+    });
     revalidateContent(); // recipe detail pages embed formula/grams
     return NextResponse.json({ ok: true, count: parsed.data.rows.length });
   } catch (error) {

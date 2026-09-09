@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { defaultMeasureMode } from "@/lib/units";
 
 /**
  * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
@@ -44,6 +45,8 @@ export type AdminFormulaRow = {
   bakersPct: number;
   isFlour: boolean;
   isWater: boolean;
+  /** UNIFIED QUANTITY MODEL — measurement unit ("g" default for legacy rows) */
+  unit: string;
   ingredient?: {
     id: string;
     nameFa: string;
@@ -86,6 +89,9 @@ export type AdminVariation = {
   starterHydrationPct: number | null;
   topping: unknown;
   bakingProfile: unknown;
+  /** UNIFIED QUANTITY MODEL — "bakers" default keeps legacy rows unchanged */
+  measureMode: "bakers" | "standard" | "ratio";
+  ratioLabel: string | null;
   formula: AdminFormulaRow[];
   updatedAt: string;
 };
@@ -325,11 +331,18 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
       starterHydrationPct: v.starterHydrationPct,
       topping: v.toppingJson ?? null,
       bakingProfile: v.bakingProfileJson ?? null,
+      // UNIFIED QUANTITY MODEL — legacy rows predate the columns → defaults;
+      // unknown values normalize back to "bakers"
+      measureMode: (["bakers", "standard", "ratio"].includes(v.measureMode)
+        ? v.measureMode
+        : "bakers") as AdminVariation["measureMode"],
+      ratioLabel: v.ratioLabel ?? null,
       formula: v.items.map((it) => ({
         ingredientId: it.ingredientId,
         bakersPct: it.bakersPct,
         isFlour: it.isFlour,
         isWater: it.isWater,
+        unit: it.unit,
         ingredient: {
           id: it.ingredient.id,
           nameFa: it.ingredient.nameFa,
@@ -529,6 +542,7 @@ export async function updateAdminRecipe(
 export async function replaceFormula(
   variationId: string,
   rows: AdminFormulaRow[],
+  measure?: { measureMode?: "bakers" | "standard" | "ratio"; ratioLabel?: string | null },
 ): Promise<void> {
   await db.$transaction(
     async (tx) => {
@@ -548,8 +562,21 @@ export async function replaceFormula(
             bakersPct: r.bakersPct,
             isFlour: r.isFlour,
             isWater: r.isWater,
+            // UNIFIED QUANTITY MODEL — legacy callers without unit → "g"
+            unit: r.unit ?? "g",
             order: i,
           })),
+        });
+      }
+      // MEASURE.SYS — mode + ratio label ride along with the formula save;
+      // omitted fields leave the variation untouched (backward compatible).
+      if (measure && (measure.measureMode !== undefined || measure.ratioLabel !== undefined)) {
+        await tx.recipeVariation.update({
+          where: { id: variationId },
+          data: {
+            ...(measure.measureMode !== undefined ? { measureMode: measure.measureMode } : {}),
+            ...(measure.ratioLabel !== undefined ? { ratioLabel: measure.ratioLabel } : {}),
+          },
         });
       }
     },
@@ -611,7 +638,17 @@ export type VariationFullUpdate = {
   proNotesFa: string | null;
   proNotesEn: string | null;
   steps: AdminStepBlock[];
-  formula: { ingredientId: string; bakersPct: number; isFlour: boolean; isWater: boolean }[];
+  formula: {
+    ingredientId: string;
+    bakersPct: number;
+    isFlour: boolean;
+    isWater: boolean;
+    /** optional for legacy callers — persisted as "g" when missing */
+    unit?: string;
+  }[];
+  /** UNIFIED QUANTITY MODEL — optional; omitted = unchanged (legacy safe) */
+  measureMode?: "bakers" | "standard" | "ratio";
+  ratioLabel?: string | null;
 };
 
 /**
@@ -647,8 +684,19 @@ export async function updateAdminVariationFull(
             bakersPct: r.bakersPct,
             isFlour: r.isFlour,
             isWater: r.isWater,
+            unit: r.unit ?? "g",
             order: i,
           })),
+        });
+      }
+      // UNIFIED QUANTITY MODEL — written only when provided (B3 legacy safe)
+      if (data.measureMode !== undefined || data.ratioLabel !== undefined) {
+        await tx.recipeVariation.update({
+          where: { id: variationId },
+          data: {
+            ...(data.measureMode !== undefined ? { measureMode: data.measureMode } : {}),
+            ...(data.ratioLabel !== undefined ? { ratioLabel: data.ratioLabel } : {}),
+          },
         });
       }
     },
@@ -663,11 +711,12 @@ export async function updateAdminVariationFull(
 
 export async function createVariation(
   recipeId: string,
-  input: { nameFa: string; nameEn: string; slug?: string },
+  input: { nameFa: string; nameEn: string; slug?: string; measureMode?: "bakers" | "standard" | "ratio" },
 ): Promise<{ id: string; slug: string }> {
   const recipe = await db.recipe.findUnique({
     where: { id: recipeId },
-    select: { slug: true },
+    // UNIFIED QUANTITY MODEL — vertical decides the default measure mode
+    select: { slug: true, verticalId: true },
   });
   if (!recipe) throw new Error("not_found");
 
@@ -701,6 +750,8 @@ export async function createVariation(
       published: false,
       statusFa: "draft",
       statusEn: "draft",
+      // UNIFIED QUANTITY MODEL — client override, else vertical-based default
+      measureMode: input.measureMode ?? defaultMeasureMode(recipe.verticalId),
     },
     select: { id: true, slug: true },
   });
@@ -753,6 +804,9 @@ export async function cloneVariation(vid: string): Promise<{ id: string; slug: s
           prefermentHydrationPct: v.prefermentHydrationPct,
           prefermentYeastPct: v.prefermentYeastPct,
           starterHydrationPct: v.starterHydrationPct,
+          // UNIFIED QUANTITY MODEL — clones inherit the source's measure mode
+          measureMode: v.measureMode,
+          ratioLabel: v.ratioLabel,
           toppingJson: v.toppingJson ?? undefined,
           bakingProfileJson: v.bakingProfileJson ?? undefined,
         },
@@ -767,6 +821,7 @@ export async function cloneVariation(vid: string): Promise<{ id: string; slug: s
             bakersPct: it.bakersPct,
             isFlour: it.isFlour,
             isWater: it.isWater,
+            unit: it.unit,
             order: i,
           })),
         });

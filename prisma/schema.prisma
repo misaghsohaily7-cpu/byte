@@ -280,6 +280,11 @@ model RecipeVariation {
   /// TOPPING/GLAZE + BAKING PROFILE (R4b-1) — open shapes per spec
   toppingJson       Json?
   bakingProfileJson Json?
+  /// UNIFIED QUANTITY MODEL — how formula quantities are edited/interpreted:
+  /// "bakers" (baker's %, legacy default) | "standard" (amount + unit) | "ratio" (parts)
+  measureMode String @default("bakers")
+  /// ratio-mode label, e.g. "1:15" (ratio mode only)
+  ratioLabel String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -297,6 +302,9 @@ model FormulaItem {
   ingredientId String
   ingredient   Ingredient      @relation(fields: [ingredientId], references: [id])
   bakersPct    Float
+  /// UNIFIED QUANTITY MODEL — measurement unit for standard mode; legacy
+  /// rows default to "g" and render as baker's % (mode lives on the variation)
+  unit      String @default("g")
   isFlour      Boolean         @default(false)
   isWater      Boolean         @default(false)
   order        Int             @default(0)

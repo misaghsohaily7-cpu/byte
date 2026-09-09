@@ -7,6 +7,7 @@ import {
   updateAdminVariationFull,
 } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { MEASURE_MODE_ENUM, UNIT_ENUM } from "@/lib/units";
 
 const stepBlock = z.object({
   text_fa: z.string().min(1).max(2000),
@@ -16,11 +17,13 @@ const stepBlock = z.object({
   is_pro_tip: z.boolean().optional(),
 });
 
+// UNIFIED QUANTITY MODEL — unit optional (missing → "g", legacy safe)
 const formulaRow = z.object({
   ingredientId: z.string().min(1).max(80),
   bakersPct: z.number().min(0).max(1000),
   isFlour: z.boolean(),
   isWater: z.boolean(),
+  unit: z.enum(UNIT_ENUM).optional(),
 });
 
 const editSchema = z.object({
@@ -43,6 +46,9 @@ const editSchema = z.object({
   proNotesEn: z.string().max(4000).nullable(),
   steps: z.array(stepBlock).max(60),
   formula: z.array(formulaRow).max(60),
+  // UNIFIED QUANTITY MODEL — optional; omitted = unchanged (legacy safe)
+  measureMode: z.enum(MEASURE_MODE_ENUM).optional(),
+  ratioLabel: z.string().trim().max(30).nullable().optional(),
 });
 
 export async function PUT(

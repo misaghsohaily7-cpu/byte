@@ -655,6 +655,7 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
       {tab === "BUILDER" && (
         <BreadBuilder
           recipeId={initialRecipe.id}
+          verticalId={initialRecipe.verticalId}
           variations={variations}
           selectedId={selectedVariationId}
           onSelect={setSelectedVariationId}
