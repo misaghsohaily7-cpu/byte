@@ -19,11 +19,14 @@ import {
   formulaHydration,
   formulaSalt,
   formulaTotalG,
+  getIngredient,
   getRecipeBySlug,
   getRelatedArticles,
   getRelatedProductsForRecipe,
   getVertical,
 } from "@/data/client";
+import type { Formula } from "@/data/types";
+import { UNITS, isUnitKey } from "@/lib/units";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
@@ -48,6 +51,28 @@ function SpecRow({ label, value }: { label: string; value: string }) {
       </span>
     </div>
   );
+}
+
+/**
+ * UNIFIED QUANTITY MODEL — bilingual unit label: FA from the UNITS
+ * registry, EN = the key itself (matches the admin builder styling).
+ */
+function unitLabel(unit: string | undefined, isFa: boolean): string {
+  const key = unit ?? "g";
+  return isFa && isUnitKey(key) ? UNITS[key].fa : key;
+}
+
+/**
+ * UQM — Σ weight of the mass-convertible rows (standard mode only;
+ * part/piece/pct rows are not mass-convertible and don't count).
+ * NEVER called for baker's-mode formulas (their values are percentages).
+ */
+function modeWeightG(formula: Formula): number {
+  return formula.items.reduce((sum, item) => {
+    const key = item.unit ?? "g";
+    const per = isUnitKey(key) ? UNITS[key].toGrams : 1;
+    return per !== null ? sum + item.bakers_pct * per : sum;
+  }, 0);
 }
 
 export function RecipeFamilyScreen({ slug }: { slug: string }) {
@@ -217,14 +242,24 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
                     recipe.variations[0]?.formula.target.weight_per_piece_g ?? "—"
                   }G`}
                 />
-                <SpecRow
-                  label="HYD"
-                  value={
-                    recipe.variations[0]
-                      ? `${formulaHydration(recipe.variations[0].formula).toFixed(0)}%`
-                      : "—"
-                  }
-                />
+                {/* UQM — mode-aware summary row for the first variation */}
+                {recipe.variations[0]?.measure_mode === "standard" ? (
+                  <SpecRow
+                    label={isFa ? "مجموع" : "Σ WEIGHT"}
+                    value={`${Math.round(modeWeightG(recipe.variations[0].formula))}G`}
+                  />
+                ) : recipe.variations[0]?.measure_mode === "ratio" ? (
+                  <SpecRow label={isFa ? "نسبت" : "RATIO"} value={recipe.variations[0].ratio_label ?? "—"} />
+                ) : (
+                  <SpecRow
+                    label="HYD"
+                    value={
+                      recipe.variations[0]
+                        ? `${formulaHydration(recipe.variations[0].formula).toFixed(0)}%`
+                        : "—"
+                    }
+                  />
+                )}
               </div>
               <p className="mt-3 border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
                 {t(ui, "source_label")}: {recipe.variations[0]?.source}
@@ -279,18 +314,71 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
                     {isFa ? variation.name_fa : variation.name_en}
                   </h3>
 
-                  {/* formula card — mono because numbers must be precise */}
+                  {/* formula card — mono because numbers must be precise.
+                      UQM: mode-aware — bakers keeps the % summary, standard
+                      shows the ingredient list with bilingual units, ratio
+                      shows parts + the ratio label badge. */}
                   <div className="mt-4 border-2 border-ink bg-cream px-3 py-2">
-                    <SpecRow
-                      label={t(ui, "spec_target")}
-                      value={`${variation.formula.target.pieces}×${variation.formula.target.weight_per_piece_g}G = ${totalG}G`}
-                    />
-                    <SpecRow label={t(ui, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
-                    <SpecRow label={t(ui, "spec_salt")} value={`${salt.toFixed(1)}%`} />
-                    <SpecRow
-                      label={t(ui, "spec_ferment")}
-                      value={`${variation.fermentation.time_h}H @ ${variation.fermentation.temp_c}°C`}
-                    />
+                    {variation.measure_mode === "standard" || variation.measure_mode === "ratio" ? (
+                      <>
+                        <SpecRow
+                          label={t(ui, "spec_target")}
+                          value={`${variation.formula.target.pieces}×${variation.formula.target.weight_per_piece_g}G`}
+                        />
+                        {variation.measure_mode === "standard" ? (
+                          <SpecRow
+                            label={isFa ? "مجموع" : "Σ WEIGHT"}
+                            value={`${Math.round(modeWeightG(variation.formula))}G`}
+                          />
+                        ) : (
+                          variation.ratio_label && (
+                            <div className="flex items-center justify-between gap-3 border-b border-dashed border-line py-1.5">
+                              <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                                {isFa ? "نسبت" : "RATIO"}
+                              </span>
+                              <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                                {variation.ratio_label}
+                              </span>
+                            </div>
+                          )
+                        )}
+                        <div className="mt-2 space-y-1">
+                          {variation.formula.items.map((item) => {
+                            const ingredient = getIngredient(item.ingredient);
+                            return (
+                              <div key={item.ingredient} className="flex items-baseline justify-between gap-2">
+                                <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
+                                  {ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient}
+                                </span>
+                                <span dir="ltr" className="shrink-0 font-mono text-[11px] font-bold">
+                                  {item.bakers_pct}{" "}
+                                  <span className="font-normal text-ink-soft">
+                                    {unitLabel(item.unit, isFa)}
+                                  </span>
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        <SpecRow
+                          label={t(ui, "spec_ferment")}
+                          value={`${variation.fermentation.time_h}H @ ${variation.fermentation.temp_c}°C`}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <SpecRow
+                          label={t(ui, "spec_target")}
+                          value={`${variation.formula.target.pieces}×${variation.formula.target.weight_per_piece_g}G = ${totalG}G`}
+                        />
+                        <SpecRow label={t(ui, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
+                        <SpecRow label={t(ui, "spec_salt")} value={`${salt.toFixed(1)}%`} />
+                        <SpecRow
+                          label={t(ui, "spec_ferment")}
+                          value={`${variation.fermentation.time_h}H @ ${variation.fermentation.temp_c}°C`}
+                        />
+                      </>
+                    )}
                   </div>
 
                   <div className="mt-auto flex items-center justify-between gap-2 pt-5">

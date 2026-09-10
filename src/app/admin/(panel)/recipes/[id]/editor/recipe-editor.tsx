@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { defaultMeasureMode } from "@/lib/units";
 import { PickMediaButton } from "@/components/admin/media-picker";
 import { toNumber } from "@/lib/bread-math";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
@@ -116,6 +117,31 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
   const [publishing, setPublishing] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [tagInput, setTagInput] = useState("");
+
+  /* ── UNIFIED QUANTITY MODEL — vertical switch → mode sync ──
+     Changing the world (BASE tab) re-applies each variation's default
+     measure mode: empty formulas follow silently; formulas WITH rows
+     only switch after a confirm (rows are always preserved). Marked
+     _formulaDirty so SAVE FORMULA persists the mode even with 0 rows. */
+  const prevVerticalRef = useRef(initialRecipe.verticalId);
+  useEffect(() => {
+    if (prevVerticalRef.current === base.verticalId) return;
+    prevVerticalRef.current = base.verticalId;
+    const def = defaultMeasureMode(base.verticalId);
+    const filled = variations.filter((v) => v.formula.length > 0 && v.measureMode !== def);
+    const applyAll =
+      filled.length === 0 ||
+      window.confirm(
+        `World changed → switch ${filled.length} variation(s) that have formula rows to the "${def}" measure mode? (empty variations already follow the default; rows are kept)`,
+      );
+    setVariations(
+      variations.map((v) =>
+        v.measureMode === def || (v.formula.length > 0 && !applyAll)
+          ? v
+          : ({ ...v, measureMode: def, _formulaDirty: true } as typeof v),
+      ),
+    );
+  }, [base.verticalId]);
 
   /* ── dirty tracking (skeleton-diff on JSON) ─────────────── */
   const snapshot = useMemo(

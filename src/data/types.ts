@@ -44,6 +44,12 @@ export interface FormulaItem {
   bakers_pct: number;
   is_flour?: boolean;
   is_water?: boolean;
+  /**
+   * UNIFIED QUANTITY MODEL — the row's quantity unit (standard/ratio modes).
+   * Absent for baker's-mode rows (legacy "g" rows too) so existing bread
+   * payloads stay byte-identical.
+   */
+  unit?: string;
 }
 
 export interface Formula {
@@ -106,6 +112,13 @@ export interface Variation {
    * block. Never present together with pro_notes.
    */
   pro_notes_locked?: true;
+  /**
+   * UNIFIED QUANTITY MODEL — how the formula is measured:
+   * bakers (default, absent for legacy rows) | standard | ratio.
+   * ratio_label carries the "1:15"-style badge in ratio mode.
+   */
+  measure_mode?: "bakers" | "standard" | "ratio";
+  ratio_label?: string | null;
 }
 
 export type Difficulty = "easy" | "medium" | "advanced" | "professional";

@@ -136,10 +136,14 @@ function mapItem(it: {
   bakersPct: number;
   isFlour: boolean;
   isWater: boolean;
+  unit: string;
 }): FormulaItem {
   const out: FormulaItem = { ingredient: it.ingredientId, bakers_pct: it.bakersPct };
   if (it.isFlour) out.is_flour = true;
   if (it.isWater) out.is_water = true;
+  // UNIFIED QUANTITY MODEL — unit leaves the payload only when it carries
+  // information (baker's rows and legacy "g" rows keep today's exact shape).
+  if (it.unit && it.unit !== "g") out.unit = it.unit;
   return out;
 }
 
@@ -168,6 +172,12 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
   // only while gating is ON — gating OFF reproduces today's exact shape.
   if (includeProNotes) {
     out.pro_notes = { fa: v.proNotesFa ?? null, en: v.proNotesEn ?? null };
+  }
+  // UNIFIED QUANTITY MODEL — mode leaves the payload only for the NEW
+  // modes; baker's-mode variations keep today's byte-identical shape.
+  if (v.measureMode === "standard" || v.measureMode === "ratio") {
+    out.measure_mode = v.measureMode;
+    if (v.measureMode === "ratio") out.ratio_label = v.ratioLabel ?? null;
   }
   return out;
 }

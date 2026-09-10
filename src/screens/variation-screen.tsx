@@ -41,6 +41,8 @@ import { useStepProgress } from "@/hooks/use-step-progress";
 import { pixelBurst } from "@/lib/motion";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import type { Formula } from "@/data/types";
+import { UNITS, isUnitKey } from "@/lib/units";
 
 /** batch multiplier choices for the SCALE.SYS panel (×1 = the canonical formula) */
 const SCALES = [0.5, 1, 1.5, 2, 3];
@@ -55,6 +57,28 @@ function SpecRow({ label, value }: { label: string; value: string }) {
       </span>
     </div>
   );
+}
+
+/**
+ * UNIFIED QUANTITY MODEL — bilingual unit label: FA from the UNITS
+ * registry, EN = the key itself (matches the admin builder styling).
+ */
+function unitLabel(unit: string | undefined, isFa: boolean): string {
+  const key = unit ?? "g";
+  return isFa && isUnitKey(key) ? UNITS[key].fa : key;
+}
+
+/**
+ * UQM — Σ weight of the mass-convertible rows (standard mode only;
+ * part/piece/pct rows are not mass-convertible and don't count).
+ * NEVER called for baker's-mode formulas (their values are percentages).
+ */
+function modeWeightG(formula: Formula): number {
+  return formula.items.reduce((sum, item) => {
+    const key = item.unit ?? "g";
+    const per = isUnitKey(key) ? UNITS[key].toGrams : 1;
+    return per !== null ? sum + item.bakers_pct * per : sum;
+  }, 0);
 }
 
 /**
@@ -154,6 +178,10 @@ export function VariationScreen({
   }
 
   const formula = variation.formula;
+  /* UNIFIED QUANTITY MODEL — the formula section renders per measure mode */
+  const measureMode = variation.measure_mode ?? "bakers";
+  const standardWeightG = measureMode === "standard" ? modeWeightG(formula) : 0;
+  const ratioParts = measureMode === "ratio" ? formula.items.reduce((sum, item) => sum + item.bakers_pct, 0) : 0;
   const hydration = formulaHydration(formula);
   const salt = formulaSalt(formula);
   const totalG = formulaTotalG(formula);
@@ -525,36 +553,61 @@ export function VariationScreen({
             <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">{t(ui, "formula_sub")}</p>
 
             {/* SCALE.SYS — batch multiplier; the control is screen-only, the
-                scaled grams below it DO print (that's the point of scaling) */}
-            <div
-              role="group"
-              aria-label={t(ui, "scale_aria")}
-              className="no-print mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm"
-            >
-              <span className="font-pixel text-[9px] leading-relaxed text-ink">SCALE.SYS</span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {SCALES.map((s) => (
-                  <FilterChip
-                    key={s}
-                    active={scale === s}
-                    activeClass={scale === s ? "bg-mustard text-ink" : undefined}
-                    onClick={() => setScale(s)}
+                scaled grams below it DO print (that's the point of scaling).
+                UQM: baker's-math only — standard/ratio get a measure chip. */}
+            {measureMode === "bakers" ? (
+              <>
+                <div
+                  role="group"
+                  aria-label={t(ui, "scale_aria")}
+                  className="no-print mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm"
+                >
+                  <span className="font-pixel text-[9px] leading-relaxed text-ink">SCALE.SYS</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {SCALES.map((s) => (
+                      <FilterChip
+                        key={s}
+                        active={scale === s}
+                        activeClass={scale === s ? "bg-mustard text-ink" : undefined}
+                        onClick={() => setScale(s)}
+                      >
+                        <span dir="ltr">×{s}</span>
+                      </FilterChip>
+                    ))}
+                  </div>
+                  <p
+                    dir="ltr"
+                    className="ms-auto font-mono text-[11px] font-bold tracking-wider text-ink"
                   >
-                    <span dir="ltr">×{s}</span>
-                  </FilterChip>
-                ))}
+                    YIELD: {piecesFmt}×{formula.target.weight_per_piece_g}G={scaledTotal.toFixed(0)}G
+                  </p>
+                </div>
+                <p className="no-print mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                  {t(ui, "scale_note")}
+                </p>
+              </>
+            ) : (
+              <div className="no-print mt-6 flex flex-wrap items-center gap-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm">
+                <span className="font-pixel text-[9px] leading-relaxed text-ink">MEASURE.SYS</span>
+                {measureMode === "standard" ? (
+                  <span
+                    dir="ltr"
+                    className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[11px] font-bold uppercase"
+                  >
+                    Σ {standardWeightG.toFixed(0)} G
+                  </span>
+                ) : (
+                  <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+                    {variation.ratio_label ?? (isFa ? "پارت" : "PARTS")}
+                  </span>
+                )}
               </div>
-              <p
-                dir="ltr"
-                className="ms-auto font-mono text-[11px] font-bold tracking-wider text-ink"
-              >
-                YIELD: {piecesFmt}×{formula.target.weight_per_piece_g}G={scaledTotal.toFixed(0)}G
-              </p>
-            </div>
-            <p className="no-print mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-              {t(ui, "scale_note")}
-            </p>
+            )}
 
+            {/* UQM — mode-aware formula table:
+                bakers → % ↔ grams (unchanged) · standard → amount + bilingual
+                unit · ratio → parts */}
+            {measureMode === "bakers" ? (
             <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
               <table className="w-full min-w-[420px] border-collapse text-start">
                 <thead>
@@ -613,43 +666,136 @@ export function VariationScreen({
                 </tbody>
               </table>
             </div>
+            ) : measureMode === "standard" ? (
+              <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
+                <table className="w-full min-w-[420px] border-collapse text-start">
+                  <thead>
+                    <tr className="border-b-2 border-ink bg-ink font-mono text-[10px] uppercase tracking-widest text-cream">
+                      <th scope="col" className="px-4 py-2.5 text-start font-bold">
+                        {t(ui, "col_ingredient")}
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-end font-bold">
+                        {isFa ? "مقدار" : "AMOUNT"}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono text-sm">
+                    {formula.items.map((item) => {
+                      const ingredient = getIngredient(item.ingredient);
+                      return (
+                        <tr key={item.ingredient} className="border-b border-dashed border-line last:border-b-0">
+                          <td className="px-4 py-3 font-body text-base font-medium">
+                            {ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient}
+                          </td>
+                          <td dir="ltr" className="px-4 py-3 text-end font-bold">
+                            {item.bakers_pct}{" "}
+                            <span className="font-normal text-ink-soft">{unitLabel(item.unit, isFa)}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="bg-ink font-bold text-cream">
+                      <td className="px-4 py-3 font-body text-base">{t(ui, "total_row")}</td>
+                      <td dir="ltr" className="px-4 py-3 text-end">
+                        {standardWeightG.toFixed(0)}g
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
+                <table className="w-full min-w-[420px] border-collapse text-start">
+                  <thead>
+                    <tr className="border-b-2 border-ink bg-ink font-mono text-[10px] uppercase tracking-widest text-cream">
+                      <th scope="col" className="px-4 py-2.5 text-start font-bold">
+                        {t(ui, "col_ingredient")}
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-end font-bold">
+                        {isFa ? "پارت" : "PARTS"}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono text-sm">
+                    {formula.items.map((item) => {
+                      const ingredient = getIngredient(item.ingredient);
+                      return (
+                        <tr key={item.ingredient} className="border-b border-dashed border-line last:border-b-0">
+                          <td className="px-4 py-3 font-body text-base font-medium">
+                            {ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient}
+                          </td>
+                          <td dir="ltr" className="px-4 py-3 text-end font-bold">
+                            {item.bakers_pct}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="bg-ink font-bold text-cream">
+                      <td className="px-4 py-3 font-body text-base">{t(ui, "total_row")}</td>
+                      <td dir="ltr" className="px-4 py-3 text-end">
+                        {ratioParts}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
-          {/* formula notes panel */}
+          {/* formula notes panel — UQM: HYD/SALT + dough-calc are baker's
+              math; standard shows Σ weight, ratio shows the ratio label */}
           <aside className="h-fit space-y-5 border-2 border-ink bg-surface p-4 shadow-hard md:sticky md:top-24">
             <div>
               <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
               <div className="mt-3 space-y-1.5">
                 <SpecRow
                   label={t(familyUi, "spec_target")}
-                  value={`${piecesFmt}×${formula.target.weight_per_piece_g}G=${scaledTotal.toFixed(0)}G`}
+                  value={
+                    measureMode === "bakers"
+                      ? `${piecesFmt}×${formula.target.weight_per_piece_g}G=${scaledTotal.toFixed(0)}G`
+                      : `${piecesFmt}×${formula.target.weight_per_piece_g}G`
+                  }
                 />
-                <SpecRow label={t(familyUi, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
-                <SpecRow label={t(familyUi, "spec_salt")} value={`${salt.toFixed(1)}%`} />
+                {measureMode === "bakers" ? (
+                  <>
+                    <SpecRow label={t(familyUi, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
+                    <SpecRow label={t(familyUi, "spec_salt")} value={`${salt.toFixed(1)}%`} />
+                  </>
+                ) : measureMode === "standard" ? (
+                  <SpecRow label={isFa ? "مجموع" : "TOTAL"} value={`${standardWeightG.toFixed(0)}G`} />
+                ) : (
+                  variation.ratio_label && (
+                    <SpecRow label={isFa ? "نسبت" : "RATIO"} value={variation.ratio_label} />
+                  )
+                )}
               </div>
             </div>
-            <p className="border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
-              ■ {t(ui, "flour_note")}
-            </p>
-            <RetroButton
-              tone="mustard"
-              onClick={onCopyFormula}
-              aria-label={t(ui, "copy_formula_aria")}
-              className="w-full font-mono text-[11px]"
-            >
-              <Copy className="h-3.5 w-3.5" aria-hidden />
-              {t(ui, "copy_formula")}
-            </RetroButton>
-            {/* DOUGH.CALC deep link — this exact formula, preloaded */}
-            <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
-              <Link
-                href={`/tools/dough?v=${recipe.slug}/${variation.slug}`}
-                aria-label={t(ui, "calc_aria")}
-              >
-                <Calculator className="h-3.5 w-3.5" aria-hidden />
-                {t(ui, "calc_btn")}
-              </Link>
-            </RetroButton>
+            {measureMode === "bakers" && (
+              <>
+                <p className="border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
+                  ■ {t(ui, "flour_note")}
+                </p>
+                <RetroButton
+                  tone="mustard"
+                  onClick={onCopyFormula}
+                  aria-label={t(ui, "copy_formula_aria")}
+                  className="w-full font-mono text-[11px]"
+                >
+                  <Copy className="h-3.5 w-3.5" aria-hidden />
+                  {t(ui, "copy_formula")}
+                </RetroButton>
+                {/* DOUGH.CALC deep link — this exact formula, preloaded */}
+                <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
+                  <Link
+                    href={`/tools/dough?v=${recipe.slug}/${variation.slug}`}
+                    aria-label={t(ui, "calc_aria")}
+                  >
+                    <Calculator className="h-3.5 w-3.5" aria-hidden />
+                    {t(ui, "calc_btn")}
+                  </Link>
+                </RetroButton>
+              </>
+            )}
             <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
               <Link href={`/recipes/${recipe.slug}`}>
                 {t(ui, "back_family")}

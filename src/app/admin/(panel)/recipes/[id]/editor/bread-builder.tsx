@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Copy, LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,9 +33,11 @@ import {
 } from "@/lib/bread-math";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import {
+  UNIT_ENUM,
   defaultMeasureMode,
   quantityToGrams,
   SELECTABLE_UNIT_KEYS,
+  toGramsPer,
   UNITS,
   type MeasureMode,
 } from "@/lib/units";
@@ -219,6 +221,159 @@ function GroupBlock({
         <Button
           variant="outline"
           onClick={onAddRow}
+          className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
+        >
+          <Plus className="mr-0.5 inline h-3 w-3" /> add
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * UNIFIED QUANTITY MODEL — flat repeater for the NON-baker modes
+ * (standard: ingredient + amount + unit · ratio: ingredient + parts).
+ * Module scope like GroupBlock: stable identity across renders, so the
+ * focused input never remounts (TASK 1 lesson).
+ */
+function FlatFormulaRows({
+  measureMode,
+  formula,
+  registryIngredients,
+  pick,
+  createName,
+  onPick,
+  onCreateName,
+  onAdd,
+  onAmount,
+  onUnit,
+  onMove,
+  onRemove,
+}: {
+  measureMode: "standard" | "ratio";
+  formula: FormulaRow[];
+  registryIngredients: RegistryBundle["ingredients"];
+  pick: string;
+  createName: string;
+  onPick: (value: string) => void;
+  onCreateName: (value: string) => void;
+  onAdd: () => void;
+  onAmount: (ingredientId: string, value: string) => void;
+  onUnit: (ingredientId: string, unit: string) => void;
+  onMove: (ingredientId: string, dir: -1 | 1) => void;
+  onRemove: (ingredientId: string) => void;
+}) {
+  const options = registryIngredients.filter(
+    (i) => !formula.some((f) => f.ingredientId === i.id),
+  );
+  const pickedOption = options.find((o) => o.id === pick);
+  // standard mode: Σ total weight via toGrams — only mass-convertible rows count
+  const totalG =
+    measureMode === "standard"
+      ? formula.reduce((sum, f) => {
+          const per = toGramsPer(f.unit ?? "g");
+          return per !== null ? sum + f.bakersPct * per : sum;
+        }, 0)
+      : null;
+
+  return (
+    <div className="space-y-2 border-2 border-line bg-surface p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+          {measureMode === "standard" ? "flat rows · amount + unit" : "flat rows · parts"}
+        </p>
+        {totalG !== null && (
+          <span className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+            Σ {totalG.toFixed(0)} G
+          </span>
+        )}
+      </div>
+      {formula.length === 0 && (
+        <p className="font-mono text-[10px] text-ink-soft">empty — add a row below</p>
+      )}
+      {formula.map((f, idx) => (
+        <div key={f.ingredientId} className="flex items-center gap-2">
+          <span dir="rtl" className="min-w-0 flex-1 truncate text-xs font-semibold">{f.ingredient?.nameFa}</span>
+          <span className="hidden font-mono text-[10px] text-ink-soft sm:block">
+            {f.ingredient?.nameEn}
+          </span>
+          <Input
+            inputMode="decimal"
+            aria-label={measureMode === "standard" ? `quantity for ${f.ingredient?.nameEn}` : `parts for ${f.ingredient?.nameEn}`}
+            value={String(f.bakersPct)}
+            onChange={(e) => onAmount(f.ingredientId, e.target.value)}
+            className={cn(numCls, "w-20 px-2 text-right")}
+          />
+          {measureMode === "standard" ? (
+            <Select
+              value={f.unit ?? "g"}
+              onValueChange={(v) => onUnit(f.ingredientId, v)}
+            >
+              <SelectTrigger aria-label={`unit for ${f.ingredient?.nameEn}`} className="h-9 w-28 border-2 border-ink bg-cream font-mono text-[11px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+                {UNIT_ENUM.map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {k} · {UNITS[k].fa}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <span className="border-2 border-line bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">part</span>
+          )}
+          <button
+            type="button"
+            aria-label={`move up ${f.ingredient?.nameEn}`}
+            disabled={idx === 0}
+            onClick={() => onMove(f.ingredientId, -1)}
+            className="p-1 text-ink-soft hover:text-ink disabled:opacity-30"
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={`move down ${f.ingredient?.nameEn}`}
+            disabled={idx === formula.length - 1}
+            onClick={() => onMove(f.ingredientId, 1)}
+            className="p-1 text-ink-soft hover:text-ink disabled:opacity-30"
+          >
+            <ArrowDown className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            aria-label={`remove ${f.ingredient?.nameEn}`}
+            onClick={() => onRemove(f.ingredientId)}
+            className="p-1 text-brand-deep hover:text-brand"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-line pt-2">
+        <Select value={pick} onValueChange={(v) => onPick(v)}>
+          <SelectTrigger aria-label="add formula ingredient" className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]">
+            <SelectValue placeholder="+ pick from registry…" />
+          </SelectTrigger>
+          <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+            {options.map((o) => (
+              <SelectItem key={o.id} value={o.id}>{o.nameEn} — {o.nameFa}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {!pickedOption && (
+          <Input
+            value={createName}
+            onChange={(e) => onCreateName(e.target.value)}
+            placeholder="…or new name (creates)"
+            aria-label="new formula ingredient name"
+            className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+          />
+        )}
+        <Button
+          variant="outline"
+          onClick={onAdd}
           className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
         >
           <Plus className="mr-0.5 inline h-3 w-3" /> add
@@ -460,6 +615,66 @@ export function BreadBuilder({
     setNewRowPick((m) => ({ ...m, [groupKey]: "" }));
   }
 
+  /** UNIFIED QUANTITY MODEL — flat add for standard/ratio modes (no groups). */
+  async function addFlatRow() {
+    const pickedId = newRowPick["flat"];
+    const createName = newRowCreate["flat"]?.trim();
+    let ingredient = registries?.ingredients.find((i) => i.id === pickedId);
+
+    // create-on-type: a typed name with no registry match creates the row
+    if (!ingredient && createName) {
+      const res = await fetch("/api/admin/ingredients", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nameFa: createName,
+          nameEn: createName,
+          type: "additive",
+          waterFactor: 0.0,
+        }),
+      });
+      if (res.status !== 201) {
+        toast({ title: "Ingredient create failed", variant: "destructive" });
+        return;
+      }
+      ingredient = (await res.json()) as RegistryBundle["ingredients"][number];
+      toast({ title: `Ingredient created: ${ingredient.nameEn}` });
+      setNewRowCreate((m) => ({ ...m, flat: "" }));
+    }
+    if (!ingredient) {
+      toast({ title: "Pick an ingredient or type a new name", variant: "destructive" });
+      return;
+    }
+    const ing = ingredient;
+    if (selected.formula.some((f) => f.ingredientId === ing.id)) {
+      toast({ title: "Already in the formula", variant: "destructive" });
+      return;
+    }
+    setFormula([
+      ...selected.formula,
+      {
+        ingredientId: ing.id,
+        bakersPct: 0,
+        // ratio rows are locked to the "part" unit
+        unit: selected.measureMode === "ratio" ? "part" : "g",
+        isFlour: ing.type === "flour",
+        isWater: ing.type === "water",
+        ingredient: ing,
+      },
+    ]);
+    setNewRowPick((m) => ({ ...m, flat: "" }));
+  }
+
+  /** flat-row reorder — swap adjacent rows; row data preserved. */
+  function moveRow(ingredientId: string, dir: -1 | 1) {
+    const idx = selected.formula.findIndex((f) => f.ingredientId === ingredientId);
+    const swapWith = idx + dir;
+    if (idx < 0 || swapWith < 0 || swapWith >= selected.formula.length) return;
+    const next = [...selected.formula];
+    [next[idx], next[swapWith]] = [next[swapWith], next[idx]];
+    setFormula(next);
+  }
+
   async function addVariation() {
     if (!addName.fa.trim() && !addName.en.trim()) return;
     setBusy("addVariation");
@@ -620,7 +835,8 @@ export function BreadBuilder({
         </div>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+      {/* bakers keeps the 2-col live-math grid; standard/ratio go single-column */}
+      <div className={cn("grid gap-4", selected.measureMode === "bakers" && "xl:grid-cols-[1fr_320px]")}>
         {/* ── left: builder groups ─────────────────────────── */}
         <div className="space-y-4">
           {/* identity + target */}
@@ -722,40 +938,80 @@ export function BreadBuilder({
             )}
           </div>
 
-          {/* formula groups */}
+          {/* formula — mode-aware (UNIFIED QUANTITY MODEL) */}
           <div className="space-y-3">
-            {GROUPS.map((g) => (
-              <GroupBlock
-                key={g.key}
-                groupKey={g.key}
+            <h2 className="font-mono text-[11px] font-bold uppercase tracking-widest">
+              {selected.measureMode === "bakers"
+                ? "FORMULA.SYS — BAKER'S MATH"
+                : selected.measureMode === "standard"
+                  ? "FORMULA.SYS — INGREDIENTS"
+                  : "FORMULA.SYS — RATIO"}
+            </h2>
+            {selected.measureMode === "bakers" ? (
+              <div className="space-y-3">
+                {GROUPS.map((g) => (
+                  <GroupBlock
+                    key={g.key}
+                    groupKey={g.key}
+                    measureMode={selected.measureMode}
+                    formula={selected.formula}
+                    registryIngredients={registries?.ingredients ?? []}
+                    pick={newRowPick[g.key] ?? ""}
+                    createName={newRowCreate[g.key] ?? ""}
+                    {...(g.key === "flours" ? { flourPct: totals.flourPct, flourSumOk } : {})}
+                    onPick={(v) => setNewRowPick((m) => ({ ...m, [g.key]: v }))}
+                    onCreateName={(v) => setNewRowCreate((m) => ({ ...m, [g.key]: v }))}
+                    onAddRow={() => void addIngredientRow(g.key)}
+                    onRowPct={(ingredientId, value) =>
+                      setFormula(
+                        selected.formula.map((x) =>
+                          x.ingredientId === ingredientId ? { ...x, bakersPct: toNumber(value) } : x,
+                        ),
+                      )
+                    }
+                    onRowUnit={(ingredientId, unit) =>
+                      setFormula(
+                        selected.formula.map((x) =>
+                          x.ingredientId === ingredientId ? { ...x, unit } : x,
+                        ),
+                      )
+                    }
+                    onRowRemove={(ingredientId) =>
+                      setFormula(selected.formula.filter((x) => x.ingredientId !== ingredientId))
+                    }
+                  />
+                ))}
+              </div>
+            ) : (
+              <FlatFormulaRows
                 measureMode={selected.measureMode}
                 formula={selected.formula}
                 registryIngredients={registries?.ingredients ?? []}
-                pick={newRowPick[g.key] ?? ""}
-                createName={newRowCreate[g.key] ?? ""}
-                {...(g.key === "flours" ? { flourPct: totals.flourPct, flourSumOk } : {})}
-                onPick={(v) => setNewRowPick((m) => ({ ...m, [g.key]: v }))}
-                onCreateName={(v) => setNewRowCreate((m) => ({ ...m, [g.key]: v }))}
-                onAddRow={() => void addIngredientRow(g.key)}
-                onRowPct={(ingredientId, value) =>
+                pick={newRowPick["flat"] ?? ""}
+                createName={newRowCreate["flat"] ?? ""}
+                onPick={(v) => setNewRowPick((m) => ({ ...m, flat: v }))}
+                onCreateName={(v) => setNewRowCreate((m) => ({ ...m, flat: v }))}
+                onAdd={() => void addFlatRow()}
+                onAmount={(ingredientId, value) =>
                   setFormula(
                     selected.formula.map((x) =>
                       x.ingredientId === ingredientId ? { ...x, bakersPct: toNumber(value) } : x,
                     ),
                   )
                 }
-                onRowUnit={(ingredientId, unit) =>
+                onUnit={(ingredientId, unit) =>
                   setFormula(
                     selected.formula.map((x) =>
                       x.ingredientId === ingredientId ? { ...x, unit } : x,
                     ),
                   )
                 }
-                onRowRemove={(ingredientId) =>
+                onMove={moveRow}
+                onRemove={(ingredientId) =>
                   setFormula(selected.formula.filter((x) => x.ingredientId !== ingredientId))
                 }
               />
-            ))}
+            )}
           </div>
 
           {/* preferment + leavening hydration */}
@@ -867,7 +1123,9 @@ export function BreadBuilder({
           </div>
         </div>
 
-        {/* ── right: LIVE PANEL ────────────────────────────── */}
+        {/* ── right: LIVE PANEL — baker's math only (UQM: no hydration
+            summary for standard/ratio; the Σ chip lives on the rows) ── */}
+        {selected.measureMode === "bakers" && (
         <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Live formula summary">
           <div className="space-y-2 border-2 border-ink bg-ink p-4 text-cream shadow-hard">
             <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/60">live summary</h3>
@@ -920,6 +1178,7 @@ export function BreadBuilder({
             </p>
           </div>
         </aside>
+        )}
       </div>
     </div>
   );
