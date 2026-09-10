@@ -85,11 +85,21 @@ export default async function RecipeEditPage({
             published: v.published,
             isPro: v.isPro,
             formulaCount: v.formula.length,
+            // PHASE 2 — rows for the client-side nutrition calculator
+            // (amount = the row's quantity in its unit; legacy bakers-% rows
+            // carry unit "g" so ×1 keeps values sensible for kcal math)
+            formula: v.formula.map((f) => ({
+              ingredientId: f.ingredientId,
+              amount: f.bakersPct,
+              unit: f.unit,
+            })),
           })),
         }}
         authors={authors}
         verticals={registries.verticals}
         tags={registries.tags}
+        // PHASE 2 — ingredients with per-100g nutrition feed the calculator
+        ingredients={registries.ingredients}
       />
     </div>
   );

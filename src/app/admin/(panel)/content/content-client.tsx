@@ -8,10 +8,17 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import { Loader2, Pencil } from "lucide-react";
+import { Loader2, Pencil, Plus } from "lucide-react";
 import type { ContentOverview, ContentOverviewRow } from "@/lib/repositories/content";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -250,7 +257,31 @@ export function ContentClient({ initial }: { initial: ContentOverview }) {
   }
 
   return (
-    <Tabs defaultValue="recipes" className="w-full">
+    <div className="space-y-4">
+      {/* unified "+ Add Content" entry point — one button for all kinds */}
+      <div className="flex justify-end">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="min-h-[36px] border-2 border-ink bg-brand px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
+              <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+              Add Content
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="border-2 border-ink bg-surface font-mono text-[11px] uppercase tracking-wider shadow-hard">
+            <DropdownMenuItem asChild>
+              <Link href="/admin/articles/new">Article</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/admin/recipes/new">Recipe</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/admin/products/new">Product</Link>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <Tabs defaultValue="recipes" className="w-full">
       <TabsList className="h-auto w-full justify-start gap-1 rounded-none border-2 border-ink bg-surface p-1">
         {(Object.keys(KIND_META) as Kind[]).map((k) => (
           <TabsTrigger
@@ -272,6 +303,7 @@ export function ContentClient({ initial }: { initial: ContentOverview }) {
           />
         </TabsContent>
       ))}
-    </Tabs>
+      </Tabs>
+    </div>
   );
 }

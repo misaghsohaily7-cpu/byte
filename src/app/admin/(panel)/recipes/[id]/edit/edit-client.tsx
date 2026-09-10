@@ -10,7 +10,7 @@
  * fields parse defensively on mount (null/empty → empty repeater) and
  * stringify into the PUT body on save.
  */
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FlaskConical, Loader2, PencilLine, Plus, Save, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -29,6 +29,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "@/components/admin/image-upload";
 import type { AuthorOption } from "@/lib/repositories/users";
+import {
+  useNutritionCalculator,
+  type CalculatorFormulaItem,
+  type CalculatorIngredient,
+} from "@/hooks/use-nutrition-calculator";
 
 type VariationLite = {
   id: string;
@@ -38,6 +43,8 @@ type VariationLite = {
   published: boolean;
   isPro: boolean;
   formulaCount: number;
+  /** PHASE 2 — formula rows feed the client-side nutrition calculator */
+  formula: CalculatorFormulaItem[];
 };
 
 /* PHASE 1.2 — repeater row shapes (mirror the API Zod schemas) */
@@ -99,6 +106,13 @@ function authorLabel(a: AuthorOption): string {
 
 type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
 type VerticalOption = { id: string; nameFa: string; nameEn: string };
+/** registry ingredient — identity fields + PHASE 2 nutrition inputs */
+type IngredientOption = CalculatorIngredient & {
+  nameFa: string;
+  nameEn: string;
+  type: string;
+  waterFactor: number;
+};
 
 function Field({
   label,
@@ -207,11 +221,14 @@ export function RecipeEditClient({
   authors,
   verticals,
   tags,
+  ingredients,
 }: {
   recipe: RecipeEditData;
   authors: AuthorOption[];
   verticals: VerticalOption[];
   tags: TagOption[];
+  /** PHASE 2 — registry ingredients (with nutrition per-100g inputs) */
+  ingredients: IngredientOption[];
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -254,6 +271,18 @@ export function RecipeEditClient({
     parseRepeater<EquipmentRow>(recipe.equipmentJson),
   );
   const [tips, setTips] = useState<TipRow[]>(parseRepeater<TipRow>(recipe.tipsJson));
+
+  /* ── PHASE 2 — live nutrition calculator (client-side only, no DB writes) ── */
+  const [lastCalc, setLastCalc] = useState<{ kcal: string; signature: string } | null>(null);
+
+  // every formula row across the recipe's variations → calculator input
+  const formulaItems = useMemo<CalculatorFormulaItem[]>(
+    () => recipe.variations.flatMap((v) => v.formula),
+    [recipe.variations],
+  );
+  const formulaSignature = useMemo(() => JSON.stringify(formulaItems), [formulaItems]);
+  const servingsNum = Math.max(1, Number(servings) || 4);
+  const { calculate } = useNutritionCalculator({ formulaItems, servings: servingsNum, ingredients });
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titleFa?: string; titleEn?: string }>({});
@@ -428,13 +457,35 @@ export function RecipeEditClient({
     setTips((rows) => rows.filter((_, idx) => idx !== i));
   }
 
-  /** PHASE 1.2 placeholder — per-ingredient nutrition math lands later. */
-  function calculateNutritionFromIngredients() {
-    console.log("[nutrition] calculate from ingredients — placeholder", {
-      slug: recipe.slug,
-      rows: nutrition.length,
+  /**
+   * PHASE 2 — compute nutrition from the formula rows (client-side, no DB
+   * write): converts each row to grams via the UNITS registry, scales the
+   * ingredient's per-100g values, sums, divides by servings. Manual
+   * NUTRITION.SYS rows are preserved — applying always asks first, and the
+   * values stay hand-editable afterwards (plain repeater state).
+   */
+  const calculateNutritionFromIngredients = useCallback(() => {
+    const { rows, missing } = calculate();
+    const kcal = rows[0]?.amount ?? "0";
+    if (missing.length > 0) {
+      toast({
+        title: "Ingredients missing nutrition data",
+        description: `${missing.length} ingredient(s) skipped: ${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}`,
+        variant: "destructive",
+      });
+    }
+    toast({
+      title: `Calculated ${kcal} kcal per serving`,
+      description: `${formulaItems.length} formula row(s) · ${servingsNum} servings`,
     });
-  }
+    // preserve manual edits — ask before overwriting filled rows
+    if (nutrition.length > 0 && !confirm(`Apply to NUTRITION.SYS? This replaces the current ${nutrition.length} row(s).`)) {
+      setLastCalc({ kcal, signature: formulaSignature });
+      return;
+    }
+    setNutrition(rows.map((r) => ({ label: r.label, amount: r.amount, unit: r.unit, dailyValue: r.dailyValue })));
+    setLastCalc({ kcal, signature: formulaSignature });
+  }, [calculate, formulaItems.length, formulaSignature, nutrition.length, servingsNum, toast]);
 
   async function handleDeleteVariation(variationSlug: string, variationName: string) {
     if (!confirm(`Are you sure you want to delete "${variationName}"? This cannot be undone.`)) {
@@ -710,6 +761,19 @@ export function RecipeEditClient({
             Calculate from Ingredients
           </Button>
         </div>
+        {/* PHASE 2 — calc status: last result + stale-formula hint */}
+        {lastCalc && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="border-2 border-leaf-deep bg-leaf/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-leaf-deep">
+              last calculated: {lastCalc.kcal} kcal/serving
+            </span>
+            {lastCalc.signature !== formulaSignature && (
+              <span className="border-2 border-mustard bg-mustard/20 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-crust">
+                recalculate?
+              </span>
+            )}
+          </div>
+        )}
       </section>
 
       {/* ---- equipment repeater (PHASE 1.2) ---- */}

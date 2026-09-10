@@ -911,6 +911,12 @@ export type RegistryBundle = {
     nameEn: string;
     type: string;
     waterFactor: number;
+    // PHASE 2 — nutrition calculator inputs (all nullable in the registry)
+    caloriesPer100g: number | null;
+    proteinPer100g: number | null;
+    carbsPer100g: number | null;
+    fatPer100g: number | null;
+    fiberPer100g: number | null;
   }[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
@@ -930,7 +936,19 @@ export async function getRegistries(): Promise<RegistryBundle> {
       }),
       db.ingredient.findMany({
         orderBy: [{ type: "asc" }, { createdAt: "asc" }],
-        select: { id: true, nameFa: true, nameEn: true, type: true, waterFactor: true },
+        select: {
+          id: true,
+          nameFa: true,
+          nameEn: true,
+          type: true,
+          waterFactor: true,
+          // PHASE 2 — nutrition calculator inputs
+          caloriesPer100g: true,
+          proteinPer100g: true,
+          carbsPer100g: true,
+          fatPer100g: true,
+          fiberPer100g: true,
+        },
       }),
       db.recipe.findMany({
         orderBy: { createdAt: "asc" },
