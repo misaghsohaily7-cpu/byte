@@ -51,13 +51,32 @@ export * from "./shared";
 /* Prisma row shapes + mappers (Prisma camelCase -> JSON snake_case)   */
 /* ------------------------------------------------------------------ */
 
-type FullRecipe = Prisma.RecipeGetPayload<{
-  include: {
-    variations: { include: { items: true } };
-    tags: true;
-    author: { select: { name: true; title: true; avatar: true; slug: true; email: true } };
-  };
-}>;
+/**
+ * PHASE 3A — public-safe partner include (name + slug only; commission/
+ * IBAN/status never leave the server on content rows).
+ */
+const PARTNER_PUBLIC_INCLUDE = {
+  partner: { select: { businessName: true, slug: true, status: true } },
+};
+
+/**
+ * PHASE 3A — the public-content moderation filter: only approved rows, and
+ * partner-owned rows only while the partner itself is approved. BYTE-owned
+ * content (partnerId = null, approvalStatus defaults "approved") passes
+ * unchanged — zero behavior change for the editorial catalog.
+ */
+const PUBLIC_APPROVAL = {
+  approvalStatus: "approved" as string,
+  OR: [{ partnerId: null }, { partner: { status: "approved" } } as const],
+};
+
+/** Full product include (ordered tags + partner projection) — one shape. */
+const FULL_PRODUCT_INCLUDE = {
+  tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  ...PARTNER_PUBLIC_INCLUDE,
+} satisfies Prisma.ProductInclude;
+
+type FullRecipe = Prisma.RecipeGetPayload<{ include: typeof FULL_RECIPE_INCLUDE }>;
 type FullVariation = Prisma.RecipeVariationGetPayload<{ include: { items: true } }>;
 type FullArticle = Prisma.ArticleGetPayload<{
   include: {
@@ -65,7 +84,7 @@ type FullArticle = Prisma.ArticleGetPayload<{
     author: { select: { name: true; title: true; avatar: true; slug: true; email: true } };
   };
 }>;
-type FullProduct = Prisma.ProductGetPayload<{ include: { tags: true } }>;
+type FullProduct = Prisma.ProductGetPayload<{ include: typeof FULL_PRODUCT_INCLUDE }>;
 
 const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -262,6 +281,8 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
+    // PHASE 3A — partner attribution (absent for BYTE-owned editorial)
+    ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
   };
 }
 
@@ -353,6 +374,8 @@ function mapProduct(row: FullProduct): Product {
     in_stock: row.inStock,
     sku: row.sku,
     images: sanitizeImageList(row.imagesJson),
+    // PHASE 3A — partner attribution (absent for BYTE-owned editorial)
+    ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
   };
 }
 
@@ -390,12 +413,14 @@ const FULL_RECIPE_INCLUDE = {
   },
   tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
   author: { select: { name: true, title: true, avatar: true, slug: true, email: true } },
+  ...PARTNER_PUBLIC_INCLUDE,
 } satisfies Prisma.RecipeInclude;
 
 export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
   const rows = await db.recipe.findMany({
     where: {
       published: true,  // ← این خط اضافه شد
+      ...PUBLIC_APPROVAL, // PHASE 3A — moderation + partner-status gate
       ...(vertical ? { verticalId: vertical } : {}),
     },
     include: FULL_RECIPE_INCLUDE,
@@ -405,8 +430,8 @@ export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
 }
 
 export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | undefined> {
-  const row = await db.recipe.findUnique({
-    where: { slug, published: true },  // ← این خط تغییر کرد
+  const row = await db.recipe.findFirst({
+    where: { slug, published: true, ...PUBLIC_APPROVAL },  // ← PHASE 3A gate
     include: FULL_RECIPE_INCLUDE,
   });
   return row ? mapRecipe(row) : undefined;
@@ -557,40 +582,134 @@ export async function searchTags(query: string): Promise<Tag[]> {
 /** ALL products incl. unpublished (raw internal helper - parity with the JSON era). */
 async function allProducts(): Promise<Product[]> {
   const rows = await db.product.findMany({
-    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    include: FULL_PRODUCT_INCLUDE,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   return rows.map(mapProduct);
 }
 
-/** Published products, optionally filtered by world. Shop shelf contract. */
+/** Published products, optionally filtered by world. Shop shelf contract.
+ *  PHASE 3A — only approvalStatus=approved AND (BYTE-owned OR approved partner). */
 export async function getProducts(vertical?: string): Promise<Product[]> {
-  const list = await allProducts();
-  const verticalFiltered = vertical ? list.filter((p) => p.vertical === vertical) : [...list];
-  return verticalFiltered.filter((p) => p.published);
+  const rows = await db.product.findMany({
+    where: { published: true, ...PUBLIC_APPROVAL },
+    include: FULL_PRODUCT_INCLUDE,
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  const list = rows.map(mapProduct);
+  return vertical ? list.filter((p) => p.vertical === vertical) : list;
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | undefined> {
   const row = await db.product.findUnique({
     where: { slug },
-    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+    include: FULL_PRODUCT_INCLUDE,
   });
   return row ? mapProduct(row) : undefined;
 }
 
 /**
  * Published-only product lookup — the /shop/:slug detail contract (R5a
- * item 2). Mirrors the shop shelf filter (published flag only; per-locale
- * public filtering stays a documented R5 candidate). Unpublished or unknown
- * slugs → null → the route renders a real 404.
+ * item 2). PHASE 3A — pending/rejected partner products 404 like
+ * unpublished ones. Unpublished or unknown slugs → null → the route
+ * renders a real 404.
  */
 export async function getPublicProductBySlug(slug: string): Promise<Product | null> {
-  const row = await db.product.findUnique({
-    where: { slug },
-    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+  const row = await db.product.findFirst({
+    where: { slug, published: true, ...PUBLIC_APPROVAL },
+    include: FULL_PRODUCT_INCLUDE,
   });
-  if (!row || !row.published) return null;
-  return mapProduct(row);
+  return row ? mapProduct(row) : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* PHASE 3A — public partner directory                                 */
+/* ------------------------------------------------------------------ */
+
+/** Public card shape for /partners (approved partners only, by contract). */
+export interface PublicPartnerCard {
+  name: string;
+  slug: string;
+  bio_fa: string | null;
+  bio_en: string | null;
+  logo?: string;
+  website?: string;
+  instagram?: string;
+  verticals: string[];
+  trusted?: boolean;
+}
+
+function mapPartnerCard(row: {
+  businessName: string;
+  slug: string;
+  bioFa: string | null;
+  bioEn: string | null;
+  logoUrl: string | null;
+  website: string | null;
+  instagram: string | null;
+  isTrusted: boolean;
+  verticals: { id: string }[];
+}): PublicPartnerCard {
+  return {
+    name: row.businessName,
+    slug: row.slug,
+    bio_fa: row.bioFa,
+    bio_en: row.bioEn,
+    ...(row.logoUrl ? { logo: row.logoUrl } : {}),
+    ...(row.website ? { website: row.website } : {}),
+    ...(row.instagram ? { instagram: row.instagram } : {}),
+    verticals: row.verticals.map((v) => v.id),
+    ...(row.isTrusted ? { trusted: true } : {}),
+  };
+}
+
+/** /partners directory — approved partners, seed order. */
+export async function getApprovedPartners(): Promise<PublicPartnerCard[]> {
+  const rows = await db.partner.findMany({
+    where: { status: "approved" },
+    include: { verticals: { orderBy: { id: "asc" } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+  return rows.map(mapPartnerCard);
+}
+
+/** /partners/:slug profile — approved partner + its approved, published content. */
+export async function getPartnerBySlug(
+  slug: string,
+): Promise<
+  | {
+      profile: PublicPartnerCard;
+      story_fa: string | null;
+      story_en: string | null;
+      products: Product[];
+      recipes: RecipeFamily[];
+    }
+  | undefined
+> {
+  const row = await db.partner.findUnique({
+    where: { slug },
+    include: {
+      verticals: { orderBy: { id: "asc" } },
+      products: {
+        where: { published: true, approvalStatus: "approved" },
+        include: FULL_PRODUCT_INCLUDE,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      },
+      recipes: {
+        where: { published: true, approvalStatus: "approved" },
+        include: FULL_RECIPE_INCLUDE,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      },
+    },
+  });
+  if (!row || row.status !== "approved") return undefined;
+  return {
+    profile: mapPartnerCard(row),
+    story_fa: row.storyFa,
+    story_en: row.storyEn,
+    products: row.products.map(mapProduct),
+    recipes: row.recipes.map((r) => mapRecipe(r)),
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -677,7 +796,7 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
         },
       },
       recipes: {
-        where: { published: true },
+        where: { published: true, ...PUBLIC_APPROVAL },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         include: FULL_RECIPE_INCLUDE,
       },
@@ -775,7 +894,7 @@ export async function buildContentSnapshot(
       db.ingredient.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.tag.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.recipe.findMany({
-        where: { published: true },  // ← این خط اضافه شد
+        where: { published: true, ...PUBLIC_APPROVAL },  // ← PHASE 3A gate
         include: FULL_RECIPE_INCLUDE,
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
@@ -785,8 +904,8 @@ export async function buildContentSnapshot(
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
       db.product.findMany({
-        where: { published: true },  // ← این خط اضافه شد
-        include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] } },
+        where: { published: true, ...PUBLIC_APPROVAL },  // ← PHASE 3A gate
+        include: FULL_PRODUCT_INCLUDE,
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
     ]);
@@ -824,7 +943,7 @@ export async function buildContentSnapshot(
 /** Homepage "Featured Recipes" — published + featured, seed order, capped. */
 export async function getFeaturedRecipes(limit = 6): Promise<RecipeFamily[]> {
   const rows = await db.recipe.findMany({
-    where: { published: true, featured: true },
+    where: { published: true, featured: true, ...PUBLIC_APPROVAL },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit,
     include: FULL_RECIPE_INCLUDE,
@@ -835,7 +954,7 @@ export async function getFeaturedRecipes(limit = 6): Promise<RecipeFamily[]> {
 /** Homepage "Recently Added" — latest published, newest first. */
 export async function getRecentRecipes(limit = 6): Promise<RecipeFamily[]> {
   const rows = await db.recipe.findMany({
-    where: { published: true },
+    where: { published: true, ...PUBLIC_APPROVAL },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit,
     include: FULL_RECIPE_INCLUDE,
@@ -849,7 +968,7 @@ export async function getRecipesByVerticals(
   perVertical = 3,
 ): Promise<Record<string, RecipeFamily[]>> {
   const rows = await db.recipe.findMany({
-    where: { published: true, verticalId: { in: verticalIds } },
+    where: { published: true, verticalId: { in: verticalIds }, ...PUBLIC_APPROVAL },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: FULL_RECIPE_INCLUDE,
   });

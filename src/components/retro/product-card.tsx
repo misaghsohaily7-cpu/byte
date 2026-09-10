@@ -78,6 +78,18 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
           <p className="font-mono text-sm font-bold">{price}</p>
         </div>
+        {/* PHASE 3A — partner attribution (absent for BYTE-owned products) */}
+        {product.partner && (
+          <span className="mt-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            by{" "}
+            <Link
+              href={`/partners/${product.partner.slug}`}
+              className="font-bold text-brand-deep underline-offset-2 hover:underline"
+            >
+              {product.partner.name}
+            </Link>
+          </span>
+        )}
         <span className="mt-2 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
           {isFa ? "مشاهده" : "VIEW"}
           <Arrow

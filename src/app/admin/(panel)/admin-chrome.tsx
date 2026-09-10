@@ -6,11 +6,13 @@ import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
 import {
   Settings,
+  BadgeCheck,
   ChefHat,
   Cookie,
   Crown,
   Database,
   ExternalLink,
+  Handshake,
   LayoutDashboard,
   LayoutList,
   LogOut,
@@ -50,6 +52,8 @@ const NAV: NavItem[] = [
   { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: true },
   { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: true },
   { href: "/admin/products", label: "Products", icon: Package, enabled: true },
+  { href: "/admin/approvals", label: "Approvals", icon: BadgeCheck, enabled: true },
+  { href: "/admin/partners", label: "Partners", icon: Handshake, enabled: true },
   { href: "/admin/comments", label: "Comments", icon: MessageSquare, enabled: true },
   { href: "/admin/tags", label: "Tags", icon: Tags, enabled: true },
   { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
@@ -100,6 +104,43 @@ function PendingBadge() {
   );
 }
 
+/**
+ * PartnerPendingBadge (PHASE 3A) — pending partner applications +
+ * pending partner submissions, next to the Approvals nav item. Same
+ * best-effort contract as PendingBadge: nothing renders at zero.
+ */
+function PartnerPendingBadge() {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/admin/approvals?scope=counts", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as { counts?: { partners?: number; products?: number; recipes?: number } };
+          const total = (data.counts?.partners ?? 0) + (data.counts?.products ?? 0) + (data.counts?.recipes ?? 0);
+          if (alive) setN(total);
+        }
+      } catch {
+        /* badge is best-effort */
+      }
+    };
+    void load();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (n === null || n <= 0) return null;
+  return (
+    <span
+      aria-label={`${n} partner items pending review`}
+      className="ml-auto shrink-0 bg-brand px-1.5 py-px font-mono text-[9px] font-bold leading-4 text-ink"
+    >
+      {n}
+    </span>
+  );
+}
+
 function NavLinks({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
   return (
@@ -120,6 +161,7 @@ function NavLinks({ compact = false }: { compact?: boolean }) {
               </span>
             )}
             {item.href === "/admin/comments" && <PendingBadge />}
+            {item.href === "/admin/approvals" && <PartnerPendingBadge />}
           </>
         );
         const base = cn(

@@ -207,6 +207,8 @@ export interface RecipeFamily {
   related_article_ids: string[];
   /** product slugs from products.json */
   related_product_ids: string[];
+  /** PHASE 3A — partner attribution (absent for BYTE-owned editorial) */
+  partner?: PartnerRef;
 }
 
 /**
@@ -277,6 +279,14 @@ export interface Product {
   sku?: string | null;
   /** gallery beyond the primary image (imagesJson) — sanitized string[] */
   images?: string[];
+  /** PHASE 3A — partner attribution (absent for BYTE-owned editorial) */
+  partner?: PartnerRef;
+}
+
+/** PHASE 3A — public-safe partner projection on partner-owned content. */
+export interface PartnerRef {
+  name: string;
+  slug: string;
 }
 
 /**

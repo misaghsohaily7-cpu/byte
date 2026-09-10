@@ -1,0 +1,434 @@
+import { db } from "@/lib/db";
+import { revalidateContent } from "@/lib/revalidate-content";
+import { slugifyEn } from "@/lib/repositories/recipes";
+
+/**
+ * PHASE 3A — B2B partner repository.
+ *
+ * Moderation model (documented decision):
+ *  - Partner-owned products/recipes are created with published=true and
+ *    approvalStatus="pending" — PUBLIC VISIBILITY is governed solely by
+ *    approvalStatus + the partner's own status (see PUBLIC_APPROVAL in
+ *    src/data/index.ts). The legacy published flag stays admin-owned.
+ *  - Editing an approved item reverts it to "pending" (consistent rule).
+ *  - BYTE-owned rows (partnerId = null) default approvalStatus="approved"
+ *    → zero behavior change for the editorial catalog.
+ */
+
+export type PartnerStatus = "pending" | "approved" | "rejected" | "suspended";
+const PARTNER_STATUSES: PartnerStatus[] = ["pending", "approved", "rejected", "suspended"];
+export const APPROVAL_STATUSES = ["pending", "approved", "rejected"] as const;
+export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
+
+export async function isPartnerSlugTaken(slug: string): Promise<boolean> {
+  const row = await db.partner.findUnique({ where: { slug }, select: { id: true } });
+  return !!row;
+}
+
+export async function suggestPartnerSlug(businessName: string): Promise<string> {
+  const base = slugifyEn(businessName) || "partner";
+  let candidate = base;
+  let n = 2;
+  while (await isPartnerSlugTaken(candidate)) {
+    candidate = `${base}-${n}`;
+    n += 1;
+  }
+  return candidate;
+}
+
+export async function getPartnerByUserId(userId: string) {
+  return db.partner.findUnique({
+    where: { userId },
+    include: { verticals: { orderBy: { id: "asc" } } },
+  });
+}
+
+export async function applyPartner(input: {
+  userId: string;
+  businessName: string;
+  slug?: string;
+  bioFa?: string | null;
+  bioEn?: string | null;
+  storyFa?: string | null;
+  storyEn?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  logoUrl?: string | null;
+  verticalIds: string[];
+}): Promise<{ id: string; slug: string }> {
+  const slug = input.slug?.trim()
+    ? await (async () => {
+        const wanted = slugifyEn(input.slug!);
+        if (!wanted) return suggestPartnerSlug(input.businessName);
+        if (await isPartnerSlugTaken(wanted)) throw new Error("slug_taken");
+        return wanted;
+      })()
+    : await suggestPartnerSlug(input.businessName);
+
+  // verticals must exist — the apply form offers the registry, but never
+  // trust the client: connect only rows that are really there
+  const verticals = await db.vertical.findMany({
+    where: { id: { in: input.verticalIds } },
+    select: { id: true },
+  });
+
+  return db.partner.create({
+    data: {
+      userId: input.userId,
+      businessName: input.businessName.trim(),
+      slug,
+      bioFa: input.bioFa?.trim() || null,
+      bioEn: input.bioEn?.trim() || null,
+      storyFa: input.storyFa?.trim() || null,
+      storyEn: input.storyEn?.trim() || null,
+      website: input.website?.trim() || null,
+      instagram: input.instagram?.trim() || null,
+      logoUrl: input.logoUrl?.trim() || null,
+      status: "pending",
+      ...(verticals.length > 0
+        ? { verticals: { connect: verticals.map((v) => ({ id: v.id })) } }
+        : {}),
+    },
+    select: { id: true, slug: true },
+  });
+}
+
+export async function listAdminPartners(status?: string) {
+  return db.partner.findMany({
+    where: status && status !== "all" ? { status } : undefined,
+    include: {
+      user: { select: { email: true, name: true } },
+      verticals: { orderBy: { id: "asc" } },
+      _count: { select: { products: true, recipes: true } },
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+}
+
+export async function adminUpdatePartner(
+  id: string,
+  data: { status?: string; commissionRate?: number; isTrusted?: boolean },
+): Promise<{ ok: boolean; error?: string }> {
+  if (data.status !== undefined && !PARTNER_STATUSES.includes(data.status as PartnerStatus)) {
+    return { ok: false, error: "invalid_status" };
+  }
+  if (
+    data.commissionRate !== undefined &&
+    (!Number.isFinite(data.commissionRate) || data.commissionRate < 0 || data.commissionRate > 50)
+  ) {
+    return { ok: false, error: "invalid_commission" };
+  }
+  const patch: Record<string, unknown> = {};
+  if (data.status !== undefined) patch.status = data.status;
+  if (data.commissionRate !== undefined) patch.commissionRate = data.commissionRate;
+  if (data.isTrusted !== undefined) patch.isTrusted = data.isTrusted;
+  if (Object.keys(patch).length === 0) return { ok: false, error: "no_changes" };
+  try {
+    await db.partner.update({ where: { id }, data: patch });
+  } catch {
+    return { ok: false, error: "not_found" };
+  }
+  // partner status drives public visibility of its approved content
+  revalidateContent();
+  return { ok: true };
+}
+
+/* ---------------- partner-owned content ---------------- */
+
+const OWNED_PRODUCT_SELECT = {
+  id: true,
+  slug: true,
+  nameFa: true,
+  nameEn: true,
+  blurbFa: true,
+  blurbEn: true,
+  priceFa: true,
+  priceEn: true,
+  image: true,
+  verticalId: true,
+  category: true,
+  inStock: true,
+  sku: true,
+  approvalStatus: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
+export async function listPartnerProducts(partnerId: string) {
+  return db.product.findMany({
+    where: { partnerId },
+    select: OWNED_PRODUCT_SELECT,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+}
+
+export async function listPartnerRecipes(partnerId: string) {
+  return db.recipe.findMany({
+    where: { partnerId },
+    select: {
+      id: true,
+      slug: true,
+      titleFa: true,
+      titleEn: true,
+      descriptionFa: true,
+      descriptionEn: true,
+      image: true,
+      verticalId: true,
+      prepMin: true,
+      cookMin: true,
+      approvalStatus: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+  });
+}
+
+async function isProductSkuTakenByAnyone(sku: string): Promise<boolean> {
+  const row = await db.product.findUnique({ where: { sku }, select: { id: true } });
+  return !!row;
+}
+
+export async function createPartnerProduct(
+  partnerId: string,
+  input: {
+    nameFa: string;
+    nameEn: string;
+    slug?: string;
+    blurbFa?: string;
+    blurbEn?: string;
+    priceFa?: string | null;
+    priceEn?: string | null;
+    image?: string | null;
+    verticalId?: string | null;
+    category?: string | null;
+    inStock?: boolean;
+    sku?: string | null;
+  },
+): Promise<{ ok: true; id: string; slug: string } | { ok: false; error: string }> {
+  const wanted = input.slug?.trim() ? slugifyEn(input.slug) : "";
+  const slug = wanted || (await suggestPartnerSlug(input.nameEn));
+  if (await db.product.findUnique({ where: { slug }, select: { id: true } })) {
+    return { ok: false, error: "slug_taken" };
+  }
+  if (input.sku && (await isProductSkuTakenByAnyone(input.sku))) {
+    return { ok: false, error: "sku_taken" };
+  }
+  const created = await db.product.create({
+    data: {
+      slug,
+      partnerId,
+      nameFa: input.nameFa.trim(),
+      nameEn: input.nameEn.trim(),
+      blurbFa: input.blurbFa?.trim() || "",
+      blurbEn: input.blurbEn?.trim() || "",
+      priceFa: input.priceFa?.trim() || null,
+      priceEn: input.priceEn?.trim() || null,
+      image: input.image?.trim() || null,
+      verticalId: input.verticalId?.trim() || null,
+      category: input.category?.trim() || null,
+      inStock: input.inStock ?? true,
+      sku: input.sku?.trim() || null,
+      // moderation model: public visibility is approvalStatus-gated
+      published: true,
+      statusFa: "published",
+      statusEn: "published",
+      approvalStatus: "pending",
+      relatedRecipeIds: [],
+      relatedArticleIds: [],
+      relatedProductIds: [],
+    },
+    select: { id: true, slug: true },
+  });
+  return { ok: true, id: created.id, slug: created.slug };
+}
+
+/** Owner-checked product update — every write reverts the item to pending. */
+export async function updatePartnerProduct(
+  partnerId: string,
+  id: string,
+  input: {
+    nameFa?: string;
+    nameEn?: string;
+    blurbFa?: string;
+    blurbEn?: string;
+    priceFa?: string | null;
+    priceEn?: string | null;
+    image?: string | null;
+    verticalId?: string | null;
+    category?: string | null;
+    inStock?: boolean;
+    sku?: string | null;
+  },
+): Promise<{ ok: boolean; error?: string }> {
+  const owned = await db.product.findFirst({ where: { id, partnerId }, select: { id: true, sku: true } });
+  if (!owned) return { ok: false, error: "not_found" };
+  if (input.sku !== undefined && input.sku) {
+    const clash = await db.product.findUnique({ where: { sku: input.sku }, select: { id: true } });
+    if (clash && clash.id !== id) return { ok: false, error: "sku_taken" };
+  }
+  const patch: Record<string, unknown> = { approvalStatus: "pending" };
+  for (const key of ["nameFa", "nameEn", "blurbFa", "blurbEn"] as const) {
+    if (input[key] !== undefined) patch[key] = input[key]!.trim();
+  }
+  for (const key of ["priceFa", "priceEn", "image", "verticalId", "category", "sku"] as const) {
+    if (input[key] !== undefined) patch[key] = input[key] === null ? null : input[key]!.trim() || null;
+  }
+  if (input.inStock !== undefined) patch.inStock = input.inStock;
+  await db.product.update({ where: { id }, data: patch });
+  revalidateContent();
+  return { ok: true };
+}
+
+export async function deletePartnerProduct(partnerId: string, id: string): Promise<boolean> {
+  const owned = await db.product.findFirst({ where: { id, partnerId }, select: { id: true } });
+  if (!owned) return false;
+  await db.product.delete({ where: { id } });
+  revalidateContent();
+  return true;
+}
+
+export async function createPartnerRecipe(
+  partnerId: string,
+  input: {
+    titleFa: string;
+    titleEn: string;
+    slug?: string;
+    verticalId: string;
+    descriptionFa?: string;
+    descriptionEn?: string;
+    image?: string | null;
+    category?: string | null;
+    difficulty?: string;
+    prepMin?: number;
+    cookMin?: number;
+  },
+): Promise<{ ok: true; id: string; slug: string } | { ok: false; error: string }> {
+  const wanted = input.slug?.trim() ? slugifyEn(input.slug) : "";
+  const slug = wanted || (await suggestPartnerSlug(input.titleEn));
+  if (await db.recipe.findUnique({ where: { slug }, select: { id: true } })) {
+    return { ok: false, error: "slug_taken" };
+  }
+  const vertical = await db.vertical.findUnique({ where: { id: input.verticalId }, select: { id: true } });
+  if (!vertical) return { ok: false, error: "invalid_vertical" };
+  const created = await db.recipe.create({
+    data: {
+      slug,
+      partnerId,
+      verticalId: input.verticalId,
+      titleFa: input.titleFa.trim(),
+      titleEn: input.titleEn.trim(),
+      descriptionFa: input.descriptionFa?.trim() || "",
+      descriptionEn: input.descriptionEn?.trim() || "",
+      storyFa: [],
+      storyEn: [],
+      image: input.image?.trim() || "",
+      category: input.category?.trim() || null,
+      difficulty: input.difficulty || "easy",
+      prepMin: Math.max(0, Math.round(input.prepMin ?? 0)),
+      cookMin: Math.max(0, Math.round(input.cookMin ?? 0)),
+      // moderation model: public visibility is approvalStatus-gated
+      published: true,
+      statusFa: "published",
+      statusEn: "published",
+      approvalStatus: "pending",
+      servings: 4,
+      relatedRecipeIds: [],
+      relatedArticleIds: [],
+      relatedProductIds: [],
+    },
+    select: { id: true, slug: true },
+  });
+  return { ok: true, id: created.id, slug: created.slug };
+}
+
+export async function updatePartnerRecipe(
+  partnerId: string,
+  id: string,
+  input: {
+    titleFa?: string;
+    titleEn?: string;
+    verticalId?: string;
+    descriptionFa?: string;
+    descriptionEn?: string;
+    image?: string | null;
+    category?: string | null;
+    difficulty?: string;
+    prepMin?: number;
+    cookMin?: number;
+  },
+): Promise<{ ok: boolean; error?: string }> {
+  const owned = await db.recipe.findFirst({ where: { id, partnerId }, select: { id: true } });
+  if (!owned) return { ok: false, error: "not_found" };
+  if (input.verticalId !== undefined) {
+    const vertical = await db.vertical.findUnique({ where: { id: input.verticalId }, select: { id: true } });
+    if (!vertical) return { ok: false, error: "invalid_vertical" };
+  }
+  const patch: Record<string, unknown> = { approvalStatus: "pending" };
+  for (const key of ["titleFa", "titleEn", "descriptionFa", "descriptionEn"] as const) {
+    if (input[key] !== undefined) patch[key] = input[key]!.trim();
+  }
+  for (const key of ["image", "category"] as const) {
+    if (input[key] !== undefined) patch[key] = input[key] === null ? null : input[key]!.trim() || null;
+  }
+  if (input.verticalId !== undefined) patch.verticalId = input.verticalId;
+  if (input.difficulty !== undefined) patch.difficulty = input.difficulty;
+  if (input.prepMin !== undefined) patch.prepMin = Math.max(0, Math.round(input.prepMin));
+  if (input.cookMin !== undefined) patch.cookMin = Math.max(0, Math.round(input.cookMin));
+  await db.recipe.update({ where: { id }, data: patch });
+  revalidateContent();
+  return { ok: true };
+}
+
+export async function deletePartnerRecipe(partnerId: string, id: string): Promise<boolean> {
+  const owned = await db.recipe.findFirst({ where: { id, partnerId }, select: { id: true } });
+  if (!owned) return false;
+  await db.recipe.delete({ where: { id } });
+  revalidateContent();
+  return true;
+}
+
+/* ---------------- admin approval queue ---------------- */
+
+export async function listPendingApprovals(type: "products" | "recipes") {
+  if (type === "products") {
+    return db.product.findMany({
+      where: { approvalStatus: "pending" },
+      include: { partner: { select: { businessName: true, slug: true } } },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+  }
+  return db.recipe.findMany({
+    where: { approvalStatus: "pending" },
+    include: { partner: { select: { businessName: true, slug: true } } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+}
+
+export async function setApprovalStatus(
+  type: "products" | "recipes",
+  id: string,
+  approvalStatus: ApprovalStatus,
+): Promise<boolean> {
+  try {
+    if (type === "products") {
+      await db.product.update({ where: { id }, data: { approvalStatus } });
+    } else {
+      await db.recipe.update({ where: { id }, data: { approvalStatus } });
+    }
+  } catch {
+    return false;
+  }
+  revalidateContent();
+  return true;
+}
+
+/** Admin sidebar badge counts — pending partners + pending queue sizes. */
+export async function getApprovalCounts() {
+  const [partners, products, recipes] = await Promise.all([
+    db.partner.count({ where: { status: "pending" } }),
+    db.product.count({ where: { approvalStatus: "pending" } }),
+    db.recipe.count({ where: { approvalStatus: "pending" } }),
+  ]);
+  return { partners, products, recipes };
+}

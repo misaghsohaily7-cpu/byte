@@ -73,6 +73,15 @@ export function RecipeCard({ recipe }: { recipe: RecipeFamily }) {
           </div>
         )}
 
+        {/* PHASE 3A — partner attribution badge (mustard; absent for
+            BYTE-owned recipes). Nested links are invalid, so the badge is
+            plain text here; the family page links to /partners/:slug. */}
+        {recipe.partner && (
+          <span className="mt-3 inline-block w-fit border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink">
+            {isFa ? `اثر ${recipe.partner.name}` : `By ${recipe.partner.name}`}
+          </span>
+        )}
+
         <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-brand-deep">
           {t(ui, "see_recipe")}
           <Arrow

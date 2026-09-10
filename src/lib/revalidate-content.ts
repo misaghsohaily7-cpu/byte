@@ -53,6 +53,7 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
   purge("/recipes");
   purge("/log");
   purge("/shop");
+  purge("/partners"); // PHASE 3A — partner directory
 
   // detail routes (all) — covers fresh slugs + related sections everywhere
   purgeAll("/recipes/[slug]");
@@ -62,6 +63,8 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
   // C1 — author profile pages (badges change on content writes; profiles
   // change on profile edits — one sweep covers both)
   purgeAll("/writers/[slug]");
+  // PHASE 3A — partner profile pages (content + status changes)
+  purgeAll("/partners/[slug]");
 
   // tag pages (open registry — no fixed route enumeration by design)
   for (const slug of scope.tags ?? []) {

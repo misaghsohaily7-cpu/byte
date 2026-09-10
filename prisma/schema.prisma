@@ -67,6 +67,8 @@ model User {
   /// C1 — content authored by this user
   articles Article[]
   recipes  Recipe[]
+  /// PHASE 3A — B2B partner (one-to-one: the business owner account)
+  partner  Partner?
 
   @@index([role])
 }
@@ -137,6 +139,8 @@ model Vertical {
   recipes  Recipe[]
   articles Article[]
   products Product[]
+  /// PHASE 3A — partners operating in this world
+  partners Partner[]
 
   @@index([nameEn])
 }
@@ -234,6 +238,12 @@ model Recipe {
   /// the author user is ever deleted
   authorId  String?
   author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  /// PHASE 3A — partner-submitted recipe (null = BYTE-owned editorial)
+  partnerId      String?
+  partner        Partner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  /// PHASE 3A — moderation state; "approved" default keeps every existing
+  /// BYTE-owned recipe public with zero behavior change
+  approvalStatus String   @default("approved") // pending|approved|rejected
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -242,6 +252,7 @@ model Recipe {
 
   @@index([verticalId])
   @@index([published, featured])
+  @@index([approvalStatus])
   @@index([authorId])
 }
 
@@ -402,9 +413,16 @@ model Product {
 
   tags     Tag[]
   variants ProductVariant[]
+  /// PHASE 3A — partner-submitted product (null = BYTE-owned editorial)
+  partnerId      String?
+  partner        Partner? @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  /// PHASE 3A — moderation state; "approved" default keeps every existing
+  /// BYTE-owned product public with zero behavior change
+  approvalStatus String   @default("approved") // pending|approved|rejected
 
   @@index([verticalId])
   @@index([published])
+  @@index([approvalStatus])
 }
 
 /// Placeholder variant surface (R3-M spec — no seed data yet).
@@ -426,6 +444,45 @@ model ProductVariant {
   updatedAt DateTime @updatedAt
 
   @@index([productId])
+}
+
+/* ------------------------------------------------------------------ */
+/* PHASE 3A — B2B PARTNERS                                             */
+/* ------------------------------------------------------------------ */
+
+/// B2B partner (brand) — one-to-one with the owner User account.
+/// Lifecycle: apply (pending) → admin approve → partner submits
+/// products/recipes (approvalStatus=pending) → admin approves → public.
+model Partner {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  businessName   String
+  slug           String   @unique
+  bioFa          String?
+  bioEn          String?
+  /// brand story — BYTE unique editorial voice
+  storyFa        String?
+  storyEn        String?
+  logoUrl        String?
+  website        String?
+  instagram      String?
+  /// payout identity (admin-visible only)
+  iban           String?
+  /// platform commission % (admin-managed, 0–50)
+  commissionRate Float    @default(15)
+  /// trusted badge — e.g. skip or fast-track review (admin toggle)
+  isTrusted      Boolean  @default(false)
+  /// pending | approved | rejected | suspended
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verticals  Vertical[]
+  products   Product[]
+  recipes    Recipe[]
+
+  @@index([status])
 }
 
 /* ------------------------------------------------------------------ */
