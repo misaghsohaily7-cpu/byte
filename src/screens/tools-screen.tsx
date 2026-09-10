@@ -11,7 +11,7 @@
  */
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Calculator, Droplets, Layers, Scale } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, Droplets, Layers, Pizza, Scale, Wheat } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getLabModules, getVertical } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -23,6 +23,8 @@ const ICONS = {
   scale: Scale,
   layers: Layers,
   droplets: Droplets,
+  pizza: Pizza,
+  wheat: Wheat,
 } as const;
 
 export function ToolsScreen() {
@@ -89,7 +91,7 @@ export function ToolsScreen() {
                   </span>
                   <div className="min-w-0">
                     <h2 className="font-display text-lg font-bold leading-snug">
-                      {m.active && isFa ? m.name_fa : m.id}
+                      {isFa ? (m.name_fa ?? m.id) : (m.name_en ?? m.id)}
                     </h2>
                     <p className="mt-1 text-sm leading-6 text-ink-soft">
                       {isFa ? m.desc_fa : m.desc_en}

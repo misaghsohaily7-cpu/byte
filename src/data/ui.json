@@ -525,9 +525,9 @@
     "order_clear_en": "CLEAR"
   },
   "tools": {
-    "kicker": "// BYTE.LAB",
-    "title_fa": "آزمایشگاه",
-    "title_en": "THE LAB",
+    "kicker": "// TOOLS.SYS",
+    "title_fa": "ابزارهای آشپزخانه",
+    "title_en": "TOOLS.SYS",
     "sub_fa": "ابزارهای واقعی برای آشپزخانه‌ی دیجیتال — محاسبه‌گرهایی که کار می‌کنند، نه دمو.",
     "sub_en": "Real tools for a digital kitchen — calculators that compute, not demos.",
     "status_active_fa": "فعال",

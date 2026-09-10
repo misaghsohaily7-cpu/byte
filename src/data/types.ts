@@ -345,8 +345,10 @@ export interface PartnerRef {
 export interface LabModule {
   /** mono module id — stays EN in both languages, like FERMENT.SYS */
   id: string;
-  /** localized display name (active modules show it in FA) */
+  /** localized display name (FA; both languages for tool cards) */
   name_fa?: string;
+  /** optional EN display name (tools cards show it in EN mode) */
+  name_en?: string;
   /** route for active modules */
   to?: string;
   active: boolean;

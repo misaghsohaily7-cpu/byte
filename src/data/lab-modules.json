@@ -1,36 +1,44 @@
 [
   {
-    "id": "DOUGH.CALC",
-    "name_fa": "ماشین‌حساب خمیر",
-    "to": "/tools/dough",
+    "id": "PIZZA.CALC",
+    "name_fa": "محاسبه‌گر خمیر پیتزا",
+    "name_en": "Pizza Dough Calculator",
+    "to": "/tools/pizza-dough",
     "active": true,
-    "icon": "calculator",
+    "icon": "pizza",
     "vertical": "bakery",
-    "desc_fa": "درصد نان‌وا به گرم؛ سه حالت هدف، رسید چاپی و ذخیره‌ی فرمول‌ها.",
-    "desc_en": "Baker's % to grams: three target modes, a printable receipt and saved formulas."
+    "desc_fa": "درصد نان‌وای خمیر پیتزا به گرم؛ ۱۱ فرمول آماده، تبدیل گرم/اونس و رسید چاپی.",
+    "desc_en": "Pizza baker's % to grams: 11 presets, g/oz conversion and a printable receipt."
+  },
+  {
+    "id": "PASTA.CALC",
+    "name_fa": "محاسبه‌گر خمیر پاستا",
+    "name_en": "Pasta Dough Calculator",
+    "to": "/tools/pasta-dough",
+    "active": true,
+    "icon": "wheat",
+    "vertical": "bakery",
+    "desc_fa": "نسبت خمیر پاستا به گرم؛ ۱۱ نوع خمیر، محاسبه بر پایه‌ی نفر و رسید چاپی.",
+    "desc_en": "Pasta dough ratios to grams: 11 dough types, per-serving math and a printable receipt."
   },
   {
     "id": "RATIO.LAB",
-    "active": false,
-    "icon": "scale",
-    "vertical": "coffee",
-    "desc_fa": "این ماژول هنوز در نوبت ساخت است.",
-    "desc_en": "THIS MODULE IS QUEUED FOR BUILD."
-  },
-  {
-    "id": "LAMINATION.CALC",
-    "active": false,
-    "icon": "layers",
-    "vertical": "pastry",
-    "desc_fa": "این ماژول هنوز در نوبت ساخت است.",
-    "desc_en": "THIS MODULE IS QUEUED FOR BUILD."
-  },
-  {
-    "id": "DILUTION.SYS",
+    "name_fa": "نسبت قهوه",
+    "name_en": "Coffee Ratio",
     "active": false,
     "icon": "droplets",
-    "vertical": "cold-bar",
-    "desc_fa": "این ماژول هنوز در نوبت ساخت است.",
-    "desc_en": "THIS MODULE IS QUEUED FOR BUILD."
+    "vertical": "coffee",
+    "desc_fa": "نسبت‌های دم‌آوری قهوه — این ماژول به‌زودی ساخته می‌شود.",
+    "desc_en": "Coffee brew ratios — coming soon."
+  },
+  {
+    "id": "BREAD.SCALE",
+    "name_fa": "مقیاس‌گر نان",
+    "name_en": "Bread Scaler",
+    "active": false,
+    "icon": "scale",
+    "vertical": "bakery",
+    "desc_fa": "مقیاس‌کردن دستور نان — این ماژول به‌زودی ساخته می‌شود.",
+    "desc_en": "Bread recipe scaling — coming soon."
   }
 ]
