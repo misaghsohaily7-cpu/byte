@@ -60,6 +60,31 @@ const tipRow = z.object({
   is_pro_tip: z.boolean().optional(),
 });
 
+/* T1 — rich-content shapes (mirrors the PHASE 1.2 repeater conventions:
+   per-row validation, unknown keys stripped, null clears the field). */
+const faqRow = z.object({
+  q_fa: z.string().max(500),
+  q_en: z.string().max(500),
+  a_fa: z.string().max(4000),
+  a_en: z.string().max(4000),
+});
+const scheduleRow = z.object({
+  title_fa: z.string().max(200),
+  title_en: z.string().max(200),
+  desc_fa: z.string().max(2000).optional().nullable(),
+  desc_en: z.string().max(2000).optional().nullable(),
+});
+const careShape = z
+  .object({
+    storage_fa: z.string().max(2000).optional().nullable(),
+    storage_en: z.string().max(2000).optional().nullable(),
+    reheat_fa: z.string().max(2000).optional().nullable(),
+    reheat_en: z.string().max(2000).optional().nullable(),
+    freeze_fa: z.string().max(2000).optional().nullable(),
+    freeze_en: z.string().max(2000).optional().nullable(),
+  })
+  .nullable();
+
 const editSchema = z.object({
   titleFa: z.string().trim().min(2).max(160),
   titleEn: z.string().trim().min(2).max(160),
@@ -85,6 +110,17 @@ const editSchema = z.object({
   nutritionJson: z.array(nutritionRow).max(40).nullable(),
   equipmentJson: z.array(equipmentRow).max(40).nullable(),
   tipsJson: z.array(tipRow).max(40).nullable(),
+  /* T1 — rich content. TIMES/MEDIA/STORY scalars; CARE/SCHEDULE/FAQ JSON
+     (null clears → Prisma.DbNull in the repo layer). */
+  restMin: z.number().int().min(0).max(10_000).nullable(),
+  videoUrl: z.string().max(500).nullable(),
+  safetyFa: z.string().max(4000).nullable(),
+  safetyEn: z.string().max(4000).nullable(),
+  whyWorksFa: z.string().max(8000).nullable(),
+  whyWorksEn: z.string().max(8000).nullable(),
+  careJson: careShape,
+  scheduleJson: z.array(scheduleRow).max(20).nullable(),
+  faqJson: z.array(faqRow).max(20).nullable(),
   metaTitleFa: z.string().max(200).nullable(),
   metaTitleEn: z.string().max(200).nullable(),
   metaDescriptionFa: z.string().max(400).nullable(),
@@ -173,6 +209,15 @@ export async function PUT(
         nutritionJson: d.nutritionJson,
         equipmentJson: d.equipmentJson,
         tipsJson: d.tipsJson,
+        restMin: d.restMin,
+        videoUrl: d.videoUrl,
+        safetyFa: d.safetyFa,
+        safetyEn: d.safetyEn,
+        whyWorksFa: d.whyWorksFa,
+        whyWorksEn: d.whyWorksEn,
+        careJson: d.careJson,
+        scheduleJson: d.scheduleJson,
+        faqJson: d.faqJson,
       },
       seo: {
         metaTitleFa: d.metaTitleFa,

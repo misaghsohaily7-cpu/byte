@@ -178,12 +178,17 @@ model Tag {
   slug      String   @unique
   nameFa    String
   nameEn    String
+  /// T1 — tag group for filtering/badging (main-ingredient | season |
+  /// meal-time | cost | article-type | hydration); null = ungrouped legacy tag
+  group     String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   recipes  Recipe[]
   articles Article[]
   products Product[]
+
+  @@index([group])
 }
 
 /* ------------------------------------------------------------------ */
@@ -218,6 +223,21 @@ model Recipe {
   tipsJson      Json?
   /// Servings yield for the nutrition/serving math (owner spec: default 4)
   servings      Int @default(4)
+  /// T1 — rich content port (all nullable: existing rows render byte-identical)
+  /// NOTE: `cookMin Int` ALREADY exists above (required); the spec's
+  /// `cookMin Int?` is covered by it — only restMin is added.
+  restMin     Int?
+  videoUrl    String?
+  /// FAQ — [{ q_fa, q_en, a_fa, a_en }]
+  faqJson       Json?
+  /// Schedule timeline — [{ title_fa, title_en, desc_fa, desc_en }]
+  scheduleJson  Json?
+  /// Care blocks — { storage_fa, storage_en, reheat_fa, reheat_en, freeze_fa, freeze_en }
+  careJson      Json?
+  safetyFa    String?
+  safetyEn    String?
+  whyWorksFa  String?
+  whyWorksEn  String?
   featured    Boolean  @default(false)
   published   Boolean  @default(true)
   isPro       Boolean  @default(false)
@@ -362,6 +382,12 @@ model Article {
   /// the author user is ever deleted
   authorId  String?
   author    User?    @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  /// T1 — rich content port (all nullable)
+  /// Takeaways — string[] of { text_fa, text_en }
+  takeawaysJson  Json?
+  /// Series grouping — articles with the same seriesName are siblings
+  seriesName     String?
+  seriesPosition Int?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -370,6 +396,7 @@ model Article {
   @@index([verticalId])
   @@index([publishDate])
   @@index([authorId])
+  @@index([seriesName])
 }
 
 model Product {

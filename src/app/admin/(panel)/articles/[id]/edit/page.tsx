@@ -70,6 +70,11 @@ export default async function ArticleEditPage({
           metaTitleEn: article.metaTitleEn,
           metaDescriptionFa: article.metaDescriptionFa,
           metaDescriptionEn: article.metaDescriptionEn,
+          // T1 — rich content (takeaways ships as a raw JSON string)
+          takeawaysJson:
+            article.takeawaysJson == null ? null : JSON.stringify(article.takeawaysJson),
+          seriesName: article.seriesName,
+          seriesPosition: article.seriesPosition,
         }}
         authors={authors}
         verticals={registries.verticals}

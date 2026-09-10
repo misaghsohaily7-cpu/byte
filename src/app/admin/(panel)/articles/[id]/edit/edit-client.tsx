@@ -10,7 +10,7 @@
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import type { AuthorOption } from "@/lib/repositories/users";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -47,7 +47,25 @@ export type ArticleEditData = {
   metaTitleEn: string | null;
   metaDescriptionFa: string | null;
   metaDescriptionEn: string | null;
+  // T1 — rich content (takeawaysJson arrives as a raw string or null)
+  takeawaysJson: string | null;
+  seriesName: string | null;
+  seriesPosition: number | null;
 };
+
+/* T1 — takeaway repeater row (mirrors the API Zod schema) */
+export type TakeawayRow = { text_fa: string; text_en: string };
+
+/** T1 — defensive parse for the takeaways JSON string (null/empty/garbage → []). */
+function parseTakeaways(raw: string | null): TakeawayRow[] {
+  if (!raw) return [];
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? (v as TakeawayRow[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 function authorLabel(a: AuthorOption): string {
   return `${a.name || a.email.split("@")[0]}${a.title ? ` · ${a.title}` : ""} (@${a.slug})`;
@@ -133,6 +151,25 @@ export function ArticleEditClient({
     article.metaDescriptionEn ?? "",
   );
 
+  /* T1 — takeaways repeater + series fields */
+  const [takeaways, setTakeaways] = useState<TakeawayRow[]>(
+    parseTakeaways(article.takeawaysJson),
+  );
+  const [seriesName, setSeriesName] = useState(article.seriesName ?? "");
+  const [seriesPosition, setSeriesPosition] = useState(
+    article.seriesPosition == null ? "" : String(article.seriesPosition),
+  );
+
+  function updateTakeaway(i: number, patch: Partial<TakeawayRow>) {
+    setTakeaways((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  function addTakeawayRow() {
+    setTakeaways((rows) => [...rows, { text_fa: "", text_en: "" }]);
+  }
+  function removeTakeawayRow(i: number) {
+    setTakeaways((rows) => rows.filter((_, idx) => idx !== i));
+  }
+
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titleFa?: string; titleEn?: string }>({});
 
@@ -186,6 +223,16 @@ export function ArticleEditClient({
           metaTitleEn: metaTitleEn.trim() || null,
           metaDescriptionFa: metaDescriptionFa.trim() || null,
           metaDescriptionEn: metaDescriptionEn.trim() || null,
+          // T1 — rich content (empty repeater → null clears; empty optionals → null)
+          takeawaysJson: takeaways.map((r) => ({
+            text_fa: r.text_fa.trim(),
+            text_en: r.text_en.trim(),
+          })),
+          seriesName: seriesName.trim() || null,
+          seriesPosition:
+            seriesPosition.trim() === ""
+              ? null
+              : Math.max(1, Math.round(Number(seriesPosition) || 1)),
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
@@ -396,6 +443,96 @@ export function ArticleEditClient({
               panel users with a public profile slug (manage in /admin/users)
             </span>
           </label>
+        </div>
+      </section>
+
+      {/* ---- takeaways + series (T1) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          TAKEAWAYS.SYS ({takeaways.length})
+        </p>
+        {takeaways.length === 0 ? (
+          <p className="mb-4 font-mono text-xs text-ink-soft">
+            no rows yet — key takeaways render in a boxed list near the top
+          </p>
+        ) : (
+          <div className="mb-4 space-y-3">
+            {takeaways.map((row, i) => (
+              <div key={i} className="border-2 border-line p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
+                    TAKEAWAY {String(i + 1).padStart(2, "0")}
+                  </span>
+                  {takeaways.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => removeTakeawayRow(i)}
+                      aria-label={`Remove takeaway ${i + 1}`}
+                      className="min-h-[24px] border-2 border-brand bg-brand px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden /> X
+                    </Button>
+                  )}
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field label="Text (FA)">
+                    <Textarea
+                      value={row.text_fa}
+                      onChange={(e) => updateTakeaway(i, { text_fa: e.target.value })}
+                      dir="rtl"
+                      rows={2}
+                    />
+                  </Field>
+                  <Field label="Text (EN)">
+                    <Textarea
+                      value={row.text_en}
+                      onChange={(e) => updateTakeaway(i, { text_en: e.target.value })}
+                      dir="ltr"
+                      rows={2}
+                    />
+                  </Field>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="border-t-2 border-dashed border-line pt-3">
+          <Button
+            type="button"
+            onClick={addTakeawayRow}
+            className="min-h-[32px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+          >
+            <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+            Add Row
+          </Button>
+        </div>
+      </section>
+
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          SERIES.SYS
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="نام مجموعه / Series name" hint="articles sharing a name link to each other">
+            <Input
+              value={seriesName}
+              onChange={(e) => setSeriesName(e.target.value)}
+              placeholder="e.g. Sourdough School"
+              dir="ltr"
+            />
+          </Field>
+          <Field label="Part (position)" hint="1-based ordering within the series">
+            <Input
+              type="number"
+              min={1}
+              max={999}
+              value={seriesPosition}
+              onChange={(e) => setSeriesPosition(e.target.value)}
+              dir="ltr"
+            />
+          </Field>
         </div>
       </section>
 

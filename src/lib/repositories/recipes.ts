@@ -117,6 +117,16 @@ export type AdminRecipeFull = {
   nutritionJson: unknown;
   equipmentJson: unknown;
   tipsJson: unknown;
+  /// T1 — rich content (raw Json; editor client parses defensively)
+  restMin: number | null;
+  videoUrl: string | null;
+  faqJson: unknown;
+  scheduleJson: unknown;
+  careJson: unknown;
+  safetyFa: string | null;
+  safetyEn: string | null;
+  whyWorksFa: string | null;
+  whyWorksEn: string | null;
   featured: boolean;
   published: boolean;
   isPro: boolean;
@@ -138,6 +148,78 @@ export type AdminRecipeFull = {
 };
 
 const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
+
+/* ------------------------------------------------------------------ */
+/* T1 — auto hydration tagging (bakers-mode formula saves)             */
+/*                                                                     */
+/* hydration = ΣwaterPct / ΣflourPct × 100 (bakersPct IS grams per     */
+/* 100g flour, so the ratio equals the gram ratio). Non-bakers mode    */
+/* or missing flour/water rows leave the family untouched. The         */
+/* matching hydration-group tag replaces any other hydration tag on    */
+/* the RECIPE FAMILY (m2m + ordered tagSlugs JSON kept in sync).       */
+/* ------------------------------------------------------------------ */
+
+const HYD_GROUP = "hydration";
+
+function hydrationBandSlug(hydration: number): string | null {
+  if (!Number.isFinite(hydration) || hydration <= 0) return null;
+  if (hydration < 60) return "hyd-under-60";
+  if (hydration < 65) return "hyd-60-64";
+  if (hydration < 70) return "hyd-65-69";
+  return "hyd-70-plus";
+}
+
+type FormulaTx = Prisma.TransactionClient;
+
+async function syncHydrationTag(
+  tx: FormulaTx,
+  variationId: string,
+  rows: { ingredientId: string; bakersPct: number; isFlour: boolean; isWater: boolean }[],
+  measureMode: string | null | undefined,
+): Promise<void> {
+  if (measureMode !== "bakers") return; // bakers mode only
+  const flourPct = rows.filter((r) => r.isFlour).reduce((s, r) => s + r.bakersPct, 0);
+  const waterPct = rows.filter((r) => r.isWater).reduce((s, r) => s + r.bakersPct, 0);
+  if (flourPct <= 0 || waterPct <= 0) return; // missing flour/water → untouched
+  const targetSlug = hydrationBandSlug((waterPct / flourPct) * 100);
+  if (!targetSlug) return;
+
+  const variation = await tx.recipeVariation.findUnique({
+    where: { id: variationId },
+    select: { recipeId: true },
+  });
+  if (!variation) return;
+  const hydTags = await tx.tag.findMany({
+    where: { group: HYD_GROUP },
+    select: { id: true, slug: true },
+  });
+  const target = hydTags.find((t) => t.slug === targetSlug);
+  if (!target) return; // seed missing → skip silently, formula still saves
+
+  const hydIds = hydTags.map((t) => t.id);
+  await tx.recipe.update({
+    where: { id: variation.recipeId },
+    data: {
+      tags: {
+        disconnect: hydIds.filter((id) => id !== target.id).map((id) => ({ id })),
+        connect: { id: target.id },
+      },
+    },
+  });
+  // keep the ORDERED tagSlugs chip list in sync (drop other hydration slugs,
+  // append the new one at the end)
+  const family = await tx.recipe.findUnique({
+    where: { id: variation.recipeId },
+    select: { tagSlugs: true },
+  });
+  const oldSlugs = Array.isArray(family?.tagSlugs) ? (family?.tagSlugs as unknown[]) : [];
+  const hydSlugSet = new Set(hydTags.map((t) => t.slug));
+  const kept = oldSlugs.filter((s): s is string => typeof s === "string" && !hydSlugSet.has(s));
+  await tx.recipe.update({
+    where: { id: variation.recipeId },
+    data: { tagSlugs: kept.includes(targetSlug) ? kept : [...kept, targetSlug] },
+  });
+}
 
 /* ------------------------------------------------------------------ */
 /* Slug helpers                                                        */
@@ -292,6 +374,15 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     nutritionJson: r.nutritionJson ?? null,
     equipmentJson: r.equipmentJson ?? null,
     tipsJson: r.tipsJson ?? null,
+    restMin: r.restMin,
+    videoUrl: r.videoUrl,
+    faqJson: r.faqJson ?? null,
+    scheduleJson: r.scheduleJson ?? null,
+    careJson: r.careJson ?? null,
+    safetyFa: r.safetyFa,
+    safetyEn: r.safetyEn,
+    whyWorksFa: r.whyWorksFa,
+    whyWorksEn: r.whyWorksEn,
     featured: r.featured,
     published: r.published,
     isPro: r.isPro,
@@ -428,6 +519,17 @@ export type RecipeUpdateBase = {
   nutritionJson?: unknown;
   equipmentJson?: unknown;
   tipsJson?: unknown;
+  /// T1 — rich content. Json columns accept plain arrays/objects from the
+  /// route layer; updateAdminRecipe maps null → Prisma.DbNull.
+  restMin?: number | null;
+  videoUrl?: string | null;
+  faqJson?: unknown;
+  scheduleJson?: unknown;
+  careJson?: unknown;
+  safetyFa?: string | null;
+  safetyEn?: string | null;
+  whyWorksFa?: string | null;
+  whyWorksEn?: string | null;
   featured?: boolean;
   isPro?: boolean;
   /// B3 editor: master visibility flag ONLY (mirrors the B1/B2 toggle
@@ -489,7 +591,7 @@ export async function updateAdminRecipe(
     // PHASE 1.2 — nullable Json columns: route sends arrays or null
     // (null = "clear the field"). Plain null is NOT a valid update value
     // for Json? — map to the DbNull sentinel; undefined = not sent.
-    for (const key of ["nutritionJson", "equipmentJson", "tipsJson"] as const) {
+    for (const key of ["nutritionJson", "equipmentJson", "tipsJson", "faqJson", "scheduleJson", "careJson"] as const) {
       if (patch[key] === null) patch[key] = Prisma.DbNull;
       else if (patch[key] === undefined) delete patch[key];
     }
@@ -579,6 +681,8 @@ export async function replaceFormula(
           },
         });
       }
+      // T1 — auto hydration tag on bakers-mode saves (family-level m2m)
+      await syncHydrationTag(tx, variationId, unique, measure?.measureMode);
     },
     TX_OPTS,
   );
@@ -699,6 +803,8 @@ export async function updateAdminVariationFull(
           },
         });
       }
+      // T1 — auto hydration tag on bakers-mode saves (family-level m2m)
+      await syncHydrationTag(tx, variationId, unique, data.measureMode);
     },
     TX_OPTS,
   );

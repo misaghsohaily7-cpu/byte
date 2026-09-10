@@ -37,6 +37,7 @@ import { StepChecklistRow } from "@/components/retro/step-checklist-row";
 import { CommentsSection } from "@/components/retro/comments-section";
 import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
+import { RecipeRichContent } from "@/components/retro/recipe-rich-content";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { pixelBurst } from "@/lib/motion";
 import { useToast } from "@/hooks/use-toast";
@@ -496,6 +497,26 @@ export function VariationScreen({
           </ol>
         </div>
       </section>
+
+      {/* ---------------- T1 rich content (each section hides when empty) ----------------
+          Shared family-level blocks: time chips, video, why-works, safety,
+          care, schedule, FAQ. */}
+      {recipe &&
+        (recipe.rest_min != null ||
+          recipe.video_url ||
+          recipe.why_works_fa ||
+          recipe.why_works_en ||
+          recipe.safety_fa ||
+          recipe.safety_en ||
+          recipe.care ||
+          (recipe.schedule && recipe.schedule.length > 0) ||
+          (recipe.faq && recipe.faq.length > 0)) && (
+          <section aria-label="rich content" className="border-b-2 border-ink bg-cream">
+            <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+              <RecipeRichContent recipe={recipe} />
+            </div>
+          </section>
+        )}
 
       {/* ---------------- PRO NOTES (BYTE CLUB, R5b Phase 3) ----------------
           Rendered ONLY while gating is ON: members see the baker's notes,

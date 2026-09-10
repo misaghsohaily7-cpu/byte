@@ -14,7 +14,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { Eye, EyeOff, House, Loader2 } from "lucide-react";
+import { Eye, EyeOff, Handshake, House, Loader2 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useSession } from "next-auth/react";
 import { UI } from "@/data/client";
@@ -87,6 +87,10 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
   /* ?next= funnel target — same-origin paths only (open-redirect guard) */
   const nextParam = searchParams.get("next") ?? "/";
   const safeNext = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
+  /* PHASE 3A-UX — ?mode=partner: partner login tab. Post-login routing is
+     resolved SERVER-side by /auth/partner-redirect (live role + Partner row:
+     staff → /admin, partner → /partner, applicant → /partner/apply). */
+  const partnerMode = searchParams.get("mode") === "partner";
   const { toast } = useToast();
 
   const [name, setName] = useState("");
@@ -163,7 +167,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
           name.trim() || email.trim().split("@")[0]
         }`,
       });
-      router.push(safeNext);
+      router.push(partnerMode ? "/auth/partner-redirect" : safeNext);
     } catch {
       setFormErrorKey("generic");
       setBusy(false);
@@ -356,6 +360,44 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                   {mode === "login" ? t(c, "to_register") : t(c, "to_login")}
                 </Link>
               </p>
+
+              {/* PHASE 3A-UX — partner login option (same form, partner funnel) */}
+              {mode === "login" && !partnerMode && (
+                <p className="mt-3 text-center font-mono text-xs text-ink-soft">
+                  <Link
+                    href="/login?mode=partner"
+                    className={cn(
+                      "inline-flex min-h-9 items-center gap-1.5 font-bold text-ink underline decoration-2 decoration-mustard underline-offset-4",
+                      "hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                    )}
+                  >
+                    <Handshake className="h-3.5 w-3.5" aria-hidden />
+                    ورود به عنوان همکار · Partner Login
+                  </Link>
+                </p>
+              )}
+              {mode === "login" && partnerMode && (
+                <>
+                  <p
+                    role="note"
+                    className="mt-4 border-2 border-ink bg-mustard/20 px-3 py-2 text-center font-mono text-[10px] font-bold uppercase tracking-wider text-ink shadow-hard-sm"
+                  >
+                    <Handshake className="me-1 inline h-3 w-3" aria-hidden />
+                    حالت همکار · partner mode — after sign-in you land on your partner dashboard
+                  </p>
+                  <p className="mt-3 text-center font-mono text-xs text-ink-soft">
+                    <Link
+                      href="/login"
+                      className={cn(
+                        "inline-flex min-h-9 items-center font-bold text-ink underline decoration-2 decoration-line underline-offset-4",
+                        "hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                      )}
+                    >
+                      ورود عادی · Standard login
+                    </Link>
+                  </p>
+                </>
+              )}
             </div>
           </div>
 

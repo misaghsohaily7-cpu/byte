@@ -126,8 +126,13 @@ function PartnerPendingBadge() {
       }
     };
     void load();
+    // PHASE 3A-UX — light "new submission" notification: the badge refreshes
+    // every 60s while an admin sits on any panel page (no toast, by design —
+    // the number appearing IS the notification).
+    const interval = window.setInterval(() => void load(), 60_000);
     return () => {
       alive = false;
+      window.clearInterval(interval);
     };
   }, []);
   if (n === null || n <= 0) return null;

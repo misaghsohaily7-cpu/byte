@@ -57,6 +57,23 @@ export type NutritionRow = {
 export type EquipmentRow = { name: string; link?: string | null; image?: string | null };
 export type TipRow = { text_fa: string; text_en: string; is_pro_tip?: boolean };
 
+/* T1 — rich-content row shapes (mirror the API Zod schemas) */
+export type FaqRow = { q_fa: string; q_en: string; a_fa: string; a_en: string };
+export type ScheduleRow = {
+  title_fa: string;
+  title_en: string;
+  desc_fa?: string | null;
+  desc_en?: string | null;
+};
+export type CareShape = {
+  storage_fa?: string | null;
+  storage_en?: string | null;
+  reheat_fa?: string | null;
+  reheat_en?: string | null;
+  freeze_fa?: string | null;
+  freeze_en?: string | null;
+};
+
 /** Defensive parse for the JSON string the server page ships (null/empty/garbage → []). */
 function parseRepeater<T>(raw: string | null): T[] {
   if (!raw) return [];
@@ -65,6 +82,17 @@ function parseRepeater<T>(raw: string | null): T[] {
     return Array.isArray(v) ? (v as T[]) : [];
   } catch {
     return [];
+  }
+}
+
+/** T1 — defensive parse for single-object JSON columns (careJson). */
+function parseJsonObject<T>(raw: string | null): T | null {
+  if (!raw) return null;
+  try {
+    const v: unknown = JSON.parse(raw);
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as T) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -86,6 +114,16 @@ export type RecipeEditData = {
   nutritionJson: string | null;
   equipmentJson: string | null;
   tipsJson: string | null;
+  // T1 — rich content (JSON arrives as a raw string or null)
+  restMin: number | null;
+  videoUrl: string | null;
+  faqJson: string | null;
+  scheduleJson: string | null;
+  careJson: string | null;
+  safetyFa: string | null;
+  safetyEn: string | null;
+  whyWorksFa: string | null;
+  whyWorksEn: string | null;
   featured: boolean;
   published: boolean;
   isPro: boolean;
@@ -272,6 +310,27 @@ export function RecipeEditClient({
   );
   const [tips, setTips] = useState<TipRow[]>(parseRepeater<TipRow>(recipe.tipsJson));
 
+  /* T1 — rich content state (JSON repeaters parse defensively) */
+  const [restMin, setRestMin] = useState(recipe.restMin == null ? "" : String(recipe.restMin));
+  const [videoUrl, setVideoUrl] = useState(recipe.videoUrl ?? "");
+  const [safetyFa, setSafetyFa] = useState(recipe.safetyFa ?? "");
+  const [safetyEn, setSafetyEn] = useState(recipe.safetyEn ?? "");
+  const [whyWorksFa, setWhyWorksFa] = useState(recipe.whyWorksFa ?? "");
+  const [whyWorksEn, setWhyWorksEn] = useState(recipe.whyWorksEn ?? "");
+  const [faq, setFaq] = useState<FaqRow[]>(parseRepeater<FaqRow>(recipe.faqJson));
+  const [schedule, setSchedule] = useState<ScheduleRow[]>(
+    parseRepeater<ScheduleRow>(recipe.scheduleJson),
+  );
+  const [care, setCare] = useState<CareShape>(parseJsonObject<CareShape>(recipe.careJson) ?? {});
+  // TIMES.SYS — computed TOTAL = prep + cook + rest (shown when any is set)
+  const totalTime = useMemo(() => {
+    const p = Number(prepMin) || 0;
+    const c = Number(cookMin) || 0;
+    const r = Number(restMin) || 0;
+    const total = p + c + r;
+    return p + c + r > 0 ? total : null;
+  }, [prepMin, cookMin, restMin]);
+
   /* ── PHASE 2 — live nutrition calculator (client-side only, no DB writes) ── */
   const [lastCalc, setLastCalc] = useState<{ kcal: string; signature: string } | null>(null);
 
@@ -352,6 +411,34 @@ export function RecipeEditClient({
             text_fa: r.text_fa.trim(),
             text_en: r.text_en.trim(),
             is_pro_tip: Boolean(r.is_pro_tip),
+          })),
+          // T1 — rich content. Empty optionals → null (clears the field);
+          // CARE drops fully-empty keys so a half-filled block stays tidy.
+          restMin: restMin.trim() === "" ? null : Math.max(0, Number(restMin) || 0),
+          videoUrl: videoUrl.trim() || null,
+          safetyFa: safetyFa.trim() || null,
+          safetyEn: safetyEn.trim() || null,
+          whyWorksFa: whyWorksFa.trim() || null,
+          whyWorksEn: whyWorksEn.trim() || null,
+          careJson: {
+            storage_fa: care.storage_fa?.trim() || null,
+            storage_en: care.storage_en?.trim() || null,
+            reheat_fa: care.reheat_fa?.trim() || null,
+            reheat_en: care.reheat_en?.trim() || null,
+            freeze_fa: care.freeze_fa?.trim() || null,
+            freeze_en: care.freeze_en?.trim() || null,
+          },
+          scheduleJson: schedule.map((r) => ({
+            title_fa: r.title_fa.trim(),
+            title_en: r.title_en.trim(),
+            desc_fa: r.desc_fa?.trim() || null,
+            desc_en: r.desc_en?.trim() || null,
+          })),
+          faqJson: faq.map((r) => ({
+            q_fa: r.q_fa.trim(),
+            q_en: r.q_en.trim(),
+            a_fa: r.a_fa.trim(),
+            a_en: r.a_en.trim(),
           })),
           featured,
           published,
@@ -455,6 +542,27 @@ export function RecipeEditClient({
   }
   function removeTipRow(i: number) {
     setTips((rows) => rows.filter((_, idx) => idx !== i));
+  }
+
+  /* T1 — FAQ / SCHEDULE repeater row ops (same merge-by-index pattern) */
+  function updateFaq(i: number, patch: Partial<FaqRow>) {
+    setFaq((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  function addFaqRow() {
+    setFaq((rows) => [...rows, { q_fa: "", q_en: "", a_fa: "", a_en: "" }]);
+  }
+  function removeFaqRow(i: number) {
+    setFaq((rows) => rows.filter((_, idx) => idx !== i));
+  }
+
+  function updateSchedule(i: number, patch: Partial<ScheduleRow>) {
+    setSchedule((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+  function addScheduleRow() {
+    setSchedule((rows) => [...rows, { title_fa: "", title_en: "", desc_fa: null, desc_en: null }]);
+  }
+  function removeScheduleRow(i: number) {
+    setSchedule((rows) => rows.filter((_, idx) => idx !== i));
   }
 
   /**
@@ -644,7 +752,22 @@ export function RecipeEditClient({
               dir="ltr"
             />
           </Field>
-          <Field label="Cook (min)">
+          <Field label="Category" hint="raw taxonomy string — hierarchical links later">
+            <Input value={category} onChange={(e) => setCategory(e.target.value)} dir="ltr" />
+          </Field>
+        </div>
+      </section>
+
+      {/* ---- times (T1) — cook input lives here now; prep stays in BASICS ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          TIMES.SYS
+        </p>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Field label="Prep (min)" hint="edited in BASICS.SYS above">
+            <Input value={prepMin} disabled dir="ltr" className="opacity-60" readOnly />
+          </Field>
+          <Field label="پخت / Cook (min)">
             <Input
               type="number"
               min={0}
@@ -653,10 +776,26 @@ export function RecipeEditClient({
               dir="ltr"
             />
           </Field>
-          <Field label="Category" hint="raw taxonomy string — hierarchical links later">
-            <Input value={category} onChange={(e) => setCategory(e.target.value)} dir="ltr" />
+          <Field label="استراحت / Rest (min)" hint="proofing / chilling / cooling">
+            <Input
+              type="number"
+              min={0}
+              value={restMin}
+              onChange={(e) => setRestMin(e.target.value)}
+              dir="ltr"
+            />
           </Field>
         </div>
+        {totalTime !== null && (
+          <p className="mt-3">
+            <span className="border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm">
+              TOTAL = {totalTime} MIN
+            </span>
+            <span className="ms-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+              prep + cook + rest · مجموع زمان‌ها
+            </span>
+          </p>
+        )}
       </section>
 
       {/* ---- meta (PHASE 1.2) ---- */}
@@ -877,6 +1016,273 @@ export function RecipeEditClient({
         )}
         <div className="border-t-2 border-dashed border-line pt-3">
           <AddRowButton onClick={addTipRow}>Add Row</AddRowButton>
+        </div>
+      </section>
+
+      {/* ---- media (T1) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          MEDIA.SYS
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="ویدیو / Video URL" hint="youtube / aparat — shown as a retro button on the public page">
+            <Input
+              type="url"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=… / https://www.aparat.com/v/…"
+              dir="ltr"
+            />
+          </Field>
+        </div>
+      </section>
+
+      {/* ---- story: why it works + safety (T1) ---- */}
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          STORY.SYS
+        </p>
+        <p className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+          WHY IT WORKS — چرا جواب می‌دهد
+        </p>
+        <BilingualGroup
+          fa="Why it works"
+          en="Why it works"
+          faNode={
+            <Textarea
+              value={whyWorksFa}
+              onChange={(e) => setWhyWorksFa(e.target.value)}
+              dir="rtl"
+              rows={3}
+            />
+          }
+          enNode={
+            <Textarea
+              value={whyWorksEn}
+              onChange={(e) => setWhyWorksEn(e.target.value)}
+              dir="ltr"
+              rows={3}
+            />
+          }
+        />
+        <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+          SAFETY NOTE — نکته ایمنی (renders in a dashed warning box)
+        </p>
+        <BilingualGroup
+          fa="Safety"
+          en="Safety"
+          faNode={
+            <Textarea
+              value={safetyFa}
+              onChange={(e) => setSafetyFa(e.target.value)}
+              dir="rtl"
+              rows={2}
+            />
+          }
+          enNode={
+            <Textarea
+              value={safetyEn}
+              onChange={(e) => setSafetyEn(e.target.value)}
+              dir="ltr"
+              rows={2}
+            />
+          }
+        />
+      </section>
+
+      {/* ---- care (T1) — fixed 3 bilingual blocks inside careJson ---- */}
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          CARE.SYS
+        </p>
+        <div className="space-y-4">
+          <p className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+            STORAGE — نگهداری
+          </p>
+          <BilingualGroup
+            fa="Storage"
+            en="Storage"
+            faNode={
+              <Textarea
+                value={care.storage_fa ?? ""}
+                onChange={(e) => setCare((c) => ({ ...c, storage_fa: e.target.value }))}
+                dir="rtl"
+                rows={2}
+              />
+            }
+            enNode={
+              <Textarea
+                value={care.storage_en ?? ""}
+                onChange={(e) => setCare((c) => ({ ...c, storage_en: e.target.value }))}
+                dir="ltr"
+                rows={2}
+              />
+            }
+          />
+          <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+            REHEAT — گرم کردن مجدد
+          </p>
+          <BilingualGroup
+            fa="Reheat"
+            en="Reheat"
+            faNode={
+              <Textarea
+                value={care.reheat_fa ?? ""}
+                onChange={(e) => setCare((c) => ({ ...c, reheat_fa: e.target.value }))}
+                dir="rtl"
+                rows={2}
+              />
+            }
+            enNode={
+              <Textarea
+                value={care.reheat_en ?? ""}
+                onChange={(e) => setCare((c) => ({ ...c, reheat_en: e.target.value }))}
+                dir="ltr"
+                rows={2}
+              />
+            }
+          />
+          <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+            FREEZE — فریز
+          </p>
+          <BilingualGroup
+            fa="Freeze"
+            en="Freeze"
+            faNode={
+              <Textarea
+                value={care.freeze_fa ?? ""}
+                onChange={(e) => setCare((c) => ({ ...c, freeze_fa: e.target.value }))}
+                dir="rtl"
+                rows={2}
+              />
+            }
+            enNode={
+              <Textarea
+                value={care.freeze_en ?? ""}
+                onChange={(e) => setCare((c) => ({ ...c, freeze_en: e.target.value }))}
+                dir="ltr"
+                rows={2}
+              />
+            }
+          />
+        </div>
+      </section>
+
+      {/* ---- schedule repeater (T1) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          SCHEDULE.SYS ({schedule.length})
+        </p>
+        {schedule.length === 0 ? (
+          <p className="mb-4 font-mono text-xs text-ink-soft">
+            no rows yet — ordered timeline (e.g. day 1 mix, day 2 shape &amp; bake)
+          </p>
+        ) : (
+          <div className="mb-4 space-y-3">
+            {schedule.map((row, i) => (
+              <RepeaterRow
+                key={i}
+                label={`STEP ${String(i + 1).padStart(2, "0")}`}
+                canRemove={schedule.length > 1}
+                onRemove={() => removeScheduleRow(i)}
+              >
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field label="Title (FA)">
+                    <Input
+                      value={row.title_fa}
+                      onChange={(e) => updateSchedule(i, { title_fa: e.target.value })}
+                      dir="rtl"
+                    />
+                  </Field>
+                  <Field label="Title (EN)">
+                    <Input
+                      value={row.title_en}
+                      onChange={(e) => updateSchedule(i, { title_en: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field label="Description (FA)" hint="optional">
+                    <Textarea
+                      value={row.desc_fa ?? ""}
+                      onChange={(e) => updateSchedule(i, { desc_fa: e.target.value })}
+                      dir="rtl"
+                      rows={2}
+                    />
+                  </Field>
+                  <Field label="Description (EN)" hint="optional">
+                    <Textarea
+                      value={row.desc_en ?? ""}
+                      onChange={(e) => updateSchedule(i, { desc_en: e.target.value })}
+                      dir="ltr"
+                      rows={2}
+                    />
+                  </Field>
+                </div>
+              </RepeaterRow>
+            ))}
+          </div>
+        )}
+        <div className="border-t-2 border-dashed border-line pt-3">
+          <AddRowButton onClick={addScheduleRow}>Add Row</AddRowButton>
+        </div>
+      </section>
+
+      {/* ---- FAQ repeater (T1) ---- */}
+      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          FAQ.SYS ({faq.length})
+        </p>
+        {faq.length === 0 ? (
+          <p className="mb-4 font-mono text-xs text-ink-soft">
+            no rows yet — bilingual Q&amp;A pairs (renders as an accordion + FAQPage JSON-LD)
+          </p>
+        ) : (
+          <div className="mb-4 space-y-3">
+            {faq.map((row, i) => (
+              <RepeaterRow
+                key={i}
+                label={`Q${String(i + 1).padStart(2, "0")}`}
+                canRemove={faq.length > 1}
+                onRemove={() => removeFaqRow(i)}
+              >
+                <div className="grid gap-3 md:grid-cols-2">
+                  <Field label="Question (FA)">
+                    <Input
+                      value={row.q_fa}
+                      onChange={(e) => updateFaq(i, { q_fa: e.target.value })}
+                      dir="rtl"
+                    />
+                  </Field>
+                  <Field label="Question (EN)">
+                    <Input
+                      value={row.q_en}
+                      onChange={(e) => updateFaq(i, { q_en: e.target.value })}
+                      dir="ltr"
+                    />
+                  </Field>
+                  <Field label="Answer (FA)">
+                    <Textarea
+                      value={row.a_fa}
+                      onChange={(e) => updateFaq(i, { a_fa: e.target.value })}
+                      dir="rtl"
+                      rows={2}
+                    />
+                  </Field>
+                  <Field label="Answer (EN)">
+                    <Textarea
+                      value={row.a_en}
+                      onChange={(e) => updateFaq(i, { a_en: e.target.value })}
+                      dir="ltr"
+                      rows={2}
+                    />
+                  </Field>
+                </div>
+              </RepeaterRow>
+            ))}
+          </div>
+        )}
+        <div className="border-t-2 border-dashed border-line pt-3">
+          <AddRowButton onClick={addFaqRow}>Add Row</AddRowButton>
         </div>
       </section>
 

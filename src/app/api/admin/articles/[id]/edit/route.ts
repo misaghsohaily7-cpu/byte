@@ -33,6 +33,11 @@ import { revalidateContent } from "@/lib/revalidate-content";
  *   unauthorized | forbidden | invalid_input | not_found | server_error
  */
 
+const takeawayRow = z.object({
+  text_fa: z.string().max(2000),
+  text_en: z.string().max(2000),
+});
+
 const editSchema = z.object({
   titleFa: z.string().trim().min(2).max(160),
   titleEn: z.string().trim().min(2).max(160),
@@ -47,6 +52,10 @@ const editSchema = z.object({
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
+  /* T1 — rich content (null clears → Prisma.DbNull in the repo layer) */
+  takeawaysJson: z.array(takeawayRow).max(20).nullable(),
+  seriesName: z.string().max(160).nullable(),
+  seriesPosition: z.number().int().min(1).max(999).nullable(),
   metaTitleFa: z.string().max(200).nullable(),
   metaTitleEn: z.string().max(200).nullable(),
   metaDescriptionFa: z.string().max(400).nullable(),
@@ -108,6 +117,9 @@ export async function PUT(
       metaTitleEn: d.metaTitleEn,
       metaDescriptionFa: d.metaDescriptionFa,
       metaDescriptionEn: d.metaDescriptionEn,
+      takeawaysJson: d.takeawaysJson,
+      seriesName: d.seriesName,
+      seriesPosition: d.seriesPosition,
     };
 
     await updateAdminArticle(article.id, data);

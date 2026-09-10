@@ -38,6 +38,8 @@ export type RegistryTag = {
   slug: string;
   nameFa: string;
   nameEn: string;
+  /** T1 — group token (main-ingredient | season | …); null = ungrouped */
+  group: string | null;
   usage: { recipes: number; articles: number; products: number; total: number };
   createdAt: string;
 };
@@ -73,6 +75,7 @@ export async function listRegistryTags(): Promise<RegistryTag[]> {
         slug: t.slug,
         nameFa: t.nameFa,
         nameEn: t.nameEn,
+        group: t.group,
         usage: { recipes, articles, products, total: recipes + articles + products },
         createdAt: t.createdAt.toISOString(),
       };
@@ -105,6 +108,7 @@ export async function createRegistryTag(input: {
       slug: row.slug,
       nameFa: row.nameFa,
       nameEn: row.nameEn,
+      group: row.group,
       usage: { recipes: 0, articles: 0, products: 0, total: 0 },
       createdAt: row.createdAt.toISOString(),
     },
@@ -135,6 +139,7 @@ export async function updateRegistryTag(
       slug: row.slug,
       nameFa: row.nameFa,
       nameEn: row.nameEn,
+      group: row.group,
       usage: { recipes, articles, products, total: recipes + articles + products },
       createdAt: row.createdAt.toISOString(),
     },

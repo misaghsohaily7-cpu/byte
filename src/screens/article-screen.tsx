@@ -46,6 +46,13 @@ export function ArticleScreen({ slug }: { slug: string }) {
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
+  /* T1 — series siblings (same seriesName, ordered by seriesPosition) */
+  const seriesSiblings = article?.series_name
+    ? getArticles()
+        .filter((a) => a.series_name === article.series_name && a.slug !== article.slug)
+        .sort((a, b) => (a.series_position ?? 999) - (b.series_position ?? 999))
+    : [];
+
   /* live tab title — flips with the language toggle (server metadata stays FA) */
   useEffect(() => {
     const a = getArticleBySlug(slug);
@@ -159,6 +166,55 @@ export function ArticleScreen({ slug }: { slug: string }) {
           </div>
         </div>
       </section>
+
+      {/* ---------------- T1 series badge + key takeaways (near top) ---------------- */}
+      {(article.series_name || (article.takeaways && article.takeaways.length > 0)) && (
+        <section aria-label="article extras" className="border-b-2 border-ink bg-cream">
+          <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
+            {/* series badge + sibling links (only when seriesName is set) */}
+            {article.series_name && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm">
+                  {isFa ? "مجموعه" : "SERIES"}: {article.series_name}
+                  {article.series_position != null ? ` · ${isFa ? "قسمت" : "PART"} ${article.series_position}` : ""}
+                </span>
+                {seriesSiblings.map((sib) => (
+                  <Link
+                    key={sib.slug}
+                    href={`/log/${sib.slug}`}
+                    className="inline-flex min-h-[30px] items-center border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft shadow-hard-sm hover:border-ink hover:text-ink"
+                  >
+                    {isFa ? sib.title_fa : sib.title_en}
+                    {sib.series_position != null ? ` · P${sib.series_position}` : ""}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {/* KEY TAKEAWAYS — bulleted box, mustard left border */}
+            {article.takeaways && article.takeaways.length > 0 && (
+              <aside
+                aria-label={isFa ? "نکات کلیدی" : "key takeaways"}
+                className="border-2 border-ink border-s-4 border-s-mustard bg-surface p-5 shadow-hard"
+              >
+                <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+                  {isFa ? "نکات کلیدی" : "KEY TAKEAWAYS"}
+                </p>
+                <ul className="mt-3 list-disc space-y-2 ps-5">
+                  {article.takeaways.map((row, i) => {
+                    const text = (isFa ? row.text_fa : row.text_en) || row.text_en || row.text_fa;
+                    return (
+                      <li key={i} dir={isFa ? "rtl" : "ltr"} className="text-sm leading-7 text-ink">
+                        {text}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </aside>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* ---------------- cover ---------------- */}
       <section className="border-b-2 border-ink bg-surface">

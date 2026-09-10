@@ -33,6 +33,7 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
+import { RecipeRichContent } from "@/components/retro/recipe-rich-content";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { TagChip } from "@/components/retro/tag-chip";
@@ -268,6 +269,23 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
           </div>
         </div>
       </section>
+
+      {/* ---------------- T1 rich content (each section hides when empty) ---------------- */}
+      {(recipe.rest_min != null ||
+        recipe.video_url ||
+        recipe.why_works_fa ||
+        recipe.why_works_en ||
+        recipe.safety_fa ||
+        recipe.safety_en ||
+        recipe.care ||
+        (recipe.schedule && recipe.schedule.length > 0) ||
+        (recipe.faq && recipe.faq.length > 0)) && (
+        <section aria-label="rich content" className="border-b-2 border-ink bg-cream">
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+            <RecipeRichContent recipe={recipe} />
+          </div>
+        </section>
+      )}
 
       {/* ---------------- variations ---------------- */}
       <section aria-label={t(ui, "vars_title")} data-reveal className="border-b-2 border-ink bg-surface-dim">

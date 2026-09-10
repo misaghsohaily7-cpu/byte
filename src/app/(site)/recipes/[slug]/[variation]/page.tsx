@@ -129,6 +129,23 @@ export default async function VariationPage({
       {breadcrumbLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
       )}
+      {/* T1 — FAQPage JSON-LD (EN text when present, else FA) */}
+      {(() => {
+        const faq = found?.recipe.faq;
+        if (!faq || faq.length === 0) return null;
+        const faqLd = {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faq.map((row) => ({
+            "@type": "Question",
+            name: row.q_en || row.q_fa,
+            acceptedAnswer: { "@type": "Answer", text: row.a_en || row.a_fa },
+          })),
+        };
+        return (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+        );
+      })()}
       {/* ?x= batch scale is read via useSearchParams — needs a Suspense
           boundary for static prerendering (same pattern as /recipes) */}
       <Suspense

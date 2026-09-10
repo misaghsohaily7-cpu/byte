@@ -84,6 +84,23 @@ export default async function RecipeFamilyPage({
       }
     : null;
 
+  /* T1 — FAQPage JSON-LD (EN text when present, else FA) — crawler-visible */
+  const faqLd =
+    recipe && recipe.faq && recipe.faq.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: recipe.faq.map((row) => ({
+            "@type": "Question",
+            name: row.q_en || row.q_fa,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: row.a_en || row.a_fa,
+            },
+          })),
+        }
+      : null;
+
   return (
     <>
       {recipeLd && (
@@ -91,6 +108,9 @@ export default async function RecipeFamilyPage({
       )}
       {breadcrumbLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+      )}
+      {faqLd && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       )}
       <RecipeFamilyScreen slug={slug} />
     </>

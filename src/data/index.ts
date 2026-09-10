@@ -3,9 +3,11 @@ import type { Prisma } from "@prisma/client";
 import type {
   Article,
   ArticleBlock,
+  CareBlocks,
   ColorToken,
   Difficulty,
   EquipmentRow,
+  FaqRow,
   Formula,
   FormulaItem,
   Ingredient,
@@ -13,7 +15,9 @@ import type {
   Product,
   PublicAuthor,
   RecipeFamily,
+  ScheduleRow,
   StepBlock,
+  TakeawayRow,
   Tag,
   TipRow,
   Variation,
@@ -254,6 +258,78 @@ function sanitizeTips(raw: unknown): TipRow[] | undefined {
   return rows.length ? rows : undefined;
 }
 
+/* T1 — sanitizers for the rich-content columns (same contract: malformed
+   or fully-empty editorial data never reaches the browser). */
+
+const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+const optStr = (v: unknown): string | undefined => {
+  const s = str(v);
+  return s ? s : undefined;
+};
+
+function sanitizeFaq(raw: unknown): FaqRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): FaqRow[] => {
+    if (!e || typeof e !== "object") return [];
+    const r = e as Record<string, unknown>;
+    const qFa = str(r.q_fa);
+    const qEn = str(r.q_en);
+    if (!qFa && !qEn) return []; // a question is mandatory; answers optional
+    return [{
+      q_fa: qFa,
+      q_en: qEn,
+      a_fa: str(r.a_fa),
+      a_en: str(r.a_en),
+    }];
+  });
+  return rows.length ? rows : undefined;
+}
+
+function sanitizeSchedule(raw: unknown): ScheduleRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): ScheduleRow[] => {
+    if (!e || typeof e !== "object") return [];
+    const r = e as Record<string, unknown>;
+    const tFa = str(r.title_fa);
+    const tEn = str(r.title_en);
+    if (!tFa && !tEn) return [];
+    return [{
+      title_fa: tFa,
+      title_en: tEn,
+      ...(optStr(r.desc_fa) ? { desc_fa: optStr(r.desc_fa) } : {}),
+      ...(optStr(r.desc_en) ? { desc_en: optStr(r.desc_en) } : {}),
+    }];
+  });
+  return rows.length ? rows : undefined;
+}
+
+function sanitizeCare(raw: unknown): CareBlocks | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const r = raw as Record<string, unknown>;
+  const care: CareBlocks = {
+    ...(optStr(r.storage_fa) ? { storage_fa: optStr(r.storage_fa) } : {}),
+    ...(optStr(r.storage_en) ? { storage_en: optStr(r.storage_en) } : {}),
+    ...(optStr(r.reheat_fa) ? { reheat_fa: optStr(r.reheat_fa) } : {}),
+    ...(optStr(r.reheat_en) ? { reheat_en: optStr(r.reheat_en) } : {}),
+    ...(optStr(r.freeze_fa) ? { freeze_fa: optStr(r.freeze_fa) } : {}),
+    ...(optStr(r.freeze_en) ? { freeze_en: optStr(r.freeze_en) } : {}),
+  };
+  return Object.keys(care).length ? care : undefined;
+}
+
+function sanitizeTakeaways(raw: unknown): TakeawayRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): TakeawayRow[] => {
+    if (!e || typeof e !== "object") return [];
+    const r = e as Record<string, unknown>;
+    const fa = str(r.text_fa);
+    const en = str(r.text_en);
+    if (!fa && !en) return [];
+    return [{ text_fa: fa, text_en: en }];
+  });
+  return rows.length ? rows : undefined;
+}
+
 function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
   return {
     slug: row.slug,
@@ -277,6 +353,16 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     nutrition: sanitizeNutrition(row.nutritionJson),
     equipment: sanitizeEquipment(row.equipmentJson),
     tips: sanitizeTips(row.tipsJson),
+    // T1 — rich content (absent when empty → byte-identical legacy renders)
+    ...(row.restMin != null ? { rest_min: row.restMin } : {}),
+    ...(row.videoUrl ? { video_url: row.videoUrl } : {}),
+    ...(optStr(row.whyWorksFa) ? { why_works_fa: optStr(row.whyWorksFa) } : {}),
+    ...(optStr(row.whyWorksEn) ? { why_works_en: optStr(row.whyWorksEn) } : {}),
+    ...(optStr(row.safetyFa) ? { safety_fa: optStr(row.safetyFa) } : {}),
+    ...(optStr(row.safetyEn) ? { safety_en: optStr(row.safetyEn) } : {}),
+    care: sanitizeCare(row.careJson),
+    schedule: sanitizeSchedule(row.scheduleJson),
+    faq: sanitizeFaq(row.faqJson),
     variations: row.variations.map((v) => mapVariation(v, includeProNotes)),
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
@@ -333,6 +419,10 @@ function mapArticle(row: FullArticle): Article {
     related_product_ids: row.relatedProductIds as unknown as string[],
     author: mapAuthor(row.author),
     publish_date: ISO_DAY(row.publishDate),
+    // T1 — rich content (absent when empty → byte-identical legacy renders)
+    takeaways: sanitizeTakeaways(row.takeawaysJson),
+    ...(optStr(row.seriesName) ? { series_name: optStr(row.seriesName) } : {}),
+    ...(row.seriesPosition != null ? { series_position: row.seriesPosition } : {}),
   };
 }
 

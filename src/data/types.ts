@@ -174,6 +174,39 @@ export interface TipRow {
   is_pro_tip?: boolean;
 }
 
+/**
+ * T1 — public projections of the rich-content columns. Shapes mirror the
+ * editor's stored rows (snake_case). Rows are sanitized server-side —
+ * malformed entries never reach the browser.
+ */
+export interface FaqRow {
+  q_fa: string;
+  q_en: string;
+  a_fa: string;
+  a_en: string;
+}
+
+export interface ScheduleRow {
+  title_fa: string;
+  title_en: string;
+  desc_fa?: string;
+  desc_en?: string;
+}
+
+export interface CareBlocks {
+  storage_fa?: string;
+  storage_en?: string;
+  reheat_fa?: string;
+  reheat_en?: string;
+  freeze_fa?: string;
+  freeze_en?: string;
+}
+
+export interface TakeawayRow {
+  text_fa: string;
+  text_en: string;
+}
+
 export interface RecipeFamily {
   slug: string;
   title_fa: string;
@@ -209,6 +242,16 @@ export interface RecipeFamily {
   related_product_ids: string[];
   /** PHASE 3A — partner attribution (absent for BYTE-owned editorial) */
   partner?: PartnerRef;
+  /** T1 — rich content; absent/empty when the recipe has none */
+  rest_min?: number;
+  video_url?: string;
+  why_works_fa?: string;
+  why_works_en?: string;
+  safety_fa?: string;
+  safety_en?: string;
+  care?: CareBlocks;
+  schedule?: ScheduleRow[];
+  faq?: FaqRow[];
 }
 
 /**
@@ -245,6 +288,10 @@ export interface Article {
   /** C1 author — absent when unattributed or author has no public slug */
   author?: PublicAuthor;
   publish_date: string; // ISO
+  /** T1 — rich content; absent/empty when the article has none */
+  takeaways?: TakeawayRow[];
+  series_name?: string;
+  series_position?: number;
 }
 
 /**

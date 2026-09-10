@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
 import type { ArticleBlock } from "@/data/types";
@@ -56,6 +57,10 @@ export type AdminArticleFull = {
   metaTitleEn: string | null;
   metaDescriptionFa: string | null;
   metaDescriptionEn: string | null;
+  /// T1 — rich content (takeawaysJson arrives as raw Json)
+  takeawaysJson: unknown;
+  seriesName: string | null;
+  seriesPosition: number | null;
   /// C1 — current author linkage (null = unattributed)
   authorId: string | null;
   createdAt: string;
@@ -209,6 +214,9 @@ export async function getAdminArticle(id: string): Promise<AdminArticleFull | nu
     metaTitleEn: a.metaTitleEn,
     metaDescriptionFa: a.metaDescriptionFa,
     metaDescriptionEn: a.metaDescriptionEn,
+    takeawaysJson: a.takeawaysJson ?? null,
+    seriesName: a.seriesName,
+    seriesPosition: a.seriesPosition,
     authorId: a.authorId,
     createdAt: a.createdAt.toISOString(),
     updatedAt: a.updatedAt.toISOString(),
@@ -311,6 +319,10 @@ export type ArticleUpdateData = {
   metaTitleEn?: string | null;
   metaDescriptionFa?: string | null;
   metaDescriptionEn?: string | null;
+  /// T1 — rich content; takeawaysJson null clears (DbNull-mapped below)
+  takeawaysJson?: unknown;
+  seriesName?: string | null;
+  seriesPosition?: number | null;
 };
 
 export async function updateAdminArticle(
@@ -318,6 +330,9 @@ export async function updateAdminArticle(
   data: ArticleUpdateData,
 ): Promise<boolean> {
   const patch: Record<string, unknown> = { ...data };
+  // T1 — nullable Json column: null (clear) → Prisma.DbNull; undefined = not sent
+  if (patch.takeawaysJson === null) patch.takeawaysJson = Prisma.DbNull;
+  else if (patch.takeawaysJson === undefined) delete patch.takeawaysJson;
   if (typeof patch.slug === "string") {
     const wanted = slugifyEn(patch.slug);
     if (!wanted) delete patch.slug;

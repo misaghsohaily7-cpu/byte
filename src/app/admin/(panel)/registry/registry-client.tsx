@@ -111,6 +111,15 @@ export function RegistryClient({ initial }: { initial: Initial }) {
   const [ingredients, setIngredients] = useState<RegistryIngredient[]>(initial.ingredients);
   const [verticals, setVerticals] = useState<RegistryVertical[]>(initial.verticals);
 
+  /* T1 — tag group filter (All + each distinct group, data-driven) */
+  const [tagGroupFilter, setTagGroupFilter] = useState("all");
+  const tagGroups = useMemo(
+    () => [...new Set(initial.tags.map((t) => t.group).filter((g): g is string => !!g))].sort(),
+    [initial.tags],
+  );
+  const visibleTags =
+    tagGroupFilter === "all" ? tags : tags.filter((t) => t.group === tagGroupFilter);
+
   /* ---- add/edit dialog ---- */
   const [dialog, setDialog] = useState<{
     kind: Kind;
@@ -321,7 +330,21 @@ export function RegistryClient({ initial }: { initial: Initial }) {
 
         {/* ================= TAGS ================= */}
         <TabsContent value="tags" className="mt-4 space-y-3">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* T1 — group filter: All + each group (mono select, retro chrome) */}
+            <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              Group
+              <select
+                value={tagGroupFilter}
+                onChange={(e) => setTagGroupFilter(e.target.value)}
+                className="min-h-[36px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink shadow-hard-sm"
+              >
+                <option value="all">All</option>
+                {tagGroups.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </select>
+            </label>
             <Button
               type="button"
               onClick={() => openAdd("tags")}
@@ -335,6 +358,7 @@ export function RegistryClient({ initial }: { initial: Initial }) {
               <TableHeader>
                 <TableRow className="border-b-2 border-ink hover:bg-transparent">
                   <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Slug</TableHead>
+                  <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Group</TableHead>
                   <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Name (FA)</TableHead>
                   <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Name (EN)</TableHead>
                   <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Used In</TableHead>
@@ -342,9 +366,18 @@ export function RegistryClient({ initial }: { initial: Initial }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {tags.map((t) => (
+                {visibleTags.map((t) => (
                   <TableRow key={t.id} className="border-b border-line hover:bg-surface-dim/60">
                     <TableCell><span dir="ltr" className="font-mono text-xs font-bold">{t.slug}</span></TableCell>
+                    <TableCell>
+                      {t.group ? (
+                        <span className="border-2 border-line bg-cream px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+                          {t.group}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-[10px] text-ink-soft">—</span>
+                      )}
+                    </TableCell>
                     <TableCell><span dir="rtl" className="text-sm font-semibold">{t.nameFa}</span></TableCell>
                     <TableCell><span className="text-sm">{t.nameEn}</span></TableCell>
                     <TableCell><UsageChip total={t.usage.total} /></TableCell>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { getPartnerByUserId } from "@/lib/repositories/partners";
+import { db } from "@/lib/db";
 import { PartnerDashboard } from "./partner-dashboard";
 import { PartnerStatusView } from "./partner-status-view";
 
@@ -14,29 +14,37 @@ export const metadata: Metadata = {
 };
 
 /**
- * /partner (PHASE 3A) — the partner hub.
+ * /partner (PHASE 3A-UX) — the partner hub inside the (dash) chrome.
  *   anonymous            → /partner/apply (which bounces to login)
  *   no Partner row       → /partner/apply
  *   pending/rejected/suspended → honest status view (no write access)
- *   approved             → dashboard (profile + my products + my recipes)
+ *   approved             → dashboard (profile, quick stats, public link,
+ *                          quick actions — full lists live on the subpages)
  */
 export default async function PartnerHomePage() {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
   if (!userId) redirect("/partner/apply");
 
-  const partner = await getPartnerByUserId(userId);
+  const partner = await db.partner.findUnique({
+    where: { userId },
+    include: {
+      verticals: { select: { id: true, nameFa: true, nameEn: true } },
+      _count: { select: { products: true, recipes: true } },
+    },
+  });
   if (!partner) redirect("/partner/apply");
 
   if (partner.status !== "approved") {
-    return (
-      <PartnerStatusView
-        status={partner.status}
-        businessName={partner.businessName}
-        isFaUser
-      />
-    );
+    return <PartnerStatusView status={partner.status} businessName={partner.businessName} />;
   }
+
+  // Quick stats read the same visibility rule the public layer uses, so the
+  // numbers match what shoppers actually see (approved content only).
+  const [approvedProducts, approvedRecipes] = await Promise.all([
+    db.product.count({ where: { partnerId: partner.id, approvalStatus: "approved" } }),
+    db.recipe.count({ where: { partnerId: partner.id, approvalStatus: "approved" } }),
+  ]);
 
   return (
     <PartnerDashboard
@@ -52,6 +60,12 @@ export default async function PartnerHomePage() {
         commissionRate: partner.commissionRate,
         isTrusted: partner.isTrusted,
         verticals: partner.verticals.map((v) => ({ id: v.id, nameFa: v.nameFa, nameEn: v.nameEn })),
+      }}
+      counts={{
+        products: partner._count.products,
+        recipes: partner._count.recipes,
+        approvedProducts,
+        approvedRecipes,
       }}
     />
   );
