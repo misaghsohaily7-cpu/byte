@@ -42,6 +42,8 @@ export interface PastaPreset {
   name: BilingualName;
   /** ratios to flour — flour itself is implicitly 1 */
   ratios: Record<string, number>;
+  /** UX1 — optional related recipe family slug (RecipeJump card); unset = hidden */
+  recipeSlug?: string;
 }
 
 export const PASTA_DOUGHS: PastaPreset[] = [

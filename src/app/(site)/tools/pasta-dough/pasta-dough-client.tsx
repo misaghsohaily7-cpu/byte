@@ -21,6 +21,9 @@ import {
   gramsToOz,
   ozToGrams,
 } from "@/lib/tools/dough-math";
+import { CalcResultGrid } from "@/components/retro/calc-result-grid";
+import { RecipeJump } from "@/components/retro/recipe-jump";
+import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +42,7 @@ export function PastaDoughTool() {
   const [flourDraft, setFlourDraft] = useState("100"); // in `unit`
   const [unit, setUnit] = useState<"g" | "oz">("g");
   const [showRatio, setShowRatio] = useState(false);
+  const [factor, setFactor] = useState(1); // UX1 — shared ScaleMultiplier
   const [committed, setCommitted] = useState({ servings: 4, flourG: 100 });
 
   const preset = PASTA_DOUGHS.find((p) => p.key === doughKey);
@@ -67,7 +71,7 @@ export function PastaDoughTool() {
   }
 
   const result = preset
-    ? calcPasta(preset, committed.servings, committed.flourG)
+    ? calcPasta(preset, committed.servings, committed.flourG, factor)
     : null;
   const visibleRows = result ? result.rows.filter((r) => r.grams > 0.0001) : [];
 
@@ -231,7 +235,7 @@ export function PastaDoughTool() {
               </div>
             ) : (
               <div className="space-y-5">
-                {/* total weight — the big mono read-out */}
+                {/* 1) total weight — the big mono read-out */}
                 <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
@@ -240,29 +244,36 @@ export function PastaDoughTool() {
                     {formatWeightIn(result.totalG, unit)}
                   </p>
                   <p dir="ltr" className="mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                    {committed.servings} × {formatWeightIn(committed.flourG, unit)} ·{" "}
+                    {committed.servings} × {formatWeightIn(committed.flourG, unit)}
+                    {factor !== 1 ? ` · ×${factor}` : ""} ·{" "}
                     {isFa ? preset!.name.fa : preset!.name.en}
                   </p>
                 </div>
 
-                {/* ingredient cards */}
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {visibleRows.map((row) => (
-                    <div key={row.key} className="tool-card border-2 border-ink bg-surface p-4 shadow-hard-sm">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-display text-base font-bold">
-                          {isFa ? ingredientLabel(row.key).fa : ingredientLabel(row.key).en}
-                        </p>
-                        <span dir="ltr" className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
-                          {row.key.toUpperCase()}
-                        </span>
-                      </div>
-                      <p dir="ltr" className="mt-2 font-mono text-2xl font-bold text-ink">
-                        {showRatio ? `${((row.ratio ?? 1) * 100).toFixed(0)}%` : formatWeightIn(row.grams, unit)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                {/* 2) shared scale multiplier (UX1) */}
+                <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />
+
+                {/* 3) shared recipe jump — presets carry no slug yet, hidden until one does */}
+                {preset!.recipeSlug && (
+                  <RecipeJump
+                    slug={preset!.recipeSlug}
+                    titleFa={preset!.name.fa}
+                    titleEn={preset!.name.en}
+                    note="دستور کامل / FULL RECIPE"
+                  />
+                )}
+
+                {/* 4) shared result grid — ratio rides the sub line */}
+                <CalcResultGrid
+                  rows={visibleRows.map((row) => ({
+                    key: row.key,
+                    nameFa: ingredientLabel(row.key).fa,
+                    nameEn: ingredientLabel(row.key).en,
+                    amount: formatWeightIn(row.grams, unit),
+                    sub: showRatio ? `${((row.ratio ?? 1) * 100).toFixed(0)}%` : undefined,
+                    highlight: row.key === "flour",
+                  }))}
+                />
               </div>
             )}
           </div>

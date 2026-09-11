@@ -20,6 +20,11 @@ export interface BrewMethod {
   timeRange: string;
   /** one-sentence brewing guide */
   description: BilingualText;
+  /** UX1 — optional related recipe slug (RecipeJump card); unset = hidden */
+  recipeSlug?: string;
+  /** UX1 — override titles for the jump card (default: the method's own name) */
+  recipeTitleFa?: string;
+  recipeTitleEn?: string;
 }
 
 export const BREW_METHODS: BrewMethod[] = [

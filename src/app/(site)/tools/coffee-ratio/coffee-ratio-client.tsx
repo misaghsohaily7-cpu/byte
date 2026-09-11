@@ -22,6 +22,8 @@ import {
   ozToGrams,
 } from "@/lib/tools/coffee-math";
 import { RetroButton } from "@/components/retro/retro-button";
+import { RecipeJump } from "@/components/retro/recipe-jump";
+import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +51,7 @@ export function CoffeeRatioTool({ related }: { related: RelatedRecipe[] }) {
   const [unit, setUnit] = useState<"g" | "oz">("g");
   const [ratioRaw, setRatioRaw] = useState(defaultRatio(BREW_METHODS[0]));
   const [committedAmount, setCommittedAmount] = useState(18);
+  const [factor, setFactor] = useState(1); // UX1 — shared ScaleMultiplier
 
   const method = useMemo(
     () => BREW_METHODS.find((m) => m.key === methodKey) ?? BREW_METHODS[0],
@@ -90,7 +93,7 @@ export function CoffeeRatioTool({ related }: { related: RelatedRecipe[] }) {
     setRatioRaw(defaultRatio(next));
   }
 
-  const result = calcCoffee(method, ratio, inputType, committedAmount);
+  const result = calcCoffee(method, ratio, inputType, committedAmount, factor);
 
   return (
     <div className="tool-page flex flex-1 flex-col">
@@ -282,6 +285,19 @@ export function CoffeeRatioTool({ related }: { related: RelatedRecipe[] }) {
                 {ratioLabel(result.ratio)}
               </p>
             </div>
+
+            {/* UX1 — shared scale multiplier: ×N scales coffee AND water, ratio holds */}
+            <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />
+
+            {/* shared recipe jump — methods carry no slug yet, hidden until one does */}
+            {method.recipeSlug && (
+              <RecipeJump
+                slug={method.recipeSlug}
+                titleFa={method.recipeTitleFa ?? method.name.fa}
+                titleEn={method.recipeTitleEn ?? method.name.en}
+                note="دستور کامل / FULL RECIPE"
+              />
+            )}
 
             {/* method panel — temp + time */}
             <div className="tool-card border-2 border-ink bg-surface p-5 shadow-hard">

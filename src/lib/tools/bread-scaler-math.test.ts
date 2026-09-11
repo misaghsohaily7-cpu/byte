@@ -36,6 +36,30 @@ describe("calcScaled — normal scaling", () => {
   });
 });
 
+describe("calcScaled — UX1 scale factor", () => {
+  it("0.5 halves, 2 doubles, 3 triples, 1.75 stays exact (±0.001)", () => {
+    const r05 = calcScaled(baseRecipe, 250, 2, 0.5);
+    expect(r05!.totalG).toBeCloseTo(250, 6);
+    expect(r05!.rows.find((r) => r.isFlour)!.grams).toBeCloseTo(153.28, 2); // 306.56 / 2
+
+    const r2 = calcScaled(baseRecipe, 250, 2, 2);
+    expect(r2!.totalG).toBeCloseTo(1000, 6);
+
+    // the UX1 page check: 2 × 250 g at ×3 → total 1500, flour 919.7 (±0.1)
+    const r3 = calcScaled(baseRecipe, 250, 2, 3);
+    expect(r3!.totalG).toBeCloseTo(1500, 6);
+    expect(r3!.rows.find((r) => r.isFlour)!.grams).toBeCloseTo(919.687, 1);
+
+    const r175 = calcScaled(baseRecipe, 250, 2, 1.75);
+    expect(r175!.totalG).toBeCloseTo(875, 6);
+    expect(r175!.rows.find((r) => r.isFlour)!.grams).toBeCloseTo(536.481, 1);
+
+    // hydration is factor-invariant; default equals factor 1
+    expect(r175!.hydration).toBe(60);
+    expect(calcScaled(baseRecipe, 250, 2)!.totalG).toBe(500);
+  });
+});
+
 describe("calcScaled — null guards (unscalable recipes)", () => {
   it("no flour row → null", () => {
     const noFlour: ScalerRecipe = {

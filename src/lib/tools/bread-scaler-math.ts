@@ -37,11 +37,14 @@ export interface ScaledResult {
  * Scale `recipe` to `count` × `targetWeight` grams of total dough.
  * Returns null when the recipe cannot be scaled (no flour row, no rows,
  * non-positive percentages) — the caller renders an "unscalable" state.
+ * UX1 — optional `factor` (default 1) multiplies the target batch
+ * (totalG and every row) — hydration and percentages are invariant.
  */
 export function calcScaled(
   recipe: ScalerRecipe,
   targetWeight: number,
   count: number,
+  factor = 1,
 ): ScaledResult | null {
   const rows = recipe.rows;
   if (rows.length === 0) return null;
@@ -50,7 +53,7 @@ export function calcScaled(
   const totalPercent = rows.reduce((sum, r) => sum + r.pct, 0);
   if (totalPercent <= 0) return null;
 
-  const totalG = targetWeight * count;
+  const totalG = targetWeight * count * factor;
   const flourNeeded = totalG / (totalPercent / 100);
 
   return {

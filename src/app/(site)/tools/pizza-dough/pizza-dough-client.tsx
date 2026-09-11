@@ -6,13 +6,14 @@
  * formulas for mapped keys, static presets otherwise). Pure client math via
  * src/lib/tools/dough-math (calcPizza takes generic percentage records, so
  * DB rows beyond the 7 classic keys compute correctly). Live recompute
- * (200 ms debounce), g/oz toggle, baker's % read-out, FORMULA panel, the
- * retro "FROM RECIPE" badge for DB-sourced doughs, print stylesheet.
+ * (200 ms debounce), g/oz toggle, FORMULA panel, print stylesheet.
+ * UX1: the results column is the SHARED design —
+ * total → ScaleMultiplier → RecipeJump → CalcResultGrid.
  */
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { ingredientLabel } from "@/lib/tools/dough-presets";
@@ -23,7 +24,9 @@ import {
   gramsToOz,
   ozToGrams,
 } from "@/lib/tools/dough-math";
-import { RetroButton } from "@/components/retro/retro-button";
+import { CalcResultGrid } from "@/components/retro/calc-result-grid";
+import { RecipeJump } from "@/components/retro/recipe-jump";
+import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { cn } from "@/lib/utils";
 
@@ -42,10 +45,10 @@ export function PizzaDoughTool({ doughs }: { doughs: ResolvedPizzaDough[] }) {
   const [weightDraft, setWeightDraft] = useState("250"); // in `unit`
   const [unit, setUnit] = useState<"g" | "oz">("g");
   const [showPct, setShowPct] = useState(false);
+  const [factor, setFactor] = useState(1); // UX1 — shared ScaleMultiplier
   const [committed, setCommitted] = useState({ count: 1, weightG: 250 });
 
   const dough = doughs.find((d) => d.key === doughKey);
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   /* live recompute — 200 ms debounce on the number inputs */
   useEffect(() => {
@@ -70,8 +73,13 @@ export function PizzaDoughTool({ doughs }: { doughs: ResolvedPizzaDough[] }) {
     setUnit(next);
   }
 
-  const result = dough ? calcPizza(dough, committed.count, committed.weightG) : null;
+  const result = dough
+    ? calcPizza(dough, committed.count, committed.weightG, factor)
+    : null;
   const visibleRows = result ? result.rows.filter((r) => r.grams > 0.0001) : [];
+
+  /* UX1 — one jump target: DB-mapped slug or the preset's own recipe */
+  const jumpSlug = dough?.recipeSlug;
 
   return (
     <div className="tool-page flex flex-1 flex-col">
@@ -225,65 +233,49 @@ export function PizzaDoughTool({ doughs }: { doughs: ResolvedPizzaDough[] }) {
               </div>
             ) : (
               <div className="space-y-5">
-                {/* total weight — the big mono read-out */}
+                {/* 1) total weight — the big mono read-out */}
                 <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                      {isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
-                    </p>
-                    {/* S1 — DB-sourced: the recipe is the single source of truth */}
-                    {dough!.source === "db" && dough!.recipeSlug && (
-                      <Link
-                        href={`/recipes/${dough!.recipeSlug}`}
-                        className="inline-flex min-h-[28px] items-center gap-1.5 border-2 border-ink bg-mustard/30 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-mustard/60"
-                      >
-                        <BookOpen className="h-3.5 w-3.5" aria-hidden />
-                        از دستور رسمی / FROM RECIPE
-                      </Link>
-                    )}
-                  </div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
+                  </p>
                   <p dir="ltr" className="mt-1 font-mono text-4xl font-bold text-ink sm:text-5xl">
                     {formatWeightIn(result.totalG, unit)}
                   </p>
                   <p dir="ltr" className="mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                    {committed.count} × {formatWeightIn(committed.weightG, unit)} · {isFa ? dough!.name.fa : dough!.name.en}
+                    {committed.count} × {formatWeightIn(committed.weightG, unit)}
+                    {factor !== 1 ? ` · ×${factor}` : ""} ·{" "}
+                    {isFa ? dough!.name.fa : dough!.name.en}
                   </p>
                 </div>
 
-                {/* ingredient cards */}
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {visibleRows.map((row) => (
-                    <div key={row.key} className="tool-card border-2 border-ink bg-surface p-4 shadow-hard-sm">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-display text-base font-bold">
-                          {isFa ? (row.nameFa ?? ingredientLabel(row.key).fa) : (row.nameEn ?? ingredientLabel(row.key).en)}
-                        </p>
-                        <span dir="ltr" className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
-                          {row.key.toUpperCase()}
-                        </span>
-                      </div>
-                      <p dir="ltr" className="mt-2 font-mono text-2xl font-bold text-ink">
-                        {showPct ? `${row.pct}%` : formatWeightIn(row.grams, unit)}
-                      </p>
-                    </div>
-                  ))}
-                </div>
+                {/* 2) shared scale multiplier (UX1 — same control everywhere) */}
+                <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />
 
-                {/* related recipe — preset-carried slug only (DB-sourced doughs
-                    carry the FROM RECIPE badge above instead) */}
-                {dough!.source === "preset" && dough!.recipeSlug && (
-                  <div className="tool-card border-2 border-ink bg-cream p-4 shadow-hard">
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                      {isFa ? "این فرمول را کامل بپزید" : "BAKE THE FULL RECIPE"}
-                    </p>
-                    <RetroButton asChild tone="mustard" className="mt-3 font-mono text-xs">
-                      <Link href={`/recipes/${dough!.recipeSlug}`}>
-                        {isFa ? "دستور کامل" : "Full recipe"}
-                        <Arrow className="h-4 w-4" aria-hidden />
-                      </Link>
-                    </RetroButton>
-                  </div>
+                {/* 3) shared recipe jump — DB-mapped dough OR preset-carried slug */}
+                {jumpSlug && (
+                  <RecipeJump
+                    slug={jumpSlug}
+                    titleFa={dough!.recipeTitleFa ?? dough!.name.fa}
+                    titleEn={dough!.recipeTitleEn ?? dough!.name.en}
+                    note={
+                      dough!.source === "db"
+                        ? "از دستور رسمی / FROM RECIPE"
+                        : "دستور کامل / FULL RECIPE"
+                    }
+                  />
                 )}
+
+                {/* 4) shared result grid — % rides the sub line */}
+                <CalcResultGrid
+                  rows={visibleRows.map((row) => ({
+                    key: row.key,
+                    nameFa: row.nameFa ?? ingredientLabel(row.key).fa,
+                    nameEn: row.nameEn ?? ingredientLabel(row.key).en,
+                    amount: formatWeightIn(row.grams, unit),
+                    sub: showPct ? `${Math.round((row.pct ?? 0) * 10) / 10}%` : undefined,
+                    highlight: row.key === "flour",
+                  }))}
+                />
               </div>
             )}
           </div>

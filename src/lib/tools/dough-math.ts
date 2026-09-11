@@ -44,17 +44,20 @@ export interface PizzaFormulaInput {
  * Accepts a classic preset (converted via pizzaPresetRows) or any generic
  * formula rows (S1 DB-resolved). Identical math to the bread-scaler
  * (calcScaled): flourNeeded = totalG / (totalPercent / 100).
+ * UX1 — optional `factor` (default 1) multiplies EVERY gram output and the
+ * total: the ScaleMultiplier drives it, the math stays pure.
  */
 export function calcPizza(
   dough: PizzaPreset | PizzaFormulaInput,
   count: number,
   weightPerPizzaG: number,
+  factor = 1,
 ): DoughResult {
   const rows: PizzaFormulaRow[] =
     "rows" in dough ? dough.rows : pizzaPresetRows(dough);
   const isFlourRow = (r: PizzaFormulaRow) => r.isFlour ?? r.key === "flour";
   const totalPercent = rows.reduce((s, r) => s + r.pct, 0);
-  const totalG = count * weightPerPizzaG;
+  const totalG = count * weightPerPizzaG * factor;
   const flour = totalPercent > 0 ? totalG / (totalPercent / 100) : totalG;
   const g = (pct: number) => (flour * pct) / 100;
   return {
@@ -69,13 +72,15 @@ export function calcPizza(
   };
 }
 
-/** Pasta — flour ratios to grams for `servings` × `flourPerServingG`. */
+/** Pasta — flour ratios to grams for `servings` × `flourPerServingG`.
+ *  UX1 — optional `factor` (default 1) scales the whole batch. */
 export function calcPasta(
   dough: PastaPreset,
   servings: number,
   flourPerServingG: number,
+  factor = 1,
 ): DoughResult {
-  const totalFlour = servings * flourPerServingG;
+  const totalFlour = servings * flourPerServingG * factor;
   const rows: DoughRow[] = [{ key: "flour", grams: totalFlour, ratio: 1 }];
   let total = totalFlour;
   for (const [key, ratio] of Object.entries(dough.ratios)) {

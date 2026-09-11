@@ -35,4 +35,21 @@ describe("calcCoffee", () => {
     const fromWater = calcCoffee(method("pour_over"), 2.5, "water", 250);
     expect(fromWater.coffeeG).toBeCloseTo(100, 6);
   });
+
+  it("UX1 — the scale factor multiplies BOTH outputs; the ratio holds", () => {
+    // V60 18 g @ 1:16 at ×2 → coffee 36, water 576 (the page check)
+    const x2 = calcCoffee(method("pour_over"), 16, "coffee", 18, 2);
+    expect(x2.coffeeG).toBeCloseTo(36, 6);
+    expect(x2.waterG).toBeCloseTo(576, 6);
+    expect(x2.ratio).toBe(16);
+
+    const half = calcCoffee(method("pour_over"), 16, "coffee", 18, 0.5);
+    expect(half.coffeeG).toBeCloseTo(9, 6);
+    expect(half.waterG).toBeCloseTo(144, 6);
+
+    const x175 = calcCoffee(method("pour_over"), 16, "water", 300, 1.75);
+    expect(x175.waterG).toBeCloseTo(525, 3); // 300 × 1.75
+    expect(x175.coffeeG).toBeCloseTo(32.8125, 3); // 525 / 16
+    expect(calcCoffee(method("espresso"), 2, "coffee", 18).coffeeG).toBe(18); // default = 1
+  });
 });

@@ -99,6 +99,38 @@ describe("unit conversions", () => {
   });
 });
 
+describe("UX1 — optional scale factor (calcPizza / calcPasta)", () => {
+  it("0.5 halves, 2 doubles, 1.75 stays exact (±0.001)", () => {
+    const base = calcPizza(napoletana, 2, 250);
+
+    for (const [f, expectTotal] of [
+      [0.5, 250],
+      [2, 1000],
+      [1.75, 875],
+    ] as const) {
+      const scaled = calcPizza(napoletana, 2, 250, f);
+      expect(scaled.totalG).toBeCloseTo(expectTotal, 6);
+      scaled.rows.forEach((r, i) => {
+        expect(r.grams).toBeCloseTo(base.rows[i].grams * f, 3);
+      });
+      // the default (no factor) must equal factor 1 exactly
+      expect(calcPizza(napoletana, 2, 250).totalG).toBe(base.totalG);
+    }
+
+    // flour identity at ×2: 500/1.865 doubled → 536.193 ±0.001
+    expect(
+      calcPizza(napoletana, 2, 250, 2).rows.find((r) => r.key === "flour")!.grams,
+    ).toBeCloseTo(536.193, 3);
+
+    // pasta follows too — fresh_egg ×2 = the doubled batch
+    const pasta = calcPasta(freshEgg, 4, 100, 2);
+    expect(pasta.totalG).toBeCloseTo(1256, 6);
+    expect(pasta.rows.find((r) => r.key === "flour")!.grams).toBeCloseTo(800, 6);
+    // and ×1.75 exact
+    expect(calcPasta(freshEgg, 4, 100, 1.75).totalG).toBeCloseTo(1099, 3);
+  });
+});
+
 describe("formatWeight", () => {
   it("formats the documented cases", () => {
     expect(formatWeight(1250)).toBe("1.25 kg");

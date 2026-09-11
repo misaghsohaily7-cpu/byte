@@ -6,16 +6,20 @@
  * scalable bakery recipes (first variation, baker's-mode, flour row present,
  * ingredient names already bilingual); this component only does math + UI:
  * recipe select, count, weight per loaf with g/oz, live ingredient cards,
- * hydration badge, full-recipe button, print stylesheet.
+ * hydration badge, print stylesheet.
+ * UX1: the results column is the SHARED design —
+ * total → ScaleMultiplier → RecipeJump → CalcResultGrid.
  */
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { calcScaled, formatWeightIn, gramsToOz, ozToGrams, type ScalerRow } from "@/lib/tools/bread-scaler-math";
-import { RetroButton } from "@/components/retro/retro-button";
+import { CalcResultGrid } from "@/components/retro/calc-result-grid";
+import { RecipeJump } from "@/components/retro/recipe-jump";
+import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { cn } from "@/lib/utils";
 
@@ -41,10 +45,10 @@ export function BreadScalerTool({ recipes }: { recipes: ScalerRecipePayload[] })
   const [countDraft, setCountDraft] = useState("2");
   const [weightDraft, setWeightDraft] = useState("500"); // in `unit`
   const [unit, setUnit] = useState<"g" | "oz">("g");
+  const [factor, setFactor] = useState(1); // UX1 — shared ScaleMultiplier
   const [committed, setCommitted] = useState({ count: 2, weightG: 500 });
 
   const recipe = useMemo(() => recipes.find((r) => r.slug === slug), [recipes, slug]);
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   /* live recompute — 200 ms debounce on the number inputs */
   useEffect(() => {
@@ -69,7 +73,9 @@ export function BreadScalerTool({ recipes }: { recipes: ScalerRecipePayload[] })
     setUnit(next);
   }
 
-  const result = recipe ? calcScaled(recipe, committed.weightG, committed.count) : null;
+  const result = recipe
+    ? calcScaled(recipe, committed.weightG, committed.count, factor)
+    : null;
 
   return (
     <div className="tool-page flex flex-1 flex-col">
@@ -203,7 +209,7 @@ export function BreadScalerTool({ recipes }: { recipes: ScalerRecipePayload[] })
               </div>
             ) : (
               <div className="space-y-5">
-                {/* total + hydration */}
+                {/* 1) total + hydration */}
                 <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
@@ -219,58 +225,39 @@ export function BreadScalerTool({ recipes }: { recipes: ScalerRecipePayload[] })
                       {isFa ? "هیدراتاسیون" : "HYDRATION"} {result.hydration}%
                     </span>
                     <span dir="ltr" className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                      {committed.count} × {formatWeightIn(committed.weightG, unit)} ·{" "}
+                      {committed.count} × {formatWeightIn(committed.weightG, unit)}
+                      {factor !== 1 ? ` · ×${factor}` : ""} ·{" "}
                       {isFa ? recipe.titleFa : recipe.titleEn}
                     </span>
                   </div>
                 </div>
 
-                {/* ingredient cards */}
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {result.rows
-                    .filter((r) => r.grams > 0.0001)
-                    .map((row) => (
-                      <div
-                        key={`${row.nameEn}-${row.pct}`}
-                        className="tool-card border-2 border-ink bg-surface p-4 shadow-hard-sm"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="font-display text-base font-bold">
-                            {isFa ? row.nameFa : row.nameEn}
-                          </p>
-                          <span dir="ltr" className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
-                            {row.pct}%
-                          </span>
-                        </div>
-                        <p dir="ltr" className="mt-2 font-mono text-2xl font-bold text-ink">
-                          {formatWeightIn(row.grams, unit)}
-                        </p>
-                        {row.isFlour && (
-                          <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-brand-deep">
-                            {isFa ? "آرد پایه" : "BASE FLOUR"}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                </div>
+                {/* 2) shared scale multiplier (UX1) */}
+                <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />
 
-                {/* full recipe */}
-                <div className="tool-card border-2 border-ink bg-cream p-4 shadow-hard">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                    {isFa ? "دستور کامل" : "FULL RECIPE"}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-3">
-                    <RetroButton asChild tone="mustard" className="font-mono text-xs">
-                      <Link href={`/recipes/${recipe.slug}`}>
-                        {isFa ? "دستور کامل" : "Open Full Recipe"}
-                        <Arrow className="h-4 w-4" aria-hidden />
-                      </Link>
-                    </RetroButton>
-                    <span dir="ltr" className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                      /recipes/{recipe.slug}
-                    </span>
-                  </div>
-                </div>
+                {/* 3) shared recipe jump — the selected recipe, always present here */}
+                <RecipeJump
+                  slug={recipe.slug}
+                  titleFa={recipe.titleFa}
+                  titleEn={recipe.titleEn}
+                  note="دستور انتخاب‌شده / SELECTED RECIPE"
+                />
+
+                {/* 4) shared result grid — % + base-flour marker ride the sub line */}
+                <CalcResultGrid
+                  rows={result.rows
+                    .filter((r) => r.grams > 0.0001)
+                    .map((row) => ({
+                      key: row.nameEn,
+                      nameFa: row.nameFa,
+                      nameEn: row.nameEn,
+                      amount: formatWeightIn(row.grams, unit),
+                      sub:
+                        `${Math.round(row.pct * 10) / 10}%` +
+                        (row.isFlour ? ` · ${isFa ? "آرد پایه" : "BASE FLOUR"}` : ""),
+                      highlight: row.isFlour,
+                    }))}
+                />
               </div>
             )}
           </div>

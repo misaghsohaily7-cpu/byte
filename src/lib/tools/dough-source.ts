@@ -70,6 +70,9 @@ export interface DoughDbVariation {
   recipeSlug: string;
   variationNameFa: string;
   variationNameEn: string;
+  /** UX1 — recipe titles for the shared RecipeJump card (optional) */
+  recipeTitleFa?: string;
+  recipeTitleEn?: string;
   rows: DoughDbRow[];
 }
 
@@ -100,6 +103,9 @@ export interface ResolvedPizzaDough {
   recipeSlug?: string;
   variationNameFa?: string;
   variationNameEn?: string;
+  /** UX1 — recipe titles for the RecipeJump card (db: from payload; preset: preset name) */
+  recipeTitleFa?: string;
+  recipeTitleEn?: string;
   rows: ResolvedDoughRow[];
   /** 100 + Σ(all non-flour pcts) — generic, extra DB ingredients included */
   totalPercent: number;
@@ -170,6 +176,8 @@ function resolveOne(
         recipeSlug: entry!.recipeSlug,
         variationNameFa: dbVariation!.variationNameFa,
         variationNameEn: dbVariation!.variationNameEn,
+        recipeTitleFa: dbVariation!.recipeTitleFa,
+        recipeTitleEn: dbVariation!.recipeTitleEn,
         rows,
         totalPercent: rows.reduce((s, r) => s + r.pct, 0),
       };

@@ -14,14 +14,19 @@ export interface CoffeeResult {
   ratio: number;
 }
 
+/**
+ * UX1 — optional `factor` (default 1) scales BOTH outputs (a ×2 batch brew
+ * doubles coffee AND water); the ratio itself stays invariant.
+ */
 export function calcCoffee(
   method: BrewMethod,
   ratio: number,
   inputType: CoffeeInputType,
   inputGrams: number,
+  factor = 1,
 ): CoffeeResult {
   const r = ratio > 0 ? ratio : 1;
-  const amount = inputGrams > 0 ? inputGrams : 0;
+  const amount = (inputGrams > 0 ? inputGrams : 0) * factor;
   if (inputType === "coffee") {
     return { coffeeG: amount, waterG: amount * r, ratio: r };
   }

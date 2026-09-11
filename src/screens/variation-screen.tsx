@@ -31,13 +31,14 @@ import {
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { FilterChip } from "@/components/retro/filter-chip";
 import { RetroButton } from "@/components/retro/retro-button";
 import { StepChecklistRow } from "@/components/retro/step-checklist-row";
 import { CommentsSection } from "@/components/retro/comments-section";
 import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { RecipeRichContent } from "@/components/retro/recipe-rich-content";
+import { CalcResultGrid } from "@/components/retro/calc-result-grid";
+import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { pixelBurst } from "@/lib/motion";
 import { useToast } from "@/hooks/use-toast";
@@ -45,8 +46,11 @@ import { cn } from "@/lib/utils";
 import type { Formula } from "@/data/types";
 import { UNITS, isUnitKey } from "@/lib/units";
 
-/** batch multiplier choices for the SCALE.SYS panel (×1 = the canonical formula) */
-const SCALES = [0.5, 1, 1.5, 2, 3];
+/** UX1 — the SCALE.SYS control is the shared <ScaleMultiplier/>; ?x= stays
+ *  its persistence layer (shareable, survives reload). Bounds match the
+ *  component (0.25–10, step 0.25); out-of-range URLs fall back to ×1. */
+const SCALE_MIN = 0.25;
+const SCALE_MAX = 10;
 
 /** one mono row of the ferment panel */
 function SpecRow({ label, value }: { label: string; value: string }) {
@@ -133,7 +137,8 @@ export function VariationScreen({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const rawX = Number(searchParams.get("x"));
-  const scale = SCALES.includes(rawX) ? rawX : 1;
+  const scale =
+    Number.isFinite(rawX) && rawX >= SCALE_MIN && rawX <= SCALE_MAX ? rawX : 1;
 
   const found = getVariation(slug, variationSlug);
   const recipe = found?.recipe;
@@ -578,34 +583,19 @@ export function VariationScreen({
                 UQM: baker's-math only — standard/ratio get a measure chip. */}
             {measureMode === "bakers" ? (
               <>
-                <div
-                  role="group"
-                  aria-label={t(ui, "scale_aria")}
-                  className="no-print mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm"
-                >
-                  <span className="font-pixel text-[9px] leading-relaxed text-ink">SCALE.SYS</span>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {SCALES.map((s) => (
-                      <FilterChip
-                        key={s}
-                        active={scale === s}
-                        activeClass={scale === s ? "bg-mustard text-ink" : undefined}
-                        onClick={() => setScale(s)}
-                      >
-                        <span dir="ltr">×{s}</span>
-                      </FilterChip>
-                    ))}
-                  </div>
+                {/* UX1 — the ONE scale multiplier (chips + free entry, ?x= sync) */}
+                <ScaleMultiplier value={scale} onChange={setScale} className="mt-6 tool-card" />
+                <div className="no-print mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <p
                     dir="ltr"
-                    className="ms-auto font-mono text-[11px] font-bold tracking-wider text-ink"
+                    className="font-mono text-[11px] font-bold tracking-wider text-ink"
                   >
                     YIELD: {piecesFmt}×{formula.target.weight_per_piece_g}G={scaledTotal.toFixed(0)}G
                   </p>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                    {t(ui, "scale_note")}
+                  </p>
                 </div>
-                <p className="no-print mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                  {t(ui, "scale_note")}
-                </p>
               </>
             ) : (
               <div className="no-print mt-6 flex flex-wrap items-center gap-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm">
@@ -629,64 +619,32 @@ export function VariationScreen({
                 bakers → % ↔ grams (unchanged) · standard → amount + bilingual
                 unit · ratio → parts */}
             {measureMode === "bakers" ? (
-            <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
-              <table className="w-full min-w-[420px] border-collapse text-start">
-                <thead>
-                  <tr className="border-b-2 border-ink bg-ink font-mono text-[10px] uppercase tracking-widest text-cream">
-                    <th scope="col" className="px-4 py-2.5 text-start font-bold">
-                      {t(ui, "col_ingredient")}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-end font-bold">
-                      {t(ui, "col_pct")}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-end font-bold">
-                      {t(ui, "col_grams")}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono text-sm">
-                  {formula.items.map((item) => {
+              /* UX1 — the grams view IS the shared result grid; % rides the sub line */
+              <div className="mt-6 space-y-3">
+                <CalcResultGrid
+                  rows={formula.items.map((item) => {
                     const ingredient = getIngredient(item.ingredient);
                     const grams = itemGrams(formula, item.bakers_pct) * scale;
-                    return (
-                      <tr
-                        key={item.ingredient}
-                        className={cn(
-                          "border-b border-dashed border-line last:border-b-0",
-                          item.is_flour && "bg-cream",
-                        )}
-                      >
-                        <td className="px-4 py-3 font-body text-base font-medium">
-                          {item.is_flour && (
-                            <span
-                              aria-hidden
-                              className="me-2 inline-block h-2.5 w-2.5 bg-crust align-middle"
-                              title={t(ui, "flour_note")}
-                            />
-                          )}
-                          {ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient}
-                        </td>
-                        <td dir="ltr" className="px-4 py-3 text-end text-ink-soft">
-                          {item.bakers_pct.toFixed(1)}%
-                        </td>
-                        <td dir="ltr" className="px-4 py-3 text-end font-bold">
-                          {grams.toFixed(0)}g
-                        </td>
-                      </tr>
-                    );
+                    return {
+                      key: item.ingredient,
+                      nameFa: ingredient ? ingredient.name_fa : item.ingredient,
+                      nameEn: ingredient ? ingredient.name_en : item.ingredient,
+                      amount: `${grams.toFixed(0)}g`,
+                      sub: item.is_flour
+                        ? `${item.bakers_pct.toFixed(1)}% · ${isFa ? "آرد پایه" : "BASE FLOUR"}`
+                        : `${item.bakers_pct.toFixed(1)}%`,
+                      highlight: !!item.is_flour,
+                    };
                   })}
-                  <tr className="bg-ink font-bold text-cream">
-                    <td className="px-4 py-3 font-body text-base">{t(ui, "total_row")}</td>
-                    <td dir="ltr" className="px-4 py-3 text-end">
-                      {totalPct.toFixed(1)}%
-                    </td>
-                    <td dir="ltr" className="px-4 py-3 text-end">
-                      {scaledTotal.toFixed(0)}g
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                />
+                <div
+                  dir="ltr"
+                  className="tool-card flex items-center justify-between gap-3 border-2 border-ink bg-ink px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm"
+                >
+                  <span>{t(ui, "total_row")} — {totalPct.toFixed(1)}%</span>
+                  <span>{scaledTotal.toFixed(0)}g</span>
+                </div>
+              </div>
             ) : measureMode === "standard" ? (
               <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
                 <table className="w-full min-w-[420px] border-collapse text-start">

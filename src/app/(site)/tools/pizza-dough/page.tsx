@@ -61,6 +61,8 @@ export default async function PizzaDoughPage() {
       recipeSlug: recipe.slug,
       variationNameFa: variation.name_fa,
       variationNameEn: variation.name_en,
+      recipeTitleFa: recipe.title_fa,
+      recipeTitleEn: recipe.title_en,
       rows,
     };
   }
