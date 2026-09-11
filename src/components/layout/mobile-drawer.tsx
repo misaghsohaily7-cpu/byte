@@ -293,6 +293,3 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
     </div>
   );
 }
-
-// re-export the type import so the isomorphic-layout-effect note stays visible
-export type { UseLayoutEffect };

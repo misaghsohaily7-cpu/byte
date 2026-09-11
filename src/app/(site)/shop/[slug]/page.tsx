@@ -69,7 +69,9 @@ function absoluteUrl(src: string): string {
 function parseIrrOffer(priceEn: string | undefined): { price: string; priceCurrency: "IRR" } | null {
   if (!priceEn || !/irr/i.test(priceEn)) return null;
   const digits = normalizeFa(priceEn).replace(/[^\d]/g, "");
-  if (!digits || BigInt(digits) <= 0n) return null;
+  // H1 — positivity check without BigInt literals (works for ANY length):
+  // strip leading zeros; an empty remainder means the amount is zero.
+  if (!digits.replace(/^0+/, "")) return null;
   return { price: digits, priceCurrency: "IRR" };
 }
 

@@ -165,13 +165,22 @@ export async function listAdminComments(options: {
           where: { id: { in: articleIds } },
           select: { id: true, titleFa: true, titleEn: true },
         })
-      : Promise.resolve([]),
+      // H1 — explicit element types: the empty fallback previously inferred
+      // `never[]`, collapsing the Map values to `{}` downstream.
+      : Promise.resolve([] as Array<{ id: string; titleFa: string; titleEn: string }>),
     variationIds.length
       ? db.recipeVariation.findMany({
           where: { id: { in: variationIds } },
           select: { id: true, nameFa: true, nameEn: true, recipe: { select: { titleFa: true, titleEn: true } } },
         })
-      : Promise.resolve([]),
+      : Promise.resolve(
+          [] as Array<{
+            id: string;
+            nameFa: string;
+            nameEn: string;
+            recipe: { titleFa: string; titleEn: string };
+          }>,
+        ),
   ]);
 
   const articleTitles = new Map(articleRows.map((a) => [a.id, { fa: a.titleFa, en: a.titleEn }]));
