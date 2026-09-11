@@ -5,7 +5,8 @@
  *   pasta: totalFlour = servings × flourPerServing → each = flour × ratio
  */
 
-import type { PastaPreset, PizzaPreset } from "./dough-presets";
+import { pizzaPresetRows } from "./dough-presets";
+import type { PastaPreset, PizzaFormulaRow, PizzaPreset } from "./dough-presets";
 
 export const G_TO_OZ = 0.035274;
 export const OZ_TO_G = 28.3495;
@@ -17,6 +18,9 @@ export interface DoughRow {
   pct?: number;
   /** pasta — ratio to flour (flour = 1) */
   ratio?: number;
+  /** S1 — bilingual display name carried through from the resolved formula */
+  nameFa?: string;
+  nameEn?: string;
 }
 
 export interface DoughResult {
@@ -24,27 +28,44 @@ export interface DoughResult {
   rows: DoughRow[];
 }
 
-/** Pizza — baker's-% to grams for `count` pizzas of `weightPerPizzaG` each. */
+/**
+ * S1 — a generic pizza formula: ANY percentages record, not just the classic
+ * 7-key preset. DB-sourced formulas may carry rows beyond water/yeast/malt/
+ * salt/oil/starter (milk, egg, …) — totalPercent = flour rows + Σ(all
+ * non-flour pcts), so every row computes correctly.
+ */
+export interface PizzaFormulaInput {
+  key: string;
+  rows: PizzaFormulaRow[];
+}
+
+/**
+ * Pizza — baker's-% to grams for `count` pizzas of `weightPerPizzaG` each.
+ * Accepts a classic preset (converted via pizzaPresetRows) or any generic
+ * formula rows (S1 DB-resolved). Identical math to the bread-scaler
+ * (calcScaled): flourNeeded = totalG / (totalPercent / 100).
+ */
 export function calcPizza(
-  dough: PizzaPreset,
+  dough: PizzaPreset | PizzaFormulaInput,
   count: number,
   weightPerPizzaG: number,
 ): DoughResult {
-  const totalPercent = 100 + dough.water + dough.yeast + dough.malt + dough.salt + dough.oil + dough.starter;
+  const rows: PizzaFormulaRow[] =
+    "rows" in dough ? dough.rows : pizzaPresetRows(dough);
+  const isFlourRow = (r: PizzaFormulaRow) => r.isFlour ?? r.key === "flour";
+  const totalPercent = rows.reduce((s, r) => s + r.pct, 0);
   const totalG = count * weightPerPizzaG;
-  const flour = totalG / (totalPercent / 100);
+  const flour = totalPercent > 0 ? totalG / (totalPercent / 100) : totalG;
   const g = (pct: number) => (flour * pct) / 100;
   return {
     totalG,
-    rows: [
-      { key: "flour", grams: flour, pct: 100 },
-      { key: "water", grams: g(dough.water), pct: dough.water },
-      { key: "yeast", grams: g(dough.yeast), pct: dough.yeast },
-      { key: "malt", grams: g(dough.malt), pct: dough.malt },
-      { key: "salt", grams: g(dough.salt), pct: dough.salt },
-      { key: "oil", grams: g(dough.oil), pct: dough.oil },
-      { key: "starter", grams: g(dough.starter), pct: dough.starter },
-    ],
+    rows: rows.map((r) => ({
+      key: r.key,
+      grams: g(r.pct),
+      pct: r.pct,
+      ...(r.nameFa !== undefined ? { nameFa: r.nameFa } : {}),
+      ...(r.nameEn !== undefined ? { nameEn: r.nameEn } : {}),
+    })),
   };
 }
 

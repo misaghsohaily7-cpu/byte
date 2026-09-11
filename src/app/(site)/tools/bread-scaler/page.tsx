@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getIngredient, getRecipes } from "@/data";
+import { isScalableBakersVariation } from "@/lib/tools/dough-source";
 import { BreadScalerTool, type ScalerRecipePayload } from "./bread-scaler-client";
 
 /**
@@ -7,7 +8,9 @@ import { BreadScalerTool, type ScalerRecipePayload } from "./bread-scaler-client
  * plus every published BAKERY recipe whose FIRST variation is a baker's-mode
  * formula with a flour row (resolved to bilingual ingredient names here, so
  * the client stays pure math). Recipes without a scalable formula are
- * filtered out server-side.
+ * filtered out server-side. S1: the scalability gate is the SHARED resolver
+ * helper (src/lib/tools/dough-source) — the same contract the pizza tool
+ * resolves through, so the tools can never disagree about what is scalable.
  */
 export const revalidate = 60;
 
@@ -30,11 +33,11 @@ export default async function BreadScalerPage() {
   for (const recipe of recipes) {
     const variation = recipe.variations[0];
     if (!variation) continue;
-    // baker's mode only: standard/ratio variations have no baker's %
-    if (variation.measure_mode === "standard" || variation.measure_mode === "ratio") continue;
+    // S1 — shared resolver gate: baker's mode + flour row (baker's-mode
+    // variations carry no measure_mode; standard/ratio do)
+    if (!isScalableBakersVariation(variation)) continue;
+
     const items = variation.formula.items;
-    if (items.length === 0) continue;
-    if (!items.some((i) => i.is_flour)) continue;
 
     const rows = await Promise.all(
       items.map(async (item) => {

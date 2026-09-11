@@ -1,20 +1,22 @@
 "use client";
 
 /**
- * /tools/pizza-dough — T3 pizza dough calculator (ported from the proven
- * WP shortcode; pure client math via src/lib/tools/dough-math, NO DB).
- * Live recompute (200 ms debounce on number inputs), g/oz unit toggle
- * (converts the weight input value and all outputs), optional Baker's %
- * read-out, preset formula panel, related-recipe button, print stylesheet.
- * All labels bilingual through the existing language toggle.
+ * /tools/pizza-dough — T3 pizza dough calculator, S1-wired: the dough list
+ * arrives RESOLVED from the server (src/lib/tools/dough-source — live DB
+ * formulas for mapped keys, static presets otherwise). Pure client math via
+ * src/lib/tools/dough-math (calcPizza takes generic percentage records, so
+ * DB rows beyond the 7 classic keys compute correctly). Live recompute
+ * (200 ms debounce), g/oz toggle, baker's % read-out, FORMULA panel, the
+ * retro "FROM RECIPE" badge for DB-sourced doughs, print stylesheet.
  */
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Printer } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Printer } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
-import { PIZZA_DOUGHS, ingredientLabel } from "@/lib/tools/dough-presets";
+import { ingredientLabel } from "@/lib/tools/dough-presets";
+import type { ResolvedPizzaDough } from "@/lib/tools/dough-source";
 import {
   calcPizza,
   formatWeightIn,
@@ -31,7 +33,7 @@ const clamp = (v: number, min: number, max: number) =>
 const INPUT_CLS =
   "h-12 w-full border-2 border-ink bg-surface px-3 font-mono text-sm font-bold text-ink shadow-hard-sm outline-ring/50 focus:bg-cream";
 
-export function PizzaDoughTool() {
+export function PizzaDoughTool({ doughs }: { doughs: ResolvedPizzaDough[] }) {
   const { isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
 
@@ -42,7 +44,7 @@ export function PizzaDoughTool() {
   const [showPct, setShowPct] = useState(false);
   const [committed, setCommitted] = useState({ count: 1, weightG: 250 });
 
-  const preset = PIZZA_DOUGHS.find((p) => p.key === doughKey);
+  const dough = doughs.find((d) => d.key === doughKey);
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   /* live recompute — 200 ms debounce on the number inputs */
@@ -68,7 +70,7 @@ export function PizzaDoughTool() {
     setUnit(next);
   }
 
-  const result = preset ? calcPizza(preset, committed.count, committed.weightG) : null;
+  const result = dough ? calcPizza(dough, committed.count, committed.weightG) : null;
   const visibleRows = result ? result.rows.filter((r) => r.grams > 0.0001) : [];
 
   return (
@@ -109,9 +111,9 @@ export function PizzaDoughTool() {
                 className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
               >
                 <option value="">{isFa ? "— انتخاب کنید —" : "— SELECT —"}</option>
-                {PIZZA_DOUGHS.map((p) => (
-                  <option key={p.key} value={p.key}>
-                    {isFa ? p.name.fa : p.name.en}
+                {doughs.map((d) => (
+                  <option key={d.key} value={d.key}>
+                    {isFa ? d.name.fa : d.name.en}
                   </option>
                 ))}
               </select>
@@ -186,23 +188,16 @@ export function PizzaDoughTool() {
               </button>
             </div>
 
-            {/* formula panel — the preset's baker's percentages */}
-            {preset && (
+            {/* formula panel — the resolved baker's percentages (DB rows keep
+                their formula order and may carry extra ingredients) */}
+            {dough && (
               <div className="border-2 border-dashed border-line bg-cream p-3">
                 <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
                 <ul className="mt-2 space-y-1">
-                  {[
-                    ["flour", 100],
-                    ["water", preset.water],
-                    ["yeast", preset.yeast],
-                    ["malt", preset.malt],
-                    ["salt", preset.salt],
-                    ["oil", preset.oil],
-                    ["starter", preset.starter],
-                  ].map(([key, pct]) => (
-                    <li key={key as string} className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
-                      <span className="text-ink-soft">{isFa ? ingredientLabel(key as string).fa : ingredientLabel(key as string).en}</span>
-                      <span dir="ltr" className="font-bold text-ink">{pct}%</span>
+                  {dough.rows.map((row) => (
+                    <li key={row.key} className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
+                      <span className="text-ink-soft">{isFa ? row.nameFa : row.nameEn}</span>
+                      <span dir="ltr" className="font-bold text-ink">{Math.round(row.pct * 10) / 10}%</span>
                     </li>
                   ))}
                 </ul>
@@ -232,14 +227,26 @@ export function PizzaDoughTool() {
               <div className="space-y-5">
                 {/* total weight — the big mono read-out */}
                 <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                    {isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
+                    </p>
+                    {/* S1 — DB-sourced: the recipe is the single source of truth */}
+                    {dough!.source === "db" && dough!.recipeSlug && (
+                      <Link
+                        href={`/recipes/${dough!.recipeSlug}`}
+                        className="inline-flex min-h-[28px] items-center gap-1.5 border-2 border-ink bg-mustard/30 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-mustard/60"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" aria-hidden />
+                        از دستور رسمی / FROM RECIPE
+                      </Link>
+                    )}
+                  </div>
                   <p dir="ltr" className="mt-1 font-mono text-4xl font-bold text-ink sm:text-5xl">
                     {formatWeightIn(result.totalG, unit)}
                   </p>
                   <p dir="ltr" className="mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                    {committed.count} × {formatWeightIn(committed.weightG, unit)} · {isFa ? preset!.name.fa : preset!.name.en}
+                    {committed.count} × {formatWeightIn(committed.weightG, unit)} · {isFa ? dough!.name.fa : dough!.name.en}
                   </p>
                 </div>
 
@@ -249,7 +256,7 @@ export function PizzaDoughTool() {
                     <div key={row.key} className="tool-card border-2 border-ink bg-surface p-4 shadow-hard-sm">
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-display text-base font-bold">
-                          {isFa ? ingredientLabel(row.key).fa : ingredientLabel(row.key).en}
+                          {isFa ? (row.nameFa ?? ingredientLabel(row.key).fa) : (row.nameEn ?? ingredientLabel(row.key).en)}
                         </p>
                         <span dir="ltr" className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                           {row.key.toUpperCase()}
@@ -262,14 +269,15 @@ export function PizzaDoughTool() {
                   ))}
                 </div>
 
-                {/* related recipe — only when the preset carries a slug */}
-                {preset!.recipeSlug && (
+                {/* related recipe — preset-carried slug only (DB-sourced doughs
+                    carry the FROM RECIPE badge above instead) */}
+                {dough!.source === "preset" && dough!.recipeSlug && (
                   <div className="tool-card border-2 border-ink bg-cream p-4 shadow-hard">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? "این فرمول را کامل بپزید" : "BAKE THE FULL RECIPE"}
                     </p>
                     <RetroButton asChild tone="mustard" className="mt-3 font-mono text-xs">
-                      <Link href={`/recipes/${preset!.recipeSlug}`}>
+                      <Link href={`/recipes/${dough!.recipeSlug}`}>
                         {isFa ? "دستور کامل" : "Full recipe"}
                         <Arrow className="h-4 w-4" aria-hidden />
                       </Link>

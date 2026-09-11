@@ -80,3 +80,35 @@ export const INGREDIENT_LABELS: Record<string, BilingualName> = {
 export function ingredientLabel(key: string): BilingualName {
   return INGREDIENT_LABELS[key] ?? { fa: key, en: key };
 }
+
+/* ------------------------------------------------------------------ */
+/* S1 — generic formula rows (the ONE preset→rows conversion)          */
+/* ------------------------------------------------------------------ */
+
+/** One baker's-% formula row. `isFlour` marks flour rows (default: key === "flour"). */
+export interface PizzaFormulaRow {
+  key: string;
+  pct: number;
+  isFlour?: boolean;
+  /** bilingual display name when known (DB rows / label registry) */
+  nameFa?: string;
+  nameEn?: string;
+}
+
+/**
+ * S1 — a preset as generic rows (flour first, then the 6 classic keys, in
+ * the FORMULA panel's historic order). THE single conversion: calcPizza and
+ * the S1 resolver both consume this, so a preset can never drift from the
+ * rows the tools display.
+ */
+export function pizzaPresetRows(preset: PizzaPreset): PizzaFormulaRow[] {
+  return [
+    { key: "flour", pct: 100, isFlour: true },
+    { key: "water", pct: preset.water },
+    { key: "yeast", pct: preset.yeast },
+    { key: "malt", pct: preset.malt },
+    { key: "salt", pct: preset.salt },
+    { key: "oil", pct: preset.oil },
+    { key: "starter", pct: preset.starter },
+  ];
+}
