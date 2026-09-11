@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { calcCoffee } from "./coffee-math";
+import { BREW_METHODS } from "./coffee-presets";
+
+const method = (key: string) => {
+  const m = BREW_METHODS.find((b) => b.key === key);
+  if (!m) throw new Error(`brew method not found: ${key}`);
+  return m;
+};
+
+describe("calcCoffee", () => {
+  it("V60: 18 g coffee @ 1:16 → 288 g water", () => {
+    const r = calcCoffee(method("pour_over"), 16, "coffee", 18);
+    expect(r.coffeeG).toBe(18);
+    expect(r.waterG).toBeCloseTo(288, 6);
+    expect(r.ratio).toBe(16);
+  });
+
+  it("French press: 300 g water @ 1:15 → 20 g coffee", () => {
+    const r = calcCoffee(method("french_press"), 15, "water", 300);
+    expect(r.waterG).toBe(300);
+    expect(r.coffeeG).toBeCloseTo(20, 6);
+    expect(r.ratio).toBe(15);
+  });
+
+  it("espresso: 18 g @ 1:2 → 36 g water", () => {
+    const r = calcCoffee(method("espresso"), 2, "coffee", 18);
+    expect(r.waterG).toBeCloseTo(36, 6);
+    expect(r.ratio).toBe(2);
+  });
+
+  it("handles a 1:2.5 ratio in both directions", () => {
+    const fromCoffee = calcCoffee(method("pour_over"), 2.5, "coffee", 100);
+    expect(fromCoffee.waterG).toBeCloseTo(250, 6);
+    const fromWater = calcCoffee(method("pour_over"), 2.5, "water", 250);
+    expect(fromWater.coffeeG).toBeCloseTo(100, 6);
+  });
+});
