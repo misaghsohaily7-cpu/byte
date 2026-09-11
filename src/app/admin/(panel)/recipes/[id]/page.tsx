@@ -1,28 +1,32 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getAdminRecipe } from "@/lib/repositories/recipes";
-import { RecipeEditor } from "./editor/recipe-editor";
+import { notFound, redirect } from "next/navigation";
+import { getAdminRecipeByRef } from "@/lib/repositories/recipes";
 
-/**
- * /admin/recipes/[id] — 4-tab editor (R4b-1).
- * Server render = layout gate (1) + recipe full load (1) = 2 queries.
- * Registries (verticals/tags/ingredients/related light lists) are fetched
- * client-side ONCE from /api/admin/registries (API scope, not render scope).
- */
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin — Recipe editor",
+  title: "Admin — Recipe",
   robots: { index: false, follow: false },
 };
 
-export default async function RecipeEditorPage({
+/**
+ * U — legacy /admin/recipes/[id] is now a 307 redirect to the UNIFIED
+ * editor (/admin/recipes/{slug}/edit). Accepts BOTH the recipe cuid and
+ * the slug; the cuid form lands on ?tab=base (the variation editor was
+ * the old R4b destination), the slug form lands on the default family tab.
+ * Unknown ref → the existing 404 boundary.
+ */
+export default async function RecipeRedirectPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const recipe = await getAdminRecipe(id);
+  const { id: ref } = await params;
+  const recipe = await getAdminRecipeByRef(ref);
   if (!recipe) notFound();
-  return <RecipeEditor initialRecipe={recipe} />;
+  redirect(
+    recipe.id === ref
+      ? `/admin/recipes/${recipe.slug}/edit?tab=base`
+      : `/admin/recipes/${recipe.slug}/edit`,
+  );
 }

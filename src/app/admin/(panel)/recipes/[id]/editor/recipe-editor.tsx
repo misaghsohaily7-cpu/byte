@@ -66,7 +66,20 @@ type RegistryBundle = {
 const TABS = ["BASE", "BUILDER", "STEPS", "SEO"] as const;
 type Tab = (typeof TABS)[number];
 
-export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull }) {
+export function RecipeEditor({
+  initialRecipe,
+  embedded = false,
+  forcedTab,
+  onDirtyChange,
+}: {
+  initialRecipe: AdminRecipeFull;
+  /** U — embedded in the shared EditorShell: no own header/tab-bar/publish */
+  embedded?: boolean;
+  /** U — shell-driven active tab (BASE | BUILDER | STEPS | SEO) */
+  forcedTab?: Tab;
+  /** U — dirty report for the shell save-status badge */
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -107,7 +120,9 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
     statusEn: initialRecipe.statusEn,
   });
 
-  const [tab, setTab] = useState<Tab>("BASE");
+  const [stateTab, setStateTab] = useState<Tab>("BASE");
+  /* U — embedded mode: the shell's ?tab= drives the visible island */
+  const tab: Tab = embedded && forcedTab ? forcedTab : stateTab;
   const [selectedVariationId, setSelectedVariationId] = useState<string>(
     initialRecipe.variations[0]?.id ?? "",
   );
@@ -152,6 +167,13 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
   useEffect(() => {
     setAutosaveDirty(snapshot !== cleanRef.current);
   }, [snapshot]);
+
+  /* U — report dirty state to the shared EditorShell save-status badge */
+  const dirtyCbRef = useRef(onDirtyChange);
+  dirtyCbRef.current = onDirtyChange;
+  useEffect(() => {
+    dirtyCbRef.current?.(autosaveDirty);
+  }, [autosaveDirty]);
 
   /* ── payload builders ───────────────────────────────────── */
   const buildAutosavePayload = useCallback(
@@ -381,7 +403,39 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
 
   return (
     <div className="kb-aware space-y-4" dir="ltr">
-      {/* ── header: titles + save + publish bar ─────────────── */}
+      {/* ── header ──────────────────────────────────────────────
+          U — embedded mode renders only the island action bar
+          (Save + status + blockers); titles, tabs and PUBLISH live
+          in the shared EditorShell. */}
+      {embedded ? (
+        <div className="flex flex-wrap items-center gap-2 border-2 border-ink bg-surface p-3 shadow-hard">
+          <Button
+            onClick={() => void saveNow("explicit")}
+            disabled={saving}
+            className="flex min-h-[36px] items-center gap-2 border-2 border-ink bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
+          >
+            {saving ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
+            Save
+          </Button>
+          <span
+            className={cn(
+              "border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest",
+              autosaveDirty ? "border-mustard bg-mustard/20 text-crust" : "border-leaf-deep bg-leaf/10 text-leaf-deep",
+            )}
+          >
+            {autosaveDirty ? "unsaved · autosave 15s" : "all saved"}
+          </span>
+          {blockers.length > 0 && (
+            <span className="flex items-center gap-1.5 border-2 border-mustard bg-mustard/10 px-2 py-1 font-mono text-[10px] text-crust">
+              <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              publish blocked: {blockers.join(" · ")}
+            </span>
+          )}
+          <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+            publish via the shell header
+          </span>
+        </div>
+      ) : (
       <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
@@ -453,15 +507,17 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
           )}
         </div>
       </div>
+      )}
 
-      {/* ── tabs ──────────────────────────────────────────────── */}
+      {/* ── tabs (hidden in embedded mode — the shell owns them) ── */}
+      {!embedded && (
       <div className="flex gap-1 overflow-x-auto border-b-2 border-ink" role="tablist" aria-label="Editor sections">
         {TABS.map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={tab === t}
-            onClick={() => setTab(t)}
+            onClick={() => setStateTab(t)}
             className={cn(
               "min-h-[40px] shrink-0 border-2 border-b-0 px-4 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors",
               tab === t ? "border-ink bg-ink text-cream" : "border-transparent text-ink-soft hover:text-ink",
@@ -471,6 +527,7 @@ export function RecipeEditor({ initialRecipe }: { initialRecipe: AdminRecipeFull
           </button>
         ))}
       </div>
+      )}
 
       {/* ── BASE ──────────────────────────────────────────────── */}
       {tab === "BASE" && (

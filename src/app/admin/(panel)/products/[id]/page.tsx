@@ -1,22 +1,27 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getAdminProduct } from "@/lib/repositories/products";
-import { ProductEditor } from "./editor/product-editor";
+import { notFound, redirect } from "next/navigation";
+import { getAdminProductByRef } from "@/lib/repositories/products";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin — Product editor",
+  title: "Admin — Product",
   robots: { index: false, follow: false },
 };
 
-export default async function ProductEditorPage({
+/**
+ * U — legacy /admin/products/[id] (the old B4 full editor) is now a 307
+ * redirect to the UNIFIED editor (/admin/products/{slug}/edit). Accepts
+ * BOTH the product cuid and the slug. Unknown ref → the existing 404
+ * boundary.
+ */
+export default async function ProductRedirectPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const product = await getAdminProduct(id);
+  const { id: ref } = await params;
+  const product = await getAdminProductByRef(ref);
   if (!product) notFound();
-  return <ProductEditor initial={product} />;
+  redirect(`/admin/products/${product.slug}/edit`);
 }

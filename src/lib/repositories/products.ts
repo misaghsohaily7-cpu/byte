@@ -135,6 +135,11 @@ export type AdminProductFull = {
   isPro: boolean;
   statusFa: string;
   statusEn: string;
+  /// U — product SEO.DAT (schema columns exist)
+  metaTitleFa: string | null;
+  metaTitleEn: string | null;
+  metaDescriptionFa: string | null;
+  metaDescriptionEn: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -216,6 +221,10 @@ export async function getAdminProduct(id: string): Promise<AdminProductFull | nu
     isPro: p.isPro,
     statusFa: p.statusFa,
     statusEn: p.statusEn,
+    metaTitleFa: p.metaTitleFa,
+    metaTitleEn: p.metaTitleEn,
+    metaDescriptionFa: p.metaDescriptionFa,
+    metaDescriptionEn: p.metaDescriptionEn,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
   };
@@ -314,6 +323,11 @@ export type ProductUpdateData = {
   /// B4 editor: master visibility flag ONLY (mirrors the B1/B2/B3 toggle
   /// scope — per-locale statuses stay owned by the R4b publish engine).
   published?: boolean;
+  /// U — product SEO.DAT (schema columns exist; null clears, undefined skips)
+  metaTitleFa?: string | null;
+  metaTitleEn?: string | null;
+  metaDescriptionFa?: string | null;
+  metaDescriptionEn?: string | null;
 };
 
 export async function updateAdminProduct(id: string, data: ProductUpdateData): Promise<boolean> {

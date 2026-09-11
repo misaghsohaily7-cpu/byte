@@ -25,20 +25,22 @@
     "id": "RATIO.LAB",
     "name_fa": "نسبت قهوه",
     "name_en": "Coffee Ratio",
-    "active": false,
+    "to": "/tools/coffee-ratio",
+    "active": true,
     "icon": "droplets",
     "vertical": "coffee",
-    "desc_fa": "نسبت‌های دم‌آوری قهوه — این ماژول به‌زودی ساخته می‌شود.",
-    "desc_en": "Coffee brew ratios — coming soon."
+    "desc_fa": "نسبت قهوه به آب برای ۷ روش دم‌آوری، با دما و زمان.",
+    "desc_en": "Coffee-to-water ratios for 7 brew methods, with brew temp and time."
   },
   {
     "id": "BREAD.SCALE",
     "name_fa": "مقیاس‌گر نان",
     "name_en": "Bread Scaler",
-    "active": false,
+    "to": "/tools/bread-scaler",
+    "active": true,
     "icon": "scale",
     "vertical": "bakery",
-    "desc_fa": "مقیاس‌کردن دستور نان — این ماژول به‌زودی ساخته می‌شود.",
-    "desc_en": "Bread recipe scaling — coming soon."
+    "desc_fa": "هر دستور نان را به تعداد و وزن دلخواه مقیاس کنید — با درصد نان‌وا.",
+    "desc_en": "Scale any bread recipe to your loaf count and weight, by baker's %."
   }
 ]

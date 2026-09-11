@@ -10,7 +10,7 @@
  * fields parse defensively on mount (null/empty → empty repeater) and
  * stringify into the PUT body on save.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FlaskConical, Loader2, PencilLine, Plus, Save, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -260,6 +260,7 @@ export function RecipeEditClient({
   verticals,
   tags,
   ingredients,
+  onDirtyChange,
 }: {
   recipe: RecipeEditData;
   authors: AuthorOption[];
@@ -267,9 +268,16 @@ export function RecipeEditClient({
   tags: TagOption[];
   /** PHASE 2 — registry ingredients (with nutrition per-100g inputs) */
   ingredients: IngredientOption[];
+  /** U — reports dirty state to the shared EditorShell save-status badge */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const router = useRouter();
   const { toast } = useToast();
+
+  /* U — dirty tracking: snapshot-diff of every editable field, reported to
+     the shell badge; the clean baseline resets on a successful save. */
+  const dirtyCbRef = useRef(onDirtyChange);
+  dirtyCbRef.current = onDirtyChange;
 
   const [authorId, setAuthorId] = useState(recipe.authorId ?? "");
   const [titleFa, setTitleFa] = useState(recipe.titleFa);
@@ -283,7 +291,8 @@ export function RecipeEditClient({
   const [prepMin, setPrepMin] = useState(String(recipe.prepMin));
   const [cookMin, setCookMin] = useState(String(recipe.cookMin));
   const [featured, setFeatured] = useState(recipe.featured);
-  const [published, setPublished] = useState(recipe.published);
+  // U — publish state lives in the shared EditorShell (publish API owns it);
+  // this island no longer reads or writes `published`.
   const [isPro, setIsPro] = useState(recipe.isPro);
   const [verticalId, setVerticalId] = useState(recipe.verticalId);
   const [category, setCategory] = useState(recipe.category ?? "");
@@ -349,6 +358,50 @@ export function RecipeEditClient({
   const [newVarFa, setNewVarFa] = useState("");
   const [newVarEn, setNewVarEn] = useState("");
   const [creating, setCreating] = useState(false);
+
+  /* U — dirty snapshot: every editable field EXCEPT publish (shell-owned)
+     and transient UI state (saving / new-variation form / calculator). */
+  const snapshot = JSON.stringify({
+    authorId,
+    titleFa,
+    titleEn,
+    descriptionFa,
+    descriptionEn,
+    storyFa,
+    storyEn,
+    image,
+    difficulty,
+    prepMin,
+    cookMin,
+    featured,
+    isPro,
+    verticalId,
+    category,
+    tags: [...selectedTags],
+    metaTitleFa,
+    metaTitleEn,
+    metaDescriptionFa,
+    metaDescriptionEn,
+    servings,
+    nutrition,
+    equipment,
+    tips,
+    restMin,
+    videoUrl,
+    safetyFa,
+    safetyEn,
+    whyWorksFa,
+    whyWorksEn,
+    faq,
+    schedule,
+    care,
+  });
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+  const cleanRef = useRef(snapshot);
+  useEffect(() => {
+    dirtyCbRef.current?.(snapshot !== cleanRef.current);
+  }, [snapshot]);
 
   function toggleTag(slug: string) {
     setSelectedTags((prev) => {
@@ -441,7 +494,6 @@ export function RecipeEditClient({
             a_en: r.a_en.trim(),
           })),
           featured,
-          published,
           isPro,
           authorId: authorId || null,
           verticalId,
@@ -462,6 +514,8 @@ export function RecipeEditClient({
         description: `${recipe.slug} updated — public pages revalidated.`,
       });
       router.refresh();
+      cleanRef.current = snapshotRef.current;
+      dirtyCbRef.current?.(false);
     } catch (err) {
       toast({
         title: "Save failed",
@@ -1292,10 +1346,7 @@ export function RecipeEditClient({
           STATE.SYS
         </p>
         <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
-          <label className="flex items-center gap-3">
-            <Switch checked={published} onCheckedChange={setPublished} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Published</span>
-          </label>
+          {/* U — publish moved to the shared EditorShell header */}
           <label className="flex items-center gap-3">
             <Switch checked={featured} onCheckedChange={setFeatured} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Featured</span>

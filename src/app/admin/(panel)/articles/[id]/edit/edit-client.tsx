@@ -8,7 +8,7 @@
  * (requirePanel + zod server-side); Cancel → /admin/content.
  * The slug is displayed but never editable.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import type { AuthorOption } from "@/lib/repositories/users";
@@ -41,6 +41,9 @@ export type ArticleEditData = {
   tagSlugs: string[];
   publishDate: string;
   published: boolean;
+  // U — shell publish badge state (read-only here; publish lives in the shell)
+  statusFa: string;
+  statusEn: string;
   isPro: boolean;
   authorId: string | null;
   metaTitleFa: string | null;
@@ -118,11 +121,15 @@ export function ArticleEditClient({
   authors,
   verticals,
   tags,
+  activeSection,
+  onDirtyChange,
 }: {
   article: ArticleEditData;
   authors: AuthorOption[];
   verticals: VerticalOption[];
   tags: TagOption[];
+  activeSection?: "BASE" | "CONTENT" | "SEO";
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -136,7 +143,6 @@ export function ArticleEditClient({
   const [bodyEn, setBodyEn] = useState(article.bodyEnText);
   const [cover, setCover] = useState(article.cover);
   const [publishDate, setPublishDate] = useState(article.publishDate);
-  const [published, setPublished] = useState(article.published);
   const [isPro, setIsPro] = useState(article.isPro);
   const [verticalId, setVerticalId] = useState(article.verticalId);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
@@ -172,6 +178,40 @@ export function ArticleEditClient({
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titleFa?: string; titleEn?: string }>({});
+
+  /* dirty reporting — snapshot baseline for the outer tab shell's save badge */
+  const dirtyCbRef = useRef(onDirtyChange);
+  dirtyCbRef.current = onDirtyChange;
+  const snapshot = JSON.stringify({
+    authorId,
+    titleFa,
+    titleEn,
+    excerptFa,
+    excerptEn,
+    bodyFa,
+    bodyEn,
+    cover,
+    publishDate,
+    isPro,
+    verticalId,
+    tags: [...selectedTags],
+    metaTitleFa,
+    metaTitleEn,
+    metaDescriptionFa,
+    metaDescriptionEn,
+    takeaways,
+    seriesName,
+    seriesPosition,
+  });
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+  const cleanRef = useRef(snapshot);
+  useEffect(() => {
+    dirtyCbRef.current?.(snapshot !== cleanRef.current);
+  }, [snapshot]);
+
+  /* section grouping — undefined activeSection renders every section */
+  const show = (s: "BASE" | "CONTENT" | "SEO") => activeSection === undefined || activeSection === s;
 
   function toggleTag(slug: string) {
     setSelectedTags((prev) => {
@@ -214,7 +254,6 @@ export function ArticleEditClient({
           bodyEn,
           cover,
           publishDate,
-          published,
           isPro,
           authorId: authorId || null,
           verticalId,
@@ -244,6 +283,8 @@ export function ArticleEditClient({
         description: `${article.slug} updated — public pages revalidated.`,
       });
       router.refresh();
+      cleanRef.current = snapshotRef.current;
+      dirtyCbRef.current?.(false);
     } catch (err) {
       toast({
         title: "Save failed",
@@ -261,6 +302,7 @@ export function ArticleEditClient({
   return (
     <div className="space-y-6">
       {/* ---- basics ---- */}
+      {show("BASE") && (
       <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
@@ -307,30 +349,6 @@ export function ArticleEditClient({
             <Textarea value={excerptEn} onChange={(e) => setExcerptEn(e.target.value)} dir="ltr" rows={3} />
           }
         />
-        <BilingualGroup
-          fa="Body"
-          en="Body"
-          faNode={
-            <Textarea
-              value={bodyFa}
-              onChange={(e) => setBodyFa(e.target.value)}
-              dir="rtl"
-              rows={12}
-              className="font-mono text-xs"
-              placeholder="plain text · blank line = new paragraph · ![alt](url) = image"
-            />
-          }
-          enNode={
-            <Textarea
-              value={bodyEn}
-              onChange={(e) => setBodyEn(e.target.value)}
-              dir="ltr"
-              rows={12}
-              className="font-mono text-xs"
-              placeholder="plain text · blank line = new paragraph · ![alt](url) = image"
-            />
-          }
-        />
         <div className="grid gap-4 md:grid-cols-3">
           <Field label="Cover image">
             <ImageUpload value={cover} onChange={setCover} label="Cover image" />
@@ -359,19 +377,48 @@ export function ArticleEditClient({
           </Field>
         </div>
       </section>
+      )}
+
+      {/* ---- content (body group moved from BASICS) ---- */}
+      {show("CONTENT") && (
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          CONTENT.SYS
+        </p>
+        <BilingualGroup
+          fa="Body"
+          en="Body"
+          faNode={
+            <Textarea
+              value={bodyFa}
+              onChange={(e) => setBodyFa(e.target.value)}
+              dir="rtl"
+              rows={12}
+              className="font-mono text-xs"
+              placeholder="plain text · blank line = new paragraph · ![alt](url) = image"
+            />
+          }
+          enNode={
+            <Textarea
+              value={bodyEn}
+              onChange={(e) => setBodyEn(e.target.value)}
+              dir="ltr"
+              rows={12}
+              className="font-mono text-xs"
+              placeholder="plain text · blank line = new paragraph · ![alt](url) = image"
+            />
+          }
+        />
+      </section>
+      )}
 
       {/* ---- state ---- */}
+      {show("BASE") && (
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
         <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
-          <label className="flex items-center gap-3">
-            <Switch checked={published} onCheckedChange={setPublished} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">
-              Published
-            </span>
-          </label>
           <label className="flex items-center gap-3">
             <Switch checked={isPro} onCheckedChange={setIsPro} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">
@@ -383,8 +430,10 @@ export function ArticleEditClient({
           </span>
         </div>
       </section>
+      )}
 
       {/* ---- tags ---- */}
+      {show("BASE") && (
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TAGS.REG ({selectedTags.size} selected)
@@ -415,8 +464,10 @@ export function ArticleEditClient({
           </div>
         )}
       </section>
+      )}
 
       {/* ---- author ---- */}
+      {show("BASE") && (
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           AUTHOR.SYS
@@ -445,8 +496,10 @@ export function ArticleEditClient({
           </label>
         </div>
       </section>
+      )}
 
       {/* ---- takeaways + series (T1) ---- */}
+      {show("CONTENT") && (
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TAKEAWAYS.SYS ({takeaways.length})
@@ -509,7 +562,9 @@ export function ArticleEditClient({
           </Button>
         </div>
       </section>
+      )}
 
+      {show("CONTENT") && (
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SERIES.SYS
@@ -535,8 +590,10 @@ export function ArticleEditClient({
           </Field>
         </div>
       </section>
+      )}
 
       {/* ---- SEO ---- */}
+      {show("SEO") && (
       <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SEO.DAT
@@ -572,6 +629,7 @@ export function ArticleEditClient({
           }
         />
       </section>
+      )}
 
       {/* ---- actions ---- */}
       <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">

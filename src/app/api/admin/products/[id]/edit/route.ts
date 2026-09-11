@@ -50,10 +50,17 @@ const editSchema = z.object({
   sku: z.string().max(80).nullable(),
   images: z.array(z.string().min(1).max(500)).max(20),
   category: z.string().max(200).nullable(),
-  published: z.boolean(),
+  /* U — publish moved to the shared EditorShell header; the island no
+     longer sends it. Optional = leave the stored value untouched. */
+  published: z.boolean().optional(),
   isPro: z.boolean(),
   verticalId: z.string().min(1).max(80).nullable(),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
+  /* U — product SEO.DAT (schema columns exist; mirrors Recipe/Article) */
+  metaTitleFa: z.string().max(200).nullable(),
+  metaTitleEn: z.string().max(200).nullable(),
+  metaDescriptionFa: z.string().max(400).nullable(),
+  metaDescriptionEn: z.string().max(400).nullable(),
 });
 
 /** gallery sanitizer — trim, drop empties, dedupe (same rules as the public mapper's expectations) */
@@ -117,6 +124,10 @@ export async function PUT(
       isPro: d.isPro,
       verticalId: d.verticalId,
       tagSlugs: d.tagSlugs,
+      metaTitleFa: d.metaTitleFa,
+      metaTitleEn: d.metaTitleEn,
+      metaDescriptionFa: d.metaDescriptionFa,
+      metaDescriptionEn: d.metaDescriptionEn,
     };
 
     const ok = await updateAdminProduct(product.id, data);

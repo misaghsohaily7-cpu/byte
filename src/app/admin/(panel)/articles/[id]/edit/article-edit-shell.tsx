@@ -1,0 +1,79 @@
+"use client";
+
+/**
+ * U — article UNIFIED editor. ONE URL (/admin/articles/{slug}/edit), ONE
+ * tab system (?tab=base|content|seo), ONE shell header (breadcrumb, title,
+ * PUBLISH, save-status).
+ *
+ * The existing ArticleEditClient mounts ONCE with `activeSection`; the
+ * island keeps its own save button/API, autosave-less payload flow and
+ * unsaved edits survive tab switches (single instance → no state reset).
+ * The old B2 full editor's LINKS tab is superseded by the content hub.
+ */
+
+import { useState } from "react";
+import { EditorShell, useEditorTab } from "@/components/admin/editor-shell";
+import { ArticleEditClient } from "./edit-client";
+
+type ArticleData = React.ComponentProps<typeof ArticleEditClient>["article"];
+type AuthorOption = React.ComponentProps<typeof ArticleEditClient>["authors"][number];
+type VerticalOption = React.ComponentProps<typeof ArticleEditClient>["verticals"][number];
+type TagOption = React.ComponentProps<typeof ArticleEditClient>["tags"][number];
+
+const TABS = [
+  { key: "base", label: "BASE" },
+  { key: "content", label: "CONTENT" },
+  { key: "seo", label: "SEO" },
+] as const;
+
+const TAB_KEYS: string[] = TABS.map((t) => t.key);
+
+/* ?tab= → the island's activeSection */
+const SECTION: Record<string, "BASE" | "CONTENT" | "SEO"> = {
+  base: "BASE",
+  content: "CONTENT",
+  seo: "SEO",
+};
+
+export function ArticleEditShell({
+  article,
+  authors,
+  verticals,
+  tags,
+}: {
+  article: ArticleData;
+  authors: AuthorOption[];
+  verticals: VerticalOption[];
+  tags: TagOption[];
+}) {
+  const { active, setTab } = useEditorTab(TAB_KEYS, "base");
+  const [dirty, setDirty] = useState(false);
+
+  return (
+    <EditorShell
+      type="ARTICLE"
+      slug={article.slug}
+      titleFa={article.titleFa}
+      tabs={TABS.map((t) => ({ ...t }))}
+      activeTab={active}
+      onTabChange={setTab}
+      publish={{
+        published: article.published,
+        statusFa: article.statusFa,
+        statusEn: article.statusEn,
+      }}
+      publishApi={`/api/admin/articles/${article.id}/publish`}
+      statusScope={active.toUpperCase()}
+      statusDirty={dirty}
+    >
+      <ArticleEditClient
+        article={article}
+        authors={authors}
+        verticals={verticals}
+        tags={tags}
+        activeSection={SECTION[active] ?? "BASE"}
+        onDirtyChange={setDirty}
+      />
+    </EditorShell>
+  );
+}

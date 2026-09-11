@@ -99,7 +99,9 @@ const editSchema = z.object({
   prepMin: z.number().int().min(0).max(10_000),
   cookMin: z.number().int().min(0).max(10_000),
   featured: z.boolean(),
-  published: z.boolean(),
+  /* U — publish moved to the shared EditorShell header; the family island
+     no longer sends it. Optional = leave the stored value untouched. */
+  published: z.boolean().optional(),
   isPro: z.boolean(),
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),

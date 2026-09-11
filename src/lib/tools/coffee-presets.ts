@@ -1,0 +1,114 @@
+/**
+ * A.1 — coffee brew presets for the ratio calculator (pure data, no DB).
+ * Each method carries its own ratio window; the ratio control is bound to
+ * that window and defaults to its middle.
+ */
+
+export interface BilingualText {
+  fa: string;
+  en: string;
+}
+
+export interface BrewMethod {
+  key: string;
+  name: BilingualText;
+  /** [min, max] brew ratio (1 : n) */
+  ratioRange: [number, number];
+  /** water temperature in °C */
+  temp: number;
+  /** brew time, mono string (EN digits, language-neutral) */
+  timeRange: string;
+  /** one-sentence brewing guide */
+  description: BilingualText;
+}
+
+export const BREW_METHODS: BrewMethod[] = [
+  {
+    key: "pour_over",
+    name: { fa: "V60 پور اور", en: "V60 Pour Over" },
+    ratioRange: [15, 17],
+    temp: 93,
+    timeRange: "2:30-3:30",
+    description: {
+      fa: "با ریزش آرام و دایره‌ای، ۱۵ تا ۱۷ برابر آب به قهوه؛ بدنه‌ی روشن و اسیدیتی شفاف می‌دهد.",
+      en: "Slow circular pours at 15–17× water to coffee give a light body and a transparent acidity.",
+    },
+  },
+  {
+    key: "french_press",
+    name: { fa: "فرنچ پرس", en: "French Press" },
+    ratioRange: [15, 16],
+    temp: 96,
+    timeRange: "4:00",
+    description: {
+      fa: "خیساندن کامل چهار دقیقه‌ای و فشار آرام پیستون؛ بدنه‌ی سنگین و روغن‌های کامل قهوه.",
+      en: "A full four-minute steep then a slow plunge keeps the heavy body and the coffee's oils.",
+    },
+  },
+  {
+    key: "espresso",
+    name: { fa: "اسپرسو", en: "Espresso" },
+    ratioRange: [2, 2.5],
+    temp: 93,
+    timeRange: "25-30s",
+    description: {
+      fa: "دو تا دو و نیم برابر آب در ۲۵ تا ۳۰ ثانیه؛ پایه‌ی هر نوشیدنی شیری و شیرین‌ترین حالت قهوه.",
+      en: "Two to two-and-a-half times water in 25–30 s — the base of every milk drink, and the sweetest shot.",
+    },
+  },
+  {
+    key: "aeropress",
+    name: { fa: "ایروپرس", en: "AeroPress" },
+    ratioRange: [12, 16],
+    temp: 88,
+    timeRange: "1:30-2:30",
+    description: {
+      fa: "فشار دستی و زمان کوتاه؛ پنجره‌ی ۱۲ تا ۱۶ اجازه می‌دهد غلظت را دقیق تنظیم کنید.",
+      en: "Manual pressure and a short brew; the 12–16 window lets you dial strength precisely.",
+    },
+  },
+  {
+    key: "cold_brew",
+    name: { fa: "کلد برو", en: "Cold Brew" },
+    ratioRange: [8, 15],
+    temp: 4,
+    timeRange: "12-24h",
+    description: {
+      fa: "دم‌آوری سرد ۱۲ تا ۲۴ ساعته؛ اسیدیتی کم، شیرینی طبیعی و ماندگاری چند روزه در یخچال.",
+      en: "A 12–24 h cold steep: low acidity, natural sweetness, and several days of fridge life.",
+    },
+  },
+  {
+    key: "moka",
+    name: { fa: "موکا پات", en: "Moka Pot" },
+    ratioRange: [10, 12],
+    temp: 95,
+    timeRange: "4-5 min",
+    description: {
+      fa: "بخار فشرده از پایین؛ ۱۰ تا ۱۲ برابر آب، غلیظ و نزدیک به اسپرسو با بدنه‌ی گرم.",
+      en: "Steam pushed from below; 10–12× water gives a thick, espresso-adjacent cup with a warm body.",
+    },
+  },
+  {
+    key: "turkish",
+    name: { fa: "قهوه ترک", en: "Turkish" },
+    ratioRange: [10, 12],
+    temp: 95,
+    timeRange: "3-4 min",
+    description: {
+      fa: "آسیاب پودری و جوش آرام سه تا چهار دقیقه؛ کف پایدار و بدنه‌ی بسیار غلیظ.",
+      en: "Powder-fine grind and a gentle 3–4 minute rise give a lasting foam and a very thick body.",
+    },
+  },
+];
+
+/** Default ratio = the middle of the method's window. */
+export function defaultRatio(method: BrewMethod): number {
+  const [min, max] = method.ratioRange;
+  return Math.round(((min + max) / 2) * 10) / 10;
+}
+
+/** Mono ratio chip, e.g. ratio 15 → "1:15", ratio 2.5 → "1:2.5". */
+export function ratioLabel(ratio: number): string {
+  return `1:${Number.isInteger(ratio) ? ratio : ratio.toFixed(1)}`;
+}

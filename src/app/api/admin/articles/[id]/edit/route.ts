@@ -47,7 +47,9 @@ const editSchema = z.object({
   bodyEn: z.string().max(60_000),
   cover: z.string().max(500),
   publishDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date"),
-  published: z.boolean(),
+  /* U — publish moved to the shared EditorShell header; the island no
+     longer sends it. Optional = leave the stored value untouched. */
+  published: z.boolean().optional(),
   isPro: z.boolean(),
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),

@@ -1,0 +1,106 @@
+"use client";
+
+/**
+ * U — recipe UNIFIED editor. ONE URL (/admin/recipes/{slug}/edit), ONE tab
+ * system (?tab=family|base|builder|steps|seo), ONE shell header (breadcrumb,
+ * title, PUBLISH, save-status).
+ *
+ * The two EXISTING islands mount side by side and toggle via the `hidden`
+ * attribute — their state, save buttons, APIs and autosave stay untouched
+ * and unsaved edits survive tab switches:
+ *   - FAMILY  → RecipeEditClient (the family editor, publish switch removed)
+ *   - BASE/BUILDER/STEPS/SEO → RecipeEditor in embedded mode (its own
+ *     header/tab bar/publish row suppressed; publish lives in the shell)
+ */
+
+import { useState } from "react";
+import { EditorShell, useEditorTab } from "@/components/admin/editor-shell";
+import { RecipeEditClient } from "./edit-client";
+import { RecipeEditor } from "../editor/recipe-editor";
+
+type FamilyRecipe = React.ComponentProps<typeof RecipeEditClient>["recipe"];
+type FullRecipe = React.ComponentProps<typeof RecipeEditor>["initialRecipe"];
+type AuthorOption = React.ComponentProps<typeof RecipeEditClient>["authors"][number];
+type VerticalOption = React.ComponentProps<typeof RecipeEditClient>["verticals"][number];
+type TagOption = React.ComponentProps<typeof RecipeEditClient>["tags"][number];
+type IngredientOption = React.ComponentProps<typeof RecipeEditClient>["ingredients"][number];
+
+const TABS = [
+  { key: "family", label: "FAMILY" },
+  { key: "base", label: "BASE" },
+  { key: "builder", label: "BUILDER" },
+  { key: "steps", label: "STEPS" },
+  { key: "seo", label: "SEO" },
+] as const;
+
+const TAB_KEYS: string[] = TABS.map((t) => t.key);
+
+/* ?tab= (builder tabs) → the embedded variation editor's internal tab */
+const BUILDER_TAB: Record<string, "BASE" | "BUILDER" | "STEPS" | "SEO"> = {
+  base: "BASE",
+  builder: "BUILDER",
+  steps: "STEPS",
+  seo: "SEO",
+};
+
+export function RecipeEditShell({
+  family,
+  full,
+  authors,
+  verticals,
+  tags,
+  ingredients,
+}: {
+  family: FamilyRecipe;
+  full: FullRecipe;
+  authors: AuthorOption[];
+  verticals: VerticalOption[];
+  tags: TagOption[];
+  ingredients: IngredientOption[];
+}) {
+  const { active, setTab } = useEditorTab(TAB_KEYS, "family");
+  const [familyDirty, setFamilyDirty] = useState(false);
+  const [builderDirty, setBuilderDirty] = useState(false);
+
+  const isFamily = active === "family";
+  const builderTab = BUILDER_TAB[active] ?? "BASE";
+
+  return (
+    <EditorShell
+      type="RECIPE"
+      slug={full.slug}
+      titleFa={full.titleFa}
+      tabs={TABS.map((t) => ({ ...t }))}
+      activeTab={active}
+      onTabChange={setTab}
+      publish={{
+        published: full.published,
+        statusFa: full.statusFa,
+        statusEn: full.statusEn,
+      }}
+      publishApi={`/api/admin/recipes/${full.id}/publish`}
+      statusScope={active.toUpperCase()}
+      statusDirty={isFamily ? familyDirty : builderDirty}
+    >
+      {/* both islands stay mounted; `hidden` preserves their state */}
+      <div hidden={!isFamily}>
+        <RecipeEditClient
+          recipe={family}
+          authors={authors}
+          verticals={verticals}
+          tags={tags}
+          ingredients={ingredients}
+          onDirtyChange={setFamilyDirty}
+        />
+      </div>
+      <div hidden={isFamily}>
+        <RecipeEditor
+          initialRecipe={full}
+          embedded
+          forcedTab={builderTab}
+          onDirtyChange={setBuilderDirty}
+        />
+      </div>
+    </EditorShell>
+  );
+}

@@ -6,9 +6,10 @@
  * Cancel → /admin/content. Slug displayed, never editable.
  * Gallery textarea: one URL per line → sanitized (trim/dedupe) →
  * imagesJson array on the server.
- * NOTE: the Product model has no SEO meta columns — no SEO section here.
+ * NOTE: the Product model HAS SEO meta columns (metaTitle/metaDescription,
+ * FA+EN) — SEO.DAT section below edits them.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -48,7 +49,14 @@ export type ProductEditData = {
   sku: string | null;
   tagSlugs: string[];
   published: boolean;
+  // U — shell publish badge state (read-only here; publish lives in the shell)
+  statusFa: string;
+  statusEn: string;
   isPro: boolean;
+  metaTitleFa: string | null;
+  metaTitleEn: string | null;
+  metaDescriptionFa: string | null;
+  metaDescriptionEn: string | null;
 };
 
 function Field({
@@ -94,10 +102,14 @@ export function ProductEditClient({
   product,
   verticals,
   tags,
+  activeSection,
+  onDirtyChange,
 }: {
   product: ProductEditData;
   verticals: VerticalOption[];
   tags: TagOption[];
+  activeSection?: "BASE" | "COMMERCE" | "MEDIA" | "SEO";
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -116,14 +128,28 @@ export function ProductEditClient({
   const [category, setCategory] = useState(product.category ?? "");
   const [inStock, setInStock] = useState(product.inStock);
   const [sku, setSku] = useState(product.sku ?? "");
-  const [published, setPublished] = useState(product.published);
   const [isPro, setIsPro] = useState(product.isPro);
+  const [metaTitleFa, setMetaTitleFa] = useState(product.metaTitleFa ?? "");
+  const [metaTitleEn, setMetaTitleEn] = useState(product.metaTitleEn ?? "");
+  const [metaDescriptionFa, setMetaDescriptionFa] = useState(product.metaDescriptionFa ?? "");
+  const [metaDescriptionEn, setMetaDescriptionEn] = useState(product.metaDescriptionEn ?? "");
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
     new Set(product.tagSlugs),
   );
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ nameFa?: string; nameEn?: string }>({});
+
+  const dirtyCbRef = useRef(onDirtyChange);
+  dirtyCbRef.current = onDirtyChange;
+  const snapshot = JSON.stringify({ nameFa, nameEn, blurbFa, blurbEn, priceFa, priceEn, image, whyChoseFa, whyChoseEn, imagesText, verticalId, category, inStock, sku, isPro, tags: [...selectedTags], metaTitleFa, metaTitleEn, metaDescriptionFa, metaDescriptionEn });
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+  const cleanRef = useRef(snapshot);
+
+  useEffect(() => {
+    dirtyCbRef.current?.(snapshot !== cleanRef.current);
+  }, [snapshot]);
 
   function toggleTag(slug: string) {
     setSelectedTags((prev) => {
@@ -174,10 +200,13 @@ export function ProductEditClient({
             .map((l) => l.trim())
             .filter(Boolean),
           category: category.trim() || null,
-          published,
           isPro,
           verticalId: verticalId.trim() || null,
           tagSlugs: [...selectedTags],
+          metaTitleFa: metaTitleFa.trim() || null,
+          metaTitleEn: metaTitleEn.trim() || null,
+          metaDescriptionFa: metaDescriptionFa.trim() || null,
+          metaDescriptionEn: metaDescriptionEn.trim() || null,
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as { error?: string };
@@ -189,6 +218,8 @@ export function ProductEditClient({
         description: `${product.slug} updated — public pages revalidated.`,
       });
       router.refresh();
+      cleanRef.current = snapshotRef.current;
+      dirtyCbRef.current?.(false);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "unknown";
       toast({
@@ -206,9 +237,13 @@ export function ProductEditClient({
     }
   }
 
+  const show = (s: "BASE" | "COMMERCE" | "MEDIA" | "SEO") =>
+    activeSection === undefined || activeSection === s;
+
   return (
     <div className="space-y-6">
       {/* ---- basics ---- */}
+      {show("BASE") && (
       <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
@@ -282,8 +317,10 @@ export function ProductEditClient({
           </Field>
         </div>
       </section>
+      )}
 
       {/* ---- pricing ---- */}
+      {show("COMMERCE") && (
       <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           PRICING.SYS
@@ -313,17 +350,15 @@ export function ProductEditClient({
           <Input value={sku} onChange={(e) => setSku(e.target.value)} dir="ltr" className="font-mono" />
         </Field>
       </section>
+      )}
 
       {/* ---- state ---- */}
+      {show("COMMERCE") && (
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
         <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
-          <label className="flex items-center gap-3">
-            <Switch checked={published} onCheckedChange={setPublished} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Published</span>
-          </label>
           <label className="flex items-center gap-3">
             <Switch checked={inStock} onCheckedChange={setInStock} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">In stock</span>
@@ -337,8 +372,10 @@ export function ProductEditClient({
           </span>
         </div>
       </section>
+      )}
 
       {/* ---- tags ---- */}
+      {show("BASE") && (
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TAGS.REG ({selectedTags.size} selected)
@@ -369,8 +406,10 @@ export function ProductEditClient({
           </div>
         )}
       </section>
+      )}
 
       {/* ---- gallery ---- */}
+      {show("MEDIA") && (
       <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           GALLERY.SYS
@@ -389,6 +428,46 @@ export function ProductEditClient({
           />
         </Field>
       </section>
+      )}
+
+      {/* ---- seo meta ---- */}
+      {show("SEO") && (
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          SEO.DAT
+        </p>
+        <BilingualGroup
+          fa="Meta title"
+          en="Meta title"
+          faNode={
+            <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
+          }
+          enNode={
+            <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
+          }
+        />
+        <BilingualGroup
+          fa="Meta description"
+          en="Meta description"
+          faNode={
+            <Textarea
+              value={metaDescriptionFa}
+              onChange={(e) => setMetaDescriptionFa(e.target.value)}
+              dir="rtl"
+              rows={2}
+            />
+          }
+          enNode={
+            <Textarea
+              value={metaDescriptionEn}
+              onChange={(e) => setMetaDescriptionEn(e.target.value)}
+              dir="ltr"
+              rows={2}
+            />
+          }
+        />
+      </section>
+      )}
 
       {/* ---- actions ---- */}
       <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">

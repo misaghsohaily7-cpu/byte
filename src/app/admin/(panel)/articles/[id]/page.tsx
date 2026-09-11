@@ -1,22 +1,27 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getAdminArticle } from "@/lib/repositories/articles";
-import { ArticleEditor } from "./editor/article-editor";
+import { notFound, redirect } from "next/navigation";
+import { getAdminArticleByRef } from "@/lib/repositories/articles";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin — Article editor",
+  title: "Admin — Article",
   robots: { index: false, follow: false },
 };
 
-export default async function ArticleEditorPage({
+/**
+ * U — legacy /admin/articles/[id] (the old B2 full editor) is now a 307
+ * redirect to the UNIFIED editor (/admin/articles/{slug}/edit). Accepts
+ * BOTH the article cuid and the slug. Unknown ref → the existing 404
+ * boundary.
+ */
+export default async function ArticleRedirectPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id } = await params;
-  const article = await getAdminArticle(id);
+  const { id: ref } = await params;
+  const article = await getAdminArticleByRef(ref);
   if (!article) notFound();
-  return <ArticleEditor initial={article} />;
+  redirect(`/admin/articles/${article.slug}/edit`);
 }

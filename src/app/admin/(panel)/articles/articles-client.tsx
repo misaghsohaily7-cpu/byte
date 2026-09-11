@@ -168,7 +168,7 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
               {items.map((a) => (
                 <tr key={a.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
                   <td className="px-4 py-2.5">
-                    <Link href={`/admin/articles/${a.id}`} className="group block min-h-[36px]">
+                    <Link href={`/admin/articles/${a.slug}/edit`} className="group block min-h-[36px]">
                       <span dir="rtl" className="block truncate text-sm font-semibold group-hover:underline">{a.titleFa}</span>
                       <span className="block truncate font-mono text-[10px] text-ink-soft">{a.titleEn} · /log/{a.slug}</span>
                     </Link>

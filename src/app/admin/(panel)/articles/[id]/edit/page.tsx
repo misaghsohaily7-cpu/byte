@@ -6,7 +6,7 @@ import {
 } from "@/lib/repositories/articles";
 import { listAuthors } from "@/lib/repositories/users";
 import { getRegistries } from "@/lib/repositories/recipes";
-import { ArticleEditClient } from "./edit-client";
+import { ArticleEditShell } from "./article-edit-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -16,70 +16,61 @@ export const metadata: Metadata = {
 };
 
 /**
- * /admin/articles/[id]/edit (B2) — SIMPLE article editor. The [id] param
- * name is forced by the pre-existing sibling /admin/articles/[id] route
- * (Next.js forbids two different dynamic names at the same level); the
- * VALUE is the article slug. View access = any panel role via the (panel)
- * layout; the PUT API independently re-checks the live panel role.
+ * /admin/articles/[id]/edit — U, the UNIFIED article editor. The [id]
+ * param name is forced by the pre-existing sibling /admin/articles/[id]
+ * route; the VALUE is the article slug (cuid ids resolve too). ONE shell,
+ * ONE tab system (?tab=base|content|seo), publish ONLY in the shell
+ * header. The old "simple editor (B2)" page header is gone.
  *
  * Body blocks are flattened to plain text for the textarea (round-trip
- * contract in src/lib/repositories/articles.ts). Unknown slug → redirect
- * back to /admin/content.
+ * contract in src/lib/repositories/articles.ts). Unknown ref → redirect
+ * to /admin/content.
  */
 export default async function ArticleEditPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { id: slug } = await params;
-  const article = await getAdminArticleByRef(slug);
+  const { id: ref } = await params;
+  const article = await getAdminArticleByRef(ref);
   if (!article) redirect("/admin/content");
 
   const registries = await getRegistries();
   const authors = await listAuthors();
 
   return (
-    <div className="space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">
-          Edit article
-        </h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          slug: {article.slug} · simple editor (B2) · save revalidates the
-          public site
-        </p>
-      </div>
-      <ArticleEditClient
-        article={{
-          id: article.id,
-          slug: article.slug,
-          titleFa: article.titleFa,
-          titleEn: article.titleEn,
-          excerptFa: article.excerptFa,
-          excerptEn: article.excerptEn,
-          bodyFaText: articleBlocksToText(article.bodyFa),
-          bodyEnText: articleBlocksToText(article.bodyEn),
-          cover: article.cover,
-          verticalId: article.verticalId,
-          tagSlugs: article.tagSlugs,
-          publishDate: article.publishDate.slice(0, 10),
-          published: article.published,
-          isPro: article.isPro,
-          authorId: article.authorId,
-          metaTitleFa: article.metaTitleFa,
-          metaTitleEn: article.metaTitleEn,
-          metaDescriptionFa: article.metaDescriptionFa,
-          metaDescriptionEn: article.metaDescriptionEn,
-          // T1 — rich content (takeaways ships as a raw JSON string)
-          takeawaysJson:
-            article.takeawaysJson == null ? null : JSON.stringify(article.takeawaysJson),
-          seriesName: article.seriesName,
-          seriesPosition: article.seriesPosition,
-        }}
-        authors={authors}
-        verticals={registries.verticals}
-        tags={registries.tags}
-      />
-    </div>
+    <ArticleEditShell
+      article={{
+        id: article.id,
+        slug: article.slug,
+        titleFa: article.titleFa,
+        titleEn: article.titleEn,
+        excerptFa: article.excerptFa,
+        excerptEn: article.excerptEn,
+        bodyFaText: articleBlocksToText(article.bodyFa),
+        bodyEnText: articleBlocksToText(article.bodyEn),
+        cover: article.cover,
+        verticalId: article.verticalId,
+        tagSlugs: article.tagSlugs,
+        publishDate: article.publishDate.slice(0, 10),
+        published: article.published,
+        statusFa: article.statusFa,
+        statusEn: article.statusEn,
+        isPro: article.isPro,
+        authorId: article.authorId,
+        metaTitleFa: article.metaTitleFa,
+        metaTitleEn: article.metaTitleEn,
+        metaDescriptionFa: article.metaDescriptionFa,
+        metaDescriptionEn: article.metaDescriptionEn,
+        // T1 — rich content (takeaways ships as a raw JSON string)
+        takeawaysJson:
+          article.takeawaysJson == null ? null : JSON.stringify(article.takeawaysJson),
+        seriesName: article.seriesName,
+        seriesPosition: article.seriesPosition,
+      }}
+      authors={authors}
+      verticals={registries.verticals}
+      tags={registries.tags}
+    />
   );
 }
