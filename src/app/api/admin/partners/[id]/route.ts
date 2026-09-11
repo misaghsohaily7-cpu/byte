@@ -11,6 +11,8 @@ import { adminUpdatePartner } from "@/lib/repositories/partners";
 
 const patchSchema = z.object({
   status: z.enum(["pending", "approved", "rejected", "suspended"]).optional(),
+  /* H2 — verdict note shown to the partner on rejected/suspended status pages */
+  reviewNote: z.string().trim().max(2000).optional(),
   commissionRate: z.number().min(0).max(50).optional(),
   isTrusted: z.boolean().optional(),
 });

@@ -107,7 +107,7 @@ export async function listAdminPartners(status?: string) {
 
 export async function adminUpdatePartner(
   id: string,
-  data: { status?: string; commissionRate?: number; isTrusted?: boolean },
+  data: { status?: string; commissionRate?: number; isTrusted?: boolean; reviewNote?: string },
 ): Promise<{ ok: boolean; error?: string }> {
   if (data.status !== undefined && !PARTNER_STATUSES.includes(data.status as PartnerStatus)) {
     return { ok: false, error: "invalid_status" };
@@ -118,8 +118,24 @@ export async function adminUpdatePartner(
   ) {
     return { ok: false, error: "invalid_commission" };
   }
+  /* H2 — partner review state machine: a REAL status transition stamps
+     statusChangedAt and may carry the verdict note (shown on the partner
+     status pages). A status-only patch that doesn't change the value is a
+     no-op transition (no re-stamp). */
+  let statusChanged = false;
+  if (data.status !== undefined) {
+    const current = await db.partner.findUnique({ where: { id }, select: { status: true } });
+    if (!current) return { ok: false, error: "not_found" };
+    statusChanged = current.status !== data.status;
+  }
   const patch: Record<string, unknown> = {};
-  if (data.status !== undefined) patch.status = data.status;
+  if (data.status !== undefined) {
+    patch.status = data.status;
+    if (statusChanged) patch.statusChangedAt = new Date();
+    if (data.reviewNote !== undefined) patch.reviewNote = data.reviewNote;
+  } else if (data.reviewNote !== undefined) {
+    patch.reviewNote = data.reviewNote;
+  }
   if (data.commissionRate !== undefined) patch.commissionRate = data.commissionRate;
   if (data.isTrusted !== undefined) patch.isTrusted = data.isTrusted;
   if (Object.keys(patch).length === 0) return { ok: false, error: "no_changes" };

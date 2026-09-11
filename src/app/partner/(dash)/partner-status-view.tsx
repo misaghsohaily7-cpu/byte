@@ -12,10 +12,15 @@ import { Clock3, ShieldX, PauseCircle } from "lucide-react";
 export function PartnerStatusView({
   status,
   businessName,
+  reviewNote,
+  statusChangedAt,
 }: {
   status: string;
   businessName: string;
   isFaUser?: boolean;
+  /** H2 — admin verdict note (set on the review state machine), shown when present */
+  reviewNote?: string | null;
+  statusChangedAt?: Date | null;
 }) {
   const meta =
     status === "rejected"
@@ -67,6 +72,20 @@ export function PartnerStatusView({
         </p>
         <p dir="rtl" className="mt-4 leading-7 text-ink-soft">{meta.bodyFa}</p>
         <p dir="ltr" className="mt-2 font-mono text-xs leading-5 text-ink-soft">{meta.bodyEn}</p>
+        {/* H2 — the admin's verdict note, when the review left one */}
+        {reviewNote && (status === "rejected" || status === "suspended") && (
+          <div className="mt-4 border-2 border-ink bg-cream p-3 text-right" dir="auto">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+              پیام تیم بایت · TEAM NOTE
+            </p>
+            <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink">{reviewNote}</p>
+            {statusChangedAt && (
+              <p className="mt-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                {new Date(statusChangedAt).toISOString().slice(0, 10)}
+              </p>
+            )}
+          </div>
+        )}
         {businessName && (
           <p className="mt-4 border-t-2 border-line pt-3 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
             {businessName}

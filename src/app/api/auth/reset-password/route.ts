@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { rateLimit } from "@/lib/rate-limit";
 import { resetPassword } from "@/lib/repositories/users";
 
 /**
@@ -7,13 +8,23 @@ import { resetPassword } from "@/lib/repositories/users";
  * Body: { token, password (8..72, trimmed server-side) }.
  * On success the reset jti is cleared (token dead) + sessionVersion bumps
  * (stale admin//me sessions bounce).
+ * H2 — rate limit: 10 token attempts / 15 min / IP (token-probe hardening).
  */
 const schema = z.object({
   token: z.string().min(20),
   password: z.string().min(8).max(72),
 });
 
+/** first forwarded hop → best-effort client IP (dev: "local") */
+function clientKey(request: Request): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+}
+
 export async function POST(request: Request) {
+  if (!rateLimit(`reset-pw:${clientKey(request)}`, 10, 15 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

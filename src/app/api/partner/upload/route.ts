@@ -3,6 +3,7 @@ import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { randomUUID } from "crypto";
 import { requireSessionUser } from "@/lib/partner-guard";
+import { rateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 
 /**
@@ -12,6 +13,7 @@ import { db } from "@/lib/db";
  * Guard: requireSessionUser. Access: applicants (no Partner yet, they need
  * it for the apply form) and existing partners of ANY status — the file
  * lands in public/partners/ and is inert until referenced by an approved row.
+ * H2 — rate limit: 20 uploads / 10 min / user (upload-flood hardening).
  */
 
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -21,6 +23,10 @@ const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
 export async function POST(request: Request) {
   const guard = await requireSessionUser();
   if (!guard.ok) return guard.res;
+
+  if (!rateLimit(`p-upload:${guard.userId}`, 20, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
 
   try {
     const partner = await db.partner.findUnique({ where: { userId: guard.userId }, select: { id: true } });

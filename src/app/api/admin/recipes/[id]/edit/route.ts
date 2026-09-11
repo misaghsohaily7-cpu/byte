@@ -2,6 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import {
+  CareBlocksSchema,
+  EquipmentRowSchema,
+  FaqRowSchema,
+  NutritionRowSchema,
+  ScheduleRowSchema,
+  TipRowSchema,
+  pruneEmptyBlocks,
+  pruneEmptyRows,
+} from "@/lib/schemas/content-json";
+import {
   getAdminRecipeByRef,
   updateAdminRecipe,
 } from "@/lib/repositories/recipes";
@@ -37,53 +47,22 @@ import { revalidateContent } from "@/lib/revalidate-content";
  *
  * Error contract (JSON): { error: "code" }
  *   unauthorized | forbidden | invalid_input | not_found | server_error
+ *   — invalid_input carries `field` + `index` when a specific JSON row
+ *   failed its registry schema (H2).
  */
 
 const storyText = z.string().max(60_000);
 
-/* PHASE 1.2 — repeater row shapes (open text/number slots; the UI owns
-   the semantics). Empty-string optionals normalize to null. */
-const nutritionRow = z.object({
-  label: z.string().max(120),
-  amount: z.string().max(40),
-  unit: z.string().max(40),
-  dailyValue: z.string().max(40).optional().nullable(),
-});
-const equipmentRow = z.object({
-  name: z.string().max(200),
-  link: z.string().max(500).optional().nullable(),
-  image: z.string().max(500).optional().nullable(),
-});
-const tipRow = z.object({
-  text_fa: z.string().max(2000),
-  text_en: z.string().max(2000),
-  is_pro_tip: z.boolean().optional(),
-});
-
-/* T1 — rich-content shapes (mirrors the PHASE 1.2 repeater conventions:
-   per-row validation, unknown keys stripped, null clears the field). */
-const faqRow = z.object({
-  q_fa: z.string().max(500),
-  q_en: z.string().max(500),
-  a_fa: z.string().max(4000),
-  a_en: z.string().max(4000),
-});
-const scheduleRow = z.object({
-  title_fa: z.string().max(200),
-  title_en: z.string().max(200),
-  desc_fa: z.string().max(2000).optional().nullable(),
-  desc_en: z.string().max(2000).optional().nullable(),
-});
-const careShape = z
-  .object({
-    storage_fa: z.string().max(2000).optional().nullable(),
-    storage_en: z.string().max(2000).optional().nullable(),
-    reheat_fa: z.string().max(2000).optional().nullable(),
-    reheat_en: z.string().max(2000).optional().nullable(),
-    freeze_fa: z.string().max(2000).optional().nullable(),
-    freeze_en: z.string().max(2000).optional().nullable(),
-  })
-  .nullable();
+/* H2 — repeater/rich-content row shapes come from THE registry
+   (src/lib/schemas/content-json.ts): one schema per row, shared with the
+   read-side sanitizers. Blank repeater rows are pruned pre-parse (no-op,
+   never a save-blocker); content-bearing malformed rows → 400 + row index. */
+const nutritionRow = NutritionRowSchema;
+const equipmentRow = EquipmentRowSchema;
+const tipRow = TipRowSchema;
+const faqRow = FaqRowSchema;
+const scheduleRow = ScheduleRowSchema;
+const careShape = CareBlocksSchema.nullable();
 
 const editSchema = z.object({
   titleFa: z.string().trim().min(2).max(160),
@@ -96,8 +75,8 @@ const editSchema = z.object({
   /* PHASE 1.2 — legacy easy/medium/advanced stay valid (existing rows +
      public filter); professional added for the new tier. */
   difficulty: z.enum(["easy", "medium", "advanced", "professional"]),
-  prepMin: z.number().int().min(0).max(10_000),
-  cookMin: z.number().int().min(0).max(10_000),
+  prepMin: z.number().int().min(0).max(600),
+  cookMin: z.number().int().min(0).max(600),
   featured: z.boolean(),
   /* U — publish moved to the shared EditorShell header; the family island
      no longer sends it. Optional = leave the stored value untouched. */
@@ -113,8 +92,9 @@ const editSchema = z.object({
   equipmentJson: z.array(equipmentRow).max(40).nullable(),
   tipsJson: z.array(tipRow).max(40).nullable(),
   /* T1 — rich content. TIMES/MEDIA/STORY scalars; CARE/SCHEDULE/FAQ JSON
-     (null clears → Prisma.DbNull in the repo layer). */
-  restMin: z.number().int().min(0).max(10_000).nullable(),
+     (null clears → Prisma.DbNull in the repo layer). H2: minutes capped
+     0–600 (10 h) — no semantic recipe needs more. */
+  restMin: z.number().int().min(0).max(600).nullable(),
   videoUrl: z.string().max(500).nullable(),
   safetyFa: z.string().max(4000).nullable(),
   safetyEn: z.string().max(4000).nullable(),
@@ -172,8 +152,32 @@ export async function PUT(
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
+  /* H2 — pre-normalization: a repeater row / care block the user left
+     completely blank is a no-op, never a save-blocker. Content-bearing
+     malformed rows are rejected by the registry schemas below. */
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    const b = body as Record<string, unknown>;
+    for (const key of ["nutritionJson", "equipmentJson", "tipsJson", "scheduleJson", "faqJson"]) {
+      if (Array.isArray(b[key])) b[key] = pruneEmptyRows(b[key]);
+    }
+    if (b.careJson !== undefined) b.careJson = pruneEmptyBlocks(b.careJson);
+  }
+
   const parsed = editSchema.safeParse(body);
   if (!parsed.success) {
+    // H2 — ops log: which field failed (response contract stays {error})
+    console.error(
+      `[api/admin/recipes/[id]/edit] invalid_input:`,
+      parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`),
+    );
+    // H2 — point at the offending JSON row when the path reaches one
+    const rowIssue = parsed.error.issues.find((i) => i.path.length >= 2);
+    if (rowIssue) {
+      return NextResponse.json(
+        { error: "invalid_input", field: String(rowIssue.path[0]), index: rowIssue.path[1] },
+        { status: 400 },
+      );
+    }
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 

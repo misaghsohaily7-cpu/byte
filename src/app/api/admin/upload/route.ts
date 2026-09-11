@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePanel } from "@/lib/admin-guard";
+import { rateLimit } from "@/lib/rate-limit";
 import { writeFile, mkdir } from "fs/promises";
 import { join } from "path";
 import { randomUUID } from "crypto";
@@ -11,10 +12,11 @@ import { randomUUID } from "crypto";
  * Validation: MIME (jpeg/png/webp), size ≤ 5MB, extension (.jpg/.jpeg/
  * .png/.webp). Filename = `${Date.now()}-${randomUUID()}${ext}` — no user
  * input reaches the path, so directory traversal is impossible.
+ * H2 — rate limit: 40 uploads / 10 min / user (upload-flood hardening).
  *
  * Error contract (JSON): { error: "code" }
  *   unauthorized | forbidden | no_file | invalid_type | too_large |
- *   invalid_extension | server_error
+ *   invalid_extension | rate_limited | server_error
  */
 
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -24,6 +26,10 @@ const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".webp"];
 export async function POST(request: Request) {
   const guard = await requirePanel();
   if (!guard.ok) return guard.res;
+
+  if (!rateLimit(`a-upload:${guard.userId}`, 40, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
 
   try {
     const formData = await request.formData();

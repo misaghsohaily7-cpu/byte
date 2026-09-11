@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 
 /**
  * POST /api/auth/register — BYTE.ID account creation (C5-1).
@@ -12,8 +13,10 @@ import { db } from "@/lib/db";
  *     registration order must never decide privilege.
  * Everything else is a plain "user".
  *
+ * H2 — rate limit: 5 registrations / 10 min / IP (signup-spam hardening).
+ *
  * Error contract (JSON): { error: "code" }
- *   invalid_input | email_taken | server_error
+ *   invalid_input | email_taken | rate_limited | server_error
  */
 
 const registerSchema = z.object({
@@ -21,6 +24,11 @@ const registerSchema = z.object({
   name: z.string().trim().min(2).max(40),
   password: z.string().min(8).max(72),
 });
+
+/** first forwarded hop → best-effort client IP (dev: "local") */
+function clientKey(request: Request): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+}
 
 function adminEmails(): string[] {
   return (process.env.ADMIN_EMAILS ?? "")
@@ -30,6 +38,10 @@ function adminEmails(): string[] {
 }
 
 export async function POST(request: Request) {
+  if (!rateLimit(`register:${clientKey(request)}`, 5, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+
   let body: unknown;
   try {
     body = await request.json();

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
+import { TakeawayRowSchema, pruneEmptyRows } from "@/lib/schemas/content-json";
 import {
   articleTextToBlocks,
   getAdminArticleByRef,
@@ -33,10 +34,9 @@ import { revalidateContent } from "@/lib/revalidate-content";
  *   unauthorized | forbidden | invalid_input | not_found | server_error
  */
 
-const takeawayRow = z.object({
-  text_fa: z.string().max(2000),
-  text_en: z.string().max(2000),
-});
+/* H2 — takeaway rows come from THE registry (shared with the read
+   sanitizers); blank rows pruned pre-parse, malformed rows → 400 + index. */
+const takeawayRow = TakeawayRowSchema;
 
 const editSchema = z.object({
   titleFa: z.string().trim().min(2).max(160),
@@ -84,8 +84,21 @@ export async function PUT(
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
+  /* H2 — blank takeaway rows are a no-op, never a save-blocker. */
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    const b = body as Record<string, unknown>;
+    if (Array.isArray(b.takeawaysJson)) b.takeawaysJson = pruneEmptyRows(b.takeawaysJson);
+  }
+
   const parsed = editSchema.safeParse(body);
   if (!parsed.success) {
+    const rowIssue = parsed.error.issues.find((i) => i.path.length >= 2);
+    if (rowIssue) {
+      return NextResponse.json(
+        { error: "invalid_input", field: String(rowIssue.path[0]), index: rowIssue.path[1] },
+        { status: 400 },
+      );
+    }
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 

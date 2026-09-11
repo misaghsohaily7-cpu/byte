@@ -45,7 +45,8 @@ export async function GET(request: Request) {
 const createSchema = z.object({
   name: z.string().trim().min(2).max(40),
   email: z.string().email(),
-  role: z.string(),
+  /* H2 — enum instead of free string (isAssignableRole still double-checks) */
+  role: z.enum(["admin", "editor", "user"]),
   password: z.string().min(8).max(72).optional(),
 });
 

@@ -20,10 +20,11 @@ const CAP = 24;
 
 const anchorSchema = z
   .object({
-    flourG: z.number().finite().nonnegative().optional(),
-    totalG: z.number().finite().nonnegative().optional(),
-    pieces: z.number().finite().nonnegative().optional(),
-    pieceG: z.number().finite().nonnegative().optional(),
+    /* H2 — sane upper bounds on the saved gram anchors (1 t flour is plenty) */
+    flourG: z.number().finite().min(0).max(1_000_000).optional(),
+    totalG: z.number().finite().min(0).max(1_000_000).optional(),
+    pieces: z.number().finite().min(0).max(100_000).optional(),
+    pieceG: z.number().finite().min(0).max(1_000_000).optional(),
   })
   .partial()
   .transform((a) => ({
@@ -39,7 +40,7 @@ const formulaSchema = z.object({
   label_fa: z.string().trim().min(1).max(160),
   label_en: z.string().trim().min(1).max(160),
   mode: z.enum(["flour", "total", "pieces"]),
-  pcts: z.array(z.number().finite()).min(1).max(40),
+  pcts: z.array(z.number().finite().min(0).max(1000)).min(1).max(40),
   anchor: anchorSchema,
 });
 

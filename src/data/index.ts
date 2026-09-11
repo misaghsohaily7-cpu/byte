@@ -1,5 +1,28 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
+import {
+  CareBlocksSchema,
+  EquipmentRowSchema,
+  FaqRowSchema,
+  NutritionRowSchema,
+  ScheduleRowSchema,
+  TakeawayRowSchema,
+  TipRowSchema,
+  careBlocksUsable,
+  equipmentRowUsable,
+  faqRowUsable,
+  mapCareBlocks,
+  mapEquipmentRow,
+  mapFaqRow,
+  mapNutritionRow,
+  mapScheduleRow,
+  mapTakeawayRow,
+  mapTipRow,
+  nutritionRowUsable,
+  scheduleRowUsable,
+  takeawayRowUsable,
+  tipRowUsable,
+} from "@/lib/schemas/content-json";
 import type {
   Article,
   ArticleBlock,
@@ -206,54 +229,42 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
 }
 
 /* PHASE 1.3 — public sanitizers for the recipe JSON columns. Malformed or
-   empty editorial data never reaches the browser (mirrors normalizeBodyBlocks). */
+   empty editorial data never reaches the browser. H2: every sanitizer now
+   safeParses each stored row against THE registry schema
+   (src/lib/schemas/content-json.ts) and maps through the shared helpers —
+   garbage rows dropped, half-filled bilingual rows kept with "" fallback,
+   empty arrays → undefined. Byte-identical with the pre-H2 behavior.
+   (Exported for the H2 byte-identity probe route + future unit tests.) */
 
-function sanitizeNutrition(raw: unknown): NutritionRow[] | undefined {
+export function sanitizeNutrition(raw: unknown): NutritionRow[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const rows = raw.flatMap((e): NutritionRow[] => {
-    if (!e || typeof e !== "object") return [];
-    const r = e as Record<string, unknown>;
-    if (typeof r.label !== "string" || !r.label.trim()) return [];
-    return [{
-      label: r.label,
-      amount: typeof r.amount === "string" ? r.amount : String(r.amount ?? ""),
-      unit: typeof r.unit === "string" ? r.unit : String(r.unit ?? ""),
-      ...(typeof r.dailyValue === "string" && r.dailyValue.trim()
-        ? { daily_value: r.dailyValue }
-        : {}),
-    }];
+    const parsed = NutritionRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapNutritionRow(parsed.data);
+    return nutritionRowUsable(row) ? [row] : [];
   });
   return rows.length ? rows : undefined;
 }
 
-function sanitizeEquipment(raw: unknown): EquipmentRow[] | undefined {
+export function sanitizeEquipment(raw: unknown): EquipmentRow[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const rows = raw.flatMap((e): EquipmentRow[] => {
-    if (!e || typeof e !== "object") return [];
-    const r = e as Record<string, unknown>;
-    if (typeof r.name !== "string" || !r.name.trim()) return [];
-    return [{
-      name: r.name,
-      ...(typeof r.link === "string" && r.link.trim() ? { link: r.link } : {}),
-      ...(typeof r.image === "string" && r.image.trim() ? { image: r.image } : {}),
-    }];
+    const parsed = EquipmentRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapEquipmentRow(parsed.data);
+    return equipmentRowUsable(row) ? [row] : [];
   });
   return rows.length ? rows : undefined;
 }
 
-function sanitizeTips(raw: unknown): TipRow[] | undefined {
+export function sanitizeTips(raw: unknown): TipRow[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const rows = raw.flatMap((e): TipRow[] => {
-    if (!e || typeof e !== "object") return [];
-    const r = e as Record<string, unknown>;
-    const fa = typeof r.text_fa === "string" ? r.text_fa.trim() : "";
-    const en = typeof r.text_en === "string" ? r.text_en.trim() : "";
-    if (!fa && !en) return [];
-    return [{
-      text_fa: fa,
-      text_en: en,
-      ...(r.is_pro_tip === true ? { is_pro_tip: true } : {}),
-    }];
+    const parsed = TipRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapTipRow(parsed.data);
+    return tipRowUsable(row) ? [row] : [];
   });
   return rows.length ? rows : undefined;
 }
@@ -267,65 +278,42 @@ const optStr = (v: unknown): string | undefined => {
   return s ? s : undefined;
 };
 
-function sanitizeFaq(raw: unknown): FaqRow[] | undefined {
+export function sanitizeFaq(raw: unknown): FaqRow[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const rows = raw.flatMap((e): FaqRow[] => {
-    if (!e || typeof e !== "object") return [];
-    const r = e as Record<string, unknown>;
-    const qFa = str(r.q_fa);
-    const qEn = str(r.q_en);
-    if (!qFa && !qEn) return []; // a question is mandatory; answers optional
-    return [{
-      q_fa: qFa,
-      q_en: qEn,
-      a_fa: str(r.a_fa),
-      a_en: str(r.a_en),
-    }];
+    const parsed = FaqRowSchema.safeParse(e);
+    if (!parsed.success) return []; // garbage row / no question in either locale
+    const row = mapFaqRow(parsed.data);
+    return faqRowUsable(row) ? [row] : [];
   });
   return rows.length ? rows : undefined;
 }
 
-function sanitizeSchedule(raw: unknown): ScheduleRow[] | undefined {
+export function sanitizeSchedule(raw: unknown): ScheduleRow[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const rows = raw.flatMap((e): ScheduleRow[] => {
-    if (!e || typeof e !== "object") return [];
-    const r = e as Record<string, unknown>;
-    const tFa = str(r.title_fa);
-    const tEn = str(r.title_en);
-    if (!tFa && !tEn) return [];
-    return [{
-      title_fa: tFa,
-      title_en: tEn,
-      ...(optStr(r.desc_fa) ? { desc_fa: optStr(r.desc_fa) } : {}),
-      ...(optStr(r.desc_en) ? { desc_en: optStr(r.desc_en) } : {}),
-    }];
+    const parsed = ScheduleRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapScheduleRow(parsed.data);
+    return scheduleRowUsable(row) ? [row] : [];
   });
   return rows.length ? rows : undefined;
 }
 
-function sanitizeCare(raw: unknown): CareBlocks | undefined {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-  const r = raw as Record<string, unknown>;
-  const care: CareBlocks = {
-    ...(optStr(r.storage_fa) ? { storage_fa: optStr(r.storage_fa) } : {}),
-    ...(optStr(r.storage_en) ? { storage_en: optStr(r.storage_en) } : {}),
-    ...(optStr(r.reheat_fa) ? { reheat_fa: optStr(r.reheat_fa) } : {}),
-    ...(optStr(r.reheat_en) ? { reheat_en: optStr(r.reheat_en) } : {}),
-    ...(optStr(r.freeze_fa) ? { freeze_fa: optStr(r.freeze_fa) } : {}),
-    ...(optStr(r.freeze_en) ? { freeze_en: optStr(r.freeze_en) } : {}),
-  };
-  return Object.keys(care).length ? care : undefined;
+export function sanitizeCare(raw: unknown): CareBlocks | undefined {
+  const parsed = CareBlocksSchema.safeParse(raw);
+  if (!parsed.success) return undefined; // non-object / malformed cells
+  const care = mapCareBlocks(parsed.data);
+  return careBlocksUsable(care) ? care : undefined;
 }
 
-function sanitizeTakeaways(raw: unknown): TakeawayRow[] | undefined {
+export function sanitizeTakeaways(raw: unknown): TakeawayRow[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const rows = raw.flatMap((e): TakeawayRow[] => {
-    if (!e || typeof e !== "object") return [];
-    const r = e as Record<string, unknown>;
-    const fa = str(r.text_fa);
-    const en = str(r.text_en);
-    if (!fa && !en) return [];
-    return [{ text_fa: fa, text_en: en }];
+    const parsed = TakeawayRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapTakeawayRow(parsed.data);
+    return takeawayRowUsable(row) ? [row] : [];
   });
   return rows.length ? rows : undefined;
 }

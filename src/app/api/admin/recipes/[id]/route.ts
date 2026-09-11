@@ -41,14 +41,15 @@ const baseSchema = z.object({
   verticalId: z.string().min(1).optional(),
   category: z.string().max(300).nullable().optional(),
   difficulty: z.string().max(20).optional(),
-  prepMin: z.number().int().min(0).max(6000).optional(),
-  cookMin: z.number().int().min(0).max(6000).optional(),
+  /* H2 — minutes 0–600 (DB max is 45/25); related-id elements bounded */
+  prepMin: z.number().int().min(0).max(600).optional(),
+  cookMin: z.number().int().min(0).max(600).optional(),
   featured: z.boolean().optional(),
   isPro: z.boolean().optional(),
   tagSlugs: z.array(z.string().max(80)).max(30).optional(),
-  relatedRecipeIds: z.array(z.string()).max(50).optional(),
-  relatedArticleIds: z.array(z.string()).max(50).optional(),
-  relatedProductIds: z.array(z.string()).max(50).optional(),
+  relatedRecipeIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  relatedArticleIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  relatedProductIds: z.array(z.string().min(1).max(64)).max(50).optional(),
   slug: z.string().max(80).optional(),
 });
 

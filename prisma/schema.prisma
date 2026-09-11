@@ -501,6 +501,12 @@ model Partner {
   isTrusted      Boolean  @default(false)
   /// pending | approved | rejected | suspended
   status         String   @default("pending")
+  /// H2 — partner review state machine: admin verdict note, shown to the
+  /// partner on the rejected/suspended status pages (bilingual).
+  reviewNote     String?
+  /// when the status last changed — set by the repository on transitions
+  /// (admin PUT), not a DB default.
+  statusChangedAt DateTime?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

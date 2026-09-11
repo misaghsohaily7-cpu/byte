@@ -36,7 +36,14 @@ export default async function PartnerHomePage() {
   if (!partner) redirect("/partner/apply");
 
   if (partner.status !== "approved") {
-    return <PartnerStatusView status={partner.status} businessName={partner.businessName} />;
+    return (
+      <PartnerStatusView
+        status={partner.status}
+        businessName={partner.businessName}
+        reviewNote={partner.reviewNote}
+        statusChangedAt={partner.statusChangedAt}
+      />
+    );
   }
 
   // Quick stats read the same visibility rule the public layer uses, so the

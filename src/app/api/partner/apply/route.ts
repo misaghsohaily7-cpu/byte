@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSessionUser } from "@/lib/partner-guard";
+import { rateLimit } from "@/lib/rate-limit";
 import { applyPartner, getPartnerByUserId } from "@/lib/repositories/partners";
 
 /**
@@ -8,6 +9,7 @@ import { applyPartner, getPartnerByUserId } from "@/lib/repositories/partners";
  * One partner per user (409 when one already exists — any status).
  * Creates the Partner row with status="pending"; an admin approves from
  * /admin/partners. Guard: requireSessionUser (any active signed-in user).
+ * H2 — rate limit: 5 applications / 15 min / user (submission-spam cap).
  */
 
 const applySchema = z.object({
@@ -26,6 +28,10 @@ const applySchema = z.object({
 export async function POST(request: Request) {
   const guard = await requireSessionUser();
   if (!guard.ok) return guard.res;
+
+  if (!rateLimit(`p-apply:${guard.userId}`, 5, 15 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
 
   try {
     const body = await request.json().catch(() => null);
