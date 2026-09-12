@@ -58,20 +58,20 @@ export function StepChecklistRow({
         onClick={onToggle}
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
-        className="group flex w-full items-start gap-3 pb-7 text-start transition-transform duration-150 last:pb-0 active:translate-y-0.5 sm:gap-4"
+        className="group flex w-full items-start gap-3 pb-7 text-start transition-transform duration-[var(--dur-key)] last:pb-0 active:translate-y-0.5 sm:gap-4"
       >
         {/* pixel checkbox — square, 2px ink border, leaf fill + tick when done */}
         <span
           aria-hidden
           className={cn(
-            "mt-1 flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-150 group-active:translate-y-0.5",
+            "mt-1 flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)] group-active:translate-y-0.5",
             checked ? "bg-leaf text-surface" : "bg-cream group-hover:bg-surface-dim",
           )}
         >
           <Check
             strokeWidth={3.5}
             className={cn(
-              "h-5 w-5 transition-opacity duration-150",
+              "h-5 w-5 transition-opacity duration-[var(--dur-key)]",
               checked ? "opacity-100" : "opacity-0",
             )}
           />
@@ -92,7 +92,7 @@ export function StepChecklistRow({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block max-w-[75ch] leading-8 text-ink-soft transition-colors duration-150",
+              "block max-w-[75ch] leading-8 text-ink-soft transition-colors duration-[var(--dur-key)]",
               checked && "text-line line-through decoration-2",
             )}
           >

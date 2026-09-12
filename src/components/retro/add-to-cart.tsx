@@ -15,8 +15,10 @@ import { UI, type Product } from "@/data/client";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
+/* D1: press physics on the token clock (--dur-press) + chip FLOOR 38px
+   (steppers ride the 40px --sp-10 step — never a value between steps). */
 const BTN =
-  "border-2 border-ink font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm active:translate-x-0.5 active:translate-y-0.5 active:shadow-none";
+  "border-2 border-ink font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm transition-[transform,box-shadow] duration-[var(--dur-press)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none";
 
 export function AddToCart({
   product,
@@ -59,7 +61,7 @@ export function AddToCart({
         title={!product.in_stock ? (isFa ? "ناموجود" : "Out of stock") : undefined}
         className={cn(
           BTN,
-          "flex min-h-9 items-center justify-center gap-1.5 px-3 py-1.5",
+          "flex min-h-[var(--sp-10)] items-center justify-center gap-1.5 px-3 py-1.5",
           product.in_stock ? "bg-mustard text-ink" : "cursor-not-allowed bg-surface-dim text-ink-soft",
           className,
         )}
@@ -72,7 +74,7 @@ export function AddToCart({
 
   return (
     <div
-      className={cn("flex min-h-9 items-stretch border-2 border-ink bg-cream shadow-hard-sm", className)}
+      className={cn("flex min-h-[var(--sp-10)] items-stretch border-2 border-ink bg-cream shadow-hard-sm", className)}
       onClick={nested ? (e) => e.stopPropagation() : undefined}
     >
       <button
@@ -83,7 +85,7 @@ export function AddToCart({
           if (qty <= 1) setQty(product.slug, 0); // − at 1 → line out
           else setQty(product.slug, qty - 1);
         }}
-        className={cn(BTN, "flex w-9 items-center justify-center border-none bg-surface shadow-none active:translate-none hover:bg-surface-dim")}
+        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface shadow-none active:translate-none hover:bg-surface-dim")}
       >
         <Minus className="h-3.5 w-3.5" aria-hidden />
       </button>
@@ -102,7 +104,7 @@ export function AddToCart({
           swallow(e);
           setQty(product.slug, Math.min(99, qty + 1));
         }}
-        className={cn(BTN, "flex w-9 items-center justify-center border-none bg-surface shadow-none active:translate-none hover:bg-surface-dim disabled:opacity-40")}
+        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface shadow-none active:translate-none hover:bg-surface-dim disabled:opacity-40")}
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
       </button>

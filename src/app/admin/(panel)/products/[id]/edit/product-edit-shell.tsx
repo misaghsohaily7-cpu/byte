@@ -19,10 +19,10 @@ type VerticalOption = React.ComponentProps<typeof ProductEditClient>["verticals"
 type TagOption = React.ComponentProps<typeof ProductEditClient>["tags"][number];
 
 const TABS = [
-  { key: "base", label: "BASE" },
-  { key: "commerce", label: "COMMERCE" },
-  { key: "media", label: "MEDIA" },
-  { key: "seo", label: "SEO" },
+  { key: "base", label: "BASE", descFa: "نام، معرفی کوتاه و دسته‌بندی", descEn: "Name, blurb & classification" },
+  { key: "commerce", label: "COMMERCE", descFa: "قیمت، موجودی و SKU", descEn: "Price, stock & SKU" },
+  { key: "media", label: "MEDIA", descFa: "تصاویر محصول", descEn: "Product gallery & images" },
+  { key: "seo", label: "SEO", descFa: "عنوان و توضیح متا", descEn: "Meta title & description" },
 ] as const;
 
 const TAB_KEYS: string[] = TABS.map((t) => t.key);
@@ -61,6 +61,7 @@ export function ProductEditShell({
         statusEn: product.statusEn,
       }}
       publishApi={`/api/admin/products/${product.id}/publish`}
+      entityId={product.id}
       statusScope={active.toUpperCase()}
       statusDirty={dirty}
     >

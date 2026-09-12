@@ -142,7 +142,8 @@ export function ArticleScreen({ slug }: { slug: string }) {
           {/* C1 — author attribution (absent when unattributed) */}
           {article.author && <AuthorBadge author={article.author} />}
 
-          <p className="mt-5 border-s-4 border-brand ps-4 text-lg leading-8 text-ink-soft">
+          {/* D1 measure: lead 60ch */}
+          <p className="measure-lead mt-5 border-s-4 border-brand ps-4 text-lg leading-8 text-ink-soft">
             {isFa ? article.excerpt_fa : article.excerpt_en}
           </p>
 
@@ -269,12 +270,12 @@ export function ArticleScreen({ slug }: { slug: string }) {
                 return isFirstParagraph ? (
                   <p
                     key={i}
-                    className="text-lg font-medium leading-9 text-ink first-letter:float-start first-letter:me-3 first-letter:mt-1 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.75] first-letter:text-brand-deep"
+                    className="measure-body text-lg font-medium leading-9 text-ink first-letter:float-start first-letter:me-3 first-letter:mt-1 first-letter:font-display first-letter:text-6xl first-letter:font-bold first-letter:leading-[0.75] first-letter:text-brand-deep"
                   >
                     {block.text}
                   </p>
                 ) : (
-                  <p key={i} className="leading-8 text-ink-soft">
+                  <p key={i} className="measure-body leading-8 text-ink-soft">
                     {block.text}
                   </p>
                 );

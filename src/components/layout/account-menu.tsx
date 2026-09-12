@@ -112,7 +112,7 @@ export function AccountMenu({
           className={cn(
             "flex h-12 items-center gap-1.5 border-2 border-ink bg-cream px-2.5 text-ink shadow-hard-sm",
             "hover:bg-surface-dim active:translate-x-0.5 active:translate-y-0.5",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
             className,
           )}
         >

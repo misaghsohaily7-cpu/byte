@@ -21,9 +21,9 @@ type VerticalOption = React.ComponentProps<typeof ArticleEditClient>["verticals"
 type TagOption = React.ComponentProps<typeof ArticleEditClient>["tags"][number];
 
 const TABS = [
-  { key: "base", label: "BASE" },
-  { key: "content", label: "CONTENT" },
-  { key: "seo", label: "SEO" },
+  { key: "base", label: "BASE", descFa: "عنوان، نگارنده و ستون موضوعی", descEn: "Title, author & vertical" },
+  { key: "content", label: "CONTENT", descFa: "متن اصلی و نکته‌های کلیدی", descEn: "Body text & key takeaways" },
+  { key: "seo", label: "SEO", descFa: "عنوان و توضیح متا", descEn: "Meta title & description" },
 ] as const;
 
 const TAB_KEYS: string[] = TABS.map((t) => t.key);
@@ -63,6 +63,7 @@ export function ArticleEditShell({
         statusEn: article.statusEn,
       }}
       publishApi={`/api/admin/articles/${article.id}/publish`}
+      entityId={article.id}
       statusScope={active.toUpperCase()}
       statusDirty={dirty}
     >

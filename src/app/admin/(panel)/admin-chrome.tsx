@@ -44,25 +44,53 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   enabled: boolean;
   phase?: string;
+  /** D2 — server-rendered draft badge source (single grouped query). */
+  draftKey?: "recipes" | "articles" | "products";
 };
 
-const NAV: NavItem[] = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, enabled: true },
-  { href: "/admin/content", label: "Content", icon: LayoutList, enabled: true },
-  { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: true },
-  { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: true },
-  { href: "/admin/products", label: "Products", icon: Package, enabled: true },
-  { href: "/admin/approvals", label: "Approvals", icon: BadgeCheck, enabled: true },
-  { href: "/admin/partners", label: "Partners", icon: Handshake, enabled: true },
-  { href: "/admin/comments", label: "Comments", icon: MessageSquare, enabled: true },
-  { href: "/admin/tags", label: "Tags", icon: Tags, enabled: true },
-  { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
-  { href: "/admin/registry", label: "Registry", icon: Database, enabled: true },
-  { href: "/admin/import", label: "Import", icon: FileJson, enabled: true },
-  { href: "/admin/media", label: "Media", icon: Wand2, enabled: true },
-  { href: "/admin/settings", label: "Settings", icon: Settings, enabled: true },
-  { href: "/admin/users", label: "Users", icon: Users, enabled: true },
-  { href: "/admin/members", label: "Members", icon: Crown, enabled: true },
+/**
+ * D2 GROUPED SIDEBAR — four kickers over the same destinations/roles.
+ * OWNERS is admin-only (same rule as before); a kicker with zero visible
+ * items never renders, so editors see WORKSPACE/MODERATION/REGISTRIES.
+ * Editors still get the trimmed item set (EDITOR_NAV below).
+ */
+const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
+  {
+    kicker: "WORKSPACE",
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard, enabled: true },
+      { href: "/admin/content", label: "Content", icon: LayoutList, enabled: true },
+      { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: true, draftKey: "recipes" },
+      { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: true, draftKey: "articles" },
+      { href: "/admin/products", label: "Products", icon: Package, enabled: true, draftKey: "products" },
+    ],
+  },
+  {
+    kicker: "MODERATION",
+    items: [
+      { href: "/admin/approvals", label: "Approvals", icon: BadgeCheck, enabled: true },
+      { href: "/admin/comments", label: "Comments", icon: MessageSquare, enabled: true },
+      { href: "/admin/partners", label: "Partners", icon: Handshake, enabled: true },
+    ],
+  },
+  {
+    kicker: "REGISTRIES",
+    items: [
+      { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
+      { href: "/admin/tags", label: "Tags", icon: Tags, enabled: true },
+      { href: "/admin/registry", label: "Registry", icon: Database, enabled: true },
+      { href: "/admin/import", label: "Import", icon: FileJson, enabled: true },
+      { href: "/admin/media", label: "Media", icon: Wand2, enabled: true },
+    ],
+  },
+  {
+    kicker: "OWNERS",
+    items: [
+      { href: "/admin/settings", label: "Settings", icon: Settings, enabled: true },
+      { href: "/admin/users", label: "Users", icon: Users, enabled: true },
+      { href: "/admin/members", label: "Members", icon: Crown, enabled: true },
+    ],
+  },
 ];
 
 /**
@@ -146,56 +174,111 @@ function PartnerPendingBadge() {
   );
 }
 
-function NavLinks({ compact = false, isAdmin }: { compact?: boolean; isAdmin: boolean }) {
+function NavLinkItem({
+  item,
+  compact,
+  drafts,
+}: {
+  item: NavItem;
+  compact: boolean;
+  drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
+}) {
   const pathname = usePathname();
+  const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+  const Icon = item.icon;
+  const draftN = item.draftKey ? (drafts?.[item.draftKey] ?? 0) : 0;
+  const inner = (
+    <>
+      <Icon className="h-4 w-4 shrink-0" aria-hidden />
+      <span className={cn("font-mono text-[11px] font-bold uppercase tracking-wider", compact && "whitespace-nowrap")}>
+        {item.label}
+      </span>
+      {!item.enabled && item.phase && (
+        <span className="ml-auto shrink-0 border border-current px-1 py-px font-mono text-[8px] leading-none opacity-70">
+          {item.phase}
+        </span>
+      )}
+      {/* D2: draft counts ride server props (mustard) so they differ from
+          the live pending badges (brand) — honest visual split. */}
+      {draftN > 0 && (
+        <span
+          aria-label={`${draftN} drafts`}
+          className="ml-auto shrink-0 bg-mustard px-1.5 py-px font-mono text-[9px] font-bold leading-4 text-ink"
+        >
+          {draftN}
+        </span>
+      )}
+      {item.href === "/admin/comments" && <PendingBadge />}
+      {item.href === "/admin/approvals" && <PartnerPendingBadge />}
+    </>
+  );
+  const base = cn(
+    "flex min-h-[36px] items-center gap-2 border-2 px-2.5 py-1.5 transition-colors",
+    compact && "shrink-0",
+    active
+      ? "border-cream bg-cream text-ink"
+      : "border-transparent text-cream/80 hover:border-cream/40 hover:text-cream",
+    !item.enabled && "cursor-not-allowed opacity-40",
+  );
+  if (!item.enabled) {
+    return (
+      <span className={base} aria-disabled="true" title={`Ships in ${item.phase}`}>
+        {inner}
+      </span>
+    );
+  }
+  return (
+    <Link href={item.href} className={base} aria-current={active ? "page" : undefined}>
+      {inner}
+    </Link>
+  );
+}
+
+function NavLinks({
+  compact = false,
+  isAdmin,
+  drafts,
+}: {
+  compact?: boolean;
+  isAdmin: boolean;
+  drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
+}) {
   /* P2 role panels — editors get EXACTLY Content / Approvals / Registry.
      Everything else (dashboard, per-type lists, partners, users, members,
      comments, tags, ingredients, import, media, settings) is admin-only
-     nav; those pages additionally 403 and their APIs enforce independently. */
+     nav; those pages additionally 403 and their APIs enforce independently.
+     (Draft badges still ride on the per-type lists where the role may see
+     them — the matrix itself never widens here.) */
   const EDITOR_NAV = new Set(["/admin/content", "/admin/approvals", "/admin/registry"]);
-  const items = NAV.filter((item) => isAdmin || EDITOR_NAV.has(item.href));
+  const groups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: g.items.filter((item) => isAdmin || EDITOR_NAV.has(item.href)),
+  })).filter((g) => g.items.length > 0);
+
+  if (compact) {
+    /* mobile strip stays FLAT (kickers would eat the row height) */
+    return (
+      <nav aria-label="Admin sections" className="flex items-center gap-1 overflow-x-auto">
+        {groups.flatMap((g) => g.items).map((item) => (
+          <NavLinkItem key={item.href} item={item} compact drafts={drafts} />
+        ))}
+      </nav>
+    );
+  }
   return (
-    <nav aria-label="Admin sections" className={cn(compact ? "flex items-center gap-1 overflow-x-auto" : "flex flex-col gap-1")}>
-      {items.map((item) => {
-        const active =
-          item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-        const Icon = item.icon;
-        const inner = (
-          <>
-            <Icon className="h-4 w-4 shrink-0" aria-hidden />
-            <span className={cn("font-mono text-[11px] font-bold uppercase tracking-wider", compact && "whitespace-nowrap")}>
-              {item.label}
-            </span>
-            {!item.enabled && item.phase && (
-              <span className="ml-auto shrink-0 border border-current px-1 py-px font-mono text-[8px] leading-none opacity-70">
-                {item.phase}
-              </span>
-            )}
-            {item.href === "/admin/comments" && <PendingBadge />}
-            {item.href === "/admin/approvals" && <PartnerPendingBadge />}
-          </>
-        );
-        const base = cn(
-          "flex min-h-[36px] items-center gap-2 border-2 px-2.5 py-1.5 transition-colors",
-          compact && "shrink-0",
-          active
-            ? "border-cream bg-cream text-ink"
-            : "border-transparent text-cream/80 hover:border-cream/40 hover:text-cream",
-          !item.enabled && "cursor-not-allowed opacity-40",
-        );
-        if (!item.enabled) {
-          return (
-            <span key={item.href} className={base} aria-disabled="true" title={`Ships in ${item.phase}`}>
-              {inner}
-            </span>
-          );
-        }
-        return (
-          <Link key={item.href} href={item.href} className={base} aria-current={active ? "page" : undefined}>
-            {inner}
-          </Link>
-        );
-      })}
+    <nav aria-label="Admin sections" className="flex flex-col">
+      {groups.map((g) => (
+        <div key={g.kicker} className="mb-1">
+          <p className="px-2.5 pb-1 pt-3 font-mono text-[9px] font-bold uppercase tracking-[0.3em] text-cream/40">
+            {g.kicker}
+          </p>
+          <div className="flex flex-col gap-1">
+            {g.items.map((item) => (
+              <NavLinkItem key={item.href} item={item} compact={false} drafts={drafts} />
+            ))}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 }
@@ -203,10 +286,13 @@ function NavLinks({ compact = false, isAdmin }: { compact?: boolean; isAdmin: bo
 export function AdminChrome({
   userName,
   role,
+  drafts,
   children,
 }: {
   userName: string;
   role: string;
+  /** D2 — server-rendered draft counts for the sidebar badges (one query). */
+  drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
   children: React.ReactNode;
 }) {
   /* P2 — the chrome already receives the LIVE role from the (panel) layout;
@@ -227,7 +313,7 @@ export function AdminChrome({
             content control room
           </p>
         </div>
-        <NavLinks isAdmin={isAdmin} />
+        <NavLinks isAdmin={isAdmin} drafts={drafts} />
         <div className="mt-auto space-y-3 pt-4">
           <div className="border border-cream/25 p-2">
             <p className="truncate font-mono text-[11px] font-bold">{userName || "staff"}</p>
@@ -273,13 +359,23 @@ export function AdminChrome({
             </button>
           </div>
         </div>
-        <NavLinks compact isAdmin={isAdmin} />
+        <NavLinks compact isAdmin={isAdmin} drafts={drafts} />
       </div>
 
-      {/* ── cream content area ─────────────────────────────────── */}
-      <main id="admin-main" className="min-w-0 flex-1">
-        <div className="mx-auto w-full max-w-6xl p-4 md:p-6">{children}</div>
-      </main>
+      {/* ── cream content area + footer strip (D2) ───────────────── */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main id="admin-main" className="min-w-0 flex-1">
+          <div className="mx-auto w-full max-w-6xl p-4 md:p-6">{children}</div>
+        </main>
+        <footer className="border-t-2 border-ink px-4 py-2">
+          <p className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+            <span dir="ltr">ADMIN · FORCE-LIGHT · DIR=LTR · FA FIELDS DIR=RTL</span>
+            <span aria-hidden>·</span>
+            <span>role: {role}</span>
+            <span className="ms-auto">BYTE CMS v1.0</span>
+          </p>
+        </footer>
+      </div>
     </div>
   );
 }

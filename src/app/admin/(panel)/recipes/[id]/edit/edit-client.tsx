@@ -143,6 +143,16 @@ function authorLabel(a: AuthorOption): string {
 }
 
 type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
+
+/* D2 — field affordances (caps mirror editSchema in /api/admin/recipes) */
+import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
+
+const CAPS = {
+  title: 160,
+  description: 2000,
+  metaTitle: 200,
+  metaDescription: 400,
+} as const;
 type VerticalOption = { id: string; nameFa: string; nameEn: string };
 /** registry ingredient — identity fields + PHASE 2 nutrition inputs */
 type IngredientOption = CalculatorIngredient & {
@@ -155,16 +165,20 @@ type IngredientOption = CalculatorIngredient & {
 function Field({
   label,
   hint,
+  required = false,
   children,
 }: {
   label: string;
   hint?: string;
+  /** D2 — zod requires this field on the server → mark it client-side too */
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <label className="block space-y-1.5">
       <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         {label}
+        {required && <RequiredMark />}
       </span>
       {children}
       {hint && <span className="block font-mono text-[9px] text-ink-soft">{hint}</span>}
@@ -175,18 +189,20 @@ function Field({
 function BilingualGroup({
   fa,
   en,
+  required = false,
   faNode,
   enNode,
 }: {
   fa: string;
   en: string;
+  required?: boolean;
   faNode: React.ReactNode;
   enNode: React.ReactNode;
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Field label={`${fa} (FA)`}>{faNode}</Field>
-      <Field label={`${en} (EN)`}>{enNode}</Field>
+      <Field label={`${fa} (FA)`} required={required}>{faNode}</Field>
+      <Field label={`${en} (EN)`} required={required}>{enNode}</Field>
     </div>
   );
 }
@@ -422,6 +438,22 @@ export function RecipeEditClient({
 
   async function onSave() {
     if (saving) return;
+    /* D2 — courtesy char-limit block (server zod stays THE boundary). */
+    if (
+      overCap([
+        { value: titleFa, max: CAPS.title },
+        { value: titleEn, max: CAPS.title },
+        { value: descriptionFa, max: CAPS.description },
+        { value: descriptionEn, max: CAPS.description },
+        { value: metaTitleFa, max: CAPS.metaTitle },
+        { value: metaTitleEn, max: CAPS.metaTitle },
+        { value: metaDescriptionFa, max: CAPS.metaDescription },
+        { value: metaDescriptionEn, max: CAPS.metaDescription },
+      ])
+    ) {
+      toast({ title: "Too long", description: CHAR_OVERFLOW_HINT, variant: "destructive" });
+      return;
+    }
     if (!validate()) {
       toast({
         title: "Validation failed",
@@ -694,6 +726,7 @@ export function RecipeEditClient({
         <BilingualGroup
           fa="Title"
           en="Title"
+          required
           faNode={
             <>
               <Input
@@ -703,6 +736,7 @@ export function RecipeEditClient({
                 required
                 aria-invalid={Boolean(errors.titleFa)}
               />
+              <CharMeter value={titleFa} max={CAPS.title} />
               {errors.titleFa && (
                 <span className="font-mono text-[9px] font-bold text-brand">{errors.titleFa}</span>
               )}
@@ -717,6 +751,7 @@ export function RecipeEditClient({
                 required
                 aria-invalid={Boolean(errors.titleEn)}
               />
+              <CharMeter value={titleEn} max={CAPS.title} />
               {errors.titleEn && (
                 <span className="font-mono text-[9px] font-bold text-brand">{errors.titleEn}</span>
               )}
@@ -727,20 +762,26 @@ export function RecipeEditClient({
           fa="Description"
           en="Description"
           faNode={
-            <Textarea
-              value={descriptionFa}
-              onChange={(e) => setDescriptionFa(e.target.value)}
-              dir="rtl"
-              rows={3}
-            />
+            <>
+              <Textarea
+                value={descriptionFa}
+                onChange={(e) => setDescriptionFa(e.target.value)}
+                dir="rtl"
+                rows={3}
+              />
+              <CharMeter value={descriptionFa} max={CAPS.description} />
+            </>
           }
           enNode={
-            <Textarea
-              value={descriptionEn}
-              onChange={(e) => setDescriptionEn(e.target.value)}
-              dir="ltr"
-              rows={3}
-            />
+            <>
+              <Textarea
+                value={descriptionEn}
+                onChange={(e) => setDescriptionEn(e.target.value)}
+                dir="ltr"
+                rows={3}
+              />
+              <CharMeter value={descriptionEn} max={CAPS.description} />
+            </>
           }
         />
         <BilingualGroup
@@ -1510,27 +1551,43 @@ export function RecipeEditClient({
         <BilingualGroup
           fa="Meta title"
           en="Meta title"
-          faNode={<Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />}
-          enNode={<Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />}
+          faNode={
+            <>
+              <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
+              <CharMeter value={metaTitleFa} max={CAPS.metaTitle} />
+            </>
+          }
+          enNode={
+            <>
+              <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
+              <CharMeter value={metaTitleEn} max={CAPS.metaTitle} />
+            </>
+          }
         />
         <BilingualGroup
           fa="Meta description"
           en="Meta description"
           faNode={
-            <Textarea
-              value={metaDescriptionFa}
-              onChange={(e) => setMetaDescriptionFa(e.target.value)}
-              dir="rtl"
-              rows={2}
-            />
+            <>
+              <Textarea
+                value={metaDescriptionFa}
+                onChange={(e) => setMetaDescriptionFa(e.target.value)}
+                dir="rtl"
+                rows={2}
+              />
+              <CharMeter value={metaDescriptionFa} max={CAPS.metaDescription} />
+            </>
           }
           enNode={
-            <Textarea
-              value={metaDescriptionEn}
-              onChange={(e) => setMetaDescriptionEn(e.target.value)}
-              dir="ltr"
-              rows={2}
-            />
+            <>
+              <Textarea
+                value={metaDescriptionEn}
+                onChange={(e) => setMetaDescriptionEn(e.target.value)}
+                dir="ltr"
+                rows={2}
+              />
+              <CharMeter value={metaDescriptionEn} max={CAPS.metaDescription} />
+            </>
           }
         />
       </section>

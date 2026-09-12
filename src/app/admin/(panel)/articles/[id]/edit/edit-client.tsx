@@ -26,6 +26,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ImageUpload } from "@/components/admin/image-upload";
+/* D2 — field affordances (caps mirror editSchema in /api/admin/articles) */
+import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
+
+const CAPS = {
+  title: 160,
+  excerpt: 2000,
+  metaTitle: 200,
+  metaDescription: 400,
+} as const;
 
 export type ArticleEditData = {
   id: string;
@@ -80,16 +89,20 @@ type VerticalOption = { id: string; nameFa: string; nameEn: string };
 function Field({
   label,
   hint,
+  required = false,
   children,
 }: {
   label: string;
   hint?: string;
+  /** D2 — zod requires this field on the server → mark it client-side too */
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <label className="block space-y-1.5">
       <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         {label}
+        {required && <RequiredMark />}
       </span>
       {children}
       {hint && <span className="block font-mono text-[9px] text-ink-soft">{hint}</span>}
@@ -100,18 +113,20 @@ function Field({
 function BilingualGroup({
   fa,
   en,
+  required = false,
   faNode,
   enNode,
 }: {
   fa: string;
   en: string;
+  required?: boolean;
   faNode: React.ReactNode;
   enNode: React.ReactNode;
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Field label={`${fa} (FA)`}>{faNode}</Field>
-      <Field label={`${en} (EN)`}>{enNode}</Field>
+      <Field label={`${fa} (FA)`} required={required}>{faNode}</Field>
+      <Field label={`${en} (EN)`} required={required}>{enNode}</Field>
     </div>
   );
 }
@@ -230,8 +245,25 @@ export function ArticleEditClient({
     return Object.keys(e).length === 0;
   }
 
+  /* D2 — courtesy char-limit block (server zod stays THE boundary). */
+  const anyOverCap = () =>
+    overCap([
+      { value: titleFa, max: CAPS.title },
+      { value: titleEn, max: CAPS.title },
+      { value: excerptFa, max: CAPS.excerpt },
+      { value: excerptEn, max: CAPS.excerpt },
+      { value: metaTitleFa, max: CAPS.metaTitle },
+      { value: metaTitleEn, max: CAPS.metaTitle },
+      { value: metaDescriptionFa, max: CAPS.metaDescription },
+      { value: metaDescriptionEn, max: CAPS.metaDescription },
+    ]);
+
   async function onSave() {
     if (saving) return;
+    if (anyOverCap()) {
+      toast({ title: "Too long", description: CHAR_OVERFLOW_HINT, variant: "destructive" });
+      return;
+    }
     if (!validate()) {
       toast({
         title: "Validation failed",
@@ -310,6 +342,7 @@ export function ArticleEditClient({
         <BilingualGroup
           fa="Title"
           en="Title"
+          required
           faNode={
             <>
               <Input
@@ -319,6 +352,7 @@ export function ArticleEditClient({
                 required
                 aria-invalid={Boolean(errors.titleFa)}
               />
+              <CharMeter value={titleFa} max={CAPS.title} />
               {errors.titleFa && (
                 <span className="font-mono text-[9px] font-bold text-brand">{errors.titleFa}</span>
               )}
@@ -333,6 +367,7 @@ export function ArticleEditClient({
                 required
                 aria-invalid={Boolean(errors.titleEn)}
               />
+              <CharMeter value={titleEn} max={CAPS.title} />
               {errors.titleEn && (
                 <span className="font-mono text-[9px] font-bold text-brand">{errors.titleEn}</span>
               )}
@@ -343,10 +378,16 @@ export function ArticleEditClient({
           fa="Excerpt"
           en="Excerpt"
           faNode={
-            <Textarea value={excerptFa} onChange={(e) => setExcerptFa(e.target.value)} dir="rtl" rows={3} />
+            <>
+              <Textarea value={excerptFa} onChange={(e) => setExcerptFa(e.target.value)} dir="rtl" rows={3} />
+              <CharMeter value={excerptFa} max={CAPS.excerpt} />
+            </>
           }
           enNode={
-            <Textarea value={excerptEn} onChange={(e) => setExcerptEn(e.target.value)} dir="ltr" rows={3} />
+            <>
+              <Textarea value={excerptEn} onChange={(e) => setExcerptEn(e.target.value)} dir="ltr" rows={3} />
+              <CharMeter value={excerptEn} max={CAPS.excerpt} />
+            </>
           }
         />
         <div className="grid gap-4 md:grid-cols-3">
@@ -361,7 +402,7 @@ export function ArticleEditClient({
               dir="ltr"
             />
           </Field>
-          <Field label="Vertical">
+          <Field label="Vertical" required>
             <Select value={verticalId} onValueChange={setVerticalId}>
               <SelectTrigger dir="ltr">
                 <SelectValue placeholder="select vertical" />
@@ -602,30 +643,42 @@ export function ArticleEditClient({
           fa="Meta title"
           en="Meta title"
           faNode={
-            <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
+            <>
+              <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
+              <CharMeter value={metaTitleFa} max={CAPS.metaTitle} />
+            </>
           }
           enNode={
-            <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
+            <>
+              <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
+              <CharMeter value={metaTitleEn} max={CAPS.metaTitle} />
+            </>
           }
         />
         <BilingualGroup
           fa="Meta description"
           en="Meta description"
           faNode={
-            <Textarea
-              value={metaDescriptionFa}
-              onChange={(e) => setMetaDescriptionFa(e.target.value)}
-              dir="rtl"
-              rows={2}
-            />
+            <>
+              <Textarea
+                value={metaDescriptionFa}
+                onChange={(e) => setMetaDescriptionFa(e.target.value)}
+                dir="rtl"
+                rows={2}
+              />
+              <CharMeter value={metaDescriptionFa} max={CAPS.metaDescription} />
+            </>
           }
           enNode={
-            <Textarea
-              value={metaDescriptionEn}
-              onChange={(e) => setMetaDescriptionEn(e.target.value)}
-              dir="ltr"
-              rows={2}
-            />
+            <>
+              <Textarea
+                value={metaDescriptionEn}
+                onChange={(e) => setMetaDescriptionEn(e.target.value)}
+                dir="ltr"
+                rows={2}
+              />
+              <CharMeter value={metaDescriptionEn} max={CAPS.metaDescription} />
+            </>
           }
         />
       </section>

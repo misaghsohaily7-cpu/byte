@@ -37,6 +37,7 @@ import {
 import { cn } from "@/lib/utils";
 import { defaultMeasureMode } from "@/lib/units";
 import { PickMediaButton } from "@/components/admin/media-picker";
+import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affordances";
 import { toNumber } from "@/lib/bread-math";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
@@ -535,12 +536,14 @@ export function RecipeEditor({
           <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Identity</h2>
             <div className="space-y-1.5">
-              <Label className={labelCls} htmlFor="ed-fa">عنوان فارسی</Label>
+              <Label className={labelCls} htmlFor="ed-fa">عنوان فارسی <RequiredMark /></Label>
               <Input id="ed-fa" dir="rtl" value={base.titleFa} onChange={(e) => setBase((b) => ({ ...b, titleFa: e.target.value }))} className={cn(inputCls, "text-right")} />
+              <CharMeter value={base.titleFa} max={120} />
             </div>
             <div className="space-y-1.5">
-              <Label className={labelCls} htmlFor="ed-en">English title</Label>
+              <Label className={labelCls} htmlFor="ed-en">English title <RequiredMark /></Label>
               <Input id="ed-en" value={base.titleEn} onChange={(e) => setBase((b) => ({ ...b, titleEn: e.target.value }))} className={cn(inputCls, "font-mono")} />
+              <CharMeter value={base.titleEn} max={120} />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-slug">Slug</Label>
@@ -548,6 +551,8 @@ export function RecipeEditor({
                 <span className="font-mono text-xs text-ink-soft">/recipes/</span>
                 <Input id="ed-slug" value={base.slug} onChange={(e) => setBase((b) => ({ ...b, slug: e.target.value }))} className={cn(inputCls, "flex-1 font-mono")} />
               </div>
+              {/* D2 — live availability chip (debounced, excludes self) */}
+              <SlugChip kind="recipes" slug={base.slug} excludeId={initialRecipe.id} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -602,10 +607,12 @@ export function RecipeEditor({
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-desc-fa">توضیح کوتاه (FA)</Label>
               <Textarea id="ed-desc-fa" dir="rtl" value={base.descriptionFa} onChange={(e) => setBase((b) => ({ ...b, descriptionFa: e.target.value }))} className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm" />
+              <CharMeter value={base.descriptionFa} max={2000} />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-desc-en">Short description (EN)</Label>
               <Textarea id="ed-desc-en" value={base.descriptionEn} onChange={(e) => setBase((b) => ({ ...b, descriptionEn: e.target.value }))} className="min-h-[70px] border-2 border-ink bg-cream text-sm" />
+              <CharMeter value={base.descriptionEn} max={2000} />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-story-fa">داستان (FA) — هر پاراگراف در یک خط</Label>

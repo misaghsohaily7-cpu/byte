@@ -17,6 +17,9 @@ export type DashboardStats = {
   products: EntityStats;
   users: { total: number; staff: number };
   tags: number;
+  /* D2 — moderation pendings for the home stat strip. Predicates match
+     the sidebar-badge repos 1:1 (getApprovalCounts / getCommentCounts). */
+  pending: { approvals: number; comments: number; partners: number };
 };
 
 type StatsRow = {
@@ -29,6 +32,10 @@ type StatsRow = {
   users_total: number;
   users_staff: number;
   tags_total: number;
+  pend_products: number;
+  pend_recipes: number;
+  pend_partners: number;
+  pend_comments: number;
 };
 
 export async function getDashboardStats(): Promise<DashboardStats> {
@@ -41,7 +48,11 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     (SELECT COUNT(*)::int FROM "Product" WHERE "published" = false)  AS products_draft,
     (SELECT COUNT(*)::int FROM "User")                               AS users_total,
     (SELECT COUNT(*)::int FROM "User" WHERE "role" <> 'user')        AS users_staff,
-    (SELECT COUNT(*)::int FROM "Tag")                                AS tags_total`;
+    (SELECT COUNT(*)::int FROM "Tag")                                AS tags_total,
+    (SELECT COUNT(*)::int FROM "Product" WHERE "approvalStatus" = 'pending') AS pend_products,
+    (SELECT COUNT(*)::int FROM "Recipe"  WHERE "approvalStatus" = 'pending') AS pend_recipes,
+    (SELECT COUNT(*)::int FROM "Partner" WHERE "status" = 'pending')         AS pend_partners,
+    (SELECT COUNT(*)::int FROM "Comment" WHERE "status" = 'hidden')          AS pend_comments`;
   const r = rows[0];
   return {
     recipes: { total: r.recipes_total, draft: r.recipes_draft },
@@ -49,7 +60,33 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     products: { total: r.products_total, draft: r.products_draft },
     users: { total: r.users_total, staff: r.users_staff },
     tags: r.tags_total,
+    pending: {
+      approvals: r.pend_products + r.pend_recipes, // partner submissions live in partners
+      comments: r.pend_comments,
+      partners: r.pend_partners,
+    },
   };
+}
+
+/* PartnerPendingBadge also counts partner submissions awaiting review —
+   mirror its shape here so the stat card and the sidebar badge agree.
+   NOTE: submissions ARE Product/Recipe rows with approvalStatus pending
+   AND a partnerId; getApprovalCounts does not split them out either. */
+
+/**
+ * D2 SIDEBAR — draft counts per content type in ONE grouped query.
+ * The (panel) layout fetches this per load and hands it to AdminChrome
+ * (server-rendered numbers, no client fetch, cache-free like the rest of
+ * the force-dynamic panel).
+ */
+export type DraftCounts = { recipes: number; articles: number; products: number };
+
+export async function getDraftCounts(): Promise<DraftCounts> {
+  const rows = await db.$queryRaw<[DraftCounts]>`SELECT
+    (SELECT COUNT(*)::int FROM "Recipe"  WHERE "published" = false) AS recipes,
+    (SELECT COUNT(*)::int FROM "Article" WHERE "published" = false) AS articles,
+    (SELECT COUNT(*)::int FROM "Product" WHERE "published" = false) AS products`;
+  return rows[0];
 }
 
 export type RecentEditRow = {

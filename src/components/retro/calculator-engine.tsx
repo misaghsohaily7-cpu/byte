@@ -45,7 +45,7 @@ import { cn } from "@/lib/utils";
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 const INPUT_CLS =
-  "h-12 w-full border-2 border-ink bg-surface px-3 font-mono text-sm font-bold text-ink shadow-hard-sm outline-ring/50 focus:bg-cream";
+  "h-12 w-full border-2 border-ink bg-surface px-3 font-mono text-sm font-bold text-ink shadow-hard-sm focus:bg-cream";
 
 const CHIP_BTN =
   "min-h-[38px] border-2 border-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm";
@@ -814,6 +814,7 @@ export function CalculatorEngine({
                     The scaler always shows % + BASE FLOUR (it has no toggle);
                     pizza/pasta show their %/ratio when the toggle is on. */}
                 <CalcResultGrid
+                  revealKey={`${familyKey}/${variant?.key ?? ""}|${presetKey}/${scalerVariation?.slug ?? ""}`}
                   rows={outcome.rows.map((r) => ({
                     key: r.key,
                     nameFa: r.nameFa || ingredientLabel(r.key).fa,

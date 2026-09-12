@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
+import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { UI, getVerticals } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 
@@ -18,11 +19,12 @@ export function Footer() {
 
   return (
     <footer className="mt-auto border-t-2 border-ink bg-ink text-cream">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:grid-cols-3 sm:px-6">
-        {/* brand */}
+      <div className="mx-auto grid w-full max-w-[var(--shell-page)] gap-8 px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:grid-cols-3 sm:px-6">
+        {/* brand — THE footer lock: wordmark + blinking cursor (the ONLY
+            surface allowed the caret; dot stays brand-red in both themes) */}
         <div>
-          <p dir="ltr" className="font-display text-2xl font-bold">
-            BYTE<span className="text-mustard">.</span>
+          <p dir="ltr" className="flex text-2xl font-bold">
+            <ByteWordmark size={24} className="font-display font-bold" cursor />
           </p>
           <p className="mt-2 max-w-[30ch] text-sm leading-6 text-cream/80">
             {t(site, "tagline")}
@@ -72,7 +74,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-cream/20">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="mx-auto flex w-full max-w-[var(--shell-page)] flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="font-mono text-xs tracking-widest">{t(footer, "line")}</p>
           <div className="flex flex-col items-start gap-1.5 sm:items-end">
             {/* terminal shortcut hints — the real global keys, documented in place */}

@@ -42,7 +42,7 @@ export function ReadingProgress() {
       className="no-print pointer-events-none fixed inset-x-0 top-16 z-40 h-1"
     >
       <div
-        className="absolute inset-y-0 start-0 bg-brand transition-[width] duration-150 ease-linear"
+        className="absolute inset-y-0 start-0 bg-brand transition-[width] duration-[var(--dur-key)] ease-linear"
         style={{ width: `${pct}%` }}
       />
     </div>

@@ -209,9 +209,9 @@ export function ProductScreen({ slug }: { slug: string }) {
             ) : (
               /* typographic fallback — the seed catalog carries no photos;
                  the ink panel keeps the shelf's visual weight honest */
-              <div className="flex aspect-[4/3] flex-col items-center justify-center border-2 border-ink bg-ink p-6 text-center shadow-hard-lg">
+              <div className="flex aspect-[4/3] flex-col items-center justify-center border-2 border-ink bg-ink p-[var(--sp-6)] text-center shadow-hard-lg">
                 <Package className="h-10 w-10 text-mustard" aria-hidden />
-                <p dir="ltr" className="mt-4 break-all font-pixel text-[11px] leading-relaxed text-cream">
+                <p dir="ltr" className="mt-4 break-all font-pixel text-[10px] leading-relaxed text-cream">
                   {product.slug.toUpperCase()}
                 </p>
                 <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-cream/60">

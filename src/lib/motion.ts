@@ -43,13 +43,24 @@ export function prefersReducedMotion(): boolean {
   );
 }
 
-/* CRUMB-burst palette — mustard · brand red · crust · cream. Same
-   family in both themes; transient decoration, so no token gymnastics. */
-const BURST_COLORS = ["#f2b72e", "#e8432d", "#7a4a2b", "#efe6d8"] as const;
+/* D1 — CRUMB-burst palette: the SIX owner colors (ink · crust · bread ·
+   mustard · leaf · brand). Transient decoration on a fixed layer, so the
+   art colors stay literal; same family in both themes. */
+const BURST_COLORS = [
+  "#211A12", // ink
+  "#7A4A2B", // crust
+  "#FFFDF6", // bread
+  "#F2B72E", // mustard
+  "#2E9C5C", // leaf
+  "#E8432D", // brand red
+] as const;
 
 /**
  * PIXEL BURST — the signature favorite interaction. 12 chunky squares
- * detonate from the anchor's center, fly outward and vanish (~320ms).
+ * (5/7/9px) detonate from the anchor's center, fly outward and vanish.
+ * D1: duration locked to the --dur-burst token (520ms — mirrored here
+ * because GSAP tweens live in JS; prefers-reduced-motion never reaches
+ * this code anyway) and the palette is the six owner colors.
  * The layer is position:fixed + pointer-events:none, so layout, scroll
  * and input are never touched; it removes itself when done.
  */
@@ -84,7 +95,7 @@ export async function pixelBurst(anchor: HTMLElement | null): Promise<void> {
     x: (i) => Math.cos(step * i + 0.35) * (28 + (i % 4) * 11),
     y: (i) => Math.sin(step * i + 0.35) * (28 + (i % 4) * 11) - 6,
     opacity: 0,
-    duration: 0.32,
+    duration: 0.52, // = --dur-burst (520ms)
     ease: "power2.out",
     onComplete: () => layer.remove(),
   });

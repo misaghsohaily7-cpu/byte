@@ -42,17 +42,26 @@ type FormulaRow = {
   isWater: boolean;
 };
 
+/* D2 — field affordances (caps mirror the variation edit-schema). */
+import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
+
+const CAPS = { name: 120 } as const;
+
 function Field({
   label,
+  required = false,
   children,
 }: {
   label: string;
+  /** D2 — zod requires this field on the server → mark it client-side too */
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <label className="block space-y-1.5">
       <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         {label}
+        {required && <RequiredMark />}
       </span>
       {children}
     </label>
@@ -174,6 +183,16 @@ export function VariationEditClient({
 
   async function onSave() {
     if (saving) return;
+    /* D2 — courtesy char-limit block (server zod stays THE boundary). */
+    if (
+      overCap([
+        { value: nameFa, max: CAPS.name },
+        { value: nameEn, max: CAPS.name },
+      ])
+    ) {
+      toast({ title: "Too long", description: CHAR_OVERFLOW_HINT, variant: "destructive" });
+      return;
+    }
     if (!validate()) {
       toast({
         title: "Validation failed",
@@ -256,15 +275,17 @@ export function VariationEditClient({
           BASICS.SYS
         </p>
         <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Name (FA)">
+          <Field label="Name (FA)" required>
             <>
               <Input value={nameFa} onChange={(e) => setNameFa(e.target.value)} dir="rtl" required aria-invalid={Boolean(errors.nameFa)} />
+              <CharMeter value={nameFa} max={CAPS.name} />
               {errors.nameFa && <span className="font-mono text-[9px] font-bold text-brand">{errors.nameFa}</span>}
             </>
           </Field>
-          <Field label="Name (EN)">
+          <Field label="Name (EN)" required>
             <>
               <Input value={nameEn} onChange={(e) => setNameEn(e.target.value)} dir="ltr" required aria-invalid={Boolean(errors.nameEn)} />
+              <CharMeter value={nameEn} max={CAPS.name} />
               {errors.nameEn && <span className="font-mono text-[9px] font-bold text-brand">{errors.nameEn}</span>}
             </>
           </Field>

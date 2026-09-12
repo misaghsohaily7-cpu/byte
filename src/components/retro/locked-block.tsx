@@ -34,8 +34,8 @@ export function LockedBlock({ text, variant = "step" }: LockedBlockProps) {
       aria-label={cta}
       className={
         variant === "step"
-          ? "mt-2 border-2 border-dashed border-ink bg-cream/60 p-4"
-          : "border-2 border-dashed border-ink bg-cream/60 p-5"
+          ? "mt-2 border-2 border-dashed border-ink bg-cream/60 p-[var(--sp-4)]"
+          : "border-2 border-dashed border-ink bg-cream/60 p-[var(--sp-5)]"
       }
     >
       {/* 2-line blurred preview + lock badge */}
@@ -70,10 +70,10 @@ export function LockedBlock({ text, variant = "step" }: LockedBlockProps) {
         </div>
       </div>
 
-      {/* CTA — full-width hit area (≥44px), leads to /club (Phase 4) */}
+      {/* CTA — retro BUTTON floor ≥48 (D1), leads to /club */}
       <Link
         href="/club"
-        className="btn-key mt-3 flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-brand px-4 py-2 text-center font-display text-sm font-bold text-surface transition-colors duration-150 hover:bg-brand-deep"
+        className="btn-key mt-3 flex min-h-12 items-center justify-center gap-2 border-2 border-ink bg-brand px-4 py-2 text-center font-display text-sm font-bold text-surface transition-colors duration-[var(--dur-key)] hover:bg-brand-deep"
       >
         <Lock className="h-3.5 w-3.5" aria-hidden />
         {isFa ? "با BYTE CLUB بازش کن" : "Unlock with BYTE CLUB"}

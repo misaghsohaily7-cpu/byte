@@ -8,6 +8,7 @@ import {
   isPanelRole,
   sessionVersionMatches,
 } from "@/lib/repositories/users";
+import { getDraftCounts } from "@/lib/repositories/admin-stats";
 import { AdminChrome } from "./admin-chrome";
 
 /**
@@ -68,11 +69,15 @@ export default async function AdminPanelLayout({
     redirect("/admin/login?expired=1");
   }
 
+  /* D2 — sidebar draft badges: ONE grouped count query, computed once per
+     panel load (the layout IS the per-load cache). */
+  const drafts = await getDraftCounts().catch(() => undefined);
+
   return (
     /* force-light scope: the admin panel keeps its utilitarian style even
        when the public site runs the dark CRT theme (owner rule, R6 A) */
     <div data-theme="light">
-      <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""}>
+      <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""} drafts={drafts}>
         {children}
       </AdminChrome>
     </div>

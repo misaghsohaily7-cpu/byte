@@ -15,6 +15,8 @@ import { Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+/* D2 — field affordances (caps mirror editSchema in /api/admin/products) */
+import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -59,19 +61,31 @@ export type ProductEditData = {
   metaDescriptionEn: string | null;
 };
 
+/* D2 client-side caps — mirror of the live edit-schema numbers. */
+const CAPS = {
+  name: 120,
+  blurb: 2000,
+  metaTitle: 200,
+  metaDescription: 400,
+} as const;
+
 function Field({
   label,
   hint,
+  required = false,
   children,
 }: {
   label: string;
   hint?: string;
+  /** D2 — zod requires this field on the server → mark it client-side too */
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <label className="block space-y-1.5">
       <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         {label}
+        {required && <RequiredMark />}
       </span>
       {children}
       {hint && <span className="block font-mono text-[9px] text-ink-soft">{hint}</span>}
@@ -82,18 +96,20 @@ function Field({
 function BilingualGroup({
   fa,
   en,
+  required = false,
   faNode,
   enNode,
 }: {
   fa: string;
   en: string;
+  required?: boolean;
   faNode: React.ReactNode;
   enNode: React.ReactNode;
 }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Field label={`${fa} (FA)`}>{faNode}</Field>
-      <Field label={`${en} (EN)`}>{enNode}</Field>
+      <Field label={`${fa} (FA)`} required={required}>{faNode}</Field>
+      <Field label={`${en} (EN)`} required={required}>{enNode}</Field>
     </div>
   );
 }
@@ -170,6 +186,22 @@ export function ProductEditClient({
 
   async function onSave() {
     if (saving) return;
+    /* D2 — courtesy char-limit block (server zod stays THE boundary). */
+    if (
+      overCap([
+        { value: nameFa, max: CAPS.name },
+        { value: nameEn, max: CAPS.name },
+        { value: blurbFa, max: CAPS.blurb },
+        { value: blurbEn, max: CAPS.blurb },
+        { value: metaTitleFa, max: CAPS.metaTitle },
+        { value: metaTitleEn, max: CAPS.metaTitle },
+        { value: metaDescriptionFa, max: CAPS.metaDescription },
+        { value: metaDescriptionEn, max: CAPS.metaDescription },
+      ])
+    ) {
+      toast({ title: "Too long", description: CHAR_OVERFLOW_HINT, variant: "destructive" });
+      return;
+    }
     if (!validate()) {
       toast({
         title: "Validation failed",
@@ -251,6 +283,7 @@ export function ProductEditClient({
         <BilingualGroup
           fa="Name"
           en="Name"
+          required
           faNode={
             <>
               <Input
@@ -260,6 +293,7 @@ export function ProductEditClient({
                 required
                 aria-invalid={Boolean(errors.nameFa)}
               />
+              <CharMeter value={nameFa} max={CAPS.name} />
               {errors.nameFa && (
                 <span className="font-mono text-[9px] font-bold text-brand">{errors.nameFa}</span>
               )}
@@ -274,6 +308,7 @@ export function ProductEditClient({
                 required
                 aria-invalid={Boolean(errors.nameEn)}
               />
+              <CharMeter value={nameEn} max={CAPS.name} />
               {errors.nameEn && (
                 <span className="font-mono text-[9px] font-bold text-brand">{errors.nameEn}</span>
               )}
@@ -283,8 +318,18 @@ export function ProductEditClient({
         <BilingualGroup
           fa="Blurb"
           en="Blurb"
-          faNode={<Textarea value={blurbFa} onChange={(e) => setBlurbFa(e.target.value)} dir="rtl" rows={3} />}
-          enNode={<Textarea value={blurbEn} onChange={(e) => setBlurbEn(e.target.value)} dir="ltr" rows={3} />}
+          faNode={
+            <>
+              <Textarea value={blurbFa} onChange={(e) => setBlurbFa(e.target.value)} dir="rtl" rows={3} />
+              <CharMeter value={blurbFa} max={CAPS.blurb} />
+            </>
+          }
+          enNode={
+            <>
+              <Textarea value={blurbEn} onChange={(e) => setBlurbEn(e.target.value)} dir="ltr" rows={3} />
+              <CharMeter value={blurbEn} max={CAPS.blurb} />
+            </>
+          }
         />
         <BilingualGroup
           fa="Why we chose it"
@@ -440,30 +485,42 @@ export function ProductEditClient({
           fa="Meta title"
           en="Meta title"
           faNode={
-            <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
+            <>
+              <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
+              <CharMeter value={metaTitleFa} max={CAPS.metaTitle} />
+            </>
           }
           enNode={
-            <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
+            <>
+              <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
+              <CharMeter value={metaTitleEn} max={CAPS.metaTitle} />
+            </>
           }
         />
         <BilingualGroup
           fa="Meta description"
           en="Meta description"
           faNode={
-            <Textarea
-              value={metaDescriptionFa}
-              onChange={(e) => setMetaDescriptionFa(e.target.value)}
-              dir="rtl"
-              rows={2}
-            />
+            <>
+              <Textarea
+                value={metaDescriptionFa}
+                onChange={(e) => setMetaDescriptionFa(e.target.value)}
+                dir="rtl"
+                rows={2}
+              />
+              <CharMeter value={metaDescriptionFa} max={CAPS.metaDescription} />
+            </>
           }
           enNode={
-            <Textarea
-              value={metaDescriptionEn}
-              onChange={(e) => setMetaDescriptionEn(e.target.value)}
-              dir="ltr"
-              rows={2}
-            />
+            <>
+              <Textarea
+                value={metaDescriptionEn}
+                onChange={(e) => setMetaDescriptionEn(e.target.value)}
+                dir="ltr"
+                rows={2}
+              />
+              <CharMeter value={metaDescriptionEn} max={CAPS.metaDescription} />
+            </>
           }
         />
       </section>

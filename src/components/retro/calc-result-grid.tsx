@@ -8,6 +8,7 @@
  * looks different in two places. Prints (no no-print here).
  */
 
+import type { CSSProperties } from "react";
 import { useLanguage } from "@/context/language-context";
 import { cn } from "@/lib/utils";
 
@@ -28,26 +29,34 @@ export interface CalcResultGridProps {
   className?: string;
   /** columns at the md+ breakpoint — default 3 */
   columns?: 2 | 3;
+  /**
+   * D1 — SELECTION identity (family/variant/preset — never a typed value).
+   * Changing it re-keys the rows so the receipt-line reveal (200ms + 40ms
+   * stagger) plays; typing or qty edits re-render the SAME keys, so the
+   * rows update in place with zero animation.
+   */
+  revealKey?: string;
 }
 
-export function CalcResultGrid({ rows, className, columns = 3 }: CalcResultGridProps) {
+export function CalcResultGrid({ rows, className, columns = 3, revealKey }: CalcResultGridProps) {
   const { isFa } = useLanguage();
 
   return (
     <div
       className={cn(
-        "grid gap-3 sm:grid-cols-2",
+        "grid gap-[var(--sp-3)] sm:grid-cols-2",
         columns === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2",
         className,
       )}
     >
       {rows.map((row, i) => (
         <div
-          key={row.key ?? `${row.nameEn}-${i}`}
+          key={`${revealKey ?? "static"}|${row.key ?? row.nameEn}`}
           className={cn(
-            "tool-card border-2 border-ink p-4 shadow-hard-sm",
+            "tool-card receipt-line border-2 border-ink p-[var(--sp-4)] shadow-hard-sm",
             row.highlight ? "bg-cream" : "bg-surface",
           )}
+          style={{ "--i": i } as CSSProperties}
         >
           <div className="flex items-center justify-between gap-2">
             <p className="font-display text-base font-bold">

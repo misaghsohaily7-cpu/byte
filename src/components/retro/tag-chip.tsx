@@ -30,7 +30,7 @@ export function TagChip({ slug, interactive = true, className }: TagChipProps) {
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : slug;
 
   const cls = cn(
-    "inline-flex max-w-full items-center border-2 border-ink bg-surface px-1.5 py-0.5 text-ink transition-colors",
+    "inline-flex max-w-full items-center border-2 border-ink bg-surface px-1.5 py-0.5 text-ink transition-colors duration-[var(--dur-key)]",
     isFa ? "text-[11px] leading-5" : "font-mono text-[10px] uppercase tracking-widest",
     interactive
       ? "tap-48 hover:bg-mustard" /* R6 STEP C: invisible hit-area → 48px touch target */

@@ -1,22 +1,31 @@
 /**
  * CRUMB — the BYTE mascot. An 8-bit pixel bread slice with a bite missing
  * from its top-right corner. Used in loading and empty states
- * ("This page got eaten."). Drawn on a 12×12 grid, brand colors only.
+ * ("This page got eaten."). Drawn on a 12×12 grid (16×16 for the theme
+ * knob sprites) with image-rendering: crispEdges; caption grammar and the
+ * callers' [ PLACEHOLDER · BYTE ] empty-state rule are unchanged.
+ *
+ * D1 SIX-COLOR PALETTE (owner decision): ink · crust · bread · mustard ·
+ * leaf · brand. O now follows --color-ink so the OUTLINE reads in BOTH
+ * themes (a fixed-#211A12 outline vanished on warm-night surfaces —
+ * repaired); crust / bread / mustard / brand are LOCKED art colors, leaf
+ * follows its token. Seeds (G/R) sprinkle the two new palette members.
  *
  * variant "chef" (R5b Phase 4, /club hero): CRUMB wearing a chef's toque
- * — cream puff + mustard band on top of the usual slice. One variant,
- * default "slice" renders byte-identical to the pre-Phase-4 art.
+ * — bread puff + mustard band on top of the usual slice.
  *
  * variants "asleep" / "awake" (R6 STEP A, theme-switch knob): the slice
  * redrawn on a 16×16 grid — asleep = closed eyes + Zz particles, awake =
- * open eyes + smile + a mustard star. Existing variants are untouched.
+ * open eyes + smile + a mustard star.
  */
 
 const PALETTE: Record<string, string> = {
-  O: "#211A12", // ink outline
-  C: "#7A4A2B", // crust brown
-  B: "#FFFDF6", // bread interior
-  M: "#F2B72E", // mustard (highlight + floating crumbs)
+  O: "var(--color-ink)", // ink outline — theme-aware, reads on both skins
+  C: "#7A4A2B", // crust brown (locked)
+  B: "#FFFDF6", // bread interior (locked)
+  M: "#F2B72E", // mustard (locked — highlight, floating crumbs, Zz, star)
+  G: "var(--color-leaf)", // leaf-green seed (follows the leaf token)
+  R: "#E8432D", // brand-red seed (locked identity color, both themes)
 };
 
 const CRUMB_MAP = [
@@ -24,11 +33,11 @@ const CRUMB_MAP = [
   "..OCCCCCO...",
   ".OCBBBBBBO.M",
   ".OCBBBBBBCO.",
+  ".OCBGRBBBCO.",
+  ".OCBMRBBCO..",
   ".OCBBBBBBCO.",
-  ".OCBMMBBCO..",
   ".OCBBBBBBCO.",
-  ".OCBBBBBBCO.",
-  ".OCBBBBBBCO.",
+  ".OCBBBGBBCO.",
   ".OCBBBBBBCO.",
   ".OCCCCCCCCO.",
   ".OOOOOOOOOO.",
@@ -40,10 +49,10 @@ const CRUMB_CHEF_MAP = [
   "OBBBBBBBBBO.",
   "OBBBBBBBBBO.",
   ".OOOOOOOOO..",
-  ".OMMMMMMMO..",
+  ".OMGMMMMGO..",
   ".OCBBBBBBCO.",
-  ".OCBBBBBBCO.",
-  ".OCBMMBBCO..",
+  ".OCBGRBBBCO.",
+  ".OCBMRBBCO..",
   ".OCBBBBBBCO.",
   ".OCCCCCCCCO.",
   ".OOOOOOOOOO.",
@@ -57,12 +66,12 @@ const CRUMB_ASLEEP_MAP = [
   "....OCCCCCO.....",
   "...OCBBBBBBO..M.",
   "...OCBBBBBBCO...",
-  "...OCBBBBBBCO...",
-  "...OCBMMBBCO....",
+  "...OCBGRBBBCO...",
+  "...OCBMRBBCO....",
   "...OCBBBBBBCO...",
   "...OCBOOBOOCO...",
   "...OCBBBBBBCO...",
-  "...OCBBBBBBCO...",
+  "...OCBGBBBBBCO..",
   "...OCCCCCCCCO...",
   "...OOOOOOOOOO...",
   "................",
@@ -76,9 +85,9 @@ const CRUMB_AWAKE_MAP = [
   "......OOOO...M..",
   "....OCCCCCO.....",
   "...OCBBBBBBO....",
+  "...OCBGRBBBCO...",
   "...OCBBBBBBCO...",
-  "...OCBBBBBBCO...",
-  "...OCBMMBBCO....",
+  "...OCBMRBBCO....",
   "...OCBOBBOBCO...",
   "...OCBOBBOBCO...",
   "...OCBBBBBBCO...",

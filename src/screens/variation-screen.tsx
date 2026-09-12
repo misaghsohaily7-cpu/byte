@@ -37,6 +37,7 @@ import { CommentsSection } from "@/components/retro/comments-section";
 import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { RecipeRichContent } from "@/components/retro/recipe-rich-content";
+import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { CalcResultGrid } from "@/components/retro/calc-result-grid";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { useStepProgress } from "@/hooks/use-step-progress";
@@ -288,9 +289,7 @@ export function VariationScreen({
       {/* print-only masthead — branded paper recipes */}
       <div className="hidden border-b-2 border-ink px-6 py-4 print:block">
         <div className="flex items-baseline justify-between gap-4">
-          <p className="font-display text-xl font-black tracking-tight">
-            BYTE<span className="text-brand">.</span>
-          </p>
+          <ByteWordmark size={20} className="font-display text-xl font-black tracking-tight" />
           <p dir="ltr" className="font-mono text-[9pt] text-neutral-500">
             byte.food/recipes/{recipe.slug}/{variation.slug}
           </p>

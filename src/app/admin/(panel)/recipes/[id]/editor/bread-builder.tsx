@@ -134,8 +134,16 @@ function GroupBlock({
       {rows.length === 0 && (
         <p className="font-mono text-[10px] text-ink-soft">empty — add a row below</p>
       )}
-      {rows.map((f) => (
+      {rows.map((f, i) => (
         <div key={f.ingredientId} className="flex items-center gap-2">
+          {/* D2 — per-group 1-based row index (mono, decorative) */}
+          <span
+            dir="ltr"
+            aria-hidden
+            className="w-5 shrink-0 text-center font-mono text-[10px] font-bold text-ink-soft"
+          >
+            {i + 1}
+          </span>
           <span dir="rtl" className="min-w-0 flex-1 truncate text-xs font-semibold">{f.ingredient?.nameFa}</span>
           <span className="hidden font-mono text-[10px] text-ink-soft sm:block">
             {f.ingredient?.type === "water" ? `×${f.ingredient?.waterFactor.toFixed(2)}` : ""}
@@ -456,6 +464,9 @@ export function BreadBuilder({
   const [busy, setBusy] = useState<string | null>(null);
   const [newRowPick, setNewRowPick] = useState<Record<string, string>>({});
   const [newRowCreate, setNewRowCreate] = useState<Record<string, string>>({});
+  /* D2 — group FILTER: hides group SECTIONS via the hidden attribute only.
+     Inputs stay mounted, so typed-but-unsaved values and focus survive. */
+  const [groupFilter, setGroupFilter] = useState<string>("all");
 
   if (!selected) {
     return (
@@ -949,11 +960,29 @@ export function BreadBuilder({
             </h2>
             {selected.measureMode === "bakers" ? (
               <div className="space-y-3">
+                {/* D2 — group filter chips (state-only; hidden sections keep
+                    their mounted inputs, so focus and typed values survive) */}
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Filter formula groups">
+                  {(["all", ...GROUPS.map((g) => g.key)] as const).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setGroupFilter(key)}
+                      aria-pressed={groupFilter === key}
+                      className={cn(
+                        "min-h-[32px] border-2 border-ink px-2 font-mono text-[10px] font-bold uppercase tracking-widest transition-colors duration-[var(--dur-key)]",
+                        groupFilter === key ? "bg-ink text-cream" : "bg-surface hover:bg-surface-dim",
+                      )}
+                    >
+                      {key.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
                 {GROUPS.map((g) => (
-                  <GroupBlock
-                    key={g.key}
-                    groupKey={g.key}
-                    measureMode={selected.measureMode}
+                  <div key={g.key} hidden={groupFilter !== "all" && groupFilter !== g.key}>
+                    <GroupBlock
+                      groupKey={g.key}
+                      measureMode={selected.measureMode}
                     formula={selected.formula}
                     registryIngredients={registries?.ingredients ?? []}
                     pick={newRowPick[g.key] ?? ""}
@@ -979,7 +1008,8 @@ export function BreadBuilder({
                     onRowRemove={(ingredientId) =>
                       setFormula(selected.formula.filter((x) => x.ingredientId !== ingredientId))
                     }
-                  />
+                    />
+                  </div>
                 ))}
               </div>
             ) : (
@@ -1129,6 +1159,10 @@ export function BreadBuilder({
         <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Live formula summary">
           <div className="space-y-2 border-2 border-ink bg-ink p-4 text-cream shadow-hard">
             <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/60">live summary</h3>
+            {/* D2 — the panel's contract, stated where the eye lands */}
+            <p dir="rtl" className="font-mono text-[9px] uppercase tracking-wider text-cream/50">
+              RECOMPUTES ON EVERY KEYSTROKE / محاسبه زنده
+            </p>
             <div className="grid grid-cols-2 gap-2">
               {([
                 ["flour Σ", `${totals.flourPct.toFixed(1)}%`, flourSumOk],

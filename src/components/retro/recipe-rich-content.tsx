@@ -55,12 +55,12 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
 
       {/* ---- why it works ---- */}
       {why && (
-        <section aria-label="why it works" className="border-2 border-ink bg-surface p-5 shadow-hard">
+        <section aria-label="why it works" className="border-2 border-ink bg-surface p-[var(--sp-5)] shadow-hard">
           <p className="font-pixel text-[9px] leading-relaxed text-ink">WHY.IT.WORKS</p>
           <h3 className="mt-1 font-display text-lg font-bold">
             {isFa ? "چرا این دستور جواب می‌دهد" : "Why it works"}
           </h3>
-          <p dir={isFa ? "rtl" : "ltr"} className="mt-3 whitespace-pre-line leading-7 text-ink-soft">
+          <p dir={isFa ? "rtl" : "ltr"} className="measure-body mt-3 whitespace-pre-line leading-7 text-ink-soft">
             {why}
           </p>
         </section>
@@ -78,7 +78,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
               {isFa ? "نکته ایمنی" : "SAFETY NOTE"}
             </p>
-            <p dir={isFa ? "rtl" : "ltr"} className="mt-1 whitespace-pre-line text-sm leading-6 text-ink">
+            <p dir={isFa ? "rtl" : "ltr"} className="measure-body mt-1 whitespace-pre-line text-sm leading-6 text-ink">
               {safety}
             </p>
           </div>
@@ -97,11 +97,11 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
           )
             .filter(([, , fa, en]) => !!(isFa ? fa : en))
             .map(([label, labelFa, fa, en]) => (
-              <div key={label} className="border-2 border-ink bg-cream p-4 shadow-hard-sm">
+              <div key={label} className="border-2 border-ink bg-cream p-[var(--sp-4)] shadow-hard-sm">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
                   {isFa ? labelFa : label}
                 </p>
-                <p dir={isFa ? "rtl" : "ltr"} className="mt-2 whitespace-pre-line text-sm leading-6 text-ink-soft">
+                <p dir={isFa ? "rtl" : "ltr"} className="measure-body mt-2 whitespace-pre-line text-sm leading-6 text-ink-soft">
                   {isFa ? fa : en}
                 </p>
               </div>
@@ -131,7 +131,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
                   {isFa ? step.title_fa : step.title_en}
                 </p>
                 {(isFa ? step.desc_fa : step.desc_en) && (
-                  <p dir={isFa ? "rtl" : "ltr"} className="mt-1 whitespace-pre-line text-sm leading-6 text-ink-soft">
+                  <p dir={isFa ? "rtl" : "ltr"} className="measure-body mt-1 whitespace-pre-line text-sm leading-6 text-ink-soft">
                     {isFa ? step.desc_fa : step.desc_en}
                   </p>
                 )}
@@ -165,7 +165,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
                       +
                     </span>
                   </summary>
-                  <p dir={isFa ? "rtl" : "ltr"} className="whitespace-pre-line border-t-2 border-dashed border-line px-4 py-3 text-sm leading-7 text-ink-soft">
+                  <p dir={isFa ? "rtl" : "ltr"} className="measure-body whitespace-pre-line border-t-2 border-dashed border-line px-4 py-3 text-sm leading-7 text-ink-soft">
                     {a}
                   </p>
                 </details>

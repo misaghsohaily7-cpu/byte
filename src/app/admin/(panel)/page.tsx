@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { FilePlus2, Newspaper, PackagePlus } from "lucide-react";
+import { FilePlus2, Newspaper, PackagePlus, ShoppingBag } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   getDashboardStats,
   getRecentlyEdited,
@@ -49,6 +50,39 @@ function StatCard({
   );
 }
 
+/**
+ * D2 STRIP — pending counter card (brand when >0, quiet when clear).
+ * Predicates mirror the sidebar badges — strip, badge and DB agree.
+ */
+function PendingCard({ label, n }: { label: string; n: number }) {
+  return (
+    <div
+      className={cn(
+        "border-2 border-ink p-4 shadow-hard",
+        n > 0 ? "bg-brand text-cream" : "bg-surface",
+      )}
+    >
+      <p
+        className={cn(
+          "font-mono text-[10px] font-bold uppercase tracking-[0.2em]",
+          n > 0 ? "text-cream" : "text-ink-soft",
+        )}
+      >
+        {label}
+      </p>
+      <p className="mt-1 font-mono text-4xl font-bold leading-none">{String(n).padStart(2, "0")}</p>
+      <p
+        className={cn(
+          "mt-2 font-mono text-[11px] uppercase tracking-wider",
+          n > 0 ? "text-cream" : "text-ink-soft",
+        )}
+      >
+        {n > 0 ? "awaiting review" : "all clear ✓"}
+      </p>
+    </div>
+  );
+}
+
 export default async function AdminDashboardPage() {
   const t0 = Date.now();
   const [stats, recent] = await Promise.all([
@@ -67,6 +101,29 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-6" dir="ltr">
+      {/* ── D2 STAT STRIP — server-rendered, one aggregate round-trip ── */}
+      <section aria-label="Content state strip" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="RECIPES" total={stats.recipes.total} draft={stats.recipes.draft} />
+        <StatCard label="ARTICLES" total={stats.articles.total} draft={stats.articles.draft} />
+        <StatCard label="PRODUCTS" total={stats.products.total} draft={stats.products.draft} />
+        <PendingCard label="PENDING APPROVALS" n={stats.pending.approvals} />
+        <PendingCard label="PENDING COMMENTS" n={stats.pending.comments} />
+        <PendingCard label="PENDING PARTNERS" n={stats.pending.partners} />
+        {/* honest placeholder — checkout ships in 3B; disabled like the partner dash */}
+        <div
+          aria-disabled="true"
+          className="border-2 border-dashed border-ink bg-surface-dim p-4 opacity-60 shadow-none"
+        >
+          <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
+            <ShoppingBag className="h-3.5 w-3.5" aria-hidden /> SALES
+          </p>
+          <p className="mt-1 font-mono text-4xl font-bold leading-none text-ink-soft">--</p>
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-crust">
+            awaiting 3B
+          </p>
+        </div>
+      </section>
+
       {/* header + quick actions */}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>

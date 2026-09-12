@@ -8,8 +8,10 @@ type Tone = "primary" | "secondary" | "success" | "mustard" | "ghost";
 
 /**
  * Physical retro key: 2px ink border + hard 4px offset shadow.
- * On press it translates (2px, 2px) and the shadow shrinks (see .btn-key
- * in globals.css). Motion is 140ms and respects prefers-reduced-motion.
+ * On press it translates (2px, 2px) and the shadow shrinks — the drawn
+ * bottom edge stays pinned at +4px (see .btn-key in globals.css).
+ * Motion runs on the token clock (--dur-key release / --dur-press press,
+ * D1) and collapses to 1ms under prefers-reduced-motion.
  */
 const toneClasses: Record<Tone, string> = {
   primary: "bg-brand text-surface hover:bg-brand-deep",

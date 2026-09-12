@@ -26,11 +26,11 @@ type TagOption = React.ComponentProps<typeof RecipeEditClient>["tags"][number];
 type IngredientOption = React.ComponentProps<typeof RecipeEditClient>["ingredients"][number];
 
 const TABS = [
-  { key: "family", label: "FAMILY" },
-  { key: "base", label: "BASE" },
-  { key: "builder", label: "BUILDER" },
-  { key: "steps", label: "STEPS" },
-  { key: "seo", label: "SEO" },
+  { key: "family", label: "FAMILY", descFa: "خانواده و واریانت‌ها", descEn: "Family & variations" },
+  { key: "base", label: "BASE", descFa: "نامک، معرفی و برچسب‌های واریانت پایه", descEn: "Slug, intro & tags of the base variation" },
+  { key: "builder", label: "BUILDER", descFa: "گروه‌های فرمول و ریاضی زنده", descEn: "Formula groups & live baker's math" },
+  { key: "steps", label: "STEPS", descFa: "مراحل مرحله‌به‌مرحله", descEn: "Step-by-step method" },
+  { key: "seo", label: "SEO", descFa: "عنوان و توضیح متا", descEn: "Meta title & description" },
 ] as const;
 
 const TAB_KEYS: string[] = TABS.map((t) => t.key);
@@ -79,6 +79,7 @@ export function RecipeEditShell({
         statusEn: full.statusEn,
       }}
       publishApi={`/api/admin/recipes/${full.id}/publish`}
+      entityId={full.id}
       statusScope={active.toUpperCase()}
       statusDirty={isFamily ? familyDirty : builderDirty}
     >

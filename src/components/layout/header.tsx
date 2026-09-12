@@ -10,6 +10,7 @@ import { UI } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { CartLink } from "@/components/layout/cart-link";
 import { AccountMenu, AccountQuickChip } from "@/components/layout/account-menu";
+import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { RetroButton } from "@/components/retro/retro-button";
 import type { AccountRole, AccountView } from "@/lib/account-nav";
@@ -71,20 +72,16 @@ export function Header({ account }: { account?: AccountView | null }) {
   return (
     <>
       <header className="sticky top-0 z-50 border-b-2 border-ink bg-cream">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-[var(--shell-page)] items-center justify-between gap-2 px-4 sm:px-6">
           {/* logo */}
           <Link
             href="/"
             aria-label="BYTE home"
-            className="flex min-h-12 items-center gap-2 rounded-none px-1 py-2 outline-ring/50 hover:bg-surface-dim"
+            className="flex min-h-12 items-center gap-2 rounded-none px-1 py-2 hover:bg-surface-dim"
           >
-            <span
-              dir="ltr"
-              className="inline-block font-display text-xl font-bold tracking-tight sm:text-2xl"
-            >
-              BYTE<span className="text-brand">.</span>
-            </span>
-            <span aria-hidden className="hidden h-2.5 w-2.5 animate-blink bg-brand sm:inline-block" />
+            {/* D1 — the locked wordmark (red dot glued to E, NO cursor —
+                the blinking caret belongs only to the footer lock) */}
+            <ByteWordmark size={24} className="font-display text-xl font-bold sm:text-2xl" />
           </Link>
 
           {/* desktop nav — 5 primary sections */}

@@ -25,12 +25,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Globe, LoaderCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { SlugChip } from "@/components/admin/field-affordances";
 
 export interface EditorTab {
   /** URL key (e.g. "family", "builder") */
   key: string;
   /** mono label (e.g. "FAMILY") */
   label: string;
+  /** D2 — one-line bilingual description under the tab bar */
+  descFa?: string;
+  descEn?: string;
 }
 
 export interface EditorPublishState {
@@ -90,6 +94,7 @@ export function EditorShell({
   onTabChange,
   publish: initialPublish,
   publishApi,
+  entityId,
   statusScope,
   statusDirty,
   children,
@@ -103,6 +108,8 @@ export function EditorShell({
   onTabChange: (key: string) => void;
   publish: EditorPublishState;
   publishApi: string;
+  /** D2 — entity row id for the self-excluding slug chip */
+  entityId?: string;
   /** label of the ACTIVE tab, e.g. "FAMILY" / "SEO" — keeps the badge unambiguous */
   statusScope: string;
   statusDirty: boolean;
@@ -166,6 +173,15 @@ export function EditorShell({
             <Link href={listHref} className="hover:text-ink">{type}</Link>
             <span aria-hidden> / </span>
             <span className="text-ink" dir="ltr">{slug}</span>
+            {/* D2 — availability check on EDIT pages too (excludes self) */}
+            {entityId && (
+              <SlugChip
+                kind={(BREADCRUMB[type] ?? "content") as "recipes" | "articles" | "products"}
+                slug={slug}
+                excludeId={entityId}
+                className="ms-2 align-middle"
+              />
+            )}
           </nav>
           {/* save-status slot — ACTIVE scope only */}
           <span
@@ -247,6 +263,23 @@ export function EditorShell({
           </button>
         ))}
       </div>
+
+      {/* D2 — one-line bilingual description of the ACTIVE tab */}
+      {(() => {
+        const t = tabs.find((x) => x.key === activeTab);
+        if (!t?.descFa && !t?.descEn) return null;
+        return (
+          <p dir="rtl" className="-mt-2 font-mono text-[10px] leading-4 text-ink-soft">
+            {t.descFa && <span>{t.descFa}</span>}
+            {t.descFa && t.descEn && <span> / </span>}
+            {t.descEn && (
+              <span dir="ltr" className="uppercase tracking-wider">
+                {t.descEn}
+              </span>
+            )}
+          </p>
+        );
+      })()}
 
       {/* active tab's island(s) — mounted by the wrapper */}
       {children}
