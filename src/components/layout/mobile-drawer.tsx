@@ -2,12 +2,15 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ShoppingBag, UserRound, Wrench, X } from "lucide-react";
-import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, LogOut, ShoppingBag, UserRound, Wrench, X } from "lucide-react";
+import { signOut } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useCart } from "@/context/cart-context";
 import { UI, getVerticals } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
+import { AccountRow } from "@/components/layout/account-menu";
+import { accountDestinations, type AccountView } from "@/lib/account-nav";
 import { RetroButton } from "@/components/retro/retro-button";
 import { loadMotion, prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -19,6 +22,8 @@ interface MobileDrawerProps {
   open: boolean;
   onClose: () => void;
   currentPath: string;
+  /** N1 — the SAME server-resolved account the header chip renders */
+  account?: AccountView | null;
 }
 
 /**
@@ -34,16 +39,16 @@ interface MobileDrawerProps {
  * REMAINING links: articles, tags, favorites, club, about, contact —
  * plus the world chips, BYTE.ID and the language toggle.
  */
-export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) {
+export function MobileDrawer({ open, onClose, currentPath, account }: MobileDrawerProps) {
   const { t, isFa, toggle } = useLanguage();
+  const router = useRouter();
   const ui = UI.header as Record<string, string>;
   const footerUi = UI.footer as Record<string, string>;
   const recipesUi = UI.recipes as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const auth = UI.auth as Record<string, string>;
   const cartUi = UI.cart as Record<string, string>;
-  const { data: session, status } = useSession();
-  const user = session?.user ?? null;
+  const acct = UI.acct as Record<string, string>;
   const { count: cartCount } = useCart();
   const verticals = getVerticals();
 
@@ -277,27 +282,58 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
             )}
           </Link>
 
-          {/* BYTE.ID — auth row (CHANGE 5 / C5-1) */}
-          {status !== "loading" && (
+          {/* BYTE.ID — N1 role-aware section (direct links, no nested
+              menu) / plain sign-in row when anonymous */}
+          {account ? (
+            <div className="mt-4">
+              <p className="flex items-center justify-between gap-2 border-2 border-ink bg-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
+                <span dir="ltr">{accountDestinations(account).triggerLabel}</span>
+                <span dir="ltr" className="truncate font-normal normal-case opacity-70">
+                  {account.email}
+                </span>
+              </p>
+              <div className="border-x-2 border-b-2 border-ink">
+                {accountDestinations(account).items.map((item) => (
+                  <AccountRow
+                    key={item.key}
+                    item={item}
+                    onAction={onClose}
+                    className="min-h-14 border-t border-ink/15 bg-surface p-4 text-ink shadow-hard hover:bg-surface-dim"
+                  />
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    void signOut({ redirect: false }).then(() => router.push("/"));
+                  }}
+                  aria-label={t(auth, "signout_aria")}
+                  className="flex min-h-14 w-full items-center gap-3 border-t border-ink/15 bg-surface p-4 text-start text-ink shadow-hard hover:bg-surface-dim"
+                >
+                  <LogOut className="h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span dir="rtl" className="block truncate text-sm font-bold leading-5 text-brand-deep">
+                      {acct.signout_fa ?? t(auth, "signout")}
+                    </span>
+                    <span
+                      dir="ltr"
+                      className="block truncate font-mono text-[9px] font-bold uppercase tracking-widest text-brand-deep/60"
+                    >
+                      {acct.signout_en ?? "SIGN OUT"}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          ) : (
             <Link
-              href={user ? "/me" : "/login"}
+              href="/login"
               onClick={onClose}
               className="mt-4 flex min-h-14 items-center justify-between gap-3 border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest shadow-hard hover-lift"
             >
               <span className="flex min-w-0 items-center gap-3">
-                {user ? (
-                  <span
-                    aria-hidden
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-ink bg-mustard font-mono text-[10px] font-bold text-ink"
-                  >
-                    {(user.name?.[0] ?? user.email?.[0] ?? "?").toUpperCase()}
-                  </span>
-                ) : (
-                  <UserRound className="h-4 w-4 shrink-0" aria-hidden />
-                )}
-                <span className="truncate">
-                  {user ? user.name || t(auth, "account") : t(auth, "signin_short")}
-                </span>
+                <UserRound className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">{t(auth, "signin_short")}</span>
               </span>
               <Arrow className="h-4 w-4 shrink-0" aria-hidden />
             </Link>

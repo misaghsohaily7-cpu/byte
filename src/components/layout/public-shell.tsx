@@ -20,8 +20,14 @@ import { Footer } from "@/components/layout/footer";
 import { BackToTop } from "@/components/layout/back-to-top";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { MotionRoot } from "@/components/motion/motion-root";
+import { resolveAccount } from "@/lib/account";
 
-export function PublicShell({ children }: { children: React.ReactNode }) {
+export async function PublicShell({ children }: { children: React.ReactNode }) {
+  /* N1 — the role-aware account chip is resolved HERE (server layer of the
+     public header): live-user + sessionVersion + Partner row, handed down
+     as a minimal serializable prop. See src/lib/account.ts for the
+     per-request trade-off note. */
+  const account = await resolveAccount();
   return (
     <>
       {/* WebSite JSON-LD — wires the /search console into sitelinks search boxes
@@ -53,7 +59,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         {/* live tab-title language switch - document.title only,
             server metadata (FA) stays untouched for crawlers */}
         <TabTitleSync />
-        <Header />
+        <Header account={account} />
         {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
         <AccountSync />
         <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">

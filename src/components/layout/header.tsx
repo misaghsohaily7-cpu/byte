@@ -1,54 +1,60 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { Heart, LogOut, Menu, Search, UserRound } from "lucide-react";
-import { signOut, useSession } from "next-auth/react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { usePathname } from "next/navigation";
+import { Heart, Menu, Search, UserRound } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
 import { UI } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { CartLink } from "@/components/layout/cart-link";
+import { AccountMenu, AccountQuickChip } from "@/components/layout/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { RetroButton } from "@/components/retro/retro-button";
+import type { AccountRole, AccountView } from "@/lib/account-nav";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
 /**
  * BYTE header (CHANGE 2): logo + 5 primary sections —
  * HOME · RECIPES · ARTICLES · PRODUCTS · TOOLS — plus the action rail:
- * favorites ♥ / search / FA-EN / hamburger. Worlds live in the drawer's
- * secondary chip row, the footer sitemap and /recipes filter chips.
+ * favorites ♥ / cart / search / N1 role-aware account chip / FA-EN /
+ * hamburger. Worlds live in the drawer's secondary chip row, the footer
+ * sitemap and /recipes filter chips.
+ *
+ * N1 — the account trigger arrives RESOLVED SERVER-SIDE (PublicShell →
+ * resolveAccount: live user + sessionVersion + Partner row), so SSR renders
+ * it WITH ROLE and the client owns nothing but open/close. The only client
+ * transitions: sign-out hides the chip (status → unauthenticated wins over
+ * the server snapshot) and a mid-session SPA login falls back to the JWT
+ * role until the next server render refreshes it.
  */
-export function Header() {
+const JWT_ROLES: ReadonlySet<string> = new Set(["admin", "editor", "staff", "user"]);
+
+export function Header({ account }: { account?: AccountView | null }) {
   const { t, isFa, toggle } = useLanguage();
   const ui = UI.header as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const auth = UI.auth as Record<string, string>;
   const pathname = usePathname();
-  const router = useRouter();
   const { count } = useFavorites();
-  const { data: session, status } = useSession();
+  const { status, data: session } = useSession();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const user = session?.user ?? null;
-  const initials = user?.name
-    ? user.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
-    : (user?.email?.[0] ?? "").toUpperCase();
+  /* server snapshot is truth; unauthenticated (signed out client-side) is
+     STRONGER than it; loading keeps showing the server view (SSR parity). */
+  const effective: AccountView | null =
+    status === "unauthenticated"
+      ? null
+      : account ??
+        (status === "authenticated" && session?.user
+          ? {
+              role: (JWT_ROLES.has(session.user.role) ? session.user.role : "user") as AccountRole,
+              isPartner: false,
+              email: session.user.email ?? "",
+            }
+          : null);
 
   const NAV = [
     { key: "home", to: "/", active: pathname === "/" },
@@ -123,6 +129,8 @@ export function Header() {
             </Link>
             {/* P1 — cart → /cart, client-mounted count badge (hidden at 0) */}
             <CartLink className="shrink-0" />
+            {/* N1 — one-click role shortcut right next to the cart (desktop) */}
+            {effective && <AccountQuickChip account={effective} />}
             <Link
               href="/search"
               aria-label={t(ui, "search")}
@@ -136,72 +144,9 @@ export function Header() {
             >
               <Search className="h-4 w-4" aria-hidden />
             </Link>
-            {/* BYTE.ID — sign-in key / account dropdown (CHANGE 5 / C5-1) */}
-            {status === "loading" ? (
-              <span
-                aria-hidden
-                className="hidden h-12 w-12 items-center justify-center border-2 border-ink bg-surface shadow-hard-sm md:flex"
-              >
-                <span className="h-3 w-3 animate-blink bg-surface-dim" />
-              </span>
-            ) : user ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`${t(auth, "account")}: ${user.name || user.email}`}
-                    aria-current={
-                      pathname === "/me" ? "page" : undefined
-                    }
-                    className="hidden h-12 w-12 items-center justify-center border-2 border-ink bg-mustard shadow-hard-sm hover:bg-mustard/90 active:translate-x-0.5 active:translate-y-0.5 md:flex"
-                  >
-                    <span
-                      dir="ltr"
-                      className="font-mono text-xs font-bold tracking-wider text-ink"
-                    >
-                      {initials}
-                    </span>
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={8}
-                  className="rounded-none border-2 border-ink bg-cream font-mono shadow-hard"
-                >
-                  <DropdownMenuLabel className="font-mono">
-                    <span className="block truncate font-bold">{user.name || t(auth, "account")}</span>
-                    <span dir="ltr" className="block truncate text-[10px] font-normal text-ink-soft">
-                      {user.email}
-                    </span>
-                    {user.role === "staff" && (
-                      <span className="mt-1 inline-block border border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
-                        {t(auth, "role_staff")}
-                      </span>
-                    )}
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-ink/20" />
-                  <DropdownMenuItem
-                    asChild
-                    className="rounded-none font-mono text-xs font-bold uppercase tracking-widest focus:bg-surface-dim"
-                  >
-                    <Link href="/me">
-                      <UserRound className="h-4 w-4" aria-hidden />
-                      {t(auth, "profile")}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={(event) => {
-                      event.preventDefault();
-                      void signOut({ redirect: false }).then(() => router.push("/"));
-                    }}
-                    aria-label={t(auth, "signout_aria")}
-                    className="rounded-none font-mono text-xs font-bold uppercase tracking-widest text-brand-deep focus:bg-surface-dim"
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden />
-                    {t(auth, "signout")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+            {/* BYTE.ID — N1 role-aware chip / menu, plain sign-in when anon */}
+            {effective ? (
+              <AccountMenu account={effective} />
             ) : (
               <Link
                 href="/login"
@@ -240,7 +185,12 @@ export function Header() {
         </div>
       </header>
 
-      <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} currentPath={pathname} />
+      <MobileDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        currentPath={pathname}
+        account={effective}
+      />
     </>
   );
 }

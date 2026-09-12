@@ -750,6 +750,24 @@
     "google_fa": "ورود با گوگل",
     "google_en": "SIGN IN WITH GOOGLE"
   },
+  "acct": {
+    "menu_aria_fa": "منوی حساب",
+    "menu_aria_en": "ACCOUNT MENU",
+    "admin_panel_fa": "پنل مدیریت",
+    "admin_panel_en": "ADMIN PANEL",
+    "editor_panel_fa": "پنل ویرایش",
+    "editor_panel_en": "EDITOR PANEL",
+    "partner_dash_fa": "داشبورد همکار",
+    "partner_dash_en": "PARTNER DASHBOARD",
+    "app_status_fa": "وضعیت درخواست",
+    "app_status_en": "APPLICATION STATUS",
+    "my_dash_fa": "داشبورد من",
+    "my_dash_en": "MY DASHBOARD",
+    "favorites_fa": "علاقه‌مندی‌ها",
+    "favorites_en": "FAVORITES",
+    "signout_fa": "خروج",
+    "signout_en": "SIGN OUT"
+  },
   "product": {
     "kicker": "// PANTRY.ITEM",
     "sku_label_fa": "کد کالا",
