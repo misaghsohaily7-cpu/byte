@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -9,6 +7,7 @@ import {
   isAdminRole,
   sessionVersionMatches,
 } from "@/lib/repositories/users";
+import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { MembersClient } from "@/components/admin/members-client";
 
 export const dynamic = "force-dynamic";
@@ -31,32 +30,7 @@ export default async function AdminMembersPage() {
   if (!userId) redirect("/admin/login");
   const live = await getLiveUser(userId);
   if (!isAdminRole(live?.role)) {
-    return (
-      <div
-        dir="ltr"
-        className="flex min-h-[50vh] items-center justify-center p-4 [font-family:var(--font-grotesk),sans-serif]"
-      >
-        <div className="w-full max-w-sm border-2 border-ink bg-surface p-6 shadow-hard">
-          <div className="mb-3 flex items-center gap-2">
-            <ShieldAlert className="h-5 w-5 text-brand" aria-hidden />
-            <h1 className="font-mono text-sm font-bold uppercase tracking-widest">
-              Access denied — admins only
-            </h1>
-          </div>
-          <p className="mb-4 font-mono text-xs leading-relaxed text-ink-soft">
-            Membership administration needs the admin role. Your account is
-            &quot;{live?.role ?? "unknown"}&quot;. The members API would answer
-            403 anyway.
-          </p>
-          <Link
-            href="/admin"
-            className="inline-block border-2 border-ink bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
-          >
-            ← Dashboard
-          </Link>
-        </div>
-      </div>
-    );
+    return <AdminForbidden page="/admin/members" role={live?.role ?? null} />;
   }
   if (!sessionVersionMatches(session?.user?.sver, live!)) {
     redirect("/admin/login?expired=1");

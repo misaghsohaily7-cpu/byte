@@ -6,7 +6,7 @@
  */
 
 import { pizzaPresetRows } from "./dough-presets";
-import type { PastaPreset, PizzaFormulaRow, PizzaPreset } from "./dough-presets";
+import type { PastaPreset, PizzaFormulaRow, PizzaVariantPreset } from "./dough-presets";
 
 export const G_TO_OZ = 0.035274;
 export const OZ_TO_G = 28.3495;
@@ -16,6 +16,8 @@ export interface DoughRow {
   grams: number;
   /** pizza — baker's % (flour = 100) */
   pct?: number;
+  /** pizza — the flour row(s) the percentages are anchored to (UX2) */
+  isFlour?: boolean;
   /** pasta — ratio to flour (flour = 1) */
   ratio?: number;
   /** S1 — bilingual display name carried through from the resolved formula */
@@ -48,7 +50,7 @@ export interface PizzaFormulaInput {
  * total: the ScaleMultiplier drives it, the math stays pure.
  */
 export function calcPizza(
-  dough: PizzaPreset | PizzaFormulaInput,
+  dough: PizzaVariantPreset | PizzaFormulaInput,
   count: number,
   weightPerPizzaG: number,
   factor = 1,
@@ -66,6 +68,7 @@ export function calcPizza(
       key: r.key,
       grams: g(r.pct),
       pct: r.pct,
+      isFlour: isFlourRow(r),
       ...(r.nameFa !== undefined ? { nameFa: r.nameFa } : {}),
       ...(r.nameEn !== undefined ? { nameEn: r.nameEn } : {}),
     })),

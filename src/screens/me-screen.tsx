@@ -61,7 +61,6 @@ const TAB_KEY: Record<MeTab, string> = { favorites: "tab_favorites", formulas: "
 export function MeScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.me as Record<string, string>;
-  const favUi = UI.favorites as Record<string, string>;
   const { data: session, status, update } = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -411,18 +410,118 @@ export function MeScreen() {
 
   /* =================== COMMENTS =================== */
 
+  type MyCommentRow = {
+    id: string;
+    excerpt: string;
+    status: "published" | "hidden";
+    createdAt: string;
+    contentType: "article" | "variation";
+    href: string | null;
+    titleFa: string | null;
+    titleEn: string | null;
+  };
+
+  /** P2 — MY_COMMENTS: own comment history with honest status badges. */
   function CommentsTab() {
+    const [rows, setRows] = useState<MyCommentRow[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+      let ok = true;
+      void (async () => {
+        try {
+          const res = await fetch("/api/me/comments");
+          if (!res.ok) throw new Error(`my_comments_${res.status}`);
+          const data = (await res.json()) as { comments: MyCommentRow[] };
+          if (ok) setRows(data.comments);
+        } catch {
+          if (ok) {
+            setRows([]);
+            setFailed(true);
+          }
+        }
+      })();
+      return () => {
+        ok = false;
+      };
+    }, []);
+
+    if (rows === null) {
+      return (
+        <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+          <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">
+            {isFa ? ui.loading_fa : ui.loading_en}
+          </p>
+        </div>
+      );
+    }
+    if (failed) {
+      return (
+        <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+          <p className="max-w-[48ch] font-display text-lg font-bold leading-relaxed text-brand-deep">
+            {isFa ? ui.comments_err_fa : ui.comments_err_en}
+          </p>
+        </div>
+      );
+    }
+    if (rows.length === 0) {
+      return (
+        <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+          <PixelCrumb size={90} />
+          <p className="mt-5 max-w-[48ch] font-display text-lg font-bold leading-relaxed">
+            {isFa ? ui.comments_empty_fa : ui.comments_empty_en}
+          </p>
+        </div>
+      );
+    }
     return (
-      <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
-        <span className="border-2 border-ink bg-mustard px-2 py-1 font-pixel text-[10px] leading-none text-ink shadow-hard-sm">
-          {isFa ? ui.comments_soon_title_fa : ui.comments_soon_title_en}
-        </span>
-        <p className="mt-5 max-w-[48ch] font-display text-lg font-bold leading-relaxed">
-          {isFa ? ui.comments_soon_fa : ui.comments_soon_en}
+      <div>
+        <p className="mb-4 font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
+          <span dir="ltr" className="text-brand-deep">
+            {String(rows.length).padStart(2, "0")}
+          </span>{" "}
+          {isFa ? ui.tab_comments_fa : ui.tab_comments_en}
         </p>
-        <p className="mt-2 flex items-center gap-2 font-pixel text-[9px] tracking-widest text-ink-soft">
-          {favUi.err_badge}
-        </p>
+        <ol className="max-h-[34rem] overflow-y-auto border-2 border-ink bg-surface shadow-hard-sm scrollbar-thin scrollbar-thumb-ink/30">
+          {rows.map((c) => (
+            <li
+              key={c.id}
+              className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b-2 border-line px-3 py-3 last:border-b-0"
+            >
+              <span className="min-w-0 flex-1">
+                {c.href ? (
+                  <Link
+                    href={c.href}
+                    className="block truncate font-mono text-xs font-bold hover:underline"
+                  >
+                    {isFa ? c.titleFa ?? "—" : c.titleEn ?? "—"}
+                  </Link>
+                ) : (
+                  <span className="block font-mono text-xs font-bold text-ink-soft line-through">
+                    {isFa ? ui.comments_dead_fa : ui.comments_dead_en}
+                  </span>
+                )}
+                <p dir="auto" className="mt-1 text-sm leading-6 text-ink-soft">
+                  {c.excerpt}
+                </p>
+              </span>
+              <span
+                className={cn(
+                  "shrink-0 border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
+                  c.status === "published"
+                    ? "bg-leaf/20 text-leaf-deep"
+                    : "bg-mustard text-ink",
+                )}
+              >
+                {c.status === "published"
+                  ? t(ui, "comments_pub")
+                  : t(ui, "comments_pending")}
+              </span>
+              <span dir="ltr" className="shrink-0 font-mono text-[10px] text-ink-soft">
+                {c.createdAt.slice(0, 10)}
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
     );
   }
@@ -718,9 +817,13 @@ function ProfileCard({
                     <p dir="ltr" className="mt-0.5 truncate font-mono text-[11px] text-ink-soft">
                       {email}
                     </p>
-                    {role === "staff" && (
+                    {(role === "admin" || role === "editor" || role === "staff") && (
                       <span className="mt-1.5 inline-block border border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
-                        {t(auth, "role_staff")}
+                        {role === "admin"
+                          ? t(auth, "role_admin")
+                          : role === "editor"
+                            ? t(auth, "role_editor")
+                            : t(auth, "role_staff")}
                       </span>
                     )}
                   </div>

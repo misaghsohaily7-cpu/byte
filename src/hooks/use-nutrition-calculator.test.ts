@@ -79,15 +79,32 @@ describe("calculateNutrition", () => {
     expect(result2.rows.every((r) => r.amount === "0")).toBe(true);
   });
 
-  it("treats a part-unit row's raw value as grams (actual behavior)", () => {
-    // quantityToGrams passes non-convertible units through RAW, so a 100-part
-    // row contributes exactly like 100 g — documented behavior, asserted here.
+  it("SKIPS non-convertible unit rows (P5 fix — raw ≠ grams)", () => {
+    /* The old behavior passed a "part" row's raw number through as grams
+       (100 part == 100 g == 250 kcal). P5: piece/pct/part carry NO mass
+       meaning → the row contributes nothing and reports into `missing`. */
     const result2 = calculateNutrition(
       [{ ingredientId: "flour", amount: 100, unit: "part" }],
       [flour],
       1,
     );
-    expect(result2.rows[0].amount).toBe("250"); // 100 g-equivalent of 250 kcal/100g
+    expect(result2.rows[0].amount).toBe("0");
+    expect(result2.missing).toEqual(["Wheat Flour (part)"]);
+  });
+
+  it("mixes convertible and piece rows: grams count, pieces only report", () => {
+    const egg = ing({ id: "egg", nameEn: "Egg", caloriesPer100g: 143, proteinPer100g: 13 });
+    const result2 = calculateNutrition(
+      [
+        { ingredientId: "flour", amount: 100, unit: "g" }, // 250 kcal
+        { ingredientId: "egg", amount: 2, unit: "piece" }, // skipped + reported
+      ],
+      [flour, egg],
+      1,
+    );
+    expect(result2.rows[0].amount).toBe("250"); // flour only
+    expect(result2.rows[1].amount).toBe("10"); // flour protein only — no egg
+    expect(result2.missing).toEqual(["Egg (piece)"]);
   });
 
   it("guards servings ≤ 0 (divide by 1)", () => {

@@ -248,3 +248,106 @@ export async function commentTargetExists(
   }
   return !!(await db.recipeVariation.findUnique({ where: { id: contentId }, select: { id: true } }));
 }
+
+/* ------------------------------------------------------------------ */
+/* MY_COMMENTS — /api/me/comments (P2 role panels)                     */
+/* ------------------------------------------------------------------ */
+
+export type MyCommentRow = {
+  id: string;
+  /** excerpt — text truncated for the dashboard row */
+  excerpt: string;
+  status: CommentStatus;
+  createdAt: string;
+  contentType: CommentTarget;
+  /** public URL of the commented piece; null when the target is gone */
+  href: string | null;
+  titleFa: string | null;
+  titleEn: string | null;
+};
+
+/**
+ * The caller's own comments, newest first (P2 — /me MY_COMMENTS).
+ * Target hrefs resolve through slugs: article → /log/{slug}, variation →
+ * /recipes/{recipeSlug}/{variationSlug}. Deleted targets drop href only —
+ * the comment row itself stays listed with its status (honest history).
+ * 1 + 2 queries max (rows, then batch title/href lookups).
+ */
+export async function listMyComments(userId: string): Promise<MyCommentRow[]> {
+  const rows = await db.comment.findMany({
+    where: { authorId: userId },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+    select: {
+      id: true,
+      text: true,
+      status: true,
+      createdAt: true,
+      contentType: true,
+      contentId: true,
+    },
+  });
+  if (rows.length === 0) return [];
+
+  const articleIds = [...new Set(rows.filter((r) => r.contentType === "article").map((r) => r.contentId))];
+  const variationIds = [...new Set(rows.filter((r) => r.contentType === "variation").map((r) => r.contentId))];
+
+  const [articleRows, variationRows] = await Promise.all([
+    articleIds.length
+      ? db.article.findMany({
+          where: { id: { in: articleIds } },
+          select: { id: true, slug: true, titleFa: true, titleEn: true },
+        })
+      : Promise.resolve([] as Array<{ id: string; slug: string; titleFa: string; titleEn: string }>),
+    variationIds.length
+      ? db.recipeVariation.findMany({
+          where: { id: { in: variationIds } },
+          select: {
+            id: true,
+            slug: true,
+            nameFa: true,
+            nameEn: true,
+            recipe: { select: { slug: true, titleFa: true, titleEn: true } },
+          },
+        })
+      : Promise.resolve(
+          [] as Array<{
+            id: string;
+            slug: string;
+            nameFa: string;
+            nameEn: string;
+            recipe: { slug: string; titleFa: string; titleEn: string };
+          }>,
+        ),
+  ]);
+
+  const articles = new Map(articleRows.map((a) => [a.id, a]));
+  const variations = new Map(variationRows.map((v) => [v.id, v]));
+
+  return rows.map((c) => {
+    const excerpt = c.text.length > 120 ? `${c.text.slice(0, 120).trimEnd()}…` : c.text;
+    const base = {
+      id: c.id,
+      excerpt,
+      status: (isCommentStatus(c.status) ? c.status : "hidden") as CommentStatus,
+      createdAt: c.createdAt.toISOString(),
+      contentType: (isCommentTarget(c.contentType) ? c.contentType : "article") as CommentTarget,
+    };
+    if (c.contentType === "article") {
+      const a = articles.get(c.contentId);
+      return {
+        ...base,
+        href: a ? `/log/${a.slug}` : null,
+        titleFa: a?.titleFa ?? null,
+        titleEn: a?.titleEn ?? null,
+      };
+    }
+    const v = variations.get(c.contentId);
+    return {
+      ...base,
+      href: v ? `/recipes/${v.recipe.slug}/${v.slug}` : null,
+      titleFa: v ? `${v.recipe.titleFa} — ${v.nameFa}` : null,
+      titleEn: v ? `${v.recipe.titleEn} — ${v.nameEn}` : null,
+    };
+  });
+}

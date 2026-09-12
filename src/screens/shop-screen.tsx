@@ -3,8 +3,8 @@
 /**
  * /shop — THE PANTRY shelf (CHANGE 2 item 2).
  * Published products only, vertical filter chips on ?vertical= (same
- * URL-as-state contract as /recipes and /log). Display-only commerce:
- * no cart, no checkout.
+ * URL-as-state contract as /recipes and /log). Cart (P1) is a guest
+ * localStorage shelf — still NO checkout: ordering is Phase 3B.
  * The CollectionPage + ItemList JSON-LD is rendered server-side by
  * src/app/shop/page.tsx with REAL de-hashed URLs (R2 Batch C).
  */

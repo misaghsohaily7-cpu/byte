@@ -1,4 +1,8 @@
 import type { Metadata } from "next";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { getUserRole, isAdminRole } from "@/lib/repositories/users";
+import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { listAdminPartners } from "@/lib/repositories/partners";
 import { PartnersClient } from "./partners-client";
 
@@ -12,9 +16,17 @@ export const metadata: Metadata = {
 /**
  * /admin/partners (PHASE 3A) — partner moderation: approve/reject/suspend,
  * commission + trusted toggles. Server-fetched initial list; the client
- * refetches per status filter.
+ * refetches per status filter. P2 — ADMIN-ONLY page gate (retro 403 card);
+ * the API enforces requireAdmin independently.
  */
 export default async function AdminPartnersPage() {
+  const session = await getServerSession(authOptions).catch(() => null);
+  const userId = session?.user?.id;
+  const role = userId ? await getUserRole(userId) : null;
+  if (!isAdminRole(role)) {
+    return <AdminForbidden page="/admin/partners" role={role} />;
+  }
+
   const partners = await listAdminPartners("all");
   return (
     <div className="space-y-4" dir="ltr">

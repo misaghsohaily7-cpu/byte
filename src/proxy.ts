@@ -1,0 +1,49 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * BYTE — REQUEST-ID PROXY (MEGA P5; the Next 16 successor of the deprecated
+ * middleware convention — src/proxy.ts exports `proxy`). Attaches an
+ * `x-request-id` to every non-asset request: generated per request
+ * (crypto.randomUUID) or propagated from an upstream proxy that already set
+ * one. The id is echoed on the RESPONSE header (curl -D - proves it) AND
+ * injected into the request headers so server components / route handlers
+ * can read it via headers() and pass it to src/lib/logger.ts for structured
+ * lines.
+ *
+ * Dependency-free, edge-safe: no Node APIs beyond the Web-standard
+ * crypto.randomUUID (available in the proxy runtime + Node ≥ 19).
+ */
+
+const INCOMING_MAX_LEN = 128;
+
+/** Trust the upstream value only if it looks like an opaque token. */
+function sanitize(incoming: string | null): string | null {
+  if (!incoming) return null;
+  const trimmed = incoming.trim();
+  if (!trimmed || trimmed.length > INCOMING_MAX_LEN) return null;
+  /* header values cannot inject CRLF via the Headers API, but keep ids clean */
+  return /^[\w.-]+$/.test(trimmed) ? trimmed : null;
+}
+
+function newId(): string {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  /* deterministic-shaped fallback (old runtimes) — still unique enough */
+  return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
+}
+
+export function proxy(request: NextRequest) {
+  const id = sanitize(request.headers.get("x-request-id")) ?? newId();
+
+  const headers = new Headers(request.headers);
+  headers.set("x-request-id", id);
+
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("x-request-id", id);
+  return response;
+}
+
+export const config = {
+  /* everything except Next internals + static asset extensions */
+  matcher: "/((?!_next/static|_next/image|_next/webpack-hmr|favicon.ico|.*\\.(?:svg|png|jpe?g|webp|gif|ico|txt|xml|json|woff2?)$).*)",
+};

@@ -2,20 +2,24 @@
 
 /**
  * PHASE 2 — live nutrition calculator (client-side ONLY, no DB writes).
+ * P5 fix: units WITHOUT a gram conversion (piece / pct / part —
+ * `toGramsPer` null) are now genuinely SKIPPED from the sums and counted
+ * in `missing`, instead of silently contributing their raw number as grams.
+ * (quantityToGrams' raw pass-through exists for the baker's-% RECEIPT
+ * projection; per-100g nutrition may not use it — a percent is not a mass.)
  *
  * Formula, per formula item:
  *   grams  = amount × unit.toGrams        (src/lib/units.ts registry)
  *   value  = (grams / 100) × nutrient_per_100g
  * Items with an ingredient missing nutrition data are SKIPPED (counted in
- * `missing`); units without a gram conversion (piece / pct / part) are
- * skipped the same way. Sums are divided by `servings` for per-serving rows.
+ * `missing`). Sums are divided by `servings` for per-serving rows.
  *
  * Output rows mirror the NUTRITION.SYS repeater shape (label / amount /
  * unit / dailyValue as strings) and the public NutritionRow projection.
  */
 
 import { useCallback } from "react";
-import { quantityToGrams } from "@/lib/units";
+import { toGramsPer } from "@/lib/units";
 
 export type CalculatorFormulaItem = {
   ingredientId: string;
@@ -88,7 +92,14 @@ export function calculateNutrition(
       missing.push(ing ? `${ing.nameEn ?? ing.id}` : item.ingredientId);
       continue;
     }
-    const grams = quantityToGrams(item.amount, item.unit ?? "g");
+    /* P5 — mass-convertible units only: piece/pct/part rows have NO gram
+       meaning, so they contribute NOTHING and surface in `missing`. */
+    const per = toGramsPer(item.unit ?? "g");
+    if (per === null) {
+      missing.push(`${ing.nameEn ?? ing.id} (${item.unit ?? "g"})`);
+      continue;
+    }
+    const grams = item.amount * per;
     const scale = grams / 100;
     totals.calories += (ing.caloriesPer100g ?? 0) * scale;
     totals.protein += (ing.proteinPer100g ?? 0) * scale;

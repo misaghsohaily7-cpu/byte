@@ -35,6 +35,9 @@ type Counts = {
   recipes: number;
   approvedProducts: number;
   approvedRecipes: number;
+  /** P2 — the stats row shows the approval split honestly */
+  pendingProducts: number;
+  pendingRecipes: number;
 };
 
 export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile; counts: Counts }) {
@@ -111,7 +114,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
             </div>
             <p className="mt-1 font-display text-2xl font-bold">{counts.products}</p>
             <p className="font-mono text-[10px] uppercase tracking-wider text-leaf-deep">
-              {counts.approvedProducts} approved · public
+              {counts.approvedProducts} approved · <span className="text-crust">{counts.pendingProducts} pending</span>
             </p>
           </Link>
           <Link
@@ -126,7 +129,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
             </div>
             <p className="mt-1 font-display text-2xl font-bold">{counts.recipes}</p>
             <p className="font-mono text-[10px] uppercase tracking-wider text-leaf-deep">
-              {counts.approvedRecipes} approved · public
+              {counts.approvedRecipes} approved · <span className="text-crust">{counts.pendingRecipes} pending</span>
             </p>
           </Link>
           <div className="border-2 border-ink bg-surface p-4 shadow-hard">
@@ -137,6 +140,23 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
               <span className="border-2 border-leaf-deep bg-leaf/10 px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-widest text-leaf-deep">
                 approved · تأیید شده
               </span>
+            </p>
+          </div>
+          {/* P2 — SALES: honest disabled state, no invented numbers (3B) */}
+          <div
+            className="border-2 border-dashed border-line bg-surface-dim p-4"
+            aria-disabled="true"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                فروش · Sales
+              </span>
+              <span className="border-2 border-ink bg-cream px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
+                soon
+              </span>
+            </div>
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
+              منتظر سفارش‌ها · awaiting orders (3B)
             </p>
           </div>
         </section>

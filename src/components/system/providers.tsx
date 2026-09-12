@@ -5,6 +5,7 @@ import { SessionProvider } from "next-auth/react";
 import { ThemeProvider } from "@/components/system/theme-provider";
 import { LanguageProvider } from "@/context/language-context";
 import { FavoritesProvider } from "@/context/favorites-context";
+import { CartProvider } from "@/context/cart-context";
 
 /**
  * Global client providers (R2 migration — formerly wrapped inside
@@ -17,7 +18,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <SessionProvider>
       <ThemeProvider>
         <LanguageProvider>
-          <FavoritesProvider>{children}</FavoritesProvider>
+          <FavoritesProvider>
+            <CartProvider>{children}</CartProvider>
+          </FavoritesProvider>
         </LanguageProvider>
       </ThemeProvider>
     </SessionProvider>

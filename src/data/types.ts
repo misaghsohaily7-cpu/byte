@@ -336,25 +336,5 @@ export interface PartnerRef {
   slug: string;
 }
 
-/**
- * BYTE LAB module card — the /tools hub grid is DATA-DRIVEN: adding a
- * future lab tool (RATIO.LAB, LAMINATION.CALC, …) means appending one
- * row to lab-modules.json, no JSX changes. `icon` is a key resolved to
- * a lucide icon by the tools screen (calculator/scale/layers/droplets).
- */
-export interface LabModule {
-  /** mono module id — stays EN in both languages, like FERMENT.SYS */
-  id: string;
-  /** localized display name (FA; both languages for tool cards) */
-  name_fa?: string;
-  /** optional EN display name (tools cards show it in EN mode) */
-  name_en?: string;
-  /** route for active modules */
-  to?: string;
-  active: boolean;
-  icon: string;
-  /** owner world — shows as the little color square */
-  vertical: string;
-  desc_fa: string;
-  desc_en: string;
-}
+/* MEGA P3: the LabModule interface was retired with lab-modules.json —
+   the BYTE LAB hub now renders from src/lib/tools/calculator-registry.ts. */

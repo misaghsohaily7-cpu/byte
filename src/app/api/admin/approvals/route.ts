@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin-guard";
+import { requirePanel } from "@/lib/admin-guard";
 import { getApprovalCounts, listPendingApprovals } from "@/lib/repositories/partners";
 
 /**
  * GET /api/admin/approvals (PHASE 3A)
  *   ?type=products|recipes — pending rows with partner attribution
  *   ?scope=counts          — sidebar badge counts {partners, products, recipes}
+ * P2 role panels → requirePanel (the editor's Approvals desk reads this;
+ * partner APPLICATION management stays admin-only on /admin/partners).
  */
 export async function GET(request: Request) {
-  const guard = await requireAdmin();
+  const guard = await requirePanel();
   if (!guard.ok) return guard.res;
 
   const url = new URL(request.url);

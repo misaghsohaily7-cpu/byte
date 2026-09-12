@@ -1,0 +1,255 @@
+# BYTE — ARCHITECTURE
+
+The working map of the codebase: what exists, where truth lives, and which
+conventions are load-bearing. Written at MEGA-PHASE P4; sections marked with
+phase tags reference the delivery history in the worklog.
+
+Stack: **Next.js 16 (App Router, Turbopack) · Prisma + PostgreSQL · Tailwind
+v4 · zod · next-auth v4 (credentials + optional Google) · vitest**. No Redis,
+no queue, no Sentry (yet) — everything runs against one local Postgres.
+
+---
+
+## 1. Domain model
+
+```
+User ──┬── 1:1 ── Partner (B2B brand; status: pending|approved|suspended,
+       │          isTrusted, commissionRate, verticals M2M Vertical)
+       ├── 1:N ── Recipe   (authorId — editorial attribution, C1 profiles)
+       ├── 1:N ── Article  (authorId)
+       ├── 1:N ── Product  (partnerId — 3A partner submissions)
+       ├── 1:N ── Subscription ── N:1 MembershipPlan (BYTE CLUB, R5b)
+       ├── 1:N ── Favorite (@@unique userId+contentType+contentId;
+       │          contentId stores SLUGS, mirrors the localStorage shelf)
+       ├── 1:N ── Comment  (contentType variation|article + DB-id target,
+       │          status published|hidden)
+       └── 1:N ── UserSetting (@@unique userId+key)
+
+Vertical ──< Recipe ──< RecipeVariation ── Formula (embedded JSON, §6)
+                                        └─< FormulaItem >─ Ingredient
+Vertical ──< Article, Product (+ ProductVariant placeholder, unused)
+Tag (grouped: tagGroup + kind) ── M2M ── Recipe | Article | Product
+```
+
+Key facts:
+
+- **Family → Variation** is the content spine: a `Recipe` owns
+  `RecipeVariation`s (flours/ferment variants); the calculator tools, the
+  recipe screens and the admin editors all speak this pair (§5, §7).
+- **No numeric price.** `priceFa/priceEn` (and `*_fa/*_en` everywhere money
+  appears) are EDITORIAL strings ("۸۵۰٬۰۰۰ تومان"); the cart parses digits
+  from them with BigInt math (`src/lib/cart-math.ts`) — display truth only,
+  never arithmetic on strings elsewhere.
+- Ingredients are a registry of rows (`Ingredient`: id, bilingual name,
+  type, nutrition per-100g) referenced by `FormulaItem`.
+- Passwords: bcryptjs hash on `User.passwordHash`; `User.isActive` soft
+  disable; `User.sessionVersion` powers session invalidation (§2).
+
+## 2. Auth & sessions
+
+- next-auth v4, **JWT strategy** (30-day), credentials provider only
+  (Google gated by `NEXT_PUBLIC_GOOGLE_ENABLED`). Login normalizes
+  `email.trim().toLowerCase()`; `authorize()` refuses accounts without a
+  hash or with `isActive === false`.
+- **Guards** (`src/lib/me-guard.ts`, `src/lib/admin-guard.ts`):
+  - `requireLiveMe()` — every `/api/me*` route: session → LIVE DB user →
+    must exist and be active. The JWT is only a pointer; the DB is the gate.
+  - `requirePanel()` / `requireAdmin()` — `/api/admin*`: live role from DB
+    (`admin|editor|staff` ∈ PANEL_ROLES; `staff` ≡ editor) plus
+    `sessionVersionMatches(session.sver, live)`.
+  - Pages: the `(panel)` layout admits panel roles; ADMIN-only pages
+    (users, partners, members, profile edit) run their own `isAdminRole`
+    check and render the shared `<AdminForbidden>` retro 403 card — the API
+    layer is the real boundary, the page card is UX. Editors additionally
+    get a TRIMMED nav (Content / Approvals / Registry only —
+    `admin-chrome.tsx`).
+- **sessionVersion** bump (password change, role change, admin deactivate)
+  silently invalidates every stale token: guards compare and bounce to
+  login (`?expired=1`). Client refreshes its own copy via `update()`.
+- **Rate limits** (`src/lib/rate-limit.ts`, in-memory sliding window):
+  register 5/10min·IP · forgot 3/h·email · reset 15min·IP 10 ·
+  change-pw 5/15min · comment 5/h · partner-apply 5/15min · uploads
+  20–40/10min · payments 10/h. Process-local — see §9/§10 for the
+  multi-instance trigger to move it to Redis.
+- **Password reset**: single-use token stored hashed, expiry window, email
+  is dev-console/logged until SMTP lands; `/reset-password` exchanges it and
+  bumps sessionVersion.
+
+## 3. Content pipeline & visibility
+
+Public content is gated by ONE rule (`src/data/index.ts`):
+
+```
+visible = published === true
+       && approvalStatus === "approved"
+       && (partnerId === null || partner.status === "approved")
+```
+
+So a suspended partner's approved products vanish publicly without touching
+the rows (P2 test: `test-p3-hidden-yeast`). Partner submissions enter as
+`approvalStatus: "pending"` → Approvals desk (panel role) flips them.
+
+- **Read path**: the (site) layout builds one DB snapshot per render →
+  `ContentProvider` (client) serves the same sync getters the old JSON
+  consts did (`@/data` server ↔ `@/data/client`, identical contracts).
+- **Write path**: every publish/approval change calls
+  `revalidateContent()` (`src/lib/revalidate-content.ts`) — a deterministic
+  FULL sweep (home, listings, all dynamic detail routes via
+  `revalidatePath(path, "page")`, writers/partners/tag pages, sitemap).
+- **Caching**: public routes export `revalidate = 60` (ISR);
+  account surfaces are `force-dynamic`. `/api/admin/revalidate` re-exposes
+  the sweep for staff sessions + `REVALIDATE_SECRET` script calls.
+- **Redis trigger criteria** (not needed today): the moment the app runs
+  >1 node or ISR must share caches, `rate-limit.ts` and the sweep semantics
+  need a shared store (Upstash/Redis `revalidateTag`), not a code rewrite —
+  both are single-module seams by design.
+
+## 4. Bilingual rules
+
+- Every localizable field is an `xxx_fa` / `xxx_en` PAIR (columns, JSON
+  blobs, ui.json keys). Persian is the product default; `lang` lives in a
+  client context + cookie.
+- `pickField(obj, field, lang)` (→ `t(ui, "key")` in components) falls back
+  `lang → fa → en → ""`. Callers pass the BARE field name ("comments_pub"),
+  never a suffixed one.
+- All UI copy lives in `src/data/ui.json` under per-screen blocks
+  (cart, me, auth, tools…). New blocks follow the same `key_fa/key_en`
+  convention; typed access is `UI.block as Record<string, string>`.
+- Render direction switches with language (`dir="rtl"` on text surfaces);
+  mono chrome strings (INPUT.SYS, PICK.A.FAMILY, 403) stay LTR always.
+  Digits: English view = Latin, Persian view = ۰-۹ (cart-math handles both
+  directions of parsing).
+
+## 5. Measurement system
+
+- **Units** (`src/lib/units.ts`): one registry `UNITS` (mass/volume/count/
+  ratio kinds) + `toGramsPer(unit)` conversion table; `UNIT_ENUM` feeds zod;
+  unknown units return `null` (never guessed).
+- **measureMode** on a variation: `bakers` (percentages — the tool/scaler
+  domain), `standard` (ABSOLUTE amounts: `bakersPct` carries the gram
+  amount; unit column tells the kind), `ratio` (pasta-style, flour = 1).
+  The DB column is shared; the mode decides interpretation — normalize at
+  the edge, never mutate stored rows.
+- **Dough-source single truth**: `src/lib/tools/dough-source.ts` is THE
+  resolver — every pizza family either maps to a live recipe
+  (`DOUGH_FAMILY_MAP`) whose gated baker's-mode variations REPLACE its
+  preset variants (DB wins entirely, flour normalized to Σ100) or falls
+  back to static presets. `isScalableBakersVariation()` is the one gate the
+  pizza tool, the bread scaler and the calculator payload all share —
+  tool disagreement is structurally impossible.
+- Nutrition: per-100g `Ingredient` rows × formula grams (`use-nutrition`
+  hook); rows whose unit has no `toGrams` entry are SKIPPED and reported
+  as missing (§10 — P5 rule), never treated as grams.
+
+## 6. JSON blob policy
+
+Every Prisma `Json` column has a zod schema in
+`src/lib/schemas/content-json.ts` — **the same module is imported by the
+server repositories AND by the admin editors**, so both sides validate the
+same contract (`steps`, `story`, `body`, `formula` + items, `features*`,
+`meta`, `tagSlugs`, `related*Ids`, `imagesJson`, review meta…).
+
+Rules:
+
+1. **Validate on write, normalize on read.** Rows are stored as authored;
+   mappers (`@/data` `mapRow`, admin repos) run `safeParse` + fill defaults
+   AT QUERY TIME. A malformed legacy row degrades to a safe empty shape —
+   it never crashes a page and never silently rewrites the DB.
+2. No blob is "free-form" — an untyped blob is how drift becomes folklore.
+   New blob columns require a registry entry + test (`content-json.test.ts`
+   pins the contract).
+3. Embedded-value convention: no second-class tables for small value
+   objects (Formula items, Fermentation, SEO meta) — they live in the
+   parent's JSON and are addressed by path, keeping writes single-statement
+   and atomic.
+
+## 7. Admin UI contract
+
+- **Shell**: `admin-chrome.tsx` — mono window-chrome nav (16 sections),
+  role-filtered deck (§2), pending-count badges, cream/ink/mustard retro
+  tokens (`border-2 border-ink`, `shadow-hard`, mono uppercase labels,
+  pixel hints). Admin views are LTR (`dir="ltr"`) by convention — they are
+  staff tooling, not the public bilingual product.
+- **Canonical URLs**: `/admin/recipes/<slug>/edit`,
+  `/admin/articles/<slug>/edit`, `/admin/products/<slug>/edit` — list
+  → EDIT, never modals for content; the editor tabs (Basics / Variations /
+  Formula / SEO / Media…) own one field family each and write through
+  dedicated `/api/admin/*` routes with the §6 zod registry.
+- **Guard contract**: pages may 403-card for UX, but every admin mutation
+  re-checks `requirePanel`/`requireAdmin` LIVE. Editor-writable surfaces:
+  content, registry, approvals; user/partner/member/settings are admin-only
+  down to the API.
+- **Publishing side effects**: any status flip calls `revalidateContent()`
+  server-side; the client never re-fetches the whole snapshot.
+
+## 8. Quality gates
+
+`node .\node_modules\typescript\bin\tsc --noEmit` → **must exit 0** (bare
+`npx tsc` resolves the WRONG compiler in this repo — never use it).
+
+- `npx eslint src` → 0 errors (React Compiler lint is on: no setState in
+  effects, memo-preservation rules — respect them instead of disabling).
+- `npx next build` → 0 errors; build also regenerates route validator types
+  (run it after route renames before trusting tsc).
+- `npx vitest run` → all green; pure logic ONLY (math, schemas, guards'
+  helpers) — components are verified live, not with DOM tests.
+- `src/lib/cart-math.ts` + tool math: BigInt beyond float safety is pinned
+  by test (10^10 × 99); tsconfig target is **ES2017**, so BigInt LITERALS
+  (`10n`) are forbidden — use `BigInt("…")`.
+- StrictMode double-render safety: external stores (`favorites-context`,
+  `cart-context`) use lazy caches + `useSyncExternalStore` with a constant
+  server snapshot → zero hydration mismatch, badge renders only client-side.
+- Live QA matrix (manual, curl + browser): login dance via
+  `/api/auth/csrf` + `/api/auth/callback/credentials`, role surfaces,
+  status codes (307/401/403/404 contracts above), bilingual render spot
+  checks. Test accounts: `node prisma/seed-test-accounts.mjs` (P2) prints
+  the credential table; seeded emails are namespaced to `@test.byte`.
+
+## 9. Ops notes (Windows-local reality)
+
+- PostgreSQL runs as the local service; `DATABASE_URL`/`DIRECT_URL` point at
+  it (pooled + direct). Migrations: `npx prisma migrate dev` — ONLY when a
+  plan explicitly calls for one (data-only changes use idempotent `node
+  prisma/seed-*.mjs` scripts).
+- `prisma generate` can fail with **ETXTBSY** while the dev server holds
+  `query engine` DLLs: stop the dev-server BACKGROUND JOB (never
+  `taskkill /F` on unrelated PIDs), regenerate, restart. NEVER delete
+  `.next` while a server runs.
+- Long commands (>60 s) on the live server are usually waiting on a port or
+  a lock — probe `http://localhost:3000` first; an existing responder means
+  USE it, don't start a second dev server.
+- PowerShell is the shell: curl is `curl.exe`, `$` needs care inside `-c`
+  strings (prefer probe FILES over `node -e` one-liners), and JSON request
+  bodies go through a temp `@file` to survive quoting.
+
+## 10. Roadmap anchors
+
+**Shipped**: content DB switch (R3-M) · publish-state + ISR engine (R4a) ·
+editors + SEO + media (R4b) · accounts/guards (R5a) · BYTE CLUB plans +
+mock payments (R5b) · C-series UX (profiles, comments moderation,
+favorites, sessions) · T-series tools + A.1 · H1–H3 · UX1 shared results
+pipeline · UX2 family/variant everywhere · PHASE 3A partners (apply,
+approve, submit, publish-gate) · S1 dough-source resolver · **MEGA P1 cart
++ guest persistence · P2 role panels + favorites DB + test accounts · P3
+calculator registry + engine**.
+
+**Next**:
+
+- **3B — ORDERS**: the cart's disabled CHECKOUT and the partner dash's
+  SALES card are the two honest stubs; the order/checkout line items,
+  inventory (`inStock`) flows and partner revenue split land together.
+- **Comments/ratings round 2**: per-variation ratings, rich comment
+  threading; the `Comment.status` half already exists.
+- **COOK MODE**: step-by-step full-screen method runner off the bilingual
+  `StepBlock` pipeline (pro-tip gating fields already carry the lock marker).
+- **Sentry**: deferred until a DSN exists — `src/lib/logger.ts`
+  + the request-id proxy (P5, below) were made drop-in compatible so wiring
+  the error-report hook is one call. `NEXT_PUBLIC_*` stays free of
+  third-party network calls until then.
+- **Redis/multi-instance: only when §3's trigger criteria hit.**
+- **Observability (P5, shipped):** `src/proxy.ts` (Next 16's successor of the
+  deprecated `middleware` convention) attaches `x-request-id` (UUID, echoed
+  on the response, propagated from upstream if present); `src/lib/logger.ts`
+  emits one JSON line (`level, msg, time, requestId?, ms?, err?`) and
+  `reportError()` is the documented Sentry seam — implemented via
+  `setErrorReporter()` the day a DSN exists, zero call-site changes.

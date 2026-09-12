@@ -6,9 +6,9 @@ import {
   gramsToOz,
   ozToGrams,
 } from "./dough-math";
-import { PASTA_DOUGHS, PIZZA_DOUGHS, type PizzaFormulaRow } from "./dough-presets";
+import { PASTA_DOUGHS, PIZZA_FAMILIES, type PizzaFormulaRow } from "./dough-presets";
 
-const napoletana = PIZZA_DOUGHS.find((p) => p.key === "napoletana")!;
+const napoletana = PIZZA_FAMILIES.find((f) => f.key === "napoletana")!.variants[0];
 const freshEgg = PASTA_DOUGHS.find((p) => p.key === "fresh_egg")!;
 
 describe("calcPizza — preset path (napoletana)", () => {

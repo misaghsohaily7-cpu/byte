@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdmin } from "@/lib/admin-guard";
+import { requirePanel } from "@/lib/admin-guard";
 import { setApprovalStatus } from "@/lib/repositories/partners";
+import { logError } from "@/lib/logger";
 
 /**
  * PUT /api/admin/approvals/[type]/[id] (PHASE 3A) — set approvalStatus
  * (approve → shows publicly; reject → hidden). type: products|recipes.
+ * P2 role panels → requirePanel (content approval is editor work).
  */
 
 const bodySchema = z.object({
@@ -13,7 +15,7 @@ const bodySchema = z.object({
 });
 
 export async function PUT(request: Request, { params }: { params: Promise<{ type: string; id: string }> }) {
-  const guard = await requireAdmin();
+  const guard = await requirePanel();
   if (!guard.ok) return guard.res;
 
   try {
@@ -30,7 +32,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ type
     if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("[admin/approvals] error:", error);
+    logError("[admin/approvals PUT]", error, {
+      requestId: request.headers.get("x-request-id"),
+    });
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

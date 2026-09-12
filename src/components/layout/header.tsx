@@ -16,6 +16,7 @@ import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
 import { UI } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
+import { CartLink } from "@/components/layout/cart-link";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { RetroButton } from "@/components/retro/retro-button";
 import { cn } from "@/lib/utils";
@@ -120,6 +121,8 @@ export function Header() {
                 </span>
               )}
             </Link>
+            {/* P1 — cart → /cart, client-mounted count badge (hidden at 0) */}
+            <CartLink className="shrink-0" />
             <Link
               href="/search"
               aria-label={t(ui, "search")}

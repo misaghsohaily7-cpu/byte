@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/language-context";
 import { UI, getVertical, type Product } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { TagChip } from "@/components/retro/tag-chip";
+import { AddToCart } from "@/components/retro/add-to-cart";
 
 /**
  * PANTRY product card — links to /shop/:slug (R5a item 2: the detail page
@@ -97,6 +98,8 @@ export function ProductCard({ product }: { product: Product }) {
             aria-hidden
           />
         </span>
+        {/* P1 — ADD TO CART ⇄ stepper (nested in the card link: clicks swallowed) */}
+        <AddToCart product={product} nested className="mt-3 w-full" />
       </div>
     </Link>
   );

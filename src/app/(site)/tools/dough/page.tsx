@@ -1,44 +1,18 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { UI } from "@/data";
-import { DoughCalculatorScreen } from "@/screens/dough-calculator-screen";
+import { redirect } from "next/navigation";
 
 /**
- * /tools/dough — DOUGH.CALC, real server route shell (R2 Batch C).
- * Metadata + canonical are server-rendered; the fully-interactive
- * calculator hydrates inside as a client component. ?v=<recipe>/<variation>
- * deep links keep working exactly as before (the screen preloads the
- * formula from the repository layer). useSearchParams needs the
- * Suspense boundary for static prerendering.
+ * /tools/dough — MOVED (MEGA P3): the old DOUGH.CALC screen folded into the
+ * registry-driven /tools/bread-scaler engine (the ?v=<recipe>/<variation>
+ * deep-link contract survives — the query is forwarded and the engine
+ * pre-selects the matching recipe + variation). Server redirect = 307.
  */
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const ui = UI.tools as Record<string, string>;
-  return {
-    title: "ماشین‌حساب خمیر — BYTE LAB",
-    description: ui.calc_sub_fa ?? ui.calc_sub_en,
-    alternates: { canonical: "/tools/dough" },
-    openGraph: {
-      title: "ماشین‌حساب خمیر — BYTE LAB | BYTE",
-      description: ui.calc_sub_fa ?? ui.calc_sub_en,
-      url: "/tools/dough",
-    },
-  };
-}
-
-export default function DoughCalculatorPage() {
-  return (
-    <Suspense
-      fallback={
-        <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
-          <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
-            LOADING…
-          </p>
-        </div>
-      }
-    >
-      <DoughCalculatorScreen />
-    </Suspense>
-  );
+export default async function OldDoughPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ v?: string }>;
+}) {
+  const { v } = await searchParams;
+  redirect(v ? `/tools/bread-scaler?v=${encodeURIComponent(v)}` : "/tools/bread-scaler");
 }

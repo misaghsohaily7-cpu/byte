@@ -1,13 +1,14 @@
 import ui from "./ui.json";
-import labModulesData from "./lab-modules.json";
-import type { Article, Formula, LabModule } from "./types";
+import type { Article, Formula } from "./types";
 
 /**
  * BYTE data layer - SHARED half (R3-M Step 3, repository switch).
  *
  * Client-safe, context-free, Prisma-free: pure helpers + static registries
- * (ui.json + lab-modules.json) needed by BOTH the server ("@/data") and the
- * browser ("@/data/client"). NOTHING in this module may import @prisma/client.
+ * (ui.json) needed by BOTH the server ("@/data") and the browser
+ * ("@/data/client"). NOTHING in this module may import @prisma/client.
+ * (MEGA P3: the lab-modules.json hub registry was replaced by the typed
+ * CALCULATOR REGISTRY at src/lib/tools/calculator-registry.ts.)
  *
  * Content (recipes/variations/articles/products/tags/verticals/ingredients)
  * now lives in PostgreSQL: the server module ("@/data") maps Prisma rows 1:1
@@ -27,7 +28,6 @@ export type {
   FormulaItem,
   FormulaTarget,
   Ingredient,
-  LabModule,
   Product,
   RecipeFamily,
   StepBlock,
@@ -40,12 +40,6 @@ export type Bilingual = Record<string, unknown>;
 export type Lang = "fa" | "en";
 
 export const UI = ui as unknown as Record<string, Record<string, unknown>>;
-export const LAB_MODULES = labModulesData as unknown as LabModule[];
-
-/** BYTE LAB hub cards - data-driven (lab-modules.json), in file order. */
-export function getLabModules(): LabModule[] {
-  return [...LAB_MODULES];
-}
 
 /* ------------------------------------------------------------------ */
 /* Bilingual field picking                                             */

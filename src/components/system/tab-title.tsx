@@ -73,10 +73,6 @@ const STATIC_TITLES: Record<string, BilingualTitle> = {
   "/recipes": { fa: "دستورها | BYTE", en: "RECIPES | BYTE" },
   "/log": { fa: "لاگ | BYTE", en: "THE LOG | BYTE" },
   "/tools": { fa: "آزمایشگاه بایت — BYTE LAB | BYTE", en: "THE LAB | BYTE" },
-  "/tools/dough": {
-    fa: "ماشین‌حساب خمیر — BYTE LAB | BYTE",
-    en: "DOUGH.CALC — BYTE LAB | BYTE",
-  },
   "/shop": { fa: "قفسه‌ی بایت | BYTE", en: "THE PANTRY | BYTE" },
   "/search": { fa: "جستجو | BYTE", en: "SEARCH | BYTE" },
   "/favorites": { fa: "علاقه‌مندی‌ها | BYTE", en: "FAVORITES | BYTE" },
@@ -96,6 +92,9 @@ const SECTION_TITLES: ReadonlyArray<readonly [string, BilingualTitle]> = [
   ["/log", { fa: "لاگ | BYTE", en: "THE LOG | BYTE" }],
   ["/tags", { fa: "برچسب | BYTE", en: "TAG | BYTE" }],
   ["/shop", { fa: "قفسه‌ی بایت | BYTE", en: "THE PANTRY | BYTE" }],
+  /* MEGA P3 — /tools/<slug> calculators share the LAB title until their own
+     metadata streams in; the old dead /tools/dough static entry is gone. */
+  ["/tools", { fa: "آزمایشگاه بایت — BYTE LAB | BYTE", en: "THE LAB | BYTE" }],
 ];
 
 /* Unknown paths are 404s — same strings the not-found shell serves. */

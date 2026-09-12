@@ -13,9 +13,11 @@
  * - Sign-in    → one-time per sign-in: server rows ∪ local shelf → written
  *                back to both (flag `byte:sync:favs:<userId>` in
  *                sessionStorage; retried on next load if the fetch failed).
- * - Signed in  → every toggle/remove/clear/import is mirrored to the server
- *                fire-and-forget; local state stays the display source so
- *                the UI is optimistic and instant.
+ * - Signed in  → every toggle/remove/clear/import is mirrored to the
+ *                server optimistic-first; a FAILED mirror ROLLS BACK that
+ *                one change locally (P2) so local never lies about the
+ *                server state. Local state stays the display source so
+ *                the UI is instant.
  */
 
 import {
@@ -233,16 +235,35 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         [key]: has ? current[key].filter((s) => s !== slug) : [...current[key], slug],
       });
       if (userId) {
-        void apiPost({ mode: "toggle", type, id: slug }).catch(() => {});
+        /* P2 — optimistic write with ROLLBACK: if the server refuses the
+           mirror, undo exactly this slug (later changes to other slugs stay) */
+        void apiPost({ mode: "toggle", type, id: slug }).catch(() => {
+          const now = read();
+          if (now[key].includes(slug) === !has) {
+            write({
+              ...now,
+              [key]: now[key].includes(slug)
+                ? now[key].filter((s) => s !== slug)
+                : [...now[key], slug],
+            });
+          }
+        });
       }
     },
     [userId],
   );
 
   const clearAll = useCallback(() => {
+    const prev = read();
     write({ recipes: [], products: [], articles: [] });
     if (userId) {
-      void apiPost({ mode: "clear" }).catch(() => {});
+      void apiPost({ mode: "clear" }).catch(() => {
+        const now = read();
+        // restore only if the shelf is still the cleared one
+        if (now.recipes.length === 0 && now.products.length === 0 && now.articles.length === 0) {
+          write(prev);
+        }
+      });
     }
   }, [userId]);
 

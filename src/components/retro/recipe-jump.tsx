@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 
 export interface RecipeJumpProps {
   slug: string;
+  /** UX2 — override the target (deep link to /recipes/{slug}/{variation}) */
+  href?: string;
   titleFa: string;
   titleEn: string;
   /** optional thumbnail — decorative (title text carries the label) */
@@ -23,13 +25,13 @@ export interface RecipeJumpProps {
   className?: string;
 }
 
-export function RecipeJump({ slug, titleFa, titleEn, image, note, className }: RecipeJumpProps) {
+export function RecipeJump({ slug, href, titleFa, titleEn, image, note, className }: RecipeJumpProps) {
   const { isFa } = useLanguage();
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   return (
     <Link
-      href={`/recipes/${slug}`}
+      href={href ?? `/recipes/${slug}`}
       aria-label={isFa ? `رفتن به دستور ${titleFa}` : `Open recipe: ${titleEn}`}
       className={cn(
         "no-print group flex w-full items-center gap-3 border-2 border-ink bg-mustard px-4 py-3 text-ink shadow-hard",

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
+import { headers } from "next/headers";
 import { requireLiveMe } from "@/lib/me-guard";
 import { db } from "@/lib/db";
+import { logError } from "@/lib/logger";
 
 /**
  * /api/me/favorites — server mirror of the favorites shelf (C5-2).
@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
  *         { mode: "remove", type, id }   → delete one entry
  *         { mode: "clear" }              → wipe the user's shelf
  *         { mode: "merge", items: […] }  → union-add (skip duplicates), return all
+ * DELETE → ?type=recipe|product|article&id=slug  → delete one entry (P2 verb)
  *
  * Union-only sync policy: sign-in merges local→server (nothing is ever
  * lost); deletions propagate per-toggle while signed in.
@@ -21,6 +22,10 @@ import { db } from "@/lib/db";
 
 const favType = z.enum(["recipe", "product", "article"]);
 const favItem = z.object({ type: favType, id: z.string().trim().min(1).max(120) });
+const delQuery = z.object({
+  type: favType,
+  id: z.string().trim().min(1).max(120),
+});
 
 const bodySchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("toggle"), type: favType, id: favItem.shape.id }),
@@ -47,7 +52,34 @@ export async function GET() {
     });
     return NextResponse.json(rows);
   } catch (error) {
-    console.error("[api/me/favorites GET]", error);
+    logError("[api/me/favorites GET]", error, {
+      requestId: (await headers()).get("x-request-id"),
+    });
+    return NextResponse.json({ error: "server_error" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const userId = await guard();
+  if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  const url = new URL(request.url);
+  const parsed = delQuery.safeParse({
+    type: url.searchParams.get("type") ?? "",
+    id: url.searchParams.get("id") ?? "",
+  });
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+  try {
+    await db.favorite.deleteMany({
+      where: { userId, contentType: parsed.data.type, contentId: parsed.data.id },
+    });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    logError("[api/me/favorites DELETE]", error, {
+      requestId: request.headers.get("x-request-id"),
+    });
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
@@ -114,7 +146,9 @@ export async function POST(request: Request) {
       }
     }
   } catch (error) {
-    console.error("[api/me/favorites POST]", error);
+    logError("[api/me/favorites POST]", error, {
+      requestId: request.headers.get("x-request-id"),
+    });
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

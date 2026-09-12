@@ -2,6 +2,12 @@
  * T3 — dough presets for the BYTE tools calculators (pure data, no DB).
  * Ported from the proven WP shortcodes; percentages are BAKER'S % for pizza
  * (flour = 100) and flour RATIOS for pasta (flour = 1). All bilingual names.
+ *
+ * UX2 SELECTION-SHAPE RULE — family → variant wherever variants exist (pizza
+ * families, bakery recipes); flat where the unit is atomic (pasta doughs,
+ * coffee methods). Pizza and bread mirror the site's Family→Variation model;
+ * pasta and coffee stay single-select. Do not flatten a family into siblings
+ * or nest an atomic unit just to match the other tools.
  */
 
 export interface BilingualName {
@@ -9,32 +15,99 @@ export interface BilingualName {
   en: string;
 }
 
-export interface PizzaPreset {
-  key: string;
-  name: BilingualName;
-  /** baker's % — flour is implicitly 100 */
+/** baker's % for the 6 non-flour rows (flour is implicitly 100) */
+export interface PizzaVariantPct {
   water: number;
   yeast: number;
   malt: number;
   salt: number;
   oil: number;
   starter: number;
-  /** optional related recipe family slug (retro "full recipe" button) */
-  recipeSlug?: string;
 }
 
-export const PIZZA_DOUGHS: PizzaPreset[] = [
-  { key: "chicago_deep_dish", name: { fa: "شیکاگو دیپ دیش", en: "Chicago Deep Dish" }, water: 60, yeast: 1, malt: 2, salt: 2, oil: 0, starter: 4 },
-  { key: "cracker_thin", name: { fa: "کراکر نازک", en: "Cracker Thin" }, water: 62, yeast: 0.5, malt: 2, salt: 2, oil: 0, starter: 20 },
-  { key: "grilling", name: { fa: "گریل", en: "Grilling" }, water: 65, yeast: 0.3, malt: 2, salt: 2, oil: 0, starter: 0 },
-  { key: "khorasan", name: { fa: "خوراسان", en: "Khorasan" }, water: 60, yeast: 3, malt: 0, salt: 3, oil: 0, starter: 20 },
-  { key: "master_no", name: { fa: "مستر بدون استارتر", en: "Master (no starter)" }, water: 64, yeast: 1, malt: 2, salt: 2, oil: 1, starter: 0 },
-  { key: "master_yes", name: { fa: "مستر با استارتر", en: "Master (starter)" }, water: 64, yeast: 0.5, malt: 2, salt: 2, oil: 1, starter: 20 },
-  { key: "multigrain", name: { fa: "چنددانه", en: "Multigrain" }, water: 66, yeast: 0.5, malt: 2, salt: 3, oil: 1, starter: 5 },
-  { key: "napoletana", name: { fa: "ناپولیتانا", en: "Napoletana" }, water: 62, yeast: 0.5, malt: 2, salt: 2, oil: 0, starter: 20, recipeSlug: "napoletana-pizza" },
-  { key: "romana", name: { fa: "رومانا", en: "Romana" }, water: 66, yeast: 0.2, malt: 2, salt: 3, oil: 0, starter: 5 },
-  { key: "sicilian_no", name: { fa: "سیسیلی بدون استارتر", en: "Sicilian (no starter)" }, water: 70, yeast: 1, malt: 2, salt: 2, oil: 1, starter: 0 },
-  { key: "sicilian_yes", name: { fa: "سیسیلی با استارتر", en: "Sicilian (starter)" }, water: 67, yeast: 0.5, malt: 2, salt: 2, oil: 1, starter: 20 },
+export interface PizzaVariantPreset {
+  key: string;
+  name: BilingualName;
+  pct: PizzaVariantPct;
+}
+
+export interface PizzaFamilyPreset {
+  key: string;
+  name: BilingualName;
+  variants: PizzaVariantPreset[];
+}
+
+/**
+ * UX2 — pizza as FAMILIES with variants (the site's Family→Variation model).
+ * A mapped family whose recipe has live baker's variations is replaced
+ * ENTIRELY by the DB variants (single source of truth — see dough-source).
+ */
+export const PIZZA_FAMILIES: PizzaFamilyPreset[] = [
+  {
+    key: "napoletana",
+    name: { fa: "ناپولیتانا", en: "Napoletana" },
+    variants: [
+      { key: "traditional", name: { fa: "سنتی", en: "Traditional" }, pct: { water: 62, yeast: 0.5, malt: 2, salt: 2, oil: 0, starter: 20 } },
+    ],
+  },
+  {
+    key: "sicilian",
+    name: { fa: "سیسیلی", en: "Sicilian" },
+    variants: [
+      { key: "no_starter", name: { fa: "بدون استارتر", en: "No Starter" }, pct: { water: 70, yeast: 1, malt: 2, salt: 2, oil: 1, starter: 0 } },
+      { key: "with_starter", name: { fa: "با استارتر", en: "With Starter" }, pct: { water: 67, yeast: 0.5, malt: 2, salt: 2, oil: 1, starter: 20 } },
+    ],
+  },
+  {
+    key: "master",
+    name: { fa: "مستر", en: "Master" },
+    variants: [
+      { key: "no_starter", name: { fa: "بدون استارتر", en: "No Starter" }, pct: { water: 64, yeast: 1, malt: 2, salt: 2, oil: 1, starter: 0 } },
+      { key: "with_starter", name: { fa: "با استارتر", en: "With Starter" }, pct: { water: 64, yeast: 0.5, malt: 2, salt: 2, oil: 1, starter: 20 } },
+    ],
+  },
+  {
+    key: "romana",
+    name: { fa: "رومانا", en: "Romana" },
+    variants: [
+      { key: "classic", name: { fa: "کلاسیک", en: "Classic" }, pct: { water: 66, yeast: 0.2, malt: 2, salt: 3, oil: 0, starter: 5 } },
+    ],
+  },
+  {
+    key: "chicago_deep_dish",
+    name: { fa: "شیکاگو دیپ دیش", en: "Chicago Deep Dish" },
+    variants: [
+      { key: "classic", name: { fa: "کلاسیک", en: "Classic" }, pct: { water: 60, yeast: 1, malt: 2, salt: 2, oil: 0, starter: 4 } },
+    ],
+  },
+  {
+    key: "cracker_thin",
+    name: { fa: "کراکر نازک", en: "Cracker Thin" },
+    variants: [
+      { key: "classic", name: { fa: "کلاسیک", en: "Classic" }, pct: { water: 62, yeast: 0.5, malt: 2, salt: 2, oil: 0, starter: 20 } },
+    ],
+  },
+  {
+    key: "grilling",
+    name: { fa: "گریل", en: "Grilling" },
+    variants: [
+      { key: "classic", name: { fa: "کلاسیک", en: "Classic" }, pct: { water: 65, yeast: 0.3, malt: 2, salt: 2, oil: 0, starter: 0 } },
+    ],
+  },
+  {
+    key: "khorasan",
+    name: { fa: "خوراسان", en: "Khorasan" },
+    variants: [
+      { key: "classic", name: { fa: "کلاسیک", en: "Classic" }, pct: { water: 60, yeast: 3, malt: 0, salt: 3, oil: 0, starter: 20 } },
+    ],
+  },
+  {
+    key: "multigrain",
+    name: { fa: "چنددانه", en: "Multigrain" },
+    variants: [
+      { key: "classic", name: { fa: "کلاسیک", en: "Classic" }, pct: { water: 66, yeast: 0.5, malt: 2, salt: 3, oil: 1, starter: 5 } },
+    ],
+  },
 ];
 
 export interface PastaPreset {
@@ -98,19 +171,19 @@ export interface PizzaFormulaRow {
 }
 
 /**
- * S1 — a preset as generic rows (flour first, then the 6 classic keys, in
- * the FORMULA panel's historic order). THE single conversion: calcPizza and
- * the S1 resolver both consume this, so a preset can never drift from the
- * rows the tools display.
+ * S1 — a preset variant as generic rows (flour first, then the 6 classic keys,
+ * in the FORMULA panel's historic order). THE single conversion: calcPizza and
+ * the resolver both consume this, so a preset can never drift from the rows
+ * the tools display.
  */
-export function pizzaPresetRows(preset: PizzaPreset): PizzaFormulaRow[] {
+export function pizzaPresetRows(variant: PizzaVariantPreset): PizzaFormulaRow[] {
   return [
     { key: "flour", pct: 100, isFlour: true },
-    { key: "water", pct: preset.water },
-    { key: "yeast", pct: preset.yeast },
-    { key: "malt", pct: preset.malt },
-    { key: "salt", pct: preset.salt },
-    { key: "oil", pct: preset.oil },
-    { key: "starter", pct: preset.starter },
+    { key: "water", pct: variant.pct.water },
+    { key: "yeast", pct: variant.pct.yeast },
+    { key: "malt", pct: variant.pct.malt },
+    { key: "salt", pct: variant.pct.salt },
+    { key: "oil", pct: variant.pct.oil },
+    { key: "starter", pct: variant.pct.starter },
   ];
 }

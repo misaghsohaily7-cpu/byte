@@ -2,9 +2,10 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, UserRound, Wrench, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShoppingBag, UserRound, Wrench, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
+import { useCart } from "@/context/cart-context";
 import { UI, getVerticals } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -40,8 +41,10 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
   const recipesUi = UI.recipes as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const auth = UI.auth as Record<string, string>;
+  const cartUi = UI.cart as Record<string, string>;
   const { data: session, status } = useSession();
   const user = session?.user ?? null;
+  const { count: cartCount } = useCart();
   const verticals = getVerticals();
 
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -249,6 +252,30 @@ export function MobileDrawer({ open, onClose, currentPath }: MobileDrawerProps) 
               /recipes?vertical=…
             </p>
           </div>
+
+          {/* P1 — cart row (count badge, hidden at 0) */}
+          <Link
+            href="/cart"
+            onClick={onClose}
+            className="mt-4 flex min-h-14 items-center justify-between gap-3 border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest text-ink shadow-hard hover-lift"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="truncate">
+                {isFa ? cartUi.label_fa : cartUi.label_en}
+              </span>
+            </span>
+            {cartCount > 0 ? (
+              <span
+                dir="ltr"
+                className="flex h-5 min-w-5 items-center justify-center border border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink"
+              >
+                {cartCount}
+              </span>
+            ) : (
+              <Arrow className="h-4 w-4 shrink-0" aria-hidden />
+            )}
+          </Link>
 
           {/* BYTE.ID — auth row (CHANGE 5 / C5-1) */}
           {status !== "loading" && (

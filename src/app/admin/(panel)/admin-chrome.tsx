@@ -146,11 +146,17 @@ function PartnerPendingBadge() {
   );
 }
 
-function NavLinks({ compact = false }: { compact?: boolean }) {
+function NavLinks({ compact = false, isAdmin }: { compact?: boolean; isAdmin: boolean }) {
   const pathname = usePathname();
+  /* P2 role panels — editors get EXACTLY Content / Approvals / Registry.
+     Everything else (dashboard, per-type lists, partners, users, members,
+     comments, tags, ingredients, import, media, settings) is admin-only
+     nav; those pages additionally 403 and their APIs enforce independently. */
+  const EDITOR_NAV = new Set(["/admin/content", "/admin/approvals", "/admin/registry"]);
+  const items = NAV.filter((item) => isAdmin || EDITOR_NAV.has(item.href));
   return (
     <nav aria-label="Admin sections" className={cn(compact ? "flex items-center gap-1 overflow-x-auto" : "flex flex-col gap-1")}>
-      {NAV.map((item) => {
+      {items.map((item) => {
         const active =
           item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
         const Icon = item.icon;
@@ -203,6 +209,9 @@ export function AdminChrome({
   role: string;
   children: React.ReactNode;
 }) {
+  /* P2 — the chrome already receives the LIVE role from the (panel) layout;
+     anything that is not admin gets the trimmed editor deck. */
+  const isAdmin = role === "admin";
   return (
     <div
       dir="ltr"
@@ -218,7 +227,7 @@ export function AdminChrome({
             content control room
           </p>
         </div>
-        <NavLinks />
+        <NavLinks isAdmin={isAdmin} />
         <div className="mt-auto space-y-3 pt-4">
           <div className="border border-cream/25 p-2">
             <p className="truncate font-mono text-[11px] font-bold">{userName || "staff"}</p>
@@ -264,7 +273,7 @@ export function AdminChrome({
             </button>
           </div>
         </div>
-        <NavLinks compact />
+        <NavLinks compact isAdmin={isAdmin} />
       </div>
 
       {/* ── cream content area ─────────────────────────────────── */}

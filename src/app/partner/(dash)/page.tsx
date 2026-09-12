@@ -48,9 +48,12 @@ export default async function PartnerHomePage() {
 
   // Quick stats read the same visibility rule the public layer uses, so the
   // numbers match what shoppers actually see (approved content only).
-  const [approvedProducts, approvedRecipes] = await Promise.all([
+  // P2 — the stats row shows approved AND pending for both kinds.
+  const [approvedProducts, approvedRecipes, pendingProducts, pendingRecipes] = await Promise.all([
     db.product.count({ where: { partnerId: partner.id, approvalStatus: "approved" } }),
     db.recipe.count({ where: { partnerId: partner.id, approvalStatus: "approved" } }),
+    db.product.count({ where: { partnerId: partner.id, approvalStatus: "pending" } }),
+    db.recipe.count({ where: { partnerId: partner.id, approvalStatus: "pending" } }),
   ]);
 
   return (
@@ -73,6 +76,8 @@ export default async function PartnerHomePage() {
         recipes: partner._count.recipes,
         approvedProducts,
         approvedRecipes,
+        pendingProducts,
+        pendingRecipes,
       }}
     />
   );

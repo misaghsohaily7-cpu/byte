@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { UI } from "@/data";
 import { MeScreen } from "@/screens/me-screen";
 
 /**
- * /me — MY.ACCOUNT, real server route shell (R2 Batch D).
- * Session-guarded client screen hydrates inside; ?tab= state needs the
- * Suspense boundary for static prerendering. /me is disallowed in
+ * /me — MY.ACCOUNT (C5-2; R2: real server route — metadata lives in the page).
+ * P2 — SERVER gate: anonymous visitors get a 307 → /login before any
+ * personal markup ships; the session check costs no extra query (JWT read).
+ * ?tab= state still needs the Suspense boundary. /me stays disallowed in
  * robots.ts (personal file — not for search engines).
  */
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = UI.me as Record<string, string>;
@@ -22,7 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function MePage() {
+export default async function MePage() {
+  const session = await getServerSession(authOptions).catch(() => null);
+  if (!session?.user) redirect("/login");
+
   return (
     <Suspense
       fallback={

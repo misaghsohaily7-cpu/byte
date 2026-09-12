@@ -1,54 +1,50 @@
 /**
- * S1 — GLOBAL single-source-of-truth resolver for dough formulas.
+ * S1/UX2 — GLOBAL single-source-of-truth resolver for dough formulas,
+ * on the site's Family→Variation model.
  *
- * ONE module every dough tool goes through: each pizza preset key either
- * resolves to a LIVE recipe variation (published + approval-gated, first
- * baker's-mode variation with a flour row) or falls back to its static
- * preset. This kills preset-vs-DB drift permanently: when the admin edits
- * the avpn-traditional formula, /tools/pizza-dough follows the recipe —
- * and the bread-scaler math stays identical by construction (same rows,
- * same formula).
+ * ONE module every pizza tool surface goes through: each pizza FAMILY either
+ * resolves to the LIVE recipe's baker's-mode variations (published +
+ * approval-gated, flour normalized to Σ100, ALL rows kept) — the DB wins
+ * ENTIRELY, so the recipe is the single source of truth — or falls back to
+ * its static preset variants. When the admin edits a variation,
+ * /tools/pizza-dough follows the recipe; the bread-scaler math stays
+ * identical by construction (same gate, same rows).
  *
  * Pure + serializable: the server page fetches the DB payload, passes it
- * through resolvePizzaDoughs(), and ships the resolved array to the client.
- * No React, no DB access here.
+ * through resolvePizzaFamilies(), and ships the resolved families to the
+ * client. No React, no DB access here.
  */
 
 import {
   PASTA_DOUGHS,
-  PIZZA_DOUGHS,
+  PIZZA_FAMILIES,
   ingredientLabel,
   pizzaPresetRows,
   type BilingualName,
   type PastaPreset,
-  type PizzaPreset,
+  type PizzaFamilyPreset,
+  type PizzaVariantPreset,
 } from "./dough-presets";
 
 /* ------------------------------------------------------------------ */
-/* Source map — the ONE place a preset key is bound to a DB variation  */
+/* Source map — the ONE place a family key is bound to a recipe        */
 /* ------------------------------------------------------------------ */
 
-export interface DoughSourceEntry {
-  recipeSlug: string;
-  variationSlug: string;
-}
-
 /**
- * pizza preset key → DB variation (or null = static preset only).
- * Adding a live source later = one line here; the tools follow.
+ * UX2 — pizza family key → recipe slug (or null = static presets only).
+ * The recipe's OWN baker's-mode variations become the family's variants;
+ * adding a live source later = one line here, the tools follow.
  */
-export const DOUGH_SOURCE_MAP: Record<string, DoughSourceEntry | null> = {
+export const DOUGH_FAMILY_MAP: Record<string, string | null> = {
   chicago_deep_dish: null,
   cracker_thin: null,
   grilling: null,
   khorasan: null,
-  master_no: null,
-  master_yes: null,
+  master: null,
   multigrain: null,
-  napoletana: { recipeSlug: "napoletana-pizza", variationSlug: "avpn-traditional" },
+  napoletana: "napoletana-pizza",
   romana: null,
-  sicilian_no: null,
-  sicilian_yes: null,
+  sicilian: null,
 };
 
 /* ------------------------------------------------------------------ */
@@ -67,17 +63,23 @@ export interface DoughDbRow {
 }
 
 export interface DoughDbVariation {
-  recipeSlug: string;
-  variationNameFa: string;
-  variationNameEn: string;
-  /** UX1 — recipe titles for the shared RecipeJump card (optional) */
-  recipeTitleFa?: string;
-  recipeTitleEn?: string;
+  /** the variation's own slug — the deep-link target under the recipe */
+  variationSlug: string;
+  nameFa: string;
+  nameEn: string;
   rows: DoughDbRow[];
 }
 
-/** keyed by preset key — only mapped slugs are fetched, only these keys exist */
-export type DoughDbPayload = Record<string, DoughDbVariation | undefined>;
+export interface DoughDbFamily {
+  recipeSlug: string;
+  recipeTitleFa: string;
+  recipeTitleEn: string;
+  /** already gated: baker's-mode variations with a usable flour row */
+  variations: DoughDbVariation[];
+}
+
+/** keyed by family key — only mapped slugs are fetched, only these keys exist */
+export type DoughDbPayload = Record<string, DoughDbFamily | undefined>;
 
 /* ------------------------------------------------------------------ */
 /* Resolved output (what the tools render)                             */
@@ -93,22 +95,28 @@ export interface ResolvedDoughRow {
   isWater: boolean;
 }
 
-export interface ResolvedPizzaDough {
-  /** stable preset key (the tool's select value) */
+export interface ResolvedPizzaVariant {
+  /** stable variant key (db: the variation slug; preset: the variant key) */
   key: string;
   name: BilingualName;
   /** "db" = live recipe variation; "preset" = static fallback */
   source: "db" | "preset";
-  /** db: the recipe slug (badge target); preset: the preset's optional slug */
-  recipeSlug?: string;
-  variationNameFa?: string;
-  variationNameEn?: string;
-  /** UX1 — recipe titles for the RecipeJump card (db: from payload; preset: preset name) */
-  recipeTitleFa?: string;
-  recipeTitleEn?: string;
+  /** db only — the variation slug for the deep link */
+  variationSlug?: string;
   rows: ResolvedDoughRow[];
   /** 100 + Σ(all non-flour pcts) — generic, extra DB ingredients included */
   totalPercent: number;
+}
+
+export interface ResolvedPizzaFamily {
+  /** stable family key (the tool's first select value) */
+  key: string;
+  name: BilingualName;
+  /** set when the family is mapped to a recipe (even if DB data is missing) */
+  recipeSlug?: string;
+  recipeTitleFa?: string;
+  recipeTitleEn?: string;
+  variants: ResolvedPizzaVariant[];
 }
 
 /* ------------------------------------------------------------------ */
@@ -137,8 +145,8 @@ export function isScalableBakersVariation(variation: ScorableVariation): boolean
 /* Resolver                                                            */
 /* ------------------------------------------------------------------ */
 
-function presetToDoughDbRows(preset: PizzaPreset): ResolvedDoughRow[] {
-  return pizzaPresetRows(preset).map((r) => ({
+function presetVariantToRows(variant: PizzaVariantPreset): ResolvedDoughRow[] {
+  return pizzaPresetRows(variant).map((r) => ({
     key: r.key,
     nameFa: r.nameFa ?? ingredientLabel(r.key).fa,
     nameEn: r.nameEn ?? ingredientLabel(r.key).en,
@@ -156,51 +164,83 @@ function normalizeRows(rows: ResolvedDoughRow[]): ResolvedDoughRow[] | null {
   return rows.map((r) => ({ ...r, pct: r.pct * scale }));
 }
 
-function resolveOne(
-  preset: PizzaPreset,
-  dbVariation: DoughDbVariation | undefined,
-): ResolvedPizzaDough {
-  const entry = DOUGH_SOURCE_MAP[preset.key];
-  const dbUsable =
-    !!entry && !!dbVariation && dbVariation.rows.length > 0;
-  if (dbUsable) {
-    const rows = normalizeRows(dbVariation!.rows.map((r) => ({ ...r })));
-    if (rows) {
-      return {
-        key: preset.key,
-        name: {
-          fa: dbVariation!.variationNameFa || preset.name.fa,
-          en: dbVariation!.variationNameEn || preset.name.en,
-        },
+function presetVariants(family: PizzaFamilyPreset): ResolvedPizzaVariant[] {
+  return family.variants.map((variant) => {
+    const rows = presetVariantToRows(variant);
+    return {
+      key: variant.key,
+      name: variant.name,
+      source: "preset" as const,
+      rows,
+      totalPercent: rows.reduce((s, r) => s + r.pct, 0),
+    };
+  });
+}
+
+function resolveFamily(
+  family: PizzaFamilyPreset,
+  dbFamily: DoughDbFamily | undefined,
+): ResolvedPizzaFamily {
+  const recipeSlug = DOUGH_FAMILY_MAP[family.key] ?? null;
+
+  /* DB wins ENTIRELY: mapped + payload present + at least one variation with
+     rows that normalize (flour Σ>0) → the family's variants ARE the DB ones. */
+  if (recipeSlug && dbFamily && dbFamily.recipeSlug === recipeSlug) {
+    const variants: ResolvedPizzaVariant[] = [];
+    for (const variation of dbFamily.variations) {
+      if (variation.rows.length === 0) continue;
+      const rows = normalizeRows(variation.rows.map((r) => ({ ...r })));
+      if (!rows) continue;
+      variants.push({
+        key: variation.variationSlug,
+        name: { fa: variation.nameFa || variation.variationSlug, en: variation.nameEn || variation.variationSlug },
         source: "db",
-        recipeSlug: entry!.recipeSlug,
-        variationNameFa: dbVariation!.variationNameFa,
-        variationNameEn: dbVariation!.variationNameEn,
-        recipeTitleFa: dbVariation!.recipeTitleFa,
-        recipeTitleEn: dbVariation!.recipeTitleEn,
+        variationSlug: variation.variationSlug,
         rows,
         totalPercent: rows.reduce((s, r) => s + r.pct, 0),
+      });
+    }
+    if (variants.length > 0) {
+      return {
+        key: family.key,
+        name: family.name,
+        recipeSlug,
+        recipeTitleFa: dbFamily.recipeTitleFa,
+        recipeTitleEn: dbFamily.recipeTitleEn,
+        variants,
       };
     }
   }
-  const rows = presetToDoughDbRows(preset);
+
   return {
-    key: preset.key,
-    name: preset.name,
-    source: "preset",
-    ...(preset.recipeSlug ? { recipeSlug: preset.recipeSlug } : {}),
-    rows,
-    totalPercent: rows.reduce((s, r) => s + r.pct, 0),
+    key: family.key,
+    name: family.name,
+    ...(recipeSlug ? { recipeSlug } : {}),
+    variants: presetVariants(family),
   };
 }
 
 /**
- * THE pizza entry point: for every preset key (in PIZZA_DOUGHS order) either
- * the live DB variation (mapped + baker's mode + flour row, flour normalized
- * to 100, ALL rows kept — milk/egg/malt extras included) or the static preset.
+ * THE pizza entry point: for every family (in PIZZA_FAMILIES order) either
+ * the live recipe variations (mapped + baker's mode + flour row, flour
+ * normalized to 100, ALL rows kept — milk/egg/malt extras included) or the
+ * static preset variants.
  */
-export function resolvePizzaDoughs(dbPayload: DoughDbPayload): ResolvedPizzaDough[] {
-  return PIZZA_DOUGHS.map((preset) => resolveOne(preset, dbPayload[preset.key]));
+export function resolvePizzaFamilies(dbPayload: DoughDbPayload = {}): ResolvedPizzaFamily[] {
+  return PIZZA_FAMILIES.map((family) => resolveFamily(family, dbPayload[family.key]));
+}
+
+/**
+ * UX2 — the ONE jump target builder: a DB-sourced variant deep-links to its
+ * variation page; preset variants (and mapped families without live data)
+ * return null — no card.
+ */
+export function buildRecipeHref(
+  family: ResolvedPizzaFamily,
+  variant: ResolvedPizzaVariant,
+): string | null {
+  if (variant.source !== "db" || !family.recipeSlug || !variant.variationSlug) return null;
+  return `/recipes/${family.recipeSlug}/${variant.variationSlug}`;
 }
 
 /** Pasta has no DB formulas yet — static, but exported from the same module so every dough tool has ONE entry point. */
@@ -212,17 +252,22 @@ export function resolvePastaDoughs(): PastaPreset[] {
 /* Dev-only consistency check (no UI — debugging/reporting)            */
 /* ------------------------------------------------------------------ */
 
-export interface DoughSourceReport {
+export interface DoughVariantSource {
   key: string;
   source: "db" | "preset";
-  recipeSlug?: string;
 }
 
-/** Same resolution logic, summarized. Call with the page's DB payload. */
-export function listDoughSources(dbPayload: DoughDbPayload = {}): DoughSourceReport[] {
-  return resolvePizzaDoughs(dbPayload).map((d) => ({
-    key: d.key,
-    source: d.source,
-    ...(d.recipeSlug ? { recipeSlug: d.recipeSlug } : {}),
+export interface DoughFamilySourceReport {
+  key: string;
+  recipeSlug?: string;
+  variants: DoughVariantSource[];
+}
+
+/** Same resolution logic, summarized at family granularity. */
+export function listDoughSources(dbPayload: DoughDbPayload = {}): DoughFamilySourceReport[] {
+  return resolvePizzaFamilies(dbPayload).map((family) => ({
+    key: family.key,
+    ...(family.recipeSlug ? { recipeSlug: family.recipeSlug } : {}),
+    variants: family.variants.map((v) => ({ key: v.key, source: v.source })),
   }));
 }

@@ -1,23 +1,24 @@
 "use client";
 
 /**
- * /tools — BYTE LAB hub (CHANGE 2 item 4).
- * Window-panel cards, one per lab module. DOUGH.CALC is live (mustard
- * accent, links to /tools/dough); the other three are disabled slots
- * with mono SOON chips until their CHANGE lands.
- * The module grid is DATA-DRIVEN from lab-modules.json (R2 Batch C):
- * adding a future tool means appending one JSON row — no JSX changes.
+ * /tools — BYTE LAB hub (MEGA P3). The card grid is DATA-DRIVEN from the
+ * CALCULATOR REGISTRY (src/lib/tools/calculator-registry.ts) — the single
+ * source of truth every calculator surface shares. A "live" entry links to
+ * /tools/<slug>; a "soon" entry renders a disabled card with a SOON chip and
+ * its route 404s. Adding a calculator = one registry entry — no JSX here.
+ * (The old lab-modules.json + LAB_MODULES getters are deleted.)
  * Page-level metadata is rendered server-side by src/app/tools/page.tsx.
  */
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Calculator, Droplets, Layers, Pizza, Scale, Wheat } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getLabModules, getVertical } from "@/data/client";
+import { UI, getVertical } from "@/data/client";
+import { CALCULATORS, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
 
-/** icon-key → lucide component (keys come from lab-modules.json) */
+/** icon key → lucide component (keys come from the registry) */
 const ICONS = {
   calculator: Calculator,
   scale: Scale,
@@ -30,8 +31,6 @@ const ICONS = {
 export function ToolsScreen() {
   const { t, isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
-
-  const MODULES = getLabModules();
 
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
@@ -48,11 +47,12 @@ export function ToolsScreen() {
         </div>
       </section>
 
-      {/* ---------------- module grid ---------------- */}
+      {/* ---------------- module grid (from the registry) ---------------- */}
       <section aria-label={t(ui, "title")} className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 md:py-14">
-          {MODULES.map((m) => {
-            const Icon = ICONS[m.icon as keyof typeof ICONS] ?? Calculator;
+          {CALCULATORS.map((m: CalculatorDefinition) => {
+            const Icon = ICONS[m.icon] ?? Calculator;
+            const active = m.status === "live";
             const vertical = getVertical(m.vertical);
             const color = getVerticalColor(vertical?.color ?? "mustard");
 
@@ -70,10 +70,10 @@ export function ToolsScreen() {
                 <span
                   className={cn(
                     "border border-cream/40 px-1.5 py-0.5 font-pixel text-[8px] leading-none",
-                    m.active ? "bg-mustard text-ink" : "text-cream/70",
+                    active ? "bg-mustard text-ink" : "text-cream/70",
                   )}
                 >
-                  {m.active ? t(ui, "status_active") : t(ui, "status_soon")}
+                  {active ? t(ui, "status_active") : t(ui, "status_soon")}
                 </span>
               </div>
             );
@@ -84,17 +84,17 @@ export function ToolsScreen() {
                   <span
                     className={cn(
                       "flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink",
-                      m.active ? "bg-mustard text-ink" : "bg-cream text-ink-soft",
+                      active ? "bg-mustard text-ink" : "bg-cream text-ink-soft",
                     )}
                   >
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <div className="min-w-0">
                     <h2 className="font-display text-lg font-bold leading-snug">
-                      {isFa ? (m.name_fa ?? m.id) : (m.name_en ?? m.id)}
+                      {isFa ? m.nameFa : m.nameEn}
                     </h2>
                     <p className="mt-1 text-sm leading-6 text-ink-soft">
-                      {isFa ? m.desc_fa : m.desc_en}
+                      {isFa ? m.descFa : m.descEn}
                     </p>
                   </div>
                 </div>
@@ -103,7 +103,7 @@ export function ToolsScreen() {
                     <span aria-hidden className={cn("inline-block h-2 w-2 border border-ink", color.bg)} />
                     {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : m.vertical}
                   </span>
-                  {m.active && (
+                  {active && (
                     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-deep">
                       {t(ui, "status_active")}
                       <Arrow className="h-3.5 w-3.5" aria-hidden />
@@ -113,10 +113,10 @@ export function ToolsScreen() {
               </>
             );
 
-            return m.active ? (
+            return active ? (
               <Link
                 key={m.id}
-                href={m.to ?? "/tools"}
+                href={`/tools/${m.slug}`}
                 className="group block border-2 border-ink bg-surface shadow-hard hover-lift"
               >
                 {titleBar}
