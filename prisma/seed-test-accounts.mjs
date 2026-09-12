@@ -39,8 +39,8 @@ const USERS = [
   { email: "partner1@test.byte", name: "Partner One", role: "user" },
   { email: "partner2@test.byte", name: "Partner Two", role: "user" },
   { email: "partner3@test.byte", name: "Partner Three", role: "user" },
-  { email: "editor1@test.byte", name: "Editor One", role: "editor" },
-  { email: "editor2@test.byte", name: "Editor Two", role: "editor" },
+  { email: "editor1@test.byte", name: "Editor One", role: "editor", slug: "editor-one" },
+  { email: "editor2@test.byte", name: "Editor Two", role: "editor", slug: "editor-two" },
   { email: "user1@test.byte", name: "User One", role: "user", premium: true },
   { email: "user2@test.byte", name: "User Two", role: "user", premium: true },
   { email: "user3@test.byte", name: "User Three", role: "user" },
@@ -59,8 +59,16 @@ async function ensureUser(spec) {
       role: spec.role,
       passwordHash: hash,
       isActive: true,
+      // R1 — public writer persona needs a slug (/writers/[slug])
+      ...(spec.slug ? { slug: spec.slug } : {}),
     },
-    update: { name: spec.name, role: spec.role, passwordHash: hash, isActive: true },
+    update: {
+      name: spec.name,
+      role: spec.role,
+      passwordHash: hash,
+      isActive: true,
+      ...(spec.slug ? { slug: spec.slug } : {}),
+    },
     select: { id: true, email: true, role: true },
   });
   return row;
@@ -153,9 +161,27 @@ async function ensureRecipe(slug, data, withVariation) {
       approvalStatus: data.approvalStatus ?? "approved",
       authorId: data.authorId ?? null,
       partnerId: data.partnerId ?? null,
+      ...(Array.isArray(data.tags) ? { tagSlugs: data.tags } : {}),
     },
     select: { id: true, slug: true },
   });
+  /* R1 — exact tag list repair (m2m + ordered tagSlugs JSON in lockstep).
+     Only when the caller declares tags; unknown slugs are reported. */
+  if (Array.isArray(data.tags)) {
+    const tagRows = await db.tag.findMany({
+      where: { slug: { in: data.tags } },
+      select: { id: true, slug: true },
+    });
+    const missing = data.tags.filter((s) => !tagRows.some((t) => t.slug === s));
+    if (missing.length) console.log(`  ! recipe ${slug}: unknown tags skipped: ${missing.join(", ")}`);
+    await db.recipe.update({
+      where: { id: recipe.id },
+      data: {
+        tagSlugs: tagRows.map((t) => t.slug),
+        tags: { set: tagRows.map((t) => ({ id: t.id })) },
+      },
+    });
+  }
   if (withVariation) {
     const variation = await db.recipeVariation.upsert({
       where: { recipeId_slug: { recipeId: recipe.id, slug: VARIATION_DEFAULTS.slug } },
@@ -295,7 +321,10 @@ async function main() {
   });
 
   /* editors — each: published article (author) + published cooking recipe
-     (standard measure mode, 3 formula rows) */
+     (standard measure mode, 3 formula rows). R1 — cooking recipes carry an
+     EXACT registry tag list: technique/diet only, NEVER fermented/hyd-*. */
+  const COOKING_TAGS_KUKU = ["egg", "high-protein", "vegetarian", "under-30", "beginner"];
+  const COOKING_TAGS_SOUP = ["vegetarian", "high-protein", "one-bowl", "under-60", "beginner"];
   const ed1Article = await ensureArticle("test-editor1-article", {
     verticalId: "cooking",
     titleFa: "نوشته سردبیر یک",
@@ -304,7 +333,7 @@ async function main() {
   });
   const ed1Recipe = await ensureRecipe(
     "test-editor1-standard-kuku",
-    { verticalId: "cooking", titleFa: "کوکوی آزمایشی سردبیر یک", titleEn: "Editor One Test Kuku", authorId: by.editor1.id },
+    { verticalId: "cooking", titleFa: "کوکوی آزمایشی سردبیر یک", titleEn: "Editor One Test Kuku", authorId: by.editor1.id, tags: COOKING_TAGS_KUKU },
     true,
   );
   const ed2Article = await ensureArticle("test-editor2-article", {
@@ -315,7 +344,7 @@ async function main() {
   });
   const ed2Recipe = await ensureRecipe(
     "test-editor2-standard-soup",
-    { verticalId: "cooking", titleFa: "سوپ آزمایشی سردبیر دو", titleEn: "Editor Two Test Soup", authorId: by.editor2.id },
+    { verticalId: "cooking", titleFa: "سوپ آزمایشی سردبیر دو", titleEn: "Editor Two Test Soup", authorId: by.editor2.id, tags: COOKING_TAGS_SOUP },
     true,
   );
 

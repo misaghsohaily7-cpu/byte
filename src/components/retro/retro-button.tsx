@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 type Tone = "primary" | "secondary" | "success" | "mustard" | "ghost";
 
 /**
- * Physical retro key: 2px ink border + hard 4px offset shadow.
- * On press it translates (2px, 2px) and the shadow shrinks — the drawn
- * bottom edge stays pinned at +4px (see .btn-key in globals.css).
- * Motion runs on the token clock (--dur-key release / --dur-press press,
- * D1) and collapses to 1ms under prefers-reduced-motion.
+ * Physical retro key: 2px ink border + hard shadow — THE canonical press
+ * physics (R1/P4): rest 4px → hover (−2,−2)+6 → active (2,2)+2 with the
+ * drawn shadow edge pinned (`.pressable` / `.pressable-sm` in globals.css).
+ * Motion runs on the token clock (--dur-key release / --dur-press press)
+ * and collapses under prefers-reduced-motion.
  */
 const toneClasses: Record<Tone, string> = {
   primary: "bg-brand text-surface hover:bg-brand-deep",
@@ -25,12 +25,21 @@ export interface RetroButtonProps extends ComponentProps<typeof Button> {
   tone?: Tone;
 }
 
-export function RetroButton({ tone = "primary", className, type, ...props }: RetroButtonProps) {
+export function RetroButton({
+  tone = "primary",
+  size,
+  className,
+  type,
+  ...props
+}: RetroButtonProps) {
   return (
     <Button
       type={type ?? "button"}
+      size={size}
       className={cn(
-        "btn-key rounded-none border-2 border-ink font-bold",
+        "rounded-none border-2 border-ink font-bold",
+        /* icon keys get the SM press physics, full keys the 4px one */
+        size === "icon" ? "pressable-sm" : "pressable",
         toneClasses[tone],
         className,
       )}

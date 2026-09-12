@@ -92,8 +92,10 @@ export function Header({ account }: { account?: AccountView | null }) {
                 href={item.to}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "border-2 border-ink px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
-                  item.active ? "bg-ink text-cream" : "bg-surface text-ink hover:bg-surface-dim",
+                  "border-b-2 px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest transition-colors",
+                  item.active
+                    ? "border-brand text-brand-deep"
+                    : "border-transparent text-ink hover:text-brand-deep hover:border-brand",
                 )}
               >
                 {t(ui, item.key)}
@@ -108,7 +110,7 @@ export function Header({ account }: { account?: AccountView | null }) {
               aria-label={`${t(favs, "label")} (${count})`}
               aria-current={pathname === "/favorites" ? "page" : undefined}
               className={cn(
-                "relative hidden h-12 w-12 items-center justify-center border-2 border-ink shadow-hard-sm md:flex",
+                "relative hidden h-12 w-12 items-center justify-center border-2 border-ink pressable-sm md:flex",
                 pathname === "/favorites"
                   ? "bg-ink text-cream"
                   : "bg-surface hover:bg-surface-dim",
@@ -133,7 +135,7 @@ export function Header({ account }: { account?: AccountView | null }) {
               aria-label={t(ui, "search")}
               aria-current={pathname === "/search" ? "page" : undefined}
               className={cn(
-                "flex h-12 w-12 items-center justify-center border-2 border-ink shadow-hard-sm",
+                "flex h-12 w-12 items-center justify-center border-2 border-ink pressable-sm",
                 pathname === "/search"
                   ? "bg-ink text-cream"
                   : "bg-surface hover:bg-surface-dim",
@@ -150,7 +152,7 @@ export function Header({ account }: { account?: AccountView | null }) {
                 aria-label={t(auth, "signin_aria")}
                 aria-current={pathname === "/login" || pathname === "/register" ? "page" : undefined}
                 className={cn(
-                  "hidden h-12 w-12 items-center justify-center border-2 border-ink shadow-hard-sm md:flex",
+                  "hidden h-12 w-12 items-center justify-center border-2 border-ink pressable-sm md:flex",
                   pathname === "/login" || pathname === "/register"
                     ? "bg-ink text-cream"
                     : "bg-surface hover:bg-surface-dim",
@@ -174,7 +176,7 @@ export function Header({ account }: { account?: AccountView | null }) {
               onClick={() => setDrawerOpen(true)}
               aria-label={t(ui, "menu_open")}
               aria-expanded={drawerOpen}
-              className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-surface shadow-hard-sm hover:bg-surface-dim active:translate-x-0.5 active:translate-y-0.5 lg:hidden"
+              className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-surface hover:bg-surface-dim pressable-sm lg:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden />
             </button>

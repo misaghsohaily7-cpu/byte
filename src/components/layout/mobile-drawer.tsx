@@ -180,7 +180,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
             type="button"
             onClick={onClose}
             aria-label={t(ui, "menu_close")}
-            className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-surface shadow-hard-sm hover:bg-surface-dim active:translate-x-0.5 active:translate-y-0.5"
+            className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-surface hover:bg-surface-dim pressable-sm"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>

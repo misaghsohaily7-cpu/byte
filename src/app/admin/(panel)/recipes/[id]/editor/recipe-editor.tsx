@@ -746,6 +746,7 @@ export function RecipeEditor({
         <BreadBuilder
           recipeId={initialRecipe.id}
           verticalId={initialRecipe.verticalId}
+          servings={initialRecipe.servings}
           variations={variations}
           selectedId={selectedVariationId}
           onSelect={setSelectedVariationId}

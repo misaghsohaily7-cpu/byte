@@ -48,7 +48,7 @@ const INPUT_CLS =
   "h-12 w-full border-2 border-ink bg-surface px-3 font-mono text-sm font-bold text-ink shadow-hard-sm focus:bg-cream";
 
 const CHIP_BTN =
-  "min-h-[38px] border-2 border-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm";
+  "pressable-sm min-h-[38px] border-2 border-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest";
 
 const TOTAL_G_FALLBACK = 250;
 

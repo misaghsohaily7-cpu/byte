@@ -67,7 +67,7 @@ export function ApprovalsClient({
             onClick={() => setTab(t)}
             aria-pressed={tab === t}
             className={cn(
-              "min-h-[36px] border-2 px-3 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors",
+              "pressable-sm min-h-[36px] border-2 px-3 font-mono text-[11px] font-bold uppercase tracking-widest",
               tab === t ? "border-ink bg-ink text-cream" : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
             )}
           >

@@ -74,7 +74,7 @@ export function ScaleMultiplier({
             aria-pressed={value === p}
             dir="ltr"
             className={cn(
-              "min-h-[34px] border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider shadow-hard-sm",
+              "pressable-sm min-h-[34px] border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider",
               value === p ? "bg-ink text-cream" : "bg-cream text-ink hover:bg-surface-dim",
             )}
           >

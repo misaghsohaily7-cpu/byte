@@ -1,31 +1,47 @@
 import { db } from "@/lib/db";
 import type { Prisma } from "@prisma/client";
 import {
+  BrewParamsSchema,
   CareBlocksSchema,
   EquipmentRowSchema,
   FaqRowSchema,
   NutritionRowSchema,
   ScheduleRowSchema,
+  ServeParamsSchema,
+  SubstitutionRowSchema,
+  TempGuideRowSchema,
   TakeawayRowSchema,
   TipRowSchema,
+  TroubleshootRowSchema,
+  brewParamsUsable,
   careBlocksUsable,
   equipmentRowUsable,
   faqRowUsable,
+  mapBrewParams,
   mapCareBlocks,
   mapEquipmentRow,
   mapFaqRow,
   mapNutritionRow,
   mapScheduleRow,
+  mapServeParams,
+  mapSubstitutionRow,
   mapTakeawayRow,
+  mapTempGuideRow,
   mapTipRow,
+  mapTroubleshootRow,
   nutritionRowUsable,
   scheduleRowUsable,
+  serveParamsUsable,
+  substitutionRowUsable,
   takeawayRowUsable,
+  tempGuideRowUsable,
   tipRowUsable,
+  troubleshootRowUsable,
 } from "@/lib/schemas/content-json";
 import type {
   Article,
   ArticleBlock,
+  BrewParams,
   CareBlocks,
   ColorToken,
   Difficulty,
@@ -39,10 +55,14 @@ import type {
   PublicAuthor,
   RecipeFamily,
   ScheduleRow,
+  ServeParams,
   StepBlock,
+  SubstitutionRow,
   TakeawayRow,
   Tag,
+  TempGuideRow,
   TipRow,
+  TroubleshootRow,
   Variation,
   Vertical,
 } from "./types";
@@ -318,6 +338,56 @@ export function sanitizeTakeaways(raw: unknown): TakeawayRow[] | undefined {
   return rows.length ? rows : undefined;
 }
 
+/* R1/P3 — vertical-builder sanitizers (same contract: garbage dropped,
+   fully-empty sections disappear so the public render hides them). */
+
+export function sanitizeTroubleshoot(raw: unknown): TroubleshootRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): TroubleshootRow[] => {
+    const parsed = TroubleshootRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapTroubleshootRow(parsed.data);
+    return troubleshootRowUsable(row) ? [row] : [];
+  });
+  return rows.length ? rows : undefined;
+}
+
+export function sanitizeTempGuide(raw: unknown): TempGuideRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): TempGuideRow[] => {
+    const parsed = TempGuideRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapTempGuideRow(parsed.data);
+    return tempGuideRowUsable(row) ? [row] : [];
+  });
+  return rows.length ? rows : undefined;
+}
+
+export function sanitizeSubstitutions(raw: unknown): SubstitutionRow[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const rows = raw.flatMap((e): SubstitutionRow[] => {
+    const parsed = SubstitutionRowSchema.safeParse(e);
+    if (!parsed.success) return [];
+    const row = mapSubstitutionRow(parsed.data);
+    return substitutionRowUsable(row) ? [row] : [];
+  });
+  return rows.length ? rows : undefined;
+}
+
+export function sanitizeBrewParams(raw: unknown): BrewParams | undefined {
+  const parsed = BrewParamsSchema.safeParse(raw);
+  if (!parsed.success) return undefined;
+  const p = mapBrewParams(parsed.data);
+  return brewParamsUsable(p) ? p : undefined;
+}
+
+export function sanitizeServeParams(raw: unknown): ServeParams | undefined {
+  const parsed = ServeParamsSchema.safeParse(raw);
+  if (!parsed.success) return undefined;
+  const p = mapServeParams(parsed.data);
+  return serveParamsUsable(p) ? p : undefined;
+}
+
 function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
   return {
     slug: row.slug,
@@ -351,6 +421,12 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     care: sanitizeCare(row.careJson),
     schedule: sanitizeSchedule(row.scheduleJson),
     faq: sanitizeFaq(row.faqJson),
+    // R1/P3 — vertical builders (undefined keys when empty → legacy shape)
+    troubleshooting: sanitizeTroubleshoot(row.troubleshootingJson),
+    temp_guide: sanitizeTempGuide(row.tempGuideJson),
+    substitutions: sanitizeSubstitutions(row.substitutionsJson),
+    brew_params: sanitizeBrewParams(row.brewParamsJson),
+    serve_params: sanitizeServeParams(row.serveParamsJson),
     variations: row.variations.map((v) => mapVariation(v, includeProNotes)),
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
@@ -842,6 +918,8 @@ export async function getDataStats() {
 export interface AuthorProfile {
   name: string;
   title: string | null;
+  /** R1 — raw role string ("admin"|"editor"|"user"|"partner") for the badge */
+  role: string;
   avatar: string | null;
   slug: string;
   bio_fa: string | null;
@@ -861,6 +939,7 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
     select: {
       name: true,
       email: true,
+      role: true,
       title: true,
       avatar: true,
       bioFa: true,
@@ -885,6 +964,7 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
   return {
     name: user.name?.trim() || user.email.split("@")[0],
     title: user.title,
+    role: user.role,
     avatar: user.avatar,
     slug,
     bio_fa: user.bioFa,

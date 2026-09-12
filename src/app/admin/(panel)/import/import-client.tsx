@@ -131,7 +131,7 @@ export function ImportClient() {
               setFilename("");
             }}
             className={cn(
-              "min-h-[38px] border-2 px-3 font-mono text-[10px] font-bold uppercase tracking-widest",
+              "pressable-sm min-h-[38px] border-2 px-3 font-mono text-[10px] font-bold uppercase tracking-widest",
               type === z.type ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
             )}
           >

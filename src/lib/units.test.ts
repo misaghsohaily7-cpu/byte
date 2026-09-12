@@ -46,9 +46,9 @@ describe("defaultMeasureMode", () => {
     expect(defaultMeasureMode("health")).toBe("standard");
   });
 
-  it("coffee / cold-bar → ratio", () => {
+  it("coffee / drinks → ratio", () => {
     expect(defaultMeasureMode("coffee")).toBe("ratio");
-    expect(defaultMeasureMode("cold-bar")).toBe("ratio");
+    expect(defaultMeasureMode("drinks")).toBe("ratio");
   });
 
   it("unknown vertical falls back to bakers (actual implementation)", () => {

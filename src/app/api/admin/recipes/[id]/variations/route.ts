@@ -10,7 +10,7 @@ import { MEASURE_MODE_ENUM } from "@/lib/units";
  * card to the recipe (draft-only defaults; unique slug within the recipe).
  * UNIFIED QUANTITY MODEL: measureMode optional — the server derives the
  * default from the recipe's vertical (bakery/pastry → bakers, cooking/
- * health → standard, coffee/cold-bar → ratio) when the client omits it.
+ * health → standard, coffee/drinks → ratio) when the client omits it.
  */
 
 const schema = z.object({

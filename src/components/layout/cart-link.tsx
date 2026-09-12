@@ -30,7 +30,7 @@ export function CartLink({ className }: { className?: string }) {
       aria-label={`${label} (${count})`}
       aria-current={onCart ? "page" : undefined}
       className={cn(
-        "relative flex h-12 w-12 items-center justify-center border-2 border-ink shadow-hard-sm",
+        "relative flex h-12 w-12 items-center justify-center border-2 border-ink pressable-sm",
         onCart ? "bg-ink text-cream" : "bg-surface text-ink hover:bg-surface-dim",
         className,
       )}

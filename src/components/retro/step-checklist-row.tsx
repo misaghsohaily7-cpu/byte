@@ -58,13 +58,13 @@ export function StepChecklistRow({
         onClick={onToggle}
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
-        className="group flex w-full items-start gap-3 pb-7 text-start transition-transform duration-[var(--dur-key)] last:pb-0 active:translate-y-0.5 sm:gap-4"
+        className="group flex w-full items-start gap-3 pb-7 text-start last:pb-0 sm:gap-4"
       >
         {/* pixel checkbox — square, 2px ink border, leaf fill + tick when done */}
         <span
           aria-hidden
           className={cn(
-            "mt-1 flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)] group-active:translate-y-0.5",
+            "mt-1 flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)]",
             checked ? "bg-leaf text-surface" : "bg-cream group-hover:bg-surface-dim",
           )}
         >

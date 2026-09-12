@@ -123,6 +123,12 @@ export type AdminRecipeFull = {
   faqJson: unknown;
   scheduleJson: unknown;
   careJson: unknown;
+  /// R1/P3 — vertical builder columns (raw Json; editor parses defensively)
+  troubleshootingJson: unknown;
+  tempGuideJson: unknown;
+  substitutionsJson: unknown;
+  brewParamsJson: unknown;
+  serveParamsJson: unknown;
   safetyFa: string | null;
   safetyEn: string | null;
   whyWorksFa: string | null;
@@ -157,6 +163,10 @@ const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
 /* or missing flour/water rows leave the family untouched. The         */
 /* matching hydration-group tag replaces any other hydration tag on    */
 /* the RECIPE FAMILY (m2m + ordered tagSlugs JSON kept in sync).       */
+/*                                                                     */
+/* R1 GUARD — hydration bands are BAKERY/PASTRY vocabulary. A family  */
+/* outside those verticals never gains a hyd-* tag, even if someone    */
+/* flips it into bakers mode. (data_repairs purged historical hits.)   */
 /* ------------------------------------------------------------------ */
 
 const HYD_GROUP = "hydration";
@@ -189,6 +199,13 @@ async function syncHydrationTag(
     select: { recipeId: true },
   });
   if (!variation) return;
+  /* R1 — vertical gate: only bakery/pastry families carry hydration bands.
+     Fetched once and reused below for the tagSlugs sync. */
+  const family = await tx.recipe.findUnique({
+    where: { id: variation.recipeId },
+    select: { verticalId: true, tagSlugs: true },
+  });
+  if (family?.verticalId !== "bakery" && family?.verticalId !== "pastry") return;
   const hydTags = await tx.tag.findMany({
     where: { group: HYD_GROUP },
     select: { id: true, slug: true },
@@ -208,10 +225,6 @@ async function syncHydrationTag(
   });
   // keep the ORDERED tagSlugs chip list in sync (drop other hydration slugs,
   // append the new one at the end)
-  const family = await tx.recipe.findUnique({
-    where: { id: variation.recipeId },
-    select: { tagSlugs: true },
-  });
   const oldSlugs = Array.isArray(family?.tagSlugs) ? (family?.tagSlugs as unknown[]) : [];
   const hydSlugSet = new Set(hydTags.map((t) => t.slug));
   const kept = oldSlugs.filter((s): s is string => typeof s === "string" && !hydSlugSet.has(s));
@@ -379,6 +392,11 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     faqJson: r.faqJson ?? null,
     scheduleJson: r.scheduleJson ?? null,
     careJson: r.careJson ?? null,
+    troubleshootingJson: r.troubleshootingJson ?? null,
+    tempGuideJson: r.tempGuideJson ?? null,
+    substitutionsJson: r.substitutionsJson ?? null,
+    brewParamsJson: r.brewParamsJson ?? null,
+    serveParamsJson: r.serveParamsJson ?? null,
     safetyFa: r.safetyFa,
     safetyEn: r.safetyEn,
     whyWorksFa: r.whyWorksFa,
@@ -526,6 +544,12 @@ export type RecipeUpdateBase = {
   faqJson?: unknown;
   scheduleJson?: unknown;
   careJson?: unknown;
+  /// R1/P3 — vertical builder columns (null → Prisma.DbNull below)
+  troubleshootingJson?: unknown;
+  tempGuideJson?: unknown;
+  substitutionsJson?: unknown;
+  brewParamsJson?: unknown;
+  serveParamsJson?: unknown;
   safetyFa?: string | null;
   safetyEn?: string | null;
   whyWorksFa?: string | null;
@@ -591,7 +615,19 @@ export async function updateAdminRecipe(
     // PHASE 1.2 — nullable Json columns: route sends arrays or null
     // (null = "clear the field"). Plain null is NOT a valid update value
     // for Json? — map to the DbNull sentinel; undefined = not sent.
-    for (const key of ["nutritionJson", "equipmentJson", "tipsJson", "faqJson", "scheduleJson", "careJson"] as const) {
+    for (const key of [
+      "nutritionJson",
+      "equipmentJson",
+      "tipsJson",
+      "faqJson",
+      "scheduleJson",
+      "careJson",
+      "troubleshootingJson",
+      "tempGuideJson",
+      "substitutionsJson",
+      "brewParamsJson",
+      "serveParamsJson",
+    ] as const) {
       if (patch[key] === null) patch[key] = Prisma.DbNull;
       else if (patch[key] === undefined) delete patch[key];
     }

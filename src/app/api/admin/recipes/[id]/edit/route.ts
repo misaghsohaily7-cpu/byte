@@ -2,13 +2,19 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import {
+  BrewParamsSchema,
   CareBlocksSchema,
   EquipmentRowSchema,
   FaqRowSchema,
   NutritionRowSchema,
   ScheduleRowSchema,
+  ServeParamsSchema,
+  SubstitutionRowSchema,
+  TempGuideRowSchema,
   TipRowSchema,
+  TroubleshootRowSchema,
   pruneEmptyBlocks,
+  pruneEmptyParams,
   pruneEmptyRows,
 } from "@/lib/schemas/content-json";
 import {
@@ -103,6 +109,12 @@ const editSchema = z.object({
   careJson: careShape,
   scheduleJson: z.array(scheduleRow).max(20).nullable(),
   faqJson: z.array(faqRow).max(20).nullable(),
+  /* R1/P3 — vertical builders: same registry, same row-index 400. */
+  troubleshootingJson: z.array(TroubleshootRowSchema).max(30).nullable(),
+  tempGuideJson: z.array(TempGuideRowSchema).max(30).nullable(),
+  substitutionsJson: z.array(SubstitutionRowSchema).max(30).nullable(),
+  brewParamsJson: BrewParamsSchema.nullable(),
+  serveParamsJson: ServeParamsSchema.nullable(),
   metaTitleFa: z.string().max(200).nullable(),
   metaTitleEn: z.string().max(200).nullable(),
   metaDescriptionFa: z.string().max(400).nullable(),
@@ -157,10 +169,14 @@ export async function PUT(
      malformed rows are rejected by the registry schemas below. */
   if (body && typeof body === "object" && !Array.isArray(body)) {
     const b = body as Record<string, unknown>;
-    for (const key of ["nutritionJson", "equipmentJson", "tipsJson", "scheduleJson", "faqJson"]) {
+    for (const key of ["nutritionJson", "equipmentJson", "tipsJson", "scheduleJson", "faqJson", "troubleshootingJson", "tempGuideJson", "substitutionsJson"]) {
       if (Array.isArray(b[key])) b[key] = pruneEmptyRows(b[key]);
     }
     if (b.careJson !== undefined) b.careJson = pruneEmptyBlocks(b.careJson);
+    /* R1/P3 — brew/serve panels: numbers/bools count as content */
+    for (const key of ["brewParamsJson", "serveParamsJson"]) {
+      if (b[key] !== undefined) b[key] = pruneEmptyParams(b[key]);
+    }
   }
 
   const parsed = editSchema.safeParse(body);
@@ -224,6 +240,11 @@ export async function PUT(
         careJson: d.careJson,
         scheduleJson: d.scheduleJson,
         faqJson: d.faqJson,
+        troubleshootingJson: d.troubleshootingJson,
+        tempGuideJson: d.tempGuideJson,
+        substitutionsJson: d.substitutionsJson,
+        brewParamsJson: d.brewParamsJson,
+        serveParamsJson: d.serveParamsJson,
       },
       seo: {
         metaTitleFa: d.metaTitleFa,

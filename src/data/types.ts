@@ -5,7 +5,7 @@
  * filter/world-card UI picks it up automatically.
  */
 
-export type VerticalId = string; // "bakery" | "pastry" | "coffee" | "cold-bar" | ... (open)
+export type VerticalId = string; // "bakery" | "pastry" | "coffee" | "drinks" | ... (open)
 export type ColorToken =
   | "mustard"
   | "brand"
@@ -207,6 +207,19 @@ export interface TakeawayRow {
   text_en: string;
 }
 
+/**
+ * R1/P3 — public projections of the vertical-builder columns. These are
+ * THE content-json registry output shapes (imported, never re-declared —
+ * the sanitizers in src/data/index.ts return exactly these).
+ */
+export type {
+  TroubleshootRow,
+  TempGuideRow,
+  SubstitutionRow,
+  BrewParams,
+  ServeParams,
+} from "@/lib/schemas/content-json";
+
 export interface RecipeFamily {
   slug: string;
   title_fa: string;
@@ -252,6 +265,12 @@ export interface RecipeFamily {
   care?: CareBlocks;
   schedule?: ScheduleRow[];
   faq?: FaqRow[];
+  /** R1/P3 — vertical-builder fields (absent when empty) */
+  troubleshooting?: import("@/lib/schemas/content-json").TroubleshootRow[];
+  temp_guide?: import("@/lib/schemas/content-json").TempGuideRow[];
+  substitutions?: import("@/lib/schemas/content-json").SubstitutionRow[];
+  brew_params?: import("@/lib/schemas/content-json").BrewParams;
+  serve_params?: import("@/lib/schemas/content-json").ServeParams;
 }
 
 /**

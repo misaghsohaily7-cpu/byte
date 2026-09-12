@@ -219,7 +219,7 @@ export function EditorShell({
                 disabled={!!publishing}
                 aria-pressed={on}
                 className={cn(
-                  "flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm disabled:opacity-50",
+                  "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
                   on ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
                 )}
               >
@@ -233,7 +233,7 @@ export function EditorShell({
               disabled={!!publishing}
               aria-pressed={publish.published}
               className={cn(
-                "flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm disabled:opacity-50",
+                "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
                 publish.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
               )}
             >

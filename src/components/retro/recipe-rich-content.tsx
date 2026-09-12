@@ -11,6 +11,8 @@
  *   - CARE.SYS (Storage/Reheat/Freeze bilingual blocks)
  *   - SCHEDULE (vertical retro timeline, numbered, border-l-2)
  *   - FAQ (details/summary accordion, no JS state needed)
+ *   R1/P3 — TROUBLESHOOT (problem→cause→fix rows) · TEMP GUIDE (mono
+ *   chips) · SWAP.SYS (substitutions) · BREW.PARAMS · SERVE.PARAMS.
  */
 
 import { TriangleAlert, Youtube } from "lucide-react";
@@ -172,6 +174,218 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* ---- R1/P3 — TROUBLESHOOT: retro problem → cause → fix rows ---- */}
+      {recipe.troubleshooting && recipe.troubleshooting.length > 0 && (
+        <section aria-label="troubleshooting">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {"// TROUBLESHOOT.SYS"}
+          </p>
+          <h3 className="mt-1 font-display text-xl font-bold">
+            {isFa ? "عیب‌یابی" : "Troubleshooting"}
+          </h3>
+          <div className="mt-5 space-y-3">
+            {recipe.troubleshooting.map((row, i) => {
+              const problem = (isFa ? row.problem_fa : row.problem_en) || row.problem_en || row.problem_fa;
+              const cause = (isFa ? row.cause_fa : row.cause_en) || row.cause_en || row.cause_fa;
+              const fix = (isFa ? row.fix_fa : row.fix_en) || row.fix_en || row.fix_fa;
+              return (
+                <div key={i} className="border-2 border-ink bg-surface shadow-hard-sm break-inside-avoid">
+                  <p dir={isFa ? "rtl" : "ltr"} className="border-b-2 border-ink bg-cream px-4 py-2 font-display text-sm font-bold">
+                    <span className="me-2 font-mono text-[10px] uppercase tracking-widest text-brand-deep">
+                      {isFa ? "مشکل" : "PROBLEM"}
+                    </span>
+                    {problem}
+                  </p>
+                  <dl className="grid gap-x-6 gap-y-1 px-4 py-3 sm:grid-cols-2">
+                    {cause && (
+                      <div>
+                        <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                          {isFa ? "علت" : "CAUSE"}
+                        </dt>
+                        <dd dir={isFa ? "rtl" : "ltr"} className="mt-0.5 whitespace-pre-line text-sm leading-6 text-ink">
+                          {cause}
+                        </dd>
+                      </div>
+                    )}
+                    {fix && (
+                      <div>
+                        <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+                          {isFa ? "راه‌حل" : "FIX"}
+                        </dt>
+                        <dd dir={isFa ? "rtl" : "ltr"} className="mt-0.5 whitespace-pre-line text-sm leading-6 text-ink">
+                          {fix}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ---- R1/P3 — TEMP GUIDE: mono chips (stage + temp) ---- */}
+      {recipe.temp_guide && recipe.temp_guide.length > 0 && (
+        <section aria-label="temperature guide">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {"// TEMP.GUIDE"}
+          </p>
+          <h3 className="mt-1 font-display text-xl font-bold">
+            {isFa ? "راهنمای دما" : "Temperature Guide"}
+          </h3>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {recipe.temp_guide.map((row, i) => {
+              const stage = (isFa ? row.stage_fa : row.stage_en) || row.stage_en || row.stage_fa;
+              const note = (isFa ? row.note_fa : row.note_en) || row.note_en || row.note_fa;
+              return (
+                <li key={i} className="border-2 border-ink bg-surface px-3 py-1.5 shadow-hard-sm break-inside-avoid">
+                  <span dir={isFa ? "rtl" : "ltr"} className="font-mono text-[11px] font-bold uppercase tracking-wider">
+                    {stage}
+                  </span>
+                  {row.temp && (
+                    <span dir="ltr" className="ms-2 font-mono text-[11px] font-bold text-brand-deep">
+                      {row.temp}
+                    </span>
+                  )}
+                  {note && (
+                    <span dir={isFa ? "rtl" : "ltr"} className="ms-2 font-mono text-[10px] text-ink-soft">
+                      {note}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* ---- R1/P3 — SUBSTITUTIONS: swap list ---- */}
+      {recipe.substitutions && recipe.substitutions.length > 0 && (
+        <section aria-label="substitutions">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {"// SWAP.SYS"}
+          </p>
+          <h3 className="mt-1 font-display text-xl font-bold">
+            {isFa ? "جایگزین‌ها" : "Substitutions"}
+          </h3>
+          <ul className="mt-4 divide-y-2 divide-dashed divide-line border-2 border-ink bg-surface shadow-hard-sm">
+            {recipe.substitutions.map((row, i) => {
+              const ing = (isFa ? row.ingredient_fa : row.ingredient_en) || row.ingredient_en || row.ingredient_fa;
+              const sub = (isFa ? row.substitute_fa : row.substitute_en) || row.substitute_en || row.substitute_fa;
+              const ratio = (isFa ? row.ratio_fa : row.ratio_en) || row.ratio_en || row.ratio_fa;
+              const note = isFa ? row.note_fa : row.note_en;
+              return (
+                <li key={i} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-2.5 break-inside-avoid">
+                  <span dir={isFa ? "rtl" : "ltr"} className="text-sm font-bold">{ing}</span>
+                  <span aria-hidden className="font-mono text-brand-deep">→</span>
+                  <span dir={isFa ? "rtl" : "ltr"} className="text-sm">{sub}</span>
+                  {ratio && (
+                    <span dir={isFa ? "rtl" : "ltr"} className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+                      {ratio}
+                    </span>
+                  )}
+                  {note && (
+                    <span dir={isFa ? "rtl" : "ltr"} className="w-full text-xs leading-5 text-ink-soft">{note}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {/* ---- R1/P3 — BREW PARAMS (coffee) ---- */}
+      {recipe.brew_params && (
+        <section
+          aria-label="brew params"
+          className="border-2 border-ink bg-cream p-[var(--sp-5)] shadow-hard break-inside-avoid"
+        >
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {"// BREW.PARAMS"}
+          </p>
+          <h3 className="mt-1 font-display text-lg font-bold">
+            {isFa ? "پارامترهای دم‌آوری" : "Brew Parameters"}
+          </h3>
+          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {recipe.brew_params.temp_c != null && (
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "دما" : "TEMP"}</dt>
+                <dd dir="ltr" className="font-mono text-lg font-bold">{recipe.brew_params.temp_c}°C</dd>
+              </div>
+            )}
+            {recipe.brew_params.time_min != null && (
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "زمان" : "TIME"}</dt>
+                <dd dir="ltr" className="font-mono text-lg font-bold">{recipe.brew_params.time_min}′</dd>
+              </div>
+            )}
+            {(isFa ? recipe.brew_params.grind_fa : recipe.brew_params.grind_en) && (
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "آسیاب" : "GRIND"}</dt>
+                <dd dir={isFa ? "rtl" : "ltr"} className="text-sm font-bold">
+                  {isFa ? recipe.brew_params.grind_fa : recipe.brew_params.grind_en}
+                </dd>
+              </div>
+            )}
+            {recipe.brew_params.ratio_label && (
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "نسبت" : "RATIO"}</dt>
+                <dd dir="ltr" className="font-mono text-lg font-bold">{recipe.brew_params.ratio_label}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      )}
+
+      {/* ---- R1/P3 — SERVE PARAMS (drinks) ---- */}
+      {recipe.serve_params && (
+        <section
+          aria-label="serve params"
+          className="border-2 border-ink bg-cream p-[var(--sp-5)] shadow-hard break-inside-avoid"
+        >
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            {"// SERVE.PARAMS"}
+          </p>
+          <h3 className="mt-1 font-display text-lg font-bold">
+            {isFa ? "نحوه سرو" : "Serve Parameters"}
+          </h3>
+          <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+            {(isFa ? recipe.serve_params.glass_fa : recipe.serve_params.glass_en) && (
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "لیوان" : "GLASS"}</dt>
+                <dd dir={isFa ? "rtl" : "ltr"} className="text-sm font-bold">
+                  {isFa ? recipe.serve_params.glass_fa : recipe.serve_params.glass_en}
+                </dd>
+              </div>
+            )}
+            {recipe.serve_params.ice && (
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "یخ" : "ICE"}</dt>
+                <dd className="font-mono text-sm font-bold text-brand-deep">✓</dd>
+              </div>
+            )}
+            {recipe.serve_params.serve_temp && (
+              <div>
+                <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "دمای سرو" : "SERVE"}</dt>
+                <dd dir={isFa ? "rtl" : "ltr"} className="font-mono text-sm font-bold uppercase">
+                  {isFa
+                    ? { hot: "گرم", cold: "سرد", iced: "با یخ" }[recipe.serve_params.serve_temp]
+                    : recipe.serve_params.serve_temp}
+                </dd>
+              </div>
+            )}
+            {(isFa ? recipe.serve_params.note_fa : recipe.serve_params.note_en) && (
+              <div className="w-full">
+                <p dir={isFa ? "rtl" : "ltr"} className="measure-body whitespace-pre-line text-sm leading-6 text-ink-soft">
+                  {isFa ? recipe.serve_params.note_fa : recipe.serve_params.note_en}
+                </p>
+              </div>
+            )}
+          </dl>
         </section>
       )}
     </div>

@@ -68,6 +68,17 @@ export default async function RecipeEditPage({
         scheduleJson:
           recipe.scheduleJson == null ? null : JSON.stringify(recipe.scheduleJson),
         careJson: recipe.careJson == null ? null : JSON.stringify(recipe.careJson),
+        // R1/P3 — vertical builder columns (raw JSON strings)
+        troubleshootingJson:
+          recipe.troubleshootingJson == null ? null : JSON.stringify(recipe.troubleshootingJson),
+        tempGuideJson:
+          recipe.tempGuideJson == null ? null : JSON.stringify(recipe.tempGuideJson),
+        substitutionsJson:
+          recipe.substitutionsJson == null ? null : JSON.stringify(recipe.substitutionsJson),
+        brewParamsJson:
+          recipe.brewParamsJson == null ? null : JSON.stringify(recipe.brewParamsJson),
+        serveParamsJson:
+          recipe.serveParamsJson == null ? null : JSON.stringify(recipe.serveParamsJson),
         safetyFa: recipe.safetyFa,
         safetyEn: recipe.safetyEn,
         whyWorksFa: recipe.whyWorksFa,

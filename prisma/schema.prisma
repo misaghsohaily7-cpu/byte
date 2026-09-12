@@ -127,7 +127,7 @@ model Comment {
 
 /// World/vertical registry — natural key from src/data/verticals.json.
 model Vertical {
-  id         String   @id // "bakery" | "pastry" | "coffee" | "cold-bar" (open)
+  id         String   @id // "bakery" | "pastry" | "coffee" | "drinks" (open)
   nameFa     String
   nameEn     String
   color      String // token → src/lib/vertical-colors.ts
@@ -234,6 +234,18 @@ model Recipe {
   scheduleJson  Json?
   /// Care blocks — { storage_fa, storage_en, reheat_fa, reheat_en, freeze_fa, freeze_en }
   careJson      Json?
+  /// R1/P3 — vertical-specific builder repeaters (all nullable: every
+  /// existing row renders byte-identical; registry = content-json.ts)
+  /// Troubleshooting — [{ problem_fa, problem_en, cause_fa, cause_en, fix_fa, fix_en }]
+  troubleshootingJson Json?
+  /// Temperature guide — [{ stage_fa, stage_en, temp, note_fa, note_en }]
+  tempGuideJson       Json?
+  /// Substitutions — [{ ingredient_fa, ingredient_en, substitute_fa, substitute_en, ratio_fa?, ratio_en?, note_fa?, note_en? }]
+  substitutionsJson   Json?
+  /// Coffee brew panel — { temp_c?, time_min?, grind_fa?, grind_en?, ratio_label? }
+  brewParamsJson      Json?
+  /// Drinks serve panel — { glass_fa?, glass_en?, ice?, serve_temp?, note_fa?, note_en? }
+  serveParamsJson     Json?
   safetyFa    String?
   safetyEn    String?
   whyWorksFa  String?

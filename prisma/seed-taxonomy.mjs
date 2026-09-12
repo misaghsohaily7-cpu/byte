@@ -6,7 +6,7 @@
  * Run: node prisma/seed-taxonomy.mjs        (or: bun prisma/seed-taxonomy.mjs)
  *
  * Conventions mirrored from existing seeds:
- * - Vertical uses a natural string id (like bakery/pastry/coffee/cold-bar);
+ * - Vertical uses a natural string id (like bakery/pastry/coffee/drinks);
  *   Tag = unique slug; Category = cuid id + unique slug + self-relation.
  * - Category is two passes: parents first, then children connected to their
  *   parent by slug (parentId set on both create and update, so re-running
@@ -97,6 +97,19 @@ const CATEGORIES = {
         ["pizza", "پیتزا", "Pizza"],
         ["cakes", "کیک", "Cakes"],
         ["cookies", "کلوچه", "Cookies"],
+      ],
+    },
+  ],
+  // R1 PART 2 — drinks vertical tree (renamed vertical; migration
+  // drinks_vertical mirrors this for existing databases)
+  drinks: [
+    {
+      slug: "drinks",
+      nameFa: "نوشیدنی",
+      nameEn: "Drinks",
+      children: [
+        ["warm-drinks", "نوشیدنی گرم", "Warm Drinks"],
+        ["cold-drinks", "نوشیدنی سرد", "Cold Drinks"],
       ],
     },
   ],

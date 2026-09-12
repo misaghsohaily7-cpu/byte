@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  BrewParamsSchema,
   CareBlocksSchema,
   EquipmentRowSchema,
   FaqRowSchema,
   NutritionRowSchema,
   ScheduleRowSchema,
+  ServeParamsSchema,
+  SubstitutionRowSchema,
+  TempGuideRowSchema,
   TakeawayRowSchema,
   TipRowSchema,
+  TroubleshootRowSchema,
+  mapBrewParams,
+  mapServeParams,
   pruneEmptyBlocks,
+  pruneEmptyParams,
   pruneEmptyRows,
 } from "./content-json";
 
@@ -127,5 +135,84 @@ describe("pruneEmptyRows", () => {
   it("non-array input → empty array", () => {
     expect(pruneEmptyRows("x")).toEqual([]);
     expect(pruneEmptyRows(null)).toEqual([]);
+  });
+});
+
+/* ------------------------------------------------------------------ */
+/* R1/P3 — vertical-builder registry members                           */
+/* ------------------------------------------------------------------ */
+
+describe("TroubleshootRowSchema", () => {
+  it("problem in ONE locale is enough; cause/fix optional", () => {
+    expect(TroubleshootRowSchema.safeParse({ problem_fa: "خمیر شل است" }).success).toBe(true);
+    expect(TroubleshootRowSchema.safeParse({ problem_en: "Dough too slack", fix_fa: "۱۰٪ آرد اضافه کنید" }).success).toBe(true);
+  });
+
+  it("no problem in either locale → rejected; caps 200/2000/4000", () => {
+    expect(TroubleshootRowSchema.safeParse({ problem_fa: "", problem_en: "  ", cause_fa: "x" }).success).toBe(false);
+    expect(TroubleshootRowSchema.safeParse({ problem_fa: "x".repeat(201) }).success).toBe(false);
+    expect(TroubleshootRowSchema.safeParse({ problem_fa: "پ", cause_en: "x".repeat(2001) }).success).toBe(false);
+    expect(TroubleshootRowSchema.safeParse({ problem_fa: "پ", fix_en: "x".repeat(4001) }).success).toBe(false);
+  });
+});
+
+describe("TempGuideRowSchema", () => {
+  it("stage required in one locale; temp free-form ≤40", () => {
+    expect(TempGuideRowSchema.safeParse({ stage_fa: "پخت", temp: "240°C" }).success).toBe(true);
+    expect(TempGuideRowSchema.safeParse({ stage_en: "" }).success).toBe(false);
+    expect(TempGuideRowSchema.safeParse({ stage_en: "Bake", temp: "x".repeat(41) }).success).toBe(false);
+  });
+});
+
+describe("SubstitutionRowSchema", () => {
+  it("ingredient required; substitute/ratio/note all optional", () => {
+    expect(SubstitutionRowSchema.safeParse({ ingredient_fa: "کره" }).success).toBe(true);
+    expect(SubstitutionRowSchema.safeParse({ ingredient_fa: "کره", substitute_en: "olive oil", ratio_en: "1:1" }).success).toBe(true);
+    expect(SubstitutionRowSchema.safeParse({ ingredient_fa: "", note_fa: "x" }).success).toBe(false);
+    expect(SubstitutionRowSchema.safeParse({ ingredient_en: "butter", ratio_fa: "x".repeat(81) }).success).toBe(false);
+  });
+});
+
+describe("BrewParamsSchema", () => {
+  it("all cells optional; numerics bounded (temp 0–200, time 0–600)", () => {
+    expect(BrewParamsSchema.safeParse({}).success).toBe(true);
+    expect(BrewParamsSchema.safeParse({ temp_c: 93, time_min: 4, ratio_label: "1:16" }).success).toBe(true);
+    expect(BrewParamsSchema.safeParse({ temp_c: 201 }).success).toBe(false);
+    expect(BrewParamsSchema.safeParse({ time_min: -1 }).success).toBe(false);
+    expect(BrewParamsSchema.safeParse({ temp_c: null }).success).toBe(true);
+  });
+
+  it("mapper drops nulls/garbage and keeps real values", () => {
+    const p = BrewParamsSchema.parse({ temp_c: 96, time_min: null, grind_fa: "", grind_en: " medium ", ratio_label: null });
+    expect(mapBrewParams(p)).toEqual({ temp_c: 96, grind_en: "medium" });
+  });
+});
+
+describe("ServeParamsSchema", () => {
+  it("serve_temp is a closed enum when present", () => {
+    expect(ServeParamsSchema.safeParse({ serve_temp: "iced", ice: true }).success).toBe(true);
+    expect(ServeParamsSchema.safeParse({ serve_temp: "warm" }).success).toBe(false);
+    expect(ServeParamsSchema.safeParse({ serve_temp: null }).success).toBe(true);
+    expect(ServeParamsSchema.safeParse({ ice: "yes" }).success).toBe(false);
+  });
+
+  it("mapper normalizes: trims strings, keeps only ice===true", () => {
+    const p = ServeParamsSchema.parse({ glass_fa: " کالینز ", ice: true, serve_temp: "cold", note_en: "" });
+    expect(mapServeParams(p)).toEqual({ glass_fa: "کالینز", ice: true, serve_temp: "cold" });
+  });
+});
+
+describe("pruneEmptyParams", () => {
+  it("blank strings/nulls only → null (clear); numbers and TRUE count as content", () => {
+    expect(pruneEmptyParams({ temp_c: null, grind_fa: "", grind_en: undefined })).toBeNull();
+    expect(pruneEmptyParams({})).toBeNull();
+    expect(pruneEmptyParams({ temp_c: 0 })).not.toBeNull();
+    expect(pruneEmptyParams({ ice: true })).not.toBeNull();
+    expect(pruneEmptyParams({ glass_en: " highball " })).not.toBeNull();
+  });
+
+  it("non-objects pass through untouched (schema rejects garbage)", () => {
+    expect(pruneEmptyParams("x")).toBe("x");
+    expect(pruneEmptyParams(null)).toBeNull();
   });
 });

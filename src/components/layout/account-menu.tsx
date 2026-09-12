@@ -110,8 +110,8 @@ export function AccountMenu({
           type="button"
           aria-label={`${t(acct, "menu_aria")}: ${dest.triggerLabel} — ${account.email}`}
           className={cn(
-            "flex h-12 items-center gap-1.5 border-2 border-ink bg-cream px-2.5 text-ink shadow-hard-sm",
-            "hover:bg-surface-dim active:translate-x-0.5 active:translate-y-0.5",
+            "flex h-12 items-center gap-1.5 border-2 border-ink bg-cream px-2.5 text-ink pressable-sm",
+            "hover:bg-surface-dim",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
             className,
           )}
@@ -183,8 +183,8 @@ export function AccountQuickChip({ account }: { account: AccountView }) {
       href={dest.quickChip.href}
       aria-label={`${dest.quickChip.label} → ${dest.quickChip.href}`}
       className={cn(
-        "hidden h-12 items-center border-2 border-ink bg-mustard px-3 text-ink shadow-hard-sm",
-        "hover:bg-mustard/90 active:translate-x-0.5 active:translate-y-0.5 md:flex",
+        "hidden h-12 items-center border-2 border-ink bg-mustard px-3 text-ink pressable-sm",
+        "hover:bg-mustard/90 md:flex",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
       )}
     >

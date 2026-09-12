@@ -24,11 +24,11 @@
     "tagline_en": "Beans, espresso and brew methods"
   },
   {
-    "id": "cold-bar",
-    "name_fa": "بار سرد",
-    "name_en": "COLD BAR",
+    "id": "drinks",
+    "name_fa": "نوشیدنی",
+    "name_en": "Drinks",
     "color": "leaf",
-    "tagline_fa": "نوشیدنی سرد و دسرهای یخی",
-    "tagline_en": "Cold drinks and frozen treats"
+    "tagline_fa": "از چای گرم تا اسموتی سرد",
+    "tagline_en": "Hot and cold drinks — blended, brewed, frozen"
   }
 ]

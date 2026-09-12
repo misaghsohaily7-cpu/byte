@@ -43,6 +43,16 @@ export const ROW_CAPS = {
   nutritionLabel: 120,
   nutritionAmount: 40,
   equipmentName: 200,
+  /* R1/P3 — vertical builders */
+  problem: 200,
+  cause: 2000,
+  fix: 4000,
+  stage: 120,
+  temp: 40,
+  swapName: 200,
+  swapRatio: 80,
+  swapNote: 1000,
+  shortLabel: 80,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -160,6 +170,63 @@ export const EquipmentRowSchema = z.object({
 });
 
 /* ------------------------------------------------------------------ */
+/* R1/P3 — vertical-specific builders (registry members)              */
+/* ------------------------------------------------------------------ */
+
+export const TroubleshootRowSchema = z
+  .object({
+    problem_fa: cell(ROW_CAPS.problem),
+    problem_en: cell(ROW_CAPS.problem),
+    cause_fa: cell(ROW_CAPS.cause),
+    cause_en: cell(ROW_CAPS.cause),
+    fix_fa: cell(ROW_CAPS.fix),
+    fix_en: cell(ROW_CAPS.fix),
+  })
+  .superRefine(eitherLocale("problem_fa", "problem_en"));
+
+export const TempGuideRowSchema = z
+  .object({
+    stage_fa: cell(ROW_CAPS.stage),
+    stage_en: cell(ROW_CAPS.stage),
+    temp: cell(ROW_CAPS.temp),
+    note_fa: cell(ROW_CAPS.swapNote),
+    note_en: cell(ROW_CAPS.swapNote),
+  })
+  .superRefine(eitherLocale("stage_fa", "stage_en"));
+
+export const SubstitutionRowSchema = z
+  .object({
+    ingredient_fa: cell(ROW_CAPS.swapName),
+    ingredient_en: cell(ROW_CAPS.swapName),
+    substitute_fa: cell(ROW_CAPS.swapName),
+    substitute_en: cell(ROW_CAPS.swapName),
+    ratio_fa: cell(ROW_CAPS.swapRatio),
+    ratio_en: cell(ROW_CAPS.swapRatio),
+    note_fa: cell(ROW_CAPS.swapNote),
+    note_en: cell(ROW_CAPS.swapNote),
+  })
+  .superRefine(eitherLocale("ingredient_fa", "ingredient_en"));
+
+/** single-object coffee panel (every cell optional; route prunes blanks) */
+export const BrewParamsSchema = z.object({
+  temp_c: z.number().min(0).max(200).optional().nullable(),
+  time_min: z.number().min(0).max(600).optional().nullable(),
+  grind_fa: cell(ROW_CAPS.shortLabel),
+  grind_en: cell(ROW_CAPS.shortLabel),
+  ratio_label: cell(ROW_CAPS.shortLabel),
+});
+
+/** single-object drinks panel; serve_temp is a closed enum when present */
+export const ServeParamsSchema = z.object({
+  glass_fa: cell(ROW_CAPS.shortLabel),
+  glass_en: cell(ROW_CAPS.shortLabel),
+  ice: z.boolean().optional(),
+  serve_temp: z.enum(["hot", "cold", "iced"]).optional().nullable(),
+  note_fa: cell(ROW_CAPS.swapNote),
+  note_en: cell(ROW_CAPS.swapNote),
+});
+
+/* ------------------------------------------------------------------ */
 /* read-side output shapes (what the public payload carries)           */
 /* ------------------------------------------------------------------ */
 
@@ -197,6 +264,46 @@ export interface EquipmentRow {
   name: string;
   link?: string;
   image?: string;
+}
+export interface TroubleshootRow {
+  problem_fa: string;
+  problem_en: string;
+  cause_fa: string;
+  cause_en: string;
+  fix_fa: string;
+  fix_en: string;
+}
+export interface TempGuideRow {
+  stage_fa: string;
+  stage_en: string;
+  temp: string;
+  note_fa?: string;
+  note_en?: string;
+}
+export interface SubstitutionRow {
+  ingredient_fa: string;
+  ingredient_en: string;
+  substitute_fa: string;
+  substitute_en: string;
+  ratio_fa?: string;
+  ratio_en?: string;
+  note_fa?: string;
+  note_en?: string;
+}
+export interface BrewParams {
+  temp_c?: number;
+  time_min?: number;
+  grind_fa?: string;
+  grind_en?: string;
+  ratio_label?: string;
+}
+export interface ServeParams {
+  glass_fa?: string;
+  glass_en?: string;
+  ice?: true;
+  serve_temp?: "hot" | "cold" | "iced";
+  note_fa?: string;
+  note_en?: string;
 }
 export interface TipRow {
   text_fa: string;
@@ -300,6 +407,101 @@ export function careBlocksUsable(care: CareBlocks): boolean {
   return Object.keys(care).length > 0;
 }
 
+/* ------------------------------------------------------------------ */
+/* R1/P3 — mappers + the params-block pruner (numbers/bools count)     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Same discipline as pruneEmptyBlocks, but for the brew/serve panels:
+ * numbers and booleans are content too — a block with ONLY empty strings /
+ * nulls / undefined normalizes to null (clear) instead of being stored.
+ */
+export function pruneEmptyParams<T>(block: T): T | null {
+  if (!block || typeof block !== "object" || Array.isArray(block)) return block;
+  const any = Object.values(block as Record<string, unknown>).some(
+    (v) =>
+      (typeof v === "string" && v.trim().length > 0) ||
+      typeof v === "number" ||
+      v === true,
+  );
+  return any ? block : null;
+}
+
+export function mapTroubleshootRow(row: TroubleshootRowSchemaOut): TroubleshootRow {
+  return {
+    problem_fa: s(row.problem_fa),
+    problem_en: s(row.problem_en),
+    cause_fa: s(row.cause_fa),
+    cause_en: s(row.cause_en),
+    fix_fa: s(row.fix_fa),
+    fix_en: s(row.fix_en),
+  };
+}
+export function troubleshootRowUsable(row: TroubleshootRow): boolean {
+  return !!(row.problem_fa || row.problem_en);
+}
+
+export function mapTempGuideRow(row: TempGuideRowSchemaOut): TempGuideRow {
+  const out: TempGuideRow = {
+    stage_fa: s(row.stage_fa),
+    stage_en: s(row.stage_en),
+    temp: s(row.temp),
+  };
+  const nFa = s(row.note_fa);
+  const nEn = s(row.note_en);
+  if (nFa) out.note_fa = nFa;
+  if (nEn) out.note_en = nEn;
+  return out;
+}
+export function tempGuideRowUsable(row: TempGuideRow): boolean {
+  return !!(row.stage_fa || row.stage_en);
+}
+
+export function mapSubstitutionRow(row: SubstitutionRowSchemaOut): SubstitutionRow {
+  const out: SubstitutionRow = {
+    ingredient_fa: s(row.ingredient_fa),
+    ingredient_en: s(row.ingredient_en),
+    substitute_fa: s(row.substitute_fa),
+    substitute_en: s(row.substitute_en),
+  };
+  for (const key of ["ratio_fa", "ratio_en", "note_fa", "note_en"] as const) {
+    const v = s(row[key]);
+    if (v) out[key] = v;
+  }
+  return out;
+}
+export function substitutionRowUsable(row: SubstitutionRow): boolean {
+  return !!(row.ingredient_fa || row.ingredient_en);
+}
+
+export function mapBrewParams(row: BrewParamsSchemaOut): BrewParams {
+  const out: BrewParams = {};
+  if (typeof row.temp_c === "number") out.temp_c = row.temp_c;
+  if (typeof row.time_min === "number") out.time_min = row.time_min;
+  for (const key of ["grind_fa", "grind_en", "ratio_label"] as const) {
+    const v = s(row[key]);
+    if (v) out[key] = v;
+  }
+  return out;
+}
+export function brewParamsUsable(p: BrewParams): boolean {
+  return Object.keys(p).length > 0;
+}
+
+export function mapServeParams(row: ServeParamsSchemaOut): ServeParams {
+  const out: ServeParams = {};
+  for (const key of ["glass_fa", "glass_en", "note_fa", "note_en"] as const) {
+    const v = s(row[key]);
+    if (v) out[key] = v;
+  }
+  if (row.ice === true) out.ice = true;
+  if (row.serve_temp) out.serve_temp = row.serve_temp;
+  return out;
+}
+export function serveParamsUsable(p: ServeParams): boolean {
+  return Object.keys(p).length > 0;
+}
+
 /* inferred schema output types (cells are `string | null | undefined`) */
 export type FaqRowSchemaOut = z.infer<typeof FaqRowSchema>;
 export type ScheduleRowSchemaOut = z.infer<typeof ScheduleRowSchema>;
@@ -308,3 +510,8 @@ export type TakeawayRowSchemaOut = z.infer<typeof TakeawayRowSchema>;
 export type NutritionRowSchemaOut = z.infer<typeof NutritionRowSchema>;
 export type EquipmentRowSchemaOut = z.infer<typeof EquipmentRowSchema>;
 export type CareBlocksSchemaOut = z.infer<typeof CareBlocksSchema>;
+export type TroubleshootRowSchemaOut = z.infer<typeof TroubleshootRowSchema>;
+export type TempGuideRowSchemaOut = z.infer<typeof TempGuideRowSchema>;
+export type SubstitutionRowSchemaOut = z.infer<typeof SubstitutionRowSchema>;
+export type BrewParamsSchemaOut = z.infer<typeof BrewParamsSchema>;
+export type ServeParamsSchemaOut = z.infer<typeof ServeParamsSchema>;

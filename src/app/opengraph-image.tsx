@@ -94,7 +94,7 @@ export default function Image() {
             { label: "BAKERY", bg: "#f2b72e", fg: "#211a12" },
             { label: "PASTRY", bg: "#e8432d", fg: "#fffdf6" },
             { label: "COFFEE", bg: "#7a4a2b", fg: "#fffdf6" },
-            { label: "COLD BAR", bg: "#2e9c5c", fg: "#fffdf6" },
+            { label: "DRINKS", bg: "#2e9c5c", fg: "#fffdf6" },
           ].map((c) => (
             <div
               key={c.label}

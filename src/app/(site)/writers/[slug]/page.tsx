@@ -88,6 +88,17 @@ export default async function WriterPage({
               <h1 dir="auto" className="font-display text-3xl font-bold leading-tight sm:text-4xl">
                 {author.name}
               </h1>
+              {/* R1 — role badge from user.role (staff editorial vs writer) */}
+              <p className="mt-2 flex flex-wrap items-center gap-2">
+                <span
+                  dir="rtl"
+                  className="inline-flex items-center border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm"
+                >
+                  {author.role === "admin" || author.role === "editor"
+                    ? "سردبیر / EDITOR"
+                    : "نویسنده / WRITER"}
+                </span>
+              </p>
               {author.title && (
                 <p dir="auto" className="mt-1 font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
                   {author.title}

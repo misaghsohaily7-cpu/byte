@@ -178,7 +178,7 @@ export function MeScreen() {
                     aria-selected={tab === key}
                     onClick={() => setTab(key)}
                     className={cn(
-                      "border-2 border-ink px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
+                      "pressable-sm border-2 border-ink px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest",
                       tab === key ? "bg-ink text-cream" : "bg-surface text-ink hover:bg-surface-dim",
                     )}
                   >
@@ -809,7 +809,7 @@ function ProfileCard({
                         type="button"
                         onClick={startEdit}
                         aria-label={isFa ? ui.edit_name_fa : ui.edit_name_en}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim shadow-hard-sm transition-colors hover:bg-mustard active:translate-x-0.5 active:translate-y-0.5"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim pressable-sm hover:bg-mustard"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden />
                       </button>

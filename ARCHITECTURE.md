@@ -165,6 +165,13 @@ Rules:
 
 ## 7. Admin UI contract
 
+> **Design language lives in [`docs/DESIGN.md`](docs/DESIGN.md)** — the
+> single source of truth for tokens (color/type/spacing/motion), the press
+> model (`KEYS PRESS · LINKS UNDERLINE · LINKED CARDS LIFT ONLY`,
+> `.pressable` / `.pressable-sm`), CRUMB's six colors, wordmark locks and
+> RetroButton tones. §7 below describes the admin surfaces ONLY; anything
+> visual it references is defined there, never re-specified here.
+
 - **Shell**: `admin-chrome.tsx` — mono window-chrome nav (16 sections),
   role-filtered deck (§2), pending-count badges, cream/ink/mustard retro
   tokens (`border-2 border-ink`, `shadow-hard`, mono uppercase labels,

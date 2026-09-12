@@ -140,7 +140,7 @@ export function CommentsClient() {
             aria-selected={filter === f.key}
             onClick={() => setFilter(f.key)}
             className={cn(
-              "border-2 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors",
+              "pressable-sm border-2 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider",
               filter === f.key
                 ? "border-ink bg-ink text-cream"
                 : "border-ink/30 bg-cream text-ink hover:border-ink",
@@ -166,7 +166,7 @@ export function CommentsClient() {
       ) : (
         <ul className="space-y-3">
           {rows.map((c) => (
-            <li key={c.id} className="border-2 border-ink bg-cream shadow-[3px_3px_0_0_#1a1a1a]">
+            <li key={c.id} className="border-2 border-ink bg-cream shadow-hard">
               <div className="flex flex-wrap items-center gap-2 border-b-2 border-ink/15 px-4 py-2.5">
                 <span
                   className={cn(

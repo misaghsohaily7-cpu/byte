@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import {
+  BrewParamsSchema,
+  ServeParamsSchema,
+  SubstitutionRowSchema,
+  TempGuideRowSchema,
+  TroubleshootRowSchema,
+  pruneEmptyParams,
+  pruneEmptyRows,
+} from "@/lib/schemas/content-json";
+import {
   deleteAdminRecipe,
   getAdminRecipe,
   updateAdminRecipe,
@@ -51,6 +60,14 @@ const baseSchema = z.object({
   relatedArticleIds: z.array(z.string().min(1).max(64)).max(50).optional(),
   relatedProductIds: z.array(z.string().min(1).max(64)).max(50).optional(),
   slug: z.string().max(80).optional(),
+  /* R1/P3 — the vertical-builder columns ride THIS API too (optional:
+     the autosave island omits them, so existing saves are untouched).
+     Same registry schemas as the family PUT → same 400 semantics. */
+  troubleshootingJson: z.array(TroubleshootRowSchema).max(30).nullable().optional(),
+  tempGuideJson: z.array(TempGuideRowSchema).max(30).nullable().optional(),
+  substitutionsJson: z.array(SubstitutionRowSchema).max(30).nullable().optional(),
+  brewParamsJson: BrewParamsSchema.nullable().optional(),
+  serveParamsJson: ServeParamsSchema.nullable().optional(),
 });
 
 const seoSchema = z.object({
@@ -117,8 +134,30 @@ export async function PATCH(
   } catch {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
+  /* R1/P3 — blank builder rows are no-ops, not save-blockers (registry
+     prune, same discipline as the family PUT). */
+  if (body && typeof body === "object") {
+    const base = (body as Record<string, unknown>).base;
+    if (base && typeof base === "object" && !Array.isArray(base)) {
+      const b = base as Record<string, unknown>;
+      for (const key of ["troubleshootingJson", "tempGuideJson", "substitutionsJson"]) {
+        if (Array.isArray(b[key])) b[key] = pruneEmptyRows(b[key]);
+      }
+      for (const key of ["brewParamsJson", "serveParamsJson"]) {
+        if (b[key] !== undefined) b[key] = pruneEmptyParams(b[key]);
+      }
+    }
+  }
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) {
+    // R1/P3 — 400 points at the offending builder row (field + index)
+    const rowIssue = parsed.error.issues.find((i) => i.path[0] === "base" && i.path.length >= 3);
+    if (rowIssue) {
+      return NextResponse.json(
+        { error: "invalid_input", field: String(rowIssue.path[1]), index: rowIssue.path[2] },
+        { status: 400 },
+      );
+    }
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 

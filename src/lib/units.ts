@@ -65,7 +65,7 @@ export function quantityToGrams(value: number, unit: string): number {
 
 /**
  * Default measure mode for a NEW variation, by recipe vertical:
- * bakery/pastry → bakers · cooking/health → standard · coffee/cold-bar → ratio.
+ * bakery/pastry → bakers · cooking/health → standard · coffee/drinks → ratio.
  * Always overridable manually in MEASURE.SYS.
  */
 export function defaultMeasureMode(verticalId: string): MeasureMode {
@@ -77,7 +77,7 @@ export function defaultMeasureMode(verticalId: string): MeasureMode {
     case "health":
       return "standard";
     case "coffee":
-    case "cold-bar":
+    case "drinks":
       return "ratio";
     default:
       return "bakers";

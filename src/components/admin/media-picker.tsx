@@ -126,7 +126,7 @@ export function MediaPicker({
                     onPick(m.url, m.altFa, m.altEn);
                     onClose();
                   }}
-                  className="group border-2 border-ink bg-surface text-left shadow-hard-sm transition-transform hover:-translate-y-0.5"
+                  className="group pressable-sm border-2 border-ink bg-surface text-left"
                 >
                   { }
                   <img src={m.url} alt={m.altEn ?? m.altFa ?? m.filename} className="h-24 w-full border-b-2 border-ink object-cover" loading="lazy" />

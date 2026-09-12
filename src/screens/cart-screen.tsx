@@ -92,7 +92,7 @@ export function CartScreen() {
                 </p>
                 <Link
                   href="/shop"
-                  className="mt-5 inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-mustard px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-mustard/90 active:translate-x-0.5 active:translate-y-0.5"
+                  className="mt-5 inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-mustard px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-ink pressable-sm hover:bg-mustard/90"
                 >
                   {isFa ? ui.browse_fa : ui.browse_en}
                   <Arrow className="h-4 w-4" aria-hidden />
@@ -163,7 +163,7 @@ export function CartScreen() {
                         toast({ description: isFa ? ui.removed_fa : ui.removed_en });
                       }}
                       aria-label={`${isFa ? ui.remove_aria_fa : ui.remove_aria_en}: ${isFa ? product.name_fa : product.name_en}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-ink bg-cream text-brand-deep shadow-hard-sm hover:bg-brand hover:text-surface active:translate-x-0.5 active:translate-y-0.5"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-ink bg-cream text-brand-deep pressable-sm hover:bg-brand hover:text-surface"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
