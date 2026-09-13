@@ -1,5 +1,8 @@
 import { db } from "@/lib/db";
 import { projectVerticalSubtitle } from "@/lib/schemas/ingredient";
+import { isGatingEnabled } from "@/lib/settings";
+import { toNumber } from "@/lib/bread-math";
+import type { ArticleLd, RecipeLdFamily, RecipeLdVariation } from "@/lib/seo/jsonld";
 import type { Prisma } from "@prisma/client";
 import {
   BrewParamsSchema,
@@ -1143,4 +1146,141 @@ export async function getRecipesByVerticals(
     if (bucket && bucket.length < perVertical) bucket.push(mapRecipe(row));
   }
   return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* SEO1b — server-only JSON-LD context resolvers (G2 choke point).     */
+/* Pages feed THESE to @/lib/seo/jsonld (the single LD source); the   */
+/* returned shapes are never sent to the client.                      */
+/* ------------------------------------------------------------------ */
+
+export interface RecipeSeoContext {
+  family: RecipeLdFamily;
+  variation: RecipeLdVariation;
+  faq: { q_fa: string; q_en: string; a_fa: string; a_en: string }[];
+}
+
+/** Label-matched nutrition for NutritionInformation — anchored patterns, so
+ *  a "saturated fat" row can never impersonate total fat. Null if none. */
+function pickNutritionLd(rows?: NutritionRow[]): RecipeLdFamily["nutrition"] {
+  if (!rows?.length) return null;
+  const num = (re: RegExp) => {
+    const row = rows.find((r) => re.test(r.label.toLowerCase()));
+    if (!row) return null;
+    const n = toNumber(row.amount);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const out = {
+    calories: num(/^(calorie|calories|kcal|انرژی|کالری)/i),
+    carbs_g: num(/^(carb|carbs|carbohydrate|کربوهیدرات)/i),
+    protein_g: num(/^(protein|پروتئین)/i),
+    fat_g: num(/^(fat|total fat|چربی)/i),
+  };
+  return out.calories == null && out.carbs_g == null && out.protein_g == null && out.fat_g == null
+    ? null
+    : out;
+}
+
+/**
+ * Resolve the FULL RecipeJsonLdInput for one variation (default: first).
+ * Honesty rules baked in: dates come from the real row timestamps, tags
+ * carry their ONT1 `group` (heritage → cuisine), ingredient ids resolve to
+ * bilingual display names, and while gating is ON the instructions mirror
+ * the FREE view (locked steps are dropped by the builder, never advertised).
+ */
+export async function getRecipeSeoContext(
+  recipeSlug: string,
+  variationSlug?: string,
+): Promise<RecipeSeoContext | null> {
+  const family = variationSlug
+    ? (await getVariation(recipeSlug, variationSlug))?.recipe
+    : await getRecipeBySlug(recipeSlug);
+  if (!family) return null;
+  const variation =
+    family.variations.find((v) => v.slug === variationSlug) ?? family.variations[0];
+  if (!variation) return null;
+
+  const gated = await isGatingEnabled();
+  const view = gated ? lockRecipeFamilyForFree(family) : family;
+  const vView = view.variations.find((v) => v.slug === variation.slug) ?? variation;
+
+  const [row, tagRows, vertical, ingredientRows] = await Promise.all([
+    db.recipe.findUnique({
+      where: { slug: family.slug },
+      select: { createdAt: true, updatedAt: true },
+    }),
+    db.tag.findMany({
+      where: { slug: { in: family.tags } },
+      select: { nameFa: true, nameEn: true, group: true },
+    }),
+    getVertical(family.vertical),
+    db.ingredient.findMany({
+      where: { id: { in: vView.formula.items.map((i) => i.ingredient) } },
+      select: { id: true, nameFa: true, nameEn: true },
+    }),
+  ]);
+  const ingById = new Map(ingredientRows.map((g) => [g.id, g]));
+
+  return {
+    family: {
+      slug: family.slug,
+      title_fa: family.title_fa,
+      title_en: family.title_en,
+      description_fa: family.description_fa,
+      description_en: family.description_en,
+      image: family.image,
+      authorName: family.author?.name ?? null,
+      datePublished: row?.createdAt.toISOString() ?? null,
+      dateModified: row?.updatedAt.toISOString() ?? null,
+      prep_min: family.prep_min,
+      cook_min: family.cook_min,
+      rest_min: family.rest_min ?? null,
+      servings: family.servings ?? null,
+      verticalNameEn: vertical?.name_en ?? null,
+      tags: tagRows.map((tg) => ({ name_fa: tg.nameFa, name_en: tg.nameEn, group: tg.group })),
+      nutrition: pickNutritionLd(family.nutrition),
+    },
+    variation: {
+      slug: vView.slug,
+      name_fa: vView.name_fa,
+      name_en: vView.name_en,
+      formula: {
+        target: vView.formula.target,
+        items: vView.formula.items.map((it) => ({
+          name_fa: ingById.get(it.ingredient)?.nameFa ?? it.ingredient,
+          name_en: ingById.get(it.ingredient)?.nameEn ?? it.ingredient,
+          bakers_pct: it.bakers_pct,
+        })),
+      },
+      steps: vView.steps.map((s) => ({ text_fa: s.text_fa, text_en: s.text_en, locked: s.locked })),
+    },
+    faq: (view.faq ?? []).map((r) => ({ q_fa: r.q_fa, q_en: r.q_en, a_fa: r.a_fa, a_en: r.a_en })),
+  };
+}
+
+/** Resolve the ArticleLd input bag for /log/:slug JSON-LD. */
+export async function getArticleSeoContext(slug: string): Promise<ArticleLd | null> {
+  const article = await getArticleBySlug(slug);
+  if (!article) return null;
+  const [row, tagRows] = await Promise.all([
+    db.article.findUnique({ where: { slug: article.slug }, select: { updatedAt: true } }),
+    db.tag.findMany({
+      where: { slug: { in: article.tags } },
+      select: { nameFa: true, nameEn: true },
+    }),
+  ]);
+  return {
+    slug: article.slug,
+    title_fa: article.title_fa,
+    title_en: article.title_en,
+    excerpt_fa: article.excerpt_fa,
+    excerpt_en: article.excerpt_en,
+    cover: article.cover || null,
+    datePublished: article.publish_date,
+    dateModified: row?.updatedAt.toISOString() ?? null,
+    author: article.author
+      ? { name: article.author.name, title: article.author.title, slug: article.author.slug }
+      : null,
+    tags: tagRows.map((tg) => ({ name_fa: tg.nameFa, name_en: tg.nameEn })),
+  };
 }

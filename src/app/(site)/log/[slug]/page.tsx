@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getArticleBySlug, getArticles } from "@/data";
+import { getArticleBySlug, getArticleSeoContext, getArticles } from "@/data";
 import { ArticleScreen } from "@/screens/article-screen";
+import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
+
+/** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
+const SITE_URL = "https://byte.food";
 
 /**
  * /log/:slug — a single LOG note, real server route (R2 Batch B).
@@ -46,54 +50,26 @@ export default async function ArticlePage({
   const article = await getArticleBySlug(slug);
   if (!article) notFound(); // R4c-1: real 404 status
 
-  /* Server-side Article JSON-LD — same shape the old client effect
-     produced, now present in the initial HTML. */
-  const articleLd = article
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Article",
-        headline: article.title_fa,
-        description: article.excerpt_fa,
-        image: `https://byte.food${article.cover}`,
-        datePublished: article.publish_date,
-        inLanguage: "fa",
-        keywords: article.tags.join(", "),
-        author: article.author
-          ? {
-              "@type": "Person",
-              name: article.author.name,
-              ...(article.author.title ? { jobTitle: article.author.title } : {}),
-              url: `https://byte.food/writers/${article.author.slug}`,
-            }
-          : { "@type": "Organization", name: "BYTE — Digital Food Culture" },
-        publisher: {
-          "@type": "Organization",
-          name: "BYTE",
-          logo: { "@type": "ImageObject", url: "https://byte.food/img/hydration.svg" },
-        },
-      }
-    : null;
-
-  const breadcrumbLd = article
-    ? {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "خانه", item: "https://byte.food" },
-          { "@type": "ListItem", position: 2, name: "یادداشت‌ها", item: "https://byte.food/log" },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: article.title_fa,
-            item: `https://byte.food/log/${article.slug}`,
-          },
+  /* SEO1b — Article JSON-LD + BreadcrumbList through the single
+     @/lib/seo/jsonld source (ARCHITECTURE §11). Author is the real public
+     attribution when present, else the BYTE Organization; NO aggregateRating
+     or reviewCount is ever emitted (none exist yet). */
+  const seo = await getArticleSeoContext(slug);
+  const articleLd = seo ? buildArticleJsonLd({ article: seo, lang: "fa", baseUrl: SITE_URL }) : null;
+  const breadcrumbLd = seo
+    ? buildBreadcrumbJsonLd(
+        [
+          { name: "خانه", url: "/" },
+          { name: "یادداشت‌ها", url: "/log" },
+          { name: seo.title_fa, url: `/log/${seo.slug}` },
         ],
-      }
+        SITE_URL,
+      )
     : null;
 
   return (
     <>
-      {articleLd && (
+      {articleLd && Object.keys(articleLd).length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd) }} />
       )}
       {breadcrumbLd && (

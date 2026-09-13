@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   IMAGE_MIN_PIXELS,
   RECIPE_IMAGE_SPECS,
+  buildArticleJsonLd,
   buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
   buildRecipeJsonLd,
   minToIso,
   recipeImageUrls,
@@ -262,6 +264,85 @@ describe("buildRecipeJsonLd — required props", () => {
 
   it("malformed input degrades to {} (never throws, never half-emits)", () => {
     expect(buildRecipeJsonLd({ family: { nope: 1 } as never, variation: variation(), lang: "en", baseUrl: BASE })).toEqual({});
+  });
+});
+
+describe("buildArticleJsonLd (SEO1b)", () => {
+  const article = {
+    slug: "first-article",
+    title_fa: "اولین یادداشت",
+    title_en: "First Note",
+    excerpt_fa: "خلاصه فارسی",
+    excerpt_en: "English excerpt",
+    cover: "/img/cover.jpg",
+    datePublished: "2026-04-02",
+    dateModified: "2026-04-10T08:00:00.000Z",
+    author: { name: "Sara", title: "Editor", slug: "sara" },
+    tags: [{ name_fa: "تخمیر", name_en: "fermentation" }],
+  };
+
+  it("carries headline/author/dates/publisher BYTE", () => {
+    const ld = buildArticleJsonLd({ article, lang: "fa", baseUrl: BASE });
+    expect(ld["@type"]).toBe("Article");
+    expect(ld.headline).toBe("اولین یادداشت");
+    expect(ld.url).toBe(`${BASE}/log/first-article`);
+    const author = ld.author as Record<string, unknown>;
+    expect(author["@type"]).toBe("Person");
+    expect(author.jobTitle).toBe("Editor");
+    expect(author.url).toBe(`${BASE}/writers/sara`);
+    const pub = ld.publisher as Record<string, unknown>;
+    expect(pub["@type"]).toBe("Organization");
+    expect(pub.name).toBe("BYTE");
+    expect(ld.datePublished).toBe("2026-04-02");
+    expect(ld.dateModified).toBe("2026-04-10T08:00:00.000Z");
+    expect(ld.keywords).toBe("تخمیر");
+  });
+
+  it("Organization author when unattributed; dateModified falls back to published", () => {
+    const ld = buildArticleJsonLd({
+      article: { ...article, author: null, dateModified: null },
+      lang: "en",
+      baseUrl: BASE,
+    });
+    expect((ld.author as Record<string, unknown>)["@type"]).toBe("Organization");
+    expect(ld.headline).toBe("First Note");
+    expect(ld.dateModified).toBe("2026-04-02");
+  });
+
+  it("cover absent → NO image key; SVG cover rides the direct-URL fallback", () => {
+    const noCover = buildArticleJsonLd({ article: { ...article, cover: null }, lang: "fa", baseUrl: BASE });
+    expect("image" in noCover).toBe(false);
+    const svg = buildArticleJsonLd({ article: { ...article, cover: "/img/x.svg" }, lang: "fa", baseUrl: BASE });
+    expect(svg.image).toEqual([`${BASE}/img/x.svg`]);
+  });
+
+  it("NEVER emits aggregateRating/reviewCount", () => {
+    const ld = buildArticleJsonLd({ article, lang: "fa", baseUrl: BASE });
+    expect(JSON.stringify(ld)).not.toMatch(/aggregateRating|reviewCount|ratingValue/i);
+  });
+});
+
+describe("buildFaqJsonLd (SEO1b)", () => {
+  const rows = [
+    { q_fa: "چقدر بپزد؟", q_en: "How long?", a_fa: "۹۰ ثانیه", a_en: "90 seconds" },
+    { q_fa: "", q_en: "", a_fa: "بی‌پاسخ", a_en: "" },
+  ];
+
+  it("lang picks the pair; rows empty in BOTH languages are dropped", () => {
+    const fa = buildFaqJsonLd(rows, "fa");
+    expect(fa?.["@type"]).toBe("FAQPage");
+    const main = fa!.mainEntity as Record<string, unknown>[];
+    expect(main).toHaveLength(1);
+    expect(main[0].name).toBe("چقدر بپزد؟");
+    expect((main[0].acceptedAnswer as Record<string, unknown>).text).toBe("۹۰ ثانیه");
+    const en = buildFaqJsonLd(rows, "en");
+    expect((en!.mainEntity as Record<string, unknown>[])[0].name).toBe("How long?");
+  });
+
+  it("empty/absent FAQ → null (page emits NO script at all)", () => {
+    expect(buildFaqJsonLd([], "fa")).toBeNull();
+    expect(buildFaqJsonLd(undefined, "fa")).toBeNull();
+    expect(buildFaqJsonLd(rows.slice(1), "fa")).toBeNull(); // only the empty row
   });
 });
 

@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRecipeBySlug, getRecipes } from "@/data";
+import { getRecipeBySlug, getRecipeSeoContext, getRecipes } from "@/data";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  buildRecipeJsonLd,
+  type JsonObject,
+} from "@/lib/seo/jsonld";
+
+/** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
+const SITE_URL = "https://byte.food";
 
 /**
  * /recipes/:slug — RECIPE FAMILY, real server route (R2 Batch A).
@@ -48,62 +57,29 @@ export default async function RecipeFamilyPage({
   const recipe = await getRecipeBySlug(slug);
   if (!recipe) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
 
-  /* Server-side JSON-LD — same shape the old client effect produced,
-     now present in the initial HTML (crawler-visible without JS). */
-  const recipeLd = recipe
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Recipe",
-        name: recipe.title_fa,
-        description: recipe.description_fa,
-        image: `https://byte.food${recipe.image}`,
-        recipeCategory: recipe.category,
-        recipeYield: `${recipe.variations[0]?.formula.target.pieces ?? ""} تکه`.trim(),
-        totalTime: `PT${recipe.prep_min + recipe.cook_min}M`,
-        keywords: recipe.tags.join(", "),
-        author: recipe.author
-          ? {
-              "@type": "Person",
-              name: recipe.author.name,
-              ...(recipe.author.title ? { jobTitle: recipe.author.title } : {}),
-              url: `https://byte.food/writers/${recipe.author.slug}`,
-            }
-          : { "@type": "Organization", name: "BYTE — Digital Food Culture" },
-      }
+  /* SEO1b — Recipe JSON-LD for the DEFAULT (first) variation the family
+     screen actually renders (full ingredients/steps are honest here), a
+     3-item BreadcrumbList and the optional FAQPage — all through the single
+     @/lib/seo/jsonld source (ARCHITECTURE §11). Never emits ratings. */
+  const seo = await getRecipeSeoContext(slug);
+  const recipeLd: JsonObject | null = seo
+    ? buildRecipeJsonLd({ family: seo.family, variation: seo.variation, lang: "fa", baseUrl: SITE_URL })
     : null;
-
-  const breadcrumbLd = recipe
-    ? {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "خانه", item: "https://byte.food" },
-          { "@type": "ListItem", position: 2, name: "دستورها", item: "https://byte.food/recipes" },
-          { "@type": "ListItem", position: 3, name: recipe.title_fa, item: `https://byte.food/recipes/${recipe.slug}` },
+  const breadcrumbLd = seo
+    ? buildBreadcrumbJsonLd(
+        [
+          { name: "خانه", url: "/" },
+          { name: "دستورها", url: "/recipes" },
+          { name: seo.family.title_fa, url: `/recipes/${seo.family.slug}` },
         ],
-      }
+        SITE_URL,
+      )
     : null;
-
-  /* T1 — FAQPage JSON-LD (EN text when present, else FA) — crawler-visible */
-  const faqLd =
-    recipe && recipe.faq && recipe.faq.length > 0
-      ? {
-          "@context": "https://schema.org",
-          "@type": "FAQPage",
-          mainEntity: recipe.faq.map((row) => ({
-            "@type": "Question",
-            name: row.q_en || row.q_fa,
-            acceptedAnswer: {
-              "@type": "Answer",
-              text: row.a_en || row.a_fa,
-            },
-          })),
-        }
-      : null;
+  const faqLd = seo ? buildFaqJsonLd(seo.faq, "fa") : null;
 
   return (
     <>
-      {recipeLd && (
+      {recipeLd && Object.keys(recipeLd).length > 0 && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(recipeLd) }} />
       )}
       {breadcrumbLd && (

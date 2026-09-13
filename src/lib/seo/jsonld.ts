@@ -289,3 +289,104 @@ export function buildBreadcrumbJsonLd(items: BreadcrumbItemLd[], baseUrl = ""): 
       })),
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Article + FAQ (SEO1b)                                               */
+/* ------------------------------------------------------------------ */
+
+export const ArticleLdSchema = z.object({
+  slug: z.string().min(1),
+  title_fa: z.string().min(1),
+  title_en: z.string().min(1),
+  excerpt_fa: z.string().default(""),
+  excerpt_en: z.string().default(""),
+  /** storage path or absolute URL; null/absent → no image key */
+  cover: z.string().nullish(),
+  /** ISO — caller maps row.publishDate / row.updatedAt */
+  datePublished: z.string().min(1),
+  dateModified: z.string().nullish(),
+  /** public author projection (name always present, title/slug optional) */
+  author: z
+    .object({ name: z.string().min(1), title: z.string().nullish(), slug: z.string().min(1) })
+    .nullish(),
+  tags: z.array(z.object({ name_fa: z.string(), name_en: z.string() })).max(60).default([]),
+});
+
+export type ArticleLd = z.infer<typeof ArticleLdSchema>;
+
+export interface ArticleJsonLdInput {
+  article: ArticleLd;
+  lang: RecipeLdLang;
+  baseUrl: string;
+}
+
+export function buildArticleJsonLd({ article, lang, baseUrl }: ArticleJsonLdInput): JsonObject {
+  const parsed = ArticleLdSchema.safeParse(article);
+  if (!parsed.success) return {}; // never emit malformed LD
+
+  const a = parsed.data;
+  const base = joinBase(baseUrl);
+  const pageUrl = `${base}/log/${a.slug}`;
+  const keywords = a.tags.map((tg) => (lang === "fa" ? tg.name_fa : tg.name_en)).join(", ");
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "@id": `${pageUrl}#article`,
+    url: pageUrl,
+    headline: lang === "fa" ? a.title_fa : a.title_en,
+    description: (lang === "fa" ? a.excerpt_fa : a.excerpt_en) || undefined,
+    inLanguage: lang,
+    ...(a.cover?.trim() ? { image: recipeImageUrls(a.cover.trim(), base) } : {}),
+    datePublished: a.datePublished,
+    dateModified: a.dateModified ?? a.datePublished,
+    author: a.author
+      ? {
+          "@type": "Person",
+          name: a.author.name,
+          ...(a.author.title?.trim() ? { jobTitle: a.author.title.trim() } : {}),
+          url: `${base}/writers/${a.author.slug}`,
+        }
+      : { "@type": "Organization", name: "BYTE" },
+    publisher: { "@type": "Organization", name: "BYTE", url: base },
+    ...(keywords ? { keywords } : {}),
+    mainEntityOfPage: { "@type": "WebPage", "@id": pageUrl },
+  };
+}
+
+const FaqRowLdSchema = z.object({
+  q_fa: z.string(),
+  q_en: z.string(),
+  a_fa: z.string(),
+  a_en: z.string(),
+});
+
+/**
+ * FAQPage from bilingual FAQ rows — the page LANGUAGE wins per pair, the
+ * other locale is the fallback (a row empty in both is dropped). Returns
+ * null when nothing survives: the page then emits NO FAQ script at all
+ * (honesty rule: never a hollow container).
+ */
+export function buildFaqJsonLd(
+  rows: unknown,
+  lang: RecipeLdLang,
+): JsonObject | null {
+  const parsed = z.array(FaqRowLdSchema).max(60).safeParse(rows ?? []);
+  if (!parsed.success) return null;
+  type FaqEntity = {
+    "@type": string;
+    name: string;
+    acceptedAnswer: { "@type": string; text: string };
+  };
+  const mainEntity = parsed.data
+    .map((r) => {
+      const name = (lang === "fa" ? r.q_fa || r.q_en : r.q_en || r.q_fa).trim();
+      const text = (lang === "fa" ? r.a_fa || r.a_en : r.a_en || r.a_fa).trim();
+      return name && text
+        ? { "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } }
+        : null;
+    })
+    .filter((x): x is FaqEntity => x !== null);
+  if (mainEntity.length === 0) return null;
+  return { "@context": "https://schema.org", "@type": "FAQPage", mainEntity };
+}
