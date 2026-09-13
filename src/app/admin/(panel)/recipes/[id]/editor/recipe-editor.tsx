@@ -58,7 +58,7 @@ import { StepsWizard } from "./steps-wizard";
 type RegistryBundle = {
   verticals: { id: string; nameFa: string; nameEn: string }[];
   tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
-  ingredients: { id: string; nameFa: string; nameEn: string; type: string; waterFactor: number }[];
+  ingredients: { id: string; nameFa: string; nameEn: string; type: string; waterFactor: number; verticalIds: string[] }[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   productsLight: { id: string; slug: string; nameFa: string; nameEn: string }[];
@@ -745,7 +745,7 @@ export function RecipeEditor({
       {tab === "BUILDER" && (
         <BreadBuilder
           recipeId={initialRecipe.id}
-          verticalId={initialRecipe.verticalId}
+          verticalId={base.verticalId}
           servings={initialRecipe.servings}
           variations={variations}
           selectedId={selectedVariationId}

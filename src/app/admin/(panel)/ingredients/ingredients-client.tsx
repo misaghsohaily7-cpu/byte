@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, Plus, Shapes } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,11 @@ import {
 import { cn } from "@/lib/utils";
 import { toNumber } from "@/lib/bread-math";
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
+import {
+  filterIngredientsForVertical,
+  isSharedAcrossWorlds,
+  sortByRelevance,
+} from "@/lib/admin/ingredient-filter";
 
 type IngredientRow = {
   id: string;
@@ -42,6 +48,9 @@ type IngredientRow = {
   defaultGroupJson: Record<string, string> | null;
   verticalIds: string[];
   allergenTagSlugs: string[];
+  /* R2a — full facet-tag view for the vertical/tag filters */
+  tagSlugs: string[];
+  tagGroups: string[];
 };
 
 type VerticalOpt = { id: string; nameFa: string; nameEn: string };
@@ -108,6 +117,23 @@ export function IngredientsClient() {
   /* ONT1 — registry options for the ontology fields (verticals, allergens) */
   const [verticals, setVerticals] = useState<VerticalOpt[]>([]);
   const [allergenTags, setAllergenTags] = useState<TagOpt[]>([]);
+  /* R2a — every facet tag (slug→group map for the secondary filter) */
+  const [allTags, setAllTags] = useState<TagOpt[]>([]);
+
+  /* R2a — shareable filters ride the URL (?vertical=bakery&tag=gluten) */
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const vertical = searchParams.get("vertical") ?? "all";
+  const tagFilter = searchParams.get("tag") ?? "";
+  function setFilter(key: "vertical" | "tag", value: string) {
+    const next = new URLSearchParams(searchParams.toString());
+    if (!value || value === "all") next.delete(key);
+    else next.set(key, value);
+    // switching worlds resets the tag narrowing (relevant tags differ)
+    if (key === "vertical") next.delete("tag");
+    router.replace(next.toString() ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -127,6 +153,7 @@ export function IngredientsClient() {
       .then((d) => {
         if (!d) return;
         setVerticals((d.verticals ?? []) as VerticalOpt[]);
+        setAllTags((d.tags ?? []) as TagOpt[]);
         setAllergenTags(((d.tags ?? []) as TagOpt[]).filter((t) => t.group === "allergen"));
       })
       .catch(() => undefined);
@@ -226,6 +253,45 @@ export function IngredientsClient() {
     }
   }
 
+  /* R2a — the honest visible set: ONE world's ingredients (+shared), then an
+     optional facet-tag narrowing. Vertical relevance lives in the SAME pure
+     filter the builder picker uses (single source of the rule). */
+  const visibleRows = useMemo(() => {
+    const mapped = rows.map((r) => ({ ...r, verticals: r.verticalIds }));
+    if (vertical === "all") {
+      return tagFilter ? mapped.filter((r) => r.tagSlugs.includes(tagFilter)) : mapped;
+    }
+    // the vertical universe for the SHARED interpretation: registry rows,
+    // falling back to every connected id while they load
+    const allVids = verticals.length ? verticals.map((v) => v.id) : [...new Set(rows.flatMap((r) => r.verticalIds))];
+    let list =
+      vertical === "shared"
+        ? mapped.filter((r) => isSharedAcrossWorlds(r, allVids))
+        : sortByRelevance(filterIngredientsForVertical(mapped, vertical), vertical);
+    if (tagFilter) list = list.filter((r) => r.tagSlugs.includes(tagFilter));
+    return list;
+  }, [rows, vertical, tagFilter, verticals]);
+
+  /* data-driven tag chips: only slugs actually present on the VISIBLE rows,
+     grouped with the task's preferred groups first — no dead chips (honesty,
+     and the group set narrows with the world the way the task asks). */
+  const tagChips = useMemo(() => {
+    const present = new Set(visibleRows.flatMap((r) => r.tagSlugs));
+    const byGroup = new Map<string, TagOpt[]>();
+    for (const t of allTags) {
+      if (!t.group || !present.has(t.slug)) continue;
+      byGroup.set(t.group, [...(byGroup.get(t.group) ?? []), t]);
+    }
+    const order = ["dietary", "allergen", "heritage", "occasion"];
+    return [...byGroup.entries()]
+      .sort((a, b) => {
+        const ai = order.indexOf(a[0]);
+        const bi = order.indexOf(b[0]);
+        return (ai < 0 ? 99 : ai) - (bi < 0 ? 99 : bi);
+      })
+      .map(([group, tags]) => ({ group, tags }));
+  }, [visibleRows, allTags]);
+
   const inputCls = "h-9 border-2 border-ink bg-cream font-mono text-xs";
   const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
 
@@ -235,7 +301,7 @@ export function IngredientsClient() {
         <div>
           <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Ingredients</h1>
           <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            {String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water
+            {String(visibleRows.length).padStart(2, "0")} shown · {String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water
           </p>
         </div>
         <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
@@ -245,6 +311,56 @@ export function IngredientsClient() {
 
       <div className="border-2 border-line bg-surface-dim p-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
         canonical water-factor reference (display only): water 1.00 · milk 0.87 · yogurt 0.85 · egg 0.75 — real values live in the rows below
+      </div>
+
+      {/* R2a — shareable vertical + facet filters (URL-backed) */}
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter ingredients by vertical">
+          <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">world:</span>
+          {([
+            { key: "all", label: <>ALL · <span dir="rtl">همه</span></> },
+            ...verticals.map((v) => ({ key: v.id, label: <>{v.id} · <span dir="rtl">{v.nameFa}</span></> })),
+            { key: "shared", label: <>shared · <span dir="rtl">مشترک</span></> },
+          ] as const).map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={vertical === key}
+              onClick={() => setFilter("vertical", key)}
+              className={cn(
+                "pressable-sm min-h-[28px] border-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest",
+                vertical === key ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {tagChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter ingredients by facet tag">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">tags:</span>
+            {tagChips.map(({ group, tags }) => (
+              <span key={group} className="flex flex-wrap items-center gap-1">
+                <span className="font-mono text-[9px] uppercase tracking-widest text-ink-soft/70">{group}:</span>
+                {tags.map((t) => (
+                  <button
+                    key={t.slug}
+                    type="button"
+                    aria-pressed={tagFilter === t.slug}
+                    onClick={() => setFilter("tag", tagFilter === t.slug ? "" : t.slug)}
+                    title={`${t.nameEn} — ${t.nameFa}`}
+                    className={cn(
+                      "pressable-sm min-h-[24px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
+                      tagFilter === t.slug ? "border-brand-deep bg-brand text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                    )}
+                  >
+                    {t.slug} · <span dir="rtl">{t.nameFa}</span>
+                  </button>
+                ))}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="border-2 border-ink bg-surface shadow-hard">
@@ -263,14 +379,35 @@ export function IngredientsClient() {
             </thead>
             <tbody>
               {loading && <tr><td colSpan={6} className="px-4 py-6 text-center"><LoaderCircle className="mx-auto h-4 w-4 animate-spin text-ink-soft" aria-hidden /></td></tr>}
-              {!loading && rows.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-6 text-center"><Shapes className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden /><p className="font-mono text-xs text-ink-soft">empty registry</p></td></tr>
+              {!loading && visibleRows.length === 0 && (
+                <tr><td colSpan={6} className="px-4 py-6 text-center">
+                  <Shapes className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
+                  <p className="font-mono text-xs text-ink-soft">
+                    {rows.length === 0
+                      ? "empty registry"
+                      : `no ingredients match ${vertical !== "all" ? `world «${vertical}»` : ""}${tagFilter ? ` + tag «${tagFilter}»` : ""}`}
+                  </p>
+                  {rows.length > 0 && (
+                    <button type="button" onClick={() => { setFilter("vertical", "all"); }} className="mt-2 border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+                      clear filters
+                    </button>
+                  )}
+                </td></tr>
               )}
-              {rows.map((g) => (
+              {visibleRows.map((g) => (
                 <tr key={g.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
                   <td className="px-4 py-2.5">
                     <span dir="rtl" className="text-sm font-semibold">{g.nameFa}</span>
                     <span className="block font-mono text-[10px] text-ink-soft">{g.nameEn}</span>
+                    {/* R2a — worlds at a glance (also what the picker filters on) */}
+                    <span className="mt-0.5 flex flex-wrap gap-1">
+                      {g.verticalIds.map((vid) => (
+                        <span key={vid} className={cn("border px-1 font-mono text-[8px] font-bold uppercase tracking-wider", vertical === vid ? "border-ink bg-ink text-cream" : "border-line bg-cream text-ink-soft")}>
+                          {vid}
+                        </span>
+                      ))}
+                      {g.verticalIds.length === 0 && <span className="font-mono text-[8px] uppercase text-brand-deep">no world — invisible to vertical pickers</span>}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5">
                     <span className={cn("border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest", g.type === "flour" ? "border-crust bg-crust/10 text-crust" : g.type === "water" ? "border-leaf-deep bg-leaf/10 text-leaf-deep" : "border-ink bg-surface-dim text-ink-soft")}>

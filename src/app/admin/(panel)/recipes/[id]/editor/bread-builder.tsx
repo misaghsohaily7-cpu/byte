@@ -2,6 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
+import {
+  filterIngredientsForVertical,
+  sortByRelevance,
+} from "@/lib/admin/ingredient-filter";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,10 +47,20 @@ import {
 } from "@/lib/units";
 
 type Variation = AdminRecipeFull["variations"][number] & { _formulaDirty?: boolean };
+/** Picker row — the registry fields the builder reads; R2a: verticalIds
+ *  optional so create-on-type responses (no worlds yet) stay structural. */
+type PickerIngredient = {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  type: string;
+  waterFactor: number;
+  verticalIds?: string[];
+};
 type RegistryBundle = {
   verticals: { id: string; nameFa: string; nameEn: string }[];
   tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
-  ingredients: { id: string; nameFa: string; nameEn: string; type: string; waterFactor: number }[];
+  ingredients: PickerIngredient[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   productsLight: { id: string; slug: string; nameFa: string; nameEn: string }[];
@@ -212,8 +226,26 @@ function GroupBlock({
             <SelectValue placeholder="+ pick from registry…" />
           </SelectTrigger>
           <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+            {options.length === 0 && (
+              <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+                nothing left in this group/world — toggle ALL WORLDS
+              </p>
+            )}
             {options.map((o) => (
-              <SelectItem key={o.id} value={o.id}>{o.nameEn} — {o.nameFa}</SelectItem>
+              /* R2a visual row: bilingual name + type + worlds (textValue
+                 keeps the CLOSED trigger clean — chips show when open) */
+              <SelectItem key={o.id} value={o.id} textValue={`${o.nameEn} — ${o.nameFa}`}>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate">{o.nameEn} · <span dir="rtl">{o.nameFa}</span></span>
+                  <span className="shrink-0 border border-line bg-cream px-1 text-[8px] font-bold uppercase opacity-70">{o.type}</span>
+                  {(o.verticalIds ?? []).slice(0, 4).map((v) => (
+                    <span key={v} className="shrink-0 text-[8px] uppercase tracking-wide opacity-50">{v}</span>
+                  ))}
+                  {(o.verticalIds ?? []).length === 0 && (
+                    <span className="shrink-0 text-[8px] uppercase tracking-wide text-brand-deep opacity-70">no world</span>
+                  )}
+                </span>
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -391,8 +423,26 @@ function FlatFormulaRows({
             <SelectValue placeholder="+ pick from registry…" />
           </SelectTrigger>
           <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+            {options.length === 0 && (
+              <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+                nothing left in this group/world — toggle ALL WORLDS
+              </p>
+            )}
             {options.map((o) => (
-              <SelectItem key={o.id} value={o.id}>{o.nameEn} — {o.nameFa}</SelectItem>
+              /* R2a visual row: bilingual name + type + worlds (textValue
+                 keeps the CLOSED trigger clean — chips show when open) */
+              <SelectItem key={o.id} value={o.id} textValue={`${o.nameEn} — ${o.nameFa}`}>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate">{o.nameEn} · <span dir="rtl">{o.nameFa}</span></span>
+                  <span className="shrink-0 border border-line bg-cream px-1 text-[8px] font-bold uppercase opacity-70">{o.type}</span>
+                  {(o.verticalIds ?? []).slice(0, 4).map((v) => (
+                    <span key={v} className="shrink-0 text-[8px] uppercase tracking-wide opacity-50">{v}</span>
+                  ))}
+                  {(o.verticalIds ?? []).length === 0 && (
+                    <span className="shrink-0 text-[8px] uppercase tracking-wide text-brand-deep opacity-70">no world</span>
+                  )}
+                </span>
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -496,6 +546,21 @@ export function BreadBuilder({
   /* D2 — group FILTER: hides group SECTIONS via the hidden attribute only.
      Inputs stay mounted, so typed-but-unsaved values and focus survive. */
   const [groupFilter, setGroupFilter] = useState<string>("all");
+
+  /* R2a — vertical-aware PICKER. By default the add-dropdowns show ONLY this
+     recipe's world (+ the "shared" sentinel rows); the ordering is the SAME
+     pure relevance logic the admin ingredients page uses. The toggle is the
+     honest escape hatch for a misclassified ingredient, never the default. */
+  const [showAllWorlds, setShowAllWorlds] = useState(false);
+  const pickerIngredients = useMemo(() => {
+    const withV = (registries?.ingredients ?? []).map((i) => ({
+      ...i,
+      verticals: i.verticalIds ?? [],
+    }));
+    return showAllWorlds
+      ? withV
+      : sortByRelevance(filterIngredientsForVertical(withV, verticalId), verticalId);
+  }, [registries, verticalId, showAllWorlds]);
 
   if (!selected) {
     return (
@@ -621,6 +686,8 @@ export function BreadBuilder({
           nameEn: createName,
           type: group.types[0],
           waterFactor: groupKey === "liquids" ? 1.0 : 0.0,
+          // R2a — a row created FOR this recipe joins THIS world immediately
+          verticalIds: [verticalId],
         }),
       });
       if (res.status !== 201) {
@@ -671,6 +738,8 @@ export function BreadBuilder({
           nameEn: createName,
           type: "additive",
           waterFactor: 0.0,
+          // R2a — created FOR this recipe → joins THIS world immediately
+          verticalIds: [verticalId],
         }),
       });
       if (res.status !== 201) {
@@ -980,13 +1049,35 @@ export function BreadBuilder({
 
           {/* formula — mode-aware (UNIFIED QUANTITY MODEL) */}
           <div className="space-y-3">
-            <h2 className="font-mono text-[11px] font-bold uppercase tracking-widest">
-              {selected.measureMode === "bakers"
-                ? "FORMULA.SYS — BAKER'S MATH"
-                : selected.measureMode === "standard"
-                  ? "FORMULA.SYS — INGREDIENTS"
-                  : "FORMULA.SYS — RATIO"}
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-mono text-[11px] font-bold uppercase tracking-widest">
+                {selected.measureMode === "bakers"
+                  ? "FORMULA.SYS — BAKER'S MATH"
+                  : selected.measureMode === "standard"
+                    ? "FORMULA.SYS — INGREDIENTS"
+                    : "FORMULA.SYS — RATIO"}
+              </h2>
+              {/* R2a — vertical-aware picker + the honest escape hatch */}
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+                  {showAllWorlds
+                    ? "picker: every registry row"
+                    : `picker: world «${verticalId}» + shared`}
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={showAllWorlds}
+                  onClick={() => setShowAllWorlds((w) => !w)}
+                  title="Show ingredients from every world (for misclassified rows)"
+                  className={cn(
+                    "pressable-sm min-h-[26px] border-2 px-2 font-mono text-[9px] font-bold uppercase tracking-widest",
+                    showAllWorlds ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                  )}
+                >
+                  ALL WORLDS · <span dir="rtl">همه‌ی جهان‌ها</span>
+                </button>
+              </div>
+            </div>
             {selected.measureMode === "bakers" ? (
               <div className="space-y-3">
                 {/* D2 — group filter chips (state-only; hidden sections keep
@@ -1013,7 +1104,7 @@ export function BreadBuilder({
                       groupKey={g.key}
                       measureMode={selected.measureMode}
                     formula={selected.formula}
-                    registryIngredients={registries?.ingredients ?? []}
+                    registryIngredients={pickerIngredients}
                     pick={newRowPick[g.key] ?? ""}
                     createName={newRowCreate[g.key] ?? ""}
                     {...(g.key === "flours" ? { flourPct: totals.flourPct, flourSumOk } : {})}
@@ -1045,7 +1136,7 @@ export function BreadBuilder({
               <FlatFormulaRows
                 measureMode={selected.measureMode}
                 formula={selected.formula}
-                registryIngredients={registries?.ingredients ?? []}
+                registryIngredients={pickerIngredients}
                 servings={servings}
                 ratioLabel={selected.ratioLabel}
                 pick={newRowPick["flat"] ?? ""}

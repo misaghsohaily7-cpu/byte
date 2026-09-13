@@ -41,6 +41,10 @@ export type IngredientWithUsage = {
   defaultGroupJson: Record<string, string> | null;
   verticalIds: string[];
   allergenTagSlugs: string[];
+  /* R2a — ALL facet tag slugs/groups present on this ingredient (admin page
+     secondary filter; derived from real tags, never invented). */
+  tagSlugs: string[];
+  tagGroups: string[];
   usageCount: number; // formula rows referencing it
   createdAt: string;
 };
@@ -163,6 +167,8 @@ function mapIngredientRow(g: OntIngredientRow): IngredientWithUsage {
         : null,
     verticalIds: projected.verticalIds,
     allergenTagSlugs: projected.allergenTagSlugs,
+    tagSlugs: g.tags.map((t) => t.slug).sort(),
+    tagGroups: [...new Set(g.tags.map((t) => t.group).filter((x): x is string => !!x))].sort(),
     usageCount: g._count.items,
     createdAt: g.createdAt.toISOString(),
   };

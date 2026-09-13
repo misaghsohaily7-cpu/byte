@@ -338,3 +338,42 @@ Backups predate every migration: `npm run db:backup && npm run db:verify`
 per [docs/BACKUP.md](docs/BACKUP.md) cadence (the `ont1_master_ingredient`
 migration ran against a verified custom-format dump). `npm run db:restore`
 proves a dump restores into a scratch DB with a full-table row-count diff.
+
+## 12. Vertical-aware ingredient picker (R2a)
+
+**One pure rule source:** `src/lib/admin/ingredient-filter.ts` —
+`filterIngredientsForVertical(items, vertical, query?)` keeps an ingredient
+when its `verticals` include the target world OR the `shared` sentinel;
+anything else stays invisible UNLESS a name `query` (either locale) pulls it
+in — the escape hatch, never the default. `sortByRelevance(items, vertical)`
+orders: direct world hit → shared → others, alphabetical by `nameFa` inside
+each rank. Honesty rule: a picker NEVER shows irrelevant ingredients by
+default; the "ALL WORLDS" toggle is how a curator reaches a misclassified
+row.
+
+**Data plumbing (all additive):** `getRegistries()` ingredients now carry
+`verticalIds: string[]` (flattened from the ONT1 m2m); the admin ingredient
+flight carries `tagSlugs`/`tagGroups` for the facet filter. No migrations,
+no schema changes.
+
+**Wired surfaces:**
+
+* **Bread Builder** (`/admin/recipes/[id]/editor/bread-builder.tsx`) — both
+  pickers (grouped `GroupBlock` + `FlatFormulaRows`) receive the
+  vertical-filtered, relevance-sorted list; each dropdown row shows
+  bilingual name + `type` chip + world chips. Create-on-type auto-joins the
+  recipe's current world (the editor passes the LIVE `base.verticalId`), so
+  a new row is never left unmapped (§11 "flagged for later mapping" gets
+  its first mapping from context instead).
+* **Admin ingredients page** — URL-backed chips
+  (`/admin/ingredients?vertical=bakery&tag=gluten`): world chips
+  ALL · real verticals · SHARED, plus a secondary tag filter generated from
+  the groups PRESENT on the visible rows (dietary/allergen/heritage/occasion
+  ordered first — no dead chips). SHARED = sentinel or an ingredient
+  covering every world.
+* **Known limit:** the legacy standalone per-variation form
+  (`recipes/[id]/[variation]/edit`) lists registry ingredients unfiltered —
+  it has no vertical context; the unified editor's BUILDER tab is the
+  picker of record. Builder STRUCTURE (groups, modes, LIVE SUMMARY,
+  formula save shape) is untouched — R2b/c/d own those.
+

@@ -1059,6 +1059,8 @@ export type RegistryBundle = {
     carbsPer100g: number | null;
     fatPer100g: number | null;
     fiberPer100g: number | null;
+    // R2a — worlds the ingredient belongs to (vertical-aware picker)
+    verticalIds: string[];
   }[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
@@ -1077,22 +1079,31 @@ export async function getRegistries(): Promise<RegistryBundle> {
         // ONT1 — group rides the admin bundle (allergen multiselect source)
         select: { id: true, slug: true, nameFa: true, nameEn: true, group: true },
       }),
-      db.ingredient.findMany({
-        orderBy: [{ type: "asc" }, { createdAt: "asc" }],
-        select: {
-          id: true,
-          nameFa: true,
-          nameEn: true,
-          type: true,
-          waterFactor: true,
-          // PHASE 2 — nutrition calculator inputs
-          caloriesPer100g: true,
-          proteinPer100g: true,
-          carbsPer100g: true,
-          fatPer100g: true,
-          fiberPer100g: true,
-        },
-      }),
+      // R2a — verticals ride the bundle (picker relevance); flattened to ids
+      db.ingredient
+        .findMany({
+          orderBy: [{ type: "asc" }, { createdAt: "asc" }],
+          select: {
+            id: true,
+            nameFa: true,
+            nameEn: true,
+            type: true,
+            waterFactor: true,
+            // PHASE 2 — nutrition calculator inputs
+            caloriesPer100g: true,
+            proteinPer100g: true,
+            carbsPer100g: true,
+            fatPer100g: true,
+            fiberPer100g: true,
+            verticals: { select: { id: true } },
+          },
+        })
+        .then((rows) =>
+          rows.map(({ verticals, ...rest }) => ({
+            ...rest,
+            verticalIds: verticals.map((v) => v.id).sort(),
+          })),
+        ),
       db.recipe.findMany({
         orderBy: { createdAt: "asc" },
         select: { id: true, slug: true, titleFa: true, titleEn: true },
