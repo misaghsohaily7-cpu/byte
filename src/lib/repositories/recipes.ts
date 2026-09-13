@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { defaultMeasureMode } from "@/lib/units";
+import { pruneDefaultGroups } from "@/lib/schemas/ingredient";
+import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 
 /**
  * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
@@ -1061,6 +1063,8 @@ export type RegistryBundle = {
     fiberPer100g: number | null;
     // R2a — worlds the ingredient belongs to (vertical-aware picker)
     verticalIds: string[];
+    // R2b — vocabulary-pruned per-vertical DEFAULT builder group (ONT1 data)
+    defaultGroups: Record<string, string>;
   }[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
@@ -1096,12 +1100,14 @@ export async function getRegistries(): Promise<RegistryBundle> {
             fatPer100g: true,
             fiberPer100g: true,
             verticals: { select: { id: true } },
+            defaultGroupJson: true,
           },
         })
         .then((rows) =>
-          rows.map(({ verticals, ...rest }) => ({
+          rows.map(({ verticals, defaultGroupJson, ...rest }) => ({
             ...rest,
             verticalIds: verticals.map((v) => v.id).sort(),
+            defaultGroups: pruneDefaultGroups(defaultGroupJson ?? {}, INGREDIENT_GROUP_VOCAB),
           })),
         ),
       db.recipe.findMany({

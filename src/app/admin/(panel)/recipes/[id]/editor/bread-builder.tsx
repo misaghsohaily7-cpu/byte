@@ -49,15 +49,18 @@ import {
 type Variation = AdminRecipeFull["variations"][number] & { _formulaDirty?: boolean };
 /** Picker row — the registry fields the builder reads; R2a: verticalIds
  *  optional so create-on-type responses (no worlds yet) stay structural. */
-type PickerIngredient = {
+export type PickerIngredient = {
   id: string;
   nameFa: string;
   nameEn: string;
   type: string;
   waterFactor: number;
   verticalIds?: string[];
+  /** R2b — vertical → default builder-group token (ONT1 curated data) */
+  defaultGroups?: Record<string, string>;
 };
-type RegistryBundle = {
+export type BuilderVariation = Variation;
+export type RegistryBundle = {
   verticals: { id: string; nameFa: string; nameEn: string }[];
   tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
   ingredients: PickerIngredient[];
@@ -77,7 +80,7 @@ const GROUPS: { key: string; label: string; types: string[] }[] = [
   { key: "addins", label: "ADD-INS · افزنی‌ها", types: ["additive"] },
 ];
 
-type FormulaRow = AdminRecipeFull["variations"][number]["formula"][number];
+export type FormulaRow = AdminRecipeFull["variations"][number]["formula"][number];
 
 const numCls = "h-9 border-2 border-ink bg-cream font-mono text-sm";
 const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";

@@ -41,6 +41,8 @@ import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affo
 import { toNumber } from "@/lib/bread-math";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
+import { BakeryBuilder } from "./bakery-builder";
+import type { RegistryBundle } from "./bread-builder";
 import { StepsWizard } from "./steps-wizard";
 
 /**
@@ -54,15 +56,6 @@ import { StepsWizard } from "./steps-wizard";
  *  - publish states change ONLY via the publish endpoint (top bar)
  *  - unsaved-changes warning (beforeunload) while anything is dirty
  */
-
-type RegistryBundle = {
-  verticals: { id: string; nameFa: string; nameEn: string }[];
-  tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
-  ingredients: { id: string; nameFa: string; nameEn: string; type: string; waterFactor: number; verticalIds: string[] }[];
-  recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
-  articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
-  productsLight: { id: string; slug: string; nameFa: string; nameEn: string }[];
-};
 
 const TABS = ["BASE", "BUILDER", "STEPS", "SEO"] as const;
 type Tab = (typeof TABS)[number];
@@ -742,19 +735,34 @@ export function RecipeEditor({
       )}
 
       {/* ── BUILDER ───────────────────────────────────────────── */}
-      {tab === "BUILDER" && (
-        <BreadBuilder
-          recipeId={initialRecipe.id}
-          verticalId={base.verticalId}
-          servings={initialRecipe.servings}
-          variations={variations}
-          selectedId={selectedVariationId}
-          onSelect={setSelectedVariationId}
-          onPatch={patchVariation}
-          onVariationsChange={(next) => setVariations(next)}
-          registries={registries}
-        />
-      )}
+      {tab === "BUILDER" &&
+        (base.verticalId === "bakery" ? (
+          /* R2b-1 — the bakery vertical owns a dedicated builder surface;
+             every other vertical keeps BreadBuilder until R2b-2/3/4. */
+          <BakeryBuilder
+            recipeId={initialRecipe.id}
+            verticalId={base.verticalId}
+            servings={initialRecipe.servings}
+            variations={variations}
+            selectedId={selectedVariationId}
+            onSelect={setSelectedVariationId}
+            onPatch={patchVariation}
+            onVariationsChange={(next) => setVariations(next)}
+            registries={registries}
+          />
+        ) : (
+          <BreadBuilder
+            recipeId={initialRecipe.id}
+            verticalId={base.verticalId}
+            servings={initialRecipe.servings}
+            variations={variations}
+            selectedId={selectedVariationId}
+            onSelect={setSelectedVariationId}
+            onPatch={patchVariation}
+            onVariationsChange={(next) => setVariations(next)}
+            registries={registries}
+          />
+        ))}
 
       {/* ── STEPS ─────────────────────────────────────────────── */}
       {tab === "STEPS" && (

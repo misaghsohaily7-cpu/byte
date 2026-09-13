@@ -374,6 +374,21 @@ no schema changes.
 * **Known limit:** the legacy standalone per-variation form
   (`recipes/[id]/[variation]/edit`) lists registry ingredients unfiltered —
   it has no vertical context; the unified editor's BUILDER tab is the
-  picker of record. Builder STRUCTURE (groups, modes, LIVE SUMMARY,
-  formula save shape) is untouched — R2b/c/d own those.
+  picker of record.
+
+### Vertical builders (R2b extraction)
+
+The BUILDER tab dispatches on the LIVE vertical (`recipe-editor.tsx`):
+**`bakery` → `BakeryBuilder`** (`editor/bakery-builder.tsx`, R2b-1) — a
+dedicated surface owning the bakery vocabulary ONLY: BAKERY.FORMULA single
+table with the 8 group chips (incl. OTHER), the lone flour LOCKED as the
+100% base (blends of ≥2 stay editable under the red Σ≠100 alarm), grams
+per row, the full bakery LIVE SUMMARY (FLOUR Σ · HYDRATION · SALT · YEAST ·
+PER PIECE · TOTAL) and the CRUMB empty state; saves always write
+`measureMode: "bakers"`. **Every other vertical still renders
+`BreadBuilder`** — the generic surface — until R2b-2/3/4 extract them.
+Formula-row shape and the `/api/admin/variations/:id/formula` contract are
+UNCHANGED; the family section islands (SCHEDULE…TEMP_GUIDE) stay where
+they always lived — `edit-client.tsx` (FAMILY tab), gated by
+`getBuilderConfig(vertical).sections`.
 
