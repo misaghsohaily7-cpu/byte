@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI, getRecipes, getVertical } from "@/data";
 import { RecipesScreen } from "@/screens/recipes-screen";
+import { buildItemListJsonLd } from "@/lib/seo/jsonld";
+
+/** Canonical absolute origin (same constant as sitemap/metadataBase). */
+const SITE_URL = "https://byte.food";
 
 /**
  * /recipes — server page (R2 Batch A). Static shell with ISR
@@ -33,27 +37,37 @@ export async function generateMetadata({
   };
 }
 
-export default async function RecipesPage() {
-  const recipes = await getRecipes();
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: "BYTE — دستورها | Recipes",
-    numberOfItems: recipes.length,
-    itemListElement: recipes.map((recipe, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
+export default async function RecipesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ vertical?: string | string[] }>;
+}) {
+  /* SEO1c — ItemList through the single @/lib/seo/jsonld source. A
+     ?vertical=X filter narrows the list honestly (only the families in that
+     world); the client screen keeps the same filter semantics. */
+  const { vertical: vp } = await searchParams;
+  const verticalParam = Array.isArray(vp) ? vp[0] : vp;
+  const all = await getRecipes();
+  const recipes = verticalParam ? all.filter((r) => r.vertical === verticalParam) : all;
+  const vertical = verticalParam ? await getVertical(verticalParam) : undefined;
+  const jsonLd = buildItemListJsonLd(
+    recipes.map((recipe) => ({
       name: recipe.title_fa,
-      url: `https://byte.food/recipes/${recipe.slug}`,
+      url: `/recipes/${recipe.slug}`,
+      image: recipe.image,
     })),
-  };
+    SITE_URL,
+    { name: vertical ? `BYTE — دستورها · ${vertical.name_fa}` : "BYTE — دستورها | Recipes" },
+  );
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
       {/* useSearchParams inside the screen needs a Suspense boundary
           for static prerendering */}
       <Suspense

@@ -390,3 +390,76 @@ export function buildFaqJsonLd(
   if (mainEntity.length === 0) return null;
   return { "@context": "https://schema.org", "@type": "FAQPage", mainEntity };
 }
+
+/* ------------------------------------------------------------------ */
+/* ItemList + WebSite (SEO1c)                                          */
+/* ------------------------------------------------------------------ */
+
+export interface ItemListItemLd {
+  name: string;
+  /** relative ("/recipes/x") or absolute URL */
+  url: string;
+  /** optional card image — storage path or absolute URL */
+  image?: string | null;
+  /** explicit 1-based position; defaults to the dense index */
+  position?: number;
+}
+
+export function absoluteUrl(value: string, baseUrl: string): string {
+  if (/^https?:/i.test(value)) return value;
+  return `${joinBase(baseUrl)}${value.startsWith("/") ? "" : "/"}${value}`;
+}
+
+/**
+ * ItemList for collection pages (/recipes [optionally filtered], /log, home
+ * featured). Empty collections return null — a hollow ItemList is noise,
+ * never data (honesty rule, same as FAQPage).
+ */
+export function buildItemListJsonLd(
+  items: ItemListItemLd[],
+  baseUrl = "",
+  opts?: { name?: string },
+): JsonObject | null {
+  const elements = items
+    .filter((i) => i.name.trim() && i.url.trim())
+    .map((i, idx) => ({
+      "@type": "ListItem",
+      position: i.position ?? idx + 1,
+      name: i.name.trim(),
+      url: absoluteUrl(i.url, baseUrl),
+      ...(i.image?.trim() ? { image: absoluteUrl(i.image.trim(), baseUrl) } : {}),
+    }));
+  if (elements.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    ...(opts?.name?.trim() ? { name: opts.name.trim() } : {}),
+    numberOfItems: elements.length,
+    itemListElement: elements,
+  };
+}
+
+/**
+ * WebSite + SearchAction for sitelinks search boxes — the site-wide
+ * declaration (emitted once by <PublicShell>). `lang` picks the
+ * alternateName locale; the search target is always the real /search route.
+ */
+export function buildWebSiteJsonLd(baseUrl: string, lang: RecipeLdLang = "fa"): JsonObject {
+  const base = joinBase(baseUrl);
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "BYTE",
+    alternateName: lang === "fa" ? "دیجیتال فود کالچر" : "Byte Digital Food Culture",
+    url: base,
+    inLanguage: ["fa", "en"],
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${base}/search?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
+}

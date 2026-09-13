@@ -263,13 +263,17 @@ calculator registry + engine**.
 
 ## 11. Ontology layer (ONT1)
 
-Schema.org JSON-LD has ONE pure source: `src/lib/seo/jsonld.ts` (SEO1a/b) —
+Schema.org JSON-LD has ONE pure source: `src/lib/seo/jsonld.ts` (SEO1a/b/c) —
 pages build their structured data ONLY from the repo-resolved contexts
 (`getRecipeSeoContext` / `getArticleSeoContext` in `@/data`) through these
 builders; a page may do nothing else than drop the result into a
-`<script type="application/ld+json">`. Wired: recipe family/variation
+`<script type="application/ld+json">`. Wired: WebSite+SearchAction (shell),
+ItemList (/ · /recipes [±vertical] · /log), recipe family/variation
 (Recipe + BreadcrumbList + optional FAQPage) and /log/:slug (Article +
-BreadcrumbList). Never `aggregateRating`/`reviewCount` without real data.
+BreadcrumbList). `src/lib/seo/validate.ts` is the matching pure validation
+suite (round-trip-pinned in `validate.test.ts`) and
+[docs/SEO.md](docs/SEO.md) is the strategy + testing-procedure home.
+Never `aggregateRating`/`reviewCount` without real data (zero tolerance).
 
 ONT1 promoted **Ingredient from a lookup row to a MASTER ENTITY** and
 standing rule: **facets are tag groups, never new tables**.

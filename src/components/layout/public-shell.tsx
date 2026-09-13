@@ -21,6 +21,10 @@ import { BackToTop } from "@/components/layout/back-to-top";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { MotionRoot } from "@/components/motion/motion-root";
 import { resolveAccount } from "@/lib/account";
+import { buildWebSiteJsonLd } from "@/lib/seo/jsonld";
+
+/** Canonical absolute origin (same constant as sitemap/metadataBase). */
+const SITE_URL = "https://byte.food";
 
 export async function PublicShell({ children }: { children: React.ReactNode }) {
   /* N1 — the role-aware account chip is resolved HERE (server layer of the
@@ -30,28 +34,12 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
   const account = await resolveAccount();
   return (
     <>
-      {/* WebSite JSON-LD — wires the /search console into sitelinks search boxes
-          (public-site-only: the admin surface must not emit it) */}
+      {/* WebSite JSON-LD — wires the /search console into sitelinks search
+          boxes (public-site-only: the admin surface must not emit it).
+          SEO1c: built by the single source @/lib/seo/jsonld. */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: "BYTE",
-            alternateName: "دیجیتال فود کالچر",
-            url: "https://byte.food",
-            inLanguage: ["fa", "en"],
-            potentialAction: {
-              "@type": "SearchAction",
-              target: {
-                "@type": "EntryPoint",
-                urlTemplate: "https://byte.food/search?q={search_term_string}",
-              },
-              "query-input": "required name=search_term_string",
-            },
-          }),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebSiteJsonLd(SITE_URL, "fa")) }}
       />
       <div className="public-shell flex min-h-screen flex-col bg-cream text-ink">
         <SkipToContent />

@@ -7,6 +7,10 @@ import {
   getRecipesByVerticals,
   getVerticals,
 } from "@/data";
+import { buildItemListJsonLd } from "@/lib/seo/jsonld";
+
+/** Canonical absolute origin (same constant as sitemap/metadataBase). */
+const SITE_URL = "https://byte.food";
 
 /**
  * / — HOME. Server page (R2): the client screen is server-rendered to
@@ -43,8 +47,22 @@ export default async function HomePage() {
     return vertical && recipes.length > 0 ? [{ vertical, recipes }] : [];
   });
 
+  /* SEO1c — ItemList of the FEATURED pick (top 6, same list the page
+     renders). WebSite + SearchAction rides the PublicShell around this page. */
+  const featuredLd = buildItemListJsonLd(
+    featuredRecipes.map((r) => ({ name: r.title_fa, url: `/recipes/${r.slug}`, image: r.image })),
+    SITE_URL,
+    { name: "BYTE — برگزیده‌ها | Featured" },
+  );
+
   return (
     <>
+      {featuredLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredLd) }}
+        />
+      )}
       <HomeScreen />
       <HomeDynamicSections
         featuredRecipes={featuredRecipes}

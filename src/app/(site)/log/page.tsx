@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { UI } from "@/data";
+import { UI, getArticles } from "@/data";
 import { LogScreen } from "@/screens/log-screen";
+import { buildItemListJsonLd } from "@/lib/seo/jsonld";
+
+/** Canonical absolute origin (same constant as sitemap/metadataBase). */
+const SITE_URL = "https://byte.food";
 
 /**
  * /log — THE BYTE LOG directory, real server route (R2 Batch D).
@@ -23,18 +27,34 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function LogPage() {
+export default async function LogPage() {
+  /* SEO1c — ItemList of the PUBLISHED notes (getArticles already gates),
+     newest first, through the single @/lib/seo/jsonld source. */
+  const articles = await getArticles();
+  const jsonLd = buildItemListJsonLd(
+    articles.map((a) => ({ name: a.title_fa, url: `/log/${a.slug}`, image: a.cover })),
+    SITE_URL,
+    { name: "BYTE — لاگ | The Byte Log" },
+  );
   return (
-    <Suspense
-      fallback={
-        <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
-          <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
-            LOADING…
-          </p>
-        </div>
-      }
-    >
-      <LogScreen />
-    </Suspense>
+    <>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      <Suspense
+        fallback={
+          <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
+            <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
+              LOADING…
+            </p>
+          </div>
+        }
+      >
+        <LogScreen />
+      </Suspense>
+    </>
   );
 }
