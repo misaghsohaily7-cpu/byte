@@ -1,0 +1,291 @@
+/**
+ * seo/jsonld.ts — THE single source of truth for Schema.org JSON-LD (SEO1a).
+ *
+ * PURE: no DB, no request context, no page wiring. Callers (later phases)
+ * resolve display values at the repository choke point (G2) and hand them
+ * to these builders; everything below is deterministic data → object.
+ *
+ * G3 — the input contract is a zod schema (validated + degraded honestly:
+ * a malformed optional never throws, it just OMITS its key). G4 — grams
+ * reuse the pinned `itemGrams` helper from @/data/shared; durations reuse
+ * `minToIso` here (the only ISO-8601 duration writer in the codebase).
+ * G5 — every string follows the requested lang; numerals stay ASCII.
+ * G9/G10 — ontology slots are irrelevant here; ingredients arrive resolved.
+ */
+import { z } from "zod";
+import { itemGrams } from "@/data/shared";
+
+/* ------------------------------------------------------------------ */
+/* Durations (G4)                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Minutes → ISO-8601 duration. 45 → "PT45M", 150 → "PT2H30M", 0 → "PT0M". */
+export function minToIso(min: number): string {
+  const total = Math.max(0, Math.floor(Number.isFinite(min) ? min : 0));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `PT${m}M`;
+  return m === 0 ? `PT${h}H` : `PT${h}H${m}M`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Instruction hygiene                                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Strip leading step/UI labels — "Step 3:", "گام ۳:", "مرحله 3 -",
+ * "PRO TIP —", "نکته:" … — so recipeInstructions carry the DIRECT
+ * instructional sentence only (Google's HowToStep hygiene). The separator
+ * (colon/dot/dash) is REQUIRED after the label word, so legitimate openers
+ * like "گام به گام…" survive untouched. Persian/Arabic digits accepted.
+ */
+const LABEL_PREFIX_RE =
+  /^\s*(?:\*{1,2}\s*)?(?:step|stage|phase|tip|pro\s*tip|note|گام|مرحله|قدم|نکته(?:‏| )?حرفه‌ای|نکته|توجه)\s*(?:\d+|[۰-۹]+|[٠-٩]+)?\s*[:：.。.\-–—)\]]+\s*(?:\*{1,2}\s*)?/i;
+
+export function stripInstruction(text: string): string {
+  let out = text.trim();
+  // a stray "1." / "۱-" list number before the label is also UI chrome
+  out = out.replace(/^\s*(?:\d+|[۰-۹]+|[٠-٩]+)\s*[.):\-–—]\s*/, "");
+  out = out.replace(LABEL_PREFIX_RE, "");
+  return out.trim();
+}
+
+/* ------------------------------------------------------------------ */
+/* Images (next/image optimizer URLs)                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Google's Recipe rich results want at least one of each of these ratios,
+ * ≥50,000 px. `w` is the optimizer width; `h` declares the intended crop
+ * target (the 3:2/16:9 sources ship pre-cropped by the media pipeline).
+ */
+export const RECIPE_IMAGE_SPECS = [
+  { ratio: "1:1", w: 720, h: 720 },
+  { ratio: "4:3", w: 800, h: 600 },
+  { ratio: "16:9", w: 1200, h: 675 },
+] as const;
+
+export const IMAGE_MIN_PIXELS = 50_000;
+
+/** The optimizer only serves configured widths (next.config images). */
+const OPTIMIZER_Q = 75;
+/** Formats the optimizer refuses (SVG needs dangerouslyAllowSVG — off):
+ *  those ride through as DIRECT absolute URLs instead. */
+const DIRECT_ONLY_RE = /\.(svg)$/i;
+
+function joinBase(baseUrl: string): string {
+  return baseUrl.replace(/\/+$/, "");
+}
+
+export function recipeImageUrls(imageSrc: string, baseUrl: string): string[] {
+  const base = joinBase(baseUrl);
+  const src = imageSrc.startsWith("http") ? imageSrc : `${base}/${imageSrc.replace(/^\/+/, "")}`;
+  if (DIRECT_ONLY_RE.test(src)) return [src]; // honest fallback: never emit a dead optimizer URL
+  return RECIPE_IMAGE_SPECS.map(
+    (s) => `${base}/_next/image?url=${encodeURIComponent(imageSrc)}&w=${s.w}&q=${OPTIMIZER_Q}`,
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Input contract (G3)                                                 */
+/* ------------------------------------------------------------------ */
+
+const NutritionLdSchema = z.object({
+  calories: z.number().finite().nonnegative().nullish(),
+  carbs_g: z.number().finite().nonnegative().nullish(),
+  protein_g: z.number().finite().nonnegative().nullish(),
+  fat_g: z.number().finite().nonnegative().nullish(),
+});
+
+const TagLdSchema = z.object({
+  name_fa: z.string(),
+  name_en: z.string(),
+  /** facet axis (ONT1 §11): "heritage" tags feed recipeCuisine */
+  group: z.string().nullish(),
+});
+
+const IngredientItemLdSchema = z.object({
+  /** display pair for the ingredient (resolved by the caller at the repo) */
+  name_fa: z.string(),
+  name_en: z.string(),
+  bakers_pct: z.number().finite(),
+});
+
+export const RecipeLdFamilySchema = z.object({
+  slug: z.string().min(1),
+  title_fa: z.string().min(1),
+  title_en: z.string().min(1),
+  description_fa: z.string().default(""),
+  description_en: z.string().default(""),
+  /** storage path ("/img/x.svg") or absolute URL */
+  image: z.string().min(1),
+  authorName: z.string().nullish(),
+  /** ISO strings — caller maps row.createdAt / row.updatedAt */
+  datePublished: z.string().nullish(),
+  dateModified: z.string().nullish(),
+  prep_min: z.number().finite().nonnegative(),
+  cook_min: z.number().finite().nonnegative(),
+  rest_min: z.number().finite().nonnegative().nullish(),
+  servings: z.number().finite().int().positive().nullish(),
+  /** Vertical.nameEn — recipeCategory (resolved by the caller) */
+  verticalNameEn: z.string().nullish(),
+  tags: z.array(TagLdSchema).max(60).default([]),
+  nutrition: NutritionLdSchema.nullish(),
+});
+
+export const RecipeLdVariationSchema = z.object({
+  slug: z.string().min(1),
+  name_fa: z.string().min(1),
+  name_en: z.string().min(1),
+  formula: z.object({
+    target: z.object({
+      pieces: z.number().finite().nonnegative(),
+      weight_per_piece_g: z.number().finite().nonnegative(),
+    }),
+    items: z.array(IngredientItemLdSchema).max(80).default([]),
+  }),
+  /** locked (gated) blocks are SKIPPED — crawlers never see placeholders */
+  steps: z
+    .array(z.object({ text_fa: z.string(), text_en: z.string(), locked: z.boolean().optional() }))
+    .max(120)
+    .default([]),
+});
+
+export type RecipeLdFamily = z.infer<typeof RecipeLdFamilySchema>;
+export type RecipeLdVariation = z.infer<typeof RecipeLdVariationSchema>;
+export type RecipeLdLang = "fa" | "en";
+
+export interface RecipeJsonLdInput {
+  family: RecipeLdFamily;
+  variation: RecipeLdVariation;
+  lang: RecipeLdLang;
+  baseUrl: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Builders                                                            */
+/* ------------------------------------------------------------------ */
+
+/** Loose output object — JSON.stringify's drop of undefined keeps it clean. */
+export type JsonObject = Record<string, unknown>;
+
+const t = (lang: RecipeLdLang, fa: string, en: string) => (lang === "fa" ? fa : en);
+
+export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJsonLdInput): JsonObject {
+  const parsedFamily = RecipeLdFamilySchema.safeParse(family);
+  const parsedVariation = RecipeLdVariationSchema.safeParse(variation);
+  if (!parsedFamily.success || !parsedVariation.success) return {}; // never emit malformed LD
+
+  const f = parsedFamily.data;
+  const v = parsedVariation.data;
+  const base = joinBase(baseUrl);
+  const pageUrl = `${base}/recipes/${f.slug}/${v.slug}`;
+
+  // recipeYield: servings count when known, else the variation target string
+  // (ASCII digits — JSON-LD is data; the mono/dir=G5 rule governs UI strings)
+  const yieldText =
+    f.servings != null
+      ? t(lang, `${f.servings} پرس`, `${f.servings} servings`)
+      : `${v.formula.target.pieces} × ${v.formula.target.weight_per_piece_g} g`;
+
+  // cuisine: FIRST heritage-group tag (English canonical), else OMIT
+  const cuisineTag = f.tags.find((tg) => tg.group === "heritage");
+  const cuisine = cuisineTag?.name_en ?? undefined;
+  // category: resolved vertical English name, else OMIT
+  const category = f.verticalNameEn?.trim() || undefined;
+
+  // keywords: tag names in the page language — minus the cuisine tag ITSELF
+  // (its other-language name still matches the chosen cuisine) and any tag
+  // whose English name equals the category.
+  const dropEn = new Set(
+    [category, cuisine].filter((x): x is string => !!x).map((x) => x.trim().toLowerCase()),
+  );
+  const keywords = f.tags
+    .filter((tg) => tg !== cuisineTag && !dropEn.has(tg.name_en.trim().toLowerCase()))
+    .map((tg) => (lang === "fa" ? tg.name_fa : tg.name_en))
+    .join(", ");
+
+  const recipeIngredient = v.formula.items.map((it) => {
+    const grams = itemGrams(
+      { target: v.formula.target, items: v.formula.items.map((i) => ({ ingredient: "", bakers_pct: i.bakers_pct })) },
+      it.bakers_pct,
+    );
+    return `${grams.toFixed(0)} g ${lang === "fa" ? it.name_fa : it.name_en}`;
+  });
+
+  const steps = v.steps.filter((s) => !s.locked);
+  const recipeInstructions: JsonObject[] =
+    steps.length > 0
+      ? [
+          {
+            "@type": "HowToSection",
+            name: t(lang, "روش تهیه", "Method"),
+            itemListElement: steps.map((s, i) => ({
+              "@type": "HowToStep",
+              position: i + 1,
+              text: stripInstruction(lang === "fa" ? s.text_fa : s.text_en),
+            })),
+          },
+        ]
+      : [];
+
+  const nutrition = f.nutrition
+    ? {
+        "@type": "NutritionInformation",
+        ...(f.nutrition.calories != null ? { calorie: `${f.nutrition.calories} kcal` } : {}),
+        ...(f.nutrition.carbs_g != null ? { carbohydrateContent: `${f.nutrition.carbs_g} g` } : {}),
+        ...(f.nutrition.protein_g != null ? { proteinContent: `${f.nutrition.protein_g} g` } : {}),
+        ...(f.nutrition.fat_g != null ? { fatContent: `${f.nutrition.fat_g} g` } : {}),
+      }
+    : undefined;
+
+  const totalMin = f.prep_min + f.cook_min + (f.rest_min ?? 0);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "Recipe",
+    "@id": `${pageUrl}#recipe`,
+    url: pageUrl,
+    name: lang === "fa" ? f.title_fa : f.title_en,
+    description: (lang === "fa" ? f.description_fa : f.description_en) || undefined,
+    inLanguage: lang,
+    image: recipeImageUrls(f.image, base),
+    author: f.authorName?.trim()
+      ? { "@type": "Person", name: f.authorName.trim() }
+      : { "@type": "Organization", name: "BYTE", url: base },
+    datePublished: f.datePublished ?? undefined,
+    dateModified: f.dateModified ?? undefined,
+    prepTime: minToIso(f.prep_min),
+    cookTime: minToIso(f.cook_min),
+    totalTime: minToIso(totalMin),
+    recipeYield: yieldText,
+    ...(category ? { recipeCategory: category } : {}),
+    ...(cuisine ? { recipeCuisine: cuisine } : {}),
+    ...(keywords ? { keywords } : {}),
+    ...(nutrition && Object.keys(nutrition).length > 1 ? { nutrition } : {}),
+    recipeIngredient,
+    recipeInstructions,
+  };
+}
+
+export interface BreadcrumbItemLd {
+  name: string;
+  /** relative ("/recipes") or absolute URL */
+  url: string;
+}
+
+export function buildBreadcrumbJsonLd(items: BreadcrumbItemLd[], baseUrl = ""): JsonObject {
+  const base = joinBase(baseUrl);
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items
+      .filter((i) => i.name.trim() && i.url.trim())
+      .map((i, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1, // positions are ALWAYS 1..n dense after pruning
+        name: i.name.trim(),
+        item: /^https?:/.test(i.url) ? i.url : `${base}${i.url.startsWith("/") ? "" : "/"}${i.url}`,
+      })),
+  };
+}
