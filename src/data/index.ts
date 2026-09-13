@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { projectVerticalSubtitle } from "@/lib/schemas/ingredient";
 import type { Prisma } from "@prisma/client";
 import {
   BrewParamsSchema,
@@ -177,6 +178,8 @@ function mapVertical(v: {
   color: string;
   taglineFa: string;
   taglineEn: string;
+  subtitleFa?: string | null;
+  subtitleEn?: string | null;
 }): Vertical {
   return {
     id: v.id,
@@ -185,6 +188,9 @@ function mapVertical(v: {
     color: v.color as ColorToken,
     tagline_fa: v.taglineFa,
     tagline_en: v.taglineEn,
+    // ONT1 — the ONLY new public-exposed ingredient-axis field (G9/G3):
+    // subtitles ride the public flight; ingredient ontology fields never do.
+    ...projectVerticalSubtitle(v),
   };
 }
 

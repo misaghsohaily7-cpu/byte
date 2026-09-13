@@ -23,6 +23,9 @@ export interface Vertical {
   color: ColorToken;
   tagline_fa: string;
   tagline_en: string;
+  /** ONT1 — short hero subtitle (null in DB → absent); ≤160, bilingual pair */
+  subtitle_fa?: string;
+  subtitle_en?: string;
 }
 
 export interface Ingredient {

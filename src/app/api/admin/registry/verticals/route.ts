@@ -31,6 +31,9 @@ const createSchema = z.object({
   color: z.enum(VERTICAL_COLOR_TOKENS),
   taglineFa: z.string().max(200).default(""),
   taglineEn: z.string().max(200).default(""),
+  // ONT1 — bilingual hero subtitle (nullable, ≤160 — SUBTITLE_MAX)
+  subtitleFa: z.string().trim().max(160).nullish(),
+  subtitleEn: z.string().trim().max(160).nullish(),
 });
 
 export async function GET() {

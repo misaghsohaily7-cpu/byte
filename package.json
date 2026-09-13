@@ -14,9 +14,15 @@
     "db:reset": "prisma migrate reset",
     "db:seed-content": "bun prisma/seed-content.ts",
     "db:migrate-users": "bun prisma/migrate-users.ts",
-    "db:backup": "bun prisma/backup-pg.ts",
+    "db:backup": "bun prisma/db-backup.ts",
+    "db:verify": "bun prisma/db-verify.ts",
+    "db:restore": "bun prisma/db-restore.ts",
+    "db:counts": "bun prisma/db-counts.ts",
+    "db:backup-prisma": "bun prisma/backup-pg.ts",
     "db:seed-plans": "bun prisma/seed-plans.ts",
     "db:seed-taxonomy": "node prisma/seed-taxonomy.mjs",
+    "db:seed-tag-groups": "node prisma/seed-tag-groups.mjs",
+    "db:seed-test-accounts": "node prisma/seed-test-accounts.mjs",
     "db:backup-verify": "bun prisma/verify-backup-pg.ts"
   },
   "dependencies": {

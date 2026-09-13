@@ -85,3 +85,23 @@ const FALLBACK: VerticalBuilderConfig = CONFIGS.bakery;
 export function getBuilderConfig(verticalId: string | null | undefined): VerticalBuilderConfig {
   return (verticalId && CONFIGS[verticalId]) || FALLBACK;
 }
+
+/**
+ * ONT1 — per-vertical builder-group VOCABULARY. Tokens are canonical UPPERCASE
+ * and match the Bread Builder's GROUPS labels (bakery/pastry) — the single
+ * source for BOTH the admin ingredient "default group per vertical" selects
+ * AND the repository prune of Ingredient.defaultGroupJson (G3/G10).
+ */
+export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
+  bakery: ["FLOURS", "LIQUIDS", "LEAVENING", "SALT", "FATS", "SWEETENERS", "ADD-INS"],
+  pastry: ["FLOURS", "LIQUIDS", "LEAVENING", "SALT", "FATS", "SWEETENERS", "ADD-INS"],
+  cooking: ["BASE", "ADD-INS", "SERVE"],
+  health: ["BASE", "ADD-INS", "SERVE"],
+  coffee: ["BASE", "SERVE"],
+  drinks: ["BASE", "SERVE"],
+};
+
+/** all verticals the vocabulary knows (registry ids may extend over time) */
+export function ingredientGroupVocabulary(verticalId: string): string[] {
+  return INGREDIENT_GROUP_VOCAB[verticalId] ?? INGREDIENT_GROUP_VOCAB.bakery;
+}

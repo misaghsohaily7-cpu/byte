@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { toNumber } from "@/lib/bread-math";
+import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 
 type IngredientRow = {
   id: string;
@@ -34,9 +35,55 @@ type IngredientRow = {
   waterFactor: number;
   unit: string | null;
   usageCount: number;
+  /* ONT1 — master-ingredient ontology (admin flight only) */
+  foodonId: string | null;
+  gtin: string | null;
+  densityGperMl: number | null;
+  defaultGroupJson: Record<string, string> | null;
+  verticalIds: string[];
+  allergenTagSlugs: string[];
 };
 
+type VerticalOpt = { id: string; nameFa: string; nameEn: string };
+type TagOpt = { id: string; slug: string; nameFa: string; nameEn: string; group: string | null };
+
 const TYPES = ["flour", "water", "salt", "leaven", "fat", "additive"];
+
+/** Dialog draft — ontology numbers as STRINGS ("" = null) for controlled inputs. */
+type EditDraft = {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  type: string;
+  waterFactor: number;
+  unit: string | null;
+  foodonId: string;
+  gtin: string;
+  density: string;
+  verticalIds: string[];
+  allergenTagSlugs: string[];
+  defaultGroups: Record<string, string>;
+};
+
+function toDraft(g: IngredientRow): EditDraft {
+  return {
+    id: g.id,
+    nameFa: g.nameFa,
+    nameEn: g.nameEn,
+    type: g.type,
+    waterFactor: g.waterFactor,
+    unit: g.unit,
+    foodonId: g.foodonId ?? "",
+    gtin: g.gtin ?? "",
+    density: g.densityGperMl == null ? "" : String(g.densityGperMl),
+    verticalIds: [...g.verticalIds],
+    allergenTagSlugs: [...g.allergenTagSlugs],
+    defaultGroups: { ...(g.defaultGroupJson ?? {}) },
+  };
+}
+
+const toggleIn = (arr: string[], v: string): string[] =>
+  arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
 
 /**
  * INGREDIENTS manager (R4b-2) — registry editor for the Bread Builder.
@@ -53,11 +100,14 @@ export function IngredientsClient() {
   const { toast } = useToast();
   const [rows, setRows] = useState<IngredientRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState<IngredientRow | null>(null);
+  const [editing, setEditing] = useState<EditDraft | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [newIng, setNewIng] = useState({ nameFa: "", nameEn: "", type: "flour", waterFactor: "1.0", unit: "g" });
   const [busy, setBusy] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<IngredientRow | null>(null);
+  /* ONT1 — registry options for the ontology fields (verticals, allergens) */
+  const [verticals, setVerticals] = useState<VerticalOpt[]>([]);
+  const [allergenTags, setAllergenTags] = useState<TagOpt[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,6 +122,14 @@ export function IngredientsClient() {
 
   useEffect(() => {
     void load();
+    fetch("/api/admin/registries")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setVerticals((d.verticals ?? []) as VerticalOpt[]);
+        setAllergenTags(((d.tags ?? []) as TagOpt[]).filter((t) => t.group === "allergen"));
+      })
+      .catch(() => undefined);
   }, [load]);
 
   async function create(e: React.FormEvent) {
@@ -116,6 +174,14 @@ export function IngredientsClient() {
           type: editing.type,
           waterFactor: editing.waterFactor,
           unit: editing.unit,
+          // ONT1 — ontology slice ("" → null clears the column; refs pruned
+          // registry-side against verticals/allergen group/vocabulary)
+          foodonId: editing.foodonId.trim() || null,
+          gtin: editing.gtin.trim() || null,
+          densityGperMl: editing.density.trim() === "" ? null : Number(editing.density),
+          verticalIds: editing.verticalIds,
+          allergenTagSlugs: editing.allergenTagSlugs,
+          defaultGroupJson: editing.defaultGroups,
         }),
       });
       if (res.ok) {
@@ -123,7 +189,12 @@ export function IngredientsClient() {
         setEditing(null);
         await load();
       } else {
-        toast({ title: "Update failed", variant: "destructive" });
+        const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
+        toast({
+          title: "Update failed",
+          description: data.field ? `Check field: ${data.field}` : undefined,
+          variant: "destructive",
+        });
       }
     } finally {
       setBusy(null);
@@ -211,7 +282,7 @@ export function IngredientsClient() {
                   <td className="px-4 py-2.5 font-mono text-xs">{String(g.usageCount).padStart(2, "0")} rows</td>
                   <td className="px-4 py-2.5">
                     <div className="flex gap-1">
-                      <Button variant="outline" onClick={() => setEditing({ ...g })} className="min-h-[30px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase">edit</Button>
+                      <Button variant="outline" onClick={() => setEditing(toDraft(g))} className="min-h-[30px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase">edit</Button>
                       <Button variant="outline" onClick={() => setPendingDelete(g)} className={cn("min-h-[30px] border-2 px-2 font-mono text-[10px] font-bold uppercase", g.usageCount > 0 ? "border-brand-deep text-brand-deep" : "border-ink text-ink-soft")}>delete</Button>
                     </div>
                   </td>
@@ -222,13 +293,15 @@ export function IngredientsClient() {
         </div>
       </div>
 
-      {/* edit dialog */}
+      {/* edit dialog — ONT1: base fields + master-ingredient ontology */}
       <AlertDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-lg border-2 border-ink bg-surface shadow-hard" dir="ltr">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Edit ingredient</AlertDialogTitle>
+            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
+              Edit ingredient <span className="text-ink-soft">· {editing?.id}</span>
+            </AlertDialogTitle>
             <AlertDialogDescription asChild>
-              <div className="space-y-2 font-mono text-xs">
+              <div className="max-h-[70vh] space-y-3 overflow-y-auto font-mono text-xs">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <Label className={labelCls}>نام فارسی</Label>
@@ -256,6 +329,79 @@ export function IngredientsClient() {
                   <div className="space-y-1">
                     <Label className={labelCls}>unit</Label>
                     <Input value={editing?.unit ?? ""} onChange={(e) => setEditing((x) => (x ? { ...x, unit: e.target.value || null } : x))} className={cn(inputCls)} />
+                  </div>
+                </div>
+
+                {/* ONT1 — ontology: density / barcode / ontology id (G9) */}
+                <div className="grid grid-cols-3 gap-2 border-t-2 border-line pt-2">
+                  <div className="space-y-1">
+                    <Label className={labelCls}>density (g/ml)</Label>
+                    <Input inputMode="decimal" type="number" step="0.01" min="0" placeholder="1.00" dir="ltr" value={editing?.density ?? ""} onChange={(e) => setEditing((x) => (x ? { ...x, density: e.target.value } : x))} className={cn(inputCls, "text-right")} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className={labelCls}>gtin</Label>
+                    <Input value={editing?.gtin ?? ""} placeholder="8–14 digits" dir="ltr" onChange={(e) => setEditing((x) => (x ? { ...x, gtin: e.target.value.replace(/[^\d]/g, "") } : x))} className={cn(inputCls, "font-mono")} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className={labelCls}>foodon id</Label>
+                    <Input value={editing?.foodonId ?? ""} placeholder="FOODON:0000000 — curated later" dir="ltr" onChange={(e) => setEditing((x) => (x ? { ...x, foodonId: e.target.value } : x))} className={cn(inputCls, "font-mono")} />
+                  </div>
+                </div>
+
+                {/* ONT1 — vertical worlds (multi-select chips) */}
+                <div className="space-y-1 border-t-2 border-line pt-2">
+                  <Label className={labelCls}>verticals</Label>
+                  <div className="flex flex-wrap gap-1">
+                    {verticals.map((v) => {
+                      const on = editing?.verticalIds.includes(v.id) ?? false;
+                      return (
+                        <button key={v.id} type="button" aria-pressed={on}
+                          onClick={() => setEditing((x) => (x ? { ...x, verticalIds: toggleIn(x.verticalIds, v.id) } : x))}
+                          className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-ink bg-ink text-cream" : "border-ink bg-cream text-ink-soft")}>
+                          {v.id}
+                        </button>
+                      );
+                    })}
+                    {verticals.length === 0 && <span className="text-[10px] text-ink-soft">registry loading…</span>}
+                  </div>
+                </div>
+
+                {/* ONT1 — default group per chosen vertical (builder vocab) */}
+                {(editing?.verticalIds.length ?? 0) > 0 && (
+                  <div className="space-y-2 border-t-2 border-line pt-2">
+                    <Label className={labelCls}>default group · per vertical</Label>
+                    {editing!.verticalIds.map((vid) => {
+                      const vocab = INGREDIENT_GROUP_VOCAB[vid] ?? ["BASE"];
+                      return (
+                        <div key={vid} className="grid grid-cols-2 items-center gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{vid}</span>
+                          <Select value={editing!.defaultGroups[vid] ?? ""} onValueChange={(val) => setEditing((x) => (x ? { ...x, defaultGroups: { ...x.defaultGroups, [vid]: val } } : x))}>
+                            <SelectTrigger aria-label={`default group for ${vid}`} className={cn(inputCls, "w-full")}><SelectValue placeholder="— none —" /></SelectTrigger>
+                            <SelectContent className="border-2 border-ink font-mono text-xs">
+                              {vocab.map((grp) => <SelectItem key={grp} value={grp}>{grp}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* ONT1 — EU-14 allergens (from the allergen tag group) */}
+                <div className="space-y-1 border-t-2 border-line pt-2">
+                  <Label className={labelCls}>allergens · EU-14</Label>
+                  <div className="flex flex-wrap gap-1">
+                    {allergenTags.map((t) => {
+                      const on = editing?.allergenTagSlugs.includes(t.slug) ?? false;
+                      return (
+                        <button key={t.slug} type="button" aria-pressed={on} title={t.nameFa}
+                          onClick={() => setEditing((x) => (x ? { ...x, allergenTagSlugs: toggleIn(x.allergenTagSlugs, t.slug) } : x))}
+                          className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-brand-deep bg-brand text-cream" : "border-ink bg-cream text-ink-soft")}>
+                          {t.slug}
+                        </button>
+                      );
+                    })}
+                    {allergenTags.length === 0 && <span className="text-[10px] text-ink-soft">no allergen tags loaded</span>}
                   </div>
                 </div>
               </div>

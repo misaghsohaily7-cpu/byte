@@ -1046,7 +1046,7 @@ export async function deleteAdminRecipe(id: string): Promise<boolean> {
 
 export type RegistryBundle = {
   verticals: { id: string; nameFa: string; nameEn: string }[];
-  tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
+  tags: { id: string; slug: string; nameFa: string; nameEn: string; group: string | null }[];
   ingredients: {
     id: string;
     nameFa: string;
@@ -1074,7 +1074,8 @@ export async function getRegistries(): Promise<RegistryBundle> {
       }),
       db.tag.findMany({
         orderBy: { createdAt: "asc" },
-        select: { id: true, slug: true, nameFa: true, nameEn: true },
+        // ONT1 — group rides the admin bundle (allergen multiselect source)
+        select: { id: true, slug: true, nameFa: true, nameEn: true, group: true },
       }),
       db.ingredient.findMany({
         orderBy: [{ type: "asc" }, { createdAt: "asc" }],

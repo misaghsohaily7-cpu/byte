@@ -3,6 +3,7 @@ import { revalidateContent } from "@/lib/revalidate-content";
 import {
   deleteIngredient,
   deleteTag,
+  getIngredientWithUsage,
   listIngredientsWithUsage,
   updateIngredient,
   type IngredientWithUsage,
@@ -53,9 +54,44 @@ export type RegistryVertical = {
   color: string;
   taglineFa: string;
   taglineEn: string;
+  /** ONT1 — hero-line subtitle pair (public flight exposes THESE two only) */
+  subtitleFa: string | null;
+  subtitleEn: string | null;
   usage: { recipes: number; articles: number; products: number; total: number };
   createdAt: string;
 };
+
+/** shared row → RegistryVertical mapper (ONT1: subtitle rides along). */
+function mapVerticalRow(v: {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  color: string;
+  taglineFa: string;
+  taglineEn: string;
+  subtitleFa: string | null;
+  subtitleEn: string | null;
+  createdAt: Date;
+  _count: { recipes: number; articles: number; products: number };
+}): RegistryVertical {
+  return {
+    id: v.id,
+    nameFa: v.nameFa,
+    nameEn: v.nameEn,
+    color: v.color,
+    taglineFa: v.taglineFa,
+    taglineEn: v.taglineEn,
+    subtitleFa: v.subtitleFa,
+    subtitleEn: v.subtitleEn,
+    usage: {
+      recipes: v._count.recipes,
+      articles: v._count.articles,
+      products: v._count.products,
+      total: v._count.recipes + v._count.articles + v._count.products,
+    },
+    createdAt: v.createdAt.toISOString(),
+  };
+}
 
 /* ------------------------------------------------------------------ */
 /* TAGS                                                                */
@@ -219,22 +255,12 @@ export async function createRegistryIngredient(input: {
       waterFactor: input.waterFactor,
       unit: input.unit?.trim() || null,
     },
-    include: { _count: { select: { items: true } } },
+    select: { id: true },
   });
   revalidateContent();
-  return {
-    ok: true,
-    ingredient: {
-      id: g.id,
-      nameFa: g.nameFa,
-      nameEn: g.nameEn,
-      type: g.type,
-      waterFactor: g.waterFactor,
-      unit: g.unit,
-      usageCount: g._count.items,
-      createdAt: g.createdAt.toISOString(),
-    },
-  };
+  const full = await getIngredientWithUsage(g.id);
+  if (!full) return { ok: false, code: "id_taken" };
+  return { ok: true, ingredient: full };
 }
 
 export async function updateRegistryIngredient(
@@ -251,24 +277,9 @@ export async function updateRegistryIngredient(
   // revalidates the content surface
   const result = await updateIngredient(id, data);
   if (!result.ok) return { ok: false, code: "not_found" };
-  const g = await db.ingredient.findUnique({
-    where: { id },
-    include: { _count: { select: { items: true } } },
-  });
-  if (!g) return { ok: false, code: "not_found" };
-  return {
-    ok: true,
-    ingredient: {
-      id: g.id,
-      nameFa: g.nameFa,
-      nameEn: g.nameEn,
-      type: g.type,
-      waterFactor: g.waterFactor,
-      unit: g.unit,
-      usageCount: g._count.items,
-      createdAt: g.createdAt.toISOString(),
-    },
-  };
+  const full = await getIngredientWithUsage(id);
+  if (!full) return { ok: false, code: "not_found" };
+  return { ok: true, ingredient: full };
 }
 
 export async function deleteRegistryIngredient(id: string): Promise<
@@ -293,21 +304,7 @@ export async function listRegistryVerticals(): Promise<RegistryVertical[]> {
     orderBy: { createdAt: "asc" },
     include: { _count: { select: { recipes: true, articles: true, products: true } } },
   });
-  return rows.map((v) => ({
-    id: v.id,
-    nameFa: v.nameFa,
-    nameEn: v.nameEn,
-    color: v.color,
-    taglineFa: v.taglineFa,
-    taglineEn: v.taglineEn,
-    usage: {
-      recipes: v._count.recipes,
-      articles: v._count.articles,
-      products: v._count.products,
-      total: v._count.recipes + v._count.articles + v._count.products,
-    },
-    createdAt: v.createdAt.toISOString(),
-  }));
+  return rows.map(mapVerticalRow);
 }
 
 export async function createRegistryVertical(input: {
@@ -317,6 +314,8 @@ export async function createRegistryVertical(input: {
   color: string;
   taglineFa: string;
   taglineEn: string;
+  subtitleFa?: string | null;
+  subtitleEn?: string | null;
 }): Promise<{ ok: true; vertical: RegistryVertical } | { ok: false; code: "id_taken" }> {
   const existing = await db.vertical.findUnique({ where: { id: input.id }, select: { id: true } });
   if (existing) return { ok: false, code: "id_taken" };
@@ -328,31 +327,16 @@ export async function createRegistryVertical(input: {
       color: input.color,
       taglineFa: input.taglineFa.trim(),
       taglineEn: input.taglineEn.trim(),
+      subtitleFa: input.subtitleFa?.trim() || null,
+      subtitleEn: input.subtitleEn?.trim() || null,
     },
     include: { _count: { select: { recipes: true, articles: true, products: true } } },
   });
   revalidateContent();
-  return {
-    ok: true,
-    vertical: {
-      id: v.id,
-      nameFa: v.nameFa,
-      nameEn: v.nameEn,
-      color: v.color,
-      taglineFa: v.taglineFa,
-      taglineEn: v.taglineEn,
-      usage: {
-        recipes: v._count.recipes,
-        articles: v._count.articles,
-        products: v._count.products,
-        total: v._count.recipes + v._count.articles + v._count.products,
-      },
-      createdAt: v.createdAt.toISOString(),
-    },
-  };
+  return { ok: true, vertical: mapVerticalRow(v) };
 }
 
-/** id immutable — only names/color/taglines are editable. */
+/** id immutable — names/color/taglines/subtitles are editable. */
 export async function updateRegistryVertical(
   id: string,
   data: {
@@ -361,6 +345,8 @@ export async function updateRegistryVertical(
     color: string;
     taglineFa: string;
     taglineEn: string;
+    subtitleFa?: string | null;
+    subtitleEn?: string | null;
   },
 ): Promise<{ ok: true; vertical: RegistryVertical } | { ok: false; code: "not_found" }> {
   const existing = await db.vertical.findUnique({ where: { id } });
@@ -373,28 +359,13 @@ export async function updateRegistryVertical(
       color: data.color,
       taglineFa: data.taglineFa.trim(),
       taglineEn: data.taglineEn.trim(),
+      ...(data.subtitleFa !== undefined ? { subtitleFa: data.subtitleFa?.trim() || null } : {}),
+      ...(data.subtitleEn !== undefined ? { subtitleEn: data.subtitleEn?.trim() || null } : {}),
     },
     include: { _count: { select: { recipes: true, articles: true, products: true } } },
   });
   revalidateContent();
-  return {
-    ok: true,
-    vertical: {
-      id: v.id,
-      nameFa: v.nameFa,
-      nameEn: v.nameEn,
-      color: v.color,
-      taglineFa: v.taglineFa,
-      taglineEn: v.taglineEn,
-      usage: {
-        recipes: v._count.recipes,
-        articles: v._count.articles,
-        products: v._count.products,
-        total: v._count.recipes + v._count.articles + v._count.products,
-      },
-      createdAt: v.createdAt.toISOString(),
-    },
-  };
+  return { ok: true, vertical: mapVerticalRow(v) };
 }
 
 export async function deleteRegistryVertical(id: string): Promise<

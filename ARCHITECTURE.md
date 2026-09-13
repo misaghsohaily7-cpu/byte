@@ -260,3 +260,69 @@ calculator registry + engine**.
   emits one JSON line (`level, msg, time, requestId?, ms?, err?`) and
   `reportError()` is the documented Sentry seam — implemented via
   `setErrorReporter()` the day a DSN exists, zero call-site changes.
+
+## 11. Ontology layer (ONT1)
+
+ONT1 promoted **Ingredient from a lookup row to a MASTER ENTITY** and
+standing rule: **facets are tag groups, never new tables**.
+
+### Master Ingredient
+
+`Ingredient` gained additive, nullable columns (migration
+`ont1_master_ingredient`; G1 — nothing dropped/renamed):
+
+| field | type | role |
+| --- | --- | --- |
+| `foodonId` | `String?` | FOODON ontology id (`^FOODON:\d{7}$`). **G9: curated data-entry, never seeded, always nullable** — future mapping is a form edit, not a migration. |
+| `gtin` | `String?` | barcode (`^\d{8,14}$`), same G9 rule. |
+| `densityGperMl` | `Float?` | mass↔volume bridge for later package sizing (`>0`, ≤50). |
+| `defaultGroupJson` | `Json?` | `{ "bakery": "FLOURS", "cooking": "BASE", … }` per-vertical default builder group; vocabulary-pruned (§ below), zod-validated on both sides. |
+| `verticals` | implicit m2m | the worlds an ingredient belongs to (`_IngredientToVertical`). |
+| `tags` | implicit m2m | facet tags carried by the ingredient — **EU-14 allergens live here** (`_IngredientToTag`). |
+
+`Vertical` also gained `subtitleFa/subtitleEn` (the public-facing hero
+subtitle). Public flights expose **only** the subtitle pair; the ingredient
+ontology fields are admin-flight-only (never sent to the browser on public
+pages). All reads/writes go through repository functions
+(`@/lib/repositories/taxonomy`, `registry`) — G2.
+
+### Facet axes = tag groups
+
+Recipes already attach tags through the implicit m2m; ONT1 added four
+**facet axes** as `Tag.group` values (upsert-seeded, bilingual `_fa/_en`,
+existing groups untouched):
+
+| axis | tag group | example values |
+| --- | --- | --- |
+| diet | `dietary` | vegan, vegetarian, gluten-free, dairy-free, low-fodmap, ketogenic, renal-safe, low-glycemic |
+| EU-14 allergens | `allergen` | gluten, crustacean, egg, fish, peanut, soy, milk, tree-nut, celery, mustard, sesame, sulfite, lupin, mollusk |
+| cuisine lineage | `heritage` | neapolitan, italian, iranian, levantine, mexican, japanese, french |
+| use moment | `occasion` | weeknight, banquet, breakfast, picnic, post-workout |
+
+Pre-existing groups (`main-ingredient`, `season`, `meal-time`, `cost`,
+`article-type`, `hydration`) stay as they were. **Adding an axis is a seed
+edit, not a schema change.**
+
+### Data-entry rules (G9 / G10)
+
+* **G9** — `foodonId`/`gtin` are open slots: the schema accepts them, the
+  UI edits them, the seed never writes them. Mapping the registry to
+  ontology references is later data-entry, requiring no migration.
+* **G10** — an ingredient is never free text. `verticalIds` and
+  `allergenTagSlugs` are resolved against the actual Vertical/Tag registries
+  (unknown ids silently pruned on write); `defaultGroupJson` values pass
+  `pruneDefaultGroups()` against the builder vocabulary in
+  `@/lib/admin/vertical-builders`. Sandbox ingredients created during formula
+  entry stay flagged for later mapping rather than being deleted.
+* The single zod source is `src/lib/schemas/ingredient.ts` — the ingredient
+  and vertical API routes validate payloads with it, and the read side reuses
+  its pure projectors (`projectIngredientOntology`,
+  `projectVerticalSubtitle`, `pruneDefaultGroups`). `ingredient.test.ts`
+  pins the patterns, density bounds, and pruning.
+
+### Ops
+
+Backups predate every migration: `npm run db:backup && npm run db:verify`
+per [docs/BACKUP.md](docs/BACKUP.md) cadence (the `ont1_master_ingredient`
+migration ran against a verified custom-format dump). `npm run db:restore`
+proves a dump restores into a scratch DB with a full-table row-count diff.

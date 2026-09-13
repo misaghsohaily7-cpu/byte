@@ -2,18 +2,23 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import { deleteIngredient, updateIngredient } from "@/lib/repositories/taxonomy";
+import { IngredientOntologySchema, firstField } from "@/lib/schemas/ingredient";
 
 /**
- * /api/admin/ingredients/[id] (R4b-2) — PATCH edit (name/type/waterFactor/
- * unit — hydration math revalidates) / DELETE blocked while in use.
+ * /api/admin/ingredients/[id] (R4b-2, ONT1) — PATCH edit (name/type/waterFactor/
+ * unit + the ONT1 ontology slice: foodonId/gtin/densityGperMl/defaultGroupJson/
+ * verticalIds/allergenTagSlugs — hydration math revalidates) / DELETE blocked
+ * while in use.
  */
-const patchSchema = z.object({
-  nameFa: z.string().trim().min(1).max(60).optional(),
-  nameEn: z.string().trim().min(1).max(60).optional(),
-  type: z.string().trim().min(1).max(30).optional(),
-  waterFactor: z.number().min(0).max(2).optional(),
-  unit: z.string().max(20).nullable().optional(),
-});
+const patchSchema = z
+  .object({
+    nameFa: z.string().trim().min(1).max(60).optional(),
+    nameEn: z.string().trim().min(1).max(60).optional(),
+    type: z.string().trim().min(1).max(30).optional(),
+    waterFactor: z.number().min(0).max(2).optional(),
+    unit: z.string().max(20).nullable().optional(),
+  })
+  .merge(IngredientOntologySchema);
 
 export async function PATCH(
   request: Request,
@@ -30,7 +35,10 @@ export async function PATCH(
   }
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+    return NextResponse.json(
+      { error: "invalid_input", field: firstField(parsed.error) },
+      { status: 400 },
+    );
   }
   const result = await updateIngredient(id, parsed.data);
   if (!result.ok) return NextResponse.json({ error: "not_found" }, { status: 404 });

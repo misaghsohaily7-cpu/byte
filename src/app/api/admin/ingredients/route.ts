@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import { createIngredientFull, listIngredientsWithUsage } from "@/lib/repositories/taxonomy";
+import { IngredientOntologySchema, firstField } from "@/lib/schemas/ingredient";
 
 /**
- * /api/admin/ingredients (R4b-2) — GET list with usage counts / POST create
- * with unit + waterFactor (create-on-type from the Bread Builder lands here
- * too — without unit, factor default 1.0).
+ * /api/admin/ingredients (R4b-2, ONT1) — GET list with usage counts +
+ * ontology fields / POST create with unit + waterFactor + the ONT1
+ * ingredient-ontology slice (G9 fields optional; refs pruned registry-side).
+ * Create-on-type from the Bread Builder lands here too (no ontology fields).
  */
 export async function GET() {
   const guard = await requirePanel();
@@ -20,13 +22,15 @@ export async function GET() {
   }
 }
 
-const createSchema = z.object({
-  nameFa: z.string().trim().min(1).max(60),
-  nameEn: z.string().trim().max(60).optional(),
-  type: z.string().trim().min(1).max(30),
-  waterFactor: z.number().min(0).max(2).optional(),
-  unit: z.string().trim().max(20).nullable().optional(),
-});
+const createSchema = z
+  .object({
+    nameFa: z.string().trim().min(1).max(60),
+    nameEn: z.string().trim().max(60).optional(),
+    type: z.string().trim().min(1).max(30),
+    waterFactor: z.number().min(0).max(2).optional(),
+    unit: z.string().trim().max(20).nullable().optional(),
+  })
+ .merge(IngredientOntologySchema);
 
 export async function POST(request: Request) {
   const guard = await requirePanel();
@@ -39,7 +43,10 @@ export async function POST(request: Request) {
   }
   const parsed = createSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+    return NextResponse.json(
+      { error: "invalid_input", field: firstField(parsed.error) },
+      { status: 400 },
+    );
   }
   try {
     const ingredient = await createIngredientFull(parsed.data);

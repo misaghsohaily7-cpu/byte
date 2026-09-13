@@ -133,6 +133,9 @@ model Vertical {
   color      String // token → src/lib/vertical-colors.ts
   taglineFa  String
   taglineEn  String
+  /// ONT1 — short bilingual subtitle shown under the vertical hero (≤160)
+  subtitleFa String?
+  subtitleEn String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
@@ -141,6 +144,8 @@ model Vertical {
   products Product[]
   /// PHASE 3A — partners operating in this world
   partners Partner[]
+  /// ONT1 — worlds where this ingredient is at home (implicit IngredientVertical)
+  ingredients Ingredient[]
 
   @@index([nameEn])
 }
@@ -164,10 +169,23 @@ model Ingredient {
   carbsPer100g    Float?
   fatPer100g      Float?
   fiberPer100g    Float?
+  /// ONT1 — MASTER INGREDIENT fields. Ontology IDs are NULLABLE on purpose
+  /// (G9): foodon/gtin mapping is curated data-entry later, never a migration.
+  foodonId String?
+  gtin     String?
+  /// mass↔volume bridge for future package sizing (g per ml), e.g. water 1.0
+  densityGperMl Float?
+  /// per-vertical default builder group, e.g. {"bakery":"FLOURS","cooking":"BASE"}
+  defaultGroupJson Json?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   items FormulaItem[]
+  /// ONT1 — worlds this ingredient belongs to (implicit IngredientVertical)
+  verticals Vertical[]
+  /// ONT1 — facet tags (allergens are the EU-14 group of `Tag`); shared
+  /// registry with recipes — facets are tag groups, never new tables
+  tags Tag[]
 
   @@index([type])
 }
@@ -187,6 +205,8 @@ model Tag {
   recipes  Recipe[]
   articles Article[]
   products Product[]
+  /// ONT1 — ingredients carrying this facet tag (EU-14 allergens live here)
+  ingredients Ingredient[]
 
   @@index([group])
 }

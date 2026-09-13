@@ -11,6 +11,7 @@
  */
 import { useMemo, useState } from "react";
 import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { CharMeter } from "@/components/admin/field-affordances";
 import type {
   RegistryIngredient,
   RegistryTag,
@@ -59,6 +60,7 @@ type Initial = {
 
 const INGREDIENT_TYPES = ["flour", "water", "salt", "leaven", "fat", "additive"] as const;
 const VERTICAL_COLORS = ["mustard", "brand", "crust", "leaf", "olive"] as const;
+const SUBTITLE_MAX = 160; // ONT1 — mirrors VerticalSubtitleSchema cap
 
 const COLOR_SWATCH: Record<string, string> = {
   mustard: "bg-mustard",
@@ -146,6 +148,9 @@ export function RegistryClient({ initial }: { initial: Initial }) {
   const [vColor, setVColor] = useState<string>("mustard");
   const [vTagFa, setVTagFa] = useState("");
   const [vTagEn, setVTagEn] = useState("");
+  // ONT1 — bilingual hero subtitle (≤160 each)
+  const [vSubFa, setVSubFa] = useState("");
+  const [vSubEn, setVSubEn] = useState("");
 
   /* delete confirm */
   const [deleteTarget, setDeleteTarget] = useState<{ kind: Kind; key: string; label: string } | null>(null);
@@ -160,6 +165,7 @@ export function RegistryClient({ initial }: { initial: Initial }) {
     setTSlug(""); setTNameFa(""); setTNameEn("");
     setIId(""); setINameFa(""); setINameEn(""); setIType("flour"); setIWater("1"); setIUnit("");
     setVId(""); setVNameFa(""); setVNameEn(""); setVColor("mustard"); setVTagFa(""); setVTagEn("");
+    setVSubFa(""); setVSubEn("");
     setDialog({ kind, mode: "add", key: "" });
   }
 
@@ -178,6 +184,7 @@ export function RegistryClient({ initial }: { initial: Initial }) {
       if (!v) return;
       setVId(v.id); setVNameFa(v.nameFa); setVNameEn(v.nameEn); setVColor(v.color);
       setVTagFa(v.taglineFa ?? ""); setVTagEn(v.taglineEn ?? "");
+      setVSubFa(v.subtitleFa ?? ""); setVSubEn(v.subtitleEn ?? "");
     }
     setDialog({ kind, mode: "edit", key });
   }
@@ -258,6 +265,8 @@ export function RegistryClient({ initial }: { initial: Initial }) {
           color: vColor,
           taglineFa: vTagFa.trim() || null,
           taglineEn: vTagEn.trim() || null,
+          subtitleFa: vSubFa.trim() || null,
+          subtitleEn: vSubEn.trim() || null,
         };
         const url = mode === "add" ? "/api/admin/registry/verticals" : `/api/admin/registry/verticals/${encodeURIComponent(key)}`;
         const res = await fetch(url, {
@@ -616,6 +625,17 @@ export function RegistryClient({ initial }: { initial: Initial }) {
               <label className="block space-y-1">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">Tagline (EN)</span>
                 <Input value={vTagEn} onChange={(e) => setVTagEn(e.target.value)} dir="ltr" className="h-9 border-2 border-ink bg-cream text-sm" />
+              </label>
+              {/* ONT1 — bilingual hero subtitle (≤160, CharMeter per D-conventions) */}
+              <label className="block space-y-1">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">Subtitle (FA)</span>
+                <Input value={vSubFa} onChange={(e) => setVSubFa(e.target.value)} dir="rtl" maxLength={SUBTITLE_MAX + 20} className="h-9 border-2 border-ink bg-cream text-sm" />
+                <CharMeter value={vSubFa} max={SUBTITLE_MAX} />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">Subtitle (EN)</span>
+                <Input value={vSubEn} onChange={(e) => setVSubEn(e.target.value)} dir="ltr" maxLength={SUBTITLE_MAX + 20} className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+                <CharMeter value={vSubEn} max={SUBTITLE_MAX} />
               </label>
             </div>
           )}

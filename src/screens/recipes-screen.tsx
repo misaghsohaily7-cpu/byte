@@ -107,7 +107,14 @@ export function RecipesScreen() {
           <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">
             {t(ui, "title")}
             {activeVertical ? (
-              <span className="text-ink-soft"> / {isFa ? activeVertical.name_fa : activeVertical.name_en}</span>
+              <span className="text-ink-soft">
+                {" "}
+                / {isFa ? activeVertical.name_fa : activeVertical.name_en}
+                {/* ONT1 — vertical hero line carries the bilingual subtitle */}
+                {(isFa ? activeVertical.subtitle_fa : activeVertical.subtitle_en) ? (
+                  <> · {isFa ? activeVertical.subtitle_fa : activeVertical.subtitle_en}</>
+                ) : null}
+              </span>
             ) : null}
           </h1>
           <p className="mt-4 max-w-[65ch] text-start leading-7 text-ink-soft">{t(ui, "sub")}</p>

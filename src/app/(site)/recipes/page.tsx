@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { UI, getRecipes } from "@/data";
+import { UI, getRecipes, getVertical } from "@/data";
 import { RecipesScreen } from "@/screens/recipes-screen";
 
 /**
@@ -11,11 +11,24 @@ import { RecipesScreen } from "@/screens/recipes-screen";
  */
 export const revalidate = 60;
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ vertical?: string | string[] }>;
+}): Promise<Metadata> {
   const ui = UI.recipes as Record<string, string>;
+  const { vertical: vp } = await searchParams;
+  const verticalParam = Array.isArray(vp) ? vp[0] : vp;
+  // ONT1 — a filtered world swaps in its bilingual hero subtitle (FA default)
+  let description = ui.sub_fa ?? ui.sub_en;
+  if (verticalParam) {
+    const v = await getVertical(verticalParam);
+    if (v?.subtitle_fa) description = v.subtitle_fa;
+    else if (v?.subtitle_en) description = v.subtitle_en;
+  }
   return {
     title: ui.title_fa,
-    description: ui.sub_fa ?? ui.sub_en,
+    description,
     alternates: { canonical: "/recipes" },
   };
 }

@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
+import { pruneDefaultGroups, projectIngredientOntology } from "@/lib/schemas/ingredient";
+import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 
 /**
  * Admin repository — TAXONOMY (R4b-2): full Tags + Ingredients managers.
@@ -32,9 +34,215 @@ export type IngredientWithUsage = {
   type: string;
   waterFactor: number;
   unit: string | null;
+  /* ONT1 — master-ingredient ontology (ADMIN flight only; never public) */
+  foodonId: string | null;
+  gtin: string | null;
+  densityGperMl: number | null;
+  defaultGroupJson: Record<string, string> | null;
+  verticalIds: string[];
+  allergenTagSlugs: string[];
   usageCount: number; // formula rows referencing it
   createdAt: string;
 };
+
+/** ONT1 ontology write slice shared by create + update (route-validated). */
+export type IngredientOntologyWrite = {
+  foodonId?: string | null;
+  gtin?: string | null;
+  densityGperMl?: number | null;
+  defaultGroupJson?: Record<string, string> | null;
+  verticalIds?: string[];
+  allergenTagSlugs?: string[];
+};
+
+const nz = (v: string | null | undefined): string | null => {
+  const t = v?.trim();
+  return t ? t : null;
+};
+
+/**
+ * ONT1 G10 — existence checks for every ingredient reference field:
+ * verticalIds must be registry verticals, allergen slugs must be REAL tags
+ * of the `allergen` group, default-group values must sit in that vertical's
+ * builder vocabulary. Unknown entries are pruned, never invented.
+ */
+async function resolveOntology(input: IngredientOntologyWrite) {
+  const out: {
+    foodonId?: string | null;
+    gtin?: string | null;
+    densityGperMl?: number | null;
+    defaultGroupJson?: Record<string, string> | null;
+    verticalConnect?: { id: string }[];
+    allergenConnect?: { id: string }[];
+  } = {};
+  if (input.foodonId !== undefined) out.foodonId = nz(input.foodonId);
+  if (input.gtin !== undefined) out.gtin = nz(input.gtin);
+  if (input.densityGperMl !== undefined) out.densityGperMl = input.densityGperMl;
+  if (input.defaultGroupJson !== undefined) {
+    out.defaultGroupJson = input.defaultGroupJson
+      ? pruneDefaultGroups(input.defaultGroupJson, INGREDIENT_GROUP_VOCAB)
+      : null;
+  }
+  if (input.verticalIds !== undefined) {
+    const want = [...new Set(input.verticalIds.map((s) => s.trim()).filter(Boolean))];
+    const rows = want.length
+      ? await db.vertical.findMany({ where: { id: { in: want } }, select: { id: true } })
+      : [];
+    out.verticalConnect = rows.map((r) => ({ id: r.id }));
+  }
+  if (input.allergenTagSlugs !== undefined) {
+    const want = [...new Set(input.allergenTagSlugs.map((s) => s.trim()).filter(Boolean))];
+    const rows = want.length
+      ? await db.tag.findMany({ where: { slug: { in: want }, group: "allergen" }, select: { id: true } })
+      : [];
+    out.allergenConnect = rows.map((r) => ({ id: r.id }));
+  }
+  return out;
+}
+
+function ontologyPatch(o: Awaited<ReturnType<typeof resolveOntology>>): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  if (o.foodonId !== undefined) patch.foodonId = o.foodonId;
+  if (o.gtin !== undefined) patch.gtin = o.gtin;
+  if (o.densityGperMl !== undefined) patch.densityGperMl = o.densityGperMl;
+  if (o.defaultGroupJson !== undefined) patch.defaultGroupJson = o.defaultGroupJson;
+  if (o.verticalConnect) patch.verticals = { set: o.verticalConnect };
+  if (o.allergenConnect) patch.tags = { set: o.allergenConnect };
+  return patch;
+}
+
+const ONT_ING_SELECT = {
+  id: true,
+  nameFa: true,
+  nameEn: true,
+  type: true,
+  waterFactor: true,
+  unit: true,
+  foodonId: true,
+  gtin: true,
+  densityGperMl: true,
+  defaultGroupJson: true,
+  createdAt: true,
+  verticals: { select: { id: true } },
+  tags: { select: { slug: true, group: true } },
+  _count: { select: { items: true } },
+} as const;
+
+type OntIngredientRow = {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  type: string;
+  waterFactor: number;
+  unit: string | null;
+  foodonId: string | null;
+  gtin: string | null;
+  densityGperMl: number | null;
+  defaultGroupJson: unknown;
+  createdAt: Date;
+  verticals: { id: string }[];
+  tags: { slug: string; group: string | null }[];
+  _count: { items: number };
+};
+
+function mapIngredientRow(g: OntIngredientRow): IngredientWithUsage {
+  const projected = projectIngredientOntology(g);
+  return {
+    id: g.id,
+    nameFa: g.nameFa,
+    nameEn: g.nameEn,
+    type: g.type,
+    waterFactor: g.waterFactor,
+    unit: g.unit,
+    foodonId: g.foodonId,
+    gtin: g.gtin,
+    densityGperMl: g.densityGperMl,
+    defaultGroupJson:
+      g.defaultGroupJson && typeof g.defaultGroupJson === "object"
+        ? pruneDefaultGroups(g.defaultGroupJson, INGREDIENT_GROUP_VOCAB)
+        : null,
+    verticalIds: projected.verticalIds,
+    allergenTagSlugs: projected.allergenTagSlugs,
+    usageCount: g._count.items,
+    createdAt: g.createdAt.toISOString(),
+  };
+}
+
+export async function listIngredientsWithUsage(): Promise<IngredientWithUsage[]> {
+  const rows = await db.ingredient.findMany({
+    orderBy: [{ type: "asc" }, { createdAt: "asc" }],
+    select: ONT_ING_SELECT,
+  });
+  return rows.map(mapIngredientRow);
+}
+
+/** ONT1 — one ingredient in the FULL admin shape (registry routes reuse). */
+export async function getIngredientWithUsage(id: string): Promise<IngredientWithUsage | null> {
+  const row = await db.ingredient.findUnique({ where: { id }, select: ONT_ING_SELECT });
+  return row ? mapIngredientRow(row) : null;
+}
+
+export async function updateIngredient(
+  id: string,
+  data: {
+    nameFa?: string;
+    nameEn?: string;
+    type?: string;
+    waterFactor?: number;
+    unit?: string | null;
+  } & IngredientOntologyWrite,
+): Promise<{ ok: true } | { ok: false; reason: "not_found" }> {
+  const patch: Record<string, unknown> = {};
+  if (data.nameFa?.trim()) patch.nameFa = data.nameFa.trim();
+  if (data.nameEn?.trim()) patch.nameEn = data.nameEn.trim();
+  if (data.type?.trim()) patch.type = data.type.trim();
+  if (typeof data.waterFactor === "number") patch.waterFactor = data.waterFactor;
+  if (data.unit !== undefined) patch.unit = data.unit?.trim() || null;
+  Object.assign(patch, ontologyPatch(await resolveOntology(data)));
+  if (Object.keys(patch).length === 0) return { ok: true };
+  try {
+    await db.ingredient.update({ where: { id }, data: patch });
+    // hydration math embeds factors → recipe pages revalidate
+    revalidateContent();
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: "not_found" };
+  }
+}
+
+/** Create with unit — registry editor + create-on-type share this. */
+export async function createIngredientFull(
+  input: {
+    nameFa: string;
+    nameEn?: string;
+    type: string;
+    waterFactor?: number;
+    unit?: string | null;
+  } & IngredientOntologyWrite,
+): Promise<IngredientWithUsage> {
+  const idBase =
+    slugifyEn(input.nameEn || input.nameFa) || `ing-${Date.now().toString(36)}`;
+  let id = idBase;
+  let n = 2;
+  while (await db.ingredient.findUnique({ where: { id }, select: { id: true } })) {
+    id = `${idBase}-${n}`;
+    n += 1;
+  }
+  const onto = ontologyPatch(await resolveOntology(input));
+  const g = await db.ingredient.create({
+    data: {
+      id,
+      nameFa: input.nameFa.trim(),
+      nameEn: input.nameEn?.trim() || input.nameFa.trim(),
+      type: input.type,
+      waterFactor: input.waterFactor ?? 1.0,
+      unit: input.unit?.trim() || null,
+      ...onto,
+    },
+    select: ONT_ING_SELECT,
+  });
+  return mapIngredientRow(g);
+}
 
 const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
 
@@ -175,91 +383,8 @@ export async function deleteTag(id: string, force: boolean): Promise<
 }
 
 /* ------------------------------------------------------------------ */
-/* INGREDIENTS                                                         */
+/* INGREDIENTS — (functions defined with the ONT1 type above)          */
 /* ------------------------------------------------------------------ */
-
-export async function listIngredientsWithUsage(): Promise<IngredientWithUsage[]> {
-  const rows = await db.ingredient.findMany({
-    orderBy: [{ type: "asc" }, { createdAt: "asc" }],
-    include: { _count: { select: { items: true } } },
-  });
-  return rows.map((g) => ({
-    id: g.id,
-    nameFa: g.nameFa,
-    nameEn: g.nameEn,
-    type: g.type,
-    waterFactor: g.waterFactor,
-    unit: g.unit,
-    usageCount: g._count.items,
-    createdAt: g.createdAt.toISOString(),
-  }));
-}
-
-export async function updateIngredient(
-  id: string,
-  data: {
-    nameFa?: string;
-    nameEn?: string;
-    type?: string;
-    waterFactor?: number;
-    unit?: string | null;
-  },
-): Promise<{ ok: true } | { ok: false; reason: "not_found" }> {
-  const patch: Record<string, unknown> = {};
-  if (data.nameFa?.trim()) patch.nameFa = data.nameFa.trim();
-  if (data.nameEn?.trim()) patch.nameEn = data.nameEn.trim();
-  if (data.type?.trim()) patch.type = data.type.trim();
-  if (typeof data.waterFactor === "number") patch.waterFactor = data.waterFactor;
-  if (data.unit !== undefined) patch.unit = data.unit?.trim() || null;
-  if (Object.keys(patch).length === 0) return { ok: true };
-  try {
-    await db.ingredient.update({ where: { id }, data: patch });
-    // hydration math embeds factors → recipe pages revalidate
-    revalidateContent();
-    return { ok: true };
-  } catch {
-    return { ok: false, reason: "not_found" };
-  }
-}
-
-/** Create with unit — registry editor + create-on-type share this. */
-export async function createIngredientFull(input: {
-  nameFa: string;
-  nameEn?: string;
-  type: string;
-  waterFactor?: number;
-  unit?: string | null;
-}): Promise<IngredientWithUsage> {
-  const idBase =
-    slugifyEn(input.nameEn || input.nameFa) || `ing-${Date.now().toString(36)}`;
-  let id = idBase;
-  let n = 2;
-  while (await db.ingredient.findUnique({ where: { id }, select: { id: true } })) {
-    id = `${idBase}-${n}`;
-    n += 1;
-  }
-  const g = await db.ingredient.create({
-    data: {
-      id,
-      nameFa: input.nameFa.trim(),
-      nameEn: input.nameEn?.trim() || input.nameFa.trim(),
-      type: input.type,
-      waterFactor: input.waterFactor ?? 1.0,
-      unit: input.unit?.trim() || null,
-    },
-    include: { _count: { select: { items: true } } },
-  });
-  return {
-    id: g.id,
-    nameFa: g.nameFa,
-    nameEn: g.nameEn,
-    type: g.type,
-    waterFactor: g.waterFactor,
-    unit: g.unit,
-    usageCount: g._count.items,
-    createdAt: g.createdAt.toISOString(),
-  };
-}
 
 /**
  * Delete ingredient — BLOCKED while formula rows reference it (would break
