@@ -387,7 +387,7 @@ per row, the full bakery LIVE SUMMARY (FLOUR Σ · HYDRATION · SALT · YEAST ·
 PER PIECE · TOTAL) and the CRUMB empty state; saves always write
 `measureMode: "bakers"`. **Every other vertical still renders
 `BreadBuilder`** — the generic surface — until it is extracted (R2b-2
-pastry ✓, R2b-3 cooking ✓, R2b-4 health/coffee/drinks pending).
+pastry ✓, R2b-3 cooking ✓, R2b-4 health ✓, R2b-5 coffee/drinks pending).
 Formula-row shape and the `/api/admin/variations/:id/formula` contract are
 UNCHANGED; the family section islands (SCHEDULE…TEMP_GUIDE) stay where
 they always lived — `edit-client.tsx` (FAMILY tab), gated by
@@ -428,6 +428,33 @@ COUNT rows are EXCLUDED from the grams and disclosed as "+N count-only"
 instead of being silently grammed), **PER SERVING** (÷ family `servings`,
 0 → `—`, never NaN) and SERVINGS · PREP+COOK read from the family fields.
 
+**R2b-4 — `health` → `HealthBuilder`** (`editor/health-builder.tsx`), the
+R2b-HF contract in code. A clinical surface: `MODE: CLINICAL`,
+CLINICAL.FORMULA (AMOUNT + UNIT, standard mode — the amount again lives
+in the `bakersPct` column), the 8-group EU palette (PROTEIN · PRODUCE ·
+GRAINS · DAIRY · FATS · SWEETENERS · FLUIDS · OTHER — flour is a GRAIN
+here, never a dough metric) and three clinical panels:
+- **MACRO MATH** — `rowMacros` (grams × per-100g ÷ 100),
+  `nutritionSummary` (sums ONLY covered rows; `covered/total` + `pending`)
+  and `perServingMacros`. HONEST EMPTY STATE is today's live truth: the
+  nutrition columns are 0/10 curated until ONT3, so every row renders
+  `—`, Σ reads `—` (never a 0-lie) and the summary discloses
+  `nutrition pending · ONT3`.
+- **ALLERGEN ALERTS (EU-14)** — allergen tags carried by the chosen
+  ingredients; the EU-14 CLASS IS DECIDED SERVER-SIDE (`allergenTagSlugs`
+  in both payload paths — ingredient tags join with `group`), so the
+  first SSR paint already tells the truth; client-added rows fall back to
+  the post-hydration registries.
+- **DIETARY CONFLICT CHECK** — the R2b-HF dietary axis enforced:
+  `dietaryConflicts(recipe tagSlugs, present allergens)` against
+  `DIET_ALLERGEN_CONFLICTS` (gluten-free↔gluten, dairy-free↔milk,
+  vegan↔egg/fish/crustacean/mollusk/milk, vegetarian↔seafood); dietary
+  slugs outside the map are PRUNED, never minted into constraints (G10).
+  Conflicts render a red bilingual row and **WARN, NEVER BLOCK** — saving
+  stays the editor's judgment (pinned in the render contract).
+Forbidden here (pinned): BAKER, HYDRATION, FERMENT, STARTER, PREFERMENT,
+Σ FLOUR, PASTRY.FORMULA, KITCHEN.FORMULA, BREW, SERVE PARAMS.
+
 **The shared pure layer** (`src/lib/admin/builder-formula.ts`) is the
 referee every extracted builder inherits: `applyFlourLock` (lone flour → the
 immutable 100% base; blends stay editable), `flourVerdict` (the one
@@ -436,14 +463,16 @@ immutable 100% base; blends stay editable), `flourVerdict` (the one
 outside the vertical's vocabulary are REJECTED per G10; in cooking, flour's
 type fallback is BASE — a breading role, never a dough metric),
 `pastryRatios`/`ratioReadout`, the kitchen mass trio
-`kitchenGramsOf`/`kitchenSummary`/`perServingChip`, and
-`builderSurfaceForVertical` — the dispatcher mapping itself
-(`bakery` · `pastry` · `cooking` · `generic`), consumed by
-`recipe-editor.tsx` and pinned in vitest. The group-curated
-`defaultGroups` ride TWO payload paths — `getRegistries()` (R2b-1) and the
-formula row's ingredient in `getAdminRecipe()` (R2b-2) — both pruned
-against the vocabulary; `densityGperMl` joins both paths in R2b-3 for the
-kitchen conversion.
+`kitchenGramsOf`/`kitchenSummary`/`perServingChip`, the clinical trio
+`rowMacros`/`nutritionSummary`/`perServingMacros` and the
+`dietaryConflicts` referee, and `builderSurfaceForVertical` — the
+dispatcher mapping itself (`bakery` · `pastry` · `cooking` · `health` ·
+`generic`), consumed by `recipe-editor.tsx` and pinned in vitest. The
+group-curated `defaultGroups` ride TWO payload paths — `getRegistries()`
+(R2b-1) and the formula row's ingredient in `getAdminRecipe()` (R2b-2) —
+both pruned against the vocabulary; `densityGperMl` joins both paths in
+R2b-3 for the kitchen conversion, and nutrition facts + `tagSlugs`/
+`allergenTagSlugs` (server-classified EU-14) join them in R2b-4.
 
 ### Health: cross-cutting + specialized (R2b-HF)
 
@@ -473,10 +502,12 @@ identity and prune unknown slugs G10-style) — pinned by
 `health-scope.test.ts`, including a drift guard that the seed file's
 health literal matches the canonical wording.
 
-**HealthBuilder contract (R2b-4, when extracted):** it OWNS clinical
-protocol steps, dietary-compliance checks, allergen warnings (EU-14 list)
-and macro calculations (registry per-100g data → per-serving), meal-plan
-templates. It NEVER renders `bakers %`, hydration, fermentation, the flour
-lock, or brew/serve params — any of those appearing under health is a
-scope bug, not a feature.
+**HealthBuilder contract (R2b-4 — SHIPPED, see `editor/health-builder.tsx`
+above):** it OWNS clinical protocol steps, dietary-compliance checks
+(`dietaryConflicts` — the gluten-free-pizza table row above is this
+function's input), allergen warnings (EU-14, server-classified) and macro
+calculations (registry per-100g data → per-serving). It NEVER renders
+`bakers %`, hydration, fermentation, the flour lock, or brew/serve params
+— the forbidden-token list is pinned absent in the render contract, so
+any of those appearing under health fails CI, not production.
 

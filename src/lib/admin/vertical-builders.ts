@@ -122,7 +122,16 @@ export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
     "GARNISH",
     "OTHER",
   ],
-  health: ["BASE", "ADD-INS", "SERVE"],
+  health: [
+    "PROTEIN",
+    "PRODUCE",
+    "GRAINS",
+    "DAIRY",
+    "FATS",
+    "SWEETENERS",
+    "FLUIDS",
+    "OTHER",
+  ],
   coffee: ["BASE", "SERVE"],
   drinks: ["BASE", "SERVE"],
 };

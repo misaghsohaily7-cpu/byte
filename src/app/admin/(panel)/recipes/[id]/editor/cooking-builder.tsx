@@ -662,7 +662,7 @@ export function CookingBuilder({
                 )}
               >
                 {busy === "formula" ? <LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1 inline h-3.5 w-3.5" />}
-                Save rows ({rows.length})
+                {`Save rows (${rows.length})`}
               </Button>
               <span className={cn("font-mono text-[10px] uppercase", selected._formulaDirty ? "text-crust" : "text-leaf-deep")}>
                 {selected._formulaDirty ? "unsaved rows — recipes never autosave" : "rows in sync"}

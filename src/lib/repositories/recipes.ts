@@ -59,6 +59,14 @@ export type AdminFormulaRow = {
     defaultGroups: Record<string, string>;
     /** R2b-3 — registry density (g/ml) for the kitchen Σ-WEIGHT conversion */
     densityGperMl?: number | null;
+    /** R2b-4 — per-100g nutrition facts (null until ONT3) + EU-14 tag slugs */
+    caloriesPer100g?: number | null;
+    proteinPer100g?: number | null;
+    carbsPer100g?: number | null;
+    fatPer100g?: number | null;
+    tagSlugs?: string[];
+    /** tag slugs whose Tag.group is "allergen" — server-side EU-14 class */
+    allergenTagSlugs?: string[];
   };
 };
 
@@ -367,6 +375,13 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
                   defaultGroupJson: true,
                   // R2b-3 — the kitchen Σ-WEIGHT rule reads this density
                   densityGperMl: true,
+                  // R2b-4 — clinical macro math + EU-14 allergen alerts
+                  caloriesPer100g: true,
+                  proteinPer100g: true,
+                  carbsPer100g: true,
+                  fatPer100g: true,
+                  // group rides so the EU-14 class is decided server-side
+                  tags: { select: { slug: true, group: true } },
                 },
               },
             },
@@ -470,6 +485,14 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
           type: it.ingredient.type,
           waterFactor: it.ingredient.waterFactor,
           densityGperMl: it.ingredient.densityGperMl,
+          caloriesPer100g: it.ingredient.caloriesPer100g,
+          proteinPer100g: it.ingredient.proteinPer100g,
+          carbsPer100g: it.ingredient.carbsPer100g,
+          fatPer100g: it.ingredient.fatPer100g,
+          tagSlugs: it.ingredient.tags.map((t) => t.slug),
+          allergenTagSlugs: it.ingredient.tags
+            .filter((t) => t.group === "allergen")
+            .map((t) => t.slug),
           defaultGroups: pruneDefaultGroups(
             it.ingredient.defaultGroupJson ?? {},
             INGREDIENT_GROUP_VOCAB,
@@ -1081,6 +1104,10 @@ export type RegistryBundle = {
     defaultGroups: Record<string, string>;
     // R2b-3 — registry density for kitchen volume→grams
     densityGperMl: number | null;
+    // R2b-4 — EU-14 allergen (and other) tag slugs carried by the ingredient
+    tagSlugs: string[];
+    /** subset of tagSlugs whose Tag.group is "allergen" (server-classified) */
+    allergenTagSlugs: string[];
   }[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
@@ -1117,14 +1144,22 @@ export async function getRegistries(): Promise<RegistryBundle> {
             fiberPer100g: true,
             // R2b-3 — kitchen Σ-WEIGHT volume conversion consumes this
             densityGperMl: true,
+            // R2b-4 — allergen alerts resolve from the ingredient's tags
+            // (group rides so the EU-14 class is decided server-side)
+            tags: { select: { slug: true, group: true } },
             verticals: { select: { id: true } },
             defaultGroupJson: true,
           },
         })
         .then((rows) =>
-          rows.map(({ verticals, defaultGroupJson, ...rest }) => ({
+          rows.map(({ verticals, defaultGroupJson, tags, ...rest }) => ({
             ...rest,
             verticalIds: verticals.map((v) => v.id).sort(),
+            tagSlugs: tags.map((t) => t.slug).sort(),
+            allergenTagSlugs: tags
+              .filter((t) => t.group === "allergen")
+              .map((t) => t.slug)
+              .sort(),
             defaultGroups: pruneDefaultGroups(defaultGroupJson ?? {}, INGREDIENT_GROUP_VOCAB),
           })),
         ),

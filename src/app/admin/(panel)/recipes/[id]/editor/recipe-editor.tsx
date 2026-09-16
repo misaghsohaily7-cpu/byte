@@ -44,6 +44,7 @@ import { BreadBuilder } from "./bread-builder";
 import { BakeryBuilder } from "./bakery-builder";
 import { PastryBuilder } from "./pastry-builder";
 import { CookingBuilder } from "./cooking-builder";
+import { HealthBuilder } from "./health-builder";
 import { builderSurfaceForVertical } from "@/lib/admin/builder-formula";
 import type { RegistryBundle } from "./bread-builder";
 import { StepsWizard } from "./steps-wizard";
@@ -782,8 +783,24 @@ export function RecipeEditor({
             onVariationsChange={(next) => setVariations(next)}
             registries={registries}
           />
+        ) : builderSurfaceForVertical(base.verticalId) === "health" ? (
+          /* R2b-4 — dedicated health surface (CLINICAL.FORMULA, EU-14
+             allergen alerts, dietary-conflict check, macro math — zero
+             dough vocabulary, per the R2b-HF contract) */
+          <HealthBuilder
+            recipeId={initialRecipe.id}
+            verticalId={base.verticalId}
+            servings={initialRecipe.servings}
+            recipeTagSlugs={base.tagSlugs}
+            variations={variations}
+            selectedId={selectedVariationId}
+            onSelect={setSelectedVariationId}
+            onPatch={patchVariation}
+            onVariationsChange={(next) => setVariations(next)}
+            registries={registries}
+          />
         ) : (
-          /* R2b-4 — health/coffee/drinks still render the generic surface */
+          /* R2b-5 — coffee/drinks still render the generic surface */
           <BreadBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}

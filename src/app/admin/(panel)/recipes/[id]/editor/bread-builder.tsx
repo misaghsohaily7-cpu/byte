@@ -60,11 +60,20 @@ export type PickerIngredient = {
   defaultGroups?: Record<string, string>;
   /** R2b-3 — registry density (g/ml), kitchen Σ-WEIGHT volume conversion */
   densityGperMl?: number | null;
+  /** R2b-4 — per-100g facts (null until ONT3) + EU-14 allergen slugs */
+  caloriesPer100g?: number | null;
+  proteinPer100g?: number | null;
+  carbsPer100g?: number | null;
+  fatPer100g?: number | null;
+  tagSlugs?: string[];
+  /** server-classified subset of tagSlugs with Tag.group === "allergen" */
+  allergenTagSlugs?: string[];
 };
 export type BuilderVariation = Variation;
 export type RegistryBundle = {
   verticals: { id: string; nameFa: string; nameEn: string }[];
-  tags: { id: string; slug: string; nameFa: string; nameEn: string }[];
+  /** ONT1 — `group` rides the admin bundle (allergen multiselect source) */
+  tags: { id: string; slug: string; nameFa: string; nameEn: string; group?: string | null }[];
   ingredients: PickerIngredient[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];

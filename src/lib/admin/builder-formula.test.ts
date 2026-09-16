@@ -1,10 +1,12 @@
 /**
- * builder-formula.test.ts — R2b-2/3 pins for the shared builder layer.
+ * builder-formula.test.ts — R2b-2/3/4 pins for the shared builder layer.
  *
  * The flour referee, the group resolution and the pastry ratio math are the
- * contract BOTH extracted builders inherit; R2b-3 adds the kitchen palette
- * and the ONE Σ-WEIGHT rule. The dispatcher mapping lives here too so the
- * route → surface truth is pinned in one place.
+ * contract the extracted builders inherit; R2b-3 adds the kitchen palette
+ * and the ONE Σ-WEIGHT rule; R2b-4 adds the clinical palette, the macro
+ * math that never invents numbers, and the dietary-conflict referee.
+ * The dispatcher mapping lives here too so the route → surface truth is
+ * pinned in one place.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -13,12 +15,17 @@ import {
   builderSurfaceForVertical,
   COOKING_GROUPS,
   COOKING_UNIT_KEYS,
+  dietaryConflicts,
   flourVerdict,
   groupOfIngredient,
   groupsForVertical,
+  HEALTH_GROUPS,
   kitchenGramsOf,
   kitchenSummary,
+  nutritionSummary,
   perServingChip,
+  perServingMacros,
+  rowMacros,
   PASTRY_GROUPS,
   pastryRatios,
   ratioReadout,
@@ -145,17 +152,127 @@ describe("ratio readouts — the pastry signature (pure)", () => {
 });
 
 describe("builderSurfaceForVertical — the dispatcher mapping", () => {
-  it("bakery, pastry and cooking own dedicated surfaces", () => {
+  it("bakery, pastry, cooking and health own dedicated surfaces", () => {
     expect(builderSurfaceForVertical("bakery")).toBe("bakery");
     expect(builderSurfaceForVertical("pastry")).toBe("pastry");
     expect(builderSurfaceForVertical("cooking")).toBe("cooking");
+    expect(builderSurfaceForVertical("health")).toBe("health");
   });
-  it("health/coffee/drinks and unknowns still render the generic surface", () => {
-    expect(builderSurfaceForVertical("health")).toBe("generic");
+  it("coffee/drinks and unknowns still render the generic surface (R2b-5)", () => {
     expect(builderSurfaceForVertical("coffee")).toBe("generic");
     expect(builderSurfaceForVertical("drinks")).toBe("generic");
     expect(builderSurfaceForVertical(null)).toBe("generic");
     expect(builderSurfaceForVertical(undefined)).toBe("generic");
+  });
+});
+
+/* ── R2b-4: the clinical palette + macro + conflict referee ────── */
+
+describe("groupOfIngredient — health vocabulary", () => {
+  it("type fallbacks use EU food groups: flour→GRAINS, water→FLUIDS", () => {
+    expect(groupOfIngredient({ type: "flour" }, "health")).toBe("GRAINS");
+    expect(groupOfIngredient({ type: "water" }, "health")).toBe("FLUIDS");
+    expect(groupOfIngredient({ type: "fat" }, "health")).toBe("FATS");
+    expect(groupOfIngredient({ type: "salt" }, "health")).toBe("OTHER");
+    expect(groupOfIngredient({ type: "additive" }, "health")).toBe("OTHER");
+  });
+  it("curated health default wins (sugar → SWEETENERS)", () => {
+    const sugar: BuilderIngredient = { type: "additive", defaultGroups: { health: "SWEETENERS" } };
+    expect(groupOfIngredient(sugar, "health")).toBe("SWEETENERS");
+  });
+  it("dough-world tokens are rejected in health (G10)", () => {
+    const stale: BuilderIngredient = { type: "flour", defaultGroups: { health: "FLOURS" } };
+    expect(groupOfIngredient(stale, "health")).toBe("GRAINS");
+  });
+  it("the 8-group clinical palette is exact, bilingual and dispatched", () => {
+    expect(HEALTH_GROUPS.map((g) => g.key)).toEqual([
+      "PROTEIN", "PRODUCE", "GRAINS", "DAIRY", "FATS", "SWEETENERS", "FLUIDS", "OTHER",
+    ]);
+    expect(HEALTH_GROUPS.every((g) => g.fa.length > 0)).toBe(true);
+    expect(groupsForVertical("health")).toBe(HEALTH_GROUPS);
+  });
+});
+
+describe("clinical macro math — never invents numbers", () => {
+  it("row kcal = grams × per-100g ÷ 100: 100 g @ 250/100 → 250", () => {
+    expect(rowMacros(100, { caloriesPer100g: 250 })).toEqual({
+      kcal: 250, protein: null, carbs: null, fat: null,
+    });
+  });
+  it("macros scale together: 200 g @ {250 kcal, P 20, C 30, F 10}", () => {
+    const m = rowMacros(200, {
+      caloriesPer100g: 250, proteinPer100g: 20, carbsPer100g: 30, fatPer100g: 10,
+    });
+    expect(m.kcal).toBeCloseTo(500, 6);
+    expect(m.protein).toBeCloseTo(40, 6);
+    expect(m.carbs).toBeCloseTo(60, 6);
+    expect(m.fat).toBeCloseTo(20, 6);
+  });
+  it("null nutrition or unconvertible grams → all null (never NaN, never 0-lie)", () => {
+    expect(rowMacros(100, {})).toEqual({ kcal: null, protein: null, carbs: null, fat: null });
+    expect(rowMacros(100, { caloriesPer100g: null })).toEqual({ kcal: null, protein: null, carbs: null, fat: null });
+    expect(rowMacros(null, { caloriesPer100g: 250 })).toEqual({ kcal: null, protein: null, carbs: null, fat: null });
+  });
+  it("summary: partial coverage sums only covered rows and flags pending", () => {
+    const s = nutritionSummary([
+      { kcal: 250, protein: 10, carbs: null, fat: null },
+      { kcal: null, protein: null, carbs: null, fat: null },
+    ]);
+    expect(s.kcal).toBe(250);
+    expect(s.covered).toBe(1);
+    expect(s.total).toBe(2);
+    expect(s.pending).toBe(true);
+    // null macro sums stay null — a missing fact is not zero
+    expect(s.carbs).toBeNull();
+  });
+  it("summary: nothing covered → null totals (surface renders —, no 0-lie)", () => {
+    const s = nutritionSummary([{ kcal: null, protein: null, carbs: null, fat: null }]);
+    expect(s.kcal).toBeNull();
+    expect(s.pending).toBe(true);
+  });
+  it("per-serving divides every known macro; 1000 kcal ÷ 4 → 250", () => {
+    const s = nutritionSummary([
+      { kcal: 1000, protein: 40, carbs: 120, fat: 30 },
+      { kcal: 1000, protein: 40, carbs: 120, fat: 30 },
+      { kcal: 1000, protein: 40, carbs: 120, fat: 30 },
+      { kcal: 1000, protein: 40, carbs: 120, fat: 30 },
+    ]);
+    const p = perServingMacros(s, 4);
+    expect(p.kcal).toBe(1000); // Σ 4000 ÷ 4
+    expect(p.protein).toBe(40); // Σ 160 ÷ 4
+  });
+  it("servings ≤ 0 → all null (never NaN)", () => {
+    const s = nutritionSummary([{ kcal: 100, protein: null, carbs: null, fat: null }]);
+    expect(perServingMacros(s, 0).kcal).toBeNull();
+  });
+});
+
+describe("dietaryConflicts — the compliance referee (pure)", () => {
+  it("gluten-free tag + gluten-tagged ingredient → conflict", () => {
+    expect(dietaryConflicts(["gluten-free"], ["gluten"])).toEqual([
+      { diet: "gluten-free", allergen: "gluten" },
+    ]);
+  });
+  it("vegan + egg → conflict; vegan + [egg, milk] → two, deterministic", () => {
+    expect(dietaryConflicts(["vegan"], ["egg"])).toEqual([{ diet: "vegan", allergen: "egg" }]);
+    expect(dietaryConflicts(["vegan"], ["milk", "egg"])).toEqual([
+      { diet: "vegan", allergen: "egg" },
+      { diet: "vegan", allergen: "milk" },
+    ]);
+  });
+  it("vegetarian allows egg/milk but conflicts with fish", () => {
+    expect(dietaryConflicts(["vegetarian"], ["egg", "milk"])).toEqual([]);
+    expect(dietaryConflicts(["vegetarian"], ["fish"])).toEqual([
+      { diet: "vegetarian", allergen: "fish" },
+    ]);
+  });
+  it("clean plate → no conflicts", () => {
+    expect(dietaryConflicts(["gluten-free"], ["soy", "sesame"])).toEqual([]);
+    expect(dietaryConflicts([], ["gluten"])).toEqual([]);
+  });
+  it("unknown dietary slugs are PRUNED, never minted into constraints (G10)", () => {
+    expect(dietaryConflicts(["ketogenic", "renal-safe", "low-fodmap"], ["sesame"])).toEqual([]);
+    expect(dietaryConflicts(["made-up-diet"], ["gluten"])).toEqual([]);
   });
 });
 

@@ -109,18 +109,20 @@ const VERTICALS = {
 /* 5 — per-vertical default builder group (vocabulary tokens) ---------- */
 /* R2b-2 — pastry: 11-group palette (yeasts carry NO pastry group — biological
  *   leaven is not a chemical LEAVENER; salt's pastry role is flavor).
- * R2b-3 — cooking: 10-group KITCHEN palette (pot-to-plate, no dough metrics). */
-const BAKER_DEFAULTS = { bakery: "FLOURS", pastry: "FLOURS", cooking: "BASE", health: "BASE", coffee: "BASE", drinks: "BASE" };
+ * R2b-3 — cooking: 10-group KITCHEN palette (pot-to-plate, no dough metrics).
+ * R2b-4 — health: 8-group CLINICAL palette (EU food groups — flour is a
+ *   GRAIN, water a FLUID; salt has no clinical group → OTHER). */
+const BAKER_DEFAULTS = { bakery: "FLOURS", pastry: "FLOURS", cooking: "BASE", health: "GRAINS", coffee: "BASE", drinks: "BASE" };
 const DEFAULT_GROUPS = {
   "farina-00": { ...BAKER_DEFAULTS },
   "bread-flour": { ...BAKER_DEFAULTS },
   "whole-wheat-flour": { ...BAKER_DEFAULTS },
-  water: { bakery: "LIQUIDS", pastry: "LIQUIDS", cooking: "LIQUID", health: "BASE", coffee: "BASE", drinks: "BASE" },
+  water: { bakery: "LIQUIDS", pastry: "LIQUIDS", cooking: "LIQUID", health: "FLUIDS", coffee: "BASE", drinks: "BASE" },
   "dry-yeast": { bakery: "LEAVENING" },
   "fresh-yeast": { bakery: "LEAVENING" },
-  "sea-salt": { bakery: "SALT", pastry: "FLAVORINGS", cooking: "SEASONING", health: "BASE" },
-  "olive-oil": { bakery: "FATS", pastry: "FATS", cooking: "FAT", health: "BASE" },
-  sugar: { bakery: "SWEETENERS", pastry: "SUGARS", cooking: "SEASONING", health: "BASE" },
+  "sea-salt": { bakery: "SALT", pastry: "FLAVORINGS", cooking: "SEASONING", health: "OTHER" },
+  "olive-oil": { bakery: "FATS", pastry: "FATS", cooking: "FAT", health: "FATS" },
+  sugar: { bakery: "SWEETENERS", pastry: "SUGARS", cooking: "SEASONING", health: "SWEETENERS" },
   "diastatic-malt": { bakery: "ADD-INS", pastry: "FLAVORINGS" },
 };
 

@@ -53,6 +53,16 @@ const TYPE_GROUPS: Record<string, Record<string, string>> = {
     fat: "FAT",
     additive: "OTHER",
   },
+  health: {
+    // clinical palette: flour is a GRAIN here, water a FLUID — no dough roles
+    flour: "GRAINS",
+    water: "FLUIDS",
+    leaven: "OTHER",
+    // the health palette has no SALT group; salt is OTHER until curated
+    salt: "OTHER",
+    fat: "FATS",
+    additive: "OTHER",
+  },
 };
 
 export const BAKERY_GROUPS: { key: string; fa: string }[] = [
@@ -95,12 +105,25 @@ export const COOKING_GROUPS: { key: string; fa: string }[] = [
   { key: "OTHER", fa: "دیگر" },
 ];
 
+/** R2b-4 — the clinical palette (EU food-group language, never dough roles). */
+export const HEALTH_GROUPS: { key: string; fa: string }[] = [
+  { key: "PROTEIN", fa: "پروتئین" },
+  { key: "PRODUCE", fa: "میوه و سبزی" },
+  { key: "GRAINS", fa: "غلات" },
+  { key: "DAIRY", fa: "لبنیات" },
+  { key: "FATS", fa: "چربی‌ها" },
+  { key: "SWEETENERS", fa: "شیرین‌کننده‌ها" },
+  { key: "FLUIDS", fa: "مایعات" },
+  { key: "OTHER", fa: "دیگر" },
+];
+
 /** The unit palette offered per kitchen row (registry vocabulary, task-pinned). */
 export const COOKING_UNIT_KEYS: UnitKey[] = ["g", "ml", "piece", "cup", "tsp", "tbsp"];
 
 export function groupsForVertical(verticalId: string): { key: string; fa: string }[] {
   if (verticalId === "pastry") return PASTRY_GROUPS;
   if (verticalId === "cooking") return COOKING_GROUPS;
+  if (verticalId === "health") return HEALTH_GROUPS;
   return BAKERY_GROUPS;
 }
 
@@ -221,13 +244,127 @@ export function perServingChip(totalG: number, servings: number): string | null 
   return `${(totalG / servings).toFixed(0)} g`;
 }
 
+/* ── R2b-4 clinical macro math (pure, NEVER invents numbers) ──────
+ *
+ * A row's macros are grams × per-100g registry facts ÷ 100 — and ONLY
+ * that. Grams come from the kitchen rule above (null for count rows);
+ * facts come from the ONT1 nutrition columns, which are pending until
+ * ONT3. Anything unknown stays null and the surface renders "—" with a
+ * "nutrition pending · ONT3" disclosure. Sums aggregate ONLY the rows
+ * with data (a partial total is labelled by `covered`/`total`); no row
+ * is ever guessed into the arithmetic.
+ */
+
+export type NutritionFacts = {
+  caloriesPer100g?: number | null;
+  proteinPer100g?: number | null;
+  carbsPer100g?: number | null;
+  fatPer100g?: number | null;
+};
+
+export type RowMacros = {
+  kcal: number | null;
+  protein: number | null;
+  carbs: number | null;
+  fat: number | null;
+};
+
+/** One row's macros — null kcal (and every macro) when unknown. */
+export function rowMacros(grams: number | null, facts: NutritionFacts): RowMacros {
+  if (grams === null || grams < 0 || facts.caloriesPer100g == null) {
+    return { kcal: null, protein: null, carbs: null, fat: null };
+  }
+  const scale = grams / 100;
+  const per100 = (v?: number | null) => (v == null ? null : v * scale);
+  return {
+    kcal: facts.caloriesPer100g * scale,
+    protein: per100(facts.proteinPer100g),
+    carbs: per100(facts.carbsPer100g),
+    fat: per100(facts.fatPer100g),
+  };
+}
+
+export type NutritionSummary = RowMacros & {
+  covered: number;
+  total: number;
+  /** rows exist whose kcal is still unknown (ONT3 pending or count-only) */
+  pending: boolean;
+};
+
+/** Σ over the rows WITH data; null when no row is covered (never 0-lie). */
+export function nutritionSummary(rows: RowMacros[]): NutritionSummary {
+  let covered = 0;
+  let kcal = 0;
+  let protein = 0;
+  let carbs = 0;
+  let fat = 0;
+  let hasP = false;
+  let hasC = false;
+  let hasF = false;
+  for (const r of rows) {
+    if (r.kcal !== null) {
+      covered += 1;
+      kcal += r.kcal;
+    }
+    if (r.protein !== null) { protein += r.protein; hasP = true; }
+    if (r.carbs !== null) { carbs += r.carbs; hasC = true; }
+    if (r.fat !== null) { fat += r.fat; hasF = true; }
+  }
+  return {
+    kcal: covered > 0 ? kcal : null,
+    protein: hasP ? protein : null,
+    carbs: hasC ? carbs : null,
+    fat: hasF ? fat : null,
+    covered,
+    total: rows.length,
+    pending: covered < rows.length,
+  };
+}
+
+/** Per-serving macro chips — nulls propagate (never NaN). */
+export function perServingMacros(s: NutritionSummary, servings: number): RowMacros {
+  if (servings <= 0) return { kcal: null, protein: null, carbs: null, fat: null };
+  const div = (v: number | null) => (v === null ? null : v / servings);
+  return { kcal: div(s.kcal), protein: div(s.protein), carbs: div(s.carbs), fat: div(s.fat) };
+}
+
+/* ── R2b-4 dietary-conflict referee (pure) ───────────────────────
+ *
+ * The dietary axis (R2b-HF): `dietary` TAG GROUP slugs on the recipe vs
+ * EU-14 `allergen` tag slugs carried by the formula's ingredients. The
+ * map only encodes what the allergen taxonomy CAN answer — unknown
+ * dietary slugs (ketogenic, renal-safe, low-fodmap …) are simply NOT
+ * allergen constraints: they are pruned, never minted into conflicts.
+ */
+
+export const DIET_ALLERGEN_CONFLICTS: Record<string, string[]> = {
+  "gluten-free": ["gluten"],
+  "dairy-free": ["milk"],
+  vegan: ["egg", "fish", "crustacean", "mollusk", "milk"],
+  vegetarian: ["fish", "crustacean", "mollusk"],
+};
+
+export type DietaryConflict = { diet: string; allergen: string };
+
+/** Deterministic (sorted, deduped) conflict list — [] when the plate is clean. */
+export function dietaryConflicts(dietSlugs: string[], allergenSlugs: string[]): DietaryConflict[] {
+  const present = new Set(allergenSlugs);
+  const out: DietaryConflict[] = [];
+  for (const diet of [...new Set(dietSlugs)].sort()) {
+    for (const allergen of [...(DIET_ALLERGEN_CONFLICTS[diet] ?? [])].sort()) {
+      if (present.has(allergen)) out.push({ diet, allergen });
+    }
+  }
+  return out;
+}
+
 /* ── the dispatcher mapping (recipe-editor consumes this) ─────── */
 
-export type BuilderSurface = "bakery" | "pastry" | "cooking" | "generic";
+export type BuilderSurface = "bakery" | "pastry" | "cooking" | "health" | "generic";
 
 /**
  * R2b dispatch: extracted surfaces own their vertical; everything else still
- * renders the generic BreadBuilder (R2b-4 owns health/coffee/drinks).
+ * renders the generic BreadBuilder (R2b-5 owns coffee/drinks).
  */
 export function builderSurfaceForVertical(
   verticalId: string | null | undefined,
@@ -235,5 +372,6 @@ export function builderSurfaceForVertical(
   if (verticalId === "bakery") return "bakery";
   if (verticalId === "pastry") return "pastry";
   if (verticalId === "cooking") return "cooking";
+  if (verticalId === "health") return "health";
   return "generic";
 }
