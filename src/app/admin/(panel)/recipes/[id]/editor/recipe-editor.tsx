@@ -43,6 +43,7 @@ import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
 import { BakeryBuilder } from "./bakery-builder";
 import { PastryBuilder } from "./pastry-builder";
+import { CookingBuilder } from "./cooking-builder";
 import { builderSurfaceForVertical } from "@/lib/admin/builder-formula";
 import type { RegistryBundle } from "./bread-builder";
 import { StepsWizard } from "./steps-wizard";
@@ -765,8 +766,24 @@ export function RecipeEditor({
             onVariationsChange={(next) => setVariations(next)}
             registries={registries}
           />
+        ) : builderSurfaceForVertical(base.verticalId) === "cooking" ? (
+          /* R2b-3 — dedicated cooking surface (KITCHEN.FORMULA amount+unit,
+             Σ WEIGHT / PER SERVING — zero dough math, zero ferment wording) */
+          <CookingBuilder
+            recipeId={initialRecipe.id}
+            verticalId={base.verticalId}
+            servings={initialRecipe.servings}
+            prepMin={initialRecipe.prepMin}
+            cookMin={initialRecipe.cookMin}
+            variations={variations}
+            selectedId={selectedVariationId}
+            onSelect={setSelectedVariationId}
+            onPatch={patchVariation}
+            onVariationsChange={(next) => setVariations(next)}
+            registries={registries}
+          />
         ) : (
-          /* R2b-3/4 — every other vertical still renders the generic surface */
+          /* R2b-4 — health/coffee/drinks still render the generic surface */
           <BreadBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}

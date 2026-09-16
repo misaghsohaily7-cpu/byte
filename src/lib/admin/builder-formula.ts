@@ -13,6 +13,7 @@
  */
 
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
+import { UNITS, toGramsPer, type UnitKey } from "@/lib/units";
 
 /* ── group resolution ─────────────────────────────────────────── */
 
@@ -43,6 +44,15 @@ const TYPE_GROUPS: Record<string, Record<string, string>> = {
     // sugar/egg/dairy resolve via curated defaultGroupJson, else OTHER
     additive: "OTHER",
   },
+  cooking: {
+    // in a pot, flour IS the base (breading/paste role) — not a dough metric
+    flour: "BASE",
+    water: "LIQUID",
+    leaven: "OTHER",
+    salt: "SEASONING",
+    fat: "FAT",
+    additive: "OTHER",
+  },
 };
 
 export const BAKERY_GROUPS: { key: string; fa: string }[] = [
@@ -70,8 +80,28 @@ export const PASTRY_GROUPS: { key: string; fa: string }[] = [
   { key: "OTHER", fa: "دیگر" },
 ];
 
+/** R2b-3 — the kitchen palette. Cooking has NO dough math: these groups speak
+ *  pot-to-plate, and the type fallbacks above never reference flour metrics. */
+export const COOKING_GROUPS: { key: string; fa: string }[] = [
+  { key: "PROTEIN", fa: "پروتئین" },
+  { key: "VEGETABLES", fa: "سبزیجات" },
+  { key: "BASE", fa: "پایه" },
+  { key: "SAUCE", fa: "سس" },
+  { key: "LIQUID", fa: "مایع" },
+  { key: "FAT", fa: "چربی" },
+  { key: "SEASONING", fa: "چاشنی" },
+  { key: "HERBS", fa: "سبزی‌معطر" },
+  { key: "GARNISH", fa: "تزئین" },
+  { key: "OTHER", fa: "دیگر" },
+];
+
+/** The unit palette offered per kitchen row (registry vocabulary, task-pinned). */
+export const COOKING_UNIT_KEYS: UnitKey[] = ["g", "ml", "piece", "cup", "tsp", "tbsp"];
+
 export function groupsForVertical(verticalId: string): { key: string; fa: string }[] {
-  return verticalId === "pastry" ? PASTRY_GROUPS : BAKERY_GROUPS;
+  if (verticalId === "pastry") return PASTRY_GROUPS;
+  if (verticalId === "cooking") return COOKING_GROUPS;
+  return BAKERY_GROUPS;
 }
 
 /**
@@ -146,18 +176,64 @@ export function pastryRatios(rows: GroupedRow[]): PastryRatios {
   };
 }
 
+/* ── R2b-3 kitchen Σ WEIGHT math (pure, ONE documented rule) ──────
+ *
+ * Σ WEIGHT converts every row to grams through the units registry
+ * (@/lib/units water basis: g=1 · ml=1 · tsp=5 · tbsp=15 · cup=240 · kg/l
+ * scaled). VOLUME rows are additionally multiplied by the ingredient's
+ * curated densityGperMl WHEN PRESENT (olive oil 100 ml → 92 g), else
+ * water-equivalent (ml of stock/water ≈ 1 g — disclosed). COUNT/ratio
+ * units (piece, pct, part) are NOT mass-convertible: they are EXCLUDED
+ * from the sum and reported as `countOnly` so the surface discloses them
+ * as "+N count-only" instead of silently shrinking them into grams.
+ */
+
+export type KitchenMassRow = {
+  amount: number;
+  unit: string;
+  /** registry density (g/ml) — only volume rows consume it */
+  densityGperMl?: number | null;
+};
+
+/** Grams for one kitchen row — null = not mass-convertible (count/ratio). */
+export function kitchenGramsOf(row: KitchenMassRow): number | null {
+  const per = toGramsPer(row.unit);
+  if (per === null) return null;
+  const isVolume = row.unit in UNITS && UNITS[row.unit as UnitKey].kind === "volume";
+  const density = isVolume && row.densityGperMl && row.densityGperMl > 0 ? row.densityGperMl : 1;
+  return row.amount * per * density;
+}
+
+export function kitchenSummary(rows: KitchenMassRow[]): { totalG: number; countOnly: number } {
+  let totalG = 0;
+  let countOnly = 0;
+  for (const r of rows) {
+    const g = kitchenGramsOf(r);
+    if (g === null) countOnly += 1;
+    else totalG += g;
+  }
+  return { totalG, countOnly };
+}
+
+/** Σ ÷ servings — servings ≤ 0 renders "—", never NaN/∞. */
+export function perServingChip(totalG: number, servings: number): string | null {
+  if (servings <= 0 || !Number.isFinite(totalG)) return null;
+  return `${(totalG / servings).toFixed(0)} g`;
+}
+
 /* ── the dispatcher mapping (recipe-editor consumes this) ─────── */
 
-export type BuilderSurface = "bakery" | "pastry" | "generic";
+export type BuilderSurface = "bakery" | "pastry" | "cooking" | "generic";
 
 /**
  * R2b dispatch: extracted surfaces own their vertical; everything else still
- * renders the generic BreadBuilder (R2b-3/4 own those).
+ * renders the generic BreadBuilder (R2b-4 owns health/coffee/drinks).
  */
 export function builderSurfaceForVertical(
   verticalId: string | null | undefined,
 ): BuilderSurface {
   if (verticalId === "bakery") return "bakery";
   if (verticalId === "pastry") return "pastry";
+  if (verticalId === "cooking") return "cooking";
   return "generic";
 }

@@ -1,23 +1,31 @@
 /**
- * builder-formula.test.ts — R2b-2 pins for the shared builder layer.
+ * builder-formula.test.ts — R2b-2/3 pins for the shared builder layer.
  *
  * The flour referee, the group resolution and the pastry ratio math are the
- * contract BOTH extracted builders inherit; the dispatcher mapping lives
- * here too so the route → surface truth is pinned in one place.
+ * contract BOTH extracted builders inherit; R2b-3 adds the kitchen palette
+ * and the ONE Σ-WEIGHT rule. The dispatcher mapping lives here too so the
+ * route → surface truth is pinned in one place.
  */
 import { describe, expect, it } from "vitest";
 import {
   applyFlourLock,
   BAKERY_GROUPS,
   builderSurfaceForVertical,
+  COOKING_GROUPS,
+  COOKING_UNIT_KEYS,
   flourVerdict,
   groupOfIngredient,
+  groupsForVertical,
+  kitchenGramsOf,
+  kitchenSummary,
+  perServingChip,
   PASTRY_GROUPS,
   pastryRatios,
   ratioReadout,
   sumGroupPct,
   type BuilderIngredient,
 } from "./builder-formula";
+import { UNITS } from "@/lib/units";
 
 describe("groupOfIngredient — pastry vocabulary, curated-first", () => {
   const flour: BuilderIngredient = {
@@ -137,15 +145,84 @@ describe("ratio readouts — the pastry signature (pure)", () => {
 });
 
 describe("builderSurfaceForVertical — the dispatcher mapping", () => {
-  it("bakery and pastry own dedicated surfaces", () => {
+  it("bakery, pastry and cooking own dedicated surfaces", () => {
     expect(builderSurfaceForVertical("bakery")).toBe("bakery");
     expect(builderSurfaceForVertical("pastry")).toBe("pastry");
+    expect(builderSurfaceForVertical("cooking")).toBe("cooking");
   });
-  it("cooking/health/coffee/drinks and unknowns still render the generic surface", () => {
-    expect(builderSurfaceForVertical("cooking")).toBe("generic");
+  it("health/coffee/drinks and unknowns still render the generic surface", () => {
     expect(builderSurfaceForVertical("health")).toBe("generic");
     expect(builderSurfaceForVertical("coffee")).toBe("generic");
+    expect(builderSurfaceForVertical("drinks")).toBe("generic");
     expect(builderSurfaceForVertical(null)).toBe("generic");
     expect(builderSurfaceForVertical(undefined)).toBe("generic");
+  });
+});
+
+/* ── R2b-3: the kitchen palette ───────────────────────────────── */
+
+describe("groupOfIngredient — cooking vocabulary", () => {
+  it("curated cooking defaults win (water→LIQUID, oil→FAT, salt→SEASONING)", () => {
+    expect(groupOfIngredient({ type: "water", defaultGroups: { cooking: "LIQUID" } }, "cooking")).toBe("LIQUID");
+    expect(groupOfIngredient({ type: "fat", defaultGroups: { cooking: "FAT" } }, "cooking")).toBe("FAT");
+    expect(groupOfIngredient({ type: "salt", defaultGroups: { cooking: "SEASONING" } }, "cooking")).toBe("SEASONING");
+  });
+  it("type fallbacks: flour→BASE (breading role), additive→OTHER", () => {
+    expect(groupOfIngredient({ type: "flour" }, "cooking")).toBe("BASE");
+    expect(groupOfIngredient({ type: "additive" }, "cooking")).toBe("OTHER");
+    expect(groupOfIngredient({ type: "leaven" }, "cooking")).toBe("OTHER");
+  });
+  it("no bakery/pastry token leaks into the kitchen palette (G10)", () => {
+    const stale: BuilderIngredient = { type: "additive", defaultGroups: { cooking: "FLOURS" } };
+    expect(groupOfIngredient(stale, "cooking")).toBe("OTHER");
+  });
+  it("the 10-group kitchen palette is exact, bilingual and dispatched", () => {
+    expect(COOKING_GROUPS.map((g) => g.key)).toEqual([
+      "PROTEIN", "VEGETABLES", "BASE", "SAUCE", "LIQUID", "FAT",
+      "SEASONING", "HERBS", "GARNISH", "OTHER",
+    ]);
+    expect(COOKING_GROUPS.every((g) => g.fa.length > 0)).toBe(true);
+    expect(groupsForVertical("cooking")).toBe(COOKING_GROUPS);
+    expect(groupsForVertical("pastry")).toBe(PASTRY_GROUPS);
+    expect(groupsForVertical("bakery")).toBe(BAKERY_GROUPS);
+  });
+  it("the kitchen unit palette exists in the units registry", () => {
+    expect(COOKING_UNIT_KEYS).toEqual(["g", "ml", "piece", "cup", "tsp", "tbsp"]);
+    for (const u of COOKING_UNIT_KEYS) expect(u in UNITS).toBe(true);
+  });
+});
+
+describe("kitchen Σ-WEIGHT math — the ONE documented rule", () => {
+  it("mass rows pass through: 600 g + 300 g → Σ 900", () => {
+    expect(
+      kitchenSummary([
+        { amount: 600, unit: "g" },
+        { amount: 300, unit: "g" },
+      ]),
+    ).toEqual({ totalG: 900, countOnly: 0 });
+  });
+  it("volume × registry density: 100 ml oil @0.92 → 92 g", () => {
+    expect(kitchenGramsOf({ amount: 100, unit: "ml", densityGperMl: 0.92 })).toBeCloseTo(92, 6);
+  });
+  it("volume without a curated density is water-equivalent: 250 ml → 250 g", () => {
+    expect(kitchenGramsOf({ amount: 250, unit: "ml", densityGperMl: null })).toBe(250);
+  });
+  it("spoon/cup volume uses the registry water basis: 2 tsp → 10 g, 1 cup → 240 g", () => {
+    expect(kitchenGramsOf({ amount: 2, unit: "tsp" })).toBe(10);
+    expect(kitchenGramsOf({ amount: 1, unit: "cup" })).toBe(240);
+  });
+  it("COUNT rows are EXCLUDED and disclosed, never silently grammed", () => {
+    const s = kitchenSummary([
+      { amount: 450, unit: "g" },
+      { amount: 3, unit: "piece" },
+    ]);
+    expect(s).toEqual({ totalG: 450, countOnly: 1 });
+  });
+  it("per serving: Σ 900 ÷ 4 → '225 g'", () => {
+    expect(perServingChip(900, 4)).toBe("225 g");
+  });
+  it("servings ≤ 0 → null (surface renders —, never NaN/∞)", () => {
+    expect(perServingChip(900, 0)).toBeNull();
+    expect(perServingChip(0, 0)).toBeNull();
   });
 });

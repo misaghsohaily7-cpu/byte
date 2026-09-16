@@ -386,7 +386,8 @@ table with the 8 group chips (incl. OTHER), the lone flour LOCKED as the
 per row, the full bakery LIVE SUMMARY (FLOUR Σ · HYDRATION · SALT · YEAST ·
 PER PIECE · TOTAL) and the CRUMB empty state; saves always write
 `measureMode: "bakers"`. **Every other vertical still renders
-`BreadBuilder`** — the generic surface — until R2b-2/3/4 extract them.
+`BreadBuilder`** — the generic surface — until it is extracted (R2b-2
+pastry ✓, R2b-3 cooking ✓, R2b-4 health/coffee/drinks pending).
 Formula-row shape and the `/api/admin/variations/:id/formula` contract are
 UNCHANGED; the family section islands (SCHEDULE…TEMP_GUIDE) stay where
 they always lived — `edit-client.tsx` (FAMILY tab), gated by
@@ -408,17 +409,41 @@ never hydration. Oven temp/time edit `variation.bakingProfile`
 `targetWeightPerPieceG`; saves write `measureMode` from
 `getBuilderConfig("pastry").mode` (= "bakers").
 
+**R2b-3 — `cooking` → `CookingBuilder`** (`editor/cooking-builder.tsx`).
+Cooking has NO dough math — the surface forbids BAKER'S %, flour locks,
+Σ% verdicts, hydration/ferment/starters outright (pinned absent in the
+render contract). KITCHEN.FORMULA renders AMOUNT + UNIT per row (unit
+palette `g · ml · piece · cup · tsp · tbsp` from the @/lib/units registry)
+— the amount simply LIVES in the `bakersPct` column under
+`measureMode:"standard"`, the exact storage semantics the generic flat
+rows already used, so the save contract stays unchanged. The 10-group
+kitchen vocabulary (PROTEIN · VEGETABLES · BASE · SAUCE · LIQUID · FAT ·
+SEASONING · HERBS · GARNISH · OTHER — `INGREDIENT_GROUP_VOCAB.cooking`)
+replaced the old BASE/ADD-INS/SERVE clone. The LIVE SUMMARY is
+weight-first: **Σ WEIGHT** through ONE documented rule
+(`kitchenSummary`: mass rows pass through; volume rows convert on the
+registry water basis — ml≈1 g, tsp 5 g, tbsp 15 g, cup 240 g — times the
+ingredient's curated `densityGperMl` WHEN present (oil 100 ml → 92 g);
+COUNT rows are EXCLUDED from the grams and disclosed as "+N count-only"
+instead of being silently grammed), **PER SERVING** (÷ family `servings`,
+0 → `—`, never NaN) and SERVINGS · PREP+COOK read from the family fields.
+
 **The shared pure layer** (`src/lib/admin/builder-formula.ts`) is the
-referee both extracted builders inherit: `applyFlourLock` (lone flour → the
+referee every extracted builder inherits: `applyFlourLock` (lone flour → the
 immutable 100% base; blends stay editable), `flourVerdict` (the one
 Σ-flour wording, green/red), `groupOfIngredient` (curated
-`defaultGroupJson` → registry type map → OTHER; curated values outside the
-vertical's vocabulary are REJECTED per G10), `pastryRatios`/`ratioReadout`,
-and `builderSurfaceForVertical` — the dispatcher mapping itself
-(`bakery` · `pastry` · `generic`), consumed by `recipe-editor.tsx` and
-pinned in vitest. The group-curated `defaultGroups` now ride TWO payload
-paths: `getRegistries()` (R2b-1) and the formula row's ingredient in
-`getAdminRecipe()` (R2b-2) — both pruned against the vocabulary.
+`defaultGroupJson` → per-vertical registry type map → OTHER; curated values
+outside the vertical's vocabulary are REJECTED per G10; in cooking, flour's
+type fallback is BASE — a breading role, never a dough metric),
+`pastryRatios`/`ratioReadout`, the kitchen mass trio
+`kitchenGramsOf`/`kitchenSummary`/`perServingChip`, and
+`builderSurfaceForVertical` — the dispatcher mapping itself
+(`bakery` · `pastry` · `cooking` · `generic`), consumed by
+`recipe-editor.tsx` and pinned in vitest. The group-curated
+`defaultGroups` ride TWO payload paths — `getRegistries()` (R2b-1) and the
+formula row's ingredient in `getAdminRecipe()` (R2b-2) — both pruned
+against the vocabulary; `densityGperMl` joins both paths in R2b-3 for the
+kitchen conversion.
 
 ### Health: cross-cutting + specialized (R2b-HF)
 

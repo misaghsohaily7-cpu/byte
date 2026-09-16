@@ -57,6 +57,8 @@ export type AdminFormulaRow = {
     waterFactor: number;
     /** R2b-2 — vocabulary-pruned per-vertical builder groups (ONT1 data) */
     defaultGroups: Record<string, string>;
+    /** R2b-3 — registry density (g/ml) for the kitchen Σ-WEIGHT conversion */
+    densityGperMl?: number | null;
   };
 };
 
@@ -363,6 +365,8 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
                   // R2b-2 — the pastry builder's GROUP chip + ratio readouts
                   // resolve from the curated per-vertical defaults
                   defaultGroupJson: true,
+                  // R2b-3 — the kitchen Σ-WEIGHT rule reads this density
+                  densityGperMl: true,
                 },
               },
             },
@@ -465,6 +469,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
           nameEn: it.ingredient.nameEn,
           type: it.ingredient.type,
           waterFactor: it.ingredient.waterFactor,
+          densityGperMl: it.ingredient.densityGperMl,
           defaultGroups: pruneDefaultGroups(
             it.ingredient.defaultGroupJson ?? {},
             INGREDIENT_GROUP_VOCAB,
@@ -1074,6 +1079,8 @@ export type RegistryBundle = {
     verticalIds: string[];
     // R2b — vocabulary-pruned per-vertical DEFAULT builder group (ONT1 data)
     defaultGroups: Record<string, string>;
+    // R2b-3 — registry density for kitchen volume→grams
+    densityGperMl: number | null;
   }[];
   recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
   articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
@@ -1108,6 +1115,8 @@ export async function getRegistries(): Promise<RegistryBundle> {
             carbsPer100g: true,
             fatPer100g: true,
             fiberPer100g: true,
+            // R2b-3 — kitchen Σ-WEIGHT volume conversion consumes this
+            densityGperMl: true,
             verticals: { select: { id: true } },
             defaultGroupJson: true,
           },

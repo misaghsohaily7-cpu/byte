@@ -92,6 +92,8 @@ export function getBuilderConfig(verticalId: string | null | undefined): Vertica
  * vertical" selects AND the repository prune of Ingredient.defaultGroupJson
  * (G3/G10). R2b-2: pastry OWNS an 11-group pastry palette — NOT the bakery
  * seven (no LEAVENING-ferment vocabulary; LEAVENERS = chemical leavening only).
+ * R2b-3: cooking OWNS a 10-group kitchen palette (pot-to-plate — no dough
+ * metrics of any kind).
  */
 export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
   bakery: ["FLOURS", "LIQUIDS", "LEAVENING", "SALT", "FATS", "SWEETENERS", "ADD-INS"],
@@ -108,7 +110,18 @@ export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
     "TOPPINGS",
     "OTHER",
   ],
-  cooking: ["BASE", "ADD-INS", "SERVE"],
+  cooking: [
+    "PROTEIN",
+    "VEGETABLES",
+    "BASE",
+    "SAUCE",
+    "LIQUID",
+    "FAT",
+    "SEASONING",
+    "HERBS",
+    "GARNISH",
+    "OTHER",
+  ],
   health: ["BASE", "ADD-INS", "SERVE"],
   coffee: ["BASE", "SERVE"],
   drinks: ["BASE", "SERVE"],

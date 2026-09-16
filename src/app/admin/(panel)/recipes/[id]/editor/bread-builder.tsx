@@ -58,6 +58,8 @@ export type PickerIngredient = {
   verticalIds?: string[];
   /** R2b — vertical → default builder-group token (ONT1 curated data) */
   defaultGroups?: Record<string, string>;
+  /** R2b-3 — registry density (g/ml), kitchen Σ-WEIGHT volume conversion */
+  densityGperMl?: number | null;
 };
 export type BuilderVariation = Variation;
 export type RegistryBundle = {
