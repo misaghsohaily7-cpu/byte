@@ -385,9 +385,12 @@ table with the 8 group chips (incl. OTHER), the lone flour LOCKED as the
 100% base (blends of ≥2 stay editable under the red Σ≠100 alarm), grams
 per row, the full bakery LIVE SUMMARY (FLOUR Σ · HYDRATION · SALT · YEAST ·
 PER PIECE · TOTAL) and the CRUMB empty state; saves always write
-`measureMode: "bakers"`. **Every other vertical still renders
-`BreadBuilder`** — the generic surface — until it is extracted (R2b-2
-pastry ✓, R2b-3 cooking ✓, R2b-4 health ✓, R2b-5 coffee/drinks pending).
+`measureMode: "bakers"`. **Every other vertical renders the surface its
+extraction owns (R2b-2 pastry ✓, R2b-3 cooking ✓, R2b-4 health ✓, R2b-5
+coffee/drinks ✓ — all six dedicated). `BreadBuilder` REMAINS IN SERVICE as
+the permanent fallback for unknown or future vertical ids (it pairs with
+`getBuilderConfig`'s bakery-shaped default) and as the host of the legacy
+per-variation MEASURE.SYS form its extracted siblings inherited.**
 Formula-row shape and the `/api/admin/variations/:id/formula` contract are
 UNCHANGED; the family section islands (SCHEDULE…TEMP_GUIDE) stay where
 they always lived — `edit-client.tsx` (FAMILY tab), gated by
@@ -455,6 +458,41 @@ here, never a dough metric) and three clinical panels:
 Forbidden here (pinned): BAKER, HYDRATION, FERMENT, STARTER, PREFERMENT,
 Σ FLOUR, PASTRY.FORMULA, KITCHEN.FORMULA, BREW, SERVE PARAMS.
 
+**R2b-5 — `coffee` → `CoffeeBuilder`** (`editor/coffee-builder.tsx`) and
+**`drinks` → `DrinksBuilder`** (`editor/drinks-builder.tsx`) — the two bar
+surfaces, both standing on ONE shared ratio core
+(`builder-formula.ts`: `partsToGrams` · `ratioSummary` ·
+`defaultScaleGperPart`) so the math cannot drift between them. A ratio
+recipe stores PARTS in the `bakersPct` column with `unit: "part"` (the
+registry's locked ratio unit — never offered in a unit select) and scales
+to grams with a single number: **grams per 1 part**, defaulting to the
+variation's `targetWeightPerPieceG` when positive, else 100. The surfaces
+own the glass, not the math:
+- `MODE: RATIO` + live chips **TOTAL PARTS · SCALE · TOTAL GRAMS** and the
+  per-ingredient **share %** (mono chips; 0 total → `—`, never NaN).
+- `BARISTA.FORMULA` / `MIX.FORMULA`: `# | INGREDIENT [reg✓|sandbox] |
+  GROUP | PARTS | = GRAMS | ↕✕` — the grams column recomputes on every
+  keystroke; saves write `measureMode: "ratio"` + the locked parts unit
+  and preserve `ratioLabel`.
+- **BREW / SERVE readouts** come from the family JSON fields the
+  BREW_PARAMS / SERVE_PARAMS islands edit (display-only here, parsed
+  defensively): `brewParamsJson` `{temp_c, time_min, grind_fa/en,
+  ratio_label}` → `brew medium-fine · 93°C · 4m`; `serveParamsJson`
+  `{glass_fa/en, ice, serve_temp, note_fa/en}` → `serve Highball · ice ·
+  iced`. Missing or malformed → `—`, never invented.
+- The palettes: coffee 8 (BEANS · WATER · MILK · SWEETENERS · SYRUPS ·
+  SPICES · ICE · OTHER), drinks 9 (BASE · JUICES · SYRUPS · HERBS ·
+  SPICES · SODA · ICE · GARNISH · OTHER). Water resolves by type into
+  WATER/BASE; an uncurated bean or syrup falls to OTHER, never a guess
+  (G1/G10). The flours' stale `coffee:BASE` curation is pruned by the
+  vocabulary at runtime → OTHER (flour is not a coffee row).
+- **ZERO-PROOF HONESTY**: the platform is non-alcoholic — there is no ABV
+  or spirit-metadata vocabulary in the schema, the registry, or the
+  surfaces, and none is ever implied (the absence is pinned in the render
+  contract: `/ALCOHOL|ABV/i` fails the build, not production).
+Forbidden here (pinned): BAKER, HYDRATION, FERMENT, Σ FLOUR,
+PASTRY.FORMULA, KITCHEN.FORMULA, CLINICAL.FORMULA, ABV, ALCOHOL.
+
 **The shared pure layer** (`src/lib/admin/builder-formula.ts`) is the
 referee every extracted builder inherits: `applyFlourLock` (lone flour → the
 immutable 100% base; blends stay editable), `flourVerdict` (the one
@@ -465,10 +503,12 @@ type fallback is BASE — a breading role, never a dough metric),
 `pastryRatios`/`ratioReadout`, the kitchen mass trio
 `kitchenGramsOf`/`kitchenSummary`/`perServingChip`, the clinical trio
 `rowMacros`/`nutritionSummary`/`perServingMacros` and the
-`dietaryConflicts` referee, and `builderSurfaceForVertical` — the
-dispatcher mapping itself (`bakery` · `pastry` · `cooking` · `health` ·
-`generic`), consumed by `recipe-editor.tsx` and pinned in vitest. The
-group-curated `defaultGroups` ride TWO payload paths — `getRegistries()`
+`dietaryConflicts` referee, the shared ratio core
+`partsToGrams`/`ratioSummary`/`defaultScaleGperPart` (both bar surfaces),
+and `builderSurfaceForVertical` — the dispatcher mapping itself
+(`bakery` · `pastry` · `cooking` · `health` · `coffee` · `drinks` ·
+`generic`), consumed by `recipe-editor.tsx` and pinned in vitest (all six
+dedicated surfaces + the unknown-id fallback). The group-curated `defaultGroups` ride TWO payload paths — `getRegistries()`
 (R2b-1) and the formula row's ingredient in `getAdminRecipe()` (R2b-2) —
 both pruned against the vocabulary; `densityGperMl` joins both paths in
 R2b-3 for the kitchen conversion, and nutrition facts + `tagSlugs`/

@@ -63,6 +63,24 @@ const TYPE_GROUPS: Record<string, Record<string, string>> = {
     fat: "FATS",
     additive: "OTHER",
   },
+  coffee: {
+    // the bar palette is bean-first: the registry has no bean type yet, so
+    // only water resolves by type — everything else waits for curation (G1)
+    flour: "OTHER",
+    water: "WATER",
+    leaven: "OTHER",
+    salt: "OTHER",
+    fat: "OTHER",
+    additive: "OTHER",
+  },
+  drinks: {
+    flour: "BASE",
+    water: "BASE",
+    leaven: "OTHER",
+    salt: "OTHER",
+    fat: "OTHER",
+    additive: "OTHER",
+  },
 };
 
 export const BAKERY_GROUPS: { key: string; fa: string }[] = [
@@ -117,6 +135,32 @@ export const HEALTH_GROUPS: { key: string; fa: string }[] = [
   { key: "OTHER", fa: "دیگر" },
 ];
 
+/** R2b-5 — the bar palettes. Both are ratio worlds: groups describe what
+ *  GOES INTO the cup, never dough roles. The platform is NON-ALCOHOLIC —
+ *  there is deliberately no ABV/alcohol vocabulary anywhere (G1 honesty). */
+export const COFFEE_GROUPS: { key: string; fa: string }[] = [
+  { key: "BEANS", fa: "دانه‌های قهوه" },
+  { key: "WATER", fa: "آب" },
+  { key: "MILK", fa: "شیر" },
+  { key: "SWEETENERS", fa: "شیرین‌کننده‌ها" },
+  { key: "SYRUPS", fa: "شربت‌ها" },
+  { key: "SPICES", fa: "ادویه‌ها" },
+  { key: "ICE", fa: "یخ" },
+  { key: "OTHER", fa: "دیگر" },
+];
+
+export const DRINKS_GROUPS: { key: string; fa: string }[] = [
+  { key: "BASE", fa: "پایه" },
+  { key: "JUICES", fa: "آب‌میوه‌ها" },
+  { key: "SYRUPS", fa: "شربت‌ها" },
+  { key: "HERBS", fa: "گیاهان معطر" },
+  { key: "SPICES", fa: "ادویه‌ها" },
+  { key: "SODA", fa: "سودا" },
+  { key: "ICE", fa: "یخ" },
+  { key: "GARNISH", fa: "تزئین" },
+  { key: "OTHER", fa: "دیگر" },
+];
+
 /** The unit palette offered per kitchen row (registry vocabulary, task-pinned). */
 export const COOKING_UNIT_KEYS: UnitKey[] = ["g", "ml", "piece", "cup", "tsp", "tbsp"];
 
@@ -124,6 +168,8 @@ export function groupsForVertical(verticalId: string): { key: string; fa: string
   if (verticalId === "pastry") return PASTRY_GROUPS;
   if (verticalId === "cooking") return COOKING_GROUPS;
   if (verticalId === "health") return HEALTH_GROUPS;
+  if (verticalId === "coffee") return COFFEE_GROUPS;
+  if (verticalId === "drinks") return DRINKS_GROUPS;
   return BAKERY_GROUPS;
 }
 
@@ -328,7 +374,42 @@ export function perServingMacros(s: NutritionSummary, servings: number): RowMacr
   return { kcal: div(s.kcal), protein: div(s.protein), carbs: div(s.carbs), fat: div(s.fat) };
 }
 
-/* ── R2b-4 dietary-conflict referee (pure) ───────────────────────
+/* ── R2b-5 shared ratio core (coffee + drinks live on it) ────────
+ *
+ * Ratio mode stores PARTS in the bakersPct column with unit "part"
+ * (registry kind "ratio", locked from the unit selects). A ratio recipe
+ * scales to real quantities with ONE number: grams per 1 part. The scale
+ * defaults to the variation's target weight (targetWeightPerPieceG) when
+ * set, else 100 g/part — never guessed from anything else.
+ */
+
+/** grams = parts × scale — exact by construction, no magic. */
+export function partsToGrams(parts: number, scaleGperPart: number): number {
+  return parts * scaleGperPart;
+}
+
+/** SCALE default: the variation's per-piece target when positive, else 100. */
+export function defaultScaleGperPart(targetWeightPerPieceG?: number | null): number {
+  return targetWeightPerPieceG && targetWeightPerPieceG > 0 ? targetWeightPerPieceG : 100;
+}
+
+export type RatioSummary = {
+  totalParts: number;
+  totalGrams: number;
+  /** index-aligned % of the cup per row — null when nothing is poured yet */
+  shares: (number | null)[];
+};
+
+export function ratioSummary(rows: { parts: number }[], scaleGperPart: number): RatioSummary {
+  const totalParts = rows.reduce((s, r) => s + r.parts, 0);
+  return {
+    totalParts,
+    totalGrams: partsToGrams(totalParts, scaleGperPart),
+    shares: rows.map((r) => (totalParts > 0 ? (r.parts / totalParts) * 100 : null)),
+  };
+}
+
+/* ── R2b-4 dietary-conflict referee (pure) ─────────────────────
  *
  * The dietary axis (R2b-HF): `dietary` TAG GROUP slugs on the recipe vs
  * EU-14 `allergen` tag slugs carried by the formula's ingredients. The
@@ -360,11 +441,19 @@ export function dietaryConflicts(dietSlugs: string[], allergenSlugs: string[]): 
 
 /* ── the dispatcher mapping (recipe-editor consumes this) ─────── */
 
-export type BuilderSurface = "bakery" | "pastry" | "cooking" | "health" | "generic";
+export type BuilderSurface =
+  | "bakery"
+  | "pastry"
+  | "cooking"
+  | "health"
+  | "coffee"
+  | "drinks"
+  | "generic";
 
 /**
- * R2b dispatch: extracted surfaces own their vertical; everything else still
- * renders the generic BreadBuilder (R2b-5 owns coffee/drinks).
+ * R2b dispatch: ALL SIX verticals now own dedicated surfaces (R2b-1..5).
+ * `generic` remains the fallback for unknown/future vertical ids — and
+ * BreadBuilder stays the host of the legacy per-variation form.
  */
 export function builderSurfaceForVertical(
   verticalId: string | null | undefined,
@@ -373,5 +462,7 @@ export function builderSurfaceForVertical(
   if (verticalId === "pastry") return "pastry";
   if (verticalId === "cooking") return "cooking";
   if (verticalId === "health") return "health";
+  if (verticalId === "coffee") return "coffee";
+  if (verticalId === "drinks") return "drinks";
   return "generic";
 }

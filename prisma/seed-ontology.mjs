@@ -111,13 +111,17 @@ const VERTICALS = {
  *   leaven is not a chemical LEAVENER; salt's pastry role is flavor).
  * R2b-3 — cooking: 10-group KITCHEN palette (pot-to-plate, no dough metrics).
  * R2b-4 — health: 8-group CLINICAL palette (EU food groups — flour is a
- *   GRAIN, water a FLUID; salt has no clinical group → OTHER). */
+ *   GRAIN, water a FLUID; salt has no clinical group → OTHER).
+ * R2b-5 — coffee/drinks: the BAR palettes (ratio worlds; NON-ALCOHOLIC —
+ *   no ABV token exists to curate). The flours' stale coffee:BASE value is
+ *   pruned by the vocabulary (G10) and resolves to OTHER — flour is not a
+ *   coffee row; drinks:BASE stays valid (syrup bases, thickeners). */
 const BAKER_DEFAULTS = { bakery: "FLOURS", pastry: "FLOURS", cooking: "BASE", health: "GRAINS", coffee: "BASE", drinks: "BASE" };
 const DEFAULT_GROUPS = {
   "farina-00": { ...BAKER_DEFAULTS },
   "bread-flour": { ...BAKER_DEFAULTS },
   "whole-wheat-flour": { ...BAKER_DEFAULTS },
-  water: { bakery: "LIQUIDS", pastry: "LIQUIDS", cooking: "LIQUID", health: "FLUIDS", coffee: "BASE", drinks: "BASE" },
+  water: { bakery: "LIQUIDS", pastry: "LIQUIDS", cooking: "LIQUID", health: "FLUIDS", coffee: "WATER", drinks: "BASE" },
   "dry-yeast": { bakery: "LEAVENING" },
   "fresh-yeast": { bakery: "LEAVENING" },
   "sea-salt": { bakery: "SALT", pastry: "FLAVORINGS", cooking: "SEASONING", health: "OTHER" },

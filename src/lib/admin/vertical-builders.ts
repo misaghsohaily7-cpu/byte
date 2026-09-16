@@ -132,8 +132,20 @@ export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
     "FLUIDS",
     "OTHER",
   ],
-  coffee: ["BASE", "SERVE"],
-  drinks: ["BASE", "SERVE"],
+  // R2b-5 — the bar vocabularies (ratio worlds; NON-ALCOHOLIC platform:
+  // there is intentionally no ABV/alcohol token anywhere)
+  coffee: ["BEANS", "WATER", "MILK", "SWEETENERS", "SYRUPS", "SPICES", "ICE", "OTHER"],
+  drinks: [
+    "BASE",
+    "JUICES",
+    "SYRUPS",
+    "HERBS",
+    "SPICES",
+    "SODA",
+    "ICE",
+    "GARNISH",
+    "OTHER",
+  ],
 };
 
 /** all verticals the vocabulary knows (registry ids may extend over time) */

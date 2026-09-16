@@ -45,6 +45,8 @@ import { BakeryBuilder } from "./bakery-builder";
 import { PastryBuilder } from "./pastry-builder";
 import { CookingBuilder } from "./cooking-builder";
 import { HealthBuilder } from "./health-builder";
+import { CoffeeBuilder } from "./coffee-builder";
+import { DrinksBuilder } from "./drinks-builder";
 import { builderSurfaceForVertical } from "@/lib/admin/builder-formula";
 import type { RegistryBundle } from "./bread-builder";
 import { StepsWizard } from "./steps-wizard";
@@ -799,8 +801,40 @@ export function RecipeEditor({
             onVariationsChange={(next) => setVariations(next)}
             registries={registries}
           />
+        ) : builderSurfaceForVertical(base.verticalId) === "coffee" ? (
+          /* R2b-5 — barista surface (PARTS × scale, brew readout from the
+             family brewParamsJson — ratio language only, zero-proof) */
+          <CoffeeBuilder
+            recipeId={initialRecipe.id}
+            verticalId={base.verticalId}
+            brewParams={initialRecipe.brewParamsJson}
+            variations={variations}
+            selectedId={selectedVariationId}
+            onSelect={setSelectedVariationId}
+            onPatch={patchVariation}
+            onVariationsChange={(next) => setVariations(next)}
+            registries={registries}
+          />
+        ) : builderSurfaceForVertical(base.verticalId) === "drinks" ? (
+          /* R2b-5 — mixology surface (same shared ratio core; SERVE readout
+             from the family serveParamsJson — glass/ice/temp, zero-proof) */
+          <DrinksBuilder
+            recipeId={initialRecipe.id}
+            verticalId={base.verticalId}
+            serveParams={initialRecipe.serveParamsJson}
+            variations={variations}
+            selectedId={selectedVariationId}
+            onSelect={setSelectedVariationId}
+            onPatch={patchVariation}
+            onVariationsChange={(next) => setVariations(next)}
+            registries={registries}
+          />
         ) : (
-          /* R2b-5 — coffee/drinks still render the generic surface */
+          /* R2b complete — all six verticals own dedicated surfaces.
+             BreadBuilder REMAINS as the permanent fallback for unknown or
+             future vertical ids (getBuilderConfig's bakery fallback pairs
+             with it) and as the host of the legacy per-variation MEASURE.SYS
+             form its extracted siblings inherited. */
           <BreadBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}

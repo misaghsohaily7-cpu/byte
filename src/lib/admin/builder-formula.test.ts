@@ -1,21 +1,25 @@
 /**
- * builder-formula.test.ts — R2b-2/3/4 pins for the shared builder layer.
+ * builder-formula.test.ts — R2b-2/3/4/5 pins for the shared builder layer.
  *
  * The flour referee, the group resolution and the pastry ratio math are the
  * contract the extracted builders inherit; R2b-3 adds the kitchen palette
  * and the ONE Σ-WEIGHT rule; R2b-4 adds the clinical palette, the macro
- * math that never invents numbers, and the dietary-conflict referee.
- * The dispatcher mapping lives here too so the route → surface truth is
- * pinned in one place.
+ * math that never invents numbers, and the dietary-conflict referee;
+ * R2b-5 adds the shared ratio core (parts × scale) that coffee and drinks
+ * both stand on. The dispatcher mapping lives here too so the route →
+ * surface truth is pinned in one place.
  */
 import { describe, expect, it } from "vitest";
 import {
   applyFlourLock,
   BAKERY_GROUPS,
   builderSurfaceForVertical,
+  COFFEE_GROUPS,
   COOKING_GROUPS,
   COOKING_UNIT_KEYS,
+  defaultScaleGperPart,
   dietaryConflicts,
+  DRINKS_GROUPS,
   flourVerdict,
   groupOfIngredient,
   groupsForVertical,
@@ -23,8 +27,10 @@ import {
   kitchenGramsOf,
   kitchenSummary,
   nutritionSummary,
+  partsToGrams,
   perServingChip,
   perServingMacros,
+  ratioSummary,
   rowMacros,
   PASTRY_GROUPS,
   pastryRatios,
@@ -152,17 +158,18 @@ describe("ratio readouts — the pastry signature (pure)", () => {
 });
 
 describe("builderSurfaceForVertical — the dispatcher mapping", () => {
-  it("bakery, pastry, cooking and health own dedicated surfaces", () => {
+  it("ALL SIX verticals own dedicated surfaces (R2b complete)", () => {
     expect(builderSurfaceForVertical("bakery")).toBe("bakery");
     expect(builderSurfaceForVertical("pastry")).toBe("pastry");
     expect(builderSurfaceForVertical("cooking")).toBe("cooking");
     expect(builderSurfaceForVertical("health")).toBe("health");
+    expect(builderSurfaceForVertical("coffee")).toBe("coffee");
+    expect(builderSurfaceForVertical("drinks")).toBe("drinks");
   });
-  it("coffee/drinks and unknowns still render the generic surface (R2b-5)", () => {
-    expect(builderSurfaceForVertical("coffee")).toBe("generic");
-    expect(builderSurfaceForVertical("drinks")).toBe("generic");
+  it("unknown/future vertical ids fall back to the generic surface", () => {
     expect(builderSurfaceForVertical(null)).toBe("generic");
     expect(builderSurfaceForVertical(undefined)).toBe("generic");
+    expect(builderSurfaceForVertical("smoothie-bowls")).toBe("generic");
   });
 });
 
@@ -341,5 +348,125 @@ describe("kitchen Σ-WEIGHT math — the ONE documented rule", () => {
   it("servings ≤ 0 → null (surface renders —, never NaN/∞)", () => {
     expect(perServingChip(900, 0)).toBeNull();
     expect(perServingChip(0, 0)).toBeNull();
+  });
+});
+
+/* ── R2b-5: the shared ratio core + the bar palettes ───────────── */
+
+describe("partsToGrams — grams = parts × scale, exactly", () => {
+  it("scales a whole and a half part alike", () => {
+    expect(partsToGrams(1, 90)).toBe(90);
+    expect(partsToGrams(2, 90)).toBe(180);
+    expect(partsToGrams(0.5, 90)).toBe(45);
+  });
+  it("empty cup weighs nothing (0 parts → 0 g, never NaN)", () => {
+    expect(partsToGrams(0, 90)).toBe(0);
+  });
+});
+
+describe("ratioSummary — Σ parts, Σ grams, per-row share", () => {
+  it("pins 1 + 2 + 0.5 parts at scale 90", () => {
+    const rows = [{ parts: 1 }, { parts: 2 }, { parts: 0.5 }];
+    expect(ratioSummary(rows, 90)).toEqual({
+      totalParts: 3.5,
+      totalGrams: 315,
+      shares: [
+        (1 / 3.5) * 100,
+        (2 / 3.5) * 100,
+        (0.5 / 3.5) * 100,
+      ],
+    });
+  });
+  it("shares round to the pinned display values", () => {
+    const s = ratioSummary([{ parts: 1 }, { parts: 2 }, { parts: 0.5 }], 90);
+    expect(s.shares.map((x) => (x as number).toFixed(1))).toEqual([
+      "28.6",
+      "57.1",
+      "14.3",
+    ]);
+  });
+  it("empty rows: totals 0 and every share null (never NaN, never a fake 0%)", () => {
+    expect(ratioSummary([], 90)).toEqual({ totalParts: 0, totalGrams: 0, shares: [] });
+    expect(ratioSummary([{ parts: 0 }, { parts: 0 }], 90)).toEqual({
+      totalParts: 0,
+      totalGrams: 0,
+      shares: [null, null],
+    });
+  });
+});
+
+describe("defaultScaleGperPart — the scale input rule", () => {
+  it("a positive variation target IS the scale", () => {
+    expect(defaultScaleGperPart(450)).toBe(450);
+  });
+  it("no target (0/null/undefined) falls back to 100 g/part", () => {
+    expect(defaultScaleGperPart(0)).toBe(100);
+    expect(defaultScaleGperPart(null)).toBe(100);
+    expect(defaultScaleGperPart(undefined)).toBe(100);
+  });
+  it("negative targets are treated as unset (never a negative scale)", () => {
+    expect(defaultScaleGperPart(-90)).toBe(100);
+  });
+});
+
+describe("the bar palettes (R2b-5)", () => {
+  it("coffee: 8 groups, bean-first, no dough vocabulary", () => {
+    expect(COFFEE_GROUPS.map((g) => g.key)).toEqual([
+      "BEANS",
+      "WATER",
+      "MILK",
+      "SWEETENERS",
+      "SYRUPS",
+      "SPICES",
+      "ICE",
+      "OTHER",
+    ]);
+    // every group is bilingual (G5)
+    expect(COFFEE_GROUPS.every((g) => g.fa.trim().length > 0)).toBe(true);
+  });
+  it("drinks: 9 groups for the glass", () => {
+    expect(DRINKS_GROUPS.map((g) => g.key)).toEqual([
+      "BASE",
+      "JUICES",
+      "SYRUPS",
+      "HERBS",
+      "SPICES",
+      "SODA",
+      "ICE",
+      "GARNISH",
+      "OTHER",
+    ]);
+    expect(DRINKS_GROUPS.every((g) => g.fa.trim().length > 0)).toBe(true);
+  });
+  it("no bar palette carries dough or spirit vocabulary (honesty)", () => {
+    const all = [...COFFEE_GROUPS, ...DRINKS_GROUPS].map((g) => `${g.key} ${g.fa}`);
+    expect(all.some((s) => /HYDRATION|FERMENT|FLOUR|ALCOHOL|ABV/i.test(s))).toBe(false);
+  });
+  it("groupsForVertical resolves the bar palettes, unknown → bakery fallback", () => {
+    expect(groupsForVertical("coffee")).toBe(COFFEE_GROUPS);
+    expect(groupsForVertical("drinks")).toBe(DRINKS_GROUPS);
+    expect(groupsForVertical("unknown")).toBe(BAKERY_GROUPS);
+  });
+  it("water resolves by type into each bar palette", () => {
+    const water: BuilderIngredient = {
+      type: "water",
+      defaultGroups: {},
+    };
+    expect(groupOfIngredient(water, "coffee")).toBe("WATER");
+    expect(groupOfIngredient(water, "drinks")).toBe("BASE");
+  });
+  it("an uncurated bean falls to OTHER, never to a guessed group", () => {
+    const bean: BuilderIngredient = { type: "additive", defaultGroups: {} };
+    expect(groupOfIngredient(bean, "coffee")).toBe("OTHER");
+    expect(groupOfIngredient(bean, "drinks")).toBe("OTHER");
+  });
+  it("stale curated groups outside the bar vocabulary are pruned (G10)", () => {
+    // flour's old coffee:BASE no longer exists in the 8-group palette
+    const flour: BuilderIngredient = {
+      type: "flour",
+      defaultGroups: { coffee: "BASE", drinks: "BASE" },
+    };
+    expect(groupOfIngredient(flour, "coffee")).toBe("OTHER");
+    expect(groupOfIngredient(flour, "drinks")).toBe("BASE");
   });
 });
