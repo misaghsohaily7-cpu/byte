@@ -88,6 +88,12 @@ describe("PastryBuilder render — identity", () => {
     expect(html).toContain("MODE: PASTRY FORMULA");
   });
 
+  it("R2b-6 — the shared sandbox toggle lives in the header", () => {
+    const html = render([row(flour, 100)]);
+    expect(html).toContain("REGISTRY ⇄ SANDBOX");
+    expect(html).toContain("رجیستری ⇄ سندباکس");
+  });
+
   it("carries NO fermentation/bakery vocabulary (pastry is not bread)", () => {
     const html = render([row(flour, 100), row(sugar, 85)]);
     expect(html).not.toMatch(/HYDRATION/i);

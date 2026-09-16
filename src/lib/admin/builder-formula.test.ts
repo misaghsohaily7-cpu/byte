@@ -26,6 +26,7 @@ import {
   HEALTH_GROUPS,
   kitchenGramsOf,
   kitchenSummary,
+  needsMapping,
   nutritionSummary,
   partsToGrams,
   perServingChip,
@@ -348,6 +349,23 @@ describe("kitchen Σ-WEIGHT math — the ONE documented rule", () => {
   it("servings ≤ 0 → null (surface renders —, never NaN/∞)", () => {
     expect(perServingChip(900, 0)).toBeNull();
     expect(perServingChip(0, 0)).toBeNull();
+  });
+});
+
+/* ── R2b-6: sandbox derivation (needs mapping = uncurated) ─────── */
+
+describe("needsMapping — sandbox is a curation state, not storage", () => {
+  it("an ingredient in no world needs mapping", () => {
+    expect(needsMapping({ verticalIds: [] })).toBe(true);
+  });
+  it("an ingredient in any world is curated", () => {
+    expect(needsMapping({ verticalIds: ["bakery"] })).toBe(false);
+    expect(needsMapping({ verticalIds: ["coffee", "drinks"] })).toBe(false);
+  });
+  it("missing ingredient data is treated as needs-mapping (never a silent reg✓)", () => {
+    expect(needsMapping(undefined)).toBe(true);
+    expect(needsMapping(null)).toBe(true);
+    expect(needsMapping({})).toBe(true);
   });
 });
 

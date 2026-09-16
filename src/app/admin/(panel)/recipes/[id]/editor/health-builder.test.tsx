@@ -102,6 +102,12 @@ describe("HealthBuilder render — identity", () => {
     expect(html).toContain("MODE: CLINICAL");
   });
 
+  it("R2b-6 — the shared sandbox toggle lives in the header", () => {
+    const html = render([row(chicken, 200)]);
+    expect(html).toContain("REGISTRY ⇄ SANDBOX");
+    expect(html).toContain("رجیستری ⇄ سندباکس");
+  });
+
   it("the R2b-HF contract — forbidden vocabularies are absent", () => {
     const html = render([row(chicken, 200), row(flour, 100)], { tags: ["gluten-free"] });
     expect(html).not.toMatch(/BAKER/i);
@@ -144,6 +150,23 @@ describe("HealthBuilder render — macro math", () => {
     expect(html).not.toMatch(/NaN/);
     // the covered row's total stands: 400 kcal — the pending one adds nothing
     expect(html).toContain("Σ kcal 400");
+  });
+
+  it("R2b-6 — a SANDBOX row with facts contributes to Σ kcal, never silently dropped", () => {
+    // sandbox = uncurated (no world) — it still participates in the summary
+    const sandboxOil: PickerIngredient = {
+      id: "sandbox-oil", nameFa: "روغن سندباکس", nameEn: "Sandbox oil", type: "fat",
+      waterFactor: 0, verticalIds: [],
+      defaultGroups: { health: "FATS" },
+      caloriesPer100g: 100, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 10,
+      tagSlugs: [],
+    };
+    const html = render([row(chicken, 200), row(sandboxOil, 100)]);
+    expect(html).toContain("needs mapping");
+    expect(html).toContain("نیاز به نگاشت");
+    // 200 g @200 = 400 + 100 g @100 = 100 → Σ 500 (÷4 → 125)
+    expect(html).toContain("Σ kcal 500");
+    expect(html).toContain("125");
   });
 
   it("live truth today: NOTHING curated → Σ reads —, not 0", () => {

@@ -409,6 +409,26 @@ export function ratioSummary(rows: { parts: number }[], scaleGperPart: number): 
   };
 }
 
+/* ── R2b-6 sandbox derivation (pure) ─────────────────────────────
+ *
+ * AUDIT TRUTH: FormulaItem has NO sandbox columns — ingredientId is
+ * required + FK'd, and no needsMapping flag exists. A sandbox row is a
+ * row whose INGREDIENT is uncurated: it was created ad-hoc and belongs
+ * to no world (verticalIds empty). "Needs mapping" is therefore DERIVED
+ * from the ingredient's own ontology state, never stored on the row —
+ * which makes it survive reloads (the previous registryIds-membership
+ * badge was session-state only: getRegistries loads every ingredient,
+ * so it silently flipped to reg✓ after reload).
+ *
+ * Promotion (world assignment + ontology mapping) is OWNED BY ONT3b —
+ * this layer never writes registry data, it only classifies (G10).
+ */
+export function needsMapping(
+  ing: { verticalIds?: string[] } | undefined | null,
+): boolean {
+  return !ing || (ing.verticalIds ?? []).length === 0;
+}
+
 /* ── R2b-4 dietary-conflict referee (pure) ─────────────────────
  *
  * The dietary axis (R2b-HF): `dietary` TAG GROUP slugs on the recipe vs

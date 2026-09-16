@@ -91,6 +91,12 @@ describe("CookingBuilder render — identity", () => {
     expect(html).toContain("MODE: STANDARD");
   });
 
+  it("R2b-6 — the shared sandbox toggle lives in the header", () => {
+    const html = render([row(chicken, 600)]);
+    expect(html).toContain("REGISTRY ⇄ SANDBOX");
+    expect(html).toContain("رجیستری ⇄ سندباکس");
+  });
+
   it("cooking has NO dough math — forbidden vocabulary is absent", () => {
     const html = render([row(chicken, 600), row(water, 300, "ml")]);
     expect(html).not.toMatch(/BAKER/i);
@@ -155,6 +161,18 @@ describe("CookingBuilder render — AMOUNT/UNIT rows", () => {
     expect(html).toContain("per serving —");
     expect(html).toContain("servings —");
     expect(html).not.toMatch(/NaN|∞/);
+  });
+
+  it("R2b-6 — a SANDBOX row counts in Σ-weight exactly like a registry row", () => {
+    // sandbox = uncurated (no world); the kitchen math iterates every row
+    const ghost: PickerIngredient = {
+      id: "ghost-sauce", nameFa: "سس ناشناخته", nameEn: "Ghost sauce", type: "additive",
+      waterFactor: 0, verticalIds: [], defaultGroups: { cooking: "SAUCE" },
+    };
+    const html = render([row(chicken, 450), row(ghost, 50)]);
+    expect(html).toContain("needs mapping");
+    expect(html).toContain("نیاز به نگاشت");
+    expect(html).toContain("total weight 500 g");
   });
 });
 

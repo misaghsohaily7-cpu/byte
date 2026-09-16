@@ -184,9 +184,20 @@ describe("BakeryBuilder render", () => {
     expect(html).toContain("CRUMB");
   });
 
-  it("[reg✓] badge on registry rows, sandbox flag otherwise", () => {
-    const html = render([row(farina, 100), row({ ...farina, id: "ghost", nameEn: "Ghost" }, 5)]);
+  it("[reg✓] on curated rows; R2b-6 needs-mapping badge on sandbox rows", () => {
+    // R2b-6: sandbox = the ingredient belongs to no world (uncurated)
+    const ghost = { ...farina, id: "ghost", nameEn: "Ghost", verticalIds: [] };
+    const html = render([row(farina, 100), row(ghost, 5)]);
     expect(html).toContain("reg✓");
-    expect(html).toContain("sandbox");
+    expect(html).toContain("needs mapping");
+    expect(html).toContain("نیاز به نگاشت");
+    // the sandbox row participates in the bakery Σ like any row
+    expect(html).toContain("Σ FLOUR 105.0% ≠ 100");
+  });
+
+  it("R2b-6 — the shared sandbox toggle lives in the header", () => {
+    const html = render([row(farina, 100)]);
+    expect(html).toContain("REGISTRY ⇄ SANDBOX");
+    expect(html).toContain("رجیستری ⇄ سندباکس");
   });
 });

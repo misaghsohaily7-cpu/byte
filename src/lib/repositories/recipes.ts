@@ -67,6 +67,8 @@ export type AdminFormulaRow = {
     tagSlugs?: string[];
     /** tag slugs whose Tag.group is "allergen" — server-side EU-14 class */
     allergenTagSlugs?: string[];
+    /** R2b-6 — worlds; empty = uncurated sandbox ingredient (needs mapping) */
+    verticalIds?: string[];
   };
 };
 
@@ -382,6 +384,9 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
                   fatPer100g: true,
                   // group rides so the EU-14 class is decided server-side
                   tags: { select: { slug: true, group: true } },
+                  // R2b-6 — sandbox derivation: an uncurated ingredient
+                  // belongs to no world (needs mapping, ONT3b promotes)
+                  verticals: { select: { id: true } },
                 },
               },
             },
@@ -493,6 +498,8 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
           allergenTagSlugs: it.ingredient.tags
             .filter((t) => t.group === "allergen")
             .map((t) => t.slug),
+          // R2b-6 — sandbox badge derives from world membership (pure)
+          verticalIds: it.ingredient.verticals.map((v) => v.id).sort(),
           defaultGroups: pruneDefaultGroups(
             it.ingredient.defaultGroupJson ?? {},
             INGREDIENT_GROUP_VOCAB,

@@ -493,6 +493,41 @@ own the glass, not the math:
 Forbidden here (pinned): BAKER, HYDRATION, FERMENT, Σ FLOUR,
 PASTRY.FORMULA, KITCHEN.FORMULA, CLINICAL.FORMULA, ABV, ALCOHOL.
 
+**R2b-6 — UNIFIED SANDBOX mode across all six builders**
+(`editor/sandbox-row.tsx`, shared). The audit corrected the premise:
+FormulaItem has **no sandbox columns** — `ingredientId` is required and
+FK'd, there are no sandbox-name columns, and no `needsMapping` flag exists
+anywhere in the schema. A sandbox row is a row whose **INGREDIENT is
+UNCURATED**: created ad-hoc and belonging to no world (`verticalIds`
+empty). "Needs mapping" is therefore **derived** (`builder-formula.ts#
+needsMapping`) from the ingredient's own ontology state, never stored on
+the row — which is what makes it survive reloads. (The previous badge,
+`registryIds` membership against the loaded registry bundle, was
+session-state only: `getRegistries` loads every ingredient, so an ad-hoc
+row silently flipped to reg✓ after reload. That badge and its `useMemo`
+are gone from all six builders.)
+- **ONE wording pair, six headers**: `SANDBOX_TOGGLE` ("REGISTRY ⇄ SANDBOX ·
+  رجیستری ⇄ سندباکس") sits in the same place in every header, default
+  REGISTRY. SANDBOX mode swaps the registry picker for the inline editor —
+  name FA + name EN (both REQUIRED, CharMeter), amount, unit select
+  (kitchen palette; ratio worlds LOCK to `part`), group select (that
+  vertical's palette) — adding a row via `useSandboxRow`.
+- **G10 — never free-text into the registry**: the create POST writes a
+  vocabulary-token group (`defaultGroupJson`) but assigns **NO world**, so
+  the ingredient stays uncurated and the row keeps its badge until **ONT3b
+  owns promotion** (world assignment + ontology mapping). The row badge is
+  the muted `◈ needs mapping · نیاز به نگاشت` chip (a queue item, not an
+  error); sandbox names are editable inline (`PATCH /api/admin/ingredients/:id`,
+  registry-wide — the ingredient is in use by this row); deletion is the
+  builders' existing row-remove. **Sandbox rows participate in EVERY
+  summary exactly like registry rows** — bakery Σ, kitchen Σ-weight,
+  clinical kcal, ratio shares (pinned per builder in vitest).
+- The save contract is UNCHANGED (ingredientId min-1 is still required):
+  names/group ride the Ingredient, amount/unit/mode ride the row, so the
+  round-trip is the same PUT every mode already used — verified live in
+  bakers/standard/ratio, with `needsMapping` still true after reload
+  (verticalIds empty is persisted data, not view state).
+
 **The shared pure layer** (`src/lib/admin/builder-formula.ts`) is the
 referee every extracted builder inherits: `applyFlourLock` (lone flour → the
 immutable 100% base; blends stay editable), `flourVerdict` (the one
@@ -505,14 +540,18 @@ type fallback is BASE — a breading role, never a dough metric),
 `rowMacros`/`nutritionSummary`/`perServingMacros` and the
 `dietaryConflicts` referee, the shared ratio core
 `partsToGrams`/`ratioSummary`/`defaultScaleGperPart` (both bar surfaces),
-and `builderSurfaceForVertical` — the dispatcher mapping itself
+the sandbox derivation `needsMapping` (uncurated = no world; ONT3b owns
+promotion), and `builderSurfaceForVertical` — the dispatcher mapping itself
 (`bakery` · `pastry` · `cooking` · `health` · `coffee` · `drinks` ·
 `generic`), consumed by `recipe-editor.tsx` and pinned in vitest (all six
 dedicated surfaces + the unknown-id fallback). The group-curated `defaultGroups` ride TWO payload paths — `getRegistries()`
 (R2b-1) and the formula row's ingredient in `getAdminRecipe()` (R2b-2) —
 both pruned against the vocabulary; `densityGperMl` joins both paths in
-R2b-3 for the kitchen conversion, and nutrition facts + `tagSlugs`/
-`allergenTagSlugs` (server-classified EU-14) join them in R2b-4.
+R2b-3 for the kitchen conversion, nutrition facts + `tagSlugs`/
+`allergenTagSlugs` (server-classified EU-14) join them in R2b-4, and
+`verticalIds` joins the formula-row path in R2b-6 so the sandbox badge is
+decided SERVER-SIDE (the registries bundle loads client-side after
+hydration — a view-state derivation could not render in SSR).
 
 ### Health: cross-cutting + specialized (R2b-HF)
 

@@ -52,9 +52,18 @@ import {
   COFFEE_GROUPS,
   defaultScaleGperPart,
   groupOfIngredient,
+  needsMapping,
   partsToGrams,
   ratioSummary,
 } from "@/lib/admin/builder-formula";
+import {
+  SandboxAddRow,
+  SandboxBadge,
+  SandboxNameEdit,
+  SandboxToggle,
+  useSandboxRow,
+  type SandboxMode,
+} from "./sandbox-row";
 import type {
   BuilderVariation as Variation,
   FormulaRow,
@@ -111,6 +120,7 @@ export function CoffeeBuilder({
   const [busy, setBusy] = useState<string | null>(null);
   const [newPick, setNewPick] = useState("");
   const [newName, setNewName] = useState("");
+  const [sandboxMode, setSandboxMode] = useState<SandboxMode>("registry");
   const [groupFilter, setGroupFilter] = useState<string>("all");
   const [showAllWorlds, setShowAllWorlds] = useState(false);
 
@@ -158,6 +168,24 @@ export function CoffeeBuilder({
       rows.map((x) => (x.ingredientId === id ? { ...x, bakersPct: toNumber(value) } : x)),
     );
   const removeRow = (id: string) => setFormula(rows.filter((x) => x.ingredientId !== id));
+
+  /* R2b-6 — SANDBOX add: names typed inline, ingredient created UNCURATED
+   * (no world) → keeps its needs-mapping badge until ONT3b promotes it. */
+  const addSandboxRow = useSandboxRow({
+    verticalId,
+    rows,
+    setFormula,
+    onCreated: (name) => toast({ title: `Sandbox row added: ${name}` }),
+    onError: () => toast({ title: "Ingredient create failed", variant: "destructive" }),
+  });
+  const renameRow = (id: string, names: { nameFa: string; nameEn: string }) =>
+    setFormula(
+      rows.map((x) =>
+        x.ingredientId === id
+          ? { ...x, ingredient: x.ingredient ? { ...x.ingredient, ...names } : x.ingredient }
+          : x,
+      ),
+    );
   function moveRow(id: string, dir: -1 | 1) {
     const idx = rows.findIndex((f) => f.ingredientId === id);
     const swap = idx + dir;
@@ -342,10 +370,6 @@ export function CoffeeBuilder({
 
   const visible =
     groupFilter === "all" ? rows : rows.filter((f) => groupOf(f.ingredient) === groupFilter);
-  const registryIds = useMemo(
-    () => new Set((registries?.ingredients ?? []).map((i) => i.id)),
-    [registries],
-  );
 
   return (
     <div className="space-y-4" dir="ltr">
@@ -409,6 +433,7 @@ export function CoffeeBuilder({
         <span className="border-2 border-cream/25 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-cream/80">
           {`brew ${brewChip}`}
         </span>
+        <SandboxToggle mode={sandboxMode} onModeChange={setSandboxMode} />
         <div className="ml-auto flex flex-wrap gap-1">
           {variations.map((v) => (
             <button
@@ -539,11 +564,18 @@ export function CoffeeBuilder({
                           <td className="px-3 py-2">
                             <span dir="rtl" className="text-xs font-semibold">{f.ingredient?.nameFa ?? f.ingredientId}</span>
                             <span className="ml-1.5 font-mono text-[10px] text-ink-soft">{f.ingredient?.nameEn ?? ""}</span>
-                            {registryIds.has(f.ingredientId) ? (
-                              <span className="ml-1.5 border border-leaf-deep bg-leaf/10 px-1 font-mono text-[8px] font-bold uppercase text-leaf-deep">reg✓</span>
-                            ) : (
-                              <span className="ml-1.5 border border-brand-deep bg-brand/10 px-1 font-mono text-[8px] font-bold uppercase text-brand-deep" title="Sandbox row — not in the registry; map it later (G10)">sandbox</span>
-                            )}
+                            {f.ingredient &&
+                              (needsMapping(f.ingredient) ? (
+                                <>
+                                  <SandboxBadge />
+                                  <SandboxNameEdit
+                                    ingredient={f.ingredient}
+                                    onSaved={(names) => renameRow(f.ingredientId, names)}
+                                  />
+                                </>
+                              ) : (
+                                <span className="ml-1.5 border border-leaf-deep bg-leaf/10 px-1 font-mono text-[8px] font-bold uppercase text-leaf-deep">reg✓</span>
+                              ))}
                           </td>
                           <td className="px-3 py-2">
                             <span className="border-2 border-line bg-cream px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-wider text-ink-soft">{grp}</span>
@@ -593,6 +625,16 @@ export function CoffeeBuilder({
                 </table>
 
                 <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-line p-3">
+                  {sandboxMode === "sandbox" ? (
+                    <SandboxAddRow
+                      groups={COFFEE_GROUPS}
+                      lockUnit="part"
+                      onAdd={async (draft) => {
+                        await addSandboxRow(draft);
+                      }}
+                    />
+                  ) : (
+                    <>
                   <Select value={newPick} onValueChange={setNewPick}>
                     <SelectTrigger aria-label="add coffee ingredient" className="h-8 w-52 border-2 border-ink bg-cream font-mono text-[11px]">
                       <SelectValue placeholder="+ pick from registry…" />
@@ -631,6 +673,8 @@ export function CoffeeBuilder({
                   <span className="font-mono text-[9px] uppercase text-ink-soft">
                     parts unit is locked (ratio mode)
                   </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

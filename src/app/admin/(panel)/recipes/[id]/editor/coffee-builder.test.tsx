@@ -94,6 +94,12 @@ describe("CoffeeBuilder render — identity", () => {
     expect(html).toContain("MODE: RATIO");
   });
 
+  it("R2b-6 — the shared sandbox toggle lives in the header", () => {
+    const html = render(cup());
+    expect(html).toContain("REGISTRY ⇄ SANDBOX");
+    expect(html).toContain("رجیستری ⇄ سندباکس");
+  });
+
   it("the R2b-5 contract — forbidden vocabularies are absent", () => {
     const html = render(cup());
     expect(html).not.toMatch(/BAKER/i);
@@ -174,7 +180,9 @@ describe("CoffeeBuilder render — save + provenance", () => {
     expect(html).toContain("Save rows (3)");
     expect(html).toContain("parts unit is locked (ratio mode)");
   });
-  it("registry rows are marked, sandbox rows disclosed", () => {
+  it("registry rows are marked; R2b-6 sandbox rows carry the needs-mapping badge AND their share", () => {
+    // R2b-6: sandbox = the ingredient belongs to no world (uncurated) —
+    // it still participates in the ratio summary exactly like a registry row
     const html = render([
       partRow(beans, 1),
       {
@@ -185,12 +193,15 @@ describe("CoffeeBuilder render — save + provenance", () => {
         unit: "part",
         ingredient: {
           id: "mystery-bean", nameFa: "نامشخص", nameEn: "Mystery bean", type: "additive",
-          waterFactor: 0, verticalIds: ["coffee"], defaultGroups: {},
+          waterFactor: 0, verticalIds: [], defaultGroups: {},
         },
       },
     ]);
     expect(html).toContain("reg✓");
-    expect(html).toContain("sandbox");
+    expect(html).toContain("needs mapping");
+    expect(html).toContain("نیاز به نگاشت");
+    // the sandbox row's share is computed, not dropped
+    expect(html).toContain("Mystery bean 50.0%");
   });
   it("the CRUMB empty state is bilingual", () => {
     const html = render([]);
