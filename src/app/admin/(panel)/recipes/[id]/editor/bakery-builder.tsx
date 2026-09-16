@@ -53,7 +53,12 @@ import {
   filterIngredientsForVertical,
   sortByRelevance,
 } from "@/lib/admin/ingredient-filter";
-import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
+import {
+  applyFlourLock,
+  BAKERY_GROUPS,
+  flourVerdict,
+  groupOfIngredient,
+} from "@/lib/admin/builder-formula";
 import type {
   BuilderVariation as Variation,
   FormulaRow,
@@ -61,59 +66,12 @@ import type {
   RegistryBundle,
 } from "./bread-builder";
 
-/* ── bakery vocabulary (G8/G10: this file owns BAKERY groups ONLY) ── */
+/* R2b-2 — the flour lock, the Σ-flour verdict and group resolution are now
+ * SHARED with PastryBuilder (@/lib/admin/builder-formula). Re-exported here
+ * so this surface's contract — and its pinned tests — stay put. */
+export { applyFlourLock, BAKERY_GROUPS, groupOfIngredient };
 
-export const BAKERY_GROUPS: { key: string; fa: string }[] = [
-  { key: "FLOURS", fa: "آردها" },
-  { key: "LIQUIDS", fa: "مایعات" },
-  { key: "LEAVENING", fa: "ورزآورنده" },
-  { key: "SALT", fa: "نمک" },
-  { key: "FATS", fa: "چربی‌ها" },
-  { key: "SWEETENERS", fa: "شیرین‌کننده" },
-  { key: "ADD-INS", fa: "افزودنی‌ها" },
-  { key: "OTHER", fa: "دیگر" },
-];
-
-const TYPE_TO_GROUP: Record<string, string> = {
-  flour: "FLOURS",
-  water: "LIQUIDS",
-  leaven: "LEAVENING",
-  salt: "SALT",
-  fat: "FATS",
-  additive: "ADD-INS",
-};
-
-/** Group for an ingredient in a vertical: ONT1 curated default → registry
- *  type map → OTHER. Pure + exported (pinned in vitest). */
-export function groupOfIngredient(
-  ing: PickerIngredient | undefined | null,
-  verticalId: string,
-): string {
-  if (!ing) return "OTHER";
-  const vocab = INGREDIENT_GROUP_VOCAB[verticalId] ?? [];
-  const curated = ing.defaultGroups?.[verticalId];
-  if (curated && (vocab.includes(curated) || curated === "OTHER")) return curated;
-  return TYPE_TO_GROUP[ing.type] ?? "OTHER";
-}
-
-/**
- * The flour lock: with EXACTLY ONE flour row it is the 100% base — forced,
- * immutable, everything else is relative to it. Two or more flours form a
- * BLEND the baker must balance by hand, so values stay as stored (the Σ%
- * check is the referee). Pure + exported.
- */
-export function applyFlourLock(
-  rows: FormulaRow[],
-  flourOf: (row: FormulaRow) => boolean,
-): FormulaRow[] {
-  const flours = rows.filter(flourOf);
-  if (flours.length !== 1) return rows;
-  const only = flours[0];
-  if (only.bakersPct === 100) return rows;
-  return rows.map((r) => (r === only ? { ...r, bakersPct: 100 } : r));
-}
-
-/** Σ% of LEAVENING rows (registry type or curated group) — pure, exported. */
+/** Σ% of LEAVENING rows (registry type or curated group) — bakery only. */
 export function leavenPct(
   rows: { isFlour?: boolean; bakersPct: number; ingredient?: PickerIngredient | null }[],
   groups: (ing: PickerIngredient | undefined | null) => string,
@@ -204,7 +162,7 @@ export function BakeryBuilder({
     },
     target,
   );
-  const flourSumOk = Math.abs(totals.flourPct - 100) < 0.01;
+  const flourLine = flourVerdict(totals.flourPct);
   const yeast = leavenPct(formula, groupOf);
   const gramsOf = (pct: number) =>
     totals.totalFlourG > 0 ? `${((totals.totalFlourG * pct) / 100).toFixed(0)} g` : "—";
@@ -285,8 +243,8 @@ export function BakeryBuilder({
         unit: "g",
         isFlour,
         isWater: ing.type === "water",
-        ingredient: ing,
-      } as FormulaRow,
+        ingredient: { ...ing, defaultGroups: ing.defaultGroups ?? {} },
+      },
     ]);
     setNewPick("");
   }
@@ -832,7 +790,7 @@ export function BakeryBuilder({
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {([
-                  ["flour Σ", `${totals.flourPct.toFixed(1)}%`, flourSumOk],
+                  ["flour Σ", `${totals.flourPct.toFixed(1)}%`, flourLine.ok],
                   ["hydration (water)", `${totals.waterHydrationPct.toFixed(1)}%`, true],
                   ["hydration (total)", `${totals.totalHydrationPct.toFixed(1)}%`, true],
                   ["salt", `${totals.saltPct.toFixed(2)}%`, totals.saltPct <= 3],
@@ -847,17 +805,15 @@ export function BakeryBuilder({
                   </div>
                 ))}
               </div>
-              {/* Σ% ALARM — the flour-sum verdict, red when broken */}
+              {/* Σ% ALARM — the shared flour-sum referee (red when broken) */}
               <div
                 className={cn(
                   "border-2 p-2 font-mono text-[10px] font-bold uppercase tracking-widest",
-                  flourSumOk ? "border-cream/25 text-cream/70" : "border-brand bg-brand/20 text-cream",
+                  flourLine.ok ? "border-cream/25 text-cream/70" : "border-brand bg-brand/20 text-cream",
                 )}
                 role="status"
               >
-                {flourSumOk
-                  ? "Σ FLOUR = 100 ✓"
-                  : `Σ FLOUR ${totals.flourPct.toFixed(1)}% ≠ 100 — FIX THE BLEND`}
+                {flourLine.text}
               </div>
               <p className="font-mono text-[9px] text-cream/50">
                 total flour {totals.totalFlourG > 0 ? `${totals.totalFlourG.toFixed(0)} g` : "—"}

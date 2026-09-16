@@ -87,14 +87,27 @@ export function getBuilderConfig(verticalId: string | null | undefined): Vertica
 }
 
 /**
- * ONT1 — per-vertical builder-group VOCABULARY. Tokens are canonical UPPERCASE
- * and match the Bread Builder's GROUPS labels (bakery/pastry) — the single
- * source for BOTH the admin ingredient "default group per vertical" selects
- * AND the repository prune of Ingredient.defaultGroupJson (G3/G10).
+ * ONT1 — per-vertical builder-group VOCABULARY. Tokens are canonical UPPERCASE;
+ * they are the single source for BOTH the admin ingredient "default group per
+ * vertical" selects AND the repository prune of Ingredient.defaultGroupJson
+ * (G3/G10). R2b-2: pastry OWNS an 11-group pastry palette — NOT the bakery
+ * seven (no LEAVENING-ferment vocabulary; LEAVENERS = chemical leavening only).
  */
 export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
   bakery: ["FLOURS", "LIQUIDS", "LEAVENING", "SALT", "FATS", "SWEETENERS", "ADD-INS"],
-  pastry: ["FLOURS", "LIQUIDS", "LEAVENING", "SALT", "FATS", "SWEETENERS", "ADD-INS"],
+  pastry: [
+    "FLOURS",
+    "SUGARS",
+    "FATS",
+    "EGGS",
+    "DAIRY",
+    "LIQUIDS",
+    "LEAVENERS",
+    "FLAVORINGS",
+    "FILLINGS",
+    "TOPPINGS",
+    "OTHER",
+  ],
   cooking: ["BASE", "ADD-INS", "SERVE"],
   health: ["BASE", "ADD-INS", "SERVE"],
   coffee: ["BASE", "SERVE"],

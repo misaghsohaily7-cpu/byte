@@ -42,6 +42,8 @@ import { toNumber } from "@/lib/bread-math";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
 import { BakeryBuilder } from "./bakery-builder";
+import { PastryBuilder } from "./pastry-builder";
+import { builderSurfaceForVertical } from "@/lib/admin/builder-formula";
 import type { RegistryBundle } from "./bread-builder";
 import { StepsWizard } from "./steps-wizard";
 
@@ -736,9 +738,8 @@ export function RecipeEditor({
 
       {/* ── BUILDER ───────────────────────────────────────────── */}
       {tab === "BUILDER" &&
-        (base.verticalId === "bakery" ? (
-          /* R2b-1 — the bakery vertical owns a dedicated builder surface;
-             every other vertical keeps BreadBuilder until R2b-2/3/4. */
+        (builderSurfaceForVertical(base.verticalId) === "bakery" ? (
+          /* R2b-1 — dedicated bakery surface (baker's-% physics, flour lock) */
           <BakeryBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}
@@ -750,7 +751,22 @@ export function RecipeEditor({
             onVariationsChange={(next) => setVariations(next)}
             registries={registries}
           />
+        ) : builderSurfaceForVertical(base.verticalId) === "pastry" ? (
+          /* R2b-2 — dedicated pastry surface (11-group palette, ratio
+             readouts, MIX/BAKE language — no fermentation vocabulary) */
+          <PastryBuilder
+            recipeId={initialRecipe.id}
+            verticalId={base.verticalId}
+            servings={initialRecipe.servings}
+            variations={variations}
+            selectedId={selectedVariationId}
+            onSelect={setSelectedVariationId}
+            onPatch={patchVariation}
+            onVariationsChange={(next) => setVariations(next)}
+            registries={registries}
+          />
         ) : (
+          /* R2b-3/4 — every other vertical still renders the generic surface */
           <BreadBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}

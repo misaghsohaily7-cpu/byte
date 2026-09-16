@@ -107,18 +107,22 @@ const VERTICALS = {
 };
 
 /* 5 — per-vertical default builder group (vocabulary tokens) ---------- */
+/* R2b-2 — pastry tokens follow the 11-group pastry palette (vertical-builders):
+ *   SUGARS/FLAVORINGS replace bakery's SWEETENERS/ADD-INS; yeast is NOT a
+ *   chemical LEAVENER, so the yeasts carry no pastry group (→ OTHER fallback)
+ *   and salt has no group in pastry vocabulary (its role is flavor). */
 const BAKER_DEFAULTS = { bakery: "FLOURS", pastry: "FLOURS", cooking: "BASE", health: "BASE", coffee: "BASE", drinks: "BASE" };
 const DEFAULT_GROUPS = {
   "farina-00": { ...BAKER_DEFAULTS },
   "bread-flour": { ...BAKER_DEFAULTS },
   "whole-wheat-flour": { ...BAKER_DEFAULTS },
   water: { bakery: "LIQUIDS", pastry: "LIQUIDS", cooking: "BASE", health: "BASE", coffee: "BASE", drinks: "BASE" },
-  "dry-yeast": { bakery: "LEAVENING", pastry: "LEAVENING" },
-  "fresh-yeast": { bakery: "LEAVENING", pastry: "LEAVENING" },
-  "sea-salt": { bakery: "SALT", pastry: "SALT", cooking: "BASE", health: "BASE" },
+  "dry-yeast": { bakery: "LEAVENING" },
+  "fresh-yeast": { bakery: "LEAVENING" },
+  "sea-salt": { bakery: "SALT", pastry: "FLAVORINGS", cooking: "BASE", health: "BASE" },
   "olive-oil": { bakery: "FATS", pastry: "FATS", cooking: "BASE", health: "BASE" },
-  sugar: { bakery: "SWEETENERS", pastry: "SWEETENERS", cooking: "BASE", health: "BASE" },
-  "diastatic-malt": { bakery: "ADD-INS", pastry: "ADD-INS" },
+  sugar: { bakery: "SWEETENERS", pastry: "SUGARS", cooking: "BASE", health: "BASE" },
+  "diastatic-malt": { bakery: "ADD-INS", pastry: "FLAVORINGS" },
 };
 
 const summary = { facetTags: 0, densities: 0, allergenLinks: 0, verticalLinks: 0, groupDefaults: 0, skipped: [] };

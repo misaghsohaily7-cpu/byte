@@ -35,12 +35,21 @@ const VERTICALS = [
     taglineEn: "Everyday cooking, from pot to plate",
   },
   {
+    // R2b-HF SCOPE RULE: vertical=health is SPECIALIZED clinical content
+    // only (therapeutic diets, allergen protocols, meal-plan medicine).
+    // "Vegetarian/gluten-free/low-sodium" is a CROSS-CUTTING FACET — the
+    // `dietary` tag group rides on recipes in their TRUE vertical
+    // (gluten-free pizza stays in bakery + dietary:gluten-free).
+    // Canonical wording is pinned against this literal by
+    // src/lib/admin/health-scope.test.ts (drift guard).
     id: "health",
     nameFa: "سلامتی",
     nameEn: "HEALTH",
     color: "health", // Phase 1.2 token → fresh green #8BC34A (vertical-colors.ts)
-    taglineFa: "تغذیه آگاهانه و پخت سالم",
-    taglineEn: "Mindful nutrition and healthy cooking",
+    taglineFa: "تغذیه بالینی و رژیم‌درمانی",
+    taglineEn: "Clinical nutrition & therapeutic dietetics",
+    subtitleFa: "تغذیه بالینی و رژیم‌درمانی",
+    subtitleEn: "Clinical nutrition & therapeutic dietetics",
   },
 ];
 
@@ -160,6 +169,10 @@ async function main() {
         color: v.color,
         taglineFa: v.taglineFa,
         taglineEn: v.taglineEn,
+        // R2b-HF — hero subtitle (undefined = untouched, so verticals
+        // without curated copy keep whatever the admin stored)
+        subtitleFa: v.subtitleFa,
+        subtitleEn: v.subtitleEn,
       },
     });
     console.log(

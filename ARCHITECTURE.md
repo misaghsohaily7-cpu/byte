@@ -392,3 +392,66 @@ UNCHANGED; the family section islands (SCHEDULE…TEMP_GUIDE) stay where
 they always lived — `edit-client.tsx` (FAMILY tab), gated by
 `getBuilderConfig(vertical).sections`.
 
+**R2b-2 — `pastry` → `PastryBuilder`** (`editor/pastry-builder.tsx`).
+Pastry is not bread: the surface speaks MIX/BAKE and renders NO fermentation
+vocabulary (no preferment block, no starter hydration; LEAVENERS = chemical
+leavening only — the registry `leaven` type maps to OTHER in pastry, not
+LEAVENERS). It owns the pastry palette instead: an 11-group vocabulary
+(FLOURS · SUGARS · FATS · EGGS · DAIRY · LIQUIDS · LEAVENERS · FLAVORINGS ·
+FILLINGS · TOPPINGS · OTHER — `INGREDIENT_GROUP_VOCAB.pastry`, its own list,
+not bakery's seven) and the **RATIO READOUTS**, its signature:
+SUGAR:FLOUR · FAT:FLOUR · EGG:FLOUR computed from GROUP sums as `0.85 : 1`,
+absent groups reading `—`. The LIVE SUMMARY is mass/yield/oven
+(TOTAL MASS · YIELD COUNT · PER PIECE · OVEN TEMP/TIME + ratio chips) —
+never hydration. Oven temp/time edit `variation.bakingProfile`
+(`.tempC`/`.timeMin`/`.note`); yield edits `targetPieces` ×
+`targetWeightPerPieceG`; saves write `measureMode` from
+`getBuilderConfig("pastry").mode` (= "bakers").
+
+**The shared pure layer** (`src/lib/admin/builder-formula.ts`) is the
+referee both extracted builders inherit: `applyFlourLock` (lone flour → the
+immutable 100% base; blends stay editable), `flourVerdict` (the one
+Σ-flour wording, green/red), `groupOfIngredient` (curated
+`defaultGroupJson` → registry type map → OTHER; curated values outside the
+vertical's vocabulary are REJECTED per G10), `pastryRatios`/`ratioReadout`,
+and `builderSurfaceForVertical` — the dispatcher mapping itself
+(`bakery` · `pastry` · `generic`), consumed by `recipe-editor.tsx` and
+pinned in vitest. The group-curated `defaultGroups` now ride TWO payload
+paths: `getRegistries()` (R2b-1) and the formula row's ingredient in
+`getAdminRecipe()` (R2b-2) — both pruned against the vocabulary.
+
+### Health: cross-cutting + specialized (R2b-HF)
+
+Two axes, never conflated:
+
+* **SPECIALIZED** — `verticalId = "health"` holds ONLY content ABOUT
+  health: clinical guides, allergen protocols, meal-plan medicine. The
+  vertical's shipped wording (seed-taxonomy.mjs, idempotent upsert):
+  «تغذیه بالینی و رژیم‌درمانی» / "Clinical nutrition & therapeutic
+  dietetics" — tagline AND subtitle; `id`/`color` untouched.
+* **CROSS-CUTTING** — dietary needs are the `dietary` TAG GROUP (vegan,
+  vegetarian, gluten-free, dairy-free, low-fodmap, ketogenic, renal-safe,
+  low-glycemic) that rides on content in its TRUE vertical. A dietary tag
+  NEVER reassigns a recipe.
+
+| Content | True home | Facet |
+| --- | --- | --- |
+| Gluten-free pizza | `bakery` | + `dietary:gluten-free` |
+| Low-FODMAP elimination guide | `health` | — (content IS the subject) |
+| Decaf brew note | `coffee` | — (no dietary tag needed) |
+
+The rule is executable, not prose: `src/lib/admin/health-scope.ts`
+(`holdsOnlyClinicalHealthContent` predicate over any corpus,
+`sanitizeHealthWording` rejects general-cooking phrasing on the health
+hero, `attachDietaryTag`/`detachDietaryTag` preserve `verticalId` by
+identity and prune unknown slugs G10-style) — pinned by
+`health-scope.test.ts`, including a drift guard that the seed file's
+health literal matches the canonical wording.
+
+**HealthBuilder contract (R2b-4, when extracted):** it OWNS clinical
+protocol steps, dietary-compliance checks, allergen warnings (EU-14 list)
+and macro calculations (registry per-100g data → per-serving), meal-plan
+templates. It NEVER renders `bakers %`, hydration, fermentation, the flour
+lock, or brew/serve params — any of those appearing under health is a
+scope bug, not a feature.
+

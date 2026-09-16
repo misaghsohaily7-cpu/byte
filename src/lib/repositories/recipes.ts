@@ -55,6 +55,8 @@ export type AdminFormulaRow = {
     nameEn: string;
     type: string;
     waterFactor: number;
+    /** R2b-2 — vocabulary-pruned per-vertical builder groups (ONT1 data) */
+    defaultGroups: Record<string, string>;
   };
 };
 
@@ -358,6 +360,9 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
                   nameEn: true,
                   type: true,
                   waterFactor: true,
+                  // R2b-2 — the pastry builder's GROUP chip + ratio readouts
+                  // resolve from the curated per-vertical defaults
+                  defaultGroupJson: true,
                 },
               },
             },
@@ -460,6 +465,10 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
           nameEn: it.ingredient.nameEn,
           type: it.ingredient.type,
           waterFactor: it.ingredient.waterFactor,
+          defaultGroups: pruneDefaultGroups(
+            it.ingredient.defaultGroupJson ?? {},
+            INGREDIENT_GROUP_VOCAB,
+          ),
         },
       })),
       updatedAt: v.updatedAt.toISOString(),

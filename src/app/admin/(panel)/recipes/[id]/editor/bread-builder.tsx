@@ -719,7 +719,7 @@ export function BreadBuilder({
         unit: selected.measureMode === "ratio" ? "part" : "g",
         isFlour: ing.type === "flour",
         isWater: ing.type === "water",
-        ingredient: ing,
+        ingredient: { ...ing, defaultGroups: ing.defaultGroups ?? {} },
       },
     ]);
     setNewRowPick((m) => ({ ...m, [groupKey]: "" }));
@@ -771,7 +771,7 @@ export function BreadBuilder({
         unit: selected.measureMode === "ratio" ? "part" : "g",
         isFlour: ing.type === "flour",
         isWater: ing.type === "water",
-        ingredient: ing,
+        ingredient: { ...ing, defaultGroups: ing.defaultGroups ?? {} },
       },
     ]);
     setNewRowPick((m) => ({ ...m, flat: "" }));

@@ -109,7 +109,8 @@ describe("groupOfIngredient — curated default, type fallback, OTHER", () => {
     expect(groupOfIngredient(onlyCooking, "bakery")).toBe("ADD-INS");
   });
   it("unknown type → OTHER", () => {
-    expect(groupOfIngredient({ ...farina, id: "x", type: "mystery", defaultGroups: undefined }, "bakery")).toBe("OTHER");
+    const mystery: PickerIngredient = { ...farina, id: "x", type: "mystery", defaultGroups: undefined };
+    expect(groupOfIngredient(mystery, "bakery")).toBe("OTHER");
     expect(groupOfIngredient(null, "bakery")).toBe("OTHER");
   });
 });
