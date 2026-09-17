@@ -339,6 +339,43 @@ per [docs/BACKUP.md](docs/BACKUP.md) cadence (the `ont1_master_ingredient`
 migration ran against a verified custom-format dump). `npm run db:restore`
 proves a dump restores into a scratch DB with a full-table row-count diff.
 
+### Registry seed (REG1a / REG1b)
+
+`prisma/seed-registry-p1.mjs` loads the owner-provided registry parts —
+`prisma/data/registry-p1.json` (53) and `registry-p2.json` (57), both through
+**one code path and one rule set** (`node prisma/seed-registry-p1.mjs
+[path/to/part.json]`), taking the registry 10 → 63 → **120** ingredients.
+
+* **Idempotent by construction** — `upsert` on the slug key; an exact slug
+  match is an UPDATE (a second run is all-updates, counts stable), while a
+  near-duplicate (`olive-oil` vs `olive-oil-extra-virgin`) is a NEW row the
+  editor reconciles later. A post-load duplicate-slug check fails the seed.
+* **G10 gates** — every `groups[v]` token is pruned against
+  `INGREDIENT_GROUP_VOCAB`; the seed carries a `VOCAB_MIRROR` literal because
+  it is plain `.mjs` and cannot import the `.ts` module, and
+  `registry-seed.test.ts` asserts the two are **equal** so they cannot drift.
+  Tags are **reference-only**: existing `Tag` rows are connected by slug,
+  unknown slugs are skipped and warned, never minted.
+* **G1 honesty** — absent nutrition is written as `NULL`, never 0; an
+  explicit source `0` is kept as `0` (an honest zero is data — the REG1b
+  part carries 28 of them, e.g. beef carbs/fiber).
+* **Density law** — every `unit = "ml"` row must carry `densityGperMl`;
+  a missing one is set to `1.0` and logged, and a post-load assertion fails
+  the seed if any ml row escapes without a density. Solids stay `NULL` — a
+  fake density on a solid would corrupt the mlg kitchen conversion.
+* **Known gap (flagged, not papered over)** — bakery's vocabulary has no
+  `OTHER` by design (R2b-1: a bakery row must classify into a real dough
+  role) while the `BAKERY_GROUPS` palette does offer `OTHER`. Four REG1b rows
+  (potato, barley, oats, corn) therefore declare `bakery=OTHER` and get
+  pruned — they stay in the bakery world and still render `OTHER` through the
+  group type-fallback, so the intent survives. The pairs are pinned as
+  `pruneExceptions` in the test: a NEW violation fails the build. Resolving
+  the palette/vocabulary split is an owner decision, not a seed decision.
+
+The pure rules (`fixDensity`, `pruneGroups`, `selectTags`, `nutritionOf`) are
+**exported and imported by the test** — one implementation, so the suite can
+never agree with a buggy copy.
+
 ## 12. Vertical-aware ingredient picker (R2a)
 
 **One pure rule source:** `src/lib/admin/ingredient-filter.ts` —

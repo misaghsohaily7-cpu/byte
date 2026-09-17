@@ -73,14 +73,18 @@ describe("groupOfIngredient — pastry vocabulary, curated-first", () => {
     expect(groupOfIngredient({ type: "mystery" }, "pastry")).toBe("OTHER");
     expect(groupOfIngredient(null, "pastry")).toBe("OTHER");
   });
-  it("the 11-group pastry palette is exactly the shipped vocabulary", () => {
+  it("the 12-group pastry palette is exactly the shipped vocabulary", () => {
     expect(PASTRY_GROUPS.map((g) => g.key)).toEqual([
       "FLOURS", "SUGARS", "FATS", "EGGS", "DAIRY", "LIQUIDS",
-      "LEAVENERS", "FLAVORINGS", "FILLINGS", "TOPPINGS", "OTHER",
+      "LEAVENERS", "FLAVORINGS", "FILLINGS", "TOPPINGS", "NUTS_SEEDS", "OTHER",
     ]);
     expect(PASTRY_GROUPS.every((g) => g.fa.length > 0)).toBe(true);
+    // REG1a — the bilingual label for the new token
+    expect(PASTRY_GROUPS.find((g) => g.key === "NUTS_SEEDS")?.fa).toBe("بذرها و آجیل");
     expect(BAKERY_GROUPS.map((g) => g.key)).toContain("SALT");
     expect(PASTRY_GROUPS.map((g) => g.key)).not.toContain("SALT");
+    // bakery got NUTS_SEEDS too (sweet surfaces share it)
+    expect(BAKERY_GROUPS.map((g) => g.key)).toContain("NUTS_SEEDS");
   });
 });
 
@@ -192,11 +196,13 @@ describe("groupOfIngredient — health vocabulary", () => {
     const stale: BuilderIngredient = { type: "flour", defaultGroups: { health: "FLOURS" } };
     expect(groupOfIngredient(stale, "health")).toBe("GRAINS");
   });
-  it("the 8-group clinical palette is exact, bilingual and dispatched", () => {
+  it("the 9-group clinical palette is exact, bilingual and dispatched", () => {
     expect(HEALTH_GROUPS.map((g) => g.key)).toEqual([
-      "PROTEIN", "PRODUCE", "GRAINS", "DAIRY", "FATS", "SWEETENERS", "FLUIDS", "OTHER",
+      "PROTEIN", "PRODUCE", "GRAINS", "DAIRY", "FATS", "SWEETENERS", "FLUIDS", "DISTILLATES", "OTHER",
     ]);
     expect(HEALTH_GROUPS.every((g) => g.fa.length > 0)).toBe(true);
+    // REG1a — عرقـیات (herbal waters, not spirits)
+    expect(HEALTH_GROUPS.find((g) => g.key === "DISTILLATES")?.fa).toBe("عرقیات");
     expect(groupsForVertical("health")).toBe(HEALTH_GROUPS);
   });
 });
@@ -442,7 +448,7 @@ describe("the bar palettes (R2b-5)", () => {
     // every group is bilingual (G5)
     expect(COFFEE_GROUPS.every((g) => g.fa.trim().length > 0)).toBe(true);
   });
-  it("drinks: 9 groups for the glass", () => {
+  it("drinks: 10 groups for the glass", () => {
     expect(DRINKS_GROUPS.map((g) => g.key)).toEqual([
       "BASE",
       "JUICES",
@@ -452,9 +458,12 @@ describe("the bar palettes (R2b-5)", () => {
       "SODA",
       "ICE",
       "GARNISH",
+      "DISTILLATES",
       "OTHER",
     ]);
     expect(DRINKS_GROUPS.every((g) => g.fa.trim().length > 0)).toBe(true);
+    // REG1a — عرقیات on the bar palette: floral waters, NOT spirits
+    expect(DRINKS_GROUPS.find((g) => g.key === "DISTILLATES")?.fa).toBe("عرقیات");
   });
   it("no bar palette carries dough or spirit vocabulary (honesty)", () => {
     const all = [...COFFEE_GROUPS, ...DRINKS_GROUPS].map((g) => `${g.key} ${g.fa}`);

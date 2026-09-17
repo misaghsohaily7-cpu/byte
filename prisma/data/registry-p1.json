@@ -1,0 +1,1481 @@
+[
+  {
+    "slug": "flour-sangak",
+    "nameFa": "آرد سنگک",
+    "nameEn": "Sangak Whole Wheat Flour",
+    "type": "flour",
+    "verticals": ["bakery", "health"],
+    "groups": {
+      "bakery": "FLOURS",
+      "health": "GRAINS"
+    },
+    "tags": {
+      "allergen": ["gluten"],
+      "dietary": ["vegetarian", "vegan"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Wheat flour, whole-grain",
+    "matchQuality": "close",
+    "fdcId": 170283,
+    "nutritionPer100": {
+      "kcal": 332,
+      "protein": 13.2,
+      "carbs": 72.0,
+      "fat": 2.5,
+      "fiber": 10.7
+    }
+  },
+  {
+    "slug": "flour-barbari",
+    "nameFa": "آرد بربری",
+    "nameEn": "Barbari Wheat Flour",
+    "type": "flour",
+    "verticals": ["bakery"],
+    "groups": {
+      "bakery": "FLOURS"
+    },
+    "tags": {
+      "allergen": ["gluten"],
+      "dietary": ["vegetarian", "vegan"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Wheat flour, white, bread, enriched",
+    "matchQuality": "close",
+    "fdcId": 173757,
+    "nutritionPer100": {
+      "kcal": 361,
+      "protein": 12.0,
+      "carbs": 72.5,
+      "fat": 1.7,
+      "fiber": 2.4
+    }
+  },
+  {
+    "slug": "flour-taftoon",
+    "nameFa": "آرد تافتون و لواش",
+    "nameEn": "Taftoon Wheat Flour",
+    "type": "flour",
+    "verticals": ["bakery"],
+    "groups": {
+      "bakery": "FLOURS"
+    },
+    "tags": {
+      "allergen": ["gluten"],
+      "dietary": ["vegetarian", "vegan"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Wheat flour, white, all-purpose, enriched",
+    "matchQuality": "close",
+    "fdcId": 168939,
+    "nutritionPer100": {
+      "kcal": 364,
+      "protein": 10.3,
+      "carbs": 76.3,
+      "fat": 1.0,
+      "fiber": 2.7
+    }
+  },
+  {
+    "slug": "flour-pastry-cake",
+    "nameFa": "آرد نول (شیرینی‌پزی)",
+    "nameEn": "Pastry Flour",
+    "type": "flour",
+    "verticals": ["bakery", "pastry"],
+    "groups": {
+      "bakery": "FLOURS",
+      "pastry": "FLOURS"
+    },
+    "tags": {
+      "allergen": ["gluten"],
+      "dietary": ["vegetarian", "vegan"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Wheat flour, white, cake",
+    "matchQuality": "exact",
+    "fdcId": 170280,
+    "nutritionPer100": {
+      "kcal": 362,
+      "protein": 7.8,
+      "carbs": 78.5,
+      "fat": 0.8,
+      "fiber": 1.6
+    }
+  },
+  {
+    "slug": "water-drinking",
+    "nameFa": "آب آشامیدنی",
+    "nameEn": "Drinking Water",
+    "type": "water",
+    "verticals": ["bakery", "pastry", "cooking", "health", "coffee", "drinks"],
+    "groups": {
+      "bakery": "LIQUIDS",
+      "pastry": "LIQUIDS",
+      "cooking": "LIQUID",
+      "health": "FLUIDS",
+      "coffee": "WATER",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "ketogenic", "renal-safe", "low-glycemic"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.0,
+    "usdaQuery": "Water, bottled, generic",
+    "matchQuality": "exact",
+    "fdcId": 174526,
+    "nutritionPer100": {
+      "kcal": 0,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "salt-table",
+    "nameFa": "نمک خوراکی",
+    "nameEn": "Table Salt",
+    "type": "salt",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "SALT",
+      "pastry": "OTHER",
+      "cooking": "SEASONING",
+      "health": "OTHER"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "ketogenic", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Salt, table",
+    "matchQuality": "exact",
+    "fdcId": 173468,
+    "nutritionPer100": {
+      "kcal": 0,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "yeast-active-dry",
+    "nameFa": "خمیرمایه خشک فعال",
+    "nameEn": "Active Dry Yeast",
+    "type": "leaven",
+    "verticals": ["bakery", "pastry"],
+    "groups": {
+      "bakery": "LEAVENING",
+      "pastry": "LEAVENERS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Yeast, baker's, active dry",
+    "matchQuality": "exact",
+    "fdcId": 175027,
+    "nutritionPer100": {
+      "kcal": 325,
+      "protein": 40.4,
+      "carbs": 41.2,
+      "fat": 7.6,
+      "fiber": 26.9
+    }
+  },
+  {
+    "slug": "butter-unsalted",
+    "nameFa": "کره پاستوریزه بی‌نمک",
+    "nameEn": "Unsalted Butter",
+    "type": "fat",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "FATS",
+      "pastry": "FATS",
+      "cooking": "FAT",
+      "health": "FATS"
+    },
+    "tags": {
+      "allergen": ["milk"],
+      "dietary": ["vegetarian", "gluten-free", "ketogenic", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": 0.911,
+    "usdaQuery": "Butter, without salt",
+    "matchQuality": "exact",
+    "fdcId": 173410,
+    "nutritionPer100": {
+      "kcal": 717,
+      "protein": 0.9,
+      "carbs": 0.1,
+      "fat": 81.1,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "ghee-animal-roghan-heivani",
+    "nameFa": "روغن حیوانی (کرمانشاهی)",
+    "nameEn": "Iranian Ghee (Animal Butter Oil)",
+    "type": "fat",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "FATS",
+      "pastry": "FATS",
+      "cooking": "FAT",
+      "health": "FATS"
+    },
+    "tags": {
+      "allergen": ["milk"],
+      "dietary": ["vegetarian", "gluten-free", "ketogenic", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": 0.905,
+    "usdaQuery": "Butter oil, anhydrous",
+    "matchQuality": "close",
+    "fdcId": 175034,
+    "nutritionPer100": {
+      "kcal": 876,
+      "protein": 0.3,
+      "carbs": 0.0,
+      "fat": 99.5,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "sheep-tail-fat-donbeh",
+    "nameFa": "دنبه گوسفندی",
+    "nameEn": "Sheep Tail Fat (Donbeh)",
+    "type": "fat",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "FAT",
+      "health": "FATS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["gluten-free", "dairy-free", "ketogenic", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Tallow, mutton",
+    "matchQuality": "close",
+    "fdcId": 171701,
+    "nutritionPer100": {
+      "kcal": 902,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 100.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "sugar-white-granulated",
+    "nameFa": "شکر سفید",
+    "nameEn": "Granulated White Sugar",
+    "type": "sweetener",
+    "verticals": ["bakery", "pastry", "cooking", "health", "coffee", "drinks"],
+    "groups": {
+      "bakery": "SWEETENERS",
+      "pastry": "SUGARS",
+      "cooking": "SEASONING",
+      "health": "SWEETENERS",
+      "coffee": "SWEETENERS",
+      "drinks": "SYRUPS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Sugars, granulated",
+    "matchQuality": "exact",
+    "fdcId": 169655,
+    "nutritionPer100": {
+      "kcal": 387,
+      "protein": 0.0,
+      "carbs": 99.8,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "pomegranate-molasses",
+    "nameFa": "رب انار",
+    "nameEn": "Pomegranate Molasses",
+    "type": "liquid",
+    "verticals": ["cooking", "health", "drinks"],
+    "groups": {
+      "cooking": "SAUCE",
+      "health": "OTHER",
+      "drinks": "SYRUPS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.35,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 268,
+      "protein": 0.5,
+      "carbs": 66.0,
+      "fat": 0.1,
+      "fiber": 0.5
+    }
+  },
+  {
+    "slug": "grape-molasses-doushab",
+    "nameFa": "شیره انگور (دوشاب)",
+    "nameEn": "Grape Molasses (Doushab)",
+    "type": "sweetener",
+    "verticals": ["bakery", "pastry", "cooking", "health", "drinks"],
+    "groups": {
+      "bakery": "SWEETENERS",
+      "pastry": "SUGARS",
+      "cooking": "BASE",
+      "health": "SWEETENERS",
+      "drinks": "SYRUPS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.40,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 290,
+      "protein": 0.8,
+      "carbs": 71.0,
+      "fat": 0.0,
+      "fiber": 0.2
+    }
+  },
+  {
+    "slug": "tahini-ardeh",
+    "nameFa": "ارده (خمیر کنجد)",
+    "nameEn": "Tahini (Sesame Paste)",
+    "type": "nut",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FILLINGS",
+      "cooking": "BASE",
+      "health": "FATS"
+    },
+    "tags": {
+      "allergen": ["sesame"],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "ketogenic", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": 1.04,
+    "usdaQuery": "Sesame butter, tahini, from roasted and toasted kernels",
+    "matchQuality": "exact",
+    "fdcId": 170188,
+    "nutritionPer100": {
+      "kcal": 595,
+      "protein": 17.0,
+      "carbs": 21.2,
+      "fat": 53.7,
+      "fiber": 9.3
+    }
+  },
+  {
+    "slug": "kashk-fermented-whey",
+    "nameFa": "کشک تغلیظ‌شده",
+    "nameEn": "Kashk (Liquid Fermented Whey)",
+    "type": "dairy",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "SAUCE",
+      "health": "DAIRY"
+    },
+    "tags": {
+      "allergen": ["milk"],
+      "dietary": ["vegetarian", "gluten-free", "ketogenic", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": 1.08,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 115,
+      "protein": 13.0,
+      "carbs": 8.0,
+      "fat": 3.5,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "qarehqoroot-qara",
+    "nameFa": "قره‌قروت (قارا)",
+    "nameEn": "Qarehqoroot (Tart Whey Concentrate)",
+    "type": "dairy",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "SEASONING",
+      "health": "OTHER"
+    },
+    "tags": {
+      "allergen": ["milk"],
+      "dietary": ["vegetarian", "gluten-free", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 240,
+      "protein": 10.0,
+      "carbs": 48.0,
+      "fat": 0.8,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "cheese-lighvan",
+    "nameFa": "پنیر لیقوان (گوسفندی)",
+    "nameEn": "Lighvan Brined Sheep Cheese",
+    "type": "dairy",
+    "verticals": ["bakery", "cooking", "health"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "cooking": "PROTEIN",
+      "health": "DAIRY"
+    },
+    "tags": {
+      "allergen": ["milk"],
+      "dietary": ["vegetarian", "gluten-free", "ketogenic", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Cheese, feta",
+    "matchQuality": "close",
+    "fdcId": 173420,
+    "nutritionPer100": {
+      "kcal": 264,
+      "protein": 14.2,
+      "carbs": 4.1,
+      "fat": 21.3,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "verjuice-abghooreh",
+    "nameFa": "آبغوره",
+    "nameEn": "Verjuice (Sour Grape Juice)",
+    "type": "liquid",
+    "verticals": ["cooking", "health", "drinks"],
+    "groups": {
+      "cooking": "SEASONING",
+      "health": "FLUIDS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.025,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 20,
+      "protein": 0.2,
+      "carbs": 4.5,
+      "fat": 0.0,
+      "fiber": 0.1
+    }
+  },
+  {
+    "slug": "lemon-juice-fresh-ablimoo",
+    "nameFa": "آب‌لیمو ترش تازه",
+    "nameEn": "Fresh Lemon Juice",
+    "type": "liquid",
+    "verticals": ["cooking", "health", "drinks"],
+    "groups": {
+      "cooking": "SEASONING",
+      "health": "FLUIDS",
+      "drinks": "JUICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.03,
+    "usdaQuery": "Lemon juice, raw",
+    "matchQuality": "exact",
+    "fdcId": 171413,
+    "nutritionPer100": {
+      "kcal": 22,
+      "protein": 0.4,
+      "carbs": 6.9,
+      "fat": 0.2,
+      "fiber": 0.3
+    }
+  },
+  {
+    "slug": "rosewater-golab",
+    "nameFa": "گلاب سنتی",
+    "nameEn": "Rosewater",
+    "type": "liquid",
+    "verticals": ["pastry", "coffee", "drinks"],
+    "groups": {
+      "pastry": "FLAVORINGS",
+      "coffee": "SYRUPS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.0,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 0,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "distillate-mint-araq-naana",
+    "nameFa": "عرق نعنا (بدون الکل)",
+    "nameEn": "Mint Water Distillate",
+    "type": "liquid",
+    "verticals": ["health", "drinks"],
+    "groups": {
+      "health": "FLUIDS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.0,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 0,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "distillate-bidmeshk",
+    "nameFa": "عرق بیدمشک (بدون الکل)",
+    "nameEn": "Willow Bark Distillate (Bidmeshk)",
+    "type": "liquid",
+    "verticals": ["health", "drinks"],
+    "groups": {
+      "health": "FLUIDS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.0,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 0,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "lime-dried-limoo-omani",
+    "nameFa": "لیمو عمانی خشک",
+    "nameEn": "Persian Dried Lime",
+    "type": "spice",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "SEASONING",
+      "health": "OTHER"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Limes, raw",
+    "matchQuality": "close",
+    "fdcId": 168155,
+    "nutritionPer100": {
+      "kcal": 156,
+      "protein": 3.2,
+      "carbs": 35.0,
+      "fat": 0.8,
+      "fiber": 12.0
+    }
+  },
+  {
+    "slug": "sumac-powder",
+    "nameFa": "سماق قرمز",
+    "nameEn": "Ground Sumac",
+    "type": "spice",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "SEASONING",
+      "health": "OTHER"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Spices, sumac",
+    "matchQuality": "close",
+    "fdcId": 170932,
+    "nutritionPer100": {
+      "kcal": 250,
+      "protein": 5.0,
+      "carbs": 38.0,
+      "fat": 8.0,
+      "fiber": 14.5
+    }
+  },
+  {
+    "slug": "golpar-hogweed-spice",
+    "nameFa": "گلپر پودرشده",
+    "nameEn": "Persian Hogweed Powder (Golpar)",
+    "type": "spice",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "SEASONING",
+      "health": "OTHER"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 280,
+      "protein": 8.5,
+      "carbs": 52.0,
+      "fat": 4.0,
+      "fiber": 18.0
+    }
+  },
+  {
+    "slug": "barberry-zereshk-dried",
+    "nameFa": "زرشک پفکی خشک",
+    "nameEn": "Dried Persian Barberry",
+    "type": "fruit",
+    "verticals": ["pastry", "cooking", "health", "drinks"],
+    "groups": {
+      "pastry": "TOPPINGS",
+      "cooking": "GARNISH",
+      "health": "PRODUCE",
+      "drinks": "GARNISH"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 285,
+      "protein": 3.6,
+      "carbs": 63.9,
+      "fat": 0.8,
+      "fiber": 14.2
+    }
+  },
+  {
+    "slug": "herb-tareh-persian-leek",
+    "nameFa": "تره تازه",
+    "nameEn": "Persian Leek (Tareh)",
+    "type": "herb",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Chives, raw",
+    "matchQuality": "close",
+    "fdcId": 172230,
+    "nutritionPer100": {
+      "kcal": 30,
+      "protein": 3.3,
+      "carbs": 4.4,
+      "fat": 0.7,
+      "fiber": 2.5
+    }
+  },
+  {
+    "slug": "herb-shivid-dill",
+    "nameFa": "شوید تازه",
+    "nameEn": "Fresh Dill",
+    "type": "herb",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Dill weed, fresh",
+    "matchQuality": "exact",
+    "fdcId": 172232,
+    "nutritionPer100": {
+      "kcal": 43,
+      "protein": 3.5,
+      "carbs": 7.0,
+      "fat": 1.1,
+      "fiber": 2.1
+    }
+  },
+  {
+    "slug": "herb-marzeh-savory",
+    "nameFa": "مرزه تازه",
+    "nameEn": "Fresh Summer Savory",
+    "type": "herb",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Spices, savory, ground",
+    "matchQuality": "close",
+    "fdcId": 170931,
+    "nutritionPer100": {
+      "kcal": 42,
+      "protein": 3.1,
+      "carbs": 6.8,
+      "fat": 0.9,
+      "fiber": 3.0
+    }
+  },
+  {
+    "slug": "herb-geshniz-coriander",
+    "nameFa": "گشنیز تازه",
+    "nameEn": "Fresh Cilantro",
+    "type": "herb",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Coriander (cilantro) leaves, raw",
+    "matchQuality": "exact",
+    "fdcId": 169997,
+    "nutritionPer100": {
+      "kcal": 23,
+      "protein": 2.1,
+      "carbs": 3.7,
+      "fat": 0.5,
+      "fiber": 2.8
+    }
+  },
+  {
+    "slug": "herb-jafari-parsley",
+    "nameFa": "جعفری تازه",
+    "nameEn": "Fresh Parsley",
+    "type": "herb",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Parsley, fresh",
+    "matchQuality": "exact",
+    "fdcId": 170416,
+    "nutritionPer100": {
+      "kcal": 36,
+      "protein": 3.0,
+      "carbs": 6.3,
+      "fat": 0.8,
+      "fiber": 3.3
+    }
+  },
+  {
+    "slug": "saffron-threads",
+    "nameFa": "زعفران سرگل ایرانی",
+    "nameEn": "Saffron Threads",
+    "type": "spice",
+    "verticals": ["bakery", "pastry", "cooking", "coffee", "drinks"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS",
+      "cooking": "SEASONING",
+      "coffee": "SPICES",
+      "drinks": "SPICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Spices, saffron",
+    "matchQuality": "exact",
+    "fdcId": 170930,
+    "nutritionPer100": {
+      "kcal": 310,
+      "protein": 11.4,
+      "carbs": 65.4,
+      "fat": 5.9,
+      "fiber": 3.9
+    }
+  },
+  {
+    "slug": "cardamom-green-ground",
+    "nameFa": "هل سبز پودرشده",
+    "nameEn": "Ground Green Cardamom",
+    "type": "spice",
+    "verticals": ["bakery", "pastry", "cooking", "coffee", "drinks"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS",
+      "cooking": "SEASONING",
+      "coffee": "SPICES",
+      "drinks": "SPICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Spices, cardamom",
+    "matchQuality": "exact",
+    "fdcId": 170924,
+    "nutritionPer100": {
+      "kcal": 311,
+      "protein": 10.8,
+      "carbs": 68.5,
+      "fat": 6.7,
+      "fiber": 28.0
+    }
+  },
+  {
+    "slug": "rock-candy-nabat",
+    "nameFa": "نبات زعفرانی",
+    "nameEn": "Saffron Rock Candy (Nabat)",
+    "type": "sweetener",
+    "verticals": ["coffee", "drinks", "health"],
+    "groups": {
+      "coffee": "SWEETENERS",
+      "drinks": "SYRUPS",
+      "health": "SWEETENERS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Sugars, granulated",
+    "matchQuality": "close",
+    "fdcId": 169655,
+    "nutritionPer100": {
+      "kcal": 387,
+      "protein": 0.0,
+      "carbs": 99.8,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "dates-mazafati",
+    "nameFa": "خرما مضافتی بم",
+    "nameEn": "Mazafati Fresh Dates",
+    "type": "fruit",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FILLINGS",
+      "cooking": "BASE",
+      "health": "PRODUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Dates, medjool",
+    "matchQuality": "close",
+    "fdcId": 168191,
+    "nutritionPer100": {
+      "kcal": 277,
+      "protein": 1.8,
+      "carbs": 75.0,
+      "fat": 0.2,
+      "fiber": 6.7
+    }
+  },
+  {
+    "slug": "pistachio-kernel-iranian",
+    "nameFa": "مغز پسته‌ی ایرانی",
+    "nameEn": "Iranian Pistachio Kernel",
+    "type": "nut",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "TOPPINGS",
+      "cooking": "GARNISH",
+      "health": "FATS"
+    },
+    "tags": {
+      "allergen": ["tree-nut"],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "ketogenic", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Nuts, pistachio nuts, raw",
+    "matchQuality": "exact",
+    "fdcId": 170184,
+    "nutritionPer100": {
+      "kcal": 560,
+      "protein": 20.2,
+      "carbs": 27.2,
+      "fat": 45.3,
+      "fiber": 10.6
+    }
+  },
+  {
+    "slug": "walnut-kernel",
+    "nameFa": "مغز گردو",
+    "nameEn": "Walnut Kernel",
+    "type": "nut",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FILLINGS",
+      "cooking": "BASE",
+      "health": "FATS"
+    },
+    "tags": {
+      "allergen": ["tree-nut"],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "ketogenic", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Nuts, walnuts, english",
+    "matchQuality": "exact",
+    "fdcId": 170187,
+    "nutritionPer100": {
+      "kcal": 654,
+      "protein": 15.2,
+      "carbs": 13.7,
+      "fat": 65.2,
+      "fiber": 6.7
+    }
+  },
+  {
+    "slug": "chickpeas-iranian-labeh",
+    "nameFa": "نخود ایرانی",
+    "nameEn": "Whole Chickpeas",
+    "type": "legume",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "PROTEIN",
+      "health": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Chickpeas, mature seeds, raw",
+    "matchQuality": "exact",
+    "fdcId": 173756,
+    "nutritionPer100": {
+      "kcal": 378,
+      "protein": 20.5,
+      "carbs": 63.0,
+      "fat": 6.0,
+      "fiber": 12.2
+    }
+  },
+  {
+    "slug": "split-peas-lapeh",
+    "nameFa": "لپه زرد",
+    "nameEn": "Yellow Split Peas",
+    "type": "legume",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "PROTEIN",
+      "health": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Split peas, mature seeds, dry",
+    "matchQuality": "exact",
+    "fdcId": 172421,
+    "nutritionPer100": {
+      "kcal": 352,
+      "protein": 24.6,
+      "carbs": 63.7,
+      "fat": 1.2,
+      "fiber": 25.5
+    }
+  },
+  {
+    "slug": "coffee-espresso-beans",
+    "nameFa": "دانه قهوه اسپرسو (برشته)",
+    "nameEn": "Roasted Espresso Coffee Beans",
+    "type": "other",
+    "verticals": ["coffee", "drinks"],
+    "groups": {
+      "coffee": "BEANS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "ketogenic", "renal-safe", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Coffee, brewed, espresso, restaurant-prepared",
+    "matchQuality": "close",
+    "fdcId": 171891,
+    "nutritionPer100": {
+      "kcal": 2,
+      "protein": 0.1,
+      "carbs": 0.0,
+      "fat": 0.2,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "milk-whole-pasteurized",
+    "nameFa": "شیر تازه کامل (۳٫۲٪ چربی)",
+    "nameEn": "Pasteurized Whole Milk",
+    "type": "dairy",
+    "verticals": ["bakery", "pastry", "cooking", "health", "coffee", "drinks"],
+    "groups": {
+      "bakery": "LIQUIDS",
+      "pastry": "DAIRY",
+      "cooking": "LIQUID",
+      "health": "DAIRY",
+      "coffee": "MILK",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": ["milk"],
+      "dietary": ["vegetarian", "gluten-free", "low-glycemic"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.03,
+    "usdaQuery": "Milk, whole, 3.25% milkfat",
+    "matchQuality": "exact",
+    "fdcId": 171265,
+    "nutritionPer100": {
+      "kcal": 61,
+      "protein": 3.2,
+      "carbs": 4.8,
+      "fat": 3.3,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "milk-oat-plant-based",
+    "nameFa": "شیر جو دو سر (گیاهی)",
+    "nameEn": "Oat Milk",
+    "type": "liquid",
+    "verticals": ["health", "coffee", "drinks"],
+    "groups": {
+      "health": "FLUIDS",
+      "coffee": "MILK",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "dairy-free"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.03,
+    "usdaQuery": "Oat milk, unsweetened",
+    "matchQuality": "exact",
+    "fdcId": 1097512,
+    "nutritionPer100": {
+      "kcal": 43,
+      "protein": 1.0,
+      "carbs": 7.0,
+      "fat": 1.5,
+      "fiber": 0.8
+    }
+  },
+  {
+    "slug": "ice-cubes",
+    "nameFa": "یخ قالبی",
+    "nameEn": "Ice Cubes",
+    "type": "water",
+    "verticals": ["coffee", "drinks"],
+    "groups": {
+      "coffee": "ICE",
+      "drinks": "ICE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "ketogenic", "renal-safe", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": 0.917,
+    "usdaQuery": "Water, bottled, generic",
+    "matchQuality": "exact",
+    "fdcId": 174526,
+    "nutritionPer100": {
+      "kcal": 0,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "soda-water-carbonated",
+    "nameFa": "آب گازدار (سودا)",
+    "nameEn": "Carbonated Soda Water",
+    "type": "water",
+    "verticals": ["drinks"],
+    "groups": {
+      "drinks": "SODA"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "ketogenic", "renal-safe", "low-glycemic"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.0,
+    "usdaQuery": "Beverages, carbonated, club soda",
+    "matchQuality": "exact",
+    "fdcId": 171867,
+    "nutritionPer100": {
+      "kcal": 0,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 0.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "chia-seeds-badrang",
+    "nameFa": "تخم شربتی / چیا",
+    "nameEn": "Chia Seeds / Basil Seeds",
+    "type": "produce",
+    "verticals": ["health", "drinks"],
+    "groups": {
+      "health": "PRODUCE",
+      "drinks": "GARNISH"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Seeds, chia seeds, dried",
+    "matchQuality": "close",
+    "fdcId": 170554,
+    "nutritionPer100": {
+      "kcal": 486,
+      "protein": 16.5,
+      "carbs": 42.1,
+      "fat": 30.7,
+      "fiber": 34.4
+    }
+  },
+  {
+    "slug": "khakshir-flixweed-seeds",
+    "nameFa": "خاکشیر",
+    "nameEn": "Flixweed Seeds (Khakshir)",
+    "type": "produce",
+    "verticals": ["health", "drinks"],
+    "groups": {
+      "health": "PRODUCE",
+      "drinks": "GARNISH"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": null,
+    "matchQuality": "none",
+    "fdcId": null,
+    "nutritionPer100": {
+      "kcal": 390,
+      "protein": 22.0,
+      "carbs": 35.0,
+      "fat": 18.0,
+      "fiber": 22.0
+    }
+  },
+  {
+    "slug": "beef-ground-lean",
+    "nameFa": "گوشت چرخ‌کرده گوساله",
+    "nameEn": "Lean Ground Beef",
+    "type": "protein",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "PROTEIN",
+      "health": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["gluten-free", "dairy-free", "ketogenic", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Beef, ground, 85% lean meat / 15% fat, raw",
+    "matchQuality": "exact",
+    "fdcId": 174032,
+    "nutritionPer100": {
+      "kcal": 215,
+      "protein": 19.2,
+      "carbs": 0.0,
+      "fat": 15.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "chicken-breast-boneless",
+    "nameFa": "سینه مرغ بی‌استخوان",
+    "nameEn": "Boneless Chicken Breast",
+    "type": "protein",
+    "verticals": ["cooking", "health"],
+    "groups": {
+      "cooking": "PROTEIN",
+      "health": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["gluten-free", "dairy-free", "ketogenic", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Chicken, broiler or fryers, breast, meat only, raw",
+    "matchQuality": "exact",
+    "fdcId": 171077,
+    "nutritionPer100": {
+      "kcal": 120,
+      "protein": 22.5,
+      "carbs": 0.0,
+      "fat": 2.6,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "olive-oil-extra-virgin",
+    "nameFa": "روغن زیتون فرابکر",
+    "nameEn": "Extra Virgin Olive Oil",
+    "type": "fat",
+    "verticals": ["cooking", "health", "bakery"],
+    "groups": {
+      "cooking": "FAT",
+      "health": "FATS",
+      "bakery": "FATS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "ketogenic", "low-fodmap", "low-glycemic", "renal-safe"]
+    },
+    "unit": "ml",
+    "densityGperMl": 0.918,
+    "usdaQuery": "Oil, olive, salad or cooking",
+    "matchQuality": "exact",
+    "fdcId": 171413,
+    "nutritionPer100": {
+      "kcal": 884,
+      "protein": 0.0,
+      "carbs": 0.0,
+      "fat": 100.0,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "egg-whole-fresh",
+    "nameFa": "تخم‌مرغ تازه",
+    "nameEn": "Fresh Whole Egg",
+    "type": "protein",
+    "verticals": ["bakery", "pastry", "cooking", "health"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "EGGS",
+      "cooking": "PROTEIN",
+      "health": "PROTEIN"
+    },
+    "tags": {
+      "allergen": ["egg"],
+      "dietary": ["vegetarian", "gluten-free", "dairy-free", "ketogenic", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Egg, whole, raw, fresh",
+    "matchQuality": "exact",
+    "fdcId": 172183,
+    "nutritionPer100": {
+      "kcal": 143,
+      "protein": 12.6,
+      "carbs": 0.7,
+      "fat": 9.5,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "vanilla-extract",
+    "nameFa": "عصاره وانیل (بر پایه آب)",
+    "nameEn": "Vanilla Extract (Water-Based)",
+    "type": "additive",
+    "verticals": ["pastry", "coffee", "drinks"],
+    "groups": {
+      "pastry": "FLAVORINGS",
+      "coffee": "SYRUPS",
+      "drinks": "SYRUPS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "ml",
+    "densityGperMl": 1.0,
+    "usdaQuery": "Vanilla extract",
+    "matchQuality": "close",
+    "fdcId": 171320,
+    "nutritionPer100": {
+      "kcal": 288,
+      "protein": 0.1,
+      "carbs": 12.7,
+      "fat": 0.1,
+      "fiber": 0.0
+    }
+  },
+  {
+    "slug": "cocoa-powder-unsweetened",
+    "nameFa": "پودر کاکائو تلخ",
+    "nameEn": "Unsweetened Cocoa Powder",
+    "type": "additive",
+    "verticals": ["bakery", "pastry", "coffee", "drinks"],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS",
+      "coffee": "SWEETENERS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": ["vegan", "vegetarian", "gluten-free", "dairy-free", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "g",
+    "densityGperMl": null,
+    "usdaQuery": "Cocoa, dry powder, unsweetened",
+    "matchQuality": "exact",
+    "fdcId": 169593,
+    "nutritionPer100": {
+      "kcal": 228,
+      "protein": 19.6,
+      "carbs": 57.9,
+      "fat": 13.7,
+      "fiber": 33.2
+    }
+  },
+  {
+    "slug": "heavy-cream",
+    "nameFa": "خامه صبحانه (۳۰٪ چربی)",
+    "nameEn": "Heavy Cream (30% Fat)",
+    "type": "dairy",
+    "verticals": ["pastry", "cooking", "coffee"],
+    "groups": {
+      "pastry": "DAIRY",
+      "cooking": "FAT",
+      "coffee": "MILK"
+    },
+    "tags": {
+      "allergen": ["milk"],
+      "dietary": ["vegetarian", "gluten-free", "ketogenic", "low-fodmap", "low-glycemic"]
+    },
+    "unit": "ml",
+    "densityGperMl": 0.994,
+    "usdaQuery": "Cream, fluid, heavy whipping",
+    "matchQuality": "exact",
+    "fdcId": 170859,
+    "nutritionPer100": {
+      "kcal": 340,
+      "protein": 2.8,
+      "carbs": 2.7,
+      "fat": 36.1,
+      "fiber": 0.0
+    }
+  }
+]

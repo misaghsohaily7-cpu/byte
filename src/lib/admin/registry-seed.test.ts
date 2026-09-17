@@ -1,0 +1,302 @@
+/**
+ * registry-seed.test.ts — REG1a/REG1b seed contract.
+ *
+ * Both data parts run through ONE rule set: the pure rules are imported from
+ * the seed itself (one implementation — the test can never agree with a
+ * buggy copy), and every record is validated against the CANONICAL
+ * vocabulary + tag sets, so what the seed accepts is exactly what the
+ * builders render. DB idempotency is proven by running the seed twice from
+ * the CLI (the suite has no DB harness by design); the upsert-by-slug
+ * contract is pinned here.
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { INGREDIENT_GROUP_VOCAB } from "./vertical-builders";
+import {
+  DENSITY_DEFAULT,
+  VOCAB_MIRROR,
+  fixDensity,
+  nutritionOf,
+  pruneGroups,
+  selectTags,
+} from "../../../prisma/seed-registry-p1.mjs";
+
+const SEED_SRC = readFileSync(
+  path.join(process.cwd(), "prisma", "seed-registry-p1.mjs"),
+  "utf8",
+);
+
+/* the two tag families the ontology/taxonomy seeds mint (the ONLY slugs the
+ * registry seed may reference — reference-only is the G10 contract) */
+const ALLERGEN_SLAGS = [
+  "celery", "crustacean", "egg", "fish", "gluten", "lupin", "milk",
+  "mollusk", "mustard", "peanut", "sesame", "soy", "sulfite", "tree-nut",
+];
+const DIETARY_SLAGS = [
+  "dairy-free", "gluten-free", "ketogenic", "low-fodmap", "low-glycemic",
+  "renal-safe", "vegan", "vegetarian",
+];
+/* the registry `type` column is open; this is the editable vocabulary the
+ * ingredients manager offers (src/app/admin/(panel)/ingredients/
+ * ingredients-client.tsx TYPES) — the seed may not write a type the form
+ * cannot represent (an edit would silently retype the row) */
+const REGISTRY_TYPES = [
+  "flour", "water", "salt", "leaven", "fat", "additive",
+  "dairy", "egg", "fruit", "grain", "herb", "legume", "liquid",
+  "nut", "produce", "protein", "spice", "sweetener", "other",
+];
+
+type SeedRecord = {
+  slug: string;
+  nameFa?: string;
+  nameEn?: string;
+  type: string;
+  unit?: string | null;
+  densityGperMl?: number | null;
+  verticals?: string[];
+  groups?: Record<string, string> | null;
+  tags?: { allergen?: string[]; dietary?: string[] } | null;
+  nutritionPer100?: Record<string, number> | null;
+};
+
+/**
+ * The data parts. `pruneExceptions` are the (slug, vertical=token) pairs the
+ * vocabulary REJECTS on purpose — pinned so a NEW violation fails the build
+ * while these documented ones stay visible instead of silently pruned.
+ *
+ * REG1b: potato/barley/oats/corn declare bakery=OTHER, but bakery's
+ * vocabulary has no OTHER by design (R2b-1: a bakery row must classify into
+ * a real dough role) while BAKERY_GROUPS — the palette — does offer OTHER.
+ * The prune drops the entry and the row still renders OTHER through the
+ * type fallback, so the intent survives; the palette/vocab split is flagged
+ * for the owner rather than papered over here.
+ */
+const PARTS: {
+  file: string;
+  expected: number;
+  pruneExceptions: string[];
+}[] = [
+  { file: "registry-p1.json", expected: 53, pruneExceptions: [] },
+  {
+    file: "registry-p2.json",
+    expected: 57,
+    pruneExceptions: [
+      "barley: bakery=OTHER",
+      "corn: bakery=OTHER",
+      "oats: bakery=OTHER",
+      "potato: bakery=OTHER",
+    ],
+  },
+];
+
+const loadPart = (file: string): SeedRecord[] =>
+  JSON.parse(
+    readFileSync(path.join(process.cwd(), "prisma", "data", file), "utf8"),
+  ) as SeedRecord[];
+
+describe("REG1a — the seed's vocab mirror cannot drift from the builders", () => {
+  it("VOCAB_MIRROR === INGREDIENT_GROUP_VOCAB (the prune and the seed gate one set)", () => {
+    expect(VOCAB_MIRROR).toEqual(INGREDIENT_GROUP_VOCAB);
+  });
+  it("the REG1a tokens landed in both places", () => {
+    expect(INGREDIENT_GROUP_VOCAB.drinks).toContain("DISTILLATES");
+    expect(INGREDIENT_GROUP_VOCAB.health).toContain("DISTILLATES");
+    expect(INGREDIENT_GROUP_VOCAB.bakery).toContain("NUTS_SEEDS");
+    expect(INGREDIENT_GROUP_VOCAB.pastry).toContain("NUTS_SEEDS");
+    // explicitly NOT added (lead decision: no HERBS_SPICES token)
+    expect("HERBS_SPICES" in INGREDIENT_GROUP_VOCAB).toBe(false);
+    for (const v of Object.values(INGREDIENT_GROUP_VOCAB)) {
+      expect(v).not.toContain("HERBS_SPICES");
+    }
+  });
+});
+
+for (const part of PARTS) {
+  const records = loadPart(part.file);
+
+  describe(`seed data — ${part.file} (${part.expected} records)`, () => {
+    it("has the expected record count", () => {
+      expect(records.length).toBe(part.expected);
+    });
+    it("every record has a slug, bilingual names, type and unit", () => {
+      for (const r of records) {
+        expect(typeof r.slug).toBe("string");
+        expect(r.slug.length).toBeGreaterThan(0);
+        expect(typeof r.nameFa).toBe("string");
+        expect(typeof r.nameEn).toBe("string");
+        expect(typeof r.type).toBe("string");
+        expect(["g", "ml"]).toContain(r.unit);
+      }
+    });
+    it("no duplicate slug inside the part", () => {
+      const slugs = records.map((r) => r.slug);
+      expect(new Set(slugs).size).toBe(slugs.length);
+    });
+    it("every vertical is one of the six known worlds and carries a group", () => {
+      for (const r of records) {
+        expect(r.verticals?.length ?? 0).toBeGreaterThan(0);
+        for (const v of r.verticals ?? []) {
+          expect(Object.keys(INGREDIENT_GROUP_VOCAB)).toContain(v);
+          // a world without a group entry renders ungrouped — data must say
+          expect(Object.keys(r.groups ?? {})).toContain(v);
+        }
+      }
+    });
+    it("every type is in the registry's editable vocabulary", () => {
+      for (const r of records) expect(REGISTRY_TYPES).toContain(r.type);
+    });
+    it("every referenced tag is a seeded allergen/dietary slug (reference-only)", () => {
+      const known = new Set([...ALLERGEN_SLAGS, ...DIETARY_SLAGS]);
+      const bad: string[] = [];
+      for (const r of records) {
+        for (const t of [...(r.tags?.allergen ?? []), ...(r.tags?.dietary ?? [])]) {
+          if (!known.has(t)) bad.push(`${r.slug}: ${t}`);
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+    it("nutrition carries all five per-100g keys as numbers (0 honoured)", () => {
+      for (const r of records) {
+        const n = r.nutritionPer100 ?? {};
+        for (const k of ["kcal", "protein", "carbs", "fat", "fiber"]) {
+          expect(typeof n[k]).toBe("number");
+        }
+      }
+    });
+    it("group tokens outside the vocabulary are exactly the pinned exceptions", () => {
+      const violations: string[] = [];
+      for (const r of records) {
+        const { pruned } = pruneGroups(r);
+        for (const p of pruned) violations.push(`${r.slug}: ${p}`);
+      }
+      expect(violations.sort()).toEqual([...part.pruneExceptions].sort());
+    });
+    it("every ml record carries a density (0 fixes needed)", () => {
+      for (const r of records) {
+        if (r.unit === "ml") expect(r.densityGperMl).not.toBeNull();
+      }
+    });
+  });
+}
+
+describe("REG1a/b — the rule set is ONE implementation across parts", () => {
+  it("both parts load through the same script and the same rules", () => {
+    expect(SEED_SRC).toContain("registry-p2.json");
+    expect(SEED_SRC).toContain("process.argv[2]");
+  });
+  it("the parts together are 110 records (53 + 57)", () => {
+    const total = PARTS.reduce((n, p) => n + loadPart(p.file).length, 0);
+    expect(total).toBe(110);
+  });
+});
+
+describe("density law — every ml row must bridge to grams", () => {
+  it("fixDensity: ml + missing → 1.0 and flagged; a solid stays null", () => {
+    expect(fixDensity({ unit: "ml", densityGperMl: null })).toEqual({
+      density: DENSITY_DEFAULT,
+      fixed: true,
+    });
+    expect(fixDensity({ unit: "ml", densityGperMl: 1.35 })).toEqual({
+      density: 1.35,
+      fixed: false,
+    });
+    // a solid with no density is NOT given a fake one (the ml↔g bridge
+    // only ever applies to ml rows)
+    expect(fixDensity({ unit: "g", densityGperMl: null })).toEqual({
+      density: null,
+      fixed: false,
+    });
+  });
+  it("the seed asserts the law after load (no ml row leaves without density)", () => {
+    expect(SEED_SRC).toContain("DENSITY LAW VIOLATED");
+  });
+});
+
+describe("the pure rules", () => {
+  it("pruneGroups keeps vocabulary tokens, rejects the rest (G10)", () => {
+    expect(
+      pruneGroups({
+        verticals: ["bakery", "health"],
+        groups: { bakery: "FLOURS", health: "GRAINS" },
+      }),
+    ).toEqual({ kept: { bakery: "FLOURS", health: "GRAINS" }, pruned: [] });
+    expect(
+      pruneGroups({
+        verticals: ["bakery", "coffee"],
+        groups: { bakery: "HYDRATION", coffee: "ABV" },
+      }),
+    ).toEqual({ kept: {}, pruned: ["bakery=HYDRATION", "coffee=ABV"] });
+    // the REG1a tokens are accepted on their surfaces
+    expect(
+      pruneGroups({
+        verticals: ["bakery", "drinks"],
+        groups: { bakery: "NUTS_SEEDS", drinks: "DISTILLATES" },
+      }),
+    ).toEqual({ kept: { bakery: "NUTS_SEEDS", drinks: "DISTILLATES" }, pruned: [] });
+    // NUTS_SEEDS does not leak into coffee; DISTILLATES not into bakery
+    expect(
+      pruneGroups({
+        verticals: ["coffee", "bakery"],
+        groups: { coffee: "NUTS_SEEDS", bakery: "DISTILLATES" },
+      }),
+    ).toEqual({ kept: {}, pruned: ["coffee=NUTS_SEEDS", "bakery=DISTILLATES"] });
+  });
+  it("selectTags connects known slugs and SKIPS unknown ones — never mints", () => {
+    const known = new Set(["gluten", "vegan"]);
+    expect(selectTags({ tags: { allergen: ["gluten"], dietary: ["vegan"] } }, known)).toEqual({
+      connect: ["gluten", "vegan"],
+      skipped: [],
+    });
+    expect(selectTags({ tags: { allergen: ["gluten", "tree-nut"], dietary: ["keto"] } }, known)).toEqual({
+      connect: ["gluten"],
+      skipped: ["tree-nut", "keto"],
+    });
+  });
+  it("nutritionOf: missing → null, present → the value (never a 0-lie)", () => {
+    expect(nutritionOf({ nutritionPer100: { kcal: 332, protein: 13.2 } })).toEqual({
+      caloriesPer100g: 332,
+      proteinPer100g: 13.2,
+      carbsPer100g: null,
+      fatPer100g: null,
+      fiberPer100g: null,
+    });
+    expect(nutritionOf({})).toEqual({
+      caloriesPer100g: null,
+      proteinPer100g: null,
+      carbsPer100g: null,
+      fatPer100g: null,
+      fiberPer100g: null,
+    });
+    // an explicit source 0 is kept (honest zero ≠ missing) — the REG1b data
+    // carries 28 of them (beef: carbs 0.0, fiber 0.0 …)
+    expect(nutritionOf({ nutritionPer100: { fiber: 0 } }).fiberPer100g).toBe(0);
+    expect(nutritionOf({ nutritionPer100: { carbs: 0.0, fat: 0.0 } })).toMatchObject({
+      carbsPer100g: 0,
+      fatPer100g: 0,
+    });
+  });
+});
+
+describe("idempotency contract (the seed is upsert-by-slug)", () => {
+  it("loads by upsert on the slug key, so a second run repairs — never duplicates", () => {
+    expect(SEED_SRC).toContain("db.ingredient.upsert");
+    expect(SEED_SRC).toContain("where: { id: slug }");
+    // a duplicate-slug check runs after load and fails the seed if it fires
+    expect(SEED_SRC).toContain("_count: { gt: 1 }");
+  });
+  it("MERGE vs NEW is decided by an exact slug match (near-duplicates stay new)", () => {
+    expect(SEED_SRC).toContain("isMerge");
+    // olive-oil-extra-virgin is a NEW row — the existing olive-oil is untouched
+    const p1 = loadPart("registry-p1.json").map((r) => r.slug);
+    expect(p1).not.toContain("olive-oil");
+    expect(p1).toContain("olive-oil-extra-virgin");
+  });
+  it("REG1b adds no slug that part 1 already owns (no accidental re-own)", () => {
+    const p1 = new Set(loadPart("registry-p1.json").map((r) => r.slug));
+    const overlap = loadPart("registry-p2.json")
+      .map((r) => r.slug)
+      .filter((s) => p1.has(s));
+    expect(overlap).toEqual([]);
+  });
+});

@@ -122,7 +122,7 @@ describe("HealthBuilder render — identity", () => {
     expect(html).not.toContain("SERVE PARAMS");
   });
 
-  it("all eight clinical chips, bilingual", () => {
+  it("all nine clinical chips, bilingual (REG1a +DISTILLATES)", () => {
     const html = render([row(chicken, 200)]);
     for (const g of HEALTH_GROUPS) {
       expect(html).toContain(g.key);

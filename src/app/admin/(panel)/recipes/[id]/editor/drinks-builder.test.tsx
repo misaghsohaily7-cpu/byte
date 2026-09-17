@@ -113,7 +113,7 @@ describe("DrinksBuilder render — identity", () => {
     expect(html).not.toMatch(/ALCOHOL|ABV/i);
   });
 
-  it("all nine mix chips, bilingual", () => {
+  it("all ten mix chips, bilingual (REG1a +DISTILLATES)", () => {
     const html = render(glass());
     for (const g of DRINKS_GROUPS) {
       expect(html).toContain(g.key);

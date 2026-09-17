@@ -96,7 +96,17 @@ export function getBuilderConfig(verticalId: string | null | undefined): Vertica
  * metrics of any kind).
  */
 export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
-  bakery: ["FLOURS", "LIQUIDS", "LEAVENING", "SALT", "FATS", "SWEETENERS", "ADD-INS"],
+  // REG1a — NUTS_SEEDS joins the sweet surfaces (bakery/pastry)
+  bakery: [
+    "FLOURS",
+    "LIQUIDS",
+    "LEAVENING",
+    "SALT",
+    "FATS",
+    "SWEETENERS",
+    "ADD-INS",
+    "NUTS_SEEDS",
+  ],
   pastry: [
     "FLOURS",
     "SUGARS",
@@ -108,6 +118,7 @@ export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
     "FLAVORINGS",
     "FILLINGS",
     "TOPPINGS",
+    "NUTS_SEEDS",
     "OTHER",
   ],
   cooking: [
@@ -122,6 +133,9 @@ export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
     "GARNISH",
     "OTHER",
   ],
+  // REG1a — DISTILLATES join the clinical + bar palettes (عرقیات: rose
+  // water, orange blossom … — herbal waters, NOT spirits; the platform
+  // stays non-alcoholic: no ABV/distillate-of-grain token is added)
   health: [
     "PROTEIN",
     "PRODUCE",
@@ -130,6 +144,7 @@ export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
     "FATS",
     "SWEETENERS",
     "FLUIDS",
+    "DISTILLATES",
     "OTHER",
   ],
   // R2b-5 — the bar vocabularies (ratio worlds; NON-ALCOHOLIC platform:
@@ -144,6 +159,7 @@ export const INGREDIENT_GROUP_VOCAB: Record<string, string[]> = {
     "SODA",
     "ICE",
     "GARNISH",
+    "DISTILLATES",
     "OTHER",
   ],
 };

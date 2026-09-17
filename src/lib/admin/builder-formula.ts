@@ -91,6 +91,8 @@ export const BAKERY_GROUPS: { key: string; fa: string }[] = [
   { key: "FATS", fa: "چربی‌ها" },
   { key: "SWEETENERS", fa: "شیرین‌کننده" },
   { key: "ADD-INS", fa: "افزودنی‌ها" },
+  // REG1a — nuts & seeds on the sweet surfaces
+  { key: "NUTS_SEEDS", fa: "بذرها و آجیل" },
   { key: "OTHER", fa: "دیگر" },
 ];
 
@@ -105,6 +107,8 @@ export const PASTRY_GROUPS: { key: string; fa: string }[] = [
   { key: "FLAVORINGS", fa: "طعم‌دهنده‌ها" },
   { key: "FILLINGS", fa: "پرکننده‌ها" },
   { key: "TOPPINGS", fa: "رویه‌ها" },
+  // REG1a — nuts & seeds on the sweet surfaces
+  { key: "NUTS_SEEDS", fa: "بذرها و آجیل" },
   { key: "OTHER", fa: "دیگر" },
 ];
 
@@ -132,6 +136,9 @@ export const HEALTH_GROUPS: { key: string; fa: string }[] = [
   { key: "FATS", fa: "چربی‌ها" },
   { key: "SWEETENERS", fa: "شیرین‌کننده‌ها" },
   { key: "FLUIDS", fa: "مایعات" },
+  // REG1a — herbal distillates (rose water, orange blossom …): floral
+  // waters, NOT spirits — the platform stays non-alcoholic by design
+  { key: "DISTILLATES", fa: "عرقیات" },
   { key: "OTHER", fa: "دیگر" },
 ];
 
@@ -158,6 +165,9 @@ export const DRINKS_GROUPS: { key: string; fa: string }[] = [
   { key: "SODA", fa: "سودا" },
   { key: "ICE", fa: "یخ" },
   { key: "GARNISH", fa: "تزئین" },
+  // REG1a — herbal distillates (rose water, orange blossom …): floral
+  // waters, NOT spirits — the platform stays non-alcoholic by design
+  { key: "DISTILLATES", fa: "عرقیات" },
   { key: "OTHER", fa: "دیگر" },
 ];
 

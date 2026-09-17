@@ -56,7 +56,16 @@ type IngredientRow = {
 type VerticalOpt = { id: string; nameFa: string; nameEn: string };
 type TagOpt = { id: string; slug: string; nameFa: string; nameEn: string; group: string | null };
 
-const TYPES = ["flour", "water", "salt", "leaven", "fat", "additive"];
+/* REG1a/b — the registry `type` column is OPEN; this is the vocabulary the
+ * create/edit select offers. It must cover every type the seeds write
+ * (prisma/seed-registry-p1.mjs, parts 1–2) or editing a seeded row would
+ * silently retype it. Unknown values still RENDER (the chip prints the raw
+ * string); this list is the editable set. */
+const TYPES = [
+  "flour", "water", "salt", "leaven", "fat", "additive",
+  "dairy", "egg", "fruit", "grain", "herb", "legume", "liquid",
+  "nut", "produce", "protein", "spice", "sweetener", "other",
+];
 
 /** Dialog draft — ontology numbers as STRINGS ("" = null) for controlled inputs. */
 type EditDraft = {

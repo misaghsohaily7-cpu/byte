@@ -105,7 +105,7 @@ describe("PastryBuilder render — identity", () => {
     expect(html).not.toContain("LEAVENING");
   });
 
-  it("all eleven group chips, bilingual", () => {
+  it("all twelve group chips, bilingual (REG1a +NUTS_SEEDS)", () => {
     const html = render([row(flour, 100)]);
     for (const g of PASTRY_GROUPS) {
       expect(html).toContain(g.key);

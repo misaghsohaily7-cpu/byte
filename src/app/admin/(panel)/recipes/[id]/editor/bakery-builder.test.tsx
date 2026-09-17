@@ -147,7 +147,7 @@ describe("BakeryBuilder render", () => {
     expect(html).not.toMatch(/SERVE PARAMS/i);
   });
 
-  it("all eight group chips, bilingual", () => {
+  it("all nine group chips, bilingual (REG1a +NUTS_SEEDS)", () => {
     const html = render([row(farina, 100)]);
     for (const g of BAKERY_GROUPS) {
       expect(html).toContain(g.key);
