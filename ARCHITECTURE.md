@@ -339,12 +339,28 @@ per [docs/BACKUP.md](docs/BACKUP.md) cadence (the `ont1_master_ingredient`
 migration ran against a verified custom-format dump). `npm run db:restore`
 proves a dump restores into a scratch DB with a full-table row-count diff.
 
-### Registry seed (REG1a / REG1b)
+### Registry seed (REG1a / REG1b / REG1d / REG1e — final)
 
 `prisma/seed-registry-p1.mjs` loads the owner-provided registry parts —
-`prisma/data/registry-p1.json` (53) and `registry-p2.json` (57), both through
-**one code path and one rule set** (`node prisma/seed-registry-p1.mjs
-[path/to/part.json]`), taking the registry 10 → 63 → **120** ingredients.
+`prisma/data/registry-p1.json` (53), `registry-p2.json` (57),
+`registry-p3.json` (71) and `registry-p4.json` (59), all through **one code
+path and one rule set** (`node prisma/seed-registry-p1.mjs [path/to/part.json]`),
+taking the registry 10 → 63 → 120 → 191 → **250** ingredients — the final
+target. Part 4 completes the cooking/health pantries (grains, rices, noodles,
+breads, dairy, produce, proteins); like part 3 it adds no curated waterFactor
+row and carries full nutrition on every record, so the registry's ten
+NULL-nutrition rows remain exactly the pre-REG1a originals. Its 59 slugs have
+zero overlap with parts 1–3, so every record lands NEW (59 created / 0 merged,
+0 pruned, 0 density fixes, 0 skipped tags); a re-run is all-MERGE at a stable
+250.
+
+> **REG1e data correction (owner ruling, same as REG1b.5):** the part-4
+> `crackers` row arrived declaring `bakery: OTHER` — the one token bakery's
+> vocabulary rejects (R2b-1) and the REG1b.5 ruling pinned as a hard failure.
+> Its siblings in the same part (`breadcrumbs`, `panko` — same grain/cooking
+> shape) already use `bakery: ADD-INS`, so the row was corrected to match
+> rather than pruning the group. No exception list was reintroduced: the G10
+> full-strength pin still asserts zero violations for every part.
 
 * **Idempotent by construction** — `upsert` on the slug key; an exact slug
   match is an UPDATE (a second run is all-updates, counts stable), while a
@@ -363,18 +379,144 @@ proves a dump restores into a scratch DB with a full-table row-count diff.
   a missing one is set to `1.0` and logged, and a post-load assertion fails
   the seed if any ml row escapes without a density. Solids stay `NULL` — a
   fake density on a solid would corrupt the mlg kitchen conversion.
-* **Known gap (flagged, not papered over)** — bakery's vocabulary has no
-  `OTHER` by design (R2b-1: a bakery row must classify into a real dough
-  role) while the `BAKERY_GROUPS` palette does offer `OTHER`. Four REG1b rows
-  (potato, barley, oats, corn) therefore declare `bakery=OTHER` and get
-  pruned — they stay in the bakery world and still render `OTHER` through the
-  group type-fallback, so the intent survives. The pairs are pinned as
-  `pruneExceptions` in the test: a NEW violation fails the build. Resolving
-  the palette/vocabulary split is an owner decision, not a seed decision.
+* **Known gap (REG1b.5: resolved)** — bakery's vocabulary has no `OTHER` by
+  design (R2b-1: a bakery row must classify into a real dough role) while the
+  `BAKERY_GROUPS` palette does offer `OTHER`. Four REG1b rows (potato,
+  barley, oats, corn) arrived declaring `bakery=OTHER` and were pruned — they
+  stayed in the bakery world and rendered `OTHER` through the type-fallback,
+  so nothing looked broken, but the declared curation was dropped. The pairs
+  were temporarily pinned as `pruneExceptions` (a NEW violation failed the
+  build); the owner then corrected the four to `bakery=ADD-INS`, the seed
+  re-ran with `pruned groups: 0`, and the exception list is REMOVED — the
+  rule is back to full strength.
+
+**REG1b.5 — curated waterFactors + two live findings.** The owner ruled six
+factors (data-entry, G1-honest): `milk-whole-pasteurized` 0.87 ·
+`low-fat-milk` 0.91 · `egg-whole-fresh` 0.74 · `butter-unsalted` 0.16 ·
+`heavy-cream` 0.55 · `yogurt` 0.85; every other row keeps the 1.0 default.
+They live in a `WATER_FACTORS` map in the seed, applied by a registry-wide
+`applyWaterFactors()` pass after the record loop (not per-record): the map
+spans both parts — milk/egg/butter/heavy-cream are part 1, low-fat-milk/
+yogurt part 2 — so a pass bound to the loaded part would leave drift
+unrepaired whenever only one part is re-run. Rows outside the map are never
+touched (an admin-curated factor elsewhere survives a re-seed), and the pass
+re-reads the rows and fails the run if a write didn't land.
+
+* **FINDING 1 — REG1c: RESOLVED by owner ruling (gate widened to the group).**
+  `bread-math` used to count a row's water contribution only when its registry
+  `type` was `"water"` (the legacy Bread Builder's own convention:
+  `liquids → types: ["water"]`). All six curated rows are `dairy`/`protein`/
+  `fat`, so the values were stored and registry-visible but contributed
+  nothing — live, 100 flour + 50 milk showed `hydration (total) 0.0%`. The
+  ruling widened the gate from the registry `type` to the row's resolved
+  **bakery group `LIQUIDS`**, weighted by `waterFactor`: water counts at 1.0,
+  milk at 0.87; a FATS/ADD-INS/FLOURS row never counts no matter its factor.
+  `MathRow` gained a `group` field that the three call sites fill via
+  `groupOfIngredient` (bakery/pastry builders + the legacy Bread Builder), so
+  the single source of truth is the same vocabulary the group chips use — a
+  water-typed row still resolves to `LIQUIDS` through the type fallback, so
+  nothing regressed (`hydration (water)` still means pure-water rows, factor
+  1.0). Live after the fix: 100 flour + 50 milk → `hydration (total) 43.5%`,
+  and barbari (water-only) is unchanged at 56.0% on both chips. Pinned as the
+  four ruling cases in `bakery-builder.test.tsx`.
+* **FINDING 2 — REG1c: RESOLVED (`set`→`connect` on the create path).** The
+  bug: `ontologyPatch` emitted `verticals: { set: [...] }` (correct for the
+  UPDATE path) and `createIngredientFull` spread that same patch into a Prisma
+  **create**, where `set` is invalid — any create carrying worlds (or allergen
+  slugs) threw a 500. The patch now takes a `mode` and emits `connect` on
+  create / `set` on update, at the one place it is built; the shape contract is
+  pinned in `taxonomy.test.ts`. Live after the fix: POST with `verticalIds` →
+  201 and the row carries `verticalIds: ["bakery"]`; POST without (the
+  regression guard) → 201; POST with `defaultGroupJson` → 201. The old registry
+  create (`createRegistryIngredient`) writes no relations, so it was never
+  affected.
 
 The pure rules (`fixDensity`, `pruneGroups`, `selectTags`, `nutritionOf`) are
 **exported and imported by the test** — one implementation, so the suite can
 never agree with a buggy copy.
+
+### Import pipeline addendum (ONT3a — fetch & stage, no DB writes)
+
+The registry's per-100g nutrition is seeded from the data parts, but the ten
+pre-REG1a originals (`bread-flour`, `farina-00`, `olive-oil`, `water`, …)
+still carry NULL nutrition. ONT3a closes that gap from an authoritative
+source — USDA FoodData Central — in a **read-only** stage:
+
+`prisma/import-usda.mjs` → **fetch** each live `Ingredient.nameEn` against the
+FoodData Central v1 API (`GET /fdc/v1/foods/search?dataType=SR%20Legacy` then
+`GET /fdc/v1/food/{fdcId}`), **stage** the panel to
+`prisma/data/ingredient-import-candidates.json`, and stop. Nothing is written
+to the registry: the script asserts the `Ingredient` count is identical
+before and after, and the candidates file is the queue ONT3b will review and
+approve.
+
+* **Two payload shapes, one parser** — the search payload carries FLAT
+  nutrient rows (`{nutrientId, value, unitName}`), the details payload NESTS
+  them (`{nutrient: {id, unitName}, amount}`). `parseNutrients` accepts both
+  (so a failed details fetch falls back to the search payload without a code
+  path change) and maps the five canonical ids (1008 Energy, 1003 Protein,
+  1005 Carbohydrate, 1004 Total lipid, 1079 Fiber) to the panel.
+* **G1 in the import too** — SR Legacy values are per 100 g by USDA
+  convention (no portion math). Absent nutrients stage as `null`, never 0; a
+  nutrient in a unit we don't handle (e.g. energy in kJ) stages as `null`
+  rather than being converted by an invented factor. `mg` is converted to g
+  (÷1000), the only unit arithmetic.
+* **Match quality is pinned, not eyeballed** — `pickBestMatch` prefers an
+  EXACT description match over the API's own relevance order (exact beats
+  close); no hits → `none`. The triple is staged per candidate so ONT3b can
+  sort exact-first and human-review the closes.
+* **Cache, never re-pay** — details responses land in `.cache/usda/usda-<fdcId>.json`
+  and searches in `.cache/usda/search-<slug>.json` (both gitignored);
+  `--refresh` bypasses. Transient failures (429 / 5xx / transport) retry with
+  exponential backoff.
+* **The key** — `USDA_FDC_KEY` lives in `.env` (gitignored, never committed);
+  a missing key prints an OWNER ACTION and exits without touching the DB.
+* **Pinned** — `src/lib/importers/usda.test.ts` pins the parser (both shapes,
+  partial→null, header rows, mg→g, kJ→null), the matcher (exact-beats-close,
+  none, case/whitespace), the cache-key purity, and the env parsing
+  (quote-stripping). No network, no DB in the suite — same rule as the seed.
+
+### Import pipeline addendum (ONT3b — apply the staged panel, NULLs only)
+
+`prisma/apply-usda-nutrition.mjs` closes the loop: it reads ONT3a's staged
+candidates and fills the nutrition panel **only on rows whose
+`caloriesPer100g` IS NULL** (the ten pre-REG1a originals) — the ~240 seeded
+panels are never touched, and no ingredient is ever created. The decision is
+one pure function, `resolveApplication`: **owner OVERRIDES win**, else a
+staged candidate with `matchQuality` exact|close applies, else the row stays
+NULL for manual review. The run is idempotent (a second pass finds no NULL
+rows and writes nothing) and it self-proofs: row-count guard (no creates) +
+NULL-count guard (the remaining NULLs must equal the manual-review list).
+
+* **Provenance columns** — the additive migration `ont3b_nutrition_provenance`
+  adds `nutritionSource` ("usda-sr-legacy" | "manual") and
+  `nutritionUpdatedAt` to `Ingredient`; every touched row carries both, so a
+  curator can always ask "who filled this and when". The panel stays the
+  source of truth for known-vs-unknown — `NULL` means unknown, an explicit
+  source `0` means a verified zero (water/sea-salt are all-zero by owner
+  ruling, not by absence).
+* **The two overrides are honest provenance, not USDA** — the staged matches
+  for `water` (19 kcal, 2.6 protein — matched a food that isn't water) and
+  `sea-salt` (717 kcal, 81 g fat — matched a food that isn't salt) were
+  provably wrong, so the owner ruled all-zero panels and they are stamped
+  `nutritionSource: "manual"`, not "usda-sr-legacy". Marking an owner ruling
+  as USDA data would be false provenance (G1).
+* **Audit ledger** — each run writes `prisma/data/ingredient-import-ledger.json`
+  (applied / overridden / manual-review with reasons), so the apply is
+  replayable and reviewable after the fact.
+* **The API exposes it** — `IngredientWithUsage` + the admin ingredient
+  projection carry the panel and provenance now (additive; the registry page
+  and the pickers ignore the new fields).
+* **Pinned** — `src/lib/importers/apply-usda.test.ts` pins the decision order
+  (override > exact > close > review), the panel mapping (absent → null,
+  explicit 0 stays 0), and the exact override set. No network, no DB.
+
+**Registry nutrition after ONT3b: 250/250 rows carry a per-100g panel; 0
+NULLs.** The 13 ONT3a `matchQuality: none` rows (doogh, labneh, mascarpone,
+polenta, farro, freekeh, panko, breadcrumbs, beetroot, rosewater-golab,
+persian-reshteh, herb-tareh-persian-leek, chia-seeds-badrang) already carry
+their seeded Gemini nutrition and were untouched — they remain the
+future manual-map queue for anyone wanting USDA cross-verification.
 
 ## 12. Vertical-aware ingredient picker (R2a)
 

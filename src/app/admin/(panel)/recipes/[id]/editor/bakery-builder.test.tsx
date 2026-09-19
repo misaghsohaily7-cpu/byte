@@ -31,6 +31,23 @@ const yeast: PickerIngredient = {
   id: "fresh-yeast", nameFa: "مخمر تازه", nameEn: "Fresh yeast", type: "leaven",
   waterFactor: 1, verticalIds: ["bakery"], defaultGroups: { bakery: "LEAVENING" },
 };
+/* REG1b.5/REG1c — three seeded rows with curated waterFactors. The gate is
+ * the row's bakery GROUP (LIQUIDS counts, weighted by factor), so the
+ * dairy-typed milk row now counts at 0.87; butter (FATS) and egg (ADD-INS)
+ * carry their factors but never enter the Σ. Registry types: milk "dairy",
+ * butter "fat", egg "protein". */
+const milk: PickerIngredient = {
+  id: "milk-whole-pasteurized", nameFa: "شیر کامل", nameEn: "Whole milk", type: "dairy",
+  waterFactor: 0.87, verticalIds: ["bakery"], defaultGroups: { bakery: "LIQUIDS" },
+};
+const butter: PickerIngredient = {
+  id: "butter-unsalted", nameFa: "کره", nameEn: "Butter", type: "fat",
+  waterFactor: 0.16, verticalIds: ["bakery"], defaultGroups: { bakery: "FATS" },
+};
+const egg: PickerIngredient = {
+  id: "egg-whole-fresh", nameFa: "تخم‌مرغ", nameEn: "Whole egg", type: "protein",
+  waterFactor: 0.74, verticalIds: ["bakery"], defaultGroups: { bakery: "ADD-INS" },
+};
 
 const row = (ing: PickerIngredient, pct: number) => ({
   ingredientId: ing.id,
@@ -40,6 +57,11 @@ const row = (ing: PickerIngredient, pct: number) => ({
   unit: "g" as const,
   ingredient: ing,
 });
+
+/** SSR markup puts a chip's label and value in adjacent <p> elements —
+ * strip tags + collapse so `label value` reads contiguous (REG1c pins). */
+const txt = (html: string) =>
+  html.replace(/<[^>]+>/g, " ").replace(/<!-- -->/g, "").replace(/\s+/g, " ");
 
 function render(formula: unknown[]) {
   const variation = {
@@ -199,5 +221,31 @@ describe("BakeryBuilder render", () => {
     const html = render([row(farina, 100)]);
     expect(html).toContain("REGISTRY ⇄ SANDBOX");
     expect(html).toContain("رجیستری ⇄ سندباکس");
+  });
+
+  /* REG1c — owner ruling: the hydration gate widens from (type === "water")
+   * to (bakery group === "LIQUIDS"), weighted by waterFactor. The four ruled
+   * cases. Assertions use the chip label + value as contiguous text (the SSR
+   * markup puts them in adjacent <p> elements), so a stray number elsewhere
+   * on the page can never satisfy a pin. */
+  it("REG1c hydration — water 50 (LIQUIDS, factor 1.0) → total 50.0%", () => {
+    const html = render([row(farina, 100), row(water, 50)]);
+    expect(txt(html)).toContain("hydration (total) 50.0%");
+  });
+  it("REG1c hydration — milk 50 (LIQUIDS, dairy-typed, factor 0.87) → total 43.5%", () => {
+    // the REG1b.5 gap, closed: the dairy typing no longer excludes the row
+    expect(txt(render([row(farina, 100), row(milk, 50)])).toLowerCase()).toContain("hydration (total) 43.5%");
+  });
+  it("REG1c hydration — butter 50 (FATS, factor 0.16) → total 0.0%", () => {
+    // 50 × 0.16 would be 8.0 — the factor must NOT leak through a non-liquid group
+    const t = txt(render([row(farina, 100), row(butter, 50)])).toLowerCase();
+    expect(t).toContain("hydration (total) 0.0%");
+    expect(t).not.toContain("8.0%");
+  });
+  it("REG1c hydration — egg 50 (ADD-INS, factor 0.74) → total 0.0%", () => {
+    // 50 × 0.74 would be 37.0 — same: an add-in is never a hydration contributor
+    const t = txt(render([row(farina, 100), row(egg, 50)])).toLowerCase();
+    expect(t).toContain("hydration (total) 0.0%");
+    expect(t).not.toContain("37.0%");
   });
 });

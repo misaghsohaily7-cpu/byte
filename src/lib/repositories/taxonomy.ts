@@ -46,6 +46,15 @@ export type IngredientWithUsage = {
   tagSlugs: string[];
   tagGroups: string[];
   usageCount: number; // formula rows referencing it
+  /* ONT3b — the per-100g panel + provenance. NULL means unknown (G1: NULL ≠ 0 —
+     an explicit source 0 is a real "verified zero" and stays 0). */
+  caloriesPer100g: number | null;
+  proteinPer100g: number | null;
+  carbsPer100g: number | null;
+  fatPer100g: number | null;
+  fiberPer100g: number | null;
+  nutritionSource: string | null;
+  nutritionUpdatedAt: string | null;
   createdAt: string;
 };
 
@@ -104,14 +113,28 @@ async function resolveOntology(input: IngredientOntologyWrite) {
   return out;
 }
 
-function ontologyPatch(o: Awaited<ReturnType<typeof resolveOntology>>): Record<string, unknown> {
+/**
+ * REG1c — the two write paths need DIFFERENT relation shapes: Prisma accepts
+ * `set` on UPDATE but requires `connect` on CREATE. createIngredientFull
+ * used to spread the update shape into a create, so any payload carrying
+ * worlds (or allergen slugs) threw a 500. `mode` picks the shape at the one
+ * place the patch is built. Exported so the contract is pinned in tests.
+ */
+export function ontologyPatch(
+  o: Awaited<ReturnType<typeof resolveOntology>>,
+  mode: "create" | "update" = "update",
+): Record<string, unknown> {
   const patch: Record<string, unknown> = {};
   if (o.foodonId !== undefined) patch.foodonId = o.foodonId;
   if (o.gtin !== undefined) patch.gtin = o.gtin;
   if (o.densityGperMl !== undefined) patch.densityGperMl = o.densityGperMl;
   if (o.defaultGroupJson !== undefined) patch.defaultGroupJson = o.defaultGroupJson;
-  if (o.verticalConnect) patch.verticals = { set: o.verticalConnect };
-  if (o.allergenConnect) patch.tags = { set: o.allergenConnect };
+  const rel =
+    mode === "create"
+      ? (ids: { id: string }[]) => ({ connect: ids })
+      : (ids: { id: string }[]) => ({ set: ids });
+  if (o.verticalConnect) patch.verticals = rel(o.verticalConnect);
+  if (o.allergenConnect) patch.tags = rel(o.allergenConnect);
   return patch;
 }
 
@@ -126,6 +149,14 @@ const ONT_ING_SELECT = {
   gtin: true,
   densityGperMl: true,
   defaultGroupJson: true,
+  // ONT3b — the nutrition panel + its provenance (NULL until filled; G1)
+  caloriesPer100g: true,
+  proteinPer100g: true,
+  carbsPer100g: true,
+  fatPer100g: true,
+  fiberPer100g: true,
+  nutritionSource: true,
+  nutritionUpdatedAt: true,
   createdAt: true,
   verticals: { select: { id: true } },
   tags: { select: { slug: true, group: true } },
@@ -143,6 +174,13 @@ type OntIngredientRow = {
   gtin: string | null;
   densityGperMl: number | null;
   defaultGroupJson: unknown;
+  caloriesPer100g: number | null;
+  proteinPer100g: number | null;
+  carbsPer100g: number | null;
+  fatPer100g: number | null;
+  fiberPer100g: number | null;
+  nutritionSource: string | null;
+  nutritionUpdatedAt: Date | null;
   createdAt: Date;
   verticals: { id: string }[];
   tags: { slug: string; group: string | null }[];
@@ -170,6 +208,14 @@ function mapIngredientRow(g: OntIngredientRow): IngredientWithUsage {
     tagSlugs: g.tags.map((t) => t.slug).sort(),
     tagGroups: [...new Set(g.tags.map((t) => t.group).filter((x): x is string => !!x))].sort(),
     usageCount: g._count.items,
+    // ONT3b — the panel travels with its provenance; nulls stay null (G1)
+    caloriesPer100g: g.caloriesPer100g,
+    proteinPer100g: g.proteinPer100g,
+    carbsPer100g: g.carbsPer100g,
+    fatPer100g: g.fatPer100g,
+    fiberPer100g: g.fiberPer100g,
+    nutritionSource: g.nutritionSource,
+    nutritionUpdatedAt: g.nutritionUpdatedAt?.toISOString() ?? null,
     createdAt: g.createdAt.toISOString(),
   };
 }
@@ -234,7 +280,7 @@ export async function createIngredientFull(
     id = `${idBase}-${n}`;
     n += 1;
   }
-  const onto = ontologyPatch(await resolveOntology(input));
+  const onto = ontologyPatch(await resolveOntology(input), "create");
   const g = await db.ingredient.create({
     data: {
       id,

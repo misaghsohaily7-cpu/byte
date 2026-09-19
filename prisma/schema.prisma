@@ -169,6 +169,12 @@ model Ingredient {
   carbsPer100g    Float?
   fatPer100g      Float?
   fiberPer100g    Float?
+  /// ONT3b — provenance for the panel above: which source filled it
+  /// ("usda-sr-legacy" | "manual" | …) and when. Additive and NULL until a
+  /// row is touched by an import or a curator — the panel itself stays the
+  /// source of truth for "known vs unknown" (G1: NULL ≠ 0).
+  nutritionSource    String?
+  nutritionUpdatedAt DateTime?
   /// ONT1 — MASTER INGREDIENT fields. Ontology IDs are NULLABLE on purpose
   /// (G9): foodon/gtin mapping is curated data-entry later, never a migration.
   foodonId String?

@@ -148,6 +148,9 @@ export function BakeryBuilder({
     nameFa: f.ingredient?.nameFa ?? f.ingredientId,
     nameEn: f.ingredient?.nameEn ?? f.ingredientId,
     type: f.ingredient?.type ?? "additive",
+    // REG1c — the hydration gate keys on the row's bakery group (LIQUIDS),
+    // not its registry type, so a dairy-typed milk row counts at 0.87
+    group: groupOfIngredient(f.ingredient, verticalId),
     bakersPct: f.bakersPct,
     isFlour: isFlourRow(f),
     isWater: f.isWater || f.ingredient?.type === "water",

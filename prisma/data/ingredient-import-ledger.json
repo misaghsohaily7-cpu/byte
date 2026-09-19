@@ -1,0 +1,100 @@
+{
+  "appliedAt": "2026-09-19T18:55:55.143Z",
+  "source": "usda-sr-legacy",
+  "license": "public-domain",
+  "applied": [
+    {
+      "slug": "bread-flour",
+      "caloriesPer100g": 361,
+      "proteinPer100g": 11.98,
+      "carbsPer100g": 72.53,
+      "fatPer100g": 1.66,
+      "fiberPer100g": 2.4,
+      "reason": "usda close match (fdc 168913)"
+    },
+    {
+      "slug": "diastatic-malt",
+      "caloriesPer100g": 318,
+      "proteinPer100g": 6.2,
+      "carbsPer100g": 71.3,
+      "fatPer100g": 0,
+      "fiberPer100g": 0,
+      "reason": "usda close match (fdc 169660)"
+    },
+    {
+      "slug": "dry-yeast",
+      "caloriesPer100g": 325,
+      "proteinPer100g": 40.44,
+      "carbsPer100g": 41.22,
+      "fatPer100g": 7.61,
+      "fiberPer100g": 26.9,
+      "reason": "usda close match (fdc 175043)"
+    },
+    {
+      "slug": "farina-00",
+      "caloriesPer100g": 357,
+      "proteinPer100g": 0.3,
+      "carbsPer100g": 88.15,
+      "fatPer100g": 0.1,
+      "fiberPer100g": 3.4,
+      "reason": "usda close match (fdc 170684)"
+    },
+    {
+      "slug": "fresh-yeast",
+      "caloriesPer100g": 185,
+      "proteinPer100g": 23.88,
+      "carbsPer100g": 20.42,
+      "fatPer100g": 0.9,
+      "fiberPer100g": 6.5,
+      "reason": "usda close match (fdc 167717)"
+    },
+    {
+      "slug": "olive-oil",
+      "caloriesPer100g": 884,
+      "proteinPer100g": 0,
+      "carbsPer100g": 0,
+      "fatPer100g": 100,
+      "fiberPer100g": 0,
+      "reason": "usda close match (fdc 167737)"
+    },
+    {
+      "slug": "sugar",
+      "caloriesPer100g": 399,
+      "proteinPer100g": 0,
+      "carbsPer100g": 99.8,
+      "fatPer100g": 0,
+      "fiberPer100g": null,
+      "reason": "usda close match (fdc 170674)"
+    },
+    {
+      "slug": "whole-wheat-flour",
+      "caloriesPer100g": 332,
+      "proteinPer100g": 9.61,
+      "carbsPer100g": 74.48,
+      "fatPer100g": 1.95,
+      "fiberPer100g": 13.1,
+      "reason": "usda close match (fdc 168944)"
+    }
+  ],
+  "overridden": [
+    {
+      "slug": "sea-salt",
+      "caloriesPer100g": 0,
+      "proteinPer100g": 0,
+      "carbsPer100g": 0,
+      "fatPer100g": 0,
+      "fiberPer100g": 0,
+      "reason": "owner override (USDA match provably wrong)"
+    },
+    {
+      "slug": "water",
+      "caloriesPer100g": 0,
+      "proteinPer100g": 0,
+      "carbsPer100g": 0,
+      "fatPer100g": 0,
+      "fiberPer100g": 0,
+      "reason": "owner override (USDA match provably wrong)"
+    }
+  ],
+  "manualReview": []
+}

@@ -116,6 +116,88 @@ export function nutritionOf(rec) {
 
 const isMainModule = pathToFileURL(process.argv[1]).href === import.meta.url;
 
+/**
+ * REG1b.5 — CURATED waterFactors (owner ruling; data-entry, not fabrication).
+ *
+ * `Ingredient.waterFactor` is the water-contribution factor for HYDRATION
+ * math (registry DATA — never hardcoded in components). These six rows were
+ * loaded at the schema default 1.0; the owner supplied the real values.
+ * Every OTHER row keeps the 1.0 default on purpose: a factor is written here
+ * only when a human curated it (G1 — no invented numbers).
+ *
+ * NOTE ON REACH: bread-math counts a row's water contribution only when its
+ * registry `type` is "water" (see src/lib/bread-math.ts), so these factors
+ * take effect for rows that participate as liquids. Rows typed dairy/
+ * protein/fat carry the curated value in the registry (visible + editable)
+ * but are currently excluded from Σ hydration by that gate — flagged to the
+ * owner rather than silently retyped here.
+ */
+export const WATER_FACTORS = {
+  "milk-whole-pasteurized": 0.87,
+  "low-fat-milk": 0.91,
+  "egg-whole-fresh": 0.74,
+  "butter-unsalted": 0.16,
+  "heavy-cream": 0.55,
+  yogurt: 0.85,
+};
+
+/** the curated factor for a slug, or null when the row keeps the default.
+ *  Pure + exported so the test pins the exact six and only the six. */
+export function curatedWaterFactor(slug) {
+  return Object.prototype.hasOwnProperty.call(WATER_FACTORS, slug)
+    ? WATER_FACTORS[slug]
+    : null;
+}
+
+/**
+ * REG1b.5 — the curation PASS (not a per-record side effect).
+ *
+ * The curated map spans both data parts (milk/egg/butter/heavy-cream are in
+ * part 1, low-fat-milk/yogurt in part 2), so tying it to whichever part is
+ * being loaded would leave drift unrepaired when only one part is re-run.
+ * This pass runs after the record loop and applies every curated factor to
+ * whichever curated row EXISTS in the registry — one run repairs the whole
+ * curation; a curated slug that is not loaded yet is skipped and logged.
+ * Rows outside the map are never touched (an admin-curated factor on any
+ * other row survives).
+ */
+export async function applyWaterFactors(db) {
+  const wanted = Object.entries(WATER_FACTORS);
+  const rows = await db.ingredient.findMany({
+    where: { id: { in: wanted.map(([id]) => id) } },
+    select: { id: true },
+  });
+  const have = new Set(rows.map((r) => r.id));
+
+  const applied = [];
+  const absent = [];
+  for (const [id, value] of wanted) {
+    if (!have.has(id)) {
+      absent.push(id);
+      continue;
+    }
+    await db.ingredient.update({ where: { id }, data: { waterFactor: value } });
+    applied.push(`${id}=${value}`);
+  }
+
+  // defense in depth: a silent write failure would leave hydration math on
+  // the 1.0 default, so re-read and compare the rows we just wrote
+  const check = await db.ingredient.findMany({
+    where: { id: { in: applied.map((s) => s.split("=")[0]) } },
+    select: { id: true, waterFactor: true },
+  });
+  const landed = new Map(check.map((r) => [r.id, r.waterFactor]));
+  const unapplied = applied.filter((s) => {
+    const [id, v] = s.split("=");
+    return landed.get(id) !== Number(v);
+  });
+  if (unapplied.length) {
+    throw new Error(`WATER FACTOR NOT APPLIED: ${unapplied.join("; ")}`);
+  }
+
+  return { applied, absent };
+}
+
 /** the load itself — exported so the harness/tests can drive it against a
  *  scratch DATABASE_URL; pure logging, no process.exit here. */
 export async function loadRegistry(db, records) {
@@ -136,6 +218,8 @@ export async function loadRegistry(db, records) {
     prunedGroups: [],
     skippedTags: [],
     unknownVerticals: [],
+    waterFactors: [],
+    waterFactorsAbsent: [],
   };
 
   for (const rec of records) {
@@ -175,7 +259,7 @@ export async function loadRegistry(db, records) {
     console.log(`${isMerge ? "MERGE" : "NEW  "} ${slug} · ${rec.verticals?.length ?? 0} worlds · ${connect.length} tags${fixed ? " · DENSITY-FIX 1.0" : ""}`);
   }
 
-  // PART 3 — defense in depth: no ml row may leave without a density
+  // defense in depth: no ml row may leave without a density
   const violators = await db.ingredient.findMany({
     where: { unit: "ml", densityGperMl: null },
     select: { id: true },
@@ -183,6 +267,11 @@ export async function loadRegistry(db, records) {
   if (violators.length) {
     throw new Error(`DENSITY LAW VIOLATED: ${violators.map((v) => v.id).join(", ")}`);
   }
+
+  // REG1b.5 — the curated waterFactor pass (registry-wide, not part-bound)
+  const factors = await applyWaterFactors(db);
+  stats.waterFactors = factors.applied;
+  stats.waterFactorsAbsent = factors.absent;
 
   return stats;
 }
@@ -212,6 +301,10 @@ async function main() {
     console.log(`pruned groups: ${stats.prunedGroups.length}${stats.prunedGroups.length ? ` — ${stats.prunedGroups.join("; ")}` : " (none)"}`);
     console.log(`skipped tags: ${stats.skippedTags.length}${stats.skippedTags.length ? ` — ${stats.skippedTags.join("; ")}` : " (none — every slug already seeded)"}`);
     console.log(`unknown verticals: ${stats.unknownVerticals.length}${stats.unknownVerticals.length ? ` — ${stats.unknownVerticals.join("; ")}` : " (none)"}`);
+    console.log(`curated waterFactors: ${stats.waterFactors.length}${stats.waterFactors.length ? ` — ${stats.waterFactors.join("; ")}` : " (none)"}`);
+    if (stats.waterFactorsAbsent.length) {
+      console.log(`curated factors skipped (row not loaded in this part): ${stats.waterFactorsAbsent.join("; ")}`);
+    }
     console.log(`duplicate slugs: ${dupes.length}`);
     if (dupes.length) process.exitCode = 1;
   } finally {

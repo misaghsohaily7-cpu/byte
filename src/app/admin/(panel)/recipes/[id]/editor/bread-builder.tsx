@@ -35,6 +35,7 @@ import {
   type MathRow,
   type Target,
 } from "@/lib/bread-math";
+import { groupOfIngredient } from "@/lib/admin/builder-formula";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import {
   UNIT_ENUM,
@@ -607,6 +608,9 @@ export function BreadBuilder({
       nameFa: f.ingredient?.nameFa ?? f.ingredientId,
       nameEn: f.ingredient?.nameEn ?? f.ingredientId,
       type: f.ingredient?.type ?? "additive",
+      // REG1c — hydration gate is the row's group (LIQUIDS), weighted by
+      // the registry factor — same single source as the extracted builders
+      group: groupOfIngredient(f.ingredient, verticalId),
       bakersPct: f.bakersPct,
       isFlour: f.isFlour,
       isWater: f.isWater,

@@ -1,7 +1,7 @@
 /**
  * registry-seed.test.ts — REG1a/REG1b seed contract.
  *
- * Both data parts run through ONE rule set: the pure rules are imported from
+ * Every data part runs through ONE rule set: the pure rules are imported from
  * the seed itself (one implementation — the test can never agree with a
  * buggy copy), and every record is validated against the CANONICAL
  * vocabulary + tag sets, so what the seed accepts is exactly what the
@@ -16,6 +16,8 @@ import { INGREDIENT_GROUP_VOCAB } from "./vertical-builders";
 import {
   DENSITY_DEFAULT,
   VOCAB_MIRROR,
+  WATER_FACTORS,
+  curatedWaterFactor,
   fixDensity,
   nutritionOf,
   pruneGroups,
@@ -61,33 +63,20 @@ type SeedRecord = {
 };
 
 /**
- * The data parts. `pruneExceptions` are the (slug, vertical=token) pairs the
- * vocabulary REJECTS on purpose — pinned so a NEW violation fails the build
- * while these documented ones stay visible instead of silently pruned.
- *
- * REG1b: potato/barley/oats/corn declare bakery=OTHER, but bakery's
- * vocabulary has no OTHER by design (R2b-1: a bakery row must classify into
- * a real dough role) while BAKERY_GROUPS — the palette — does offer OTHER.
- * The prune drops the entry and the row still renders OTHER through the
- * type fallback, so the intent survives; the palette/vocab split is flagged
- * for the owner rather than papered over here.
+ * The data parts. There is NO prune-exception list: the vocabulary is the
+ * rule, at full strength — a single (vertical → token) pair outside
+ * INGREDIENT_GROUP_VOCAB fails the build. (REG1b.5: the four
+ * potato/barley/oats/corn `bakery=OTHER` pairs were corrected by the owner
+ * to `bakery=ADD-INS`, so the temporary exceptions were removed. REG1e: the
+ * part-4 `crackers` row arrived with the same `bakery=OTHER` and was
+ * corrected the same way — its siblings breadcrumbs/panko in that part
+ * already use ADD-INS.)
  */
-const PARTS: {
-  file: string;
-  expected: number;
-  pruneExceptions: string[];
-}[] = [
-  { file: "registry-p1.json", expected: 53, pruneExceptions: [] },
-  {
-    file: "registry-p2.json",
-    expected: 57,
-    pruneExceptions: [
-      "barley: bakery=OTHER",
-      "corn: bakery=OTHER",
-      "oats: bakery=OTHER",
-      "potato: bakery=OTHER",
-    ],
-  },
+const PARTS: { file: string; expected: number }[] = [
+  { file: "registry-p1.json", expected: 53 },
+  { file: "registry-p2.json", expected: 57 },
+  { file: "registry-p3.json", expected: 71 },
+  { file: "registry-p4.json", expected: 59 },
 ];
 
 const loadPart = (file: string): SeedRecord[] =>
@@ -164,13 +153,13 @@ for (const part of PARTS) {
         }
       }
     });
-    it("group tokens outside the vocabulary are exactly the pinned exceptions", () => {
+    it("NO group token falls outside its vertical's vocabulary (G10, full strength)", () => {
       const violations: string[] = [];
       for (const r of records) {
         const { pruned } = pruneGroups(r);
         for (const p of pruned) violations.push(`${r.slug}: ${p}`);
       }
-      expect(violations.sort()).toEqual([...part.pruneExceptions].sort());
+      expect(violations).toEqual([]);
     });
     it("every ml record carries a density (0 fixes needed)", () => {
       for (const r of records) {
@@ -180,14 +169,14 @@ for (const part of PARTS) {
   });
 }
 
-describe("REG1a/b — the rule set is ONE implementation across parts", () => {
-  it("both parts load through the same script and the same rules", () => {
+describe("REG1a/b/d/e — the rule set is ONE implementation across parts", () => {
+  it("every part loads through the same script and the same rules", () => {
     expect(SEED_SRC).toContain("registry-p2.json");
     expect(SEED_SRC).toContain("process.argv[2]");
   });
-  it("the parts together are 110 records (53 + 57)", () => {
+  it("the parts together are 240 records (53 + 57 + 71 + 59)", () => {
     const total = PARTS.reduce((n, p) => n + loadPart(p.file).length, 0);
-    expect(total).toBe(110);
+    expect(total).toBe(240);
   });
 });
 
@@ -278,6 +267,44 @@ describe("the pure rules", () => {
   });
 });
 
+describe("REG1b.5 — curated waterFactors are exactly the ruled six", () => {
+  it("pins the six owner-supplied values", () => {
+    expect(WATER_FACTORS).toEqual({
+      "milk-whole-pasteurized": 0.87,
+      "low-fat-milk": 0.91,
+      "egg-whole-fresh": 0.74,
+      "butter-unsalted": 0.16,
+      "heavy-cream": 0.55,
+      yogurt: 0.85,
+    });
+    expect(Object.keys(WATER_FACTORS)).toHaveLength(6);
+  });
+  it("every curated slug exists in the loaded parts (no orphan curation)", () => {
+    const loaded = new Set(PARTS.flatMap((p) => loadPart(p.file).map((r) => r.slug)));
+    for (const slug of Object.keys(WATER_FACTORS)) {
+      expect(loaded).toContain(slug);
+    }
+  });
+  it("curatedWaterFactor is exact-match only — every other row keeps 1.0", () => {
+    expect(curatedWaterFactor("milk-whole-pasteurized")).toBe(0.87);
+    expect(curatedWaterFactor("water")).toBeNull();
+    expect(curatedWaterFactor("bread-flour")).toBeNull();
+    // prototype keys must not leak a factor (hasOwnProperty guard)
+    expect(curatedWaterFactor("constructor")).toBeNull();
+    expect(curatedWaterFactor("toString")).toBeNull();
+    // and NOTHING else in the registry may hold a non-default factor
+    const offenders = PARTS.flatMap((p) => loadPart(p.file))
+      .filter((r) => curatedWaterFactor(r.slug) != null)
+      .map((r) => r.slug)
+      .sort();
+    expect(offenders).toEqual(Object.keys(WATER_FACTORS).sort());
+  });
+  it("the seed verifies the factors landed (a silent write failure fails the run)", () => {
+    expect(SEED_SRC).toContain("WATER FACTOR NOT APPLIED");
+    expect(SEED_SRC).toContain("curatedWaterFactor");
+  });
+});
+
 describe("idempotency contract (the seed is upsert-by-slug)", () => {
   it("loads by upsert on the slug key, so a second run repairs — never duplicates", () => {
     expect(SEED_SRC).toContain("db.ingredient.upsert");
@@ -297,6 +324,26 @@ describe("idempotency contract (the seed is upsert-by-slug)", () => {
     const overlap = loadPart("registry-p2.json")
       .map((r) => r.slug)
       .filter((s) => p1.has(s));
+    expect(overlap).toEqual([]);
+  });
+  it("REG1d adds no slug the earlier parts already own (all 71 land new)", () => {
+    const earlier = new Set(
+      PARTS.filter((p) => p.file !== "registry-p3.json")
+        .flatMap((p) => loadPart(p.file).map((r) => r.slug)),
+    );
+    const overlap = loadPart("registry-p3.json")
+      .map((r) => r.slug)
+      .filter((s) => earlier.has(s));
+    expect(overlap).toEqual([]);
+  });
+  it("REG1e adds no slug the earlier parts already own (all 59 land new)", () => {
+    const earlier = new Set(
+      PARTS.filter((p) => p.file !== "registry-p4.json")
+        .flatMap((p) => loadPart(p.file).map((r) => r.slug)),
+    );
+    const overlap = loadPart("registry-p4.json")
+      .map((r) => r.slug)
+      .filter((s) => earlier.has(s));
     expect(overlap).toEqual([]);
   });
 });

@@ -137,6 +137,9 @@ export function PastryBuilder({
     nameFa: f.ingredient?.nameFa ?? f.ingredientId,
     nameEn: f.ingredient?.nameEn ?? f.ingredientId,
     type: f.ingredient?.type ?? "additive",
+    // REG1c — hydration gate is the row's pastry group (LIQUIDS), weighted
+    // by the registry factor — same single source as the bakery surface
+    group: groupOf(f.ingredient),
     bakersPct: f.bakersPct,
     isFlour: isFlourRow(f),
     isWater: f.isWater || f.ingredient?.type === "water",

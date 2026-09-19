@@ -68,3 +68,6 @@ tool-results/
 schema.seed.prisma
 uploads/
 download/
+
+# ONT3a: USDA fetch cache (never commit)
+.cache/

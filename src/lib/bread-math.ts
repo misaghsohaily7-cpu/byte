@@ -31,6 +31,10 @@ export type MathRow = {
   nameEn: string;
   /** registry type: flour | water | salt | leaven | fat | additive (open) */
   type: string;
+  /** the row's resolved group in the CALLER's vertical vocabulary — the
+   * hydration gate keys on this ("LIQUIDS"), not on `type` (REG1c ruling:
+   * milk is a dairy-typed LIQUIDS row and must count at its 0.87 factor) */
+  group?: string;
   bakersPct: number;
   isFlour: boolean;
   isWater: boolean;
@@ -105,16 +109,18 @@ export function computeBreadTotals(
   const totalFlourPct = flourPct + preFlourPct;
 
   // hydration numerators (pct×factor sums, relative to row flour = flourPct)
-  // ONLY liquid-group rows (registry type "water" — water/milk/yogurt/egg…)
-  // contribute to hydration. Flour/salt/fat rows never do, no matter what
-  // their (irrelevant) default waterFactor is.
+  // REG1c — the gate is the row's resolved GROUP === "LIQUIDS" (owner
+  // ruling), weighted by waterFactor: water counts at 1.0, milk at 0.87,
+  // any LIQUIDS row at its registry factor. A row in any other group never
+  // contributes, no matter its type or (irrelevant) default factor — butter
+  // is FATS, egg is ADD-INS, flour is the denominator.
   let waterOnly = 0; // pure-water rows (factor 1.0)
   let allLiquid = 0; // every liquid row's water contribution
   let saltPct = 0;
   let totalDoughPct = 0;
   for (const r of safeRows) {
     if (r.type === "salt") saltPct += r.bakersPct;
-    if (r.type === "water") {
+    if (r.group === "LIQUIDS") {
       const contrib = r.bakersPct * (r.waterFactor || 1);
       waterOnly += r.isWater ? r.bakersPct : 0;
       allLiquid += contrib;
