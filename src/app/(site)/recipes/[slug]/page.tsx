@@ -3,12 +3,10 @@ import { notFound } from "next/navigation";
 import { getRecipeBySlug, getRecipeSeoContext, getRecipes } from "@/data";
 import { getRecipeNutrition } from "@/lib/repositories/nutrition";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
-import {
-  buildBreadcrumbJsonLd,
+import { buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildRecipeJsonLd,
-  type JsonObject,
-} from "@/lib/seo/jsonld";
+  type JsonObject, serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -86,13 +84,13 @@ export default async function RecipeFamilyPage({
   return (
     <>
       {recipeLd && Object.keys(recipeLd).length > 0 && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(recipeLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(recipeLd) }} />
       )}
       {breadcrumbLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       )}
       {faqLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />
       )}
       <RecipeFamilyScreen slug={slug} computedNutrition={computedNutrition ?? undefined} />
     </>

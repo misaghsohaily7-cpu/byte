@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI, getArticles } from "@/data";
 import { LogScreen } from "@/screens/log-screen";
-import { buildItemListJsonLd } from "@/lib/seo/jsonld";
+import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -41,7 +41,7 @@ export default async function LogPage() {
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
       <Suspense

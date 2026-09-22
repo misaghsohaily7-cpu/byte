@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { UI } from "@/data";
 import { listActivePlans } from "@/lib/repositories/members";
 import { ClubScreen } from "@/screens/club-screen";
+import { serializeJsonLd } from "@/lib/seo/jsonld";
 
 /**
  * /club — BYTE CLUB landing (R5b Phase 4). Public marketing surface,
@@ -52,7 +53,7 @@ export default async function ClubPage() {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(offerLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(offerLd) }} />
       <ClubScreen plans={plans} />
     </>
   );

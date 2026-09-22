@@ -16,6 +16,28 @@ import { z } from "zod";
 import { itemGrams } from "@/data/shared";
 
 /* ------------------------------------------------------------------ */
+/* Serialization (Rail 2 — JSON-LD XSS hardening)                      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * THE serializer for every <script type="application/ld+json"> block.
+ *
+ * JSON.stringify does NOT escape "<"/">" — an editor-controlled string
+ * containing "</script>" would terminate the script block and inject
+ * arbitrary HTML (stored XSS through any recipe/article title).
+ * Escaping "<" → \u003C and ">" → \u003E (the canonical JSON idiom, and
+ * exactly what JSON.parse reads back) makes a leading "</script>"
+ * impossible while keeping the payload byte-identical after parsing.
+ *
+ * G1/G3 — the DATA is unchanged; only the serialization is hardened.
+ */
+export function serializeJsonLd(data: object): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003C")
+    .replace(/>/g, "\\u003E");
+}
+
+/* ------------------------------------------------------------------ */
 /* Durations (G4)                                                      */
 /* ------------------------------------------------------------------ */
 

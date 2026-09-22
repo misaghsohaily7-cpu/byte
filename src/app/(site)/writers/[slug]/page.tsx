@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PenLine, ChefHat } from "lucide-react";
 import { getAuthorProfileBySlug } from "@/data";
+import { serializeJsonLd } from "@/lib/seo/jsonld";
 
 /**
  * /writers/:slug (C1) — PUBLIC AUTHOR PROFILE. ISR (revalidate: 60).
@@ -57,7 +58,7 @@ export default async function WriterPage({
     <div className="flex flex-1 flex-col">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(personLd) }}
       />
 
       {/* ---------------- profile hero ---------------- */}

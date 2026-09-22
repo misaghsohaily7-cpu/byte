@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getArticleBySlug, getArticleSeoContext, getArticles } from "@/data";
 import { ArticleScreen } from "@/screens/article-screen";
-import { buildArticleJsonLd, buildBreadcrumbJsonLd } from "@/lib/seo/jsonld";
+import { buildArticleJsonLd, buildBreadcrumbJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -70,10 +70,10 @@ export default async function ArticlePage({
   return (
     <>
       {articleLd && Object.keys(articleLd).length > 0 && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleLd) }} />
       )}
       {breadcrumbLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       )}
       <ArticleScreen slug={slug} />
     </>

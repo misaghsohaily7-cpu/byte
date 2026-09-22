@@ -7,7 +7,7 @@ import {
   getRecipesByVerticals,
   getVerticals,
 } from "@/data";
-import { buildItemListJsonLd } from "@/lib/seo/jsonld";
+import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -60,7 +60,7 @@ export default async function HomePage() {
       {featuredLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(featuredLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(featuredLd) }}
         />
       )}
       <HomeScreen />

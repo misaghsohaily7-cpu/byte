@@ -21,7 +21,7 @@ import { BackToTop } from "@/components/layout/back-to-top";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { MotionRoot } from "@/components/motion/motion-root";
 import { resolveAccount } from "@/lib/account";
-import { buildWebSiteJsonLd } from "@/lib/seo/jsonld";
+import { buildWebSiteJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -39,7 +39,7 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
           SEO1c: built by the single source @/lib/seo/jsonld. */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildWebSiteJsonLd(SITE_URL, "fa")) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebSiteJsonLd(SITE_URL, "fa")) }}
       />
       <div className="public-shell flex min-h-screen flex-col bg-cream text-ink">
         <SkipToContent />

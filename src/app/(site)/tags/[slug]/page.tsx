@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { UI, getTagBySlug, getTaggables, getTags } from "@/data";
 import { TagsScreen } from "@/screens/tags-screen";
+import { serializeJsonLd } from "@/lib/seo/jsonld";
 
 /**
  * /tags/:slug — aggregated page for ONE registry tag, real server route
@@ -77,7 +78,7 @@ export default async function TagPage({
   return (
     <>
       {collectionLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionLd) }} />
       )}
       <TagsScreen slug={slug} />
     </>

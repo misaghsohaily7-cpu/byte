@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { UI, getRecipes, getVertical } from "@/data";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { RecipesScreen } from "@/screens/recipes-screen";
-import { buildItemListJsonLd } from "@/lib/seo/jsonld";
+import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -71,7 +71,7 @@ export default async function RecipesPage({
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
       )}
       {/* useSearchParams inside the screen needs a Suspense boundary

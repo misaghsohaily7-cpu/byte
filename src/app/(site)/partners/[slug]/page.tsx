@@ -5,6 +5,7 @@ import { Globe, Instagram } from "lucide-react";
 import { getPartnerBySlug } from "@/data";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { serializeJsonLd } from "@/lib/seo/jsonld";
 
 export const revalidate = 60;
 
@@ -51,7 +52,7 @@ export default async function PartnerProfilePage({
 
   return (
     <div className="flex flex-1 flex-col">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(orgLd) }} />
 
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-ink bg-cream">

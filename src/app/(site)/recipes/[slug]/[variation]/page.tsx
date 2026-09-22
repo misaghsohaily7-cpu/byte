@@ -3,12 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getRecipes, getRecipeSeoContext, getVariation } from "@/data";
 import { VariationScreen } from "@/screens/variation-screen";
-import {
-  buildBreadcrumbJsonLd,
+import { buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildRecipeJsonLd,
-  type JsonObject,
-} from "@/lib/seo/jsonld";
+  type JsonObject, serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** SEO1b — the canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -91,13 +89,13 @@ export default async function VariationPage({
   return (
     <>
       {recipeLd && recipeLd["@type"] && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(recipeLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(recipeLd) }} />
       )}
       {breadcrumbLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       )}
       {faqLd && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />
       )}
       {/* ?x= batch scale is read via useSearchParams — needs a Suspense
           boundary for static prerendering (same pattern as /recipes) */}
