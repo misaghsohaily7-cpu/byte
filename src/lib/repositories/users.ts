@@ -227,10 +227,23 @@ export function sessionVersionMatches(
 /* ------------------------------------------------------------------ */
 
 const RESET_TTL_MIN = 30;
-const secretKey = () =>
-  new TextEncoder().encode(process.env.NEXTAUTH_SECRET ?? "byte-dev-secret");
 
-function hashJti(jti: string): string {
+/**
+ * NEXTAUTH_SECRET — fail-closed in production, dev-only fallback elsewhere.
+ * Rail-1 (security audit): password-reset JWTs are signed with this secret;
+ * a production deploy without it must NEVER silently fall back to a public
+ * constant — the reset link would be forgeable by anyone who reads the code.
+ * G1/G3: one factory, both flows (forgot + reset) use it.
+ */
+export function nextAuthSecret(): Uint8Array {
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("NEXTAUTH_SECRET is required in production");
+  }
+  return new TextEncoder().encode(secret ?? "byte-dev-secret");
+}
+
+export function hashJti(jti: string): string {
   return createHash("sha256").update(jti).digest("hex");
 }
 
@@ -260,7 +273,7 @@ export async function requestPasswordReset(email: string): Promise<ForgotResult>
     .setSubject(user.id)
     .setIssuedAt()
     .setExpirationTime(`${RESET_TTL_MIN}m`)
-    .sign(secretKey());
+    .sign(nextAuthSecret());
 
   await db.user.update({
     where: { id: user.id },
@@ -289,7 +302,7 @@ export async function resetPassword(
   let sub: string;
   let jti: string;
   try {
-    const verified = await jwtVerify(token, secretKey());
+    const verified = await jwtVerify(token, nextAuthSecret());
     if (verified.payload.purpose !== "password-reset" || !verified.payload.sub) {
       return { ok: false, reason: "invalid_or_expired" };
     }
