@@ -78,7 +78,6 @@ const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/ingredients", label: "Ingredients", icon: Shapes, enabled: true },
       { href: "/admin/tags", label: "Tags", icon: Tags, enabled: true },
-      { href: "/admin/registry", label: "Registry", icon: Database, enabled: true },
       { href: "/admin/import", label: "Import", icon: FileJson, enabled: true },
       { href: "/admin/media", label: "Media", icon: Wand2, enabled: true },
     ],
@@ -243,13 +242,13 @@ function NavLinks({
   isAdmin: boolean;
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
 }) {
-  /* P2 role panels — editors get EXACTLY Content / Approvals / Registry.
+  /* P2 role panels — editors get EXACTLY Content / Approvals / Ingredients.
      Everything else (dashboard, per-type lists, partners, users, members,
      comments, tags, ingredients, import, media, settings) is admin-only
      nav; those pages additionally 403 and their APIs enforce independently.
      (Draft badges still ride on the per-type lists where the role may see
      them — the matrix itself never widens here.) */
-  const EDITOR_NAV = new Set(["/admin/content", "/admin/approvals", "/admin/registry"]);
+  const EDITOR_NAV = new Set(["/admin/content", "/admin/approvals", "/admin/ingredients"]);
   const groups = NAV_GROUPS.map((g) => ({
     ...g,
     items: g.items.filter((item) => isAdmin || EDITOR_NAV.has(item.href)),
@@ -379,3 +378,4 @@ export function AdminChrome({
     </div>
   );
 }
+
