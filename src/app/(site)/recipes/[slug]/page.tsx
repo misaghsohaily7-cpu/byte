@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getRecipeBySlug, getRecipeSeoContext, getRecipes } from "@/data";
+import { getRecipeNutrition } from "@/lib/repositories/nutrition";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
 import {
   buildBreadcrumbJsonLd,
@@ -57,6 +58,11 @@ export default async function RecipeFamilyPage({
   const recipe = await getRecipeBySlug(slug);
   if (!recipe) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
 
+  /* UI5 — calories are SERVER-computed (SSR HTML: SEO, print, no-JS) from
+     the registry nutrition + the default variation's formula. Null when the
+     recipe/variation is unknown — the screen simply omits the card. */
+  const computedNutrition = await getRecipeNutrition(slug);
+
   /* SEO1b — Recipe JSON-LD for the DEFAULT (first) variation the family
      screen actually renders (full ingredients/steps are honest here), a
      3-item BreadcrumbList and the optional FAQPage — all through the single
@@ -88,7 +94,7 @@ export default async function RecipeFamilyPage({
       {faqLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
       )}
-      <RecipeFamilyScreen slug={slug} />
+      <RecipeFamilyScreen slug={slug} computedNutrition={computedNutrition ?? undefined} />
     </>
   );
 }

@@ -8,12 +8,25 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { TagChip } from "@/components/retro/tag-chip";
+import { KcalBadge } from "@/components/recipe/recipe-nutrition";
+import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
 
 /**
  * Shared recipe FAMILY card — used on the /recipes listing grid,
  * and later on search results + favorites. Links to the family page.
+ *
+ * UI5 — the optional `nutrition` summary (SSR-computed by the page) adds a
+ *{"250 kcal · 30m"} badge; partial coverage is marked with an asterisk and
+ * disclosed via the badge's title.
  */
-export function RecipeCard({ recipe }: { recipe: RecipeFamily }) {
+export function RecipeCard({
+  recipe,
+  nutrition,
+}: {
+  recipe: RecipeFamily;
+  /** UI5 — absent on surfaces that don't provide the SSR index (e.g. home) */
+  nutrition?: RecipeCalorieSummary;
+}) {
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
   const difficulty = UI.difficulty as Record<string, string>;
@@ -55,6 +68,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeFamily }) {
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
+          {nutrition && <KcalBadge summary={nutrition} />}
           <SpecBadge label={t(ui, "time_label")} value={`${recipe.prep_min + recipe.cook_min}′`} />
           <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
           <SpecBadge

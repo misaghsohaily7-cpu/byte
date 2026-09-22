@@ -18,12 +18,18 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { FilterChip } from "@/components/retro/filter-chip";
+import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
 
 const SORTS = ["az", "time", "vars"] as const;
 type Sort = (typeof SORTS)[number];
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "advanced"];
 
-export function RecipesScreen() {
+export function RecipesScreen({
+  nutritionIndex,
+}: {
+  /** UI5 — SSR calorie badges keyed by slug (absent → no badge) */
+  nutritionIndex?: Record<string, RecipeCalorieSummary>;
+} = {}) {
   const { t, isFa } = useLanguage();
   const ui = UI.recipes as Record<string, string>;
   const home = UI.home as Record<string, string>;
@@ -224,7 +230,7 @@ export function RecipesScreen() {
           {sorted.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {sorted.map((recipe) => (
-                <RecipeCard key={recipe.slug} recipe={recipe} />
+                <RecipeCard key={recipe.slug} recipe={recipe} nutrition={nutritionIndex?.[recipe.slug]} />
               ))}
             </div>
           ) : (

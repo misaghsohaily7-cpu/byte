@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI, getRecipes, getVertical } from "@/data";
+import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { RecipesScreen } from "@/screens/recipes-screen";
 import { buildItemListJsonLd } from "@/lib/seo/jsonld";
 
@@ -60,6 +61,11 @@ export default async function RecipesPage({
     { name: vertical ? `BYTE — دستورها · ${vertical.name_fa}` : "BYTE — دستورها | Recipes" },
   );
 
+  /* UI5 — one batched SSR read powers every card's calorie badge (the
+     index is keyed by slug, so client-side world/category filtering keeps
+     working untouched). */
+  const nutritionIndex = await getRecipeNutritionIndex();
+
   return (
     <>
       {jsonLd && (
@@ -79,7 +85,7 @@ export default async function RecipesPage({
           </div>
         }
       >
-        <RecipesScreen />
+        <RecipesScreen nutritionIndex={nutritionIndex} />
       </Suspense>
     </>
   );

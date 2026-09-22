@@ -41,6 +41,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { pixelBurst } from "@/lib/motion";
 import { AuthorBadge } from "@/components/public/author-badge";
+import { RecipeNutritionCard } from "@/components/recipe/recipe-nutrition";
+import type { RecipeNutrition } from "@/lib/recipe-nutrition";
 
 /** one mono row of the variation formula card */
 function SpecRow({ label, value }: { label: string; value: string }) {
@@ -76,7 +78,14 @@ function modeWeightG(formula: Formula): number {
   }, 0);
 }
 
-export function RecipeFamilyScreen({ slug }: { slug: string }) {
+export function RecipeFamilyScreen({
+  slug,
+  computedNutrition,
+}: {
+  slug: string;
+  /** UI5 — SSR-computed calories for the default variation (absent when unknown) */
+  computedNutrition?: RecipeNutrition;
+}) {
   const { t, isFa } = useLanguage();
   const ui = UI.family as Record<string, string>;
   const recipesUi = UI.recipes as Record<string, string>;
@@ -170,6 +179,9 @@ export function RecipeFamilyScreen({ slug }: { slug: string }) {
                 value={String(recipe.variations.length).padStart(2, "0")}
               />
             </div>
+
+            {/* UI5 — computed calories (server-computed; present in SSR HTML) */}
+            {computedNutrition && <RecipeNutritionCard nutrition={computedNutrition} />}
 
             {/* tag chips → /tags/:slug aggregate pages */}
             {recipe.tags.length > 0 && (
