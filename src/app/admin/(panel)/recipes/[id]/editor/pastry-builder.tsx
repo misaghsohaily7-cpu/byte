@@ -27,13 +27,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -51,10 +44,6 @@ import {
   type MathRow,
   type Target,
 } from "@/lib/bread-math";
-import {
-  filterIngredientsForVertical,
-  sortByRelevance,
-} from "@/lib/admin/ingredient-filter";
 import {
   applyFlourLock,
   flourVerdict,
@@ -78,6 +67,7 @@ import type {
   PickerIngredient,
   RegistryBundle,
 } from "./bread-builder";
+import { IngredientSearchPicker } from "./ingredient-search-picker";
 
 export const PASTRY_GROUPS = groupsForVertical("pastry");
 
@@ -171,17 +161,8 @@ export function PastryBuilder({
     ? `oven ${bake.tempC ?? "—"}°C · ${bake.timeMin ?? "—"}m`
     : "oven —";
 
-  /* ── the world-aware add list (same pure rule as every other builder) ── */
-  const addOptions = useMemo(() => {
-    const withV = (registries?.ingredients ?? []).map((i) => ({
-      ...i,
-      verticals: i.verticalIds ?? [],
-    }));
-    const scoped = showAllWorlds
-      ? withV
-      : sortByRelevance(filterIngredientsForVertical(withV, verticalId), verticalId);
-    return scoped.filter((o) => !formula.some((f) => f.ingredientId === o.id));
-  }, [registries, verticalId, showAllWorlds, formula]);
+  /* ── the world-aware add list (UI1: the search picker owns the scoped list
+   *     and the fuzzy ranking — empty query = the strict R2a default) ──── */
 
   /* ── row ops ─────────────────────────────────────────────────── */
   function setFormula(next: FormulaRow[]) {
@@ -702,30 +683,17 @@ export function PastryBuilder({
                     />
                   ) : (
                     <>
-                  <Select value={newPick} onValueChange={setNewPick}>
-                    <SelectTrigger aria-label="add pastry ingredient" className="h-8 w-52 border-2 border-ink bg-cream font-mono text-[11px]">
-                      <SelectValue placeholder="+ pick from registry…" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
-                      {addOptions.length === 0 && (
-                        <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-                          nothing left in this world — toggle ALL WORLDS
-                        </p>
-                      )}
-                      {addOptions.map((o) => (
-                        <SelectItem key={o.id} value={o.id} textValue={`${o.nameEn} — ${o.nameFa}`}>
-                          <span className="flex min-w-0 items-center gap-1.5">
-                            <span className="truncate">{o.nameEn} · <span dir="rtl">{o.nameFa}</span></span>
-                            <span className="shrink-0 border border-line bg-cream px-1 text-[8px] font-bold uppercase opacity-70">{groupOf(o)}</span>
-                            {(o.verticalIds ?? []).slice(0, 4).map((v) => (
-                              <span key={v} className="shrink-0 text-[8px] uppercase tracking-wide opacity-50">{v}</span>
-                            ))}
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {!addOptions.some((o) => o.id === newPick) && (
+                  <IngredientSearchPicker
+                    ingredients={registries?.ingredients ?? []}
+                    verticalId={verticalId}
+                    excludeIds={formula.map((f) => f.ingredientId)}
+                    showAllWorlds={showAllWorlds}
+                    value={newPick}
+                    onValueChange={setNewPick}
+                    groupOf={groupOf}
+                    ariaLabel="add pastry ingredient"
+                  />
+                  {!registries?.ingredients.some((o) => o.id === newPick) && (
                     <Input
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}

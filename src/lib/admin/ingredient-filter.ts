@@ -48,8 +48,13 @@ export function filterIngredientsForVertical<T extends VerticalAware>(
   });
 }
 
-/** Relevance rank: direct vertical hit → shared sentinel → everything else. */
-function relevanceRank(i: VerticalAware, vertical: string): 0 | 1 | 2 {
+/** Relevance rank: direct vertical hit → shared sentinel → everything else.
+ *  Exported for UI1 — the search uses it as the tiebreak INSIDE each match
+ *  rank, so an in-world match always outranks an out-of-world one. */
+export function verticalRelevance<T extends VerticalAware>(
+  i: T,
+  vertical: string,
+): 0 | 1 | 2 {
   const vs = i.verticals.map(norm);
   if (vs.includes(norm(vertical))) return 0;
   if (vs.includes(SHARED)) return 1;
@@ -67,7 +72,7 @@ export function sortByRelevance<T extends VerticalAware>(
   vertical: string,
 ): T[] {
   return ingredients
-    .map((i, idx) => ({ i, idx, rank: relevanceRank(i, vertical) }))
+    .map((i, idx) => ({ i, idx, rank: verticalRelevance(i, vertical) }))
     .sort(
       (a, b) =>
         a.rank - b.rank ||

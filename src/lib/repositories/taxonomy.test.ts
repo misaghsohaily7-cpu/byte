@@ -42,4 +42,30 @@ describe("REG1c — ontologyPatch relation shape per write path", () => {
   it("no resolved relations → no relation keys in the patch", () => {
     expect(ontologyPatch({})).toEqual({});
   });
+
+  /* UI2 — allergens and dietary are FACETS of the one tag m2m; the merge is
+   * what keeps saving one facet from silently dropping the other. */
+  it("UI2 — allergens + dietary MERGE into the one tag relation", () => {
+    const p = ontologyPatch(
+      { allergenConnect: [{ id: "wheat" }], dietaryConnect: [{ id: "vegan" }] },
+      "update",
+    );
+    expect(p.tags).toEqual({ set: [{ id: "wheat" }, { id: "vegan" }] });
+  });
+
+  it("UI2 — a dietary-only payload still writes tags (allergens untouched by absence)", () => {
+    const p = ontologyPatch({ dietaryConnect: [{ id: "vegan" }] }, "create");
+    expect(p.tags).toEqual({ connect: [{ id: "vegan" }] });
+  });
+
+  it("UI2 — clearing allergens keeps dietary: [] + dietary is not a wipe", () => {
+    const p = ontologyPatch({ allergenConnect: [], dietaryConnect: [{ id: "halal" }] });
+    expect(p.tags).toEqual({ set: [{ id: "halal" }] });
+  });
+
+  it("UI2 — allergen-only payloads are unchanged (no dietary key)", () => {
+    expect(ontologyPatch({ allergenConnect: [{ id: "milk" }] }).tags).toEqual({
+      set: [{ id: "milk" }],
+    });
+  });
 });

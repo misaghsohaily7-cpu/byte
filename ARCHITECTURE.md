@@ -550,10 +550,111 @@ no schema changes.
   the groups PRESENT on the visible rows (dietary/allergen/heritage/occasion
   ordered first — no dead chips). SHARED = sentinel or an ingredient
   covering every world.
-* **Known limit:** the legacy standalone per-variation form
+### Known limit: the legacy form and the live-typing gap
+
+* **The legacy standalone per-variation form**
   (`recipes/[id]/[variation]/edit`) lists registry ingredients unfiltered —
   it has no vertical context; the unified editor's BUILDER tab is the
   picker of record.
+* **Live typing is not curl-verifiable.** The builder surfaces are
+  client-mounted: the recipe edit page server-renders only the shell, and
+  the picker's dropdown markup appears after hydration. So the UI1 pins
+  live in the suite — the pure function against REAL registry values, and
+  `PickerResults` via `renderToString` — not in an HTTP check. No jsdom in
+  this repo (no new deps), so the interaction layer itself is not
+  event-tested either; it is standard React state plus the pinned pure
+  function.
+
+### Fuzzy search (UI1)
+
+**One pure rule source:** `src/lib/admin/ingredient-search.ts` —
+`searchIngredients(query, items, vertical, opts?)`. It replaces the
+per-builder Radix `<Select>` (whose only "search" was native
+type-to-navigate) in **all six dedicated builders** with one shared
+client component, `editor/ingredient-search-picker.tsx`.
+
+Ranking (first match wins, then sorted within rank by vertical relevance →
+`nameFa`): **exact** (slug/`nameFa`/`nameEn` equals) → **prefix** →
+**substring** → **fuzzy**. Bilingual throughout; highlights return escaped
+HTML strings wrapping the matched range in `<mark>` (the query is user
+input — a raw `<b>` in a name never injects).
+
+Three deliberate design points, each load-bearing:
+
+* **The fuzzy step is approximate-SUBSTRING with a query-scaled budget.**
+  Plain whole-name Levenshtein cannot reach the typoscript case:
+  "gogje" sits 0 edits from the "گوجه" window of the romanized
+  "گوجه‌فرنگی" but 7 from the whole name — so the DP's first row is zeroed
+  and a match may begin anywhere. And a fixed ≤ 3 would match ANY 3-char
+  query against any 3-char window ("xyz" would hit everything), so the
+  budget is `min(3, ⌊query/2⌋)`. The Persian→Latin romanization table is
+  the bridge that lets a Latin keyboard reach a Persian name.
+* **An empty query keeps the strict R2a default; a typed query searches
+  every world.** This is the audit finding that shaped the feature:
+  گوجه‌فرنگی is scoped to cooking+health ONLY, so the task's headline pin
+  — find it by typing from the BAKERY builder — is impossible under strict
+  scoping. Vertical membership survives as the in-rank tiebreak
+  (`verticalRelevance`, exported from §12's filter), so in-world matches
+  still surface first. The ALL WORLDS toggle widens the empty-query
+  default, exactly as before.
+* **Query state lives in the picker component, not the builder** — a
+  keystroke would otherwise re-render the whole formula table and its live
+  math.
+
+Results cap: `MAX_RESULTS = 20` for a typed query (perf + dropdown sanity);
+the empty query stays uncapped (existing behavior — bakery 79, cooking
+184). `excludeIds` (formula rows already used) apply BEFORE the cap so the
+list still fills. Perf: 250 ingredients, a broad query → ~2–4 ms measured,
+pinned under 50 ms.
+
+The bilingual no-matches state ("No matches · هیچ نتیجه‌ای") points at the
+builder's existing "…or new name (creates)" field — create-on-type is
+untouched by UI1.
+
+### Sandbox promotion queue (UI2)
+
+A sandbox ingredient is one with **no vertical** — created on-type in a
+builder (R2b-6), it is invisible to every vertical picker until a curator
+assigns it a world. UI2 gives that curation a home instead of relying on
+finding the row by accident.
+
+* **The queue** is a second tab on the ingredients manager
+  (`/admin/ingredients`): "Promotion queue · صف ارتقا". Its rule is the pure
+  `needsMapping(row) = row.verticalIds.length === 0`, so the badge count and
+  the list are one derivation. The empty state says so bilingually; the
+  queue's rows carry PROMOTE and DELETE (delete goes through the same
+  confirmation the registry uses, and the server still blocks an in-use row).
+* **The promotion dialog IS the edit dialog** — one form, one PATCH payload
+  builder (`patchPayloadFromDraft`), one save path. Promoting is just editing
+  a row that happens to have no world; the title and the toast differ, the
+  contract does not. G2: there is no second dialog to drift from the first.
+* **Dialog fields** — names, type, unit, water factor; density (REQUIRED when
+  unit is `ml` — a volume unit with no density is unsolvable, and none is
+  invented, G1; otherwise the field is hidden but a stored value survives a
+  save); verticals (multi-select chips); default group per selected vertical
+  (vocabulary-checked); allergens **and dietary** chips; the per-100 g panel
+  (kcal/protein/carbs/fat/fiber, all optional — an empty side means UNKNOWN,
+  never 0).
+* **Dietary tags are a facet, not a second relation.** Allergen and dietary
+  slugs resolve against their own tag group (G10: unknown slugs are pruned,
+  never invented) and are MERGED into the one tag m2m in `ontologyPatch` —
+  the load-bearing detail: saving one facet used to silently drop the other.
+* **Provenance stays honest.** A panel filled through this dialog is stamped
+  `nutritionSource: "manual"` (not `usda-sr-legacy`) with `nutritionUpdatedAt`
+  — the column pair ONT3b added; the panel is the source of truth for
+  known-vs-unknown, the label for who said it.
+* **The used-ingredient second chance.** Saving an ingredient that formula
+  rows are built on changes all of them (hydration math embeds its factors),
+  so a usage count > 0 intercepts the save with "Used in N recipes —
+  continue?" before the PATCH lands. Deleting is blocked outright while in
+  use (the registry's pre-existing rule).
+
+No new deps, no migrations (all columns existed post-ONT3b; the diet facet
+rides the existing tag m2m). The interactive cycle is verified live against
+the API (create a world-less row → queue → PATCH a world + panel → drained),
+and the contract is pinned in the suite: `needsMapping`,
+`patchPayloadFromDraft` (nutrition ships as numbers|null, both tag facets
+ship), the `PromotionQueue` render markup, and the allergen+dietary merge.
 
 ### Vertical builders (R2b extraction)
 

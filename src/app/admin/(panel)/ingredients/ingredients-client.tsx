@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -32,8 +33,15 @@ import {
   isSharedAcrossWorlds,
   sortByRelevance,
 } from "@/lib/admin/ingredient-filter";
+import {
+  applyBulkOntology,
+  bulkGroupsForSelectedVerticals,
+  bulkPayloadFromResult,
+  isBulkOpEmpty,
+  type BulkOntologyOp,
+} from "@/lib/admin/bulk-edit";
 
-type IngredientRow = {
+export type IngredientRow = {
   id: string;
   nameFa: string;
   nameEn: string;
@@ -51,6 +59,15 @@ type IngredientRow = {
   /* R2a — full facet-tag view for the vertical/tag filters */
   tagSlugs: string[];
   tagGroups: string[];
+  /* ONT3b — the per-100 g panel + provenance (read-only display context;
+     the editor writes through nutritionPer100 on save) */
+  caloriesPer100g: number | null;
+  proteinPer100g: number | null;
+  carbsPer100g: number | null;
+  fatPer100g: number | null;
+  fiberPer100g: number | null;
+  nutritionSource: string | null;
+  nutritionUpdatedAt: string | null;
 };
 
 type VerticalOpt = { id: string; nameFa: string; nameEn: string };
@@ -68,7 +85,7 @@ const TYPES = [
 ];
 
 /** Dialog draft — ontology numbers as STRINGS ("" = null) for controlled inputs. */
-type EditDraft = {
+export type EditDraft = {
   id: string;
   nameFa: string;
   nameEn: string;
@@ -80,10 +97,27 @@ type EditDraft = {
   density: string;
   verticalIds: string[];
   allergenTagSlugs: string[];
+  dietaryTagSlugs: string[];
   defaultGroups: Record<string, string>;
+  /* UI2 — per-100 g panel as strings ("" = null/cleared) */
+  kcal: string;
+  protein: string;
+  carbs: string;
+  fat: string;
+  fiber: string;
+  /* read-only context (never posted — drives the "affects N recipes" guard) */
+  usageCount: number;
 };
 
-function toDraft(g: IngredientRow): EditDraft {
+/** UI2 — sandbox rows: created on-type in a builder with NO vertical.
+ * Invisible to every vertical picker until promoted. */
+export function needsMapping(row: { verticalIds: string[] }): boolean {
+  return row.verticalIds.length === 0;
+}
+
+/** dietary chips are a facet of the full tagSlugs list — split them out for
+ * the draft (allergens come pre-split from the ontology projection). */
+function toDraft(g: IngredientRow, dietarySlugs: Set<string>): EditDraft {
   return {
     id: g.id,
     nameFa: g.nameFa,
@@ -96,12 +130,300 @@ function toDraft(g: IngredientRow): EditDraft {
     density: g.densityGperMl == null ? "" : String(g.densityGperMl),
     verticalIds: [...g.verticalIds],
     allergenTagSlugs: [...g.allergenTagSlugs],
+    dietaryTagSlugs: g.tagSlugs.filter((s) => dietarySlugs.has(s)),
     defaultGroups: { ...(g.defaultGroupJson ?? {}) },
+    kcal: g.caloriesPer100g == null ? "" : String(g.caloriesPer100g),
+    protein: g.proteinPer100g == null ? "" : String(g.proteinPer100g),
+    carbs: g.carbsPer100g == null ? "" : String(g.carbsPer100g),
+    fat: g.fatPer100g == null ? "" : String(g.fatPer100g),
+    fiber: g.fiberPer100g == null ? "" : String(g.fiberPer100g),
+    usageCount: g.usageCount,
+  };
+}
+
+/** "" → null, garbage → null (G1: an empty side means UNKNOWN, never 0) */
+function numOrNull(s: string): number | null {
+  const n = Number(s);
+  return s.trim() === "" || !Number.isFinite(n) ? null : n;
+}
+
+/**
+ * UI2 — the PATCH body for edit AND promote (the promotion dialog IS the edit
+ * dialog; the body must be identical). PURE so the contract is pinned: the
+ * nutrition panel ships as numbers|null (an empty side CLEARS the column,
+ * never writes 0), dietary tags ship alongside allergens, ontology strings
+ * collapse "" → null.
+ */
+export function patchPayloadFromDraft(d: EditDraft) {
+  return {
+    nameFa: d.nameFa.trim(),
+    nameEn: d.nameEn.trim(),
+    type: d.type,
+    waterFactor: d.waterFactor,
+    unit: d.unit,
+    foodonId: d.foodonId.trim() || null,
+    gtin: d.gtin.trim() || null,
+    densityGperMl: d.density.trim() === "" ? null : Number(d.density),
+    verticalIds: d.verticalIds,
+    allergenTagSlugs: d.allergenTagSlugs,
+    dietaryTagSlugs: d.dietaryTagSlugs,
+    defaultGroupJson: d.defaultGroups,
+    nutritionPer100: {
+      kcal: numOrNull(d.kcal),
+      protein: numOrNull(d.protein),
+      carbs: numOrNull(d.carbs),
+      fat: numOrNull(d.fat),
+      fiber: numOrNull(d.fiber),
+    },
   };
 }
 
 const toggleIn = (arr: string[], v: string): string[] =>
   arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
+
+/**
+ * UI2 — the PROMOTION QUEUE table (presentational; the sandbox FILTER is
+ * needsMapping, applied by the parent). A sandbox row was created on-type in
+ * a builder with no vertical — invisible to every picker until promoted.
+ * PROMOTE opens the shared ingredient dialog; DELETE goes through the same
+ * confirmation the registry table uses (server blocks in-use rows).
+ */
+export function PromotionQueue({
+  rows,
+  onPromote,
+  onDelete,
+  busy,
+}: {
+  rows: IngredientRow[];
+  onPromote: (row: IngredientRow) => void;
+  onDelete: (row: IngredientRow) => void;
+  busy: string | null;
+}) {
+  if (rows.length === 0) {
+    return (
+      <div className="border-2 border-dashed border-line bg-surface p-8 text-center">
+        <Shapes className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
+        <p className="font-mono text-xs text-ink-soft">
+          No sandbox ingredients · <span dir="rtl">هیچ ماده سندباکس وجود ندارد</span>
+        </p>
+        <p className="mt-1 font-mono text-[10px] text-ink-soft/70">
+          rows typed into a builder with no world land here · صف پس از تایپ در سازنده
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="border-2 border-brand-deep bg-surface shadow-hard">
+      <div className="border-b-2 border-brand-deep bg-brand/10 px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+        {rows.length} sandbox ingredient{rows.length === 1 ? "" : "s"} ·{" "}
+        <span dir="rtl">{rows.length} ماده سندباکس</span> — no world, invisible to pickers
+      </div>
+      <div className="max-h-[34rem] overflow-y-auto">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">Sandbox promotion queue</caption>
+          <thead>
+            <tr className="sticky top-0 border-b-2 border-ink bg-surface-dim text-left">
+              <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Ingredient</th>
+              <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Type</th>
+              <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Unit</th>
+              <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Used in</th>
+              <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((g) => (
+              <tr key={g.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
+                <td className="px-4 py-2.5">
+                  <span dir="rtl" className="text-sm font-semibold">{g.nameFa}</span>
+                  <span className="block font-mono text-[10px] text-ink-soft">{g.nameEn}</span>
+                </td>
+                <td className="px-4 py-2.5">
+                  <span className="border-2 border-ink bg-surface-dim px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
+                    {g.type}
+                  </span>
+                </td>
+                <td className="hidden px-4 py-2.5 font-mono text-xs text-ink-soft sm:table-cell">{g.unit ?? "—"}</td>
+                <td className="px-4 py-2.5 font-mono text-xs">
+                  {g.usageCount > 0 ? `${String(g.usageCount).padStart(2, "0")} rows` : "—"}
+                </td>
+                <td className="px-4 py-2.5">
+                  <div className="flex gap-1">
+                    <Button
+                      variant="outline"
+                      onClick={() => onPromote(g)}
+                      disabled={busy === "edit"}
+                      className="min-h-[30px] border-2 border-brand-deep bg-brand px-2 font-mono text-[10px] font-bold uppercase text-surface hover:bg-brand-deep"
+                    >
+                      Promote · <span dir="rtl">ارتقا</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => onDelete(g)}
+                      disabled={busy === "delete"}
+                      className={cn(
+                        "min-h-[30px] border-2 px-2 font-mono text-[10px] font-bold uppercase",
+                        g.usageCount > 0 ? "border-brand-deep text-brand-deep" : "border-ink text-ink-soft",
+                      )}
+                    >
+                      Delete · <span dir="rtl">حذف</span>
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** UI4 — the bulk draft (op fields, but required for the controlled bar). */
+export type BulkBarDraft = Required<Pick<BulkOntologyOp, "verticalIds" | "groups" | "tagSlugs" | "overwrite">>;
+
+/**
+ * UI4 — the BULK EDIT bar (presentational; selection + state live in the
+ * parent). Shown when ≥1 registry row is selected. The conservative write
+ * policy is printed on the bar itself: worlds are ADDED, groups only FILL
+ * blanks (overwrite is an explicit checkbox), tags only APPEND.
+ */
+export function BulkBar({
+  count,
+  verticals,
+  draft,
+  vocab,
+  tagOptions,
+  busy,
+  onToggleVertical,
+  onSetGroup,
+  onToggleTag,
+  onToggleOverwrite,
+  onApply,
+  onClear,
+}: {
+  count: number;
+  verticals: VerticalOpt[];
+  draft: BulkBarDraft;
+  /** world → its builder-group palette (only worlds that have one) */
+  vocab: Record<string, string[]>;
+  tagOptions: TagOpt[];
+  busy: boolean;
+  onToggleVertical: (id: string) => void;
+  onSetGroup: (verticalId: string, group: string) => void;
+  onToggleTag: (slug: string) => void;
+  onToggleOverwrite: () => void;
+  onApply: () => void;
+  onClear: () => void;
+}) {
+  const empty = isBulkOpEmpty(draft);
+  return (
+    <div className="border-2 border-brand-deep bg-surface shadow-hard" aria-label="Bulk edit">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-brand-deep bg-brand/10 px-3 py-1.5">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+          {count} selected · <span dir="rtl">انتخاب‌شده</span>
+        </span>
+        <span className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+          add worlds · fill groups (overwrite opt-in) · append tags
+        </span>
+      </div>
+      <div className="space-y-2 p-3">
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">add world:</span>
+          {verticals.map((v) => {
+            const on = draft.verticalIds.includes(v.id);
+            return (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onToggleVertical(v.id)}
+                className={cn(
+                  "pressable-sm min-h-[26px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
+                  on ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                )}
+              >
+                {v.id} · <span dir="rtl">{v.nameFa}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {Object.keys(vocab).length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">set group:</span>
+            {Object.entries(vocab).map(([vid, tokens]) => (
+              <span key={vid} className="flex items-center gap-1">
+                <span className="font-mono text-[9px] uppercase tracking-wider text-ink-soft/70">{vid}</span>
+                <Select value={draft.groups[vid] ?? ""} onValueChange={(g) => onSetGroup(vid, g)}>
+                  <SelectTrigger aria-label={`group for ${vid}`} className="h-8 w-36 border-2 border-ink bg-cream font-mono text-[10px] uppercase">
+                    <SelectValue placeholder="—" />
+                  </SelectTrigger>
+                  <SelectContent className="border-2 border-ink font-mono text-xs">
+                    {tokens.map((t) => (
+                      <SelectItem key={t} value={t}>{t}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </span>
+            ))}
+          </div>
+        )}
+
+        {tagOptions.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">add tag:</span>
+            {tagOptions.map((t) => {
+              const on = draft.tagSlugs.includes(t.slug);
+              return (
+                <button
+                  key={t.slug}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => onToggleTag(t.slug)}
+                  title={`${t.group ?? ""} — ${t.nameFa}`}
+                  className={cn(
+                    "pressable-sm min-h-[24px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
+                    on ? "border-brand-deep bg-brand text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                  )}
+                >
+                  {t.slug}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3 border-t-2 border-line pt-2">
+          <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+            <input
+              type="checkbox"
+              checked={draft.overwrite}
+              onChange={onToggleOverwrite}
+              className="h-4 w-4 accent-[var(--color-brand)]"
+            />
+            overwrite existing groups
+          </label>
+          <Button
+            type="button"
+            onClick={onApply}
+            disabled={empty || busy}
+            className="min-h-[32px] border-2 border-ink bg-brand font-mono text-[10px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
+          >
+            Apply to {count}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClear}
+            className="min-h-[32px] border-2 border-ink bg-surface font-mono text-[10px] font-bold uppercase tracking-widest"
+          >
+            Clear
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * INGREDIENTS manager (R4b-2) — registry editor for the Bread Builder.
@@ -123,11 +445,26 @@ export function IngredientsClient() {
   const [newIng, setNewIng] = useState({ nameFa: "", nameEn: "", type: "flour", waterFactor: "1.0", unit: "g" });
   const [busy, setBusy] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<IngredientRow | null>(null);
+  /* UI2 — the promotion queue: a sandbox row (no vertical) promoted through
+   * the SAME dialog as an edit; promoting tracks the mode for the title and
+   * the toast. confirmSave is the "affects N recipes" second chance. */
+  const [tab, setTab] = useState<"registry" | "queue">("registry");
+  const [promoting, setPromoting] = useState(false);
+  const [confirmSave, setConfirmSave] = useState<EditDraft | null>(null);
+  /* UI4 — bulk edit: multi-select over the registry rows + the draft op the
+   * bulk bar edits. Selection is cleared after every applied batch. */
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulk, setBulk] = useState<BulkBarDraft>({ verticalIds: [], groups: {}, tagSlugs: [], overwrite: false });
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
   /* ONT1 — registry options for the ontology fields (verticals, allergens) */
   const [verticals, setVerticals] = useState<VerticalOpt[]>([]);
   const [allergenTags, setAllergenTags] = useState<TagOpt[]>([]);
   /* R2a — every facet tag (slug→group map for the secondary filter) */
   const [allTags, setAllTags] = useState<TagOpt[]>([]);
+  /* UI2 — dietary chips (the allergen group already renders; the promotion
+   * dialog asks for both) */
+  const dietaryTags = useMemo(() => allTags.filter((t) => t.group === "dietary"), [allTags]);
+  const dietarySlugs = useMemo(() => new Set(dietaryTags.map((t) => t.slug)), [dietaryTags]);
 
   /* R2a — shareable filters ride the URL (?vertical=bakery&tag=gluten) */
   const router = useRouter();
@@ -197,32 +534,27 @@ export function IngredientsClient() {
     }
   }
 
-  async function saveEdit() {
+  async function saveEdit(force = false) {
     if (!editing) return;
+    // UI2 — an edit that touches a used ingredient changes every formula row
+    // built on it (hydration math embeds waterFactor etc.). Ask once, loudly.
+    if (!force && editing.usageCount > 0) {
+      setConfirmSave(editing);
+      return;
+    }
     setBusy("edit");
     try {
       const res = await fetch(`/api/admin/ingredients/${editing.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nameFa: editing.nameFa.trim(),
-          nameEn: editing.nameEn.trim(),
-          type: editing.type,
-          waterFactor: editing.waterFactor,
-          unit: editing.unit,
-          // ONT1 — ontology slice ("" → null clears the column; refs pruned
-          // registry-side against verticals/allergen group/vocabulary)
-          foodonId: editing.foodonId.trim() || null,
-          gtin: editing.gtin.trim() || null,
-          densityGperMl: editing.density.trim() === "" ? null : Number(editing.density),
-          verticalIds: editing.verticalIds,
-          allergenTagSlugs: editing.allergenTagSlugs,
-          defaultGroupJson: editing.defaultGroups,
-        }),
+        // UI2 — one payload builder for edit and promote (pinned in tests)
+        body: JSON.stringify(patchPayloadFromDraft(editing)),
       });
       if (res.ok) {
-        toast({ title: "Ingredient updated — recipes revalidating (hydration math)" });
+        toast({ title: promoting ? "Ingredient promoted — now visible to vertical pickers" : "Ingredient updated — recipes revalidating (hydration math)" });
         setEditing(null);
+        setPromoting(false);
+        setConfirmSave(null);
         await load();
       } else {
         const data = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
@@ -304,24 +636,153 @@ export function IngredientsClient() {
   const inputCls = "h-9 border-2 border-ink bg-cream font-mono text-xs";
   const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
 
+  /* UI2 — the promotion queue: sandbox rows only (needsMapping = no world).
+   * A promoted row gains ≥1 vertical on save and leaves this list on the
+   * reload that follows every successful PATCH. */
+  const sandboxRows = useMemo(() => rows.filter(needsMapping), [rows]);
+
+  /* UI4 — slug → tag group (the facet split the bulk tag op needs), the
+   * group palette for the chosen worlds, and the selected-row helpers. */
+  const groupBySlug = useMemo(
+    () => new Map<string, string | null>(allTags.map((t) => [t.slug, t.group])),
+    [allTags],
+  );
+  const bulkVocab = useMemo(
+    () => bulkGroupsForSelectedVerticals(bulk.verticalIds, INGREDIENT_GROUP_VOCAB),
+    [bulk.verticalIds],
+  );
+  /* bulk tags support the facet groups only (the PATCH accepts these two
+   * arrays; other-group tags are preserved by SKIPPING those rows) */
+  const bulkTagOptions = useMemo(
+    () => allTags.filter((t) => t.group === "allergen" || t.group === "dietary"),
+    [allTags],
+  );
+
+  const toggleSelected = useCallback((id: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((r) => selected.has(r.id));
+  const toggleAllVisible = useCallback(() => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (visibleRows.every((r) => next.has(r.id))) {
+        for (const r of visibleRows) next.delete(r.id);
+      } else {
+        for (const r of visibleRows) next.add(r.id);
+      }
+      return next;
+    });
+  }, [visibleRows]);
+
+  function toggleBulkVertical(id: string) {
+    setBulk((b) => ({
+      ...b,
+      verticalIds: toggleIn(b.verticalIds, id),
+      // dropping a world drops its group choice too (no stale mapping)
+      groups: b.verticalIds.includes(id)
+        ? Object.fromEntries(Object.entries(b.groups).filter(([k]) => k !== id))
+        : b.groups,
+    }));
+  }
+
+  /**
+   * UI4 — apply the bulk op to every selected row: one PATCH per row through
+   * the SAME endpoint the editor uses (identical validation + revalidation).
+   * Rows whose tag m2m cannot be touched without dropping non-facet tags are
+   * reported (tagsSkipped), while their worlds/groups still apply.
+   */
+  async function applyBulk() {
+    const targets = rows.filter((r) => selected.has(r.id));
+    if (targets.length === 0) return;
+    setBusy("bulk");
+    let ok = 0;
+    let failed = 0;
+    let tagsSkipped = 0;
+    try {
+      for (const row of targets) {
+        const result = applyBulkOntology(
+          { verticalIds: row.verticalIds, defaultGroups: row.defaultGroupJson ?? {}, tagSlugs: row.tagSlugs },
+          { verticalIds: bulk.verticalIds, groups: bulk.groups, tagSlugs: bulk.tagSlugs, overwrite: bulk.overwrite },
+          INGREDIENT_GROUP_VOCAB,
+          groupBySlug,
+        );
+        if (result.tagsSkipped) tagsSkipped += 1;
+        const res = await fetch(`/api/admin/ingredients/${row.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bulkPayloadFromResult(result)),
+        });
+        if (res.ok) ok += 1;
+        else failed += 1;
+      }
+      const bits = [`${ok} updated`];
+      if (failed) bits.push(`${failed} failed`);
+      if (tagsSkipped) bits.push(`${tagsSkipped} kept tags (non-facet tags present)`);
+      toast({
+        title: `Bulk edit — ${bits.join(" · ")}`,
+        description: tagsSkipped
+          ? "Rows carrying non-facet tags were left tag-untouched (append-only); their worlds/groups still applied."
+          : undefined,
+        variant: failed ? "destructive" : undefined,
+      });
+      setSelected(new Set());
+      setBulk({ verticalIds: [], groups: {}, tagSlugs: [], overwrite: false });
+      setBulkConfirmOpen(false);
+      await load();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /* density is the mass↔volume bridge — it only means something for a volume
+   * unit, and one is REQUIRED to save in that case (G1: no invented density) */
+  const densityRequired = editing?.unit === "ml";
+  const densityMissing = densityRequired && editing?.density.trim() === "";
+
   return (
     <div className="space-y-4" dir="ltr">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Ingredients</h1>
           <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            {String(visibleRows.length).padStart(2, "0")} shown · {String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water
+            {String(tab === "queue" ? sandboxRows.length : visibleRows.length).padStart(2, "0")} shown · {String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
-          <Plus className="h-4 w-4" aria-hidden /> New ingredient
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* UI2 — the promotion queue; the badge count is sandbox rows */}
+          <Tabs value={tab} onValueChange={(v) => setTab(v as "registry" | "queue")}>
+            <TabsList className="border-2 border-ink bg-surface-dim p-0">
+              <TabsTrigger value="registry" className="min-h-[36px] border-r-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-ink data-[state=active]:text-cream">
+                Registry
+              </TabsTrigger>
+              <TabsTrigger value="queue" className="relative min-h-[36px] px-3 font-mono text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-brand data-[state=active]:text-surface">
+                Promotion queue · <span dir="rtl">صف ارتقا</span>
+                {sandboxRows.length > 0 && (
+                  <span className="ml-1.5 inline-flex min-w-[18px] items-center justify-center border border-surface bg-brand-deep px-1 font-mono text-[9px] text-surface">
+                    {sandboxRows.length}
+                  </span>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
+            <Plus className="h-4 w-4" aria-hidden /> New ingredient
+          </Button>
+        </div>
       </div>
 
       <div className="border-2 border-line bg-surface-dim p-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
         canonical water-factor reference (display only): water 1.00 · milk 0.87 · yogurt 0.85 · egg 0.75 — real values live in the rows below
       </div>
 
+      {tab === "registry" && (
+      <>
       {/* R2a — shareable vertical + facet filters (URL-backed) */}
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter ingredients by vertical">
@@ -372,12 +833,42 @@ export function IngredientsClient() {
         )}
       </div>
 
+      {/* UI4 — the bulk bar appears the moment ≥1 row is selected */}
+      {selected.size > 0 && (
+        <BulkBar
+          count={selected.size}
+          verticals={verticals}
+          draft={bulk}
+          vocab={bulkVocab}
+          tagOptions={bulkTagOptions}
+          busy={busy === "bulk"}
+          onToggleVertical={toggleBulkVertical}
+          onSetGroup={(vid, group) => setBulk((b) => ({ ...b, groups: { ...b.groups, [vid]: group } }))}
+          onToggleTag={(slug) => setBulk((b) => ({ ...b, tagSlugs: toggleIn(b.tagSlugs, slug) }))}
+          onToggleOverwrite={() => setBulk((b) => ({ ...b, overwrite: !b.overwrite }))}
+          onApply={() => setBulkConfirmOpen(true)}
+          onClear={() => {
+            setSelected(new Set());
+            setBulk({ verticalIds: [], groups: {}, tagSlugs: [], overwrite: false });
+          }}
+        />
+      )}
+
       <div className="border-2 border-ink bg-surface shadow-hard">
         <div className="max-h-[34rem] overflow-y-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Ingredient registry</caption>
             <thead>
               <tr className="sticky top-0 border-b-2 border-ink bg-surface-dim text-left">
+                <th scope="col" className="w-8 px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all visible ingredients"
+                    checked={allVisibleSelected}
+                    onChange={toggleAllVisible}
+                    className="h-4 w-4 accent-[var(--color-brand)]"
+                  />
+                </th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Ingredient</th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Type</th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Water factor</th>
@@ -387,9 +878,9 @@ export function IngredientsClient() {
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={6} className="px-4 py-6 text-center"><LoaderCircle className="mx-auto h-4 w-4 animate-spin text-ink-soft" aria-hidden /></td></tr>}
+              {loading && <tr><td colSpan={7} className="px-4 py-6 text-center"><LoaderCircle className="mx-auto h-4 w-4 animate-spin text-ink-soft" aria-hidden /></td></tr>}
               {!loading && visibleRows.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-6 text-center">
+                <tr><td colSpan={7} className="px-4 py-6 text-center">
                   <Shapes className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
                   <p className="font-mono text-xs text-ink-soft">
                     {rows.length === 0
@@ -404,7 +895,16 @@ export function IngredientsClient() {
                 </td></tr>
               )}
               {visibleRows.map((g) => (
-                <tr key={g.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
+                <tr key={g.id} className={cn("border-b border-line last:border-b-0 hover:bg-cream/60", selected.has(g.id) && "bg-brand/5")}>
+                  <td className="w-8 px-3 py-2.5 align-top">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${g.id}`}
+                      checked={selected.has(g.id)}
+                      onChange={() => toggleSelected(g.id)}
+                      className="h-4 w-4 accent-[var(--color-brand)]"
+                    />
+                  </td>
                   <td className="px-4 py-2.5">
                     <span dir="rtl" className="text-sm font-semibold">{g.nameFa}</span>
                     <span className="block font-mono text-[10px] text-ink-soft">{g.nameEn}</span>
@@ -428,7 +928,7 @@ export function IngredientsClient() {
                   <td className="px-4 py-2.5 font-mono text-xs">{String(g.usageCount).padStart(2, "0")} rows</td>
                   <td className="px-4 py-2.5">
                     <div className="flex gap-1">
-                      <Button variant="outline" onClick={() => setEditing(toDraft(g))} className="min-h-[30px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase">edit</Button>
+                      <Button variant="outline" onClick={() => { setPromoting(false); setEditing(toDraft(g, dietarySlugs)); }} className="min-h-[30px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase">edit</Button>
                       <Button variant="outline" onClick={() => setPendingDelete(g)} className={cn("min-h-[30px] border-2 px-2 font-mono text-[10px] font-bold uppercase", g.usageCount > 0 ? "border-brand-deep text-brand-deep" : "border-ink text-ink-soft")}>delete</Button>
                     </div>
                   </td>
@@ -438,13 +938,70 @@ export function IngredientsClient() {
           </table>
         </div>
       </div>
+      </>
+      )}
 
-      {/* edit dialog — ONT1: base fields + master-ingredient ontology */}
+      {tab === "queue" && (
+        <PromotionQueue
+          rows={sandboxRows}
+          onPromote={(g) => { setPromoting(true); setEditing(toDraft(g, dietarySlugs)); }}
+          onDelete={(g) => setPendingDelete(g)}
+          busy={busy}
+        />
+      )}
+
+      {/* UI4 — bulk confirm (the conservative policy is stated before it runs) */}
+      <AlertDialog open={bulkConfirmOpen} onOpenChange={(o) => !o && setBulkConfirmOpen(false)}>
+        <AlertDialogContent className="max-w-md border-2 border-ink bg-surface shadow-hard" dir="ltr">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
+              Apply bulk edit? <span className="text-ink-soft">· {selected.size} rows</span>
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-1 font-mono text-xs text-ink-soft">
+                <p>Worlds added (additive): <strong className="text-ink">{bulk.verticalIds.join(", ") || "—"}</strong></p>
+                <p>
+                  Groups filled:{" "}
+                  <strong className="text-ink">
+                    {Object.entries(bulk.groups).map(([v, g]) => `${v}:${g}`).join(", ") || "—"}
+                  </strong>
+                  {bulk.overwrite ? " (OVERWRITING existing entries)" : " (existing entries kept)"}
+                </p>
+                <p>Tags appended: <strong className="text-ink">{bulk.tagSlugs.join(", ") || "—"}</strong></p>
+                <p className="text-[10px] uppercase tracking-wider">
+                  append-only: tags are never removed; rows with non-facet tags keep their tags
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-wider">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                void applyBulk();
+              }}
+              disabled={busy === "bulk"}
+              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-wider text-surface hover:bg-brand-deep"
+            >
+              {busy === "bulk" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Apply"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* edit dialog — ONT1: base fields + master-ingredient ontology (also
+          the UI2 PROMOTION dialog: a sandbox row promotes by gaining a
+          world through the same form and the same PATCH) */}
       <AlertDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <AlertDialogContent className="max-w-lg border-2 border-ink bg-surface shadow-hard" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
-              Edit ingredient <span className="text-ink-soft">· {editing?.id}</span>
+              {promoting ? (
+                <>Promote ingredient <span dir="rtl">ارتقای ماده</span> <span className="text-ink-soft">· {editing?.id}</span></>
+              ) : (
+                <>Edit ingredient <span className="text-ink-soft">· {editing?.id}</span></>
+              )}
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="max-h-[70vh] space-y-3 overflow-y-auto font-mono text-xs">
@@ -478,11 +1035,23 @@ export function IngredientsClient() {
                   </div>
                 </div>
 
-                {/* ONT1 — ontology: density / barcode / ontology id (G9) */}
+                {/* ONT1 — ontology: density / barcode / ontology id (G9).
+                    UI2 — density is the mass↔volume bridge: it is REQUIRED
+                    for a volume unit (G1: never invented) and otherwise not
+                    shown — but a stored value survives a save untouched. */}
                 <div className="grid grid-cols-3 gap-2 border-t-2 border-line pt-2">
                   <div className="space-y-1">
-                    <Label className={labelCls}>density (g/ml)</Label>
-                    <Input inputMode="decimal" type="number" step="0.01" min="0" placeholder="1.00" dir="ltr" value={editing?.density ?? ""} onChange={(e) => setEditing((x) => (x ? { ...x, density: e.target.value } : x))} className={cn(inputCls, "text-right")} />
+                    <Label className={cn(labelCls, densityRequired && "text-brand-deep")}>
+                      density (g/ml){densityRequired ? " · required" : ""}
+                    </Label>
+                    {densityRequired ? (
+                      <>
+                        <Input inputMode="decimal" type="number" step="0.01" min="0" placeholder="1.00" dir="ltr" value={editing?.density ?? ""} onChange={(e) => setEditing((x) => (x ? { ...x, density: e.target.value } : x))} className={cn(inputCls, "text-right", densityMissing && "border-brand-deep")} />
+                        {densityMissing && <p className="font-mono text-[8px] text-brand-deep">a volume unit needs a density</p>}
+                      </>
+                    ) : (
+                      <p className="flex h-9 items-center font-mono text-[8px] text-ink-soft/60">hidden — set unit=ml</p>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <Label className={labelCls}>gtin</Label>
@@ -550,13 +1119,66 @@ export function IngredientsClient() {
                     {allergenTags.length === 0 && <span className="text-[10px] text-ink-soft">no allergen tags loaded</span>}
                   </div>
                 </div>
+
+                {/* UI2 — dietary facet (vegan / gluten-free …), merged with the
+                    allergens into the one tag relation server-side */}
+                {dietaryTags.length > 0 && (
+                  <div className="space-y-1 border-t-2 border-line pt-2">
+                    <Label className={labelCls}>dietary</Label>
+                    <div className="flex flex-wrap gap-1">
+                      {dietaryTags.map((t) => {
+                        const on = editing?.dietaryTagSlugs.includes(t.slug) ?? false;
+                        return (
+                          <button key={t.slug} type="button" aria-pressed={on} title={t.nameFa}
+                            onClick={() => setEditing((x) => (x ? { ...x, dietaryTagSlugs: toggleIn(x.dietaryTagSlugs, t.slug) } : x))}
+                            className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-leaf-deep bg-leaf/20 text-leaf-deep" : "border-ink bg-cream text-ink-soft")}>
+                            {t.slug}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* UI2/ONT3b — per-100 g reference panel. Optional on every
+                    field: a partially-filled panel is honest (G1 — an empty
+                    side means UNKNOWN, it is never stored as 0). */}
+                <div className="space-y-1 border-t-2 border-line pt-2">
+                  <Label className={labelCls}>nutrition · per 100 g · optional</Label>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {([
+                      ["kcal", "kcal"],
+                      ["protein", "protein g"],
+                      ["carbs", "carbs g"],
+                      ["fat", "fat g"],
+                      ["fiber", "fiber g"],
+                    ] as const).map(([key, lbl]) => (
+                      <div key={key} className="space-y-0.5">
+                        <span className="font-mono text-[8px] uppercase tracking-wide text-ink-soft">{lbl}</span>
+                        <Input
+                          inputMode="decimal"
+                          placeholder="—"
+                          dir="ltr"
+                          value={editing?.[key] ?? ""}
+                          onChange={(e) => setEditing((x) => (x ? { ...x, [key]: e.target.value } : x))}
+                          className={cn(inputCls, "h-8 text-right")}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="font-mono text-[8px] text-ink-soft/60">fill later is fine — empty means unknown, not zero</p>
+                </div>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={(e) => { e.preventDefault(); void saveEdit(); }} disabled={busy === "edit"} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">
-              {busy === "edit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Save"}
+            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); void saveEdit(); }}
+              disabled={busy === "edit" || densityMissing}
+              className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
+            >
+              {busy === "edit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Save · ذخیره"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -610,13 +1232,20 @@ export function IngredientsClient() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* delete confirm */}
+      {/* delete confirm — UI2: an unused sandbox row deletes cleanly; a used
+          row is blocked server-side (the button still explains why) */}
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
         <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Delete ingredient?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
-              {pendingDelete && (
+              {pendingDelete && pendingDelete.usageCount === 0 && (
+                <span>
+                  <strong className="text-ink">{pendingDelete.nameEn}</strong> is not used in any recipe. Delete? ·{" "}
+                  <span dir="rtl">این ماده در هیچ دستوری استفاده نشده. حذف شود؟</span>
+                </span>
+              )}
+              {pendingDelete && pendingDelete.usageCount > 0 && (
                 <>
                   {pendingDelete.nameEn} ({pendingDelete.type}, factor {pendingDelete.waterFactor.toFixed(2)}) — used in{" "}
                   <strong className="text-ink">{pendingDelete.usageCount} formula rows</strong>. Deletion is blocked while in use.
@@ -626,7 +1255,37 @@ export function IngredientsClient() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(); }} disabled={busy === "delete"} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">Delete</AlertDialogAction>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(); }} disabled={busy === "delete"} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">Delete · <span dir="rtl">حذف</span></AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* UI2 — the second chance: saving an ingredient that formulas are built
+          on changes every one of them (hydration math embeds its factors) */}
+      <AlertDialog open={!!confirmSave} onOpenChange={(o) => !o && setConfirmSave(null)}>
+        <AlertDialogContent className="max-w-sm border-2 border-brand-deep bg-surface shadow-hard" dir="ltr">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest text-brand-deep">Used in {confirmSave?.usageCount} recipes</AlertDialogTitle>
+            <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
+              {confirmSave && (
+                <span>
+                  <strong className="text-ink">{confirmSave.nameEn}</strong> is used in{" "}
+                  <strong className="text-ink">{confirmSave.usageCount} formula row{confirmSave.usageCount === 1 ? "" : "s"}</strong>.
+                  Changes will affect all of them. Continue? ·{" "}
+                  <span dir="rtl">تغییرات روی همه آن‌ها اعمال می‌شود. ادامه؟</span>
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); void saveEdit(true); }}
+              disabled={busy === "edit"}
+              className="border-2 border-brand-deep bg-brand font-mono text-xs uppercase text-surface"
+            >
+              {busy === "edit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Continue · ادامه"}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

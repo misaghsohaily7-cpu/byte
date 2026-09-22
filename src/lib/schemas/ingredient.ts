@@ -49,8 +49,27 @@ export const IngredientOntologySchema = z.object({
   verticalIds: z.array(z.string().min(1).max(30)).max(12).optional(),
   /** EU-14 allergen tag slugs — must exist in the `allergen` group (G10) */
   allergenTagSlugs: z.array(z.string().min(1).max(60)).max(20).optional(),
+  /** UI2 — dietary facet slugs (vegan, gluten-free…); must exist in the
+   *  `dietary` group. Allergens + dietary are MERGED into the one tag m2m
+   *  server-side — the two arrays are facets, not separate relations. */
+  dietaryTagSlugs: z.array(z.string().min(1).max(60)).max(20).optional(),
 });
 export type IngredientOntologyIn = z.infer<typeof IngredientOntologySchema>;
+
+/**
+ * UI2/ONT3b — the per-100 g nutrition panel. Every side is optional AND
+ * nullable: a partially-filled panel is honest (G1 — unknown stays NULL,
+ * never 0). Bounds reject only the physically impossible (oil, the densest
+ * food, is 884 kcal/100 g), not real data.
+ */
+export const NutritionPer100Schema = z.object({
+  kcal: z.number().min(0).max(2000).nullable().optional(),
+  protein: z.number().min(0).max(200).nullable().optional(),
+  carbs: z.number().min(0).max(2000).nullable().optional(),
+  fat: z.number().min(0).max(2000).nullable().optional(),
+  fiber: z.number().min(0).max(200).nullable().optional(),
+});
+export type NutritionPer100In = z.infer<typeof NutritionPer100Schema>;
 
 /** Vertical subtitle slice (G5 pair, ≤160 each). */
 export const VerticalSubtitleSchema = z.object({

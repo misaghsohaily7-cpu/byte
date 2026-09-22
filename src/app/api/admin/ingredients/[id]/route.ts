@@ -2,13 +2,18 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import { deleteIngredient, updateIngredient } from "@/lib/repositories/taxonomy";
-import { IngredientOntologySchema, firstField } from "@/lib/schemas/ingredient";
+import {
+  IngredientOntologySchema,
+  NutritionPer100Schema,
+  firstField,
+} from "@/lib/schemas/ingredient";
 
 /**
- * /api/admin/ingredients/[id] (R4b-2, ONT1) — PATCH edit (name/type/waterFactor/
- * unit + the ONT1 ontology slice: foodonId/gtin/densityGperMl/defaultGroupJson/
- * verticalIds/allergenTagSlugs — hydration math revalidates) / DELETE blocked
- * while in use.
+ * /api/admin/ingredients/[id] (R4b-2, ONT1, UI2) — PATCH edit (name/type/
+ * waterFactor/unit + the ONT1 ontology slice: foodonId/gtin/densityGperMl/
+ * defaultGroupJson/verticalIds/allergenTagSlugs, + the per-100 g nutrition
+ * panel with "manual" provenance — hydration math revalidates) / DELETE
+ * blocked while in use.
  */
 const patchSchema = z
   .object({
@@ -18,7 +23,8 @@ const patchSchema = z
     waterFactor: z.number().min(0).max(2).optional(),
     unit: z.string().max(20).nullable().optional(),
   })
-  .merge(IngredientOntologySchema);
+  .merge(IngredientOntologySchema)
+  .merge(z.object({ nutritionPer100: NutritionPer100Schema.optional() }));
 
 export async function PATCH(
   request: Request,

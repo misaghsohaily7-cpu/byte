@@ -2,7 +2,14 @@ import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
 import { pruneDefaultGroups, projectIngredientOntology } from "@/lib/schemas/ingredient";
+import type { NutritionPer100In } from "@/lib/schemas/ingredient";
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
+
+/** ONT3b provenance vocabulary — "manual" = a curator/editor filled the
+ *  panel (this manager, the promotion queue), "usda-sr-legacy" = the staged
+ *  USDA fill (prisma/apply-usda-nutrition.mjs). Kept literal here so the
+ *  server bundle never imports that one-shot script. */
+export const NUTRITION_SOURCE_MANUAL = "manual";
 
 /**
  * Admin repository — TAXONOMY (R4b-2): full Tags + Ingredients managers.
@@ -66,6 +73,7 @@ export type IngredientOntologyWrite = {
   defaultGroupJson?: Record<string, string> | null;
   verticalIds?: string[];
   allergenTagSlugs?: string[];
+  dietaryTagSlugs?: string[];
 };
 
 const nz = (v: string | null | undefined): string | null => {
@@ -87,6 +95,7 @@ async function resolveOntology(input: IngredientOntologyWrite) {
     defaultGroupJson?: Record<string, string> | null;
     verticalConnect?: { id: string }[];
     allergenConnect?: { id: string }[];
+    dietaryConnect?: { id: string }[];
   } = {};
   if (input.foodonId !== undefined) out.foodonId = nz(input.foodonId);
   if (input.gtin !== undefined) out.gtin = nz(input.gtin);
@@ -109,6 +118,13 @@ async function resolveOntology(input: IngredientOntologyWrite) {
       ? await db.tag.findMany({ where: { slug: { in: want }, group: "allergen" }, select: { id: true } })
       : [];
     out.allergenConnect = rows.map((r) => ({ id: r.id }));
+  }
+  if (input.dietaryTagSlugs !== undefined) {
+    const want = [...new Set(input.dietaryTagSlugs.map((s) => s.trim()).filter(Boolean))];
+    const rows = want.length
+      ? await db.tag.findMany({ where: { slug: { in: want }, group: "dietary" }, select: { id: true } })
+      : [];
+    out.dietaryConnect = rows.map((r) => ({ id: r.id }));
   }
   return out;
 }
@@ -134,7 +150,11 @@ export function ontologyPatch(
       ? (ids: { id: string }[]) => ({ connect: ids })
       : (ids: { id: string }[]) => ({ set: ids });
   if (o.verticalConnect) patch.verticals = rel(o.verticalConnect);
-  if (o.allergenConnect) patch.tags = rel(o.allergenConnect);
+  // allergens + dietary are FACETS of the one tag m2m — merge them so saving
+  // one facet never silently drops the other
+  if (o.allergenConnect || o.dietaryConnect) {
+    patch.tags = rel([...(o.allergenConnect ?? []), ...(o.dietaryConnect ?? [])]);
+  }
   return patch;
 }
 
@@ -242,7 +262,7 @@ export async function updateIngredient(
     type?: string;
     waterFactor?: number;
     unit?: string | null;
-  } & IngredientOntologyWrite,
+  } & IngredientOntologyWrite & { nutritionPer100?: NutritionPer100In },
 ): Promise<{ ok: true } | { ok: false; reason: "not_found" }> {
   const patch: Record<string, unknown> = {};
   if (data.nameFa?.trim()) patch.nameFa = data.nameFa.trim();
@@ -251,6 +271,19 @@ export async function updateIngredient(
   if (typeof data.waterFactor === "number") patch.waterFactor = data.waterFactor;
   if (data.unit !== undefined) patch.unit = data.unit?.trim() || null;
   Object.assign(patch, ontologyPatch(await resolveOntology(data)));
+  // UI2 — the nutrition panel + provenance. Present in the payload → the
+  // editor owns it: "manual" beats pretending it came from the USDA stage.
+  // A cleared side writes NULL (G1: unknown ≠ 0).
+  if (data.nutritionPer100) {
+    const n = data.nutritionPer100;
+    patch.caloriesPer100g = n.kcal ?? null;
+    patch.proteinPer100g = n.protein ?? null;
+    patch.carbsPer100g = n.carbs ?? null;
+    patch.fatPer100g = n.fat ?? null;
+    patch.fiberPer100g = n.fiber ?? null;
+    patch.nutritionSource = NUTRITION_SOURCE_MANUAL;
+    patch.nutritionUpdatedAt = new Date();
+  }
   if (Object.keys(patch).length === 0) return { ok: true };
   try {
     await db.ingredient.update({ where: { id }, data: patch });
