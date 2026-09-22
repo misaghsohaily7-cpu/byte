@@ -9,7 +9,8 @@ import type { ArticleBlock } from "@/data/types";
  *
  * SHAPE CONTRACT (owner-confirmed): recipes import in the EXACT
  * `prisma/seed-content.ts` shape (snake_case, formula.items[].ingredient =
- * registry id). Articles may send bodies as legacy string[] OR blocks.
+ * registry id) — the JSON-era seed was retired in Rail 6; the shape is now
+ * THE import contract. Articles may send bodies as legacy string[] OR blocks.
  *
  * POLICIES (owner-confirmed):
  *  - slug conflict → SKIP + report (idempotent imports)
@@ -27,7 +28,7 @@ export const IMPORT_TYPES = ["recipes", "articles", "products", "tags", "ingredi
 export type ImportType = (typeof IMPORT_TYPES)[number];
 
 /* ------------------------------------------------------------------ */
-/* Schemas (mirror prisma/seed-content.ts + R4c extensions)            */
+/* Schemas (JSON-era seed contract shape + R4c extensions)              */
 /* ------------------------------------------------------------------ */
 
 const s = z.string();

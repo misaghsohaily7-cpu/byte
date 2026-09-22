@@ -12,7 +12,6 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
-    "db:seed-content": "bun prisma/seed-content.ts",
     "db:backup": "bun prisma/db-backup.ts",
     "db:verify": "bun prisma/db-verify.ts",
     "db:restore": "bun prisma/db-restore.ts",

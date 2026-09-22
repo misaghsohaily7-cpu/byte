@@ -5,7 +5,9 @@
 // models (User / Favorite / SavedFormula / Comment) are MIGRATED
 // 1:1 from the SQLite era — field names and semantics unchanged.
 //
-// Content models mirror src/data JSON 1:1 (seed: `bun run db:seed-content`).
+// Content models mirror src/data JSON 1:1 (the JSON-era `db:seed-content`
+// seed is RETIRED - Rail 6; the DB is authoritative: registry rows come
+// from seed-registry-p1.mjs, content lives here and in backups).
 // - Bilingual fields are `xxxFa` / `xxxEn` pairs (JSON: xxx_fa / xxx_en).
 // - Array-shaped editorial data (stories, bodies, related slugs, keywords)
 //   is stored as Json — this project keeps Prisma scalar columns

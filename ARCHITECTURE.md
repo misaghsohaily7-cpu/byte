@@ -212,6 +212,20 @@ Rules:
   checks. Test accounts: `node prisma/seed-test-accounts.mjs` (P2) prints
   the credential table; seeded emails are namespaced to `@test.byte`.
 
+### 8a. Data provisioning (G1 — the DB is authoritative)
+
+- The **registry** (250 ingredients, nutrition + provenance) is provisioned
+  by `prisma/seed-registry-p1.mjs`; taxonomy (verticals, category tree,
+  grouped tags) by `seed-taxonomy.mjs` + `seed-tag-groups.mjs`; role-test
+  accounts by `seed-test-accounts.mjs`. All idempotent `node prisma/seed-*.mjs`.
+- The **JSON-era `db:seed-content`** (`prisma/seed-content.ts`, reading
+  `src/data/*.json`) was RETIRED (Rail 6): the R4 admin exists, the DB
+  registry is curated, and replaying stale ingredients/tags over curated
+  rows could clobber curation. `src/data/*.json` remain AS HISTORICAL
+  FIXTURES (tests import them) — they are no longer an editing source.
+- DB recovery is DB-first: `npm run db:backup` / `db:restore` / `db:verify`
+  plus the seed replay path documented in `docs/BACKUP.md`.
+
 ## 9. Ops notes (Windows-local reality)
 
 - PostgreSQL runs as the local service; `DATABASE_URL`/`DIRECT_URL` point at

@@ -8,7 +8,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * IMPORT JSON (R4c-2) — upload zones for recipes/articles/products (+tags/
- * ingredients). Shape = prisma/seed-content.ts (owner's AI pipeline contract).
+ * ingredients). Shape = the JSON-era seed-content contract (owner's AI
+ * pipeline contract; the seed itself was retired in Rail 6).
  * Flow: pick file → DRY-RUN preview (per-entity summary «N آماده · M خطا» +
  * per-row errors) → CONFIRM → «X ایجاد شد · Y رد شد». Slug conflicts skip.
  */
@@ -19,7 +20,7 @@ type RowResult = { index: number; key: string; ok: boolean; error?: string };
 type CommitSummary = { created: number; skipped: number; failed: number };
 
 const ZONES: { type: ImportType; label: string; hint: string }[] = [
-  { type: "recipes", label: "Recipes", hint: "seed-content shape — full variations + formula" },
+  { type: "recipes", label: "Recipes", hint: "JSON-era seed shape — full variations + formula" },
   { type: "articles", label: "Articles", hint: "bodies: string[] or blocks" },
   { type: "products", label: "Products", hint: "storefront items" },
   { type: "tags", label: "Tags", hint: "optional — registry rows" },
@@ -111,7 +112,7 @@ export function ImportClient() {
       <div>
         <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Import JSON</h1>
         <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          local AI pipeline → site · shape = seed-content · slug conflicts skip
+          local AI pipeline → site · shape = the JSON-era seed contract · slug conflicts skip
         </p>
       </div>
 

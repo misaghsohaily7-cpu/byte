@@ -60,10 +60,10 @@ then repair content the seeds know nothing about:
    category tree, base tags (upsert-idempotent).
 3. `node prisma/seed-tag-groups.mjs` — the 6 tag groups + grouped tags;
    re-run also repairs group-field drift (upsert-idempotent).
-4. `bun prisma/seed-content.ts` — bakery/pastry/coffee/drinks verticals
-   (from `src/data/verticals.json`), ingredients, tags, core recipes +
-   variations, articles, products (upsert-idempotent; note it re-publishes
-   its own rows).
+4. `node prisma/seed-registry-p1.mjs` — the 250-ingredient curated
+   registry (idempotent upserts; nutrition + provenance preserved on
+   overlapping ids). (The JSON-era `db:seed-content` seed was RETIRED in
+   Rail 6 — it duplicated these rows and referenced pre-registry tags.)
 5. `node prisma/seed-test-accounts.mjs` — test users, partner rows,
    editor content (upsert-idempotent).
 6. **Admin bootstrap** — if NO admin row survived:

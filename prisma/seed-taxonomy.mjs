@@ -1,7 +1,8 @@
 /**
- * BYTE — PHASE 1.1: taxonomy seed (new verticals, hierarchical categories,
- * grouped tags). Companion to seed-content.ts / seed-plans.ts — same
- * idempotent-upsert-by-natural-key pattern, same bilingual naming.
+ * BYTE - PHASE 1.1: taxonomy seed (new verticals, hierarchical categories,
+ * grouped tags). Companion to seed-registry-p1.mjs / seed-plans.ts / the
+ * retired seed-content.ts (JSON-era) - same idempotent-upsert-by-natural-key
+ * pattern, same bilingual naming.
  *
  * Run: node prisma/seed-taxonomy.mjs        (or: bun prisma/seed-taxonomy.mjs)
  *
