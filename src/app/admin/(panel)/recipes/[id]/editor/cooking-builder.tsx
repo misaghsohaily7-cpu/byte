@@ -521,7 +521,7 @@ export function CookingBuilder({
                 })}
               </div>
 
-              <div className="border-2 border-ink bg-surface shadow-hard">
+              <div className="border-2 border-ink bg-surface shadow-hard overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
                   <caption className="sr-only">Kitchen recipe rows</caption>
                   <thead>

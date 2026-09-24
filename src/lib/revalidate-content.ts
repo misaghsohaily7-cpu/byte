@@ -76,3 +76,34 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
 
   return touched;
 }
+
+/**
+ * Rail F1 — TARGETED self-scope for editor AUTOSAVES.
+ *
+ * The 15s draft autosave hit revalidateContent()'s full sweep (~15
+ * invalidations per save — 40 full sweeps during a 10-minute typing
+ * session) for a draft nobody can see yet. This helper purges ONLY the
+ * recipe's own concrete paths (detail + variation pages + sitemap); the
+ * listing/home/tag surfaces stay on their ISR `revalidate = 60` fallback,
+ * which also covers the rare published-recipe title/listing drift. Slug
+ * changes must ride the EXPLICIT save (full sweep) — the autosave path
+ * never re-enumerates crossing surfaces that lists depend on.
+ */
+export function revalidateRecipeSelf(
+  slug: string,
+  variationSlugs: string[] = [],
+): string[] {
+  const touched: string[] = [];
+  const purge = (path: string) => {
+    revalidatePath(path);
+    touched.push(path);
+  };
+  if (slug) {
+    purge(`/recipes/${slug}`);
+    for (const v of variationSlugs) {
+      if (v) purge(`/recipes/${slug}/${v}`);
+    }
+  }
+  purge("/sitemap.xml");
+  return touched;
+}

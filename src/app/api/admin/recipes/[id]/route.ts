@@ -19,7 +19,10 @@ import {
   type RecipeUpdateBase,
   type VariationMetaUpdate,
 } from "@/lib/repositories/recipes";
-import { revalidateContent } from "@/lib/revalidate-content";
+import {
+  revalidateContent,
+  revalidateRecipeSelf,
+} from "@/lib/revalidate-content";
 
 /**
  * /api/admin/recipes/[id] (R4b-1) — panel-role gated.
@@ -106,6 +109,11 @@ const patchSchema = z.object({
   base: baseSchema.optional(),
   seo: seoSchema.optional(),
   variations: z.array(variationSchema).max(30).optional(),
+  /* Rail F1 — "autosave" marks the 15s draft island save: the handler then
+     revalidates ONLY the recipe's own pages instead of the full content
+     sweep (a 15-path storm every 15 seconds while a draft was being typed).
+     Explicit saves and any other caller behave exactly as before. */
+  scope: z.enum(["autosave", "full"]).optional(),
 });
 
 export async function GET(
@@ -167,8 +175,19 @@ export async function PATCH(
       seo: parsed.data.seo as RecipeSeoFields | undefined,
       variations: parsed.data.variations as VariationMetaUpdate[] | undefined,
     });
-    // base renames / tag changes affect lists + detail pages
-    revalidateContent();
+    if (parsed.data.scope === "autosave") {
+      // Rail F1 — mid-typing draft save: revalidate ONLY this recipe's own
+      // pages; listings stay on the ISR 60s fallback. Slug changes ride the
+      // EXPLICIT save (full sweep below), never the autosave path.
+      const slug = parsed.data.base?.slug?.trim();
+      const variationSlugs = (parsed.data.variations ?? [])
+        .map((v) => v.slug?.trim())
+        .filter((s): s is string => typeof s === "string" && s.length > 0);
+      revalidateRecipeSelf(slug ?? "", variationSlugs);
+    } else {
+      // base renames / tag changes affect lists + detail pages
+      revalidateContent();
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
     if ((error as Error).message === "slug_taken") {

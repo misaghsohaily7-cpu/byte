@@ -253,7 +253,12 @@ export function RecipeEditor({
         const res = await fetch(`/api/admin/recipes/${initialRecipe.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(buildAutosavePayload()),
+          body: JSON.stringify({
+            ...buildAutosavePayload(),
+            /* Rail F1 — the mid-typing draft save revalidates only this
+               recipe's own pages; explicit saves still full-sweep. */
+            ...(mode === "autosave" ? { scope: "autosave" } : {}),
+          }),
         });
         if (res.status === 409) {
           toast({ title: "Slug taken", variant: "destructive" });
@@ -276,13 +281,22 @@ export function RecipeEditor({
     [base.slug, buildAutosavePayload, initialRecipe.id, snapshot, toast],
   );
 
-  // 15s autosave — only while dirty, never mid-flight
+  /* 15s autosave — only while dirty, never mid-flight. The interval must NOT
+     depend on saveNow (its payload builders rebind on every keystroke — a
+     new interval identity each time would let continuous typing defer saves
+     indefinitely), so the callback and the dirty/saving guards ride refs and
+     the interval is stable for the component's lifetime (Rail F1). */
+  const saveNowRef = useRef(saveNow);
+  saveNowRef.current = saveNow;
+  const autosaveGuardRef = useRef({ autosaveDirty, saving });
+  autosaveGuardRef.current = { autosaveDirty, saving };
   useEffect(() => {
     const iv = setInterval(() => {
-      if (autosaveDirty && !saving) void saveNow("autosave");
+      const { autosaveDirty: dirty, saving: midSave } = autosaveGuardRef.current;
+      if (dirty && !midSave) void saveNowRef.current("autosave");
     }, 15_000);
     return () => clearInterval(iv);
-  }, [autosaveDirty, saving, saveNow]);
+  }, []);
 
   // unsaved-changes warning covers autosavable + formula dirt
   const anyDirty =
