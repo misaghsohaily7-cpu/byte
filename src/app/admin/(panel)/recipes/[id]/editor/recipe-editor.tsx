@@ -39,6 +39,7 @@ import { defaultMeasureMode } from "@/lib/units";
 import { PickMediaButton } from "@/components/admin/media-picker";
 import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affordances";
 import { toNumber } from "@/lib/bread-math";
+import { startAutosaveTicker } from "@/lib/editor/autosave-ticker";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
 import { BakeryBuilder } from "./bakery-builder";
@@ -285,17 +286,21 @@ export function RecipeEditor({
      depend on saveNow (its payload builders rebind on every keystroke — a
      new interval identity each time would let continuous typing defer saves
      indefinitely), so the callback and the dirty/saving guards ride refs and
-     the interval is stable for the component's lifetime (Rail F1). */
+     the interval is stable for the component's lifetime (Rail F1). The
+     cadence contract lives in the extracted, timer-tested helper. */
   const saveNowRef = useRef(saveNow);
   saveNowRef.current = saveNow;
   const autosaveGuardRef = useRef({ autosaveDirty, saving });
   autosaveGuardRef.current = { autosaveDirty, saving };
   useEffect(() => {
-    const iv = setInterval(() => {
-      const { autosaveDirty: dirty, saving: midSave } = autosaveGuardRef.current;
-      if (dirty && !midSave) void saveNowRef.current("autosave");
-    }, 15_000);
-    return () => clearInterval(iv);
+    return startAutosaveTicker({
+      tick: () => void saveNowRef.current("autosave"),
+      shouldRun: () => ({
+        dirty: autosaveGuardRef.current.autosaveDirty,
+        saving: autosaveGuardRef.current.saving,
+      }),
+      intervalMs: 15_000,
+    });
   }, []);
 
   // unsaved-changes warning covers autosavable + formula dirt
