@@ -1,23 +1,28 @@
 "use client";
 
 /**
- * /admin/recipes/[id]/edit client (B3 + Delete Variation)
+ * /admin/recipes/[id]/edit client shell (B3 + Delete Variation; split into
+ * focused components in Rail 10):
  *
- * PHASE 1.2 — extended recipe fields: META.SYS (servings + featured +
- * difficulty), and three Repeater sections (NUTRITION.SYS / EQUIPMENT.SYS /
- * TIPS.SYS) backed by the nutritionJson / equipmentJson / tipsJson JSON
- * columns. Shared RepeaterRow keeps the three sections DRY; all JSON
- * fields parse defensively on mount (null/empty → empty repeater) and
- * stringify into the PUT body on save.
+ *   edit-shared.tsx          types + parse helpers + field shells
+ *   repeater-sections.tsx    the eight JSON-repeater sections
+ *   brew-serve-panels.tsx    BREW.PARAMS + SERVE.PARAMS (bar surfaces)
+ *   variation-section.tsx    variations list + create/delete round-trips
+ *
+ * This file owns state, dirty tracking (U), validation, and the PUT save
+ * round-trip. PHASE 1.2 — extended recipe fields (servings/featured/
+ * difficulty + the NUTRITION/EQUIPMENT/TIPS repeaters backed by the
+ * nutritionJson / equipmentJson / tipsJson JSON columns); all JSON fields
+ * parse defensively on mount (null/empty → empty repeater) and stringify
+ * into the PUT body on save.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FlaskConical, Loader2, PencilLine, Plus, Save, Trash2 } from "lucide-react";
+import { Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -32,112 +37,50 @@ import type { AuthorOption } from "@/lib/repositories/users";
 import {
   useNutritionCalculator,
   type CalculatorFormulaItem,
-  type CalculatorIngredient,
 } from "@/hooks/use-nutrition-calculator";
+import {
+  CharMeter,
+  overCap,
+  CHAR_OVERFLOW_HINT,
+} from "@/components/admin/field-affordances";
+/* R1/P3 — vertical → builder section matrix (hidden ≠ unmounted) */
+import { getBuilderConfig, type BuilderSection } from "@/lib/admin/vertical-builders";
 
-type VariationLite = {
-  id: string;
-  slug: string;
-  nameFa: string;
-  nameEn: string;
-  published: boolean;
-  isPro: boolean;
-  formulaCount: number;
-  /** PHASE 2 — formula rows feed the client-side nutrition calculator */
-  formula: CalculatorFormulaItem[];
-};
-
-/* PHASE 1.2 — repeater row shapes (mirror the API Zod schemas) */
-export type NutritionRow = {
-  label: string;
-  amount: string;
-  unit: string;
-  dailyValue?: string | null;
-};
-export type EquipmentRow = { name: string; link?: string | null; image?: string | null };
-export type TipRow = { text_fa: string; text_en: string; is_pro_tip?: boolean };
-
-/* T1 — rich-content row shapes (mirror the API Zod schemas) */
-export type FaqRow = { q_fa: string; q_en: string; a_fa: string; a_en: string };
-export type ScheduleRow = {
-  title_fa: string;
-  title_en: string;
-  desc_fa?: string | null;
-  desc_en?: string | null;
-};
-export type CareShape = {
-  storage_fa?: string | null;
-  storage_en?: string | null;
-  reheat_fa?: string | null;
-  reheat_en?: string | null;
-  freeze_fa?: string | null;
-  freeze_en?: string | null;
-};
-
-/* R1/P3 — vertical-builder row shapes (mirror the content-json registry) */
-export type TroubleshootRow = {
-  problem_fa: string;
-  problem_en: string;
-  cause_fa: string;
-  cause_en: string;
-  fix_fa: string;
-  fix_en: string;
-};
-export type TempGuideRow = {
-  stage_fa: string;
-  stage_en: string;
-  temp: string;
-  note_fa?: string | null;
-  note_en?: string | null;
-};
-export type SubstitutionRow = {
-  ingredient_fa: string;
-  ingredient_en: string;
-  substitute_fa: string;
-  substitute_en: string;
-  ratio_fa?: string | null;
-  ratio_en?: string | null;
-  note_fa?: string | null;
-  note_en?: string | null;
-};
-/** brew/serve panels — inputs are strings; numbers converted on save */
-export type BrewShape = {
-  temp_c?: string | number | null;
-  time_min?: string | number | null;
-  grind_fa?: string | null;
-  grind_en?: string | null;
-  ratio_label?: string | null;
-};
-export type ServeShape = {
-  glass_fa?: string | null;
-  glass_en?: string | null;
-  ice?: boolean;
-  serve_temp?: string | null;
-  note_fa?: string | null;
-  note_en?: string | null;
-};
-
-/** Defensive parse for the JSON string the server page ships (null/empty/garbage → []). */
-function parseRepeater<T>(raw: string | null): T[] {
-  if (!raw) return [];
-  try {
-    const v: unknown = JSON.parse(raw);
-    return Array.isArray(v) ? (v as T[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-/** T1 — defensive parse for single-object JSON columns (careJson). */
-function parseJsonObject<T>(raw: string | null): T | null {
-  if (!raw) return null;
-  try {
-    const v: unknown = JSON.parse(raw);
-    return v && typeof v === "object" && !Array.isArray(v) ? (v as T) : null;
-  } catch {
-    return null;
-  }
-}
+import {
+  BilingualGroup,
+  CAPS,
+  Field,
+  authorLabel,
+  parseJsonObject,
+  parseRepeater,
+  type BrewShape,
+  type CareShape,
+  type EquipmentRow,
+  type FaqRow,
+  type IngredientOption,
+  type NutritionRow,
+  type ScheduleRow,
+  type ServeShape,
+  type SubstitutionRow,
+  type TagOption,
+  type TempGuideRow,
+  type TipRow,
+  type TroubleshootRow,
+  type VariationLite,
+  type VerticalOption,
+} from "./edit-shared";
+import {
+  NutritionSection,
+  EquipmentSection,
+  TipsSection,
+  ScheduleSection,
+  FaqSection,
+  TroubleshootSection,
+  TempGuideSection,
+  SubstitutionsSection,
+} from "./repeater-sections";
+import { BrewParamsSection, ServeParamsSection } from "./brew-serve-panels";
+import { VariationSection } from "./variation-section";
 
 export type RecipeEditData = {
   id: string;
@@ -186,140 +129,6 @@ export type RecipeEditData = {
   metaDescriptionEn: string | null;
   variations: VariationLite[];
 };
-
-function authorLabel(a: AuthorOption): string {
-  return `${a.name || a.email.split("@")[0]}${a.title ? ` · ${a.title}` : ""} (@${a.slug})`;
-}
-
-type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
-
-/* D2 — field affordances (caps mirror editSchema in /api/admin/recipes) */
-import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
-/* R1/P3 — vertical → builder section matrix (hidden ≠ unmounted) */
-import { getBuilderConfig, type BuilderSection } from "@/lib/admin/vertical-builders";
-
-const CAPS = {
-  title: 160,
-  description: 2000,
-  metaTitle: 200,
-  metaDescription: 400,
-} as const;
-type VerticalOption = { id: string; nameFa: string; nameEn: string };
-/** registry ingredient — identity fields + PHASE 2 nutrition inputs */
-type IngredientOption = CalculatorIngredient & {
-  nameFa: string;
-  nameEn: string;
-  type: string;
-  waterFactor: number;
-};
-
-function Field({
-  label,
-  hint,
-  required = false,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  /** D2 — zod requires this field on the server → mark it client-side too */
-  required?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block space-y-1.5">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-        {label}
-        {required && <RequiredMark />}
-      </span>
-      {children}
-      {hint && <span className="block font-mono text-[9px] text-ink-soft">{hint}</span>}
-    </label>
-  );
-}
-
-function BilingualGroup({
-  fa,
-  en,
-  required = false,
-  faNode,
-  enNode,
-}: {
-  fa: string;
-  en: string;
-  required?: boolean;
-  faNode: React.ReactNode;
-  enNode: React.ReactNode;
-}) {
-  return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <Field label={`${fa} (FA)`} required={required}>{faNode}</Field>
-      <Field label={`${en} (EN)`} required={required}>{enNode}</Field>
-    </div>
-  );
-}
-
-/**
- * PHASE 1.2 — DRY repeater row shell: one bordered row with a per-row
- * delete button (visible only while there is more than one row) and the
- * "add row" action rendered by the parent section under the list.
- */
-function RepeaterRow({
-  label,
-  onRemove,
-  canRemove,
-  children,
-}: {
-  label: string;
-  onRemove: () => void;
-  canRemove: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="border-2 border-line p-3">
-      <div className="mb-2 flex items-center justify-between">
-        <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
-          {label}
-        </span>
-        {canRemove && (
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={onRemove}
-            aria-label={`Remove ${label}`}
-            className="min-h-[24px] border-2 border-brand bg-brand px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
-          >
-            <Trash2 className="h-3 w-3" aria-hidden /> X
-          </Button>
-        )}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/** Shared "Add Row" button style for the three repeater sections. */
-function AddRowButton({
-  onClick,
-  children,
-  disabled,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-  disabled?: boolean;
-}) {
-  return (
-    <Button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="min-h-[32px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft disabled:opacity-50"
-    >
-      <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
-      {children}
-    </Button>
-  );
-}
 
 export function RecipeEditClient({
   recipe,
@@ -442,10 +251,6 @@ export function RecipeEditClient({
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titleFa?: string; titleEn?: string }>({});
 
-  const [newVarFa, setNewVarFa] = useState("");
-  const [newVarEn, setNewVarEn] = useState("");
-  const [creating, setCreating] = useState(false);
-
   /* U — dirty snapshot: every editable field EXCEPT publish (shell-owned)
      and transient UI state (saving / new-variation form / calculator). */
   const snapshot = JSON.stringify({
@@ -482,6 +287,11 @@ export function RecipeEditClient({
     faq,
     schedule,
     care,
+    troubleshoot,
+    tempGuide,
+    subs,
+    brew,
+    serve,
   });
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
@@ -687,42 +497,6 @@ export function RecipeEditClient({
     }
   }
 
-  async function onAddVariation() {
-    if (creating) return;
-    if (newVarFa.trim().length < 1 || newVarEn.trim().length < 1) {
-      toast({
-        title: "Name required",
-        description: "Give the new variation both FA and EN names.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setCreating(true);
-    try {
-      const res = await fetch(`/api/admin/recipes/${recipe.id}/variations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nameFa: newVarFa.trim(), nameEn: newVarEn.trim() }),
-      });
-      const payload = (await res.json().catch(() => ({}))) as {
-        slug?: string;
-        error?: string;
-      };
-      if (!res.ok || !payload.slug) {
-        throw new Error(payload.error ?? String(res.status));
-      }
-      toast({ title: "Variation created", description: payload.slug });
-      router.push(`/admin/recipes/${encodeURIComponent(recipe.slug)}/${encodeURIComponent(payload.slug)}/edit`);
-    } catch (err) {
-      toast({
-        title: "Create failed",
-        description: err instanceof Error ? err.message : "Try again.",
-        variant: "destructive",
-      });
-      setCreating(false);
-    }
-  }
-
   /* PHASE 1.2 — repeater row ops. `update` merges by index; clearing the
      last remaining row empties the array (saved as null → field cleared). */
   function updateNutrition(i: number, patch: Partial<NutritionRow>) {
@@ -735,7 +509,7 @@ export function RecipeEditClient({
     setNutrition((rows) => rows.filter((_, idx) => idx !== i));
   }
 
-  function updateEquipment(i: number, patch: Partial<EquipmentRow>) {
+  function updateEquipmentRow(i: number, patch: Partial<EquipmentRow>) {
     setEquipment((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addEquipmentRow() {
@@ -745,7 +519,7 @@ export function RecipeEditClient({
     setEquipment((rows) => rows.filter((_, idx) => idx !== i));
   }
 
-  function updateTip(i: number, patch: Partial<TipRow>) {
+  function updateTipRow(i: number, patch: Partial<TipRow>) {
     setTips((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addTipRow() {
@@ -756,7 +530,7 @@ export function RecipeEditClient({
   }
 
   /* T1 — FAQ / SCHEDULE repeater row ops (same merge-by-index pattern) */
-  function updateFaq(i: number, patch: Partial<FaqRow>) {
+  function updateFaqRow(i: number, patch: Partial<FaqRow>) {
     setFaq((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addFaqRow() {
@@ -766,7 +540,7 @@ export function RecipeEditClient({
     setFaq((rows) => rows.filter((_, idx) => idx !== i));
   }
 
-  function updateSchedule(i: number, patch: Partial<ScheduleRow>) {
+  function updateScheduleRow(i: number, patch: Partial<ScheduleRow>) {
     setSchedule((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addScheduleRow() {
@@ -777,7 +551,7 @@ export function RecipeEditClient({
   }
 
   /* R1/P3 — builder repeater + panel ops (same merge-by-index pattern) */
-  function updateTroubleshoot(i: number, patch: Partial<TroubleshootRow>) {
+  function updateTroubleshootRow(i: number, patch: Partial<TroubleshootRow>) {
     setTroubleshoot((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addTroubleshootRow() {
@@ -787,7 +561,7 @@ export function RecipeEditClient({
     setTroubleshoot((rows) => rows.filter((_, idx) => idx !== i));
   }
 
-  function updateTempGuide(i: number, patch: Partial<TempGuideRow>) {
+  function updateTempGuideRow(i: number, patch: Partial<TempGuideRow>) {
     setTempGuide((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addTempGuideRow() {
@@ -797,7 +571,7 @@ export function RecipeEditClient({
     setTempGuide((rows) => rows.filter((_, idx) => idx !== i));
   }
 
-  function updateSub(i: number, patch: Partial<SubstitutionRow>) {
+  function updateSubRow(i: number, patch: Partial<SubstitutionRow>) {
     setSubs((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   }
   function addSubRow() {
@@ -820,63 +594,31 @@ export function RecipeEditClient({
    * NUTRITION.SYS rows are preserved — applying always asks first, and the
    * values stay hand-editable afterwards (plain repeater state).
    */
-  const calculateNutritionFromIngredients = useCallback(() => {
-    const { rows, missing } = calculate();
-    const kcal = rows[0]?.amount ?? "0";
-    if (missing.length > 0) {
-      toast({
-        title: "Ingredients missing nutrition data",
-        description: `${missing.length} ingredient(s) skipped: ${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}`,
-        variant: "destructive",
-      });
-    }
-    toast({
-      title: `Calculated ${kcal} kcal per serving`,
-      description: `${formulaItems.length} formula row(s) · ${servingsNum} servings`,
-    });
-    // preserve manual edits — ask before overwriting filled rows
-    if (nutrition.length > 0 && !confirm(`Apply to NUTRITION.SYS? This replaces the current ${nutrition.length} row(s).`)) {
-      setLastCalc({ kcal, signature: formulaSignature });
-      return;
-    }
-    setNutrition(rows.map((r) => ({ label: r.label, amount: r.amount, unit: r.unit, dailyValue: r.dailyValue })));
-    setLastCalc({ kcal, signature: formulaSignature });
-  }, [calculate, formulaItems.length, formulaSignature, nutrition.length, servingsNum, toast]);
-
-  async function handleDeleteVariation(variationSlug: string, variationName: string) {
-    if (!confirm(`Are you sure you want to delete "${variationName}"? This cannot be undone.`)) {
-      return;
-    }
-
-    try {
-      const res = await fetch(
-        `/api/admin/recipes/${encodeURIComponent(recipe.slug)}/${encodeURIComponent(variationSlug)}/edit`,
-        { method: "DELETE" }
-      );
-
-      const payload = (await res.json().catch(() => ({}))) as { error?: string };
-
-      if (!res.ok) {
-        if (payload.error === "cannot_delete_last_variation") {
-          throw new Error("Cannot delete the last variation of a recipe.");
-        }
-        throw new Error(payload.error ?? String(res.status));
+  const calculateNutritionFromIngredients = useMemo(
+    () => () => {
+      const { rows, missing } = calculate();
+      const kcal = rows[0]?.amount ?? "0";
+      if (missing.length > 0) {
+        toast({
+          title: "Ingredients missing nutrition data",
+          description: `${missing.length} ingredient(s) skipped: ${missing.slice(0, 4).join(", ")}${missing.length > 4 ? "…" : ""}`,
+          variant: "destructive",
+        });
       }
-
       toast({
-        title: "Variation deleted",
-        description: `${variationName} removed successfully.`,
+        title: `Calculated ${kcal} kcal per serving`,
+        description: `${formulaItems.length} formula row(s) · ${servingsNum} servings`,
       });
-
-      router.refresh();
-    } catch (err) {
-      toast({
-        title: "Delete failed",
-        description: err instanceof Error ? err.message : "Unknown error",
-        variant: "destructive",
-      });
-    }
-  }
+      // preserve manual edits — ask before overwriting filled rows
+      if (nutrition.length > 0 && !confirm(`Apply to NUTRITION.SYS? This replaces the current ${nutrition.length} row(s).`)) {
+        setLastCalc({ kcal, signature: formulaSignature });
+        return;
+      }
+      setNutrition(rows.map((r) => ({ label: r.label, amount: r.amount, unit: r.unit, dailyValue: r.dailyValue })));
+      setLastCalc({ kcal, signature: formulaSignature });
+    },
+    [calculate, formulaItems.length, formulaSignature, nutrition.length, servingsNum, toast],
+  );
 
   return (
     <div className="space-y-6">
@@ -1093,188 +835,32 @@ export function RecipeEditClient({
         </div>
       </section>
 
-      {/* ---- nutrition repeater (PHASE 1.2) ---- */}
-      <section hidden={!cfgHas("NUTRITION")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          NUTRITION.SYS ({nutrition.length})
-        </p>
-        {nutrition.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — add label / amount / unit per nutrient
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {nutrition.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`ROW ${String(i + 1).padStart(2, "0")}`}
-                canRemove={nutrition.length > 1}
-                onRemove={() => removeNutritionRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-4">
-                  <Field label="Label">
-                    <Input
-                      value={row.label}
-                      onChange={(e) => updateNutrition(i, { label: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                  <Field label="Amount">
-                    <Input
-                      value={row.amount}
-                      onChange={(e) => updateNutrition(i, { amount: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                  <Field label="Unit">
-                    <Input
-                      value={row.unit}
-                      onChange={(e) => updateNutrition(i, { unit: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                  <Field label="Daily value" hint="optional">
-                    <Input
-                      value={row.dailyValue ?? ""}
-                      onChange={(e) => updateNutrition(i, { dailyValue: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                </div>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2 border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addNutritionRow}>Add Row</AddRowButton>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={calculateNutritionFromIngredients}
-            className="min-h-[32px] border-2 border-ink bg-surface font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm"
-          >
-            <FlaskConical className="mr-1 h-3.5 w-3.5" aria-hidden />
-            Calculate from Ingredients
-          </Button>
-        </div>
-        {/* PHASE 2 — calc status: last result + stale-formula hint */}
-        {lastCalc && (
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="border-2 border-leaf-deep bg-leaf/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-leaf-deep">
-              last calculated: {lastCalc.kcal} kcal/serving
-            </span>
-            {lastCalc.signature !== formulaSignature && (
-              <span className="border-2 border-mustard bg-mustard/20 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-crust">
-                recalculate?
-              </span>
-            )}
-          </div>
-        )}
-      </section>
+      <NutritionSection
+        visible={cfgHas("NUTRITION")}
+        rows={nutrition}
+        update={updateNutrition}
+        addRow={addNutritionRow}
+        removeRow={removeNutritionRow}
+        onCalculate={calculateNutritionFromIngredients}
+        lastCalc={lastCalc}
+        stale={lastCalc !== null && lastCalc.signature !== formulaSignature}
+      />
 
-      {/* ---- equipment repeater (PHASE 1.2) ---- */}
-      <section hidden={!cfgHas("EQUIPMENT")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          EQUIPMENT.SYS ({equipment.length})
-        </p>
-        {equipment.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — name required, link / image optional
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {equipment.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`ROW ${String(i + 1).padStart(2, "0")}`}
-                canRemove={equipment.length > 1}
-                onRemove={() => removeEquipmentRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-3">
-                  <Field label="Name">
-                    <Input
-                      value={row.name}
-                      onChange={(e) => updateEquipment(i, { name: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                  <Field label="Link" hint="optional">
-                    <Input
-                      value={row.link ?? ""}
-                      onChange={(e) => updateEquipment(i, { link: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                  <Field label="Image" hint="optional">
-                    <Input
-                      value={row.image ?? ""}
-                      onChange={(e) => updateEquipment(i, { image: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                </div>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addEquipmentRow}>Add Row</AddRowButton>
-        </div>
-      </section>
+      <EquipmentSection
+        visible={cfgHas("EQUIPMENT")}
+        rows={equipment}
+        update={updateEquipmentRow}
+        addRow={addEquipmentRow}
+        removeRow={removeEquipmentRow}
+      />
 
-      {/* ---- tips repeater (PHASE 1.2) ---- */}
-      <section hidden={!cfgHas("TIPS")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          TIPS.SYS ({tips.length})
-        </p>
-        {tips.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — bilingual tip blocks, flag PRO tips
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {tips.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`ROW ${String(i + 1).padStart(2, "0")}`}
-                canRemove={tips.length > 1}
-                onRemove={() => removeTipRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Text (FA)">
-                    <Textarea
-                      value={row.text_fa}
-                      onChange={(e) => updateTip(i, { text_fa: e.target.value })}
-                      dir="rtl"
-                      rows={2}
-                    />
-                  </Field>
-                  <Field label="Text (EN)">
-                    <Textarea
-                      value={row.text_en}
-                      onChange={(e) => updateTip(i, { text_en: e.target.value })}
-                      dir="ltr"
-                      rows={2}
-                    />
-                  </Field>
-                </div>
-                <label className="mt-2 flex items-center gap-2">
-                  <Checkbox
-                    checked={Boolean(row.is_pro_tip)}
-                    onCheckedChange={(v) => updateTip(i, { is_pro_tip: v === true })}
-                  />
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                    Pro Tip
-                  </span>
-                </label>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addTipRow}>Add Row</AddRowButton>
-        </div>
-      </section>
+      <TipsSection
+        visible={cfgHas("TIPS")}
+        rows={tips}
+        update={updateTipRow}
+        addRow={addTipRow}
+        removeRow={removeTipRow}
+      />
 
       {/* ---- media (T1) ---- */}
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
@@ -1425,341 +1011,57 @@ export function RecipeEditClient({
         </div>
       </section>
 
-      {/* ---- schedule repeater (T1) ---- */}
-      <section hidden={!cfgHas("SCHEDULE")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          SCHEDULE.SYS ({schedule.length})
-        </p>
-        {schedule.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — ordered timeline (e.g. day 1 mix, day 2 shape &amp; bake)
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {schedule.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`STEP ${String(i + 1).padStart(2, "0")}`}
-                canRemove={schedule.length > 1}
-                onRemove={() => removeScheduleRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Title (FA)">
-                    <Input
-                      value={row.title_fa}
-                      onChange={(e) => updateSchedule(i, { title_fa: e.target.value })}
-                      dir="rtl"
-                    />
-                  </Field>
-                  <Field label="Title (EN)">
-                    <Input
-                      value={row.title_en}
-                      onChange={(e) => updateSchedule(i, { title_en: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                  <Field label="Description (FA)" hint="optional">
-                    <Textarea
-                      value={row.desc_fa ?? ""}
-                      onChange={(e) => updateSchedule(i, { desc_fa: e.target.value })}
-                      dir="rtl"
-                      rows={2}
-                    />
-                  </Field>
-                  <Field label="Description (EN)" hint="optional">
-                    <Textarea
-                      value={row.desc_en ?? ""}
-                      onChange={(e) => updateSchedule(i, { desc_en: e.target.value })}
-                      dir="ltr"
-                      rows={2}
-                    />
-                  </Field>
-                </div>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addScheduleRow}>Add Row</AddRowButton>
-        </div>
-      </section>
+      <ScheduleSection
+        visible={cfgHas("SCHEDULE")}
+        rows={schedule}
+        update={updateScheduleRow}
+        addRow={addScheduleRow}
+        removeRow={removeScheduleRow}
+      />
 
-      {/* ---- FAQ repeater (T1) ---- */}
-      <section hidden={!cfgHas("FAQ")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          FAQ.SYS ({faq.length})
-        </p>
-        {faq.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — bilingual Q&amp;A pairs (renders as an accordion + FAQPage JSON-LD)
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {faq.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`Q${String(i + 1).padStart(2, "0")}`}
-                canRemove={faq.length > 1}
-                onRemove={() => removeFaqRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Question (FA)">
-                    <Input
-                      value={row.q_fa}
-                      onChange={(e) => updateFaq(i, { q_fa: e.target.value })}
-                      dir="rtl"
-                    />
-                  </Field>
-                  <Field label="Question (EN)">
-                    <Input
-                      value={row.q_en}
-                      onChange={(e) => updateFaq(i, { q_en: e.target.value })}
-                      dir="ltr"
-                    />
-                  </Field>
-                  <Field label="Answer (FA)">
-                    <Textarea
-                      value={row.a_fa}
-                      onChange={(e) => updateFaq(i, { a_fa: e.target.value })}
-                      dir="rtl"
-                      rows={2}
-                    />
-                  </Field>
-                  <Field label="Answer (EN)">
-                    <Textarea
-                      value={row.a_en}
-                      onChange={(e) => updateFaq(i, { a_en: e.target.value })}
-                      dir="ltr"
-                      rows={2}
-                    />
-                  </Field>
-                </div>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addFaqRow}>Add Row</AddRowButton>
-        </div>
-      </section>
+      <FaqSection
+        visible={cfgHas("FAQ")}
+        rows={faq}
+        update={updateFaqRow}
+        addRow={addFaqRow}
+        removeRow={removeFaqRow}
+      />
 
-      {/* ---- R1/P3 — TROUBLESHOOT repeater (vertical-gated) ---- */}
-      <section hidden={!cfgHas("TROUBLESHOOT")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          TROUBLESHOOT.SYS ({troubleshoot.length})
-        </p>
-        {troubleshoot.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — problem / cause / fix per row (problem required in at least one locale)
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {troubleshoot.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`TROUBLE ${String(i + 1).padStart(2, "0")}`}
-                canRemove={troubleshoot.length > 1}
-                onRemove={() => removeTroubleshootRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Problem (FA)">
-                    <Input value={row.problem_fa} onChange={(e) => updateTroubleshoot(i, { problem_fa: e.target.value })} dir="rtl" />
-                  </Field>
-                  <Field label="Problem (EN)">
-                    <Input value={row.problem_en} onChange={(e) => updateTroubleshoot(i, { problem_en: e.target.value })} dir="ltr" />
-                  </Field>
-                  <Field label="Cause (FA)">
-                    <Textarea value={row.cause_fa} onChange={(e) => updateTroubleshoot(i, { cause_fa: e.target.value })} dir="rtl" rows={2} />
-                  </Field>
-                  <Field label="Cause (EN)">
-                    <Textarea value={row.cause_en} onChange={(e) => updateTroubleshoot(i, { cause_en: e.target.value })} dir="ltr" rows={2} />
-                  </Field>
-                  <Field label="Fix (FA)">
-                    <Textarea value={row.fix_fa} onChange={(e) => updateTroubleshoot(i, { fix_fa: e.target.value })} dir="rtl" rows={2} />
-                  </Field>
-                  <Field label="Fix (EN)">
-                    <Textarea value={row.fix_en} onChange={(e) => updateTroubleshoot(i, { fix_en: e.target.value })} dir="ltr" rows={2} />
-                  </Field>
-                </div>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addTroubleshootRow}>Add Row</AddRowButton>
-        </div>
-      </section>
+      <TroubleshootSection
+        visible={cfgHas("TROUBLESHOOT")}
+        rows={troubleshoot}
+        update={updateTroubleshootRow}
+        addRow={addTroubleshootRow}
+        removeRow={removeTroubleshootRow}
+      />
 
-      {/* ---- R1/P3 — TEMP GUIDE repeater (vertical-gated) ---- */}
-      <section hidden={!cfgHas("TEMP_GUIDE")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          TEMP.GUIDE ({tempGuide.length})
-        </p>
-        {tempGuide.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — stage + temp per row (mono chips on the public page)
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {tempGuide.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`STAGE ${String(i + 1).padStart(2, "0")}`}
-                canRemove={tempGuide.length > 1}
-                onRemove={() => removeTempGuideRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Stage (FA)">
-                    <Input value={row.stage_fa} onChange={(e) => updateTempGuide(i, { stage_fa: e.target.value })} dir="rtl" />
-                  </Field>
-                  <Field label="Stage (EN)">
-                    <Input value={row.stage_en} onChange={(e) => updateTempGuide(i, { stage_en: e.target.value })} dir="ltr" />
-                  </Field>
-                  <Field label="Temp (e.g. 240°C / 460°F)">
-                    <Input value={row.temp} onChange={(e) => updateTempGuide(i, { temp: e.target.value })} dir="ltr" />
-                  </Field>
-                  <Field label="Note (FA)">
-                    <Input value={row.note_fa ?? ""} onChange={(e) => updateTempGuide(i, { note_fa: e.target.value })} dir="rtl" />
-                  </Field>
-                  <Field label="Note (EN)">
-                    <Input value={row.note_en ?? ""} onChange={(e) => updateTempGuide(i, { note_en: e.target.value })} dir="ltr" />
-                  </Field>
-                </div>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addTempGuideRow}>Add Row</AddRowButton>
-        </div>
-      </section>
+      <TempGuideSection
+        visible={cfgHas("TEMP_GUIDE")}
+        rows={tempGuide}
+        update={updateTempGuideRow}
+        addRow={addTempGuideRow}
+        removeRow={removeTempGuideRow}
+      />
 
-      {/* ---- R1/P3 — SUBSTITUTIONS repeater (cooking/health) ---- */}
-      <section hidden={!cfgHas("SUBSTITUTIONS")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          SWAP.SYS ({subs.length})
-        </p>
-        {subs.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no rows yet — ingredient → substitute (with optional ratio/note)
-          </p>
-        ) : (
-          <div className="mb-4 space-y-3">
-            {subs.map((row, i) => (
-              <RepeaterRow
-                key={i}
-                label={`SWAP ${String(i + 1).padStart(2, "0")}`}
-                canRemove={subs.length > 1}
-                onRemove={() => removeSubRow(i)}
-              >
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Ingredient (FA)">
-                    <Input value={row.ingredient_fa} onChange={(e) => updateSub(i, { ingredient_fa: e.target.value })} dir="rtl" />
-                  </Field>
-                  <Field label="Ingredient (EN)">
-                    <Input value={row.ingredient_en} onChange={(e) => updateSub(i, { ingredient_en: e.target.value })} dir="ltr" />
-                  </Field>
-                  <Field label="Substitute (FA)">
-                    <Input value={row.substitute_fa} onChange={(e) => updateSub(i, { substitute_fa: e.target.value })} dir="rtl" />
-                  </Field>
-                  <Field label="Substitute (EN)">
-                    <Input value={row.substitute_en} onChange={(e) => updateSub(i, { substitute_en: e.target.value })} dir="ltr" />
-                  </Field>
-                  <Field label="Ratio (FA)">
-                    <Input value={row.ratio_fa ?? ""} onChange={(e) => updateSub(i, { ratio_fa: e.target.value })} dir="rtl" />
-                  </Field>
-                  <Field label="Ratio (EN)">
-                    <Input value={row.ratio_en ?? ""} onChange={(e) => updateSub(i, { ratio_en: e.target.value })} dir="ltr" />
-                  </Field>
-                  <Field label="Note (FA)">
-                    <Input value={row.note_fa ?? ""} onChange={(e) => updateSub(i, { note_fa: e.target.value })} dir="rtl" />
-                  </Field>
-                  <Field label="Note (EN)">
-                    <Input value={row.note_en ?? ""} onChange={(e) => updateSub(i, { note_en: e.target.value })} dir="ltr" />
-                  </Field>
-                </div>
-              </RepeaterRow>
-            ))}
-          </div>
-        )}
-        <div className="border-t-2 border-dashed border-line pt-3">
-          <AddRowButton onClick={addSubRow}>Add Row</AddRowButton>
-        </div>
-      </section>
+      <SubstitutionsSection
+        visible={cfgHas("SUBSTITUTIONS")}
+        rows={subs}
+        update={updateSubRow}
+        addRow={addSubRow}
+        removeRow={removeSubRow}
+      />
 
-      {/* ---- R1/P3 — BREW PARAMS panel (coffee) ---- */}
-      <section hidden={!cfgHas("BREW_PARAMS")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          BREW.PARAMS
-        </p>
-        <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Temp (°C)">
-            <Input
-              value={brew.temp_c ?? ""}
-              onChange={(e) => patchBrew({ temp_c: e.target.value })}
-              dir="ltr"
-              inputMode="numeric"
-              placeholder="93"
-            />
-          </Field>
-          <Field label="Time (min)">
-            <Input
-              value={brew.time_min ?? ""}
-              onChange={(e) => patchBrew({ time_min: e.target.value })}
-              dir="ltr"
-              inputMode="numeric"
-              placeholder="4"
-            />
-          </Field>
-          <Field label="Grind (FA)">
-            <Input value={brew.grind_fa ?? ""} onChange={(e) => patchBrew({ grind_fa: e.target.value })} dir="rtl" />
-          </Field>
-          <Field label="Grind (EN)">
-            <Input value={brew.grind_en ?? ""} onChange={(e) => patchBrew({ grind_en: e.target.value })} dir="ltr" />
-          </Field>
-          <Field label="Ratio label (e.g. 1:16)">
-            <Input value={brew.ratio_label ?? ""} onChange={(e) => patchBrew({ ratio_label: e.target.value })} dir="ltr" />
-          </Field>
-        </div>
-      </section>
+      <BrewParamsSection
+        visible={cfgHas("BREW_PARAMS")}
+        value={brew}
+        onChange={patchBrew}
+      />
 
-      {/* ---- R1/P3 — SERVE PARAMS panel (drinks) ---- */}
-      <section hidden={!cfgHas("SERVE_PARAMS")} className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          SERVE.PARAMS
-        </p>
-        <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Glass (FA)">
-            <Input value={serve.glass_fa ?? ""} onChange={(e) => patchServe({ glass_fa: e.target.value })} dir="rtl" />
-          </Field>
-          <Field label="Glass (EN)">
-            <Input value={serve.glass_en ?? ""} onChange={(e) => patchServe({ glass_en: e.target.value })} dir="ltr" />
-          </Field>
-          <Field label="Serve temp">
-            <Select value={serve.serve_temp ?? "none"} onValueChange={(v) => patchServe({ serve_temp: v === "none" ? null : v })}>
-              <SelectTrigger dir="ltr">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">— none —</SelectItem>
-                <SelectItem value="hot">HOT / گرم</SelectItem>
-                <SelectItem value="cold">COLD / سرد</SelectItem>
-                <SelectItem value="iced">ICED / با یخ</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <label className="flex items-center gap-3 pt-6">
-            <Switch checked={serve.ice === true} onCheckedChange={(v) => patchServe({ ice: v })} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Ice / یخ</span>
-          </label>
-          <Field label="Note (FA)">
-            <Input value={serve.note_fa ?? ""} onChange={(e) => patchServe({ note_fa: e.target.value })} dir="rtl" />
-          </Field>
-          <Field label="Note (EN)">
-            <Input value={serve.note_en ?? ""} onChange={(e) => patchServe({ note_en: e.target.value })} dir="ltr" />
-          </Field>
-        </div>
-      </section>
+      <ServeParamsSection
+        visible={cfgHas("SERVE_PARAMS")}
+        value={serve}
+        onChange={patchServe}
+      />
 
       {/* ---- state ---- */}
       <section className="border-2 border-ink bg-surface p-4 shadow-hard">
@@ -1844,84 +1146,7 @@ export function RecipeEditClient({
         )}
       </section>
 
-      {/* ---- variations ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          VARIATIONS.SYS ({recipe.variations.length})
-        </p>
-        {recipe.variations.length === 0 ? (
-          <p className="mb-4 font-mono text-xs text-ink-soft">
-            no variations yet — add the first one below
-          </p>
-        ) : (
-          <ul className="mb-4 divide-y-2 divide-line border-2 border-line">
-            {recipe.variations.map((v) => (
-              <li key={v.id} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span dir="rtl" className="truncate text-sm font-semibold">
-                    {v.nameFa}
-                  </span>
-                  <span dir="ltr" className="truncate font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-                    {v.slug} · {v.formulaCount} formula rows
-                  </span>
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
-                    v.published ? "bg-leaf text-ink" : "bg-mustard text-ink",
-                  )}
-                >
-                  {v.published ? "Published" : "Draft"}
-                </span>
-                {v.isPro && (
-                  <span className="shrink-0 border border-ink px-1 font-mono text-[8px] font-bold uppercase text-brand-deep">
-                    PRO
-                  </span>
-                )}
-                <Button
-                  asChild
-                  variant="outline"
-                  className="min-h-[32px] shrink-0 border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm"
-                >
-                  <a href={`/admin/recipes/${encodeURIComponent(recipe.slug)}/${encodeURIComponent(v.slug)}/edit`}>
-                    <PencilLine className="mr-1 h-3 w-3" aria-hidden /> Edit
-                  </a>
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => handleDeleteVariation(v.slug, v.nameFa)}
-                  disabled={recipe.variations.length <= 1}
-                  className="min-h-[32px] shrink-0 border-2 border-brand bg-brand font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={recipe.variations.length <= 1 ? "Cannot delete the last variation" : "Delete variation"}
-                >
-                  <Trash2 className="mr-1 h-3 w-3" aria-hidden /> Del
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="flex flex-wrap items-end gap-2 border-t-2 border-dashed border-line pt-3">
-          <label className="block space-y-1">
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">New name (FA)</span>
-            <Input value={newVarFa} onChange={(e) => setNewVarFa(e.target.value)} dir="rtl" className="h-9 w-44" />
-          </label>
-          <label className="block space-y-1">
-            <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">New name (EN)</span>
-            <Input value={newVarEn} onChange={(e) => setNewVarEn(e.target.value)} dir="ltr" className="h-9 w-44" />
-          </label>
-          <Button
-            type="button"
-            onClick={onAddVariation}
-            disabled={creating}
-            className="min-h-[36px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
-          >
-            {creating ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden /> : <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />}
-            Add variation
-          </Button>
-        </div>
-      </section>
+      <VariationSection recipe={recipe} />
 
       {/* ---- SEO ---- */}
       <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">

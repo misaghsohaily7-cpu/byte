@@ -1,0 +1,342 @@
+"use client";
+
+/**
+ * ingredient-dialog.tsx — ONT1/UI2 components (split from
+ * ingredients-client.tsx, Rail 10): the CREATE dialog and the shared
+ * EDIT/PROMOTE dialog (a sandbox row promotes by gaining a world through
+ * the same form and the same PATCH). Controlled; drafts live in the shell.
+ */
+import { LoaderCircle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
+import { toNumber } from "@/lib/bread-math";
+import { cn } from "@/lib/utils";
+
+import {
+  inputCls,
+  labelCls,
+  TYPES,
+  toggleIn,
+  type CreateFormState,
+  type EditDraft,
+  type TagOpt,
+  type VerticalOpt,
+} from "./ingredient-shared";
+
+/**
+ * EDIT/PROMOTE dialog — base fields + master-ingredient ontology (also the
+ * UI2 PROMOTION dialog: a sandbox row promotes by gaining a world through
+ * the same form and the same PATCH).
+ */
+export function IngredientEditDialog({
+  editing,
+  promoting,
+  busy,
+  verticals,
+  allergenTags,
+  dietaryTags,
+  onEditingChange,
+  onSave,
+  onClose,
+}: {
+  editing: EditDraft | null;
+  promoting: boolean;
+  busy: string | null;
+  verticals: VerticalOpt[];
+  allergenTags: TagOpt[];
+  dietaryTags: TagOpt[];
+  onEditingChange: (next: EditDraft) => void;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  /* density is the mass↔volume bridge — it only means something for a volume
+   * unit, and one is REQUIRED to save in that case (G1: no invented density) */
+  const densityRequired = editing?.unit === "ml";
+  const densityMissing = densityRequired && editing?.density.trim() === "";
+  const set = (patch: Partial<EditDraft>) => {
+    if (editing) onEditingChange({ ...editing, ...patch });
+  };
+
+  return (
+    <AlertDialog open={!!editing} onOpenChange={(o) => !o && onClose()}>
+      <AlertDialogContent className="max-w-lg border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
+            {promoting ? (
+              <>Promote ingredient <span dir="rtl">ارتقای ماده</span> <span className="text-ink-soft">· {editing?.id}</span></>
+            ) : (
+              <>Edit ingredient <span className="text-ink-soft">· {editing?.id}</span></>
+            )}
+          </AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="max-h-[70vh] space-y-3 overflow-y-auto font-mono text-xs">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className={labelCls}>نام فارسی</Label>
+                  <Input dir="rtl" value={editing?.nameFa ?? ""} onChange={(e) => set({ nameFa: e.target.value })} className="h-9 border-2 border-ink bg-cream text-right" />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>English name</Label>
+                  <Input value={editing?.nameEn ?? ""} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono" />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-1">
+                  <Label className={labelCls}>type</Label>
+                  <Select value={editing?.type ?? "flour"} onValueChange={(v) => set({ type: v })}>
+                    <SelectTrigger aria-label="ingredient type" className={cn(inputCls, "w-full")}><SelectValue /></SelectTrigger>
+                    <SelectContent className="border-2 border-ink font-mono text-xs">
+                      {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>water factor</Label>
+                  <Input inputMode="decimal" value={String(editing?.waterFactor ?? 1)} onChange={(e) => set({ waterFactor: toNumber(e.target.value) })} className={cn(inputCls, "text-right")} />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>unit</Label>
+                  <Input value={editing?.unit ?? ""} onChange={(e) => set({ unit: e.target.value || null })} className={cn(inputCls)} />
+                </div>
+              </div>
+
+              {/* ONT1 — ontology: density / barcode / ontology id (G9).
+                  UI2 — density is the mass↔volume bridge: it is REQUIRED
+                  for a volume unit (G1: never invented) and otherwise not
+                  shown — but a stored value survives a save untouched. */}
+              <div className="grid grid-cols-3 gap-2 border-t-2 border-line pt-2">
+                <div className="space-y-1">
+                  <Label className={cn(labelCls, densityRequired && "text-brand-deep")}>
+                    density (g/ml){densityRequired ? " · required" : ""}
+                  </Label>
+                  {densityRequired ? (
+                    <>
+                      <Input inputMode="decimal" type="number" step="0.01" min="0" placeholder="1.00" dir="ltr" value={editing?.density ?? ""} onChange={(e) => set({ density: e.target.value })} className={cn(inputCls, "text-right", densityMissing && "border-brand-deep")} />
+                      {densityMissing && <p className="font-mono text-[8px] text-brand-deep">a volume unit needs a density</p>}
+                    </>
+                  ) : (
+                    <p className="flex h-9 items-center font-mono text-[8px] text-ink-soft/60">hidden — set unit=ml</p>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>gtin</Label>
+                  <Input value={editing?.gtin ?? ""} placeholder="8–14 digits" dir="ltr" onChange={(e) => set({ gtin: e.target.value.replace(/[^\d]/g, "") })} className={cn(inputCls, "font-mono")} />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>foodon id</Label>
+                  <Input value={editing?.foodonId ?? ""} placeholder="FOODON:0000000 — curated later" dir="ltr" onChange={(e) => set({ foodonId: e.target.value })} className={cn(inputCls, "font-mono")} />
+                </div>
+              </div>
+
+              {/* ONT1 — vertical worlds (multi-select chips) */}
+              <div className="space-y-1 border-t-2 border-line pt-2">
+                <Label className={labelCls}>verticals</Label>
+                <div className="flex flex-wrap gap-1">
+                  {verticals.map((v) => {
+                    const on = editing?.verticalIds.includes(v.id) ?? false;
+                    return (
+                      <button key={v.id} type="button" aria-pressed={on}
+                        onClick={() => set({ verticalIds: toggleIn(editing?.verticalIds ?? [], v.id) })}
+                        className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-ink bg-ink text-cream" : "border-ink bg-cream text-ink-soft")}>
+                        {v.id}
+                      </button>
+                    );
+                  })}
+                  {verticals.length === 0 && <span className="text-[10px] text-ink-soft">registry loading…</span>}
+                </div>
+              </div>
+
+              {/* ONT1 — default group per chosen vertical (builder vocab) */}
+              {(editing?.verticalIds.length ?? 0) > 0 && (
+                <div className="space-y-2 border-t-2 border-line pt-2">
+                  <Label className={labelCls}>default group · per vertical</Label>
+                  {editing!.verticalIds.map((vid) => {
+                    const vocab = INGREDIENT_GROUP_VOCAB[vid] ?? ["BASE"];
+                    return (
+                      <div key={vid} className="grid grid-cols-2 items-center gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{vid}</span>
+                        <Select value={editing!.defaultGroups[vid] ?? ""} onValueChange={(val) => set({ defaultGroups: { ...editing!.defaultGroups, [vid]: val } })}>
+                          <SelectTrigger aria-label={`default group for ${vid}`} className={cn(inputCls, "w-full")}><SelectValue placeholder="— none —" /></SelectTrigger>
+                          <SelectContent className="border-2 border-ink font-mono text-xs">
+                            {vocab.map((grp) => <SelectItem key={grp} value={grp}>{grp}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* ONT1 — EU-14 allergens (from the allergen tag group) */}
+              <div className="space-y-1 border-t-2 border-line pt-2">
+                <Label className={labelCls}>allergens · EU-14</Label>
+                <div className="flex flex-wrap gap-1">
+                  {allergenTags.map((t) => {
+                    const on = editing?.allergenTagSlugs.includes(t.slug) ?? false;
+                    return (
+                      <button key={t.slug} type="button" aria-pressed={on} title={t.nameFa}
+                        onClick={() => set({ allergenTagSlugs: toggleIn(editing?.allergenTagSlugs ?? [], t.slug) })}
+                        className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-brand-deep bg-brand text-cream" : "border-ink bg-cream text-ink-soft")}>
+                        {t.slug}
+                      </button>
+                    );
+                  })}
+                  {allergenTags.length === 0 && <span className="text-[10px] text-ink-soft">no allergen tags loaded</span>}
+                </div>
+              </div>
+
+              {/* UI2 — dietary facet (vegan / gluten-free …), merged with the
+                  allergens into the one tag relation server-side */}
+              {dietaryTags.length > 0 && (
+                <div className="space-y-1 border-t-2 border-line pt-2">
+                  <Label className={labelCls}>dietary</Label>
+                  <div className="flex flex-wrap gap-1">
+                    {dietaryTags.map((t) => {
+                      const on = editing?.dietaryTagSlugs.includes(t.slug) ?? false;
+                      return (
+                        <button key={t.slug} type="button" aria-pressed={on} title={t.nameFa}
+                          onClick={() => set({ dietaryTagSlugs: toggleIn(editing?.dietaryTagSlugs ?? [], t.slug) })}
+                          className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-leaf-deep bg-leaf/20 text-leaf-deep" : "border-ink bg-cream text-ink-soft")}>
+                          {t.slug}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* UI2/ONT3b — per-100 g reference panel. Optional on every
+                  field: a partially-filled panel is honest (G1 — an empty
+                  side means UNKNOWN, it is never stored as 0). */}
+              <div className="space-y-1 border-t-2 border-line pt-2">
+                <Label className={labelCls}>nutrition · per 100 g · optional</Label>
+                <div className="grid grid-cols-5 gap-1.5">
+                  {([
+                    ["kcal", "kcal"],
+                    ["protein", "protein g"],
+                    ["carbs", "carbs g"],
+                    ["fat", "fat g"],
+                    ["fiber", "fiber g"],
+                  ] as const).map(([key, lbl]) => (
+                    <div key={key} className="space-y-0.5">
+                      <span className="font-mono text-[8px] uppercase tracking-wide text-ink-soft">{lbl}</span>
+                      <Input
+                        inputMode="decimal"
+                        placeholder="—"
+                        dir="ltr"
+                        value={editing?.[key] ?? ""}
+                        onChange={(e) => set({ [key]: e.target.value })}
+                        className={cn(inputCls, "h-8 text-right")}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p className="font-mono text-[8px] text-ink-soft/60">fill later is fine — empty means unknown, not zero</p>
+              </div>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => { e.preventDefault(); onSave(); }}
+            disabled={busy === "edit" || densityMissing}
+            className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
+          >
+            {busy === "edit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Save · ذخیره"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** CREATE dialog (form fields; the POST lives in the shell). */
+export function IngredientCreateDialog({
+  open,
+  onOpenChange,
+  busy,
+  draft,
+  onDraftChange,
+  onSubmit,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  busy: string | null;
+  draft: CreateFormState;
+  onDraftChange: (next: CreateFormState) => void;
+  /** submit the create form (the shell owns the fetch round-trip) */
+  onSubmit: (e: React.FormEvent) => void;
+}) {
+  const set = (patch: Partial<CreateFormState>) => onDraftChange({ ...draft, ...patch });
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New ingredient</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <form onSubmit={onSubmit} className="space-y-2 font-mono text-xs" aria-label="create ingredient">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className={labelCls}>نام فارسی *</Label>
+                  <Input dir="rtl" value={draft.nameFa} onChange={(e) => set({ nameFa: e.target.value })} required className="h-9 border-2 border-ink bg-cream text-right" />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>English name</Label>
+                  <Input value={draft.nameEn} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono" />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div className="space-y-1">
+                  <Label className={labelCls}>type</Label>
+                  <Select value={draft.type} onValueChange={(v) => set({ type: v })}>
+                    <SelectTrigger aria-label="new ingredient type" className={cn(inputCls, "w-full")}><SelectValue /></SelectTrigger>
+                    <SelectContent className="border-2 border-ink font-mono text-xs">
+                      {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>water factor</Label>
+                  <Input inputMode="decimal" value={draft.waterFactor} onChange={(e) => set({ waterFactor: e.target.value })} className={cn(inputCls, "text-right")} />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>unit</Label>
+                  <Input value={draft.unit} onChange={(e) => set({ unit: e.target.value })} className={cn(inputCls)} />
+                </div>
+              </div>
+            </form>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(e) => { e.preventDefault(); onSubmit(e as unknown as React.FormEvent); }}
+            disabled={busy === "create" || !draft.nameFa.trim()}
+            className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
+          >
+            {busy === "create" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
