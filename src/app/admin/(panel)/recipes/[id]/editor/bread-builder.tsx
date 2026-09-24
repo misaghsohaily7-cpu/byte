@@ -1,7 +1,21 @@
 "use client";
 
+/**
+ * /admin/recipes/[id] — legacy BAKERY builder (pre-R2; split into focused
+ * components in Rail 11):
+ *
+ *   bread-builder-shared.ts  types + bread GROUPS + style constants
+ *   formula-table.tsx        GroupBlock + FlatFormulaRows (baker's-% surface)
+ *   hydration-calc.tsx       LiveSummaryPanel + ReceiptPreview + AddDialog
+ *   …the rest (pastry/cooking/health/coffee/drinks) live in sibling files
+ *
+ * This shell owns state: variation selection, add/clone/delete round-trips,
+ * row ops, create-on-type, the MEASURE.SYS patching, and the formula save.
+ * Live hydration math projects every mode's quantities to grams and calls
+ * computeBreadTotals (@/lib/bread-math — the single bread-math source).
+ */
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
+import { Copy, LoaderCircle, Plus, Save, Trash2 } from "lucide-react";
 import {
   filterIngredientsForVertical,
   sortByRelevance,
@@ -36,496 +50,37 @@ import {
   type Target,
 } from "@/lib/bread-math";
 import { groupOfIngredient } from "@/lib/admin/builder-formula";
-import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import {
   UNIT_ENUM,
   defaultMeasureMode,
   quantityToGrams,
-  SELECTABLE_UNIT_KEYS,
-  toGramsPer,
-  UNITS,
   type MeasureMode,
 } from "@/lib/units";
 
-type Variation = AdminRecipeFull["variations"][number] & { _formulaDirty?: boolean };
-/** Picker row — the registry fields the builder reads; R2a: verticalIds
- *  optional so create-on-type responses (no worlds yet) stay structural. */
-export type PickerIngredient = {
-  id: string;
-  nameFa: string;
-  nameEn: string;
-  type: string;
-  waterFactor: number;
-  verticalIds?: string[];
-  /** R2b — vertical → default builder-group token (ONT1 curated data) */
-  defaultGroups?: Record<string, string>;
-  /** R2b-3 — registry density (g/ml), kitchen Σ-WEIGHT volume conversion */
-  densityGperMl?: number | null;
-  /** R2b-4 — per-100g facts (null until ONT3) + EU-14 allergen slugs */
-  caloriesPer100g?: number | null;
-  proteinPer100g?: number | null;
-  carbsPer100g?: number | null;
-  fatPer100g?: number | null;
-  tagSlugs?: string[];
-  /** server-classified subset of tagSlugs with Tag.group === "allergen" */
-  allergenTagSlugs?: string[];
-};
-export type BuilderVariation = Variation;
-export type RegistryBundle = {
-  verticals: { id: string; nameFa: string; nameEn: string }[];
-  /** ONT1 — `group` rides the admin bundle (allergen multiselect source) */
-  tags: { id: string; slug: string; nameFa: string; nameEn: string; group?: string | null }[];
-  ingredients: PickerIngredient[];
-  recipesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
-  articlesLight: { id: string; slug: string; titleFa: string; titleEn: string }[];
-  productsLight: { id: string; slug: string; nameFa: string; nameEn: string }[];
-};
+import { FlatFormulaRows, GroupBlock } from "./formula-table";
+import { AddDialog, LiveSummaryPanel, ReceiptPreview } from "./hydration-calc";
+import {
+  GROUPS,
+  labelCls,
+  numCls,
+  type BuilderVariation,
+  type PickerIngredient,
+  type RegistryBundle,
+} from "./bread-builder-shared";
 
-/** Bread Builder groups (spec S1–S13) → registry ingredient types. */
-const GROUPS: { key: string; label: string; types: string[] }[] = [
-  { key: "flours", label: "FLOURS · آردها", types: ["flour"] },
-  { key: "liquids", label: "LIQUIDS · مایعات", types: ["water"] },
-  { key: "leavening", label: "LEAVENING · ورزآورنده", types: ["leaven"] },
-  { key: "salt", label: "SALT · نمک", types: ["salt"] },
-  { key: "fats", label: "FATS · چربی‌ها", types: ["fat"] },
-  { key: "sweeteners", label: "SWEETENERS · شیرین‌کننده", types: ["additive"] },
-  { key: "addins", label: "ADD-INS · افزنی‌ها", types: ["additive"] },
-];
+export type RecipeEditorData = BuilderVariation;
 
-export type FormulaRow = AdminRecipeFull["variations"][number]["formula"][number];
+/* back-compat surface (Rail 11 split) — sibling builders and tests import
+ * these names from ./bread-builder */
+export { GROUPS } from "./bread-builder-shared";
+export type {
+  BuilderVariation,
+  FormulaRow,
+  PickerIngredient,
+  RegistryBundle,
+} from "./bread-builder-shared";
 
-const numCls = "h-9 border-2 border-ink bg-cream font-mono text-sm";
-const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
-
-/**
- * TASK 1 FIX (input reset bug) — GroupBlock + AddDialog hoisted to module
- * scope. They were declared INSIDE BreadBuilder, so every parent render
- * (including each keystroke in any controlled input) produced a NEW
- * component identity and React unmounted/remounted the whole subtree —
- * the focused input lost focus and its DOM value was wiped. Module scope
- * keeps a stable identity across renders, so typing works normally.
- */
-function GroupBlock({
-  groupKey,
-  measureMode,
-  formula,
-  registryIngredients,
-  pick,
-  createName,
-  flourPct,
-  flourSumOk,
-  onPick,
-  onCreateName,
-  onAddRow,
-  onRowPct,
-  onRowUnit,
-  onRowRemove,
-}: {
-  groupKey: string;
-  /** UNIFIED QUANTITY MODEL — decides the row quantity input */
-  measureMode: MeasureMode;
-  formula: FormulaRow[];
-  registryIngredients: RegistryBundle["ingredients"];
-  pick: string;
-  createName: string;
-  /** provided only for the FLOURS group (Σ badge) */
-  flourPct?: number;
-  flourSumOk?: boolean;
-  onPick: (value: string) => void;
-  onCreateName: (value: string) => void;
-  onAddRow: () => void;
-  onRowPct: (ingredientId: string, value: string) => void;
-  onRowUnit: (ingredientId: string, unit: string) => void;
-  onRowRemove: (ingredientId: string) => void;
-}) {
-  const group = GROUPS.find((g) => g.key === groupKey)!;
-  const rows = formula.filter((f) => f.ingredient && group.types.includes(f.ingredient.type));
-  const options = registryIngredients.filter(
-    (i) => group.types.includes(i.type) && !formula.some((f) => f.ingredientId === i.id),
-  );
-  const pickedOption = options.find((o) => o.id === pick);
-
-  return (
-    <div className="space-y-2 border-2 border-line bg-surface p-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest">{group.label}</h3>
-        {flourPct !== undefined && (
-          <span
-            className={cn(
-              "border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
-              flourSumOk ? "border-leaf-deep bg-leaf/10 text-leaf-deep" : "border-brand bg-brand/10 text-brand-deep",
-            )}
-          >
-            Σ {flourPct.toFixed(1)}% {flourSumOk ? "= 100 ✓" : "≠ 100"}
-          </span>
-        )}
-      </div>
-      {rows.length === 0 && (
-        <p className="font-mono text-[10px] text-ink-soft">empty — add a row below</p>
-      )}
-      {rows.map((f, i) => (
-        <div key={f.ingredientId} className="flex items-center gap-2">
-          {/* D2 — per-group 1-based row index (mono, decorative) */}
-          <span
-            dir="ltr"
-            aria-hidden
-            className="w-5 shrink-0 text-center font-mono text-[10px] font-bold text-ink-soft"
-          >
-            {i + 1}
-          </span>
-          <span dir="rtl" className="min-w-0 flex-1 truncate text-xs font-semibold">{f.ingredient?.nameFa}</span>
-          <span className="hidden font-mono text-[10px] text-ink-soft sm:block">
-            {f.ingredient?.type === "water" ? `×${f.ingredient?.waterFactor.toFixed(2)}` : ""}
-          </span>
-          {measureMode === "bakers" ? (
-            <>
-              <Input
-                inputMode="decimal"
-                aria-label={`baker's pct for ${f.ingredient?.nameEn}`}
-                value={String(f.bakersPct)}
-                onChange={(e) => onRowPct(f.ingredientId, e.target.value)}
-                className={cn(numCls, "w-24 px-2 text-right")}
-              />
-              <span className="font-mono text-[10px] text-ink-soft">%</span>
-            </>
-          ) : measureMode === "standard" ? (
-            <>
-              <Input
-                inputMode="decimal"
-                aria-label={`quantity for ${f.ingredient?.nameEn}`}
-                value={String(f.bakersPct)}
-                onChange={(e) => onRowPct(f.ingredientId, e.target.value)}
-                className={cn(numCls, "w-20 px-2 text-right")}
-              />
-              <Select
-                value={f.unit ?? "g"}
-                onValueChange={(v) => onRowUnit(f.ingredientId, v)}
-              >
-                <SelectTrigger aria-label={`unit for ${f.ingredient?.nameEn}`} className="h-9 w-28 border-2 border-ink bg-cream font-mono text-[11px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
-                  {SELECTABLE_UNIT_KEYS.map((k) => (
-                    <SelectItem key={k} value={k}>
-                      {k} · {UNITS[k].fa}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </>
-          ) : (
-            <>
-              <Input
-                inputMode="decimal"
-                aria-label={`parts for ${f.ingredient?.nameEn}`}
-                value={String(f.bakersPct)}
-                onChange={(e) => onRowPct(f.ingredientId, e.target.value)}
-                className={cn(numCls, "w-20 px-2 text-right")}
-              />
-              <span className="border-2 border-line bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">part</span>
-            </>
-          )}
-          <button
-            type="button"
-            aria-label={`remove ${f.ingredient?.nameEn}`}
-            onClick={() => onRowRemove(f.ingredientId)}
-            className="p-1 text-brand-deep hover:text-brand"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ))}
-      <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-line pt-2">
-        <Select value={pick} onValueChange={(v) => onPick(v)}>
-          <SelectTrigger aria-label={`add ${groupKey} ingredient`} className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]">
-            <SelectValue placeholder="+ pick from registry…" />
-          </SelectTrigger>
-          <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
-            {options.length === 0 && (
-              <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-                nothing left in this group/world — toggle ALL WORLDS
-              </p>
-            )}
-            {options.map((o) => (
-              /* R2a visual row: bilingual name + type + worlds (textValue
-                 keeps the CLOSED trigger clean — chips show when open) */
-              <SelectItem key={o.id} value={o.id} textValue={`${o.nameEn} — ${o.nameFa}`}>
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate">{o.nameEn} · <span dir="rtl">{o.nameFa}</span></span>
-                  <span className="shrink-0 border border-line bg-cream px-1 text-[8px] font-bold uppercase opacity-70">{o.type}</span>
-                  {(o.verticalIds ?? []).slice(0, 4).map((v) => (
-                    <span key={v} className="shrink-0 text-[8px] uppercase tracking-wide opacity-50">{v}</span>
-                  ))}
-                  {(o.verticalIds ?? []).length === 0 && (
-                    <span className="shrink-0 text-[8px] uppercase tracking-wide text-brand-deep opacity-70">no world</span>
-                  )}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {!pickedOption && (
-          <Input
-            value={createName}
-            onChange={(e) => onCreateName(e.target.value)}
-            placeholder="…or new name (creates)"
-            aria-label={`new ${groupKey} ingredient name`}
-            className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
-          />
-        )}
-        <Button
-          variant="outline"
-          onClick={onAddRow}
-          className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
-        >
-          <Plus className="mr-0.5 inline h-3 w-3" /> add
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * UNIFIED QUANTITY MODEL — flat repeater for the NON-baker modes
- * (standard: ingredient + amount + unit · ratio: ingredient + parts).
- * Module scope like GroupBlock: stable identity across renders, so the
- * focused input never remounts (TASK 1 lesson).
- */
-function FlatFormulaRows({
-  measureMode,
-  formula,
-  registryIngredients,
-  pick,
-  createName,
-  servings,
-  ratioLabel,
-  onPick,
-  onCreateName,
-  onAdd,
-  onAmount,
-  onUnit,
-  onMove,
-  onRemove,
-}: {
-  measureMode: "standard" | "ratio";
-  formula: FormulaRow[];
-  registryIngredients: RegistryBundle["ingredients"];
-  pick: string;
-  createName: string;
-  /** R1/P3 — family servings for the per-serving chip (standard mode) */
-  servings?: number;
-  /** R1/P3 — stored ratio label for the chip (ratio mode) */
-  ratioLabel?: string | null;
-  onPick: (value: string) => void;
-  onCreateName: (value: string) => void;
-  onAdd: () => void;
-  onAmount: (ingredientId: string, value: string) => void;
-  onUnit: (ingredientId: string, unit: string) => void;
-  onMove: (ingredientId: string, dir: -1 | 1) => void;
-  onRemove: (ingredientId: string) => void;
-}) {
-  const options = registryIngredients.filter(
-    (i) => !formula.some((f) => f.ingredientId === i.id),
-  );
-  const pickedOption = options.find((o) => o.id === pick);
-  // standard mode: Σ total weight via toGrams — only mass-convertible rows count
-  const totalG =
-    measureMode === "standard"
-      ? formula.reduce((sum, f) => {
-          const per = toGramsPer(f.unit ?? "g");
-          return per !== null ? sum + f.bakersPct * per : sum;
-        }, 0)
-      : null;
-  // R1/P3 — ratio mode: total parts across all rows
-  const totalParts =
-    measureMode === "ratio" ? formula.reduce((sum, f) => sum + f.bakersPct, 0) : null;
-
-  return (
-    <div className="space-y-2 border-2 border-line bg-surface p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-          {measureMode === "standard" ? "flat rows · amount + unit" : "flat rows · parts"}
-        </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {totalG !== null && (
-            <span className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
-              Σ {totalG.toFixed(0)} G
-            </span>
-          )}
-          {totalG !== null && servings != null && servings > 0 && (
-            <span className="border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
-              ÷ {servings} serv → {(totalG / servings).toFixed(0)} G
-            </span>
-          )}
-          {totalParts !== null && (
-            <span className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
-              Σ {totalParts % 1 === 0 ? totalParts.toFixed(0) : totalParts.toFixed(1)} PARTS
-            </span>
-          )}
-          {totalParts !== null && ratioLabel?.trim() && (
-            <span dir="ltr" className="border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
-              {ratioLabel.trim()}
-            </span>
-          )}
-        </div>
-      </div>
-      {formula.length === 0 && (
-        <p className="font-mono text-[10px] text-ink-soft">empty — add a row below</p>
-      )}
-      {formula.map((f, idx) => (
-        <div key={f.ingredientId} className="flex items-center gap-2">
-          <span dir="rtl" className="min-w-0 flex-1 truncate text-xs font-semibold">{f.ingredient?.nameFa}</span>
-          <span className="hidden font-mono text-[10px] text-ink-soft sm:block">
-            {f.ingredient?.nameEn}
-          </span>
-          <Input
-            inputMode="decimal"
-            aria-label={measureMode === "standard" ? `quantity for ${f.ingredient?.nameEn}` : `parts for ${f.ingredient?.nameEn}`}
-            value={String(f.bakersPct)}
-            onChange={(e) => onAmount(f.ingredientId, e.target.value)}
-            className={cn(numCls, "w-20 px-2 text-right")}
-          />
-          {measureMode === "standard" ? (
-            <Select
-              value={f.unit ?? "g"}
-              onValueChange={(v) => onUnit(f.ingredientId, v)}
-            >
-              <SelectTrigger aria-label={`unit for ${f.ingredient?.nameEn}`} className="h-9 w-28 border-2 border-ink bg-cream font-mono text-[11px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
-                {UNIT_ENUM.map((k) => (
-                  <SelectItem key={k} value={k}>
-                    {k} · {UNITS[k].fa}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <span className="border-2 border-line bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">part</span>
-          )}
-          <button
-            type="button"
-            aria-label={`move up ${f.ingredient?.nameEn}`}
-            disabled={idx === 0}
-            onClick={() => onMove(f.ingredientId, -1)}
-            className="p-1 text-ink-soft hover:text-ink disabled:opacity-30"
-          >
-            <ArrowUp className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            aria-label={`move down ${f.ingredient?.nameEn}`}
-            disabled={idx === formula.length - 1}
-            onClick={() => onMove(f.ingredientId, 1)}
-            className="p-1 text-ink-soft hover:text-ink disabled:opacity-30"
-          >
-            <ArrowDown className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            aria-label={`remove ${f.ingredient?.nameEn}`}
-            onClick={() => onRemove(f.ingredientId)}
-            className="p-1 text-brand-deep hover:text-brand"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ))}
-      <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-line pt-2">
-        <Select value={pick} onValueChange={(v) => onPick(v)}>
-          <SelectTrigger aria-label="add formula ingredient" className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]">
-            <SelectValue placeholder="+ pick from registry…" />
-          </SelectTrigger>
-          <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
-            {options.length === 0 && (
-              <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-                nothing left in this group/world — toggle ALL WORLDS
-              </p>
-            )}
-            {options.map((o) => (
-              /* R2a visual row: bilingual name + type + worlds (textValue
-                 keeps the CLOSED trigger clean — chips show when open) */
-              <SelectItem key={o.id} value={o.id} textValue={`${o.nameEn} — ${o.nameFa}`}>
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate">{o.nameEn} · <span dir="rtl">{o.nameFa}</span></span>
-                  <span className="shrink-0 border border-line bg-cream px-1 text-[8px] font-bold uppercase opacity-70">{o.type}</span>
-                  {(o.verticalIds ?? []).slice(0, 4).map((v) => (
-                    <span key={v} className="shrink-0 text-[8px] uppercase tracking-wide opacity-50">{v}</span>
-                  ))}
-                  {(o.verticalIds ?? []).length === 0 && (
-                    <span className="shrink-0 text-[8px] uppercase tracking-wide text-brand-deep opacity-70">no world</span>
-                  )}
-                </span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {!pickedOption && (
-          <Input
-            value={createName}
-            onChange={(e) => onCreateName(e.target.value)}
-            placeholder="…or new name (creates)"
-            aria-label="new formula ingredient name"
-            className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
-          />
-        )}
-        <Button
-          variant="outline"
-          onClick={onAdd}
-          className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
-        >
-          <Plus className="mr-0.5 inline h-3 w-3" /> add
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function AddDialog({
-  open,
-  onOpenChange,
-  name,
-  onNameChange,
-  busy,
-  onAdd,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  name: { fa: string; en: string };
-  onNameChange: (next: { fa: string; en: string }) => void;
-  busy: boolean;
-  onAdd: () => void;
-}) {
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
-        <AlertDialogHeader>
-          <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New variation</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div className="space-y-2 font-mono text-xs">
-              <Input dir="rtl" value={name.fa} onChange={(e) => onNameChange({ ...name, fa: e.target.value })} placeholder="نام فارسی" className="h-9 border-2 border-ink bg-cream text-right" />
-              <Input value={name.en} onChange={(e) => onNameChange({ ...name, en: e.target.value })} placeholder="English name" className="h-9 border-2 border-ink bg-cream font-mono" />
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              e.preventDefault();
-              onAdd();
-            }}
-            disabled={busy || (!name.fa.trim() && !name.en.trim())}
-            className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
-          >
-            {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : "Add draft variation"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
+type Variation = BuilderVariation;
 
 export function BreadBuilder({
   recipeId,
@@ -562,10 +117,11 @@ export function BreadBuilder({
      Inputs stay mounted, so typed-but-unsaved values and focus survive. */
   const [groupFilter, setGroupFilter] = useState<string>("all");
 
-  /* R2a — vertical-aware PICKER. By default the add-dropdowns show ONLY this
-     recipe's world (+ the "shared" sentinel rows); the ordering is the SAME
-     pure relevance logic the admin ingredients page uses. The toggle is the
-     honest escape hatch for a misclassified ingredient, never the default. */
+  /* R2a — vertical-aware PICKER (the ingredient-search-popover fanned out in
+     the extracted builders; here the dropdowns are the picker). By default
+     the add-dropdowns show ONLY this recipe's world (+ shared rows); the
+     ordering is the SAME pure relevance logic the admin ingredients page
+     uses. The toggle is the honest escape hatch, never the default. */
   const [showAllWorlds, setShowAllWorlds] = useState(false);
   const pickerIngredients = useMemo(() => {
     const withV = (registries?.ingredients ?? []).map((i) => ({
@@ -686,6 +242,29 @@ export function BreadBuilder({
     }
   }
 
+  /** create-on-type helper shared by the grouped + flat add paths. */
+  async function createOnType(name: string, type: string, waterFactor: number): Promise<PickerIngredient | undefined> {
+    const res = await fetch("/api/admin/ingredients", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        nameFa: name,
+        nameEn: name,
+        type,
+        waterFactor,
+        // R2a — a row created FOR this recipe joins THIS world immediately
+        verticalIds: [verticalId],
+      }),
+    });
+    if (res.status !== 201) {
+      toast({ title: "Ingredient create failed", variant: "destructive" });
+      return undefined;
+    }
+    const created = (await res.json()) as PickerIngredient;
+    toast({ title: `Ingredient created: ${created.nameEn}` });
+    return created;
+  }
+
   async function addIngredientRow(groupKey: string) {
     const group = GROUPS.find((g) => g.key === groupKey)!;
     const pickedId = newRowPick[groupKey];
@@ -696,24 +275,8 @@ export function BreadBuilder({
 
     // create-on-type: a typed name with no registry match creates the row
     if (!ingredient && createName) {
-      const res = await fetch("/api/admin/ingredients", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nameFa: createName,
-          nameEn: createName,
-          type: group.types[0],
-          waterFactor: groupKey === "liquids" ? 1.0 : 0.0,
-          // R2a — a row created FOR this recipe joins THIS world immediately
-          verticalIds: [verticalId],
-        }),
-      });
-      if (res.status !== 201) {
-        toast({ title: "Ingredient create failed", variant: "destructive" });
-        return;
-      }
-      ingredient = (await res.json()) as RegistryBundle["ingredients"][number];
-      toast({ title: `Ingredient created: ${ingredient.nameEn}` });
+      ingredient = await createOnType(createName, group.types[0], groupKey === "liquids" ? 1.0 : 0.0);
+      if (!ingredient) return;
       setNewRowCreate((m) => ({ ...m, [groupKey]: "" }));
     }
     if (!ingredient) {
@@ -748,24 +311,8 @@ export function BreadBuilder({
 
     // create-on-type: a typed name with no registry match creates the row
     if (!ingredient && createName) {
-      const res = await fetch("/api/admin/ingredients", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nameFa: createName,
-          nameEn: createName,
-          type: "additive",
-          waterFactor: 0.0,
-          // R2a — created FOR this recipe → joins THIS world immediately
-          verticalIds: [verticalId],
-        }),
-      });
-      if (res.status !== 201) {
-        toast({ title: "Ingredient create failed", variant: "destructive" });
-        return;
-      }
-      ingredient = (await res.json()) as RegistryBundle["ingredients"][number];
-      toast({ title: `Ingredient created: ${ingredient.nameEn}` });
+      ingredient = await createOnType(createName, "additive", 0.0);
+      if (!ingredient) return;
       setNewRowCreate((m) => ({ ...m, flat: "" }));
     }
     if (!ingredient) {
@@ -1121,31 +668,31 @@ export function BreadBuilder({
                     <GroupBlock
                       groupKey={g.key}
                       measureMode={selected.measureMode}
-                    formula={selected.formula}
-                    registryIngredients={pickerIngredients}
-                    pick={newRowPick[g.key] ?? ""}
-                    createName={newRowCreate[g.key] ?? ""}
-                    {...(g.key === "flours" ? { flourPct: totals.flourPct, flourSumOk } : {})}
-                    onPick={(v) => setNewRowPick((m) => ({ ...m, [g.key]: v }))}
-                    onCreateName={(v) => setNewRowCreate((m) => ({ ...m, [g.key]: v }))}
-                    onAddRow={() => void addIngredientRow(g.key)}
-                    onRowPct={(ingredientId, value) =>
-                      setFormula(
-                        selected.formula.map((x) =>
-                          x.ingredientId === ingredientId ? { ...x, bakersPct: toNumber(value) } : x,
-                        ),
-                      )
-                    }
-                    onRowUnit={(ingredientId, unit) =>
-                      setFormula(
-                        selected.formula.map((x) =>
-                          x.ingredientId === ingredientId ? { ...x, unit } : x,
-                        ),
-                      )
-                    }
-                    onRowRemove={(ingredientId) =>
-                      setFormula(selected.formula.filter((x) => x.ingredientId !== ingredientId))
-                    }
+                      formula={selected.formula}
+                      registryIngredients={pickerIngredients}
+                      pick={newRowPick[g.key] ?? ""}
+                      createName={newRowCreate[g.key] ?? ""}
+                      {...(g.key === "flours" ? { flourPct: totals.flourPct, flourSumOk } : {})}
+                      onPick={(v) => setNewRowPick((m) => ({ ...m, [g.key]: v }))}
+                      onCreateName={(v) => setNewRowCreate((m) => ({ ...m, [g.key]: v }))}
+                      onAddRow={() => void addIngredientRow(g.key)}
+                      onRowPct={(ingredientId, value) =>
+                        setFormula(
+                          selected.formula.map((x) =>
+                            x.ingredientId === ingredientId ? { ...x, bakersPct: toNumber(value) } : x,
+                          ),
+                        )
+                      }
+                      onRowUnit={(ingredientId, unit) =>
+                        setFormula(
+                          selected.formula.map((x) =>
+                            x.ingredientId === ingredientId ? { ...x, unit } : x,
+                          ),
+                        )
+                      }
+                      onRowRemove={(ingredientId) =>
+                        setFormula(selected.formula.filter((x) => x.ingredientId !== ingredientId))
+                      }
                     />
                   </div>
                 ))}
@@ -1297,60 +844,8 @@ export function BreadBuilder({
             summary for standard/ratio; the Σ chip lives on the rows) ── */}
         {selected.measureMode === "bakers" && (
         <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Live formula summary">
-          <div className="space-y-2 border-2 border-ink bg-ink p-4 text-cream shadow-hard">
-            <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/60">live summary</h3>
-            {/* D2 — the panel's contract, stated where the eye lands */}
-            <p dir="rtl" className="font-mono text-[9px] uppercase tracking-wider text-cream/50">
-              RECOMPUTES ON EVERY KEYSTROKE / محاسبه زنده
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {([
-                ["flour Σ", `${totals.flourPct.toFixed(1)}%`, flourSumOk],
-                ["hydration (water)", `${totals.waterHydrationPct.toFixed(1)}%`, true],
-                ["hydration (total)", `${totals.totalHydrationPct.toFixed(1)}%`, true],
-                ["salt", `${totals.saltPct.toFixed(2)}%`, totals.saltPct <= 3],
-                ["dough Σ%", `${totals.totalDoughPct.toFixed(0)}%`, true],
-                ["per piece", totals.perPieceG !== null ? `${totals.perPieceG.toFixed(0)}g` : "—", true],
-              ] as const).map(([label, value, ok]) => (
-                <div key={label} className={cn("border p-2", ok ? "border-cream/25" : "border-brand")}>
-                  <p className="font-mono text-[9px] uppercase tracking-wider text-cream/50">{label}</p>
-                  <p className="font-mono text-lg font-bold leading-tight">{value}</p>
-                </div>
-              ))}
-            </div>
-            <div className="border border-cream/25 p-2">
-              <p className="font-mono text-[9px] uppercase tracking-wider text-cream/50">total dough</p>
-              <p className="font-mono text-2xl font-bold">{totals.totalDoughG > 0 ? `${totals.totalDoughG.toFixed(0)} g` : "—"}</p>
-              <p className="font-mono text-[9px] text-cream/50">
-                total flour {totals.totalFlourG > 0 ? `${totals.totalFlourG.toFixed(0)} g` : "—"}
-              </p>
-            </div>
-          </div>
-
-          <div className="border-2 border-ink bg-surface p-4 shadow-hard">
-            <h3 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">receipt preview (grams)</h3>
-            <ul className="max-h-64 space-y-1 overflow-y-auto font-mono text-xs">
-              {totals.receipt.map((r) => (
-                <li key={r.nameEn} className="flex items-center justify-between gap-2 border-b border-line pb-1">
-                  <span dir="rtl" className="min-w-0 flex-1 truncate">{r.nameFa}</span>
-                  <span className="shrink-0 text-ink-soft">{r.pct.toFixed(1)}%</span>
-                  <span className="w-16 shrink-0 text-right font-bold">{r.grams > 0 ? r.grams.toFixed(0) : "—"}</span>
-                </li>
-              ))}
-              {totals.prefermentReceipt.map((p) => (
-                <li key={p.labelEn} className="flex items-center justify-between gap-2 border-b border-dashed border-line pb-1 text-crust">
-                  <span dir="rtl" className="min-w-0 flex-1 truncate">{p.labelFa} ↺</span>
-                  <span className="w-16 shrink-0 text-right font-bold">{p.grams > 0 ? p.grams.toFixed(0) : "—"}</span>
-                </li>
-              ))}
-              {totals.receipt.length === 0 && (
-                <li className="text-ink-soft">no rows yet</li>
-              )}
-            </ul>
-            <p className="mt-2 font-mono text-[9px] leading-relaxed text-ink-soft">
-              factors come from the ingredient registry (milk 0.87 · yogurt 0.85 · egg 0.75) — no hardcoded math in UI.
-            </p>
-          </div>
+          <LiveSummaryPanel totals={totals} flourSumOk={flourSumOk} />
+          <ReceiptPreview totals={totals} />
         </aside>
         )}
       </div>
