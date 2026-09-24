@@ -2,7 +2,9 @@
 
 The working map of the codebase: what exists, where truth lives, and which
 conventions are load-bearing. Written at MEGA-PHASE P4; sections marked with
-phase tags reference the delivery history in the worklog.
+phase tags reference the delivery history in the worklog. The CLEANUP RAILS
+(Rail 1–11) ran afterwards and are summarized in §8b; the naming glossary
+(§13) resolves the nutrition/servings vocabulary.
 
 Stack: **Next.js 16 (App Router, Turbopack) · Prisma + PostgreSQL · Tailwind
 v4 · zod · next-auth v4 (credentials + optional Google) · vitest**. No Redis,
@@ -189,6 +191,46 @@ Rules:
 - **Publishing side effects**: any status flip calls `revalidateContent()`
   server-side; the client never re-fetches the whole snapshot.
 
+### 7a. Component structure after Rail 10/11 (no export renames)
+
+The three largest client files were split into focused section components;
+the shells keep the same public exports (re-exports) so pages and tests
+import from the OLD paths still.
+
+```
+admin/(panel)/ingredients/
+  ingredients-client.tsx   (598)  shell — state, fetches, filters, URL chips
+  ingredient-shared.ts     (170)  types, TYPES, patchPayloadFromDraft, needsMapping
+  ingredient-table.tsx     (125)  registry table (R2a) incl. bulk-selection
+  promotion-queue.tsx      (102)  sandbox queue (UI2)
+  ingredient-dialog.tsx    (331)  create + shared edit/promote dialogs
+  bulk-bar.tsx             (153)  bulk edit bar (UI4)
+
+admin/(panel)/recipes/[id]/edit/
+  edit-client.tsx         (1226)  shell — state, dirty tracking, PUT save,
+                                    BASICS/TIMES/META/MEDIA/STORY/CARE/
+                                    STATE/AUTHOR/TAGS/SEO/actions
+  edit-shared.tsx          (254)  row shapes + JSON parsers + Field shells
+  repeater-sections.tsx    (503)  the 8 JSON repeaters (NUTRITION…SWAP)
+  brew-serve-panels.tsx    (118)  BREW.PARAMS + SERVE.PARAMS (bar)
+  variation-section.tsx    (181)  variations list + create/delete
+
+admin/(panel)/recipes/[id]/editor/
+  bread-builder.tsx         (855)  legacy bakery shell — state, row ops,
+                                    create-on-type, MEASURE.SYS, save
+  bread-builder-shared.ts    (61)  BuilderVariation/PickerIngredient/
+                                    RegistryBundle/FormulaRow + GROUPS
+  formula-table.tsx         (414)  GroupBlock (baker's-% surface) +
+                                    FlatFormulaRows (standard/ratio)
+  hydration-calc.tsx        (148)  LiveSummaryPanel + ReceiptPreview +
+                                    AddDialog (renders BreadTotals)
+```
+
+Stability rules proven in the splits: GroupBlock/FlatFormulaRows stay at
+MODULE scope (stable component identity — the input-remount lesson), and
+hydration math is rendered from `@/lib/bread-math`'s `computeBreadTotals`
+result — no duplicate baker-percent module was created (single source).
+
 ## 8. Quality gates
 
 `node .\node_modules\typescript\bin\tsc --noEmit` → **must exit 0** (bare
@@ -198,8 +240,14 @@ Rules:
   effects, memo-preservation rules — respect them instead of disabling).
 - `npx next build` → 0 errors; build also regenerates route validator types
   (run it after route renames before trusting tsc).
-- `npx vitest run` → all green; pure logic ONLY (math, schemas, guards'
-  helpers) — components are verified live, not with DOM tests.
+- `npx vitest run` → all green (**576 tests / 38 files** as of Rail 11);
+  mostly pure logic (math, schemas, guards' helpers) with two honest
+  additions: `renderToString` render-contract tests for client components
+  (no jsdom in this repo — markup is asserted server-rendered) and
+  `src/lib/api-integration.test.ts` (Rail 9) — API-LEVEL integration tests
+  that call the REAL admin route handlers (promote / bulk / upload cycles)
+  against the local Postgres with only the session + revalidate seams
+  mocked. The count grows with every rail; the baseline is 531 pre-Rail-9.
 - `src/lib/cart-math.ts` + tool math: BigInt beyond float safety is pinned
   by test (10^10 × 99); tsconfig target is **ES2017**, so BigInt LITERALS
   (`10n`) are forbidden — use `BigInt("…")`.
@@ -225,6 +273,26 @@ Rules:
   FIXTURES (tests import them) — they are no longer an editing source.
 - DB recovery is DB-first: `npm run db:backup` / `db:restore` / `db:verify`
   plus the seed replay path documented in `docs/BACKUP.md`.
+
+### 8b. Cleanup rails (Rail 1–11 — the hardening pass)
+
+Each rail was verified against the full matrix (tsc → eslint → vitest →
+next build) and committed separately. They are additive except where noted.
+
+| rail | change | load-bearing detail |
+| --- | --- | --- |
+| 1 | `nextAuthSecret()` fail-closed in `users.ts` | an unset/empty secret never falls back to a dev constant — auth refuses to start |
+| 2 | `serializeJsonLd` in `@/lib/seo/jsonld` | the ONE escaper for every `<script type="application/ld+json">` block (XSS pin); ~19 LD blocks now build through it |
+| 3 | removed `z-ai-web-dev-sdk` dep | dead SDK out of package.json |
+| 4 | deleted `/admin/registry` route | `EDITOR_NAV` now points at `/admin/ingredients`; the stale generated `.next/dev/types` validator must be re-generated by `next build` after route deletions |
+| 5 | removed `prisma/migrate-users.ts` + `db:migrate-users` | one-shot SQLite→PG script, retired |
+| 6 | removed `prisma/seed-content.ts` + `db:seed-content` | JSON-era seed retired (see §8a) |
+| 7 | extracted upload validation to `src/lib/upload/validate.ts` | 29 pure cases; the route enforces `magic_mismatch` (magic bytes), `too_large`, `no_file`, `invalid_extension` — error codes: `unauthorized \| forbidden \| no_file \| invalid_type \| too_large \| invalid_extension \| empty_file \| magic_mismatch \| rate_limited \| server_error` |
+| 8 | `assertUserEdit` (`src/lib/users/rules.ts`) | self-edit/deactivate guards for the admin users surface; soft-disable = `updateUserAdmin(id, { isActive: false })`, NOT `deleteUserSoft` |
+| 9 | `src/lib/api-integration.test.ts` | pseudo-E2E over the real route handlers: promote (sandbox→world→list→delete), bulk edit (`applyBulkOntology` payloads against the real vocabulary), upload (JPEG round-trip + `magic_mismatch` + `too_large`); G1 cleanup — every `rail9-*` fixture deleted in `afterAll` |
+| 10 | split `edit-client.tsx` + `ingredients-client.tsx` | see §7a below; public exports re-exported so no import changed |
+| 11 | split `bread-builder.tsx` | see §7a; public exports re-exported |
+
 
 ## 9. Ops notes (Windows-local reality)
 
@@ -669,6 +737,59 @@ the API (create a world-less row → queue → PATCH a world + panel → drained
 and the contract is pinned in the suite: `needsMapping`,
 `patchPayloadFromDraft` (nutrition ships as numbers|null, both tag facets
 ship), the `PromotionQueue` render markup, and the allergen+dietary merge.
+Since Rail 9 the full cycle is additionally pinned at the ROUTE level
+(`src/lib/api-integration.test.ts`, §8b/§8a files table). All the queue's
+components live in their own files post-Rail 10 (§7a) —
+`promotion-queue.tsx` / `bulk-bar.tsx` — re-exported from the shell, so the
+import contract above is unchanged.
+
+### Bulk edit (UI4 — the conservative mass-ontology writer)
+
+`src/lib/admin/bulk-edit.ts` is the ONE pure rule source; the ingredients
+manager selects ≥1 registry row and renders `bulk-bar.tsx` (state lives in
+the shell, policy lives in the pure module). Owner-confirmed policy:
+
+* **verticals: ADDITIVE UNION** — an existing world is never removed.
+* **groups (`defaultGroupJson`): FILL-ONLY by default** — an existing
+  curated entry for a vertical is never overwritten; `overwrite` is an
+  explicit opt-in checkbox, confirmed in the dialog before apply. Merged
+  maps always pass `pruneDefaultGroups(vocab)` (same normalization the
+  repository applies).
+* **tags: APPEND + dedupe, never remove.** The write path SETS the tag m2m
+  from the two facet arrays (allergen + dietary), so a row carrying tags
+  OUTSIDE those facets cannot be tag-edited without dropping them — such
+  rows are SKIPPED for the tag portion and reported honestly
+  (`tagsSkipped`), while their verticals/groups still apply.
+* Every applied row PATCHes through the SAME
+  `/api/admin/ingredients/:id` endpoint the editor uses (identical
+  validation + revalidation); vocabulary tokens resolve against
+  `INGREDIENT_GROUP_VOCAB` for the CHOSEN worlds only
+  (`bulkGroupsForSelectedVerticals`).
+* Pinned in `bulk-edit.test.ts` (16 cases) and exercised end-to-end in the
+  Rail 9 route-level integration tests.
+
+### Public calories (UI5 — computed nutrition on the public flights)
+
+One pure source: `src/lib/recipe-nutrition.ts` (`RecipeNutrition` /
+`RecipeCalorieSummary` math, G3/G4) — no DB, no React, no request context;
+the public recipe page, the list page and vitest share it, and
+`src/lib/repositories/nutrition.ts` owns the Prisma reads
+(`getRecipeNutrition(slug)` per-recipe, `getRecipeNutritionIndex()` for
+list badges). Grams per row are MODE-AWARE (§5 measure semantics): bakers
+mode divides the target dough mass by Σpct; standard rows convert by
+`toGrams(unit)` × the ingredient's `densityGperMl` (1.0 water basis when
+unset); ratio rows scale parts × grams-per-part (`partsToGrams` rule).
+
+G1 honesty is the contract: an ingredient with NULL calories never
+contributes and never becomes 0; a row without a mass-meaning unit is
+skipped AND disclosed; partial coverage is reported (`covered/total`),
+never rounded up to "complete"; per-serving is NULL when servings ≤ 0.
+
+Renderers: `components/recipe/recipe-nutrition.tsx` —
+`RecipeNutritionCard` (recipe detail header, full macro panel) and
+`KcalBadge` (list-card chip). Both render server-side (SSR), zero-hydration
+(pinned in `recipe-nutrition.test.tsx` / `recipe-nutrition.test.ts`), and
+the recipe pages' headers/list cards pass the summary straight through.
 
 ### Vertical builders (R2b extraction)
 
@@ -883,4 +1004,38 @@ calculations (registry per-100g data → per-serving). It NEVER renders
 `bakers %`, hydration, fermentation, the flour lock, or brew/serve params
 — the forbidden-token list is pinned absent in the render contract, so
 any of those appearing under health fails CI, not production.
+
+## 13. Naming glossary — nutrition & servings
+
+Three "nutrition" nouns exist on purpose; they are different layers, and
+the names must not be used interchangeably:
+
+| name | layer | lives in | role |
+| --- | --- | --- | --- |
+| **NutritionRow** | editor-authored repeater | `recipes/[id]/edit/edit-shared.tsx` (the NUTRITION.SYS section) → `nutritionJson` | free-form labels the editor writes (kcal/protein/… rows with amount+unit, PHASE 1.2); displayed on public pages AS AUTHORED, never computed from |
+| **NutritionPer100** | registry per-100 g facts | `Ingredient.caloriesPer100g/proteinPer100g/carbsPer100g/fatPer100g/fiberPer100g` (+ `nutritionSource`/`nutritionUpdatedAt`; §11 ONT3b) | the ingredient's raw data; edited via the registry dialog's per-100 g panel; the INPUT for all computed nutrition |
+| **RecipeNutrition** | COMPUTED totals | `src/lib/recipe-nutrition.ts` (UI5) + `components/recipe/recipe-nutrition.tsx` | the numbers derived from formula rows × NutritionPer100 per §5 mode semantics — what recipe cards and detail pages DISPLAY |
+
+Related aliases in the same family (do not conflate):
+- `Per100`/per-100 g panel — the UI2/ONT3b shorthand for the
+  **NutritionPer100** layer on `Ingredient`; nothing else may claim the name.
+- `NutritionFormulaRow` (recipe-nutrition.ts) — the pure function's input
+  row shape (ingredientId/amount/unit), NOT the editor's NutritionRow.
+- `useNutritionCalculator` (the editor's live client hook) computes a
+  DRAFT summary from formula state before any save; it must agree with
+  `recipe-nutrition.ts` semantics but owns no persistence.
+
+### Servings terminology
+
+| term | meaning | rule |
+| --- | --- | --- |
+| **servings** | the number of portions a RECIPE yields (the family field; default 4, min 1) | edited in META.SYS; feeds the kitchen `PER SERVING` chip, the ÷-servings chip on standard-mode rows, and the nutrition divide |
+| **perServing** | computed nutrition PER PORTION = computed total ÷ servings | NULL when servings ≤ 0 (G1: unknown ≠ 1, never a 0-lie); `RecipeCalorieSummary.perServingKcal*`, `perServingMacros` (health), `perServingChip` (cooking) |
+| **targetPieces / targetWeightPerPieceG** | the VARIATION's yield contract (pieces × grams/piece) | the bakers-mode dough mass source (`RecipeCalorieSummary.totalG`) and the ratio world's grams-per-part default — distinct from recipe-level servings |
+| **Σ / per-piece** | baker's-mode live summary (bread math) | total dough grams ÷ pieces — the builder's own yield view, per variation, not per recipe serving |
+
+The divide rule is single-sourced: every per-serving number is
+`total ÷ servings` (or the mode-equivalent via `computeBreadTotals`
+per-piece math); a component that needs a per-serving figure computes it
+inside a `lib/*.ts` pure helper, never inline in JSX.
 
