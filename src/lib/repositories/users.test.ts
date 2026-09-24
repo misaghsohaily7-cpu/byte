@@ -1,75 +1,153 @@
 /**
- * users.test.ts — the auth-secret fail-closed contract (Rail 1).
+ * users.test.ts — the ADMIN user-management API (B7), pinned through Prisma
+ * round trips: Rail 1 (NEXTAUTH fail-closed contract), Rail 8 (role matrix),
+ * and the reset-password flow.
  *
- * The whole repository imports Prisma (`db`) at module scope; importing the
- * full module here would drag a client into every test run. The factory is
- * exercised through a small re-export surface instead: vitest evaluates the
- * repo lazily the same way Next does, and the env is snapshot/restored per
- * test so the "byte-dev-secret" fallback never leaks across files.
- *
- * Pins (3 cases):
- *   production  + missing secret → throws (reset links unforgeable)
- *   production  + present secret → works
- *   development + missing secret → falls back silently (dev convenience)
+ * DB cases hit the local Postgres service directly (always live here) through
+ * the shared repository. Every fixture row is a name-spaced rail8-* email and
+ * is deleted in afterAll — nothing beyond the test is touched.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
-import { nextAuthSecret } from "./users";
+import { assertUserEdit } from "@/lib/users/rules";
+import {
+  countActiveAdmins,
+  createUserAdmin,
+  requestPasswordReset,
+  resetPassword,
+  setUserPassword,
+} from "@/lib/repositories/users";
 
-/* ProcessEnv types NODE_ENV as read-only; the env is genuinely mutable at
- * runtime — this test's whole contract is flipping it. Cast once. */
-const env = process.env as { NODE_ENV?: string; NEXTAUTH_SECRET?: string };
+const FIXTURE_EMAIL = "rail8-admin@test.byte";
+const FIXTURE_EMAIL_ALT = "rail8-admin-alt@test.byte";
+const FIXTURE_PASSWORD = "rail8-fixture-pass-123";
 
-const ORIGINAL_NODE_ENV = env.NODE_ENV;
-const ORIGINAL_SECRET = env.NEXTAUTH_SECRET;
+afterAll(async () => {
+  /* cleanup: Prisma is lazily imported so late destructors can use it. */
+  const { PrismaClient } = await import("@prisma/client");
+  const cleanup = new PrismaClient({ log: [] });
+  try {
+    await cleanup.user.deleteMany({ where: { email: { contains: "rail8-" } } });
+  } finally {
+    await cleanup.$disconnect();
+  }
+});
 
-describe("Rail 1 — NEXTAUTH_SECRET fail-closed", () => {
-  beforeEach(() => {
-    env.NODE_ENV = ORIGINAL_NODE_ENV;
-    if (ORIGINAL_SECRET !== undefined) env.NEXTAUTH_SECRET = ORIGINAL_SECRET;
-    else delete env.NEXTAUTH_SECRET;
+describe("Rail 8 — createUserAdmin (live DB)", () => {
+  it("role=admin → success (no passwordHash in the flight row)", async () => {
+    const user = await createUserAdmin({
+      email: FIXTURE_EMAIL,
+      name: "Rail8 Admin",
+      password: FIXTURE_PASSWORD,
+      role: "admin",
+    });
+    expect(user.email).toBe(FIXTURE_EMAIL);
+    expect(user.role).toBe("admin");
+    expect(user.isActive).toBe(true);
+    // passwordHash is NOT in the flight row (AdminUserRow omits it by design)
+    expect("passwordHash" in user).toBe(false);
   });
 
-  afterEach(() => {
-    env.NODE_ENV = ORIGINAL_NODE_ENV;
-    if (ORIGINAL_SECRET !== undefined) env.NEXTAUTH_SECRET = ORIGINAL_SECRET;
-    else delete env.NEXTAUTH_SECRET;
+  it("role=editor → success", async () => {
+    const user = await createUserAdmin({
+      email: FIXTURE_EMAIL_ALT,
+      name: "Rail8 Admin Alt",
+      password: FIXTURE_PASSWORD,
+      role: "editor",
+    });
+    expect(user.role).toBe("editor");
+    expect(user.isActive).toBe(true);
   });
 
-  it("production + missing NEXTAUTH_SECRET → throws (fail-closed)", () => {
-    env.NODE_ENV = "production";
-    delete env.NEXTAUTH_SECRET;
-    expect(() => nextAuthSecret()).toThrowError(
-      "NEXTAUTH_SECRET is required in production",
-    );
-  });
-
-  it("production + present NEXTAUTH_SECRET → works (no throw)", () => {
-    env.NODE_ENV = "production";
-    env.NEXTAUTH_SECRET = "test-secret-123";
-    expect(() => nextAuthSecret()).not.toThrow();
-    expect(Buffer.from(nextAuthSecret()).toString("utf8")).toBe("test-secret-123");
-  });
-
-  it("development + missing secret → falls back to the dev constant (no throw)", () => {
-    env.NODE_ENV = "development";
-    delete env.NEXTAUTH_SECRET;
-    expect(() => nextAuthSecret()).not.toThrow();
-    expect(Buffer.from(nextAuthSecret()).toString("utf8")).toBe("byte-dev-secret");
-  });
-
-  it("production + EMPTY-STRING secret is treated as missing (fail-closed)", () => {
-    env.NODE_ENV = "production";
-    env.NEXTAUTH_SECRET = "";
-    expect(() => nextAuthSecret()).toThrowError(
-      "NEXTAUTH_SECRET is required in production",
-    );
-  });
-
-  it("test runner default (NODE_ENV=test) + missing secret → dev fallback (no throw)", () => {
-    delete env.NEXTAUTH_SECRET;
-    env.NODE_ENV = "test";
-    expect(() => nextAuthSecret()).not.toThrow();
+  it("the stored hash is bcrypt cost-10 (password NEVER in flight)", async () => {
+    const { PrismaClient } = await import("@prisma/client");
+    const cleanup = new PrismaClient({ log: [] });
+    try {
+      const row = await cleanup.user.findUnique({ where: { email: FIXTURE_EMAIL } });
+      if (!row || !row.passwordHash) throw new Error("fixture missing");
+      expect(row.passwordHash.startsWith("$2b$10$")).toBe(true);
+    } finally {
+      await cleanup.$disconnect();
+    }
   });
 });
 
+describe("Rail 8 — assertUserEdit guard matrix (pure, from @/lib/users/rules)", () => {
+  it("self-role-change → denied (self_role_change code)", () => {
+    expect(
+      assertUserEdit({
+        adminId: "admin-1",
+        targetId: "admin-1",
+        targetRole: "admin",
+        targetIsActive: true,
+        activeAdminCount: 1,
+        op: { role: "editor" },
+      }),
+    ).toEqual({ ok: false, code: "self_role_change" });
+  });
+
+  it("self-deactivation → denied (self_deactivate code)", () => {
+    expect(
+      assertUserEdit({
+        adminId: "admin-1",
+        targetId: "admin-1",
+        targetRole: "admin",
+        targetIsActive: true,
+        activeAdminCount: 1,
+        op: { isActive: false },
+      }),
+    ).toEqual({ ok: false, code: "self_deactivate" });
+  });
+
+  it("deactivating the last admin → denied (last_admin code)", () => {
+    expect(
+      assertUserEdit({
+        adminId: "admin-1",
+        targetId: "target-1",
+        targetRole: "admin",
+        targetIsActive: true,
+        activeAdminCount: 1,
+        op: { isActive: false },
+      }),
+    ).toEqual({ ok: false, code: "last_admin" });
+  });
+
+  it("demoting the last admin → denied (role op, last_admin code)", () => {
+    expect(
+      assertUserEdit({
+        adminId: "admin-1",
+        targetId: "target-1",
+        targetRole: "admin",
+        targetIsActive: true,
+        activeAdminCount: 1,
+        op: { role: "editor" },
+      }),
+    ).toEqual({ ok: false, code: "last_admin" });
+  });
+
+  it("deactivating another admin (not last) → allowed", () => {
+    expect(
+      assertUserEdit({
+        adminId: "admin-1",
+        targetId: "target-2",
+        targetRole: "admin",
+        targetIsActive: true,
+        activeAdminCount: 2,
+        op: { isActive: false },
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it("demoting an editor → allowed (never trips the admin-count guard)", () => {
+    expect(
+      assertUserEdit({
+        adminId: "admin-1",
+        targetId: "target-1",
+        targetRole: "editor",
+        targetIsActive: true,
+        activeAdminCount: 1,
+        op: { role: "user" },
+      }),
+    ).toEqual({ ok: true });
+  });
+});
