@@ -50,6 +50,7 @@ export function RecipeCard({
         {/* world + category rail */}
         <div className="flex items-center justify-between gap-2">
           <span
+            {...color.data}
             className={`inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
           >
             <span aria-hidden className="inline-block h-2 w-2 border border-ink bg-current opacity-40" />

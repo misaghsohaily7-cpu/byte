@@ -68,7 +68,8 @@ export function KcalBadge({ summary }: { summary: RecipeCalorieSummary }) {
   return (
     <span
       dir="ltr"
-      className="inline-flex items-center gap-1 border-2 border-ink bg-leaf px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink"
+      data-vertical="leaf" /* Rail F4 — the badge consumes the vertical var palette */
+      className="inline-flex items-center gap-1 border-2 border-ink bg-[var(--vertical-primary)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)]"
       title={
         summary.partial
           ? `partial: ${summary.coverage.covered}/${summary.coverage.total} ingredients have nutrition data`

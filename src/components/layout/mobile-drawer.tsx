@@ -245,7 +245,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     className="btn-key border-2 border-ink bg-surface px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-ink hover:bg-surface-dim"
                   >
                     <span className="flex items-center gap-1.5">
-                      <span aria-hidden className={cn("inline-block h-2 w-2 border border-ink", c.bg)} />
+                      <span aria-hidden {...c.data} className={cn("inline-block h-2 w-2 border border-ink", c.bg)} />
                       {isFa ? v.name_fa : v.name_en}
                     </span>
                   </Link>

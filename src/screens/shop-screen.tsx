@@ -66,6 +66,7 @@ export function ShopScreen() {
                     active={verticalParam === v.id}
                     onClick={() => pickWorld(verticalParam === v.id ? "" : v.id)}
                     activeClass={`${c.bg} ${c.text}`}
+                    activeData={c.data}
                   >
                     {isFa ? v.name_fa : v.name_en}
                   </FilterChip>

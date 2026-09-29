@@ -92,6 +92,7 @@ export function HomeDynamicSections({
                       <div className="flex items-center gap-3">
                         <span
                           aria-hidden
+                          {...c.data}
                           className={`inline-block h-4 w-4 border-2 border-ink ${c.bg}`}
                         />
                         <h3 className="font-display text-xl font-bold uppercase">

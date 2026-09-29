@@ -164,6 +164,7 @@ export function HomeScreen() {
                 <Link
                   key={v.id}
                   href={`/recipes?vertical=${v.id}`}
+                  {...c.data}
                   className={`group flex min-h-36 flex-col justify-between border-2 border-ink p-4 shadow-hard hover-lift ${c.bg} ${c.text}`}
                 >
                   <div className="flex items-start justify-between gap-2">

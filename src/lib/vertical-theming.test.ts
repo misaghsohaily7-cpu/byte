@@ -1,0 +1,60 @@
+/**
+ * vertical-theming.test.ts — Rail F4: pins the vertical COLOR THEMING
+ * contract — globals.css declares one var-token block per color token
+ * (attribute value = the Vertical.color string), vertical-colors.ts
+ * surfaces var-CONSUMING classes so call sites inherit dark-mode contrast
+ * overrides, and unknown tokens fall back to mustard.
+ */
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { VERTICAL_THEME_TOKENS, getVerticalColor, verticalVar, dataVertical } from "@/lib/vertical-colors";
+
+async function css(): Promise<string> {
+  return readFile(path.join(process.cwd(), "src/app/globals.css"), "utf8");
+}
+
+describe("Rail F4 — vertical theming", () => {
+  it("globals.css declares the four --vertical-* tokens for EVERY theme token", async () => {
+    const src = await css();
+    for (const token of VERTICAL_THEME_TOKENS) {
+      const block = src.match(new RegExp(`\\[data-vertical="${token}"\\] \\{[^}]*\\}`));
+      expect(block, `missing [data-vertical="${token}"] block`).toBeTruthy();
+      for (const kind of ["--vertical-primary", "--vertical-text", "--vertical-accent", "--vertical-muted"]) {
+        expect(block![0]).toContain(kind);
+      }
+    }
+  });
+
+  it("dark-mode contrast overrides exist for the bright fills (mustard/cooking/health)", async () => {
+    const src = await css();
+    expect(src).toContain('[data-theme="dark"] [data-vertical="mustard"]');
+    expect(src).toContain('[data-theme="dark"] [data-vertical="cooking"],');
+    expect(src).toContain('[data-theme="dark"] [data-vertical="health"] {');
+  });
+
+  it("the page-wide focus ring consumes the active world palette", async () => {
+    const src = await css();
+    expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) :focus-visible \{[^}]*outline-color: var\(--vertical-primary\)/);
+  });
+
+  it("getVerticalColor returns var-consuming classes for every token (no hardcoded item hexes)", () => {
+    for (const token of [...VERTICAL_THEME_TOKENS]) {
+      const c = getVerticalColor(token);
+      expect(c.data).toEqual({ "data-vertical": token });
+      expect(c.chip).toContain("var(--vertical-primary)");
+      expect(c.chip).toContain("var(--vertical-text)");
+    }
+  });
+
+  it("unknown tokens fall back to mustard (legacy honesty rule)", () => {
+    const c = getVerticalColor("brand-new-unknown");
+    expect(c.data).toEqual({ "data-vertical": "mustard" });
+  });
+
+  it("verticalVar + dataVertical helpers hit the documented shapes", () => {
+    expect(verticalVar("cooking", "accent")).toBe("var(--vertical-accent)");
+    expect(dataVertical("health")).toEqual({ "data-vertical": "health" });
+  });
+});

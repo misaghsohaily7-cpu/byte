@@ -48,7 +48,7 @@ export function Footer() {
                     href={`/recipes?vertical=${v.id}`}
                     className="inline-flex items-center gap-2 text-sm hover:text-mustard"
                   >
-                    <span aria-hidden className={`inline-block h-2 w-2 border border-cream/40 ${c.bg}`} />
+                    <span aria-hidden {...c.data} className={`inline-block h-2 w-2 border border-cream/40 ${c.bg}`} />
                     {isFa ? v.name_fa : v.name_en}
                   </Link>
                 </li>

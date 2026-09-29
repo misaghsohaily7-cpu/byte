@@ -11,6 +11,7 @@
  * ZERO visual change for the public site — this is the same element tree
  * the root layout rendered before R4a (same order, same classes).
  */
+import { Suspense } from "react";
 import { SkipToContent } from "@/components/layout/skip-to-content";
 import { KeyShortcuts } from "@/components/system/key-shortcuts";
 import { TabTitleSync } from "@/components/system/tab-title";
@@ -19,6 +20,7 @@ import { AccountSync } from "@/components/system/account-sync";
 import { Footer } from "@/components/layout/footer";
 import { BackToTop } from "@/components/layout/back-to-top";
 import { BottomNav } from "@/components/layout/bottom-nav";
+import { VerticalThemeSync } from "@/components/layout/vertical-theme-sync";
 import { MotionRoot } from "@/components/motion/motion-root";
 import { resolveAccount } from "@/lib/account";
 import { buildWebSiteJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
@@ -47,6 +49,12 @@ export async function PublicShell({ children }: { children: React.ReactNode }) {
         {/* live tab-title language switch - document.title only,
             server metadata (FA) stays untouched for crawlers */}
         <TabTitleSync />
+        {/* Rail F4 — mirrors ?vertical= onto <html data-vertical> so the
+            whole site adapts to the active world (focus rings, accents).
+            Suspense: useSearchParams bails per-request on ISR shells. */}
+        <Suspense fallback={null}>
+          <VerticalThemeSync />
+        </Suspense>
         <Header account={account} />
         {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
         <AccountSync />

@@ -280,6 +280,75 @@ html[lang="fa"] {
 }
 
 /* ------------------------------------------------------------------ */
+/* VERTICAL THEMING (Rail F4) — four CSS-variable tokens per vertical,  */
+/* scoped on the data-vertical attribute so they resolve at ANY node    */
+/* (the page root via the shell sync, or a chip carrying its own).      */
+/* attribute value = the Vertical.color TOKEN (same string             */
+/* getVerticalColor() consumes) — unknown tokens inherit the default.   */
+/* ------------------------------------------------------------------ */
+[data-vertical="mustard"] {
+  --vertical-primary: #f2b72e;
+  --vertical-text: #211a12;
+  --vertical-accent: #f9d371;
+  --vertical-muted: #fdf3d8;
+}
+[data-vertical="brand"] {
+  --vertical-primary: #e8432d;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #ff7a5c;
+  --vertical-muted: #fde4de;
+}
+[data-vertical="crust"] {
+  --vertical-primary: #7a4a2b;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #9a6a44;
+  --vertical-muted: #f3ead9;
+}
+[data-vertical="leaf"] {
+  --vertical-primary: #2e9c5c;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #5cc284;
+  --vertical-muted: #e3f6ec;
+}
+[data-vertical="olive"] {
+  --vertical-primary: #7e7c3f;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #a3a15b;
+  --vertical-muted: #f3f2e2;
+}
+[data-vertical="cooking"] {
+  --vertical-primary: #c65d3e; /* Phase 1.2 terracotta */
+  --vertical-text: #fffdf6;
+  --vertical-accent: #e08a6b;
+  --vertical-muted: #fae9e2;
+}
+[data-vertical="health"] {
+  --vertical-primary: #8bc34a; /* Phase 1.2 fresh green */
+  --vertical-text: #211a12;
+  --vertical-accent: #b5d984;
+  --vertical-muted: #eef7dd;
+}
+
+/* dark scope: bright warm/green fills keep light-mode text intent (the
+   same discipline as the contrast repairs above) — dark ink on the fill,
+   muted tint dark-shaded so var chips don't glare */
+[data-theme="dark"] [data-vertical="mustard"],
+[data-theme="dark"] [data-vertical="cooking"],
+[data-theme="dark"] [data-vertical="health"] {
+  --vertical-text: #1a1612;
+}
+[data-theme="dark"] [data-vertical="mustard"] {
+  --vertical-muted: #332a17;
+}
+
+/* the page-wide accent surfaces (set data-vertical on <html> via the
+   shell sync): focus ring follows the active world */
+[data-vertical]:not([data-vertical="none"]) :focus-visible {
+  outline-color: var(--vertical-primary);
+}
+
+
+/* ------------------------------------------------------------------ */
 /* R6 STEP C — MOBILE UX                                               */
 /* ------------------------------------------------------------------ */
 
