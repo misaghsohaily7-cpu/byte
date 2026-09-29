@@ -38,21 +38,28 @@ import { cn } from "@/lib/utils";
 import { defaultMeasureMode } from "@/lib/units";
 import { PickMediaButton } from "@/components/admin/media-picker";
 import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affordances";
+import dynamic from "next/dynamic";
 import { toNumber } from "@/lib/bread-math";
 import { startAutosaveTicker } from "@/lib/editor/autosave-ticker";
 import { modeSwitchApply, syncMeasureModes } from "@/lib/editor/measure-mode-sync";
 import { tabAfterKey } from "@/lib/editor/tablist-keys";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
-import { BakeryBuilder } from "./bakery-builder";
-import { PastryBuilder } from "./pastry-builder";
-import { CookingBuilder } from "./cooking-builder";
-import { HealthBuilder } from "./health-builder";
-import { CoffeeBuilder } from "./coffee-builder";
-import { DrinksBuilder } from "./drinks-builder";
+import type { RegistryBundle } from "./bread-builder-shared";
 import { builderSurfaceForVertical } from "@/lib/admin/builder-formula";
-import type { RegistryBundle } from "./bread-builder";
 import { StepsWizard } from "./steps-wizard";
+
+/* Rail F3 — the six dedicated builders are CODE-SPLIT: only one surface
+   ever renders per vertical, so the other ~5× component code must not be
+   parsed on the edit route. BreadBuilder stays static (the permanent
+   fallback + the extraction host). Tests import the builder modules
+   DIRECTLY — their contracts are unaffected by this dispatch-only change. */
+const BakeryBuilder = dynamic(() => import("./bakery-builder").then((m) => m.BakeryBuilder), { ssr: false });
+const PastryBuilder = dynamic(() => import("./pastry-builder").then((m) => m.PastryBuilder), { ssr: false });
+const CookingBuilder = dynamic(() => import("./cooking-builder").then((m) => m.CookingBuilder), { ssr: false });
+const HealthBuilder = dynamic(() => import("./health-builder").then((m) => m.HealthBuilder), { ssr: false });
+const CoffeeBuilder = dynamic(() => import("./coffee-builder").then((m) => m.CoffeeBuilder), { ssr: false });
+const DrinksBuilder = dynamic(() => import("./drinks-builder").then((m) => m.DrinksBuilder), { ssr: false });
 
 /**
  * RecipeEditor (R4b-1) — 4 tabs: BASE · BREAD BUILDER · STEPS · SEO.
@@ -74,6 +81,7 @@ export function RecipeEditor({
   embedded = false,
   forcedTab,
   onDirtyChange,
+  initialRegistries = null,
 }: {
   initialRecipe: AdminRecipeFull;
   /** U — embedded in the shared EditorShell: no own header/tab-bar/publish */
@@ -82,6 +90,10 @@ export function RecipeEditor({
   forcedTab?: Tab;
   /** U — dirty report for the shell save-status badge */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Rail F3 — the server page already loaded getRegistries(): it rides IN
+   * as the initial state so the island's own duplicate bundle fetch is gone
+   * (tag creation still appends into local state). */
+  initialRegistries?: RegistryBundle | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -129,7 +141,7 @@ export function RecipeEditor({
   const [selectedVariationId, setSelectedVariationId] = useState<string>(
     initialRecipe.variations[0]?.id ?? "",
   );
-  const [registries, setRegistries] = useState<RegistryBundle | null>(null);
+  const [registries, setRegistries] = useState<RegistryBundle | null>(initialRegistries);
   const [autosaveDirty, setAutosaveDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState<string | null>(null);
@@ -337,13 +349,8 @@ export function RecipeEditor({
     return () => window.removeEventListener("beforeunload", handler);
   }, [anyDirty]);
 
-  /* ── registries (once) ──────────────────────────────────── */
-  useEffect(() => {
-    fetch("/api/admin/registries")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setRegistries(d))
-      .catch(() => undefined);
-  }, []);
+  /* ── registries: server-provided (Rail F3) — tag creation appends into
+     local state; no separate client-side bundle fetch any more. ── */
 
   /* ── publish ────────────────────────────────────────────── */
   async function doPublish(locale: "fa" | "en" | "all", action: "publish" | "unpublish") {

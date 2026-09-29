@@ -31,11 +31,14 @@ export default async function RecipeEditPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: ref } = await params;
-  const recipe = await getAdminRecipeByRef(ref);
+  /* Rail F3 — the three independent server reads batch into ONE round:
+     recipe exists check still short-circuits the redirect before render. */
+  const [recipe, registries, authors] = await Promise.all([
+    getAdminRecipeByRef(ref),
+    getRegistries(),
+    listAuthors(),
+  ]);
   if (!recipe) redirect("/admin/content");
-
-  const registries = await getRegistries();
-  const authors = await listAuthors();
 
   return (
     <RecipeEditShell
@@ -117,6 +120,8 @@ export default async function RecipeEditPage({
       tags={registries.tags}
       // PHASE 2 — ingredients with per-100g nutrition feed the calculator
       ingredients={registries.ingredients}
+      // Rail F3 — the same bundle feeds the builder island (no refetch)
+      registries={registries}
     />
   );
 }

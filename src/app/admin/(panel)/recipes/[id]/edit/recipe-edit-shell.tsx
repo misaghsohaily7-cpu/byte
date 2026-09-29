@@ -17,6 +17,7 @@ import { useState } from "react";
 import { EditorShell, useEditorTab } from "@/components/admin/editor-shell";
 import { RecipeEditClient } from "./edit-client";
 import { RecipeEditor } from "../editor/recipe-editor";
+import type { RegistryBundle } from "../editor/bread-builder-shared";
 
 type FamilyRecipe = React.ComponentProps<typeof RecipeEditClient>["recipe"];
 type FullRecipe = React.ComponentProps<typeof RecipeEditor>["initialRecipe"];
@@ -50,6 +51,7 @@ export function RecipeEditShell({
   verticals,
   tags,
   ingredients,
+  registries,
 }: {
   family: FamilyRecipe;
   full: FullRecipe;
@@ -57,6 +59,9 @@ export function RecipeEditShell({
   verticals: VerticalOption[];
   tags: TagOption[];
   ingredients: IngredientOption[];
+  /** Rail F3 — the full server-loaded bundle rides STRAIGHT into the
+   * builder island (one fetch, two consumers, no duplicate round-trip). */
+  registries: RegistryBundle;
 }) {
   const { active, setTab } = useEditorTab(TAB_KEYS, "family");
   const [familyDirty, setFamilyDirty] = useState(false);
@@ -100,6 +105,7 @@ export function RecipeEditShell({
           embedded
           forcedTab={builderTab}
           onDirtyChange={setBuilderDirty}
+          initialRegistries={registries}
         />
       </div>
     </EditorShell>
