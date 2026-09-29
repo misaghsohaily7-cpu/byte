@@ -40,6 +40,8 @@ import { PickMediaButton } from "@/components/admin/media-picker";
 import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affordances";
 import { toNumber } from "@/lib/bread-math";
 import { startAutosaveTicker } from "@/lib/editor/autosave-ticker";
+import { modeSwitchApply, syncMeasureModes } from "@/lib/editor/measure-mode-sync";
+import { tabAfterKey } from "@/lib/editor/tablist-keys";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 import { BreadBuilder } from "./bread-builder";
 import { BakeryBuilder } from "./bakery-builder";
@@ -137,27 +139,48 @@ export function RecipeEditor({
   /* ── UNIFIED QUANTITY MODEL — vertical switch → mode sync ──
      Changing the world (BASE tab) re-applies each variation's default
      measure mode: empty formulas follow silently; formulas WITH rows
-     only switch after a confirm (rows are always preserved). Marked
-     _formulaDirty so SAVE FORMULA persists the mode even with 0 rows. */
+     only switch after a CONFIRM via the AlertDialog below (Rail F2 —
+     the raw window.confirm in an effect is gone; rows are always
+     preserved — the mode is interpretation, never destruction). The
+     decision itself is pure (measure-mode-sync.ts, pinned by tests). */
   const prevVerticalRef = useRef(initialRecipe.verticalId);
+  const [pendingModeSync, setPendingModeSync] = useState<{
+    def: string;
+    filled: number;
+  } | null>(null);
   useEffect(() => {
     if (prevVerticalRef.current === base.verticalId) return;
     prevVerticalRef.current = base.verticalId;
     const def = defaultMeasureMode(base.verticalId);
-    const filled = variations.filter((v) => v.formula.length > 0 && v.measureMode !== def);
-    const applyAll =
-      filled.length === 0 ||
-      window.confirm(
-        `World changed → switch ${filled.length} variation(s) that have formula rows to the "${def}" measure mode? (empty variations already follow the default; rows are kept)`,
-      );
+    const decision = syncMeasureModes(variations, def);
+    if (decision.kind === "confirm") {
+      setPendingModeSync({ def: decision.def, filled: decision.filled });
+      return;
+    }
+    // silent path: variations WITHOUT rows re-apply the world default
     setVariations(
-      variations.map((v) =>
-        v.measureMode === def || (v.formula.length > 0 && !applyAll)
-          ? v
-          : ({ ...v, measureMode: def, _formulaDirty: true } as typeof v),
-      ),
+      (prev) =>
+        prev
+          .map((v) =>
+            v.measureMode === def
+              ? v
+              : ({ ...v, measureMode: def, _formulaDirty: true } as typeof v),
+          ),
     );
   }, [base.verticalId]);
+
+  function applyPendingModeSwitch() {
+    if (!pendingModeSync) return;
+    const def = pendingModeSync.def;
+    setVariations((prev) =>
+      prev.map((v) =>
+        modeSwitchApply(v, def)
+          ? ({ ...v, measureMode: def, _formulaDirty: true } as typeof v)
+          : v,
+      ),
+    );
+    setPendingModeSync(null);
+  }
 
   /* ── dirty tracking (skeleton-diff on JSON) ─────────────── */
   const snapshot = useMemo(
@@ -530,13 +553,34 @@ export function RecipeEditor({
 
       {/* ── tabs (hidden in embedded mode — the shell owns them) ── */}
       {!embedded && (
-      <div className="flex gap-1 overflow-x-auto border-b-2 border-ink" role="tablist" aria-label="Editor sections">
+      <div
+        className="flex gap-1 overflow-x-auto border-b-2 border-ink"
+        role="tablist"
+        aria-label="Editor sections"
+        onKeyDown={(e) => {
+          const next = tabAfterKey(TABS, tab, e.key);
+          if (next !== null) {
+            e.preventDefault();
+            setStateTab(next as typeof tab);
+          }
+        }}
+      >
         {TABS.map((t) => (
           <button
             key={t}
+            id={`editor-tab-${t.toLowerCase()}`}
             role="tab"
             aria-selected={tab === t}
+            aria-controls={`editor-panel-${t.toLowerCase()}`}
+            tabIndex={tab === t ? 0 : -1}
             onClick={() => setStateTab(t)}
+            onKeyDown={(e) => {
+              const next = tabAfterKey(TABS, tab, e.key);
+              if (next !== null) {
+                e.preventDefault();
+                setStateTab(next as typeof TABS[number]);
+              }
+            }}
             className={cn(
               "min-h-[40px] shrink-0 border-2 border-b-0 px-4 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors",
               tab === t ? "border-ink bg-ink text-cream" : "border-transparent text-ink-soft hover:text-ink",
@@ -550,7 +594,7 @@ export function RecipeEditor({
 
       {/* ── BASE ──────────────────────────────────────────────── */}
       {tab === "BASE" && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div role="tabpanel" id="editor-panel-base" aria-labelledby="editor-tab-base" className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Identity</h2>
             <div className="space-y-1.5">
@@ -760,8 +804,9 @@ export function RecipeEditor({
       )}
 
       {/* ── BUILDER ───────────────────────────────────────────── */}
-      {tab === "BUILDER" &&
-        (builderSurfaceForVertical(base.verticalId) === "bakery" ? (
+      {tab === "BUILDER" && (
+      <div role="tabpanel" id="editor-panel-builder" aria-labelledby="editor-tab-builder" className="contents">
+        {(builderSurfaceForVertical(base.verticalId) === "bakery" ? (
           /* R2b-1 — dedicated bakery surface (baker's-% physics, flour lock) */
           <BakeryBuilder
             recipeId={initialRecipe.id}
@@ -866,20 +911,24 @@ export function RecipeEditor({
             registries={registries}
           />
         ))}
+      </div>
+      )}
 
       {/* ── STEPS ─────────────────────────────────────────────── */}
       {tab === "STEPS" && (
+        <div role="tabpanel" id="editor-panel-steps" aria-labelledby="editor-tab-steps" className="contents">
         <StepsWizard
           variations={variations}
           selectedId={selectedVariationId}
           onSelect={setSelectedVariationId}
           onPatch={patchVariation}
         />
+        </div>
       )}
 
       {/* ── SEO ───────────────────────────────────────────────── */}
       {tab === "SEO" && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div role="tabpanel" id="editor-panel-seo" aria-labelledby="editor-tab-seo" className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">SEO fields</h2>
             {([
@@ -929,6 +978,36 @@ export function RecipeEditor({
           </div>
         </div>
       )}
+
+      {/* ── mode-switch confirm (Rail F2 — replaces window.confirm) ── */}
+      <AlertDialog open={!!pendingModeSync} onOpenChange={(o) => !o && setPendingModeSync(null)}>
+        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
+              World changed — switch measure mode? <span dir="rtl">تغییر جهانی</span>
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
+              {pendingModeSync?.filled} variation(s) have formula rows but use a different
+              measure mode than «{pendingModeSync?.def}». Rows are ALWAYS preserved — this only
+              changes how amounts are interpreted. Apply the new default?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase shadow-hard-sm">
+              Keep current modes
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                applyPendingModeSwitch();
+              }}
+              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
+            >
+              Apply default
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ── delete confirm ───────────────────────────────────── */}
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>

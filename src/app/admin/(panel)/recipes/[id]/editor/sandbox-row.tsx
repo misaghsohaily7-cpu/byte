@@ -73,6 +73,7 @@ export function SandboxToggle({
     <button
       type="button"
       aria-pressed={on}
+      aria-label={`SANDBOX mode ${on ? "on" : "off"} — SANDBOX adds rows by typing names; the ingredient is created uncurated (no world) until ONT3b maps it`}
       onClick={() => onModeChange(on ? "registry" : "sandbox")}
       title="SANDBOX adds rows by typing names — the ingredient is created uncurated (no world) until ONT3b maps it"
       className={cn(
@@ -93,6 +94,8 @@ export function SandboxToggle({
 export function SandboxBadge() {
   return (
     <span
+      role="status"
+      aria-label="Sandbox row — uncurated ingredient (no world yet). It participates in every summary; promotion to the registry is ONT3b."
       title="Sandbox row — uncurated ingredient (no world yet). It participates in every summary; promotion to the registry is ONT3b."
       className="ml-1.5 border border-line bg-cream px-1 font-mono text-[8px] font-bold uppercase tracking-wider text-ink-soft"
     >

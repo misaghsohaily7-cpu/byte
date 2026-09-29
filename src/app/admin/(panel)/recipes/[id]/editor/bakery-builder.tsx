@@ -284,15 +284,19 @@ export function BakeryBuilder({
           ratioLabel: null,
         }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(payload.error ?? `http-${res.status}`);
+      }
       // push the locked flour value back into state so "in sync" is true
       onPatch(selected.id, { formula, _formulaDirty: false } as Partial<Variation>);
       toast({
         title: "Formula saved",
         description: `${formula.length} rows · bakers % → PostgreSQL.`,
       });
-    } catch {
-      toast({ title: "Formula save failed", variant: "destructive" });
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "unknown";
+      toast({ title: `Formula save failed (${code})`, variant: "destructive" });
     } finally {
       setBusy(null);
     }
@@ -386,10 +390,16 @@ export function BakeryBuilder({
       } else {
         toast({ title: "Delete failed", variant: "destructive" });
       }
+    } catch (err) {
+      toast({
+        title: "Delete failed",
+        description: err instanceof Error ? err.message : "network error — retry",
+        variant: "destructive",
+      });
     } finally {
       setBusy(null);
-      setDeleteOpen(false);
-    }
+    setDeleteOpen(false);
+  }
   }
 
   const visible =

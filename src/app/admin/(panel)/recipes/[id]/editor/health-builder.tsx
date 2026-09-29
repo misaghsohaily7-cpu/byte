@@ -290,14 +290,18 @@ export function HealthBuilder({
           ratioLabel: null,
         }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        const payload = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(payload.error ?? `http-${res.status}`);
+      }
       onPatch(selected.id, { _formulaDirty: false } as Partial<Variation>);
       toast({
         title: "Protocol rows saved",
         description: `${rows.length} rows → PostgreSQL${conflicts.length ? " (with conflict warnings acknowledged)" : ""}.`,
       });
-    } catch {
-      toast({ title: "Save failed", variant: "destructive" });
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "unknown";
+      toast({ title: `Save (${code})`, variant: "destructive" });
     } finally {
       setBusy(null);
     }
@@ -391,10 +395,16 @@ export function HealthBuilder({
       } else {
         toast({ title: "Delete failed", variant: "destructive" });
       }
+    } catch (err) {
+      toast({
+        title: "Delete failed",
+        description: err instanceof Error ? err.message : "network error — retry",
+        variant: "destructive",
+      });
     } finally {
       setBusy(null);
-      setDeleteOpen(false);
-    }
+    setDeleteOpen(false);
+  }
   }
 
   const visible =

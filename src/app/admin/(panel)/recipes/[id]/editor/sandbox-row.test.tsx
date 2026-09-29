@@ -51,6 +51,15 @@ describe("SandboxToggle — default REGISTRY, pressed reveals SANDBOX", () => {
     );
     expect(html).toContain('aria-pressed="true"');
   });
+  /* Rail F2 — the toggle + badge carry aria labels alongside icon tooltips */
+  it("the toggle + badge are keyboard-speakable (aria-label present)", () => {
+    expect(
+      renderToString(<SandboxToggle mode="registry" onModeChange={() => {}} />),
+    ).toContain("aria-label=");
+    const badge = renderToString(<SandboxBadge />);
+    expect(badge).toContain('role="status"');
+    expect(badge).toContain("aria-label=\"Sandbox row — uncurated ingredient");
+  });
 });
 
 describe("SandboxBadge — the muted needs-mapping chip", () => {
