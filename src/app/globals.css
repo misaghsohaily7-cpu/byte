@@ -280,12 +280,25 @@ html[lang="fa"] {
 }
 
 /* ------------------------------------------------------------------ */
-/* VERTICAL THEMING (Rail F4) — four CSS-variable tokens per vertical,  */
-/* scoped on the data-vertical attribute so they resolve at ANY node    */
-/* (the page root via the shell sync, or a chip carrying its own).      */
-/* attribute value = the Vertical.color TOKEN (same string             */
-/* getVerticalColor() consumes) — unknown tokens inherit the default.   */
+/* VERTICAL THEMING (Rail F4 + F4-FIX) — four CSS-variable tokens per    */
+/* vertical, scoped on the data-vertical attribute so they resolve at    */
+/* ANY node (the page root via the shell sync, or a chip carrying its    */
+/* own). attribute value = the Vertical.color TOKEN (same string         */
+/* getVerticalColor() consumes) — unknown tokens inherit the default.    */
+/*                                                                       */
+/* F4-FIX NEUTRAL ROOT FALLBACK: unsynced pages (no ?vertical=) keep      */
+/* today's byte-for-byte look — the tokens alias the existing palette.    */
+/* A synced page (html[data-vertical]) re-scopes EVERY var-consuming     */
+/* class in one move: nav active border, press keys, card hover          */
+/* borders, chips, form focus, buttons, footer hovers, spinners.         */
 /* ------------------------------------------------------------------ */
+:root {
+  --vertical-primary: var(--color-ink);
+  --vertical-text: var(--color-surface);
+  --vertical-accent: var(--color-brand);
+  --vertical-muted: var(--color-surface-dim);
+}
+
 [data-vertical="mustard"] {
   --vertical-primary: #f2b72e;
   --vertical-text: #211a12;
@@ -345,6 +358,41 @@ html[lang="fa"] {
    shell sync): focus ring follows the active world */
 [data-vertical]:not([data-vertical="none"]) :focus-visible {
   outline-color: var(--vertical-primary);
+}
+
+/* ------------------------------------------------------------------ */
+/* F4-FIX — THE SYNCED INTERACTION SCOPE. These rules fire ONLY when a  */
+/* world is active (html[data-vertical]), so unsynced surfaces stay     */
+/* legacy-neutral and a picked filter repaints the whole flight:        */
+/* nav active border · press keys (border + hard-shadow edge) · card    */
+/* hover borders · footer link hovers · chips' hover · spinners.        */
+/* ------------------------------------------------------------------ */
+[data-vertical]:not([data-vertical="none"]) .nav-active[aria-current="page"],
+[data-vertical]:not([data-vertical="none"]) .nav-item-active[aria-current="page"] {
+  border-color: var(--vertical-primary);
+}
+[data-vertical]:not([data-vertical="none"]) .pressable,
+[data-vertical]:not([data-vertical="none"]) .pressable-sm,
+[data-vertical]:not([data-vertical="none"]) .btn-key {
+  border-color: var(--vertical-primary);
+}
+[data-vertical]:not([data-vertical="none"]) .pressable:hover,
+[data-vertical]:not([data-vertical="none"]) .pressable-sm:hover,
+[data-vertical]:not([data-vertical="none"]) .btn-key:hover {
+  background-color: var(--vertical-muted);
+}
+[data-vertical]:not([data-vertical="none"]) .card-hover:hover {
+  border-color: var(--vertical-primary);
+}
+[data-vertical]:not([data-vertical="none"]) a {
+  text-decoration-color: var(--vertical-primary);
+}
+[data-vertical]:not([data-vertical="none"]) .footer-link:hover,
+[data-vertical]:not([data-vertical="none"]) .footer-world-dot {
+  color: var(--vertical-primary);
+}
+[data-vertical]:not([data-vertical="none"]) .animate-spin {
+  color: var(--vertical-primary);
 }
 
 

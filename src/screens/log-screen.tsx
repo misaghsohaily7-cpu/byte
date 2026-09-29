@@ -131,8 +131,6 @@ export function LogScreen() {
                   key={v.id}
                   active={active}
                   onClick={() => pickWorld(active ? "" : v.id)}
-                  activeClass={cn(c.bg, c.text)}
-                  activeData={c.data}
                 >
                   {isFa ? v.name_fa : v.name_en}
                   <span dir="ltr" className="ms-1.5 opacity-60">

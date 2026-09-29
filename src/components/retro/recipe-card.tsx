@@ -37,7 +37,7 @@ export function RecipeCard({
   return (
     <Link
       href={`/recipes/${recipe.slug}`}
-      className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift"
+      className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift card-hover"
     >
       <ImageFrame
         src={recipe.image}

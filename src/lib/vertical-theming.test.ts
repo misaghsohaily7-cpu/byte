@@ -57,4 +57,25 @@ describe("Rail F4 — vertical theming", () => {
     expect(verticalVar("cooking", "accent")).toBe("var(--vertical-accent)");
     expect(dataVertical("health")).toEqual({ "data-vertical": "health" });
   });
+
+  it("F4-FIX — the shell sync island mirrors ?vertical= onto <html> (and clears it)", async () => {
+    const sync = await readFile(
+      path.join(process.cwd(), "src/components/layout/vertical-theme-sync.tsx"),
+      "utf8",
+    );
+    expect(sync).toContain('document.documentElement');
+    expect(sync).toContain('setAttribute("data-vertical", next)');
+    expect(sync).toContain('removeAttribute("data-vertical")');
+    // G-rule: the sync only reacts to ?vertical + path changes
+    expect(sync).toContain("usePathname");
+    expect(sync).toContain("useSearchParams");
+  });
+
+  it("F4-FIX — the neutral root fallback + synced interaction scope exist in globals.css", async () => {
+    const src = await css();
+    expect(src).toMatch(/:root \{[^}]*--vertical-primary: var\(--color-ink\)/);
+    expect(src).toContain('[data-vertical]:not([data-vertical="none"]) .pressable,');
+    expect(src).toMatch(/\.card-hover:hover \{\s*\n\s*border-color: var\(--vertical-primary\);/);
+    expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) \.animate-spin \{[^}]*color: var\(--vertical-primary\);/);
+  });
 });

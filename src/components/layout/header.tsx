@@ -92,7 +92,10 @@ export function Header({ account }: { account?: AccountView | null }) {
                 href={item.to}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "border-b-2 px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest transition-colors",
+                  /* Rail F4-FIX — `nav-active` scopes the world tint onto the
+                     pressed key's border when a filter is active; unsynced
+                     pages look legacy-identical. */
+                  "border-b-2 px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest transition-colors nav-active",
                   item.active
                     ? "border-brand text-brand-deep"
                     : "border-transparent text-ink hover:text-brand-deep hover:border-brand",

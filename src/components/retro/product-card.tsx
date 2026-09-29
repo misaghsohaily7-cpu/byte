@@ -31,7 +31,7 @@ export function ProductCard({ product }: { product: Product }) {
     <Link
       href={`/shop/${product.slug}`}
       aria-label={isFa ? product.name_fa : product.name_en}
-      className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand card-hover"
     >
       {/* SKU rail — window-panel chrome */}
       <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
