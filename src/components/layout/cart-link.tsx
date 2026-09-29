@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export function CartLink({ className }: { className?: string }) {
@@ -25,25 +26,28 @@ export function CartLink({ className }: { className?: string }) {
   const onCart = pathname === "/cart";
 
   return (
-    <Link
-      href="/cart"
-      aria-label={`${label} (${count})`}
-      aria-current={onCart ? "page" : undefined}
+    <Button
+      asChild
+      variant="outline"
+      size="icon"
       className={cn(
-        "relative flex h-12 w-12 items-center justify-center border-2 border-ink pressable-sm",
-        onCart ? "bg-ink text-cream" : "bg-surface text-ink hover:bg-surface-dim",
+        "relative size-12 rounded-none border-2 border-ink bg-surface text-ink shadow-hard-sm pressable-sm",
+        "hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]",
+        onCart && "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]",
         className,
       )}
     >
-      <ShoppingBag className="h-4 w-4" aria-hidden />
-      {count > 0 && (
-        <span
-          dir="ltr"
-          className="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center border border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink"
-        >
-          {count}
-        </span>
-      )}
-    </Link>
+      <Link href="/cart" aria-label={`${label} (${count})`} aria-current={onCart ? "page" : undefined}>
+        <ShoppingBag className="h-4 w-4" aria-hidden />
+        {count > 0 && (
+          <span
+            dir="ltr"
+            className="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center border border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink"
+          >
+            {count}
+          </span>
+        )}
+      </Link>
+    </Button>
   );
 }

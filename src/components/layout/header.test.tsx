@@ -2,8 +2,9 @@
  * header.test.tsx — Rail F6: SSR contract for the modern site header.
  * The app intentionally has no jsdom dependency, so interaction mechanics
  * (click-to-open) are represented by accessible controls; this pins the
- * rendered destinations, theme-aware states, expandable-search controls,
- * and mobile menu affordance.
+ * rendered destinations, the sharp hard-shadow BYTE tokens, theme-aware
+ * states, shared Button usage, expandable-search controls and mobile menu
+ * affordance.
  */
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -67,10 +68,15 @@ import { Header } from "./header";
 describe("Rail F6 — responsive site header SSR contract", () => {
   const html = () => renderToString(<Header account={null} />);
 
-  it("renders a translucent sticky header, wordmark, and centered primary destinations", () => {
+  it("uses the site's h-16/max-w-6xl/px-4 layout and renders the wordmark/nav", () => {
     const output = html();
     expect(output).toContain("sticky top-0 z-50");
-    expect(output).toContain("backdrop-blur-md");
+    expect(output).toContain("border-b-2 border-ink bg-cream");
+    expect(output).toContain("h-16");
+    expect(output).toContain("max-w-6xl");
+    expect(output).toContain("px-4 sm:px-6");
+    expect(output).toContain("rounded-none border-2 border-ink");
+    expect(output).toContain("shadow-hard-sm");
     expect(output).toContain("BYTE.");
     expect(output).toContain("Recipes");
     expect(output).toContain("Shop");
@@ -95,5 +101,7 @@ describe("Rail F6 — responsive site header SSR contract", () => {
     expect(output).toContain('aria-expanded="false"');
     expect(output).toContain("/cart");
     expect(output).toContain("Change language");
+    // Header icon actions go through the shared ui/Button primitive.
+    expect(output).toContain('data-slot="button"');
   });
 });

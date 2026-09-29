@@ -13,6 +13,7 @@ import { AccountRow } from "@/components/layout/account-menu";
 import { accountDestinations, type AccountView } from "@/lib/account-nav";
 import { CartLink } from "@/components/layout/cart-link";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -81,10 +82,10 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
         side="right"
         dir={isFa ? "rtl" : "ltr"}
         aria-label={t(ui, "menu_open")}
-        className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 border-ink/10 bg-cream/95 p-0 text-ink shadow-2xl backdrop-blur-xl"
+        className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 border-2 border-ink bg-cream p-0 text-ink shadow-hard"
       >
         {/* Profile / brand summary */}
-        <SheetHeader className="border-b border-ink/10 p-5 pe-14 text-start">
+        <SheetHeader className="border-b-2 border-ink p-4 pe-16 text-start">
           <SheetTitle className="flex items-center justify-between gap-3 text-ink">
             <Link href="/" onClick={onClose} aria-label="BYTE home" className="inline-flex items-center">
               <span className="font-display text-2xl font-bold tracking-tight">BYTE<span className="text-brand">.</span></span>
@@ -92,9 +93,9 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
           </SheetTitle>
           {account ? (
             <SheetDescription asChild>
-              <div className="mt-2 rounded-xl border border-ink/10 bg-surface p-3 text-ink">
+              <div className="mt-2 border-2 border-ink bg-surface p-3 text-ink shadow-hard-sm">
                 <div className="flex items-center gap-3">
-                  <span className="flex size-10 items-center justify-center rounded-full bg-[var(--vertical-muted)] text-[var(--vertical-primary)]">
+                  <span className="flex size-10 items-center justify-center border-2 border-ink bg-[var(--vertical-muted)] text-[var(--vertical-primary)]">
                     <UserRound size={19} aria-hidden />
                   </span>
                   <span className="min-w-0">
@@ -115,7 +116,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
           {/* Full-width drawer search */}
           <form role="search" onSubmit={submitSearch}>
             <label htmlFor="mobile-site-search" className="sr-only">{t(searchUi, "input_aria")}</label>
-            <div className="flex h-12 items-center gap-2 rounded-xl border border-ink/15 bg-surface px-3 transition-colors focus-within:border-[var(--vertical-primary)] focus-within:ring-2 focus-within:ring-[var(--vertical-accent)]/40">
+            <div className="flex h-12 items-center gap-2 border-2 border-ink bg-surface px-3 shadow-hard-sm transition-colors focus-within:border-[var(--vertical-primary)] focus-within:ring-2 focus-within:ring-[var(--vertical-accent)]/40">
               <Search size={18} className="shrink-0 text-ink-soft" aria-hidden />
               <Input
                 id="mobile-site-search"
@@ -126,15 +127,15 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                 autoComplete="off"
                 className="h-auto min-w-0 border-0 bg-transparent px-0 py-2 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
               />
-              <button type="submit" className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-[var(--vertical-primary)] hover:bg-[var(--vertical-muted)]">
+              <Button type="submit" variant="ghost" size="sm" className="h-9 shrink-0 rounded-none border border-ink px-2 font-mono text-[10px] font-bold uppercase text-[var(--vertical-primary)] shadow-hard-sm hover:bg-[var(--vertical-muted)]">
                 {isFa ? "بگرد" : "Go"}
-              </button>
+              </Button>
             </div>
           </form>
 
           {/* Primary destinations */}
-          <nav aria-label={t(ui, "menu_open")} className="space-y-1">
-            <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+          <nav aria-label={t(ui, "menu_open")} className="space-y-2">
+            <p className="mb-2 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
               {isFa ? "کاوش" : "Explore"}
             </p>
             {primary.map((item) => {
@@ -150,10 +151,10 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                   onClick={onClose}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-semibold transition-colors",
+                    "btn-key flex min-h-12 items-center justify-between border-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
                     active
                       ? "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]"
-                      : "text-ink hover:bg-surface-dim",
+                      : "bg-surface text-ink hover:bg-surface-dim",
                   )}
                 >
                   {item.label}
@@ -165,7 +166,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
 
           {/* Vertical filter chips — generous tap targets */}
           <section aria-labelledby="mobile-world-heading">
-            <h2 id="mobile-world-heading" className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+            <h2 id="mobile-world-heading" className="mb-2 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
               {t(recipesUi, "filter_world")}
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -178,11 +179,11 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     onClick={onClose}
                     {...color.data}
                     className={cn(
-                      "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
-                      "border-ink/10 bg-[var(--vertical-muted)] text-[var(--vertical-text)] hover:border-[var(--vertical-primary)]",
+                      "btn-key inline-flex min-h-11 items-center gap-2 border-2 border-ink px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
+                      "bg-[var(--vertical-muted)] text-[var(--vertical-text)] hover:border-[var(--vertical-primary)]",
                     )}
                   >
-                    <span aria-hidden className="size-2 rounded-full bg-[var(--vertical-primary)]" />
+                    <span aria-hidden className="size-2 border border-current bg-[var(--vertical-primary)]" />
                     {isFa ? vertical.name_fa : vertical.name_en}
                   </Link>
                 );
@@ -191,9 +192,9 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
           </section>
 
           {/* Account destinations */}
-          <section className="border-t border-ink/10 pt-4">
+          <section className="border-t-2 border-ink pt-4">
             {account ? (
-              <div className="overflow-hidden rounded-xl border border-ink/10 bg-surface">
+              <div className="overflow-hidden border-2 border-ink bg-surface shadow-hard-sm">
                 {accountDestinations(account).items.map((item) => (
                   <AccountRow key={item.key} item={item} onAction={onClose} className="min-h-12 border-b border-ink/5 px-3 py-2 hover:bg-surface-dim last:border-0" />
                 ))}
@@ -204,21 +205,21 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     void signOut({ redirect: false }).then(() => router.push("/"));
                   }}
                   aria-label={t(auth, "signout_aria")}
-                  className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start text-sm font-medium text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink"
+                  className="flex min-h-12 w-full items-center gap-3 border-t-2 border-ink px-3 py-2 text-start font-mono text-xs font-bold uppercase tracking-widest text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink"
                 >
                   <LogOut size={17} aria-hidden />
                   {isFa ? "خروج از حساب" : "Sign out"}
                 </button>
               </div>
             ) : (
-              <Link href="/login" onClick={onClose} className="flex min-h-12 items-center gap-3 rounded-lg px-3 font-semibold text-ink transition-colors hover:bg-surface-dim">
+              <Link href="/login" onClick={onClose} className="btn-key flex min-h-12 items-center gap-3 border-2 border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-widest text-ink shadow-hard-sm transition-colors hover:bg-surface-dim">
                 <UserRound size={18} aria-hidden />
                 {t(auth, "signin_short")}
               </Link>
             )}
-            <div className="mt-3 grid grid-cols-2 gap-1">
+              <div className="mt-3 grid grid-cols-2 gap-1">
               {secondary.map((item) => (
-                <Link key={item.key} href={item.to} onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink">
+                <Link key={item.key} href={item.to} onClick={onClose} className="px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft underline-offset-4 transition-colors hover:text-[var(--vertical-primary)] hover:underline">
                   {item.label}
                 </Link>
               ))}
@@ -227,17 +228,19 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
         </div>
 
         {/* Bottom rail: cart, language and theme */}
-        <SheetFooter className="grid grid-cols-[1fr_auto_auto] items-center gap-2 border-t border-ink/10 bg-surface/80 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <CartLink className="!h-11 !w-full !justify-start !rounded-lg !border-ink/10 !bg-transparent !px-3 !shadow-none hover:!bg-surface-dim" />
-          <button
+        <SheetFooter className="grid grid-cols-[1fr_auto_auto] items-center gap-2 border-t-2 border-ink bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <CartLink className="!h-12 !w-full !justify-start !rounded-none !border-2 !border-ink !bg-surface !px-3 !shadow-hard-sm" />
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={toggle}
             aria-label={t(ui, "switch_lang")}
-            className="h-11 rounded-lg border border-ink/10 px-3 text-sm font-semibold text-ink-soft hover:bg-surface-dim hover:text-ink"
+            className="h-12 rounded-none border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim"
           >
             {isFa ? ui.toggle_to_en : ui.toggle_to_fa}
-          </button>
-          <ThemeSwitch className="!h-11 !w-[4rem] !rounded-lg !shadow-none" />
+          </Button>
+          <ThemeSwitch className="!h-12 !w-[4rem] !rounded-none !border-2 !border-ink" />
           <span className="sr-only">{cartCount} {isFa ? "کالا در سبد" : "items in cart"}</span>
         </SheetFooter>
       </SheetContent>

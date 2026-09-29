@@ -13,6 +13,8 @@ import { CartLink } from "@/components/layout/cart-link";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { AccountRole, AccountView } from "@/lib/account-nav";
 
@@ -45,19 +47,21 @@ function IconKey({
   className?: string;
 }) {
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      aria-current={active ? "page" : undefined}
+    <Button
+      asChild
+      variant="outline"
+      size="icon"
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-ink/10 transition-colors",
-        "hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)]",
-        active ? "bg-surface-dim text-[var(--vertical-primary)]" : "bg-transparent text-ink-soft hover:text-ink",
+        "relative size-12 shrink-0 rounded-none border-2 border-ink bg-surface text-ink shadow-hard-sm pressable-sm",
+        "hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]",
+        active && "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]",
         className,
       )}
     >
-      {children}
-    </Link>
+      <Link href={href} aria-label={label} aria-current={active ? "page" : undefined}>
+        {children}
+      </Link>
+    </Button>
   );
 }
 
@@ -138,13 +142,13 @@ export function Header({ account }: { account?: AccountView | null }) {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-ink/10 bg-cream/85 text-ink shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-cream/75">
-        <div className="mx-auto flex h-16 w-full max-w-[var(--shell-page)] items-center gap-3 px-3 sm:px-6">
+      <header className="sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-hard-sm">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
           {/* Left — persistent brand anchor */}
           <Link
             href="/"
             aria-label="BYTE home"
-            className="flex min-h-11 shrink-0 items-center rounded-md px-1 transition-opacity hover:opacity-80"
+            className="flex min-h-12 shrink-0 items-center px-1 transition-opacity hover:opacity-80"
           >
             <ByteWordmark size={24} className="font-display text-xl font-bold sm:text-2xl" />
           </Link>
@@ -163,7 +167,7 @@ export function Header({ account }: { account?: AccountView | null }) {
                   href={item.to}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "nav-active rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium transition-colors",
+                    "nav-active min-h-12 border-b-2 border-transparent px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest transition-colors",
                     "hover:border-[var(--vertical-primary)] hover:text-[var(--vertical-primary)]",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)]",
                     active && "border-[var(--vertical-primary)] text-[var(--vertical-primary)]",
@@ -179,63 +183,69 @@ export function Header({ account }: { account?: AccountView | null }) {
           <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
             {searchOpen ? (
               <form id="header-search" onSubmit={submitSearch} role="search" className="hidden items-center sm:flex">
-                <div className="flex h-10 w-[min(16rem,22vw)] items-center gap-2 rounded-lg border border-ink/15 bg-surface px-3 transition-colors focus-within:border-[var(--vertical-primary)] focus-within:ring-2 focus-within:ring-[var(--vertical-accent)]/40">
+                <div className="flex h-12 w-[min(16rem,22vw)] items-center gap-2 border-2 border-ink bg-surface px-2 shadow-hard-sm transition-colors focus-within:border-[var(--vertical-primary)] focus-within:ring-2 focus-within:ring-[var(--vertical-accent)]/40">
                   <Search size={16} className="shrink-0 text-ink-soft" aria-hidden />
-                  <input
+                  <Input
                     ref={searchRef}
                     type="search"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
                     aria-label={t(searchUi, "input_aria")}
-                    className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-soft/70"
+                    className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 text-sm text-ink shadow-none placeholder:text-ink-soft/70 focus-visible:border-0 focus-visible:ring-0"
                   />
-                  <button type="button" onClick={() => { setSearchOpen(false); setSearchQuery(""); }} aria-label={t(searchUi, "clear")} className="rounded p-1 text-ink-soft hover:text-ink">
+                  <Button type="button" variant="ghost" size="icon" onClick={() => { setSearchOpen(false); setSearchQuery(""); }} aria-label={t(searchUi, "clear")} className="size-8 rounded-none text-ink-soft hover:text-ink">
                     <X size={15} aria-hidden />
-                  </button>
+                  </Button>
                 </div>
               </form>
             ) : null}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="icon"
               onClick={() => (searchOpen ? setSearchOpen(false) : openSearch())}
               aria-label={t(ui, "search")}
               aria-expanded={searchOpen || drawerOpen}
               aria-controls={searchOpen ? "header-search" : "mobile-site-search"}
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-ink/10 bg-transparent text-ink-soft transition-colors hover:bg-surface-dim hover:text-[var(--vertical-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)]"
+              className="size-12 shrink-0 rounded-none border-2 border-ink bg-surface text-ink shadow-hard-sm pressable-sm hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]"
             >
               <Search size={18} aria-hidden />
-            </button>
+            </Button>
 
             <IconKey href="/favorites" label={`${t(favs, "label")} (${count})`} active={pathname === "/favorites"} className="hidden md:inline-flex">
               <span className="relative"><Heart size={18} aria-hidden />{count > 0 && <span className="absolute -end-3 -top-3 min-w-4 rounded-full bg-[var(--vertical-primary)] px-1 text-center text-[9px] font-bold text-[var(--vertical-text)]">{count}</span>}</span>
             </IconKey>
-            <CartLink className="!size-10 !rounded-lg !border-ink/10 !bg-transparent !shadow-none hover:!bg-surface-dim" />
+            <CartLink className="!size-12 !rounded-none !border-2 !border-ink !bg-surface !shadow-hard-sm hover:!bg-surface-dim" />
             {effective ? (
-              <AccountMenu account={effective} className="hidden md:flex !h-10 !rounded-lg !border-ink/10 !bg-transparent hover:!bg-surface-dim" />
+              <AccountMenu account={effective} className="hidden !h-12 !rounded-none !border-2 !border-ink !bg-surface px-3 text-ink shadow-hard-sm pressable-sm hover:!bg-surface-dim md:flex" />
             ) : (
               <IconKey href="/login" label={t(auth, "signin_aria")} active={pathname === "/login" || pathname === "/register"} className="hidden md:inline-flex">
                 <UserRound size={18} aria-hidden />
               </IconKey>
             )}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={toggle}
               aria-label={t(ui, "switch_lang")}
-              className="hidden h-10 min-w-11 items-center justify-center rounded-lg border border-ink/10 bg-transparent px-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)] sm:inline-flex"
+              className="hidden h-12 min-w-12 rounded-none border-2 border-ink bg-surface px-3 font-mono text-xs font-bold uppercase text-ink shadow-hard-sm pressable-sm hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)] sm:inline-flex"
             >
               {isFa ? ui.toggle_to_en : ui.toggle_to_fa}
-            </button>
-            <div className="hidden sm:block"><ThemeSwitch className="!h-10 !w-[4rem] !rounded-lg !shadow-none" /></div>
-            <button
+            </Button>
+            <div className="hidden sm:block"><ThemeSwitch className="!h-12 !w-[4rem] !rounded-none !border-2 !border-ink" /></div>
+            <Button
               type="button"
+              variant="outline"
+              size="icon"
               onClick={() => setDrawerOpen(true)}
               aria-label={t(ui, "menu_open")}
               aria-expanded={drawerOpen}
-              className="inline-flex size-10 items-center justify-center rounded-lg border border-ink/10 bg-transparent text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)] lg:hidden"
+              className="size-12 rounded-none border-2 border-ink bg-surface text-ink shadow-hard-sm pressable-sm hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)] lg:hidden"
             >
               {drawerOpen ? <X size={19} aria-hidden /> : <Menu size={19} aria-hidden />}
-            </button>
+            </Button>
           </div>
         </div>
       </header>

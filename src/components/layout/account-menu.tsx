@@ -30,6 +30,7 @@ import {
   UserCircle,
   type LucideIcon,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -106,13 +107,14 @@ export function AccountMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           aria-label={`${t(acct, "menu_aria")}: ${dest.triggerLabel} — ${account.email}`}
           className={cn(
-            "flex h-12 items-center gap-1.5 border-2 border-ink bg-cream px-2.5 text-ink pressable-sm",
-            "hover:bg-surface-dim",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
+            "flex h-12 items-center gap-1.5 rounded-none border-2 border-ink bg-surface px-2.5 text-ink shadow-hard-sm pressable-sm",
+            "hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]",
             className,
           )}
         >
@@ -121,7 +123,7 @@ export function AccountMenu({
             {dest.triggerLabel}
           </span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
