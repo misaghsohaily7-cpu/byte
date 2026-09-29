@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Package } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVertical, type Product } from "@/data/client";
+import { UI, getVertical, getVerticalDisplayName, type Product } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { TagChip } from "@/components/retro/tag-chip";
 import { AddToCart } from "@/components/retro/add-to-cart";
@@ -11,9 +11,11 @@ import { AddToCart } from "@/components/retro/add-to-cart";
 /**
  * PANTRY product card — links to /shop/:slug (R5a item 2: the detail page
  * now exists, so the shelf card is the doorway, not the destination).
- * Typographic by design: the seed catalog carries no photography, so the
- * ink SKU rail + mono price do the work. Stock chip is HONEST — reads the
- * in_stock flag instead of always shouting IN STOCK.
+ * Rail F5 — the typographic card gains a VERTICAL-TINTED placeholder
+ * panel (the --vertical-muted/--vertical-text tokens): the shelf keeps
+ * its honest no-photography design but reads as a retail grid.
+ * Stock chip is HONEST — reads the in_stock flag instead of always
+ * shouting IN STOCK.
  */
 export function ProductCard({ product }: { product: Product }) {
   const { t, isFa } = useLanguage();
@@ -40,6 +42,21 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="h-2 w-2 bg-brand" />
           <span className="h-2 w-2 bg-mustard" />
           <span className="h-2 w-2 bg-leaf" />
+        </span>
+      </div>
+
+      {/* Rail F5 — vertical-tinted placeholder panel (real imagery slots in
+          via next/image behind the same panel when the catalog gains it) */}
+      <div
+        {...color.data}
+        className="flex aspect-[16/10] items-center justify-center border-b-2 border-ink bg-[var(--vertical-muted)]"
+      >
+        <Package
+          aria-hidden
+          className="h-14 w-14 text-[var(--vertical-primary)] transition-transform group-hover:scale-110"
+        />
+        <span dir="rtl" className="ms-2 max-w-[16ch] font-mono text-[9px] uppercase tracking-widest text-[var(--vertical-text)] opacity-70">
+          {(product.vertical && getVerticalDisplayName(product.vertical, isFa ? "fa" : "en")) || ""}
         </span>
       </div>
 

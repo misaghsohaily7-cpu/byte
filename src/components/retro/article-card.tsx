@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getReadingMinutes, type Article } from "@/data/client";
+import {
+  UI,
+  getReadingMinutes,
+  getVerticalDisplayName,
+  type Article,
+} from "@/data/client";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { TagChip } from "@/components/retro/tag-chip";
 
@@ -31,7 +36,9 @@ export function ArticleCard({ article }: { article: Article }) {
       />
       <div className="flex flex-1 flex-col p-4">
         <p className="font-mono text-[10px] tracking-widest text-ink-soft" dir="ltr">
-          {article.publish_date} · {article.vertical.toUpperCase()} · {getReadingMinutes(article, lang)}{" "}
+          {/* Rail F5 — the vertical's LOCALIZED bilingual name, never the raw slug */}
+          {article.publish_date} · {getVerticalDisplayName(article.vertical, lang as "fa" | "en")} ·{" "}
+          {getReadingMinutes(article, lang)}{" "}
           {t(logUi, "min_read")}
         </p>
         <h3 className="mt-2 font-display text-lg font-bold leading-snug">

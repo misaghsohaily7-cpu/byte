@@ -29,6 +29,36 @@ function intervalSuffix(interval: string, isFa: boolean, ui: Record<string, stri
   return isFa ? ui.per_month_fa : ui.per_month_en;
 }
 
+/**
+ * Rail F5 — BEST-VALUE plan is COMPUTED, not a hardcoded slug: the plan
+ * with the lowest normalized price-per-month wins (lifetime normalizes on
+ * 24 months, a common break-even horizon). Ties keep the FIRST plan
+ * (stable output), zero/absent prices never win, and an empty list yields
+ * no badge at all.
+ */
+const LIFETIME_NORMALIZATION_MONTHS = 24;
+
+function intervalMonths(interval: string): number {
+  if (interval === "yearly") return 12;
+  if (interval === "lifetime") return LIFETIME_NORMALIZATION_MONTHS;
+  return 1;
+}
+
+export function bestValuePlanId(plans: PlanView[]): string {
+  const priced = plans.filter((p) => p.priceAmount > 0 && Number.isFinite(p.priceAmount));
+  if (priced.length === 0) return "";
+  let best = priced[0];
+  let bestPerMonth = best.priceAmount / intervalMonths(best.interval);
+  for (const p of priced) {
+    const perMonth = p.priceAmount / intervalMonths(p.interval);
+    if (perMonth < bestPerMonth) {
+      best = p;
+      bestPerMonth = perMonth;
+    }
+  }
+  return best.id;
+}
+
 export function ClubScreen({ plans }: { plans: PlanView[] }) {
   const { t, isFa } = useLanguage();
   const ui = UI.club as Record<string, string>;
@@ -144,9 +174,12 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
           </h2>
 
           <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {plans.map((plan) => {
-              const best = plan.slug === "yearly";
-              return (
+            {(() => {
+              const bestId = bestValuePlanId(plans);
+              return plans.map((plan) => {
+                // Rail F5 — dynamic best-value badge (computed per price-per-month)
+                const best = plan.id === bestId;
+                return (
                 <article
                   key={plan.id}
                   className={cn(
@@ -186,14 +219,15 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
                       isMember={isMember}
                       loading={loading}
                       failed={failed}
-                      isFa={isFa}
-                      ui={ui}
-                      authed={status === "authenticated"}
-                    />
-                  </div>
-                </article>
-              );
-            })}
+                       isFa={isFa}
+                       ui={ui}
+                       authed={status === "authenticated"}
+                     />
+                   </div>
+                 </article>
+               );
+               });
+            })()}
           </div>
 
           {/* manual-activation honesty strip — no fake checkout anywhere */}

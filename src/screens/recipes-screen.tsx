@@ -18,6 +18,13 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { FilterChip } from "@/components/retro/filter-chip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
 
 const SORTS = ["az", "time", "vars"] as const;
@@ -196,15 +203,26 @@ export function RecipesScreen({
 
             <label className="ms-auto flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
               {t(ui, "sort_label")}
-              <select
-                value={sort}
-                onChange={(e) => setParam("sort", e.target.value === "az" ? "" : e.target.value)}
-                className="h-12 border-2 border-ink bg-surface px-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-brand"
+              {/* Rail F5 — the design-system Select (Radix) replaces the bare
+                  native <select>: same URL-sort contract, styled trigger +
+                  retro dropdown, keyboard navigable by default. */}
+              <Select
+                value={sort || "az"}
+                onValueChange={(v) => setParam("sort", v === "az" ? "" : v)}
               >
-                <option value="az">{t(ui, "sort_az")}</option>
-                <option value="time">{t(ui, "sort_time")}</option>
-                <option value="vars">{t(ui, "sort_vars")}</option>
-              </select>
+                <SelectTrigger
+                  dir="ltr"
+                  aria-label={t(ui, "sort_label")}
+                  className="h-12 w-40 border-2 border-ink bg-surface px-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-brand"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-2 border-ink font-mono text-[11px] uppercase">
+                  <SelectItem value="az">{t(ui, "sort_az")}</SelectItem>
+                  <SelectItem value="time">{t(ui, "sort_time")}</SelectItem>
+                  <SelectItem value="vars">{t(ui, "sort_vars")}</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           </div>
         </div>

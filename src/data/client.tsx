@@ -84,6 +84,23 @@ export function getVertical(id: string): Vertical | undefined {
   return snap().verticals.find((v) => v.id === id);
 }
 
+/**
+ * Rail F5 — bilingual vertical name fallback pipeline. Fallback order:
+ * registry name (per language) → the registry name in the OTHER locale →
+ * the raw id. Callers pass the user's lang so /log never shows a raw slug
+ * when the snapshot has the vertical.
+ */
+export function getVerticalDisplayName(
+  id: string,
+  lang: "fa" | "en",
+): string {
+  const v = getVertical(id);
+  if (!v) return id;
+  const name = lang === "fa" ? v.name_fa : v.name_en;
+  if (name) return name;
+  return lang === "fa" ? (v.name_en || id) : (v.name_fa || id);
+}
+
 export function getRecipes(vertical?: string): RecipeFamily[] {
   const recipes = snap().recipes;
   return vertical ? recipes.filter((r) => r.vertical === vertical) : [...recipes];
