@@ -1,50 +1,82 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Heart, Menu, Search, UserRound } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Heart, Menu, Search, UserRound, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
 import { UI } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { CartLink } from "@/components/layout/cart-link";
-import { AccountMenu, AccountQuickChip } from "@/components/layout/account-menu";
+import { AccountMenu } from "@/components/layout/account-menu";
 import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ThemeSwitch } from "@/components/theme-switch";
-import { RetroButton } from "@/components/retro/retro-button";
-import type { AccountRole, AccountView } from "@/lib/account-nav";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import type { AccountRole, AccountView } from "@/lib/account-nav";
 
 /**
- * BYTE header (CHANGE 2): logo + 5 primary sections —
- * HOME · RECIPES · ARTICLES · PRODUCTS · TOOLS — plus the action rail:
- * favorites ♥ / cart / search / N1 role-aware account chip / FA-EN /
- * hamburger. Worlds live in the drawer's secondary chip row, the footer
- * sitemap and /recipes filter chips.
+ * BYTE site header — Rail F6.
  *
- * N1 — the account trigger arrives RESOLVED SERVER-SIDE (PublicShell →
- * resolveAccount: live user + sessionVersion + Partner row), so SSR renders
- * it WITH ROLE and the client owns nothing but open/close. The only client
- * transitions: sign-out hides the chip (status → unauthenticated wins over
- * the server snapshot) and a mid-session SPA login falls back to the JWT
- * role until the next server render refreshes it.
+ * Desktop: wordmark · centered primary navigation · compact action rail.
+ * Search expands in place (Ctrl/Cmd+K and / focus it); mobile search lives
+ * at the top of the Radix Sheet. Theme-aware glass uses the existing cream
+ * token, so light/dark mode both keep readable contrast. Vertical active
+ * borders and focus rings inherit Rail F4's html[data-vertical] variables.
+ *
+ * N1 account truth remains server-resolved (PublicShell → resolveAccount);
+ * client status only hides a signed-out snapshot or supplies a mid-session
+ * JWT fallback until the next server refresh.
  */
 const JWT_ROLES: ReadonlySet<string> = new Set(["admin", "editor", "staff", "user"]);
+
+function IconKey({
+  href,
+  label,
+  active,
+  children,
+  className,
+}: {
+  href: string;
+  label: string;
+  active?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-ink/10 transition-colors",
+        "hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)]",
+        active ? "bg-surface-dim text-[var(--vertical-primary)]" : "bg-transparent text-ink-soft hover:text-ink",
+        className,
+      )}
+    >
+      {children}
+    </Link>
+  );
+}
 
 export function Header({ account }: { account?: AccountView | null }) {
   const { t, isFa, toggle } = useLanguage();
   const ui = UI.header as Record<string, string>;
+  const clubUi = UI.club as Record<string, string>;
+  const searchUi = UI.search as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const auth = UI.auth as Record<string, string>;
   const pathname = usePathname();
+  const router = useRouter();
   const { count } = useFavorites();
   const { status, data: session } = useSession();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  /* server snapshot is truth; unauthenticated (signed out client-side) is
-     STRONGER than it; loading keeps showing the server view (SSR parity). */
   const effective: AccountView | null =
     status === "unauthenticated"
       ? null
@@ -57,131 +89,152 @@ export function Header({ account }: { account?: AccountView | null }) {
             }
           : null);
 
-  const NAV = [
-    { key: "home", to: "/", active: pathname === "/" },
-    { key: "recipes", to: "/recipes", active: pathname.startsWith("/recipes") },
-    {
-      key: "articles",
-      to: "/log",
-      active: pathname.startsWith("/log") || pathname.startsWith("/tags"),
-    },
-    { key: "products", to: "/shop", active: pathname.startsWith("/shop") },
-    { key: "tools", to: "/tools", active: pathname.startsWith("/tools") },
-  ] as const;
+  const nav = [
+    { key: "recipes", to: "/recipes", label: t(ui, "recipes") },
+    { key: "products", to: "/shop", label: t(ui, "products") },
+    { key: "articles", to: "/log", label: t(ui, "articles") },
+    { key: "club", to: "/club", label: isFa ? clubUi.title_fa : clubUi.title_en },
+    { key: "tools", to: "/tools", label: t(ui, "tools") },
+  ];
+
+  function openSearch() {
+    if (window.matchMedia("(max-width: 639px)").matches) {
+      setSearchOpen(false);
+      setDrawerOpen(true);
+    } else {
+      setSearchOpen(true);
+    }
+  }
+
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openSearch();
+      } else if (event.key === "/" && !typing) {
+        event.preventDefault();
+        openSearch();
+      } else if (event.key === "Escape" && searchOpen) {
+        setSearchOpen(false);
+        setSearchQuery("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [searchOpen]);
+
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+    setSearchOpen(false);
+  }
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b-2 border-ink bg-cream">
-        <div className="mx-auto flex h-16 w-full max-w-[var(--shell-page)] items-center justify-between gap-2 px-4 sm:px-6">
-          {/* logo */}
+      <header className="sticky top-0 z-50 border-b border-ink/10 bg-cream/85 text-ink shadow-sm backdrop-blur-md supports-[backdrop-filter]:bg-cream/75">
+        <div className="mx-auto flex h-16 w-full max-w-[var(--shell-page)] items-center gap-3 px-3 sm:px-6">
+          {/* Left — persistent brand anchor */}
           <Link
             href="/"
             aria-label="BYTE home"
-            className="flex min-h-12 items-center gap-2 rounded-none px-1 py-2 hover:bg-surface-dim"
+            className="flex min-h-11 shrink-0 items-center rounded-md px-1 transition-opacity hover:opacity-80"
           >
-            {/* D1 — the locked wordmark (red dot glued to E, NO cursor —
-                the blinking caret belongs only to the footer lock) */}
             <ByteWordmark size={24} className="font-display text-xl font-bold sm:text-2xl" />
           </Link>
 
-          {/* desktop nav — 5 primary sections */}
-          <nav aria-label={t(ui, "menu_open")} className="hidden items-center gap-1 lg:flex">
-            {NAV.map((item) => (
-              <Link
-                key={item.key}
-                href={item.to}
-                aria-current={item.active ? "page" : undefined}
-                className={cn(
-                  /* Rail F4-FIX — `nav-active` scopes the world tint onto the
-                     pressed key's border when a filter is active; unsynced
-                     pages look legacy-identical. */
-                  "border-b-2 px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest transition-colors nav-active",
-                  item.active
-                    ? "border-brand text-brand-deep"
-                    : "border-transparent text-ink hover:text-brand-deep hover:border-brand",
-                )}
-              >
-                {t(ui, item.key)}
-              </Link>
-            ))}
+          {/* Center — primary routes */}
+          <nav aria-label={t(ui, "menu_open")} className="mx-auto hidden min-w-0 items-center justify-center gap-1 lg:flex">
+            {nav.map((item) => {
+              const active = item.key === "recipes"
+                ? pathname.startsWith("/recipes")
+                : item.key === "articles"
+                  ? pathname.startsWith("/log") || pathname.startsWith("/tags")
+                  : pathname.startsWith(item.to);
+              return (
+                <Link
+                  key={item.key}
+                  href={item.to}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "nav-active rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium transition-colors",
+                    "hover:border-[var(--vertical-primary)] hover:text-[var(--vertical-primary)]",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)]",
+                    active && "border-[var(--vertical-primary)] text-[var(--vertical-primary)]",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </nav>
 
-          {/* actions */}
-          <div className="flex items-center gap-2">
-            <Link
-              href="/favorites"
-              aria-label={`${t(favs, "label")} (${count})`}
-              aria-current={pathname === "/favorites" ? "page" : undefined}
-              className={cn(
-                "relative hidden h-12 w-12 items-center justify-center border-2 border-ink pressable-sm md:flex",
-                pathname === "/favorites"
-                  ? "bg-ink text-cream"
-                  : "bg-surface hover:bg-surface-dim",
-              )}
-            >
-              <Heart
-                className={cn("h-4 w-4", count > 0 && "fill-brand text-brand")}
-                aria-hidden
-              />
-              {count > 0 && (
-                <span className="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center border border-ink bg-brand px-0.5 font-mono text-[10px] font-bold leading-none text-surface" dir="ltr">
-                  {String(count).padStart(2, "0")}
-                </span>
-              )}
-            </Link>
-            {/* P1 — cart → /cart, client-mounted count badge (hidden at 0) */}
-            <CartLink className="shrink-0" />
-            {/* N1 — one-click role shortcut right next to the cart (desktop) */}
-            {effective && <AccountQuickChip account={effective} />}
-            <Link
-              href="/search"
+          {/* Right — expanding search + quick actions */}
+          <div className="ms-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {searchOpen ? (
+              <form id="header-search" onSubmit={submitSearch} role="search" className="hidden items-center sm:flex">
+                <div className="flex h-10 w-[min(16rem,22vw)] items-center gap-2 rounded-lg border border-ink/15 bg-surface px-3 transition-colors focus-within:border-[var(--vertical-primary)] focus-within:ring-2 focus-within:ring-[var(--vertical-accent)]/40">
+                  <Search size={16} className="shrink-0 text-ink-soft" aria-hidden />
+                  <input
+                    ref={searchRef}
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
+                    aria-label={t(searchUi, "input_aria")}
+                    className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-soft/70"
+                  />
+                  <button type="button" onClick={() => { setSearchOpen(false); setSearchQuery(""); }} aria-label={t(searchUi, "clear")} className="rounded p-1 text-ink-soft hover:text-ink">
+                    <X size={15} aria-hidden />
+                  </button>
+                </div>
+              </form>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => (searchOpen ? setSearchOpen(false) : openSearch())}
               aria-label={t(ui, "search")}
-              aria-current={pathname === "/search" ? "page" : undefined}
-              className={cn(
-                "flex h-12 w-12 items-center justify-center border-2 border-ink pressable-sm",
-                pathname === "/search"
-                  ? "bg-ink text-cream"
-                  : "bg-surface hover:bg-surface-dim",
-              )}
+              aria-expanded={searchOpen || drawerOpen}
+              aria-controls={searchOpen ? "header-search" : "mobile-site-search"}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-ink/10 bg-transparent text-ink-soft transition-colors hover:bg-surface-dim hover:text-[var(--vertical-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)]"
             >
-              <Search className="h-4 w-4" aria-hidden />
-            </Link>
-            {/* BYTE.ID — N1 role-aware chip / menu, plain sign-in when anon */}
+              <Search size={18} aria-hidden />
+            </button>
+
+            <IconKey href="/favorites" label={`${t(favs, "label")} (${count})`} active={pathname === "/favorites"} className="hidden md:inline-flex">
+              <span className="relative"><Heart size={18} aria-hidden />{count > 0 && <span className="absolute -end-3 -top-3 min-w-4 rounded-full bg-[var(--vertical-primary)] px-1 text-center text-[9px] font-bold text-[var(--vertical-text)]">{count}</span>}</span>
+            </IconKey>
+            <CartLink className="!size-10 !rounded-lg !border-ink/10 !bg-transparent !shadow-none hover:!bg-surface-dim" />
             {effective ? (
-              <AccountMenu account={effective} />
+              <AccountMenu account={effective} className="hidden md:flex !h-10 !rounded-lg !border-ink/10 !bg-transparent hover:!bg-surface-dim" />
             ) : (
-              <Link
-                href="/login"
-                aria-label={t(auth, "signin_aria")}
-                aria-current={pathname === "/login" || pathname === "/register" ? "page" : undefined}
-                className={cn(
-                  "hidden h-12 w-12 items-center justify-center border-2 border-ink pressable-sm md:flex",
-                  pathname === "/login" || pathname === "/register"
-                    ? "bg-ink text-cream"
-                    : "bg-surface hover:bg-surface-dim",
-                )}
-              >
-                <UserRound className="h-4 w-4" aria-hidden />
-              </Link>
+              <IconKey href="/login" label={t(auth, "signin_aria")} active={pathname === "/login" || pathname === "/register"} className="hidden md:inline-flex">
+                <UserRound size={18} aria-hidden />
+              </IconKey>
             )}
-            <RetroButton
-              tone="secondary"
+            <button
+              type="button"
               onClick={toggle}
               aria-label={t(ui, "switch_lang")}
-              className="hidden h-12 min-w-16 px-3 font-mono text-sm md:inline-flex"
+              className="hidden h-10 min-w-11 items-center justify-center rounded-lg border border-ink/10 bg-transparent px-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)] sm:inline-flex"
             >
               {isFa ? ui.toggle_to_en : ui.toggle_to_fa}
-            </RetroButton>
-            {/* THE SWITCH — warm night mode (R6 STEP A; desktop + mobile rail) */}
-            <ThemeSwitch />
+            </button>
+            <div className="hidden sm:block"><ThemeSwitch className="!h-10 !w-[4rem] !rounded-lg !shadow-none" /></div>
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label={t(ui, "menu_open")}
               aria-expanded={drawerOpen}
-              className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-surface hover:bg-surface-dim pressable-sm lg:hidden"
+              className="inline-flex size-10 items-center justify-center rounded-lg border border-ink/10 bg-transparent text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-accent)] lg:hidden"
             >
-              <Menu className="h-5 w-5" aria-hidden />
+              {drawerOpen ? <X size={19} aria-hidden /> : <Menu size={19} aria-hidden />}
             </button>
           </div>
         </div>

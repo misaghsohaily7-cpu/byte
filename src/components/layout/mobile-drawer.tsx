@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, LogOut, ShoppingBag, UserRound, Wrench, X } from "lucide-react";
+import { LogOut, Search, UserRound } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useCart } from "@/context/cart-context";
@@ -11,12 +11,18 @@ import { UI, getVerticals } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { AccountRow } from "@/components/layout/account-menu";
 import { accountDestinations, type AccountView } from "@/lib/account-nav";
-import { RetroButton } from "@/components/retro/retro-button";
-import { loadMotion, prefersReducedMotion } from "@/lib/motion";
+import { CartLink } from "@/components/layout/cart-link";
+import { ThemeSwitch } from "@/components/theme-switch";
+import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-
-/* arm-before-paint on the client, silent on the server */
-const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 interface MobileDrawerProps {
   open: boolean;
@@ -27,17 +33,11 @@ interface MobileDrawerProps {
 }
 
 /**
- * MOBILE MENU SHEET (R6 STEP C) — the old fullscreen drawer is now a
- * bottom sheet: it SLIDES UP (lazy GSAP; reduced-motion or a failed
- * import keeps it static), the backdrop tap closes it and the body
- * scroll locks while open.
- *
- * IA note: the primary five (HOME · RECIPES · TOOLS · SHOP · ME) live in
- * the bottom nav on phones (<768px) but repeat here as a compact deck,
- * because 768–1023px tablets have neither the bottom nav nor the desktop
- * nav — the sheet is their only menu. The sheet's own list is the
- * REMAINING links: articles, tags, favorites, club, about, contact —
- * plus the world chips, BYTE.ID and the language toggle.
+ * Responsive navigation sheet (Rail F6). Radix Dialog/Sheet supplies
+ * focus trapping, Escape/outside close, scroll locking and focus return;
+ * the mobile header and drawer share the same resolved account, language,
+ * cart and per-vertical token system. Physical drawer edge stays right;
+ * content direction follows FA/EN.
  */
 export function MobileDrawer({ open, onClose, currentPath, account }: MobileDrawerProps) {
   const { t, isFa, toggle } = useLanguage();
@@ -45,261 +45,157 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
   const ui = UI.header as Record<string, string>;
   const footerUi = UI.footer as Record<string, string>;
   const recipesUi = UI.recipes as Record<string, string>;
+  const searchUi = UI.search as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const auth = UI.auth as Record<string, string>;
-  const cartUi = UI.cart as Record<string, string>;
-  const acct = UI.acct as Record<string, string>;
+  const clubUi = UI.club as Record<string, string>;
   const { count: cartCount } = useCart();
   const verticals = getVerticals();
+  const [query, setQuery] = useState("");
 
-  const backdropRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const primary = [
+    { key: "recipes", to: "/recipes", label: t(ui, "recipes") },
+    { key: "products", to: "/shop", label: t(ui, "products") },
+    { key: "articles", to: "/log", label: t(ui, "articles") },
+    { key: "club", to: "/club", label: isFa ? clubUi.title_fa : clubUi.title_en },
+    { key: "tools", to: "/tools", label: t(ui, "tools") },
+  ];
+  const secondary = [
+    { key: "home", to: "/", label: t(ui, "home") },
+    { key: "favorites", to: "/favorites", label: t(favs, "label") },
+    { key: "about", to: "/about", label: t(footerUi, "about") },
+    { key: "contact", to: "/contact", label: t(footerUi, "contact") },
+  ];
 
-  // close on Escape + lock body scroll while open + put focus on the close key
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeRef.current?.focus({ preventScroll: true });
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
-
-  /* GSAP slide-up — the sheet renders VISIBLE by default; it is pushed
-     below the screen only when motion is allowed, and only until gsap
-     takes over the same transform. A failed/stalled import restores the
-     static sheet (progressive enhancement, same contract as MotionRoot). */
-  useIsoLayoutEffect(() => {
-    if (!open || prefersReducedMotion()) return;
-    let cancelled = false;
-    const armed = { panel: false };
-
-    const arm = () => {
-      if (cancelled || !panelRef.current || !backdropRef.current) return;
-      armed.panel = true;
-      panelRef.current.style.transform = "translateY(100%)";
-      backdropRef.current.style.opacity = "0";
-    };
-    const disarm = () => {
-      if (armed.panel && panelRef.current) panelRef.current.style.transform = "";
-      if (armed.panel && backdropRef.current) backdropRef.current.style.opacity = "";
-      armed.panel = false;
-    };
-
-    arm();
-    const safety = window.setTimeout(disarm, 1600); // import stalled → static sheet
-    void loadMotion().then((gsap) => {
-      window.clearTimeout(safety);
-      if (cancelled) return;
-      if (!gsap) {
-        disarm();
-        return;
-      }
-      disarm(); // gsap owns the transform from here
-      gsap.fromTo(
-        panelRef.current,
-        { yPercent: 100 },
-        { yPercent: 0, duration: 0.32, ease: "power3.out" },
-      );
-      gsap.fromTo(
-        backdropRef.current,
-        { opacity: 0 },
-        { opacity: 1, duration: 0.2, ease: "power1.out" },
-      );
-    }).catch(() => disarm());
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(safety);
-      disarm();
-    };
-  }, [open]);
-
-  if (!open) return null;
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
-
-  /* the bottom-nav five, as a compact deck (tablet coverage) */
-  const PRIMARY = [
-    { key: "home", to: "/", accent: "bg-brand" },
-    { key: "recipes", to: "/recipes", accent: "bg-mustard" },
-    { key: "tools", to: "/tools", accent: "bg-leaf" },
-    { key: "shop", to: "/shop", accent: "bg-olive" },
-    { key: "me", to: "/me", accent: "bg-brand" },
-  ] as const;
-
-  /* the remaining links (owner's list for the hamburger drawer) */
-  const REMAINING = [
-    { key: "articles", to: "/log", accent: "bg-crust" },
-    { key: "tags", to: "/tags", accent: "bg-olive" },
-    { key: "favorites", to: "/favorites", accent: "bg-brand" },
-    { key: "club", to: "/club", accent: "bg-mustard" },
-    { key: "about", to: "/about", accent: "bg-crust" },
-    { key: "contact", to: "/contact", accent: "bg-leaf" },
-  ] as const;
-
-  const labelFor = (key: string) => {
-    if (key === "favorites") return t(favs, "label");
-    if (key === "about" || key === "contact") return t(footerUi, key);
-    return t(ui, key);
-  };
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = query.trim();
+    router.push(trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : "/search");
+    setQuery("");
+    onClose();
+  }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t(ui, "menu_open")}
-      className="fixed inset-0 z-[60]"
-    >
-      {/* backdrop — tap closes (GSAP fades it in; reduced motion = instant) */}
-      <div
-        ref={backdropRef}
-        aria-hidden="true"
-        onClick={onClose}
-        className="absolute inset-0 bg-ink/70"
-      />
-
-      {/* the sheet — hard 4px shadow rising from its top edge */}
-      <div
-        ref={panelRef}
-        className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col border-x-2 border-t-2 border-ink bg-cream shadow-[0_-4px_0_0_var(--color-ink)]"
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
+      <SheetContent
+        side="right"
+        dir={isFa ? "rtl" : "ltr"}
+        aria-label={t(ui, "menu_open")}
+        className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 border-ink/10 bg-cream/95 p-0 text-ink shadow-2xl backdrop-blur-xl"
       >
-        {/* sheet top bar */}
-        <div className="flex h-16 shrink-0 items-center justify-between border-b-2 border-ink px-4 sm:px-6">
-          <span dir="ltr" className="font-display text-xl font-bold">
-            BYTE<span className="text-brand">.</span>
-          </span>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label={t(ui, "menu_close")}
-            className="flex h-12 w-12 items-center justify-center border-2 border-ink bg-surface hover:bg-surface-dim pressable-sm"
-          >
-            <X className="h-5 w-5" aria-hidden />
-          </button>
-        </div>
+        {/* Profile / brand summary */}
+        <SheetHeader className="border-b border-ink/10 p-5 pe-14 text-start">
+          <SheetTitle className="flex items-center justify-between gap-3 text-ink">
+            <Link href="/" onClick={onClose} aria-label="BYTE home" className="inline-flex items-center">
+              <span className="font-display text-2xl font-bold tracking-tight">BYTE<span className="text-brand">.</span></span>
+            </Link>
+          </SheetTitle>
+          {account ? (
+            <SheetDescription asChild>
+              <div className="mt-2 rounded-xl border border-ink/10 bg-surface p-3 text-ink">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-10 items-center justify-center rounded-full bg-[var(--vertical-muted)] text-[var(--vertical-primary)]">
+                    <UserRound size={19} aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-ink">{accountDestinations(account).triggerLabel}</span>
+                    <span dir="ltr" className="block truncate text-xs text-ink-soft">{account.email}</span>
+                  </span>
+                </div>
+              </div>
+            </SheetDescription>
+          ) : (
+            <SheetDescription className="mt-1 text-ink-soft">
+              {isFa ? "دستورها، فروشگاه و نوشته‌های بایت" : "Recipes, shop and stories from BYTE"}
+            </SheetDescription>
+          )}
+        </SheetHeader>
 
-        <nav aria-label={t(ui, "menu_open")} className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {/* the bottom-nav five — compact deck (tablets need it) */}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {PRIMARY.map((item) => (
-              <Link
-                key={item.key}
-                href={item.to}
-                onClick={onClose}
-                className="btn-key flex items-center justify-center gap-2 border-2 border-ink bg-surface px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest text-ink hover:bg-surface-dim"
-              >
-                <span
-                  aria-hidden
-                  className={cn("inline-block h-2.5 w-2.5 shrink-0 border border-ink", item.accent)}
-                />
-                {t(ui, item.key)}
-              </Link>
-            ))}
-          </div>
+        <div className="flex-1 space-y-6 overflow-y-auto p-4 sm:p-5">
+          {/* Full-width drawer search */}
+          <form role="search" onSubmit={submitSearch}>
+            <label htmlFor="mobile-site-search" className="sr-only">{t(searchUi, "input_aria")}</label>
+            <div className="flex h-12 items-center gap-2 rounded-xl border border-ink/15 bg-surface px-3 transition-colors focus-within:border-[var(--vertical-primary)] focus-within:ring-2 focus-within:ring-[var(--vertical-accent)]/40">
+              <Search size={18} className="shrink-0 text-ink-soft" aria-hidden />
+              <Input
+                id="mobile-site-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
+                autoComplete="off"
+                className="h-auto min-w-0 border-0 bg-transparent px-0 py-2 text-sm shadow-none focus-visible:border-0 focus-visible:ring-0"
+              />
+              <button type="submit" className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-[var(--vertical-primary)] hover:bg-[var(--vertical-muted)]">
+                {isFa ? "بگرد" : "Go"}
+              </button>
+            </div>
+          </form>
 
-          {/* remaining links */}
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {REMAINING.map((item) => (
-              <Link
-                key={item.key}
-                href={item.to}
-                onClick={onClose}
-                className="group flex min-h-14 items-center justify-between gap-3 border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest text-ink shadow-hard hover-lift"
-              >
-                <span className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden
-                    className={cn("inline-block h-3 w-3 shrink-0 border border-ink", item.accent)}
-                  />
-                  <span className="truncate">{labelFor(item.key)}</span>
-                </span>
-                <Arrow
-                  className="h-4 w-4 shrink-0 text-ink-soft transition-colors group-hover:text-brand-deep"
-                  aria-hidden
-                />
-              </Link>
-            ))}
-          </div>
-
-          {/* worlds — demoted to a secondary chip row (CHANGE 2) */}
-          <div className="mt-6 border-2 border-dashed border-line p-4">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
-              {t(recipesUi, "filter_world")}
+          {/* Primary destinations */}
+          <nav aria-label={t(ui, "menu_open")} className="space-y-1">
+            <p className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+              {isFa ? "کاوش" : "Explore"}
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {verticals.map((v) => {
-                const c = getVerticalColor(v.color);
+            {primary.map((item) => {
+              const active = item.key === "recipes"
+                ? currentPath.startsWith("/recipes")
+                : item.key === "articles"
+                  ? currentPath.startsWith("/log") || currentPath.startsWith("/tags")
+                  : currentPath.startsWith(item.to);
+              return (
+                <Link
+                  key={item.key}
+                  href={item.to}
+                  onClick={onClose}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-12 items-center justify-between rounded-lg px-3 text-sm font-semibold transition-colors",
+                    active
+                      ? "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]"
+                      : "text-ink hover:bg-surface-dim",
+                  )}
+                >
+                  {item.label}
+                  <span className="text-xs text-ink-soft" aria-hidden>→</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Vertical filter chips — generous tap targets */}
+          <section aria-labelledby="mobile-world-heading">
+            <h2 id="mobile-world-heading" className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+              {t(recipesUi, "filter_world")}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {verticals.map((vertical) => {
+                const color = getVerticalColor(vertical.color);
                 return (
                   <Link
-                    key={v.id}
-                    href={`/recipes?vertical=${v.id}`}
+                    key={vertical.id}
+                    href={`/recipes?vertical=${encodeURIComponent(vertical.id)}`}
                     onClick={onClose}
-                    className="btn-key border-2 border-ink bg-surface px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-ink hover:bg-surface-dim"
+                    {...color.data}
+                    className={cn(
+                      "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                      "border-ink/10 bg-[var(--vertical-muted)] text-[var(--vertical-text)] hover:border-[var(--vertical-primary)]",
+                    )}
                   >
-                    <span className="flex items-center gap-1.5">
-                      <span aria-hidden {...c.data} className={cn("inline-block h-2 w-2 border border-ink", c.bg)} />
-                      {isFa ? v.name_fa : v.name_en}
-                    </span>
+                    <span aria-hidden className="size-2 rounded-full bg-[var(--vertical-primary)]" />
+                    {isFa ? vertical.name_fa : vertical.name_en}
                   </Link>
                 );
               })}
             </div>
-            <p className="mt-3 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-widest text-ink-soft">
-              <Wrench className="h-3 w-3" aria-hidden />
-              /recipes?vertical=…
-            </p>
-          </div>
+          </section>
 
-          {/* P1 — cart row (count badge, hidden at 0) */}
-          <Link
-            href="/cart"
-            onClick={onClose}
-            className="mt-4 flex min-h-14 items-center justify-between gap-3 border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest text-ink shadow-hard hover-lift"
-          >
-            <span className="flex min-w-0 items-center gap-3">
-              <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="truncate">
-                {isFa ? cartUi.label_fa : cartUi.label_en}
-              </span>
-            </span>
-            {cartCount > 0 ? (
-              <span
-                dir="ltr"
-                className="flex h-5 min-w-5 items-center justify-center border border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink"
-              >
-                {cartCount}
-              </span>
-            ) : (
-              <Arrow className="h-4 w-4 shrink-0" aria-hidden />
-            )}
-          </Link>
-
-          {/* BYTE.ID — N1 role-aware section (direct links, no nested
-              menu) / plain sign-in row when anonymous */}
-          {account ? (
-            <div className="mt-4">
-              <p className="flex items-center justify-between gap-2 border-2 border-ink bg-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
-                <span dir="ltr">{accountDestinations(account).triggerLabel}</span>
-                <span dir="ltr" className="truncate font-normal normal-case opacity-70">
-                  {account.email}
-                </span>
-              </p>
-              <div className="border-x-2 border-b-2 border-ink">
+          {/* Account destinations */}
+          <section className="border-t border-ink/10 pt-4">
+            {account ? (
+              <div className="overflow-hidden rounded-xl border border-ink/10 bg-surface">
                 {accountDestinations(account).items.map((item) => (
-                  <AccountRow
-                    key={item.key}
-                    item={item}
-                    onAction={onClose}
-                    className="min-h-14 border-t border-ink/15 bg-surface p-4 text-ink shadow-hard hover:bg-surface-dim"
-                  />
+                  <AccountRow key={item.key} item={item} onAction={onClose} className="min-h-12 border-b border-ink/5 px-3 py-2 hover:bg-surface-dim last:border-0" />
                 ))}
                 <button
                   type="button"
@@ -308,51 +204,43 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     void signOut({ redirect: false }).then(() => router.push("/"));
                   }}
                   aria-label={t(auth, "signout_aria")}
-                  className="flex min-h-14 w-full items-center gap-3 border-t border-ink/15 bg-surface p-4 text-start text-ink shadow-hard hover:bg-surface-dim"
+                  className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start text-sm font-medium text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink"
                 >
-                  <LogOut className="h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
-                  <span className="min-w-0 flex-1">
-                    <span dir="rtl" className="block truncate text-sm font-bold leading-5 text-brand-deep">
-                      {acct.signout_fa ?? t(auth, "signout")}
-                    </span>
-                    <span
-                      dir="ltr"
-                      className="block truncate font-mono text-[9px] font-bold uppercase tracking-widest text-brand-deep/60"
-                    >
-                      {acct.signout_en ?? "SIGN OUT"}
-                    </span>
-                  </span>
+                  <LogOut size={17} aria-hidden />
+                  {isFa ? "خروج از حساب" : "Sign out"}
                 </button>
               </div>
+            ) : (
+              <Link href="/login" onClick={onClose} className="flex min-h-12 items-center gap-3 rounded-lg px-3 font-semibold text-ink transition-colors hover:bg-surface-dim">
+                <UserRound size={18} aria-hidden />
+                {t(auth, "signin_short")}
+              </Link>
+            )}
+            <div className="mt-3 grid grid-cols-2 gap-1">
+              {secondary.map((item) => (
+                <Link key={item.key} href={item.to} onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-surface-dim hover:text-ink">
+                  {item.label}
+                </Link>
+              ))}
             </div>
-          ) : (
-            <Link
-              href="/login"
-              onClick={onClose}
-              className="mt-4 flex min-h-14 items-center justify-between gap-3 border-2 border-ink bg-surface p-4 font-mono text-sm font-bold uppercase tracking-widest shadow-hard hover-lift"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <UserRound className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="truncate">{t(auth, "signin_short")}</span>
-              </span>
-              <Arrow className="h-4 w-4 shrink-0" aria-hidden />
-            </Link>
-          )}
-        </nav>
+          </section>
+        </div>
 
-        {/* sheet footer: language toggle */}
-        <div className="shrink-0 border-t-2 border-ink p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
-          <RetroButton
-            tone="mustard"
+        {/* Bottom rail: cart, language and theme */}
+        <SheetFooter className="grid grid-cols-[1fr_auto_auto] items-center gap-2 border-t border-ink/10 bg-surface/80 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <CartLink className="!h-11 !w-full !justify-start !rounded-lg !border-ink/10 !bg-transparent !px-3 !shadow-none hover:!bg-surface-dim" />
+          <button
+            type="button"
             onClick={toggle}
             aria-label={t(ui, "switch_lang")}
-            className="w-full font-mono text-sm"
+            className="h-11 rounded-lg border border-ink/10 px-3 text-sm font-semibold text-ink-soft hover:bg-surface-dim hover:text-ink"
           >
             {isFa ? ui.toggle_to_en : ui.toggle_to_fa}
-            <span aria-hidden className="ms-2 opacity-60">· {currentPath}</span>
-          </RetroButton>
-        </div>
-      </div>
-    </div>
+          </button>
+          <ThemeSwitch className="!h-11 !w-[4rem] !rounded-lg !shadow-none" />
+          <span className="sr-only">{cartCount} {isFa ? "کالا در سبد" : "items in cart"}</span>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
   );
 }
