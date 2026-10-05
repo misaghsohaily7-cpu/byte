@@ -71,3 +71,16 @@ download/
 
 # ONT3a: USDA fetch cache (never commit)
 .cache/
+
+# generated output / editor scratch
+/dist/
+.eslintcache
+*.bak
+*.tmp
+*.swp
+*.swo
+*.orig
+
+# user-generated media (preserve a directory marker if one is added)
+/public/uploads/*
+!/public/uploads/.gitkeep

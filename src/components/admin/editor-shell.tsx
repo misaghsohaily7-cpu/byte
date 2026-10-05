@@ -22,10 +22,15 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Globe, LoaderCircle } from "lucide-react";
+import { Eye, EyeOff, Globe, LoaderCircle, TriangleAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { SlugChip } from "@/components/admin/field-affordances";
+import {
+  blockerLabels,
+  gatePublishAction,
+  type PublishBlocker,
+} from "@/lib/editor/publish-blockers";
 
 export interface EditorTab {
   /** URL key (e.g. "family", "builder") */
@@ -97,6 +102,7 @@ export function EditorShell({
   entityId,
   statusScope,
   statusDirty,
+  publishBlockers,
   children,
 }: {
   type: "RECIPE" | "ARTICLE" | "PRODUCT";
@@ -113,6 +119,14 @@ export function EditorShell({
   /** label of the ACTIVE tab, e.g. "FAMILY" / "SEO" — keeps the badge unambiguous */
   statusScope: string;
   statusDirty: boolean;
+  /**
+   * Rail E1 — the recipe island reports its LIVE publish blockers (pure
+   * calculatePublishBlockers) up here. While any exist, PUBLISH clicks
+   * (FA / EN / ALL) are disabled and the blockers are shown in place;
+   * UNPUBLISH stays possible — a live-but-incomplete recipe must remain
+   * pullable. Articles/products leave this undefined → legacy behavior.
+   */
+  publishBlockers?: PublishBlocker[];
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -211,37 +225,58 @@ export function EditorShell({
                 ["fa", "FA", publish.statusFa === "published"],
                 ["en", "EN", publish.statusEn === "published"],
               ] as Array<["fa" | "en", string, boolean]>
-            ).map(([locale, label, on]) => (
-              <button
-                key={locale}
-                type="button"
-                onClick={() => void doPublish(locale, on ? "unpublish" : "publish")}
-                disabled={!!publishing}
-                aria-pressed={on}
-                className={cn(
-                  "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
-                  on ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
-                )}
-              >
-                {on ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
-                {label}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => void doPublish("all", publish.published ? "unpublish" : "publish")}
-              disabled={!!publishing}
-              aria-pressed={publish.published}
-              className={cn(
-                "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
-                publish.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
-              )}
-            >
-              {publishing ? <LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" /> : <Globe className="mr-1 inline h-3.5 w-3.5" />}
-              {publish.published ? "PUBLIC" : "HIDDEN"}
-            </button>
+            ).map(([locale, label, on]) => {
+              const action: "publish" | "unpublish" = on ? "unpublish" : "publish";
+              const blocked = gatePublishAction(action, publishBlockers ?? []);
+              return (
+                <button
+                  key={locale}
+                  type="button"
+                  onClick={() => void doPublish(locale, action)}
+                  disabled={!!publishing || blocked}
+                  aria-pressed={on}
+                  aria-label={blocked ? `${label} publish blocked — ${blockerLabels(publishBlockers ?? []).join(", ")}` : undefined}
+                  title={blocked ? blockerLabels(publishBlockers ?? []).join(" · ") : undefined}
+                  className={cn(
+                    "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
+                    on ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
+                  )}
+                >
+                  {on ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
+                  {label}
+                </button>
+              );
+            })}
+            {(() => {
+              const action: "publish" | "unpublish" = publish.published ? "unpublish" : "publish";
+              const blocked = gatePublishAction(action, publishBlockers ?? []);
+              return (
+                <button
+                  type="button"
+                  onClick={() => void doPublish("all", action)}
+                  disabled={!!publishing || blocked}
+                  aria-pressed={publish.published}
+                  aria-label={blocked ? `publish blocked — ${blockerLabels(publishBlockers ?? []).join(", ")}` : undefined}
+                  title={blocked ? blockerLabels(publishBlockers ?? []).join(" · ") : undefined}
+                  className={cn(
+                    "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
+                    publish.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
+                  )}
+                >
+                  {publishing ? <LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" /> : <Globe className="mr-1 inline h-3.5 w-3.5" />}
+                  {publish.published ? "PUBLIC" : "HIDDEN"}
+                </button>
+              );
+            })()}
           </div>
         </div>
+        {/* Rail E1 — the blocker list, the SAME oracle the standalone editor chips on */}
+        {publishBlockers && publishBlockers.length > 0 && !publish.published && (
+          <p className="mt-3 flex flex-wrap items-center gap-1.5 border-2 border-mustard bg-mustard/10 px-2 py-1 font-mono text-[10px] text-crust" role="status">
+            <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
+            publish blocked: {blockerLabels(publishBlockers).join(" · ")}
+          </p>
+        )}
       </div>
 
       {/* ── tab bar (?tab= is the ONE URL convention) ──────────── */}

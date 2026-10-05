@@ -41,6 +41,11 @@ import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affo
 import dynamic from "next/dynamic";
 import { toNumber } from "@/lib/bread-math";
 import { startAutosaveTicker } from "@/lib/editor/autosave-ticker";
+import {
+  blockerLabels,
+  calculatePublishBlockers,
+  type PublishBlocker,
+} from "@/lib/editor/publish-blockers";
 import { modeSwitchApply, syncMeasureModes } from "@/lib/editor/measure-mode-sync";
 import { tabAfterKey } from "@/lib/editor/tablist-keys";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
@@ -82,6 +87,7 @@ export function RecipeEditor({
   forcedTab,
   onDirtyChange,
   initialRegistries = null,
+  onPublishGate,
 }: {
   initialRecipe: AdminRecipeFull;
   /** U — embedded in the shared EditorShell: no own header/tab-bar/publish */
@@ -90,6 +96,9 @@ export function RecipeEditor({
   forcedTab?: Tab;
   /** U — dirty report for the shell save-status badge */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Rail E1 — live publish-blockers report; the shell defers its publish
+   *  row to this (fail-closed: unknown = blocked until reported). */
+  onPublishGate?: (blockers: PublishBlocker[]) => void;
   /** Rail F3 — the server page already loaded getRegistries(): it rides IN
    * as the initial state so the island's own duplicate bundle fetch is gone
    * (tag creation still appends into local state). */
@@ -425,19 +434,22 @@ export function RecipeEditor({
     }
   }
 
-  /* ── publish gate ───────────────────────────────────────── */
+  /* ── publish gate ─────────────────────────────────────────
+     Rail E1 — the rule is the EXTRACTED pure function (same oracle the
+     unified shell header now defers to); the island keeps rendering its
+     chip and additionally REPORTS the gate upward through
+     onPublishGate so the shell's publish row is blocked in — fail-closed. */
   const selectedVariation = variations.find((v) => v.id === selectedVariationId) ?? variations[0];
-  const blockers: string[] = [];
-  if (!base.titleFa.trim()) blockers.push("FA title");
-  if (!base.titleEn.trim()) blockers.push("EN title");
-  if (!selectedVariation || !selectedVariation.formula.some((f) => f.isFlour && f.bakersPct > 0))
-    blockers.push("≥1 flour in formula");
-  const hasTarget =
-    selectedVariation &&
-    ((selectedVariation.targetPieces > 0 && selectedVariation.targetWeightPerPieceG > 0));
-  if (!hasTarget) blockers.push("target (pieces×weight or total)");
-  if (!selectedVariation || !selectedVariation.steps.some((s) => s.text_fa.trim()))
-    blockers.push("≥1 step with FA text");
+  const gateBlockers = calculatePublishBlockers({
+    titleFa: base.titleFa,
+    titleEn: base.titleEn,
+    variation: selectedVariation ?? null,
+  });
+  const blockers = blockerLabels(gateBlockers);
+  const onBlockersKey = blockers.join("|");
+  useEffect(() => {
+    onPublishGate?.(gateBlockers);
+  }, [onBlockersKey]);
 
   const selected = variations.find((v) => v.id === selectedVariationId) ?? null;
   const patchVariation = useCallback(

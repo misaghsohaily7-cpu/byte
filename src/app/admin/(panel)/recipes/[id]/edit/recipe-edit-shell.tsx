@@ -18,6 +18,10 @@ import { EditorShell, useEditorTab } from "@/components/admin/editor-shell";
 import { RecipeEditClient } from "./edit-client";
 import { RecipeEditor } from "../editor/recipe-editor";
 import type { RegistryBundle } from "../editor/bread-builder-shared";
+import {
+  calculatePublishBlockers,
+  type PublishBlocker,
+} from "@/lib/editor/publish-blockers";
 
 type FamilyRecipe = React.ComponentProps<typeof RecipeEditClient>["recipe"];
 type FullRecipe = React.ComponentProps<typeof RecipeEditor>["initialRecipe"];
@@ -66,6 +70,9 @@ export function RecipeEditShell({
   const { active, setTab } = useEditorTab(TAB_KEYS, "family");
   const [familyDirty, setFamilyDirty] = useState(false);
   const [builderDirty, setBuilderDirty] = useState(false);
+  /* Rail E1 — the builder island's live publish gate (fail-closed: until
+   * the first report lands, the list stays at the SERVER-known blockers). */
+  const [publishBlockers, setPublishBlockers] = useState<PublishBlocker[] | null>(null);
 
   const isFamily = active === "family";
   const builderTab = BUILDER_TAB[active] ?? "BASE";
@@ -86,6 +93,7 @@ export function RecipeEditShell({
       publishApi={`/api/admin/recipes/${full.id}/publish`}
       entityId={full.id}
       statusScope={active.toUpperCase()}
+      publishBlockers={publishBlockers ?? serverKnownBlockers(full)}
       statusDirty={isFamily ? familyDirty : builderDirty}
     >
       {/* both islands stay mounted; `hidden` preserves their state */}
@@ -106,8 +114,19 @@ export function RecipeEditShell({
           forcedTab={builderTab}
           onDirtyChange={setBuilderDirty}
           initialRegistries={registries}
+          onPublishGate={setPublishBlockers}
         />
       </div>
     </EditorShell>
   );
+}
+
+/** The FIRST blockers render, computed from the server-known payload — the
+ * gate is live from paint one (the builder island then reports live edits). */
+function serverKnownBlockers(full: FullRecipe): PublishBlocker[] {
+  return calculatePublishBlockers({
+    titleFa: full.titleFa,
+    titleEn: full.titleEn,
+    variation: full.variations[0] ?? null,
+  });
 }

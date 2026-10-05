@@ -1,0 +1,96 @@
+/**
+ * publish-blockers.test.ts — Rail E1: pins the publish gate as ONE pure
+ * oracle shared by the standalone editor AND the unified shell header.
+ * Labels are the exact strings the editor chip prints (G2 — no drift).
+ */
+import { describe, expect, it } from "vitest";
+
+import {
+  blockerLabels,
+  calculatePublishBlockers,
+  gatePublishAction,
+} from "./publish-blockers";
+
+const completeVariation = {
+  formula: [
+    { isFlour: true, bakersPct: 100 },
+    { isFlour: false, bakersPct: 60 },
+  ],
+  targetPieces: 4,
+  targetWeightPerPieceG: 220,
+  steps: [{ text_fa: "خمیر کنید" }, { text_fa: "پخت" }],
+};
+
+describe("Rail E1 — calculatePublishBlockers", () => {
+  it("a complete recipe (titles + selected variation) has ZERO blockers", () => {
+    expect(calculatePublishBlockers({ titleFa: "نان بربری", titleEn: "Barbari", variation: completeVariation })).toEqual([]);
+  });
+
+  it("missing FA title is blocked with the exact chip label", () => {
+    const b = blockerLabels(calculatePublishBlockers({ titleFa: "  ", titleEn: "Barbari", variation: completeVariation }));
+    expect(b).toEqual(["FA title"]);
+  });
+
+  it("missing EN title is blocked; only its own code appears", () => {
+    expect(blockerLabels(calculatePublishBlockers({ titleFa: "عنوان", titleEn: "", variation: completeVariation }))).toEqual(["EN title"]);
+  });
+
+  it("a bakery variation WITHOUT flour (zero-pct flour rows don't count) blocks", () => {
+    const b = calculatePublishBlockers({
+      titleFa: "x",
+      titleEn: "y",
+      variation: { ...completeVariation, formula: [{ isFlour: true, bakersPct: 0 }, { isFlour: false, bakersPct: 55 }] },
+    });
+    expect(blockerLabels(b)).toContain("≥1 flour in formula");
+    expect(b.find((x) => x.code === "flour")).toBeDefined();
+  });
+
+  it("a flour row with mass but not marked isFlour does NOT satisfy the gate (mirrors the standalone criterion)", () => {
+    const b = blockerLabels(calculatePublishBlockers({
+      titleFa: "x",
+      titleEn: "y",
+      variation: { ...completeVariation, formula: [{ isFlour: false, bakersPct: 100 }] },
+    }));
+    expect(b).toContain("≥1 flour in formula");
+  });
+
+  it("missing target (pieces×weight) blocks; pieces=1 with a real total passes", () => {
+    const missing = calculatePublishBlockers({ titleFa: "x", titleEn: "y", variation: { ...completeVariation, targetPieces: 0 } });
+    expect(blockerLabels(missing)).toContain("target (pieces×weight or total)");
+
+    const singlePiece = { ...completeVariation, targetPieces: 1, targetWeightPerPieceG: 900 };
+    expect(blockerLabels(calculatePublishBlockers({ titleFa: "x", titleEn: "y", variation: singlePiece }))).not.toContain("target (pieces×weight or total)");
+  });
+
+  it("no FA-text step blocks", () => {
+    const b = blockerLabels(calculatePublishBlockers({
+      titleFa: "x",
+      titleEn: "y",
+      variation: { ...completeVariation, steps: [{ text_fa: "" }, { text_fa: null }] },
+    }));
+    expect(b).toContain("≥1 step with FA text");
+  });
+
+  it("no variation selected → every variation-level blocker (null-safe)", () => {
+    const b = blockerLabels(calculatePublishBlockers({ titleFa: "", titleEn: "", variation: null }));
+    expect(b).toEqual(["FA title", "EN title", "≥1 flour in formula", "target (pieces×weight or total)", "≥1 step with FA text"]);
+  });
+
+  it("multiple problems accumulate in the documented order", () => {
+    const b = blockerLabels(calculatePublishBlockers({ titleFa: "", titleEn: "y", variation: { ...completeVariation, targetWeightPerPieceG: 0 } }));
+    expect(b).toEqual(["FA title", "target (pieces×weight or total)"]);
+  });
+});
+
+describe("Rail E1 — gatePublishAction (the shell button gate)", () => {
+  const some = calculatePublishBlockers({ titleFa: "", titleEn: "", variation: null });
+
+  it("PUBLISH is blocked while blockers exist", () => {
+    expect(gatePublishAction("publish", some)).toBe(true);
+    expect(gatePublishAction("publish", [])).toBe(false);
+  });
+
+  it("UNPUBLISH is NEVER blocked (a live-but-incomplete recipe stays pullable)", () => {
+    expect(gatePublishAction("unpublish", some)).toBe(false);
+  });
+});
