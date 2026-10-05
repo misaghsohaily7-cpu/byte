@@ -105,6 +105,23 @@ export async function getRecipeNutrition(slug: string): Promise<RecipeNutrition 
 }
 
 /**
+ * Rail E8 — draft-tolerant sibling for the editor PREVIEW route: identical
+ * math, but the published gate is dropped so a draft's calorie card renders
+ * exactly as it will once published. Server-only; the preview route gates on
+ * editor+ before calling.
+ */
+export async function getRecipePreviewNutrition(slug: string): Promise<RecipeNutrition | null> {
+  const recipe = await db.recipe.findFirst({
+    where: { slug },
+    select: { servings: true, variations: FIRST_VARIATION_SELECT },
+  });
+  const variation = recipe?.variations[0];
+  if (!recipe || !variation) return null;
+  const facts = await factsFor(variation.items.map((i) => i.ingredientId));
+  return computeFor(variation, recipe.servings, facts);
+}
+
+/**
  * Every published recipe → a compact badge summary. THREE queries total
  * (recipes, one batched facts read, then pure math per recipe) — the list
  * page stays within the SSR budget at any registry size.

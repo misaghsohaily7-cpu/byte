@@ -600,6 +600,36 @@ export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | unde
   return row ? mapRecipe(row) : undefined;
 }
 
+/**
+ * Rail E8 — DRAFT-TOLERANT twin of getRecipeBySlug for the editor PREVIEW
+ * routes ONLY. Identical include + mapper (so the preview is pixel-identical
+ * to the public page), but the published/approval gates are dropped — this
+ * returns the CURRENT draft state, including for a recipe that is live.
+ * Server-only; the preview routes gate on editor+ BEFORE calling this, so a
+ * draft row never reaches an unauthenticated caller. Pro content is included
+ * (the editor authored it — preview must show the real thing).
+ */
+export async function getRecipePreviewBySlug(slug: string): Promise<RecipeFamily | undefined> {
+  const row = await db.recipe.findFirst({
+    where: { slug },
+    include: FULL_RECIPE_INCLUDE,
+  });
+  return row ? mapRecipe(row, true) : undefined;
+}
+
+/**
+ * Rail E8 — the preview snapshot: the public site bundle with the draft
+ * recipe SWAPPED IN place of any published twin of the same slug (spec:
+ * preview shows what the NEXT publish will look like, not the live row).
+ * Pure merge is exported below for tests.
+ */
+export function mergePreviewRecipes(
+  published: RecipeFamily[],
+  draft: RecipeFamily,
+): RecipeFamily[] {
+  return [...published.filter((r) => r.slug !== draft.slug), draft];
+}
+
 export async function getVariation(
   recipeSlug: string,
   variationSlug: string,
@@ -1103,10 +1133,26 @@ export async function buildContentSnapshot(
   };
 }
 
+/**
+ * Rail E8 — the FULL preview bundle: the public snapshot with the draft
+ * swapped in. Returns null when the slug is unknown entirely (→ 404).
+ * Callers MUST have already gated on editor+ before calling.
+ */
+export async function buildPreviewSnapshot(
+  slug: string,
+): Promise<{ snapshot: ContentSnapshot; draft: RecipeFamily } | null> {
+  const draft = await getRecipePreviewBySlug(slug);
+  if (!draft) return null;
+  const base = await buildContentSnapshot();
+  return {
+    snapshot: { ...base, recipes: mergePreviewRecipes(base.recipes, draft) },
+    draft,
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* PHASE 1.3 — homepage dynamic queries (server components)            */
 /* ------------------------------------------------------------------ */
-
 /** Homepage "Featured Recipes" — published + featured, seed order, capped. */
 export async function getFeaturedRecipes(limit = 6): Promise<RecipeFamily[]> {
   const rows = await db.recipe.findMany({

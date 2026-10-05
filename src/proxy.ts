@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isPreviewPath } from "@/lib/editor/preview-access";
 
 /**
  * BYTE — REQUEST-ID PROXY (MEGA P5; the Next 16 successor of the deprecated
@@ -40,6 +41,14 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("x-request-id", id);
+
+  /* Rail E8 — DRAFT PREVIEW responses must never be cached or indexed by any
+     layer. Same rule for every /preview/* path (the routes gate auth; this
+     is the transport half: no-store + X-Robots-Tag). */
+  if (isPreviewPath(request.nextUrl.pathname)) {
+    response.headers.set("Cache-Control", "no-store, private");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
   return response;
 }
 

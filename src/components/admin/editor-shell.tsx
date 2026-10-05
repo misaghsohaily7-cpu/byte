@@ -22,10 +22,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Globe, LoaderCircle, Redo2, TriangleAlert, Undo2 } from "lucide-react";
+import { Eye, EyeOff, ExternalLink, Globe, LoaderCircle, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { SlugChip } from "@/components/admin/field-affordances";
+import { previewRecipeHref } from "@/lib/editor/preview-access";
 import {
   blockerLabels,
   gatePublishAction,
@@ -252,6 +253,19 @@ export function EditorShell({
 
           {/* PUBLISH — lives ONLY here (islands carry no publish UI) */}
           <div className="flex flex-wrap items-center gap-2">
+            {/* Rail E8 — open the DRAFT on the public chrome (new tab) */}
+            {type === "RECIPE" && slug && (
+              <a
+                href={previewRecipeHref(slug)}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Preview this recipe (current draft) in a new tab"
+                className="pressable-sm flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink"
+              >
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                Preview
+              </a>
+            )}
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
               publish:
             </span>

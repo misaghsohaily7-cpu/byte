@@ -84,3 +84,18 @@ describe("Rail E4 — Undo/Redo toolbar (SSR)", () => {
     expect(html).not.toContain('aria-label="Redo"');
   });
 });
+
+describe("Rail E8 — Preview button (Test 7b)", () => {
+  it("a RECIPE shell shows a new-tab Preview link to the draft route", () => {
+    const html = renderToString(<EditorShell {...base} />);
+    expect(html).toContain('href="/preview/recipes/barbari"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain("Preview");
+  });
+
+  it("an ARTICLE shell shows NO recipe preview link", () => {
+    const html = renderToString(<EditorShell {...base} type="ARTICLE" />);
+    expect(html).not.toContain("/preview/recipes/");
+  });
+});
