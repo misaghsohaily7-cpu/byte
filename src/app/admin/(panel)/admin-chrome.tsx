@@ -242,13 +242,26 @@ function NavLinks({
   isAdmin: boolean;
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
 }) {
-  /* P2 role panels — editors get EXACTLY Content / Approvals / Ingredients.
-     Everything else (dashboard, per-type lists, partners, users, members,
-     comments, tags, ingredients, import, media, settings) is admin-only
-     nav; those pages additionally 403 and their APIs enforce independently.
-     (Draft badges still ride on the per-type lists where the role may see
-     them — the matrix itself never widens here.) */
-  const EDITOR_NAV = new Set(["/admin/content", "/admin/approvals", "/admin/ingredients"]);
+  /* P2 role panels — editors get the CREATE/WORKFLOW/REGISTRY deck they
+     actually have API access to (every entry below is requirePanel, never
+     requireAdmin — verified per route):
+       WORKSPACE   Content · Recipes (the searchable/filtered/paged list)
+       MODERATION  Approvals
+       REGISTRIES  Ingredients · Tags · Media · Import
+     Rail E2 widened this set: Recipes/Tags/Media/Import were already
+     editor-accessible (requirePanel APIs, no admin page gate) but missing
+     from the nav, forcing editors through the un-searchable /admin/content.
+     OWNERS (settings/users/members) and per-type Articles/Products lists
+     stay admin-only in the nav. */
+  const EDITOR_NAV = new Set([
+    "/admin/content",
+    "/admin/recipes",
+    "/admin/approvals",
+    "/admin/ingredients",
+    "/admin/tags",
+    "/admin/media",
+    "/admin/import",
+  ]);
   const groups = NAV_GROUPS.map((g) => ({
     ...g,
     items: g.items.filter((item) => isAdmin || EDITOR_NAV.has(item.href)),
