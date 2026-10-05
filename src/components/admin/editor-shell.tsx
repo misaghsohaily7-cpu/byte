@@ -27,6 +27,8 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { SlugChip } from "@/components/admin/field-affordances";
 import { previewRecipeHref } from "@/lib/editor/preview-access";
+import { SaveStatusIndicator } from "@/components/editor/save-status-indicator";
+import type { SaveState } from "@/lib/editor/save-state";
 import {
   blockerLabels,
   gatePublishAction,
@@ -110,6 +112,8 @@ export function EditorShell({
   canUndo = false,
   canRedo = false,
   undoLabel,
+  saveState,
+  onSaveRetry,
   children,
 }: {
   type: "RECIPE" | "ARTICLE" | "PRODUCT";
@@ -141,6 +145,10 @@ export function EditorShell({
   canRedo?: boolean;
   /** label of the next undo target, shown as the Undo tooltip */
   undoLabel?: string | null;
+  /** Rail E6 — the island's save lifecycle (undefined for articles/products). */
+  saveState?: SaveState | null;
+  /** Rail E6 — retry verb for the error state (bound on the island). */
+  onSaveRetry?: () => void;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -233,10 +241,22 @@ export function EditorShell({
               />
             )}
           </nav>
-          {/* save-status slot — ACTIVE scope only */}
+          {/* Rail E6 — continuous save lifecycle (idle/dirty/saving/saved/error) */}
+          {saveState && (
+            <span className="ml-auto flex items-center gap-2">
+              <SaveStatusIndicator
+                status={saveState.status}
+                lastSavedAt={saveState.lastSavedAt}
+                error={saveState.error}
+                onRetry={onSaveRetry}
+              />
+            </span>
+          )}
+          {/* save-status slot — ACTIVE scope only (WHICH tab is dirty) */}
           <span
             className={cn(
-              "ml-auto border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest",
+              saveState ? "" : "ml-auto",
+              "border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest",
               statusDirty
                 ? "border-mustard bg-mustard/20 text-crust"
                 : "border-leaf-deep bg-leaf/10 text-leaf-deep",

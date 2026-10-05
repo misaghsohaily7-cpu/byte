@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Eye,
@@ -51,6 +51,12 @@ import {
   UNDO_STACK_MAX,
   type UndoBridge,
 } from "@/lib/editor/undo-stack";
+import {
+  INITIAL_SAVE_STATE,
+  canStartSave,
+  saveReducer,
+  type SaveState,
+} from "@/lib/editor/save-state";
 import { modeSwitchApply, syncMeasureModes } from "@/lib/editor/measure-mode-sync";
 import { tabAfterKey } from "@/lib/editor/tablist-keys";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
@@ -95,6 +101,8 @@ export function RecipeEditor({
   onPublishGate,
   onHistoryBridge,
   onHistoryChange,
+  onSaveStatusChange,
+  onSaveRetryReady,
 }: {
   initialRecipe: AdminRecipeFull;
   /** U — embedded in the shared EditorShell: no own header/tab-bar/publish */
@@ -110,6 +118,10 @@ export function RecipeEditor({
   onHistoryBridge?: (bridge: UndoBridge | null) => void;
   /** Rail E4 — fired after every history change so the shell re-reads state. */
   onHistoryChange?: () => void;
+  /** Rail E6 — the save-lifecycle state report for the shell indicator. */
+  onSaveStatusChange?: (state: SaveState) => void;
+  /** Rail E6 — registers the retry verb (error state → re-save). */
+  onSaveRetryReady?: (retry: (() => void) | null) => void;
   /** Rail F3 — the server page already loaded getRegistries(): it rides IN
    * as the initial state so the island's own duplicate bundle fetch is gone
    * (tag creation still appends into local state). */
@@ -163,7 +175,12 @@ export function RecipeEditor({
   );
   const [registries, setRegistries] = useState<RegistryBundle | null>(initialRegistries);
   const [autosaveDirty, setAutosaveDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
+  /* Rail E6 — the save-lifecycle machine (idle/dirty/saving/saved/error).
+     `saving` is derived so the ticker guard + button spinners stay unchanged. */
+  const [saveState, dispatchSave] = useReducer(saveReducer, INITIAL_SAVE_STATE);
+  const saving = saveState.status === "saving";
+  const saveStateRef = useRef(saveState);
+  saveStateRef.current = saveState;
   const [publishing, setPublishing] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [tagInput, setTagInput] = useState("");
@@ -221,7 +238,11 @@ export function RecipeEditor({
   );
   const cleanRef = useRef(snapshot);
   useEffect(() => {
-    setAutosaveDirty(snapshot !== cleanRef.current);
+    const dirty = snapshot !== cleanRef.current;
+    setAutosaveDirty(dirty);
+    /* Rail E6 — mirror every transition into the save machine: an edit → dirty;
+       a snapshot back to the committed baseline (undo) → CLEAN → idle. */
+    dispatchSave({ type: dirty ? "EDIT" : "CLEAN" });
   }, [snapshot]);
 
   /* ── Rail E4 — UNDO/REDO safety net ─────────────────────────
@@ -380,7 +401,8 @@ export function RecipeEditor({
           return;
         }
       }
-      setSaving(true);
+      if (!canStartSave(saveStateRef.current)) return; // Rail E6 — never stack saves
+      dispatchSave({ type: "SAVE_START" });
       try {
         /* Rail E4 — checkpoint the last COMMITTED state before this save
            commits (only when there is real dirt) so undo can walk back. */
@@ -403,21 +425,23 @@ export function RecipeEditor({
           }),
         });
         if (res.status === 409) {
+          dispatchSave({ type: "SAVE_FAIL", error: "slug_taken" });
           toast({ title: "Slug taken", variant: "destructive" });
           return;
         }
         if (!res.ok) throw new Error(String(res.status));
         cleanRef.current = snapshot;
         setAutosaveDirty(false);
+        dispatchSave({ type: "SAVE_OK", at: Date.now() });
         if (mode === "explicit") {
           toast({ title: "Saved", description: "Draft stored in PostgreSQL." });
         }
-      } catch {
+      } catch (err) {
+        /* Rail E6 — capture the failure for the persistent error state */
+        dispatchSave({ type: "SAVE_FAIL", error: err instanceof Error ? err.message : "unknown" });
         if (mode === "explicit") {
           toast({ title: "Save failed", variant: "destructive" });
         }
-      } finally {
-        setSaving(false);
       }
     },
     [base.slug, buildAutosavePayload, initialRecipe.id, snapshot, toast],
@@ -442,6 +466,30 @@ export function RecipeEditor({
       }),
       intervalMs: 15_000,
     });
+  }, []);
+
+  /* Rail E6 — "Saved ✓" is transient: after 2s of no new edits → idle. A new
+     EDIT during that window re-enters dirty and the timer is torn down. */
+  useEffect(() => {
+    if (saveState.status !== "saved") return;
+    const t = window.setTimeout(() => dispatchSave({ type: "SAVED_EXPIRE" }), 2000);
+    return () => window.clearTimeout(t);
+  }, [saveState.status]);
+
+  /* Rail E6 — report the save lifecycle to the shell's indicator. */
+  const saveStatusCbRef = useRef(onSaveStatusChange);
+  saveStatusCbRef.current = onSaveStatusChange;
+  useEffect(() => {
+    saveStatusCbRef.current?.(saveState);
+  }, [saveState]);
+
+  /* Rail E6 — hand the shell a retry verb for the error state (re-runs the
+     explicit save, which re-checks the slug + full-sweeps). */
+  const retryCbRef = useRef(onSaveRetryReady);
+  retryCbRef.current = onSaveRetryReady;
+  useEffect(() => {
+    retryCbRef.current?.(() => void saveNowRef.current("explicit"));
+    return () => retryCbRef.current?.(null);
   }, []);
 
   // unsaved-changes warning covers autosavable + formula dirt

@@ -23,6 +23,7 @@ import {
   type PublishBlocker,
 } from "@/lib/editor/publish-blockers";
 import type { UndoBridge } from "@/lib/editor/undo-stack";
+import type { SaveState } from "@/lib/editor/save-state";
 
 type FamilyRecipe = React.ComponentProps<typeof RecipeEditClient>["recipe"];
 type FullRecipe = React.ComponentProps<typeof RecipeEditor>["initialRecipe"];
@@ -94,6 +95,9 @@ export function RecipeEditShell({
     },
     [syncHistory],
   );
+  /* Rail E6 — the island's save lifecycle + retry verb, mirrored to the shell */
+  const [saveState, setSaveState] = useState<SaveState | null>(null);
+  const saveRetryRef = useRef<(() => void) | null>(null);
 
   const isFamily = active === "family";
   const builderTab = BUILDER_TAB[active] ?? "BASE";
@@ -119,6 +123,8 @@ export function RecipeEditShell({
       onRedo={() => historyBridgeRef.current?.redo()}      canUndo={history.canUndo}
       canRedo={history.canRedo}
       undoLabel={history.label}
+      saveState={saveState}
+      onSaveRetry={() => saveRetryRef.current?.()}
       statusDirty={isFamily ? familyDirty : builderDirty}
     >
       {/* both islands stay mounted; `hidden` preserves their state */}
@@ -142,6 +148,10 @@ export function RecipeEditShell({
           onPublishGate={setPublishBlockers}
           onHistoryBridge={registerHistoryBridge}
           onHistoryChange={syncHistory}
+          onSaveStatusChange={setSaveState}
+          onSaveRetryReady={(retry) => {
+            saveRetryRef.current = retry;
+          }}
         />
       </div>
     </EditorShell>
