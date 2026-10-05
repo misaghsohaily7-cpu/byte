@@ -66,6 +66,8 @@ import {
   useSandboxRow,
   type SandboxMode,
 } from "./sandbox-row";
+import { FormulaKcalChip } from "@/components/builder/formula-kcal-chip";
+import { computeFormulaKcal } from "@/lib/recipe-nutrition";
 
 /* R2b-2 — the flour lock, the Σ-flour verdict and group resolution are now
  * SHARED with PastryBuilder (@/lib/admin/builder-formula). Re-exported here
@@ -130,6 +132,17 @@ export function BakeryBuilder({
   /* ── flour lock + live math (bakers is the ONLY mode) ─────────── */
   const isFlourRow = (f: FormulaRow) => f.isFlour || f.ingredient?.type === "flour";
   const formula = useMemo(() => applyFlourLock(selected?.formula ?? [], isFlourRow), [selected?.formula]);
+  /* Rail EER — LIVE kcal (same math as the public UI5 card; bakers anchor = pieces × weight) */
+  const kcalInfo = useMemo(
+    () =>
+      computeFormulaKcal({
+        rows: formula.map((f) => ({ amount: f.bakersPct, unit: f.unit ?? "g", ingredient: f.ingredient })),
+        measureMode: "bakers",
+        totalBatchG: (selected?.targetPieces ?? 0) * (selected?.targetWeightPerPieceG ?? 0),
+      }),
+    [formula, selected?.targetPieces, selected?.targetWeightPerPieceG],
+  );
+
   const singleFlour = formula.filter(isFlourRow).length === 1;
 
   const mathRows: MathRow[] = formula.map((f) => ({
@@ -476,6 +489,7 @@ export function BakeryBuilder({
             </span>
           </>
         )}
+        <FormulaKcalChip kcal={kcalInfo.kcal} coverage={kcalInfo.coverage} />
         <SandboxToggle mode={sandboxMode} onModeChange={setSandboxMode} />
         <div className="ml-auto flex flex-wrap gap-1">
           {variations.map((v) => (

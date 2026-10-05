@@ -70,6 +70,8 @@ import {
   useSandboxRow,
   type SandboxMode,
 } from "./sandbox-row";
+import { FormulaKcalChip } from "@/components/builder/formula-kcal-chip";
+import { computeFormulaKcal } from "@/lib/recipe-nutrition";
 
 export const KITCHEN_GROUPS = COOKING_GROUPS;
 
@@ -105,6 +107,16 @@ export function CookingBuilder({
 }) {
   const { toast } = useToast();
   const selected = variations.find((v) => v.id === selectedId) ?? variations[0] ?? null;
+  /* Rail EER — LIVE kcal (standard mode; grams direct via the units registry) */
+  const kcalInfo = useMemo(
+    () =>
+      computeFormulaKcal({
+        rows: (selected?.formula ?? []).map((f) => ({ amount: f.bakersPct, unit: f.unit ?? "g", ingredient: f.ingredient })),
+        measureMode: "standard",
+      }),
+    [selected?.formula],
+  );
+
   const [addOpen, setAddOpen] = useState(false);
   const [addName, setAddName] = useState({ fa: "", en: "" });
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -423,6 +435,7 @@ export function CookingBuilder({
         <span className="border-2 border-cream/25 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-cream/80">
           {`per serving ${perServing ?? "—"}`}
         </span>
+        <FormulaKcalChip kcal={kcalInfo.kcal} coverage={kcalInfo.coverage} />
         <SandboxToggle mode={sandboxMode} onModeChange={setSandboxMode} />
         <div className="ml-auto flex flex-wrap gap-1">
           {variations.map((v) => (

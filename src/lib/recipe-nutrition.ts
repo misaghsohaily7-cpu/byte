@@ -94,7 +94,7 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
  * (Volume rows get the ingredient density applied by the caller.)
  */
 export function rowGrams(
-  row: NutritionFormulaRow,
+  row: { amount: number; unit?: string | null; ingredientId?: string },
   mode: CalcMode,
   totalG: number,
   sumPct: number,
@@ -127,22 +127,41 @@ function volumeDensityFactor(unit: string | null | undefined, density: number | 
   return 1;
 }
 
-export function computeRecipeNutrition(input: RecipeNutritionInput): RecipeNutrition {
-  const { measureMode, servings, targetPieces, targetWeightPerPieceG, rows, facts } = input;
-  const byId = new Map(facts.map((f) => [f.id, f]));
+/** Minimal facts the shared accumulator needs (recipe + builder rows both fit). */
+type AccFacts = {
+  caloriesPer100g: number | null;
+  proteinPer100g?: number | null;
+  carbsPer100g?: number | null;
+  fatPer100g?: number | null;
+  fiberPer100g?: number | null;
+  densityGperMl?: number | null;
+};
 
-  const totalG = targetPieces * targetWeightPerPieceG;
-  const sumPct = rows.reduce((s, r) => s + (Number.isFinite(r.amount) ? r.amount : 0), 0);
-  const scaleGperPart = targetWeightPerPieceG > 0 ? targetWeightPerPieceG : 100;
+type AccRow = { key: string; amount: number; unit?: string | null };
 
+/**
+ * THE shared row→macros loop (Rail EER — G2 single source). Both
+ * computeRecipeNutrition (public UI5) and computeFormulaKcal (live builder
+ * chip) call this, so grams semantics, the density bridge, the piece/pct
+ * skip rule and the coverage count can never drift between them.
+ */
+function accumulateMacros(
+  rows: AccRow[],
+  factsOf: (key: string) => AccFacts | undefined,
+  measureMode: CalcMode,
+  totalG: number,
+  sumPct: number,
+  scaleGperPart: number,
+  skipOf: (row: AccRow, reason: string) => string,
+): { totals: MacroTotals; covered: number; skipped: string[] } {
   const totals: MacroTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
   const skipped: string[] = [];
   let covered = 0;
 
   for (const row of rows) {
-    const ing = byId.get(row.ingredientId);
+    const ing = factsOf(row.key);
     if (!ing || ing.caloriesPer100g === null) {
-      skipped.push(`${row.ingredientId} (no nutrition data)`);
+      skipped.push(skipOf(row, "no nutrition data"));
       continue;
     }
     let grams = rowGrams(row, measureMode, totalG, sumPct, scaleGperPart);
@@ -151,7 +170,7 @@ export function computeRecipeNutrition(input: RecipeNutritionInput): RecipeNutri
         measureMode === "bakers"
           ? "bakers %"
           : row.unit ?? (measureMode === "ratio" ? "part" : "unit");
-      skipped.push(`${row.ingredientId} (${reason})`);
+      skipped.push(skipOf(row, reason));
       continue;
     }
     if (measureMode === "standard") {
@@ -165,6 +184,27 @@ export function computeRecipeNutrition(input: RecipeNutritionInput): RecipeNutri
     totals.fiberG += (ing.fiberPer100g ?? 0) * scale;
     covered += 1;
   }
+
+  return { totals, covered, skipped };
+}
+
+export function computeRecipeNutrition(input: RecipeNutritionInput): RecipeNutrition {
+  const { measureMode, servings, targetPieces, targetWeightPerPieceG, rows, facts } = input;
+  const byId = new Map(facts.map((f) => [f.id, f]));
+
+  const totalG = targetPieces * targetWeightPerPieceG;
+  const sumPct = rows.reduce((s, r) => s + (Number.isFinite(r.amount) ? r.amount : 0), 0);
+  const scaleGperPart = targetWeightPerPieceG > 0 ? targetWeightPerPieceG : 100;
+
+  const { totals, covered, skipped } = accumulateMacros(
+    rows.map((r) => ({ key: r.ingredientId, amount: r.amount, unit: r.unit })),
+    (key) => byId.get(key),
+    measureMode,
+    totalG,
+    sumPct,
+    scaleGperPart,
+    (row, reason) => `${row.key} (${reason})`,
+  );
 
   const safeServings = typeof servings === "number" && servings > 0 ? servings : null;
   const perServing: MacroTotals | null = safeServings
@@ -200,5 +240,71 @@ export function toCalorieSummary(
     partial: nutrition.coverage.covered < nutrition.coverage.total,
     coverage: nutrition.coverage,
     timeMin,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Rail EER — LIVE BUILDER KCAL CHIP                                   */
+/* ------------------------------------------------------------------ */
+
+/** One builder formula row (the shape the 5 builders already hold). */
+export type FormulaKcalRow = {
+  amount: number;
+  unit?: string | null;
+  ingredient?: { caloriesPer100g?: number | null; densityGperMl?: number | null } | null;
+};
+
+export type FormulaKcalInput = {
+  rows: FormulaKcalRow[];
+  /** the builder's ACTUAL measure mode (bakers · standard · ratio) */
+  measureMode?: CalcMode;
+  /** bakers anchor — the builder's live batch mass (pieces × weight) */
+  totalBatchG?: number;
+  /** alternative bakers anchor parts (used when totalBatchG is absent) */
+  targetPieces?: number;
+  targetWeightPerPieceG?: number;
+  /** ratio anchor; defaults to targetWeightPerPieceG>0 ? that : 100 */
+  scaleGperPart?: number;
+};
+
+/**
+ * LIVE kcal for a builder's current formula — a thin adapter over the SAME
+ * accumulator the public UI5 number uses (G2, no drift). kcal is null when
+ * nothing contributes (empty formula / no nutrition data) — never a
+ * fabricated 0 (G1). coverage counts CONTRIBUTING rows vs all rows.
+ */
+export function computeFormulaKcal(input: FormulaKcalInput): {
+  kcal: number | null;
+  coverage: { covered: number; total: number };
+} {
+  const mode = input.measureMode ?? "standard";
+  const rows = input.rows;
+  const totalG =
+    input.totalBatchG ?? (input.targetPieces ?? 0) * (input.targetWeightPerPieceG ?? 0);
+  const sumPct = rows.reduce((s, r) => s + (Number.isFinite(r.amount) ? r.amount : 0), 0);
+  const scaleGperPart =
+    input.scaleGperPart ??
+    ((input.targetWeightPerPieceG ?? 0) > 0 ? (input.targetWeightPerPieceG as number) : 100);
+
+  const { totals, covered } = accumulateMacros(
+    rows.map((r, i) => ({ key: `row-${i}`, amount: r.amount, unit: r.unit })),
+    (key) => {
+      const ing = rows[Number(key.slice(4))]?.ingredient;
+      if (!ing) return undefined;
+      return {
+        caloriesPer100g: ing.caloriesPer100g ?? null,
+        densityGperMl: ing.densityGperMl ?? null,
+      };
+    },
+    mode,
+    totalG,
+    sumPct,
+    scaleGperPart,
+    () => "",
+  );
+
+  return {
+    kcal: covered > 0 ? round1(totals.kcal) : null,
+    coverage: { covered, total: rows.length },
   };
 }

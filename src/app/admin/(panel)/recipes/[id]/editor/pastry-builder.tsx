@@ -60,6 +60,8 @@ import {
   useSandboxRow,
   type SandboxMode,
 } from "./sandbox-row";
+import { FormulaKcalChip } from "@/components/builder/formula-kcal-chip";
+import { computeFormulaKcal } from "@/lib/recipe-nutrition";
 import { getBuilderConfig } from "@/lib/admin/vertical-builders";
 import type {
   BuilderVariation as Variation,
@@ -119,6 +121,17 @@ export function PastryBuilder({
     () => applyFlourLock(selected?.formula ?? [], isFlourRow),
     [selected?.formula],
   );
+  /* Rail EER — LIVE kcal (same math as the public UI5 card; bakers anchor = pieces × weight) */
+  const kcalInfo = useMemo(
+    () =>
+      computeFormulaKcal({
+        rows: formula.map((f) => ({ amount: f.bakersPct, unit: f.unit ?? "g", ingredient: f.ingredient })),
+        measureMode: "bakers",
+        totalBatchG: (selected?.targetPieces ?? 0) * (selected?.targetWeightPerPieceG ?? 0),
+      }),
+    [formula, selected?.targetPieces, selected?.targetWeightPerPieceG],
+  );
+
   const singleFlour = formula.filter(isFlourRow).length === 1;
 
   const mathRows: MathRow[] = formula.map((f) => ({
@@ -451,6 +464,7 @@ export function PastryBuilder({
             </span>
           </>
         )}
+        <FormulaKcalChip kcal={kcalInfo.kcal} coverage={kcalInfo.coverage} />
         <SandboxToggle mode={sandboxMode} onModeChange={setSandboxMode} />
         <div className="ml-auto flex flex-wrap gap-1">
           {variations.map((v) => (

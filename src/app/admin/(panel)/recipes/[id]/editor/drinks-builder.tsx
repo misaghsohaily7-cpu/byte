@@ -54,6 +54,8 @@ import {
   useSandboxRow,
   type SandboxMode,
 } from "./sandbox-row";
+import { FormulaKcalChip } from "@/components/builder/formula-kcal-chip";
+import { computeFormulaKcal } from "@/lib/recipe-nutrition";
 import type {
   BuilderVariation as Variation,
   FormulaRow,
@@ -118,6 +120,17 @@ export function DrinksBuilder({
   /* ── the shared ratio math ───────────────────────────────────── */
   const rows = selected?.formula ?? [];
   const scale = defaultScaleGperPart(selected?.targetWeightPerPieceG);
+  /* Rail EER — LIVE kcal (ratio mode; scale = grams per 1 part) */
+  const kcalInfo = useMemo(
+    () =>
+      computeFormulaKcal({
+        rows: (selected?.formula ?? []).map((f) => ({ amount: f.bakersPct, unit: f.unit ?? "part", ingredient: f.ingredient })),
+        measureMode: "ratio",
+        scaleGperPart: scale,
+      }),
+    [selected?.formula, scale],
+  );
+
   const sum = ratioSummary(
     rows.map((f) => ({ parts: f.bakersPct })), // ratio mode: PARTS live here
     scale,
@@ -422,6 +435,7 @@ export function DrinksBuilder({
         <span className="border-2 border-cream/25 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-cream/80">
           {`serve ${serveChip}`}
         </span>
+        <FormulaKcalChip kcal={kcalInfo.kcal} coverage={kcalInfo.coverage} />
         <SandboxToggle mode={sandboxMode} onModeChange={setSandboxMode} />
         <div className="ml-auto flex flex-wrap gap-1">
           {variations.map((v) => (
