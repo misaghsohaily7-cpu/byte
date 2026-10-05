@@ -7,8 +7,20 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { CharMeter } from "@/components/admin/field-affordances";
 import { cn } from "@/lib/utils";
 import { toNumber } from "@/lib/bread-math";
+import { planStepCount, STEP_TEXT_MAX } from "@/lib/editor/step-count";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 
 type Variation = AdminRecipeFull["variations"][number];
@@ -18,6 +30,11 @@ type Variation = AdminRecipeFull["variations"][number];
  * numbered cards (01…0N), bilingual text, optional timer_min, PRO TIP
  * toggle, up/down reorder. Incomplete steps flagged; steps ride the
  * editor autosave/explicit save (no separate endpoint).
+ *
+ * Rail E3 — SHRINKING the count now passes through an AlertDialog (the
+ * pure decision lives in @/lib/editor/step-count, unit-tested): growing is
+ * silent, shrinking reports exactly how many steps would be destroyed.
+ * Step text fields carry CharMeter at the API's 4000-char boundary.
  */
 export function StepsWizard({
   variations,
@@ -32,6 +49,8 @@ export function StepsWizard({
 }) {
   const selected = variations.find((v) => v.id === selectedId) ?? variations[0] ?? null;
   const [count, setCount] = useState<string>(selected ? String(selected.steps.length) : "0");
+  /* Rail E3 — the shrink confirmation target (null = dialog closed) */
+  const [pendingShrink, setPendingShrink] = useState<{ target: number; removed: number } | null>(null);
 
   if (!selected) {
     return (
@@ -41,12 +60,23 @@ export function StepsWizard({
     );
   }
 
-  function setStepCount(n: number) {
-    const safe = Math.max(0, Math.min(60, Math.round(n)));
+  /** apply a count WITHOUT asking — grow/equal path only */
+  function applyStepCount(safe: number) {
     const steps = [...selected.steps];
     while (steps.length < safe) steps.push({ text_fa: "", text_en: "" });
     onPatch(selected.id, { steps: steps.slice(0, safe) });
     setCount(String(safe));
+  }
+
+  /** Rail E3 — commit an input: grow silently, shrink only after confirm */
+  function setStepCount(n: number) {
+    const plan = planStepCount(selected.steps.length, n);
+    if (plan.kind === "confirm") {
+      setCount(String(plan.target)); // the input follows the pending request
+      setPendingShrink({ target: plan.target, removed: plan.removed });
+      return;
+    }
+    applyStepCount(plan.target);
   }
 
   function patchStep(i: number, patch: Partial<Variation["steps"][number]>) {
@@ -167,17 +197,21 @@ export function StepsWizard({
                 <Textarea
                   dir="rtl"
                   value={s.text_fa}
+                  maxLength={STEP_TEXT_MAX}
                   onChange={(e) => patchStep(i, { text_fa: e.target.value })}
                   className="min-h-[80px] border-2 border-ink bg-cream text-right text-sm"
                 />
+                <CharMeter value={s.text_fa} max={STEP_TEXT_MAX} />
               </div>
               <div className="space-y-1">
                 <Label className={labelCls}>Step text (EN)</Label>
                 <Textarea
                   value={s.text_en}
+                  maxLength={STEP_TEXT_MAX}
                   onChange={(e) => patchStep(i, { text_en: e.target.value })}
                   className="min-h-[80px] border-2 border-ink bg-cream text-sm"
                 />
+                <CharMeter value={s.text_en} max={STEP_TEXT_MAX} />
               </div>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-4">
@@ -206,6 +240,45 @@ export function StepsWizard({
           </li>
         )}
       </ol>
+
+      {/* Rail E3 — the shrink guard: steps beyond the target are destroyed,
+          so the reduction only lands after an explicit confirmation. */}
+      <AlertDialog
+        open={!!pendingShrink}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingShrink(null);
+            setCount(String(selected.steps.length)); // input returns to the real count
+          }
+        }}
+      >
+        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
+              Reduce step count? <span dir="rtl">کاهش مراحل</span>
+            </AlertDialogTitle>
+            <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
+              You are about to remove <strong className="text-ink">{pendingShrink?.removed} step{(pendingShrink?.removed ?? 0) === 1 ? "" : "s"}</strong> from
+              «{selected.nameEn}». The step text beyond card {pendingShrink?.target} is destroyed and cannot be undone. Continue?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase shadow-hard-sm">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                if (pendingShrink) applyStepCount(pendingShrink.target);
+                setPendingShrink(null);
+              }}
+              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
+            >
+              Remove steps
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
