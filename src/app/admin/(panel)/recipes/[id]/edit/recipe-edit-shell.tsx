@@ -13,7 +13,7 @@
  *     header/tab bar/publish row suppressed; publish lives in the shell)
  */
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { EditorShell, useEditorTab } from "@/components/admin/editor-shell";
 import { RecipeEditClient } from "./edit-client";
 import { RecipeEditor } from "../editor/recipe-editor";
@@ -22,6 +22,7 @@ import {
   calculatePublishBlockers,
   type PublishBlocker,
 } from "@/lib/editor/publish-blockers";
+import type { UndoBridge } from "@/lib/editor/undo-stack";
 
 type FamilyRecipe = React.ComponentProps<typeof RecipeEditClient>["recipe"];
 type FullRecipe = React.ComponentProps<typeof RecipeEditor>["initialRecipe"];
@@ -73,6 +74,26 @@ export function RecipeEditShell({
   /* Rail E1 — the builder island's live publish gate (fail-closed: until
    * the first report lands, the list stays at the SERVER-known blockers). */
   const [publishBlockers, setPublishBlockers] = useState<PublishBlocker[] | null>(null);
+  /* Rail E4 — the island's undo/redo bridge + mirrored state (the stack is
+   * a mutable class; the shell re-reads it into STATE so render never
+   * touches a ref — react-hooks/refs clean). */
+  const historyBridgeRef = useRef<UndoBridge | null>(null);
+  const [history, setHistory] = useState<{
+    canUndo: boolean;
+    canRedo: boolean;
+    label: string | null;
+  }>({ canUndo: false, canRedo: false, label: null });
+  const syncHistory = useCallback(() => {
+    const b = historyBridgeRef.current;
+    setHistory({ canUndo: !!b?.canUndo(), canRedo: !!b?.canRedo(), label: b?.lastLabel() ?? null });
+  }, []);
+  const registerHistoryBridge = useCallback(
+    (bridge: UndoBridge | null) => {
+      historyBridgeRef.current = bridge;
+      syncHistory();
+    },
+    [syncHistory],
+  );
 
   const isFamily = active === "family";
   const builderTab = BUILDER_TAB[active] ?? "BASE";
@@ -94,6 +115,10 @@ export function RecipeEditShell({
       entityId={full.id}
       statusScope={active.toUpperCase()}
       publishBlockers={publishBlockers ?? serverKnownBlockers(full)}
+      onUndo={() => historyBridgeRef.current?.undo()}
+      onRedo={() => historyBridgeRef.current?.redo()}      canUndo={history.canUndo}
+      canRedo={history.canRedo}
+      undoLabel={history.label}
       statusDirty={isFamily ? familyDirty : builderDirty}
     >
       {/* both islands stay mounted; `hidden` preserves their state */}
@@ -115,6 +140,8 @@ export function RecipeEditShell({
           onDirtyChange={setBuilderDirty}
           initialRegistries={registries}
           onPublishGate={setPublishBlockers}
+          onHistoryBridge={registerHistoryBridge}
+          onHistoryChange={syncHistory}
         />
       </div>
     </EditorShell>

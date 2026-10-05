@@ -20,9 +20,9 @@
  */
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Globe, LoaderCircle, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, Globe, LoaderCircle, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { SlugChip } from "@/components/admin/field-affordances";
@@ -31,6 +31,7 @@ import {
   gatePublishAction,
   type PublishBlocker,
 } from "@/lib/editor/publish-blockers";
+import { undoKeyIntent } from "@/lib/editor/undo-stack";
 
 export interface EditorTab {
   /** URL key (e.g. "family", "builder") */
@@ -103,6 +104,11 @@ export function EditorShell({
   statusScope,
   statusDirty,
   publishBlockers,
+  onUndo,
+  onRedo,
+  canUndo = false,
+  canRedo = false,
+  undoLabel,
   children,
 }: {
   type: "RECIPE" | "ARTICLE" | "PRODUCT";
@@ -127,6 +133,13 @@ export function EditorShell({
    * pullable. Articles/products leave this undefined → legacy behavior.
    */
   publishBlockers?: PublishBlocker[];
+  /** Rail E4 — undo/redo verbs from the island bridge (absent for articles/products). */
+  onUndo?: () => void;
+  onRedo?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  /** label of the next undo target, shown as the Undo tooltip */
+  undoLabel?: string | null;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -176,6 +189,28 @@ export function EditorShell({
 
   const listHref = `/admin/${BREADCRUMB[type] ?? "content"}`;
 
+  /* Rail E4 — Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z (or Ctrl+Y) drive the island's
+     history. In the admin EDITOR this intentionally intercepts while a text
+     field is focused (snapshot-level undo beats native text undo here — the
+     editor's whole point is undoing a COMMITTED save). Only bound when the
+     island actually registered a bridge. */
+  useEffect(() => {
+    if (!onUndo && !onRedo) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const intent = undoKeyIntent(event);
+      if (!intent) return;
+      if (intent === "undo" && onUndo) {
+        event.preventDefault();
+        onUndo();
+      } else if (intent === "redo" && onRedo) {
+        event.preventDefault();
+        onRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onUndo, onRedo]);
+
   return (
     <div className="space-y-4" dir="ltr">
       {/* ── header ─────────────────────────────────────────────── */}
@@ -220,6 +255,34 @@ export function EditorShell({
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
               publish:
             </span>
+            {/* Rail E4 — Undo / Redo (toolbar). Disabled when the stack is
+                empty; the Undo tooltip names the next action to reverse. */}
+            {(onUndo || onRedo) && (
+              <span className="mr-1 flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onUndo?.()}
+                  disabled={!canUndo}
+                  aria-label={canUndo && undoLabel ? `Undo: ${undoLabel}` : "Undo"}
+                  title={canUndo && undoLabel ? `Undo: ${undoLabel}` : "Undo — nothing to undo"}
+                  className="pressable-sm flex min-h-[36px] items-center gap-1 border-2 border-ink bg-surface px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-40"
+                >
+                  <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                  <span className="hidden md:inline">Undo</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRedo?.()}
+                  disabled={!canRedo}
+                  aria-label="Redo"
+                  title={canRedo ? "Redo" : "Redo — nothing to redo"}
+                  className="pressable-sm flex min-h-[36px] items-center gap-1 border-2 border-ink bg-surface px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-40"
+                >
+                  <Redo2 className="h-3.5 w-3.5" aria-hidden />
+                  <span className="hidden md:inline">Redo</span>
+                </button>
+              </span>
+            )}
             {(
               [
                 ["fa", "FA", publish.statusFa === "published"],

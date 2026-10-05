@@ -46,6 +46,11 @@ import {
   calculatePublishBlockers,
   type PublishBlocker,
 } from "@/lib/editor/publish-blockers";
+import {
+  UndoStack,
+  UNDO_STACK_MAX,
+  type UndoBridge,
+} from "@/lib/editor/undo-stack";
 import { modeSwitchApply, syncMeasureModes } from "@/lib/editor/measure-mode-sync";
 import { tabAfterKey } from "@/lib/editor/tablist-keys";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
@@ -88,6 +93,8 @@ export function RecipeEditor({
   onDirtyChange,
   initialRegistries = null,
   onPublishGate,
+  onHistoryBridge,
+  onHistoryChange,
 }: {
   initialRecipe: AdminRecipeFull;
   /** U — embedded in the shared EditorShell: no own header/tab-bar/publish */
@@ -99,6 +106,10 @@ export function RecipeEditor({
   /** Rail E1 — live publish-blockers report; the shell defers its publish
    *  row to this (fail-closed: unknown = blocked until reported). */
   onPublishGate?: (blockers: PublishBlocker[]) => void;
+  /** Rail E4 — register the undo/redo bridge with the shell (null on unmount). */
+  onHistoryBridge?: (bridge: UndoBridge | null) => void;
+  /** Rail E4 — fired after every history change so the shell re-reads state. */
+  onHistoryChange?: () => void;
   /** Rail F3 — the server page already loaded getRegistries(): it rides IN
    * as the initial state so the island's own duplicate bundle fetch is gone
    * (tag creation still appends into local state). */
@@ -213,6 +224,82 @@ export function RecipeEditor({
     setAutosaveDirty(snapshot !== cleanRef.current);
   }, [snapshot]);
 
+  /* ── Rail E4 — UNDO/REDO safety net ─────────────────────────
+     A checkpoint of the last COMMITTED state (cleanRef) is pushed BEFORE
+     each save commits, so the 15s autosave can always be walked back. The
+     stack is in-memory + snapshot-level (scoped out: server versioning,
+     cross-refresh persistence, per-field granularity). All island state
+     (base / seo / variations incl. steps + formula) rides the snapshot, so
+     the step wizard and every builder are covered by construction — no
+     per-widget push calls (documented deviation from the sketch). */
+  const undoStackRef = useRef(new UndoStack(UNDO_STACK_MAX));
+  const redoCacheRef = useRef<string | null>(null);
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
+  const historyCbRef = useRef(onHistoryChange);
+  historyCbRef.current = onHistoryChange;
+
+  function restoreFromSnapshot(json: string) {
+    try {
+      const parsed = JSON.parse(json) as {
+        base: typeof base;
+        seo: typeof seo;
+        variations: typeof variations;
+      };
+      setBase(parsed.base);
+      setSeo(parsed.seo);
+      setVariations(parsed.variations);
+      setPendingModeSync(null);
+    } catch {
+      /* malformed snapshot — leave state untouched */
+    }
+  }
+
+  /** coarse, honest label from WHICH slice moved (no per-field diffing) */
+  function checkpointLabel(prev: string, next: string): string {
+    try {
+      const a = JSON.parse(prev) as { base: unknown; seo: unknown; variations: unknown };
+      const b = JSON.parse(next) as { base: unknown; seo: unknown; variations: unknown };
+      const changed: string[] = [];
+      if (JSON.stringify(a.base) !== JSON.stringify(b.base)) changed.push("Base fields");
+      if (JSON.stringify(a.variations) !== JSON.stringify(b.variations)) changed.push("Formula / variations");
+      if (JSON.stringify(a.seo) !== JSON.stringify(b.seo)) changed.push("SEO");
+      return changed.length ? `${changed.join(" + ")} edit` : "Edit";
+    } catch {
+      return "Edit";
+    }
+  }
+
+  function historyUndo() {
+    const entry = undoStackRef.current.undo();
+    if (!entry) return;
+    redoCacheRef.current = snapshotRef.current; // the state we are leaving
+    restoreFromSnapshot(entry.snapshot);
+    historyCbRef.current?.();
+  }
+
+  function historyRedo() {
+    const forward = redoCacheRef.current;
+    if (!forward) return;
+    undoStackRef.current.redo();
+    redoCacheRef.current = null;
+    restoreFromSnapshot(forward);
+    historyCbRef.current?.();
+  }
+
+  const bridgeCbRef = useRef(onHistoryBridge);
+  bridgeCbRef.current = onHistoryBridge;
+  useEffect(() => {
+    bridgeCbRef.current?.({
+      undo: historyUndo,
+      redo: historyRedo,
+      canUndo: () => undoStackRef.current.canUndo(),
+      canRedo: () => redoCacheRef.current !== null,
+      lastLabel: () => undoStackRef.current.lastLabel(),
+    });
+    return () => bridgeCbRef.current?.(null);
+  }, []);
+
   /* U — report dirty state to the shared EditorShell save-status badge */
   const dirtyCbRef = useRef(onDirtyChange);
   dirtyCbRef.current = onDirtyChange;
@@ -295,6 +382,16 @@ export function RecipeEditor({
       }
       setSaving(true);
       try {
+        /* Rail E4 — checkpoint the last COMMITTED state before this save
+           commits (only when there is real dirt) so undo can walk back. */
+        if (snapshotRef.current !== cleanRef.current) {
+          undoStackRef.current.push(
+            cleanRef.current,
+            checkpointLabel(cleanRef.current, snapshotRef.current),
+          );
+          redoCacheRef.current = null;
+          historyCbRef.current?.();
+        }
         const res = await fetch(`/api/admin/recipes/${initialRecipe.id}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
