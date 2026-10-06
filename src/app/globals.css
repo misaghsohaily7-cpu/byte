@@ -925,3 +925,15 @@ samp {
 @utility tint-vertical {
   background-color: color-mix(in srgb, var(--vertical-primary) 14%, transparent);
 }
+
+/* CM1 — COOK MODE step text: large, glove/1m-readable (20px → 24px on md). */
+@utility cook-text {
+  font-size: 1.25rem;
+  line-height: 1.9;
+  font-weight: 400;
+}
+@media (min-width: 768px) {
+  .cook-text {
+    font-size: 1.5rem;
+  }
+}
