@@ -20,6 +20,8 @@ export interface AccountView {
   /** raw Partner.status ("approved" | "pending" | "suspended" | …) when isPartner */
   partnerStatus?: string;
   email: string;
+  /** D4 — the raw DB role is `influencer` (creator studio access) */
+  isCreator?: boolean;
 }
 
 /** ui.json acct keys driving the bilingual menu lines. */

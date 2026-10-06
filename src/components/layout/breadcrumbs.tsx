@@ -20,12 +20,12 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
   const common = UI.common as Record<string, string>;
 
   return (
-    <nav aria-label="Breadcrumb" className={cn("border-b-2 border-ink bg-surface-dim", className)}>
-      <ol className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-1.5 px-4 py-2.5 font-mono text-[11px] uppercase tracking-widest sm:px-6">
+    <nav aria-label="Breadcrumb" className={cn("h-9 border-b-2 border-ink bg-ink-soft text-cream/70", className)}>
+      <ol className="mx-auto flex h-9 w-full max-w-6xl 2xl:max-w-[1280px] flex-wrap items-center gap-1.5 px-4 font-mono text-xs uppercase tracking-widest sm:px-6">
         <li>
           <Link
             href="/"
-            className="text-ink-soft hover:text-ink hover:underline hover:underline-offset-4"
+            className="text-cream/70 hover:text-[var(--vertical-primary)] hover:underline hover:underline-offset-4"
           >
             {isFa ? common.home_fa : common.home_en}
           </Link>
@@ -34,18 +34,18 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
           const isLast = i === items.length - 1;
           return (
             <li key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
-              <span aria-hidden className="text-ink-soft/50">
+              <span aria-hidden className="text-cream/40">
                 /
               </span>
               {crumb.to && !isLast ? (
                 <Link
                   href={crumb.to}
-                  className="text-ink-soft hover:text-ink hover:underline hover:underline-offset-4"
+                  className="text-cream/70 hover:text-[var(--vertical-primary)] hover:underline hover:underline-offset-4"
                 >
                   {crumb.label}
                 </Link>
               ) : (
-                <span aria-current="page" className="font-bold text-ink">
+                <span aria-current="page" className="font-bold text-mustard">
                   {crumb.label}
                 </span>
               )}

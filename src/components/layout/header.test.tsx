@@ -1,10 +1,9 @@
 /**
- * header.test.tsx — Rail F6: SSR contract for the modern site header.
- * The app intentionally has no jsdom dependency, so interaction mechanics
- * (click-to-open) are represented by accessible controls; this pins the
- * rendered destinations, the sharp hard-shadow BYTE tokens, theme-aware
- * states, shared Button usage, expandable-search controls and mobile menu
- * affordance.
+ * header.test.tsx — Rail D4: SSR contract for the DARK retro header.
+ * No jsdom: interaction is represented by accessible controls; this pins the
+ * dark tokens, the vertical-aware active underline, the 40px cream-bordered
+ * icon squares with their mustard hard offset, the EN chip, the admin square
+ * role rule, and the anti-glassmorphism constraint.
  */
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -14,30 +13,32 @@ vi.mock("next/link", () => ({
     <a href={String(href)} {...props}>{children}</a>
   ),
 }));
-
 vi.mock("next/navigation", () => ({
   usePathname: () => "/recipes",
   useRouter: () => ({ push: vi.fn() }),
 }));
-
-vi.mock("next-auth/react", () => ({ useSession: () => ({ status: "unauthenticated", data: null }) }));
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({ status: "authenticated", data: { user: { role: "user", email: "u@test.byte" } } }),
+}));
 vi.mock("@/context/language-context", () => ({
   useLanguage: () => ({
     isFa: false,
     lang: "en",
     toggle: vi.fn(),
-    t: (_block: unknown, key: string) => ({
-      menu_open: "Open menu",
-      recipes: "Recipes",
-      products: "Shop",
-      articles: "Log",
-      tools: "Tools",
-      search: "Search",
-      switch_lang: "Change language",
-    }[key] ?? key),
+    t: (_block: unknown, key: string) =>
+      ({
+        menu_open: "Open menu",
+        recipes: "Recipes",
+        products: "Shop",
+        articles: "Log",
+        tools: "Tools",
+        search: "Search",
+        switch_lang: "Change language",
+        home: "Home",
+      })[key] ?? key,
   }),
 }));
-vi.mock("@/context/favorites-context", () => ({ useFavorites: () => ({ count: 2 }) }));
+vi.mock("@/context/favorites-context", () => ({ useFavorites: () => ({ count: 3 }) }));
 vi.mock("@/data/client", () => ({
   UI: {
     header: {
@@ -48,8 +49,7 @@ vi.mock("@/data/client", () => ({
       tools: "Tools",
       search: "Search",
       switch_lang: "Change language",
-      toggle_to_fa: "FA",
-      toggle_to_en: "EN",
+      home: "Home",
     },
     club: { title_en: "BYTE CLUB", title_fa: "بایت کلاب" },
     search: { placeholder_en: "Search…", placeholder_fa: "جستجو…", input_aria: "Search" },
@@ -58,50 +58,76 @@ vi.mock("@/data/client", () => ({
   },
 }));
 vi.mock("@/components/layout/mobile-drawer", () => ({ MobileDrawer: () => null }));
-vi.mock("@/components/layout/cart-link", () => ({ CartLink: () => <a href="/cart" aria-label="Cart">Cart</a> }));
-vi.mock("@/components/layout/account-menu", () => ({ AccountMenu: () => null, AccountQuickChip: () => null }));
+vi.mock("@/components/layout/cart-link", () => ({
+  CartLink: ({ className }: { className?: string }) => (
+    <a href="/cart" aria-label="Cart (2)" className={className}>Cart</a>
+  ),
+}));
+vi.mock("@/components/layout/account-menu", () => ({ AccountMenu: () => null }));
 vi.mock("@/components/brand/byte-wordmark", () => ({ ByteWordmark: () => <span>BYTE.</span> }));
 vi.mock("@/components/theme-switch", () => ({ ThemeSwitch: () => <button type="button">Theme</button> }));
 
 import { Header } from "./header";
 
-describe("Rail F6 — responsive site header SSR contract", () => {
-  const html = () => renderToString(<Header account={null} />);
+const html = (account: Parameters<typeof Header>[0]["account"] = null) =>
+  renderToString(<Header account={account} />).replace(/<!-- -->/g, "");
 
-  it("uses the site's h-16/max-w-6xl/px-4 layout and renders the wordmark/nav", () => {
+describe("D4 — dark retro header SSR", () => {
+  it("5. sticky, dark ink bar with the double-line base and 2xl shell", () => {
     const output = html();
     expect(output).toContain("sticky top-0 z-50");
-    expect(output).toContain("border-b-2 border-ink bg-cream");
+    expect(output).toContain("bg-ink");
+    expect(output).toContain("border-b-2 border-ink");
     expect(output).toContain("h-16");
     expect(output).toContain("max-w-6xl");
-    expect(output).toContain("px-4 sm:px-6");
-    expect(output).toContain("rounded-none border-2 border-ink");
-    expect(output).toContain("shadow-hard-sm");
-    expect(output).toContain("BYTE.");
-    expect(output).toContain("Recipes");
-    expect(output).toContain("Shop");
-    expect(output).toContain("Log");
-    expect(output).toContain("BYTE CLUB");
-    expect(output).toContain("Tools");
+    expect(output).toContain("2xl:max-w-[1280px]");
+    expect(output).toContain("shadow-[0_3px_0_0_var(--color-ink)]"); // double-line motif
   });
 
-  it("marks the current destination and includes vertical-aware active/focus states", () => {
+  it("1. renders the Persian nav labels and marks the active route", () => {
     const output = html();
+    for (const label of ["Recipes", "Shop", "Log", "BYTE CLUB", "Tools"]) {
+      expect(output).toContain(label);
+    }
     expect(output).toContain('aria-current="page"');
-    expect(output).toContain("nav-active");
-    expect(output).toContain("text-[var(--vertical-primary)]");
-    expect(output).toContain("focus-visible:ring-[var(--vertical-accent)]");
+    expect(output).toContain("border-[var(--vertical-primary)]");
   });
 
-  it("exposes an accessible expandable search control and mobile sheet trigger", () => {
+  it("2. icon squares: 40px cream-border + mustard hard offset, labelled", () => {
     const output = html();
+    expect(output).toContain("size-10");
+    expect(output).toContain("border-cream/70");
+    expect(output).toContain("shadow-[3px_3px_0_0_var(--vertical-primary)]");
     expect(output).toContain('aria-label="Search"');
-    expect(output).toContain('aria-controls="mobile-site-search"');
+    expect(output).toContain('aria-label="Cart (2)"');
+    expect(output).toContain('aria-label="Change language"');
+  });
+
+  it("7. the EN chip renders the CURRENT locale and is labelled", () => {
+    const output = html();
+    expect(output).toContain('aria-label="Change language"');
+    expect(output).toMatch(/aria-label="Change language"[^>]*>EN</);
+  });
+
+  it("8. no admin square for a plain user (role matrix)", () => {
+    expect(html({ role: "user", isPartner: false, email: "u@test.byte" })).not.toContain('aria-label="Admin panel"');
+  });
+
+  it("8b. the admin square renders for an editor AND for a creator", () => {
+    expect(html({ role: "editor", isPartner: false, email: "e@test.byte" })).toContain('aria-label="Admin panel"');
+    expect(html({ role: "user", isPartner: false, email: "c@test.byte", isCreator: true })).toContain('aria-label="Admin panel"');
+  });
+
+  it("6. no glassmorphism/over-rounding anywhere in the header", () => {
+    const output = html({ role: "editor", isPartner: false, email: "e@test.byte" });
+    expect(output).not.toContain("backdrop-blur");
+    expect(output).not.toContain("rounded-2xl");
+    expect(output).not.toContain("rounded-lg");
+  });
+
+  it("3. the mobile drawer trigger is present with aria-expanded", () => {
+    const output = html();
     expect(output).toContain('aria-label="Open menu"');
     expect(output).toContain('aria-expanded="false"');
-    expect(output).toContain("/cart");
-    expect(output).toContain("Change language");
-    // Header icon actions go through the shared ui/Button primitive.
-    expect(output).toContain('data-slot="button"');
   });
 });

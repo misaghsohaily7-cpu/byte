@@ -1,0 +1,84 @@
+/**
+ * header-nav.test.ts (D4) — pure header rules: active-route matching, the
+ * admin-square role matrix, the creator landing, and the drawer Escape intent.
+ */
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+import { PRIMARY_NAV, adminHref, drawerEscapeIntent, isNavActive, showAdminLink } from "./header-nav";
+
+describe("D4 — isNavActive", () => {
+  it("marks the primary routes (and their subsections)", () => {
+    expect(isNavActive("recipes", "/recipes")).toBe(true);
+    expect(isNavActive("recipes", "/recipes/barbari-bread")).toBe(true);
+    expect(isNavActive("products", "/shop")).toBe(true);
+    expect(isNavActive("products", "/shop/banneton")).toBe(true);
+    expect(isNavActive("articles", "/log")).toBe(true);
+    expect(isNavActive("articles", "/tags/wheat")).toBe(true);
+    expect(isNavActive("club", "/club")).toBe(true);
+    expect(isNavActive("tools", "/tools/dough")).toBe(true);
+  });
+
+  it("does not over-match", () => {
+    expect(isNavActive("recipes", "/shopping")).toBe(false);
+    expect(isNavActive("club", "/clubs")).toBe(false);
+    expect(isNavActive("articles", "/login")).toBe(false);
+  });
+
+  it("covers every primary nav key", () => {
+    for (const item of PRIMARY_NAV) expect(isNavActive(item.key, item.to)).toBe(true);
+  });
+});
+
+describe("D4 — admin square role matrix", () => {
+  it("8. shows for staff roles AND creators, hides for plain users/anonymous", () => {
+    expect(showAdminLink({ role: "admin" })).toBe(true);
+    expect(showAdminLink({ role: "editor" })).toBe(true);
+    expect(showAdminLink({ role: "staff" })).toBe(true);
+    expect(showAdminLink({ role: "user", isCreator: true })).toBe(true);
+    expect(showAdminLink({ role: "user" })).toBe(false);
+    expect(showAdminLink({ role: "user", isCreator: false })).toBe(false);
+    expect(showAdminLink(null)).toBe(false);
+    expect(showAdminLink(undefined)).toBe(false);
+  });
+
+  it("routes creators to the creator studio, staff to /admin", () => {
+    expect(adminHref({ role: "editor" })).toBe("/admin");
+    expect(adminHref({ role: "admin" })).toBe("/admin");
+    expect(adminHref({ role: "user", isCreator: true })).toBe("/admin/creator");
+  });
+});
+
+describe("D4 — drawer Escape intent", () => {
+  it("10. Escape closes; other keys do not", () => {
+    expect(drawerEscapeIntent("Escape")).toBe("close");
+    expect(drawerEscapeIntent("Enter")).toBeNull();
+    expect(drawerEscapeIntent("ArrowDown")).toBeNull();
+  });
+});
+
+describe("D4 — drawer static contract", () => {
+  const drawer = fs.readFileSync(
+    path.join(process.cwd(), "src/components/layout/mobile-drawer.tsx"),
+    "utf8",
+  );
+  const breadcrumbs = fs.readFileSync(
+    path.join(process.cwd(), "src/components/layout/breadcrumbs.tsx"),
+    "utf8",
+  );
+
+  it("3. the drawer is a Radix Sheet (aria-modal) on the dark retro panel", () => {
+    expect(drawer).toContain("SheetContent");
+    expect(drawer).toContain("border-2 border-ink bg-ink");
+    expect(drawer).toContain("aria-label");
+    // active rows read as a mustard-filled block (admin-sidebar language)
+    expect(drawer).toContain("border-[var(--vertical-primary)] bg-cream text-ink");
+  });
+
+  it("9. the breadcrumb strip is the dark band with a mustard current page", () => {
+    expect(breadcrumbs).toContain("bg-ink-soft");
+    expect(breadcrumbs).toContain("text-mustard");
+    expect(breadcrumbs).toContain("font-bold text-mustard");
+  });
+});
