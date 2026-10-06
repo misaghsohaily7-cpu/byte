@@ -56,6 +56,8 @@ type UserRow = {
   /* I1 — influencer surface (nullable for everyone else) */
   instagramHandle?: string | null;
   isVerified?: boolean;
+  verifiedAt?: string | null;
+  handleCheckResult?: string | null;
 };
 
 type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user";
@@ -379,11 +381,26 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                     <td className="px-4 py-2.5 font-mono text-xs">{u.email}</td>
                     <td className="hidden px-4 py-2.5 lg:table-cell">
                       {u.instagramHandle ? (
-                        <span className="inline-flex items-center gap-1 font-mono text-[10px] text-ink-soft">
+                        <span className="inline-flex flex-wrap items-center gap-1 font-mono text-[10px] text-ink-soft">
                           <span dir="ltr">@{u.instagramHandle}</span>
                           {u.isVerified && (
                             <span className="border border-ink bg-leaf/20 px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-leaf-deep">
                               verified
+                            </span>
+                          )}
+                          {u.isVerified && u.verifiedAt && (
+                            <span className="font-mono text-[8px] text-ink-soft">{u.verifiedAt.slice(0, 10)}</span>
+                          )}
+                          {!u.isVerified && u.handleCheckResult && (
+                            <span
+                              title="automated Instagram handle check"
+                              className={
+                                u.handleCheckResult === "found"
+                                  ? "border border-leaf-deep px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-leaf-deep"
+                                  : "border border-line px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft"
+                              }
+                            >
+                              {u.handleCheckResult}
                             </span>
                           )}
                         </span>

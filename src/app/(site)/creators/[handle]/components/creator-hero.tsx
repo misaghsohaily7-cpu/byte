@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/language-context";
 import { getVertical } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatFollowers } from "@/lib/creator-format";
+import { showVerifiedBadge } from "@/lib/instagram/verification";
 import type { CreatorPublic } from "../creator-types";
 
 /**
@@ -89,6 +90,12 @@ export function CreatorHero({
                 </span>
               )}
             </p>
+            {/* I6 — admin-verified creators get the prominent public badge */}
+            {showVerifiedBadge(creator.isVerified) && (
+              <span className="mt-2 inline-flex items-center gap-1 border-2 border-leaf-deep bg-leaf/15 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-leaf-deep">
+                ✓ Verified Creator
+              </span>
+            )}
           </div>
         </div>
 

@@ -64,6 +64,16 @@ model User {
   specialty          String?
   /// I1 — manual admin "prominent creator" toggle
   isVerified         Boolean @default(false)
+  /// I6 — handle verification (defense-in-depth: format + best-effort check +
+  /// admin authority). Proof/note are the creator's submission; verifiedAt/By
+  /// record the admin decision; handleCheck* cache the automated existence check.
+  verificationProof String?
+  verificationNote  String?
+  verifiedAt        DateTime?
+  verifiedBy        String?
+  handleCheckedAt   DateTime?
+  /// "found" | "not_found" | "blocked" | "error" | null
+  handleCheckResult String?
   /// Soft-disable switch (default true) — inactive users cannot sign in
   /// (auth.ts authorize) and lose admin/me access (getLiveUser gate).
   /// "Delete" in /admin/users is THIS soft-disable, never a row removal.

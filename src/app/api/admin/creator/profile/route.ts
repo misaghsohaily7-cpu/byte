@@ -7,6 +7,8 @@ import {
   getUserProfile,
   isInstagramHandleTaken,
   updateUserProfile,
+  resetVerificationForHandleChange,
+  runHandleCheck,
 } from "@/lib/repositories/users";
 import { verticalExists } from "@/lib/repositories/taxonomy";
 import { instagramHandleSchema } from "@/lib/schemas/influencer";
@@ -73,6 +75,10 @@ export async function PUT(request: Request) {
   if (handle) revalidatePath(`/creators/${encodeURIComponent(handle)}`);
   if (existing.instagramHandle && existing.instagramHandle !== handle) {
     revalidatePath(`/creators/${encodeURIComponent(existing.instagramHandle)}`);
+    /* I6 — a handle change invalidates any prior verification (Level → 0)
+       and kicks off a fresh, non-blocking existence check. */
+    await resetVerificationForHandleChange(guard.userId);
+    if (handle) void runHandleCheck(guard.userId, handle);
   }
 
   return NextResponse.json({

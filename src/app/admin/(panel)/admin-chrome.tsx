@@ -22,6 +22,7 @@ import {
   Newspaper,
   Package,
   Shapes,
+  ShieldCheck,
   Tags,
   UserRound,
   Users,
@@ -72,6 +73,7 @@ const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
     kicker: "MODERATION",
     items: [
       { href: "/admin/approvals", label: "Approvals", icon: BadgeCheck, enabled: true },
+      { href: "/admin/verifications", label: "Verifications", icon: ShieldCheck, enabled: true },
       { href: "/admin/comments", label: "Comments", icon: MessageSquare, enabled: true },
       { href: "/admin/partners", label: "Partners", icon: Handshake, enabled: true },
     ],

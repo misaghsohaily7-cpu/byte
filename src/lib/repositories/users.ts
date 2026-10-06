@@ -6,6 +6,7 @@ import {
   influencerProfileSchema,
   type InfluencerProfileInput,
 } from "@/lib/schemas/influencer";
+import { checkInstagramHandle } from "@/lib/instagram/check-handle";
 
 /**
  * Admin repository — USERS (R4a).
@@ -73,6 +74,9 @@ export type AdminUserRow = {
   /* I1 — influencer surface (null for non-creators) */
   instagramHandle: string | null;
   isVerified: boolean;
+  /* I6 — verified-at timestamp + last automated handle check */
+  verifiedAt: string | null;
+  handleCheckResult: string | null;
 };
 
 const USER_SELECT = {
@@ -85,6 +89,8 @@ const USER_SELECT = {
   updatedAt: true,
   instagramHandle: true,
   isVerified: true,
+  verifiedAt: true,
+  handleCheckResult: true,
 } as const;
 
 function serialize(row: {
@@ -97,6 +103,8 @@ function serialize(row: {
   updatedAt: Date;
   instagramHandle: string | null;
   isVerified: boolean;
+  verifiedAt: Date | null;
+  handleCheckResult: string | null;
 }): AdminUserRow {
   return {
     id: row.id,
@@ -108,6 +116,8 @@ function serialize(row: {
     updatedAt: row.updatedAt.toISOString(),
     instagramHandle: row.instagramHandle,
     isVerified: row.isVerified,
+    verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+    handleCheckResult: row.handleCheckResult,
   };
 }
 
@@ -507,6 +517,13 @@ export type UserProfileRow = {
   instagramFollowers: number | null;
   specialty: string | null;
   isVerified: boolean;
+  /* I6 — verification */
+  verificationProof: string | null;
+  verificationNote: string | null;
+  verifiedAt: string | null;
+  verifiedBy: string | null;
+  handleCheckedAt: string | null;
+  handleCheckResult: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -525,9 +542,29 @@ const PROFILE_SELECT = {
   instagramFollowers: true,
   specialty: true,
   isVerified: true,
+  verificationProof: true,
+  verificationNote: true,
+  verifiedAt: true,
+  verifiedBy: true,
+  handleCheckedAt: true,
+  handleCheckResult: true,
   createdAt: true,
   updatedAt: true,
 } as const;
+
+function serializeProfile(row: {
+  [K in keyof typeof PROFILE_SELECT]: K extends "createdAt" | "updatedAt" | "verifiedAt" | "handleCheckedAt"
+    ? Date | null
+    : unknown;
+}): UserProfileRow {
+  return {
+    ...(row as unknown as Omit<UserProfileRow, "createdAt" | "updatedAt" | "verifiedAt" | "handleCheckedAt">),
+    createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : (row.createdAt as unknown as string),
+    updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : (row.updatedAt as unknown as string),
+    verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
+    handleCheckedAt: row.handleCheckedAt ? row.handleCheckedAt.toISOString() : null,
+  };
+}
 
 /** Full profile for the /admin/users/[id]/edit surface (admin-only caller). */
 export async function getUserProfile(id: string): Promise<UserProfileRow | null> {
@@ -536,11 +573,7 @@ export async function getUserProfile(id: string): Promise<UserProfileRow | null>
     select: PROFILE_SELECT,
   });
   if (!row) return null;
-  return {
-    ...row,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
+  return serializeProfile(row);
 }
 
 export async function isUserSlugTaken(slug: string, excludeId?: string): Promise<boolean> {
@@ -653,13 +686,142 @@ export async function updateUserProfile(
       data,
       select: PROFILE_SELECT,
     });
-    return {
-      ...row,
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
-    };
+    return serializeProfile(row);
   } catch {
     // P2025 — record not found
     return null;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* I6 — INSTAGRAM HANDLE VERIFICATION                                  */
+/* ------------------------------------------------------------------ */
+
+export type VerificationQueueRow = {
+  id: string;
+  name: string | null;
+  email: string;
+  instagramHandle: string | null;
+  instagramFollowers: number | null;
+  verificationProof: string | null;
+  verificationNote: string | null;
+  handleCheckResult: string | null;
+  handleCheckedAt: string | null;
+  isVerified: boolean;
+  verifiedAt: string | null;
+};
+
+/** I6 — a creator submits a screenshot (+ optional note) for review. */
+export async function requestVerification(
+  userId: string,
+  input: { proof: string; note?: string | null },
+): Promise<boolean> {
+  try {
+    await db.user.update({
+      where: { id: userId },
+      data: {
+        verificationProof: input.proof.trim(),
+        verificationNote: input.note?.trim() || null,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** I6 — the admin queue: unverified influencers WHO submitted proof. */
+export async function listVerificationQueue(): Promise<VerificationQueueRow[]> {
+  const rows = await db.user.findMany({
+    where: { role: "influencer", isVerified: false, verificationProof: { not: null } },
+    orderBy: { updatedAt: "asc" },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      instagramHandle: true,
+      instagramFollowers: true,
+      verificationProof: true,
+      verificationNote: true,
+      handleCheckResult: true,
+      handleCheckedAt: true,
+      isVerified: true,
+      verifiedAt: true,
+    },
+  });
+  return rows.map((r) => ({
+    ...r,
+    handleCheckedAt: r.handleCheckedAt ? r.handleCheckedAt.toISOString() : null,
+    verifiedAt: r.verifiedAt ? r.verifiedAt.toISOString() : null,
+  }));
+}
+
+/** I6 — admin verifies: Level 3 (only admins reach this). */
+export async function verifyInfluencer(userId: string, adminId: string): Promise<boolean> {
+  try {
+    await db.user.update({
+      where: { id: userId },
+      data: { isVerified: true, verifiedAt: new Date(), verifiedBy: adminId, verificationNote: null },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** I6 — admin rejects: records a note and CLEARS the proof (re-upload needed). */
+export async function rejectVerification(userId: string, note?: string | null): Promise<boolean> {
+  try {
+    await db.user.update({
+      where: { id: userId },
+      data: {
+        isVerified: false,
+        verifiedAt: null,
+        verifiedBy: null,
+        verificationNote: note?.trim() || "Rejected — please re-submit clearer proof.",
+        verificationProof: null,
+      },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** I6 — store the automated check result (best effort). */
+export async function recordHandleCheck(userId: string, result: string): Promise<void> {
+  await db.user
+    .update({ where: { id: userId }, data: { handleCheckResult: result, handleCheckedAt: new Date() } })
+    .catch(() => undefined);
+}
+
+/** I6 — changing the handle INVALIDATES any prior verification (Level→0). */
+export async function resetVerificationForHandleChange(userId: string): Promise<void> {
+  await db.user
+    .update({
+      where: { id: userId },
+      data: {
+        isVerified: false,
+        verifiedAt: null,
+        verifiedBy: null,
+        verificationProof: null,
+        verificationNote: null,
+        handleCheckResult: null,
+        handleCheckedAt: null,
+      },
+    })
+    .catch(() => undefined);
+}
+
+/**
+ * I6 — best-effort async existence check. NEVER awaited by a route (the save
+ * must not block on Instagram) and never throws.
+ */
+export async function runHandleCheck(userId: string, handle: string): Promise<void> {
+  try {
+    const { result } = await checkInstagramHandle(handle);
+    await recordHandleCheck(userId, result);
+  } catch {
+    /* best effort — Instagram blocks us all the time */
   }
 }

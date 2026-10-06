@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
@@ -28,7 +29,14 @@ export default async function CreatorProfilePage() {
   if (!profile) redirect("/admin/login");
 
   return (
-    <CreatorProfileClient
+    <div className="space-y-4">
+      <Link
+        href="/admin/creator/profile/verify"
+        className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink bg-mustard px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-brand"
+      >
+        🔍 Get verified
+      </Link>
+      <CreatorProfileClient
       verticals={verticals}
       profile={{
         name: profile.name,
@@ -40,6 +48,7 @@ export default async function CreatorProfilePage() {
         specialty: profile.specialty,
         isVerified: profile.isVerified,
       }}
-    />
+      />
+    </div>
   );
 }
