@@ -1,0 +1,1181 @@
+{
+  "generatedAt": "2026-10-06T11:42:22.202Z",
+  "fileCount": 592,
+  "hexColors": [
+    [
+      "#211a12",
+      9
+    ],
+    [
+      "#e8432d",
+      5
+    ],
+    [
+      "#fffdf6",
+      4
+    ],
+    [
+      "#F6F0E1",
+      3
+    ],
+    [
+      "#f2b72e",
+      3
+    ],
+    [
+      "#1a0dab",
+      2
+    ],
+    [
+      "#006621",
+      2
+    ],
+    [
+      "#545454",
+      2
+    ],
+    [
+      "#b06a3b",
+      2
+    ],
+    [
+      "#7a4a25",
+      2
+    ],
+    [
+      "#7a4a2b",
+      2
+    ],
+    [
+      "#211A12",
+      2
+    ],
+    [
+      "#7A4A2B",
+      2
+    ],
+    [
+      "#FFFDF6",
+      2
+    ],
+    [
+      "#F2B72E",
+      2
+    ],
+    [
+      "#E8432D",
+      2
+    ],
+    [
+      "#000000",
+      2
+    ],
+    [
+      "#f6f0e1",
+      1
+    ],
+    [
+      "#c2321f",
+      1
+    ],
+    [
+      "#2e9c5c",
+      1
+    ],
+    [
+      "#d9cdb2",
+      1
+    ],
+    [
+      "#5c5344",
+      1
+    ],
+    [
+      "#ffffff",
+      1
+    ],
+    [
+      "#000",
+      1
+    ],
+    [
+      "#1F1914",
+      1
+    ],
+    [
+      "#8A6A34",
+      1
+    ],
+    [
+      "#2E9C5C",
+      1
+    ]
+  ],
+  "fontSizes": [
+    [
+      "text-xs",
+      592
+    ],
+    [
+      "text-sm",
+      367
+    ],
+    [
+      "text-2xl",
+      67
+    ],
+    [
+      "text-lg",
+      61
+    ],
+    [
+      "text-xl",
+      54
+    ],
+    [
+      "text-3xl",
+      50
+    ],
+    [
+      "text-4xl",
+      38
+    ],
+    [
+      "text-base",
+      23
+    ],
+    [
+      "text-5xl",
+      20
+    ],
+    [
+      "text-6xl",
+      4
+    ]
+  ],
+  "fontWeights": [
+    [
+      "font-mono",
+      2051
+    ],
+    [
+      "font-bold",
+      1277
+    ],
+    [
+      "font-display",
+      148
+    ],
+    [
+      "font-semibold",
+      42
+    ],
+    [
+      "font-pixel",
+      42
+    ],
+    [
+      "font-medium",
+      24
+    ],
+    [
+      "font-normal",
+      5
+    ],
+    [
+      "font-black",
+      4
+    ]
+  ],
+  "paddings": [
+    [
+      "px-4",
+      287
+    ],
+    [
+      "px-2",
+      232
+    ],
+    [
+      "px-3",
+      189
+    ],
+    [
+      "p-4",
+      175
+    ],
+    [
+      "py-0.5",
+      161
+    ],
+    [
+      "px-6",
+      128
+    ],
+    [
+      "px-1.5",
+      120
+    ],
+    [
+      "py-2.5",
+      115
+    ],
+    [
+      "py-2",
+      110
+    ],
+    [
+      "py-10",
+      76
+    ],
+    [
+      "py-1",
+      52
+    ],
+    [
+      "p-2",
+      48
+    ],
+    [
+      "p-3",
+      48
+    ],
+    [
+      "px-1",
+      45
+    ],
+    [
+      "py-14",
+      43
+    ],
+    [
+      "py-1.5",
+      42
+    ],
+    [
+      "p-1",
+      40
+    ],
+    [
+      "p-6",
+      38
+    ],
+    [
+      "py-3",
+      38
+    ],
+    [
+      "py-12",
+      33
+    ],
+    [
+      "pt-3",
+      32
+    ],
+    [
+      "p-5",
+      31
+    ],
+    [
+      "px-2.5",
+      31
+    ],
+    [
+      "py-8",
+      22
+    ],
+    [
+      "py-24",
+      19
+    ],
+    [
+      "pt-2",
+      18
+    ],
+    [
+      "p-1.5",
+      17
+    ],
+    [
+      "pl-8",
+      16
+    ],
+    [
+      "p-8",
+      11
+    ],
+    [
+      "px-5",
+      9
+    ],
+    [
+      "pt-4",
+      9
+    ],
+    [
+      "p-0",
+      8
+    ],
+    [
+      "pb-1",
+      7
+    ],
+    [
+      "pl-9",
+      7
+    ],
+    [
+      "py-6",
+      7
+    ],
+    [
+      "pt-6",
+      6
+    ],
+    [
+      "py-16",
+      6
+    ],
+    [
+      "pr-2",
+      6
+    ],
+    [
+      "p-10",
+      5
+    ],
+    [
+      "py-4",
+      4
+    ]
+  ],
+  "margins": [
+    [
+      "mx-auto",
+      142
+    ],
+    [
+      "mt-1",
+      117
+    ],
+    [
+      "mt-2",
+      103
+    ],
+    [
+      "mt-3",
+      90
+    ],
+    [
+      "mt-6",
+      69
+    ],
+    [
+      "mt-4",
+      65
+    ],
+    [
+      "mr-1",
+      58
+    ],
+    [
+      "mt-5",
+      32
+    ],
+    [
+      "mb-4",
+      32
+    ],
+    [
+      "mt-8",
+      29
+    ],
+    [
+      "ml-auto",
+      29
+    ],
+    [
+      "mb-3",
+      27
+    ],
+    [
+      "mt-1.5",
+      21
+    ],
+    [
+      "ml-1.5",
+      19
+    ],
+    [
+      "mb-2",
+      18
+    ],
+    [
+      "mt-0.5",
+      17
+    ],
+    [
+      "ms-auto",
+      16
+    ],
+    [
+      "mr-0.5",
+      15
+    ],
+    [
+      "ms-2",
+      13
+    ],
+    [
+      "ml-1",
+      13
+    ],
+    [
+      "mr-2",
+      12
+    ],
+    [
+      "mt-7",
+      9
+    ],
+    [
+      "me-1",
+      8
+    ],
+    [
+      "mb-6",
+      7
+    ],
+    [
+      "mt-auto",
+      7
+    ],
+    [
+      "mx-1",
+      7
+    ],
+    [
+      "ms-1.5",
+      5
+    ],
+    [
+      "my-1",
+      5
+    ],
+    [
+      "mb-1",
+      4
+    ],
+    [
+      "me-2",
+      4
+    ],
+    [
+      "mt-10",
+      3
+    ],
+    [
+      "mx-0",
+      2
+    ],
+    [
+      "ml-2",
+      2
+    ],
+    [
+      "ms-3",
+      2
+    ],
+    [
+      "me-3",
+      2
+    ],
+    [
+      "ms-1",
+      2
+    ],
+    [
+      "mt-20",
+      1
+    ],
+    [
+      "mb-5",
+      1
+    ],
+    [
+      "mt-14",
+      1
+    ],
+    [
+      "m-2",
+      1
+    ]
+  ],
+  "gaps": [
+    [
+      "gap-2",
+      323
+    ],
+    [
+      "gap-3",
+      155
+    ],
+    [
+      "gap-1",
+      135
+    ],
+    [
+      "gap-1.5",
+      121
+    ],
+    [
+      "gap-4",
+      94
+    ],
+    [
+      "gap-6",
+      26
+    ],
+    [
+      "gap-8",
+      9
+    ],
+    [
+      "gap-5",
+      8
+    ],
+    [
+      "gap-0.5",
+      3
+    ],
+    [
+      "gap-10",
+      2
+    ],
+    [
+      "gap-0",
+      1
+    ],
+    [
+      "gap-[var(--sp-3)]",
+      1
+    ],
+    [
+      "gap-2.5",
+      1
+    ]
+  ],
+  "radius": [
+    [
+      "rounded-none",
+      44
+    ],
+    [
+      "rounded-md",
+      37
+    ],
+    [
+      "rounded-full",
+      25
+    ],
+    [
+      "rounded-sm",
+      13
+    ],
+    [
+      "rounded",
+      12
+    ],
+    [
+      "rounded-lg",
+      5
+    ],
+    [
+      "rounded-xs",
+      3
+    ],
+    [
+      "rounded-xl",
+      2
+    ],
+    [
+      "rounded-tl",
+      1
+    ],
+    [
+      "rounded-l",
+      1
+    ],
+    [
+      "rounded-r",
+      1
+    ]
+  ],
+  "breakpoints": {
+    "sm": 341,
+    "md": 177,
+    "lg": 79,
+    "xl": 34,
+    "2xl": 0
+  },
+  "a11y": {
+    "ariaLabel": 413,
+    "imgTags": 29,
+    "imgsNoAlt": 3,
+    "buttons": 207,
+    "anchors": 27,
+    "nextLinks": 152,
+    "h1": 89
+  },
+  "components": [
+    {
+      "name": "label",
+      "uses": 1226
+    },
+    {
+      "name": "button",
+      "uses": 805
+    },
+    {
+      "name": "toast",
+      "uses": 442
+    },
+    {
+      "name": "input",
+      "uses": 423
+    },
+    {
+      "name": "select",
+      "uses": 360
+    },
+    {
+      "name": "card",
+      "uses": 161
+    },
+    {
+      "name": "badge",
+      "uses": 158
+    },
+    {
+      "name": "header",
+      "uses": 121
+    },
+    {
+      "name": "avatar",
+      "uses": 113
+    },
+    {
+      "name": "table",
+      "uses": 109
+    },
+    {
+      "name": "switch",
+      "uses": 80
+    },
+    {
+      "name": "toggle",
+      "uses": 79
+    },
+    {
+      "name": "dialog",
+      "uses": 66
+    },
+    {
+      "name": "alert",
+      "uses": 46
+    },
+    {
+      "name": "tabs",
+      "uses": 37
+    },
+    {
+      "name": "sidebar",
+      "uses": 35
+    },
+    {
+      "name": "textarea",
+      "uses": 32
+    },
+    {
+      "name": "footer",
+      "uses": 31
+    },
+    {
+      "name": "popover",
+      "uses": 30
+    },
+    {
+      "name": "collapsible",
+      "uses": 28
+    },
+    {
+      "name": "pixel-crumb",
+      "uses": 25
+    },
+    {
+      "name": "retro-button",
+      "uses": 21
+    },
+    {
+      "name": "recipe-nutrition",
+      "uses": 20
+    },
+    {
+      "name": "alert-dialog",
+      "uses": 20
+    },
+    {
+      "name": "checkbox",
+      "uses": 19
+    },
+    {
+      "name": "breadcrumbs",
+      "uses": 17
+    },
+    {
+      "name": "progress",
+      "uses": 16
+    },
+    {
+      "name": "tooltip",
+      "uses": 15
+    },
+    {
+      "name": "theme-switch",
+      "uses": 13
+    },
+    {
+      "name": "admin-forbidden",
+      "uses": 11
+    },
+    {
+      "name": "field-affordances",
+      "uses": 10
+    },
+    {
+      "name": "recipe-card",
+      "uses": 10
+    },
+    {
+      "name": "skeleton",
+      "uses": 10
+    },
+    {
+      "name": "marquee",
+      "uses": 9
+    },
+    {
+      "name": "providers",
+      "uses": 9
+    },
+    {
+      "name": "separator",
+      "uses": 9
+    },
+    {
+      "name": "media-picker",
+      "uses": 8
+    },
+    {
+      "name": "formula-kcal-chip",
+      "uses": 7
+    },
+    {
+      "name": "article-card",
+      "uses": 7
+    },
+    {
+      "name": "tag-chip",
+      "uses": 7
+    },
+    {
+      "name": "tab-title",
+      "uses": 7
+    },
+    {
+      "name": "product-card",
+      "uses": 6
+    },
+    {
+      "name": "spec-badge",
+      "uses": 6
+    },
+    {
+      "name": "sheet",
+      "uses": 6
+    },
+    {
+      "name": "editor-shell",
+      "uses": 5
+    },
+    {
+      "name": "content-not-found",
+      "uses": 5
+    },
+    {
+      "name": "image-frame",
+      "uses": 5
+    },
+    {
+      "name": "ingredient-usage-list",
+      "uses": 4
+    },
+    {
+      "name": "byte-wordmark",
+      "uses": 4
+    },
+    {
+      "name": "filter-chip",
+      "uses": 4
+    },
+    {
+      "name": "breadcrumb",
+      "uses": 4
+    },
+    {
+      "name": "image-upload",
+      "uses": 3
+    },
+    {
+      "name": "step-image-picker",
+      "uses": 3
+    },
+    {
+      "name": "analytics-chart",
+      "uses": 3
+    },
+    {
+      "name": "save-status-indicator",
+      "uses": 3
+    },
+    {
+      "name": "account-menu",
+      "uses": 3
+    },
+    {
+      "name": "cart-link",
+      "uses": 3
+    },
+    {
+      "name": "public-shell",
+      "uses": 3
+    },
+    {
+      "name": "preview-banner",
+      "uses": 3
+    },
+    {
+      "name": "add-to-cart",
+      "uses": 3
+    },
+    {
+      "name": "step-checklist-row",
+      "uses": 3
+    },
+    {
+      "name": "accordion",
+      "uses": 3
+    },
+    {
+      "name": "radio-group",
+      "uses": 3
+    },
+    {
+      "name": "creator-status-badge",
+      "uses": 2
+    },
+    {
+      "name": "view-tracker",
+      "uses": 2
+    },
+    {
+      "name": "change-password-card",
+      "uses": 2
+    },
+    {
+      "name": "bottom-nav",
+      "uses": 2
+    },
+    {
+      "name": "mobile-drawer",
+      "uses": 2
+    },
+    {
+      "name": "vertical-theme-sync",
+      "uses": 2
+    },
+    {
+      "name": "nav-sprites",
+      "uses": 2
+    },
+    {
+      "name": "author-badge",
+      "uses": 2
+    },
+    {
+      "name": "calc-result-grid",
+      "uses": 2
+    },
+    {
+      "name": "calculator-engine",
+      "uses": 2
+    },
+    {
+      "name": "comments-section",
+      "uses": 2
+    },
+    {
+      "name": "recipe-rich-content",
+      "uses": 2
+    },
+    {
+      "name": "scale-multiplier",
+      "uses": 2
+    },
+    {
+      "name": "theme-provider",
+      "uses": 2
+    },
+    {
+      "name": "dropdown-menu",
+      "uses": 2
+    },
+    {
+      "name": "pagination",
+      "uses": 2
+    },
+    {
+      "name": "gating-toggle-card",
+      "uses": 1
+    },
+    {
+      "name": "members-client",
+      "uses": 1
+    },
+    {
+      "name": "featured-creators",
+      "uses": 1
+    },
+    {
+      "name": "back-to-top",
+      "uses": 1
+    },
+    {
+      "name": "skip-to-content",
+      "uses": 1
+    },
+    {
+      "name": "motion-root",
+      "uses": 1
+    },
+    {
+      "name": "locked-block",
+      "uses": 1
+    },
+    {
+      "name": "reading-progress",
+      "uses": 1
+    },
+    {
+      "name": "recipe-jump",
+      "uses": 1
+    },
+    {
+      "name": "tool-print-style",
+      "uses": 1
+    },
+    {
+      "name": "account-sync",
+      "uses": 1
+    },
+    {
+      "name": "key-shortcuts",
+      "uses": 1
+    },
+    {
+      "name": "keyboard-inset",
+      "uses": 1
+    },
+    {
+      "name": "slider",
+      "uses": 1
+    },
+    {
+      "name": "toaster",
+      "uses": 1
+    },
+    {
+      "name": "aspect-ratio",
+      "uses": 0
+    },
+    {
+      "name": "context-menu",
+      "uses": 0
+    },
+    {
+      "name": "hover-card",
+      "uses": 0
+    },
+    {
+      "name": "menubar",
+      "uses": 0
+    },
+    {
+      "name": "navigation-menu",
+      "uses": 0
+    },
+    {
+      "name": "scroll-area",
+      "uses": 0
+    },
+    {
+      "name": "toggle-group",
+      "uses": 0
+    }
+  ],
+  "osReadme": {
+    "verticalBlocks": [
+      {
+        "token": "mustard",
+        "vars": {
+          "vertical-primary": "#f2b72e",
+          "vertical-text": "#211a12",
+          "vertical-accent": "#f9d371",
+          "vertical-muted": "#fdf3d8"
+        }
+      },
+      {
+        "token": "brand",
+        "vars": {
+          "vertical-primary": "#e8432d",
+          "vertical-text": "#fffdf6",
+          "vertical-accent": "#ff7a5c",
+          "vertical-muted": "#fde4de"
+        }
+      },
+      {
+        "token": "crust",
+        "vars": {
+          "vertical-primary": "#7a4a2b",
+          "vertical-text": "#fffdf6",
+          "vertical-accent": "#9a6a44",
+          "vertical-muted": "#f3ead9"
+        }
+      },
+      {
+        "token": "leaf",
+        "vars": {
+          "vertical-primary": "#2e9c5c",
+          "vertical-text": "#fffdf6",
+          "vertical-accent": "#5cc284",
+          "vertical-muted": "#e3f6ec"
+        }
+      },
+      {
+        "token": "olive",
+        "vars": {
+          "vertical-primary": "#7e7c3f",
+          "vertical-text": "#fffdf6",
+          "vertical-accent": "#a3a15b",
+          "vertical-muted": "#f3f2e2"
+        }
+      },
+      {
+        "token": "cooking",
+        "vars": {
+          "vertical-primary": "#c65d3e",
+          "vertical-text": "#fffdf6",
+          "vertical-accent": "#e08a6b",
+          "vertical-muted": "#fae9e2"
+        }
+      },
+      {
+        "token": "health",
+        "vars": {
+          "vertical-primary": "#8bc34a",
+          "vertical-text": "#211a12",
+          "vertical-accent": "#b5d984",
+          "vertical-muted": "#eef7dd"
+        }
+      },
+      {
+        "token": "health",
+        "vars": {
+          "vertical-text": "#1a1612"
+        }
+      },
+      {
+        "token": "mustard",
+        "vars": {
+          "vertical-muted": "#332a17"
+        }
+      }
+    ],
+    "rootVars": {
+      "radius": "0.125rem",
+      "fs-900": "56px",
+      "fs-800": "40px",
+      "fs-700": "28px",
+      "fs-600": "22px",
+      "fs-500": "18px",
+      "fs-400": "16px",
+      "fs-300": "14px",
+      "fs-200": "13px",
+      "fs-150": "12px",
+      "fs-100": "11px",
+      "fs-50": "10px",
+      "sp-1": "4px",
+      "sp-2": "8px",
+      "sp-3": "12px",
+      "sp-4": "16px",
+      "sp-5": "20px",
+      "sp-6": "24px",
+      "sp-8": "32px",
+      "sp-10": "40px",
+      "sp-14": "56px",
+      "sp-24": "96px",
+      "shell-page": "1152px",
+      "shell-read": "880px",
+      "shell-wide": "960px",
+      "background": "var(--color-cream)",
+      "foreground": "var(--color-ink)",
+      "card": "var(--color-surface)",
+      "card-foreground": "var(--color-ink)",
+      "popover": "var(--color-surface)",
+      "popover-foreground": "var(--color-ink)",
+      "primary": "var(--color-brand)",
+      "primary-foreground": "var(--color-surface)",
+      "secondary": "var(--color-surface-dim)",
+      "secondary-foreground": "var(--color-ink)",
+      "muted": "var(--color-surface-dim)",
+      "muted-foreground": "var(--color-ink-soft)",
+      "accent": "var(--color-surface-dim)",
+      "accent-foreground": "var(--color-ink)",
+      "destructive": "var(--color-brand-deep)",
+      "border": "var(--color-line)",
+      "input": "var(--color-line)",
+      "ring": "var(--color-ink)",
+      "chart-1": "var(--color-brand)",
+      "chart-2": "var(--color-mustard)",
+      "chart-3": "var(--color-leaf)",
+      "chart-4": "var(--color-crust)",
+      "chart-5": "var(--color-olive)",
+      "sidebar": "var(--color-surface)",
+      "sidebar-foreground": "var(--color-ink)",
+      "sidebar-primary": "var(--color-brand)",
+      "sidebar-primary-foreground": "var(--color-surface)",
+      "sidebar-accent": "var(--color-surface-dim)",
+      "sidebar-accent-foreground": "var(--color-ink)",
+      "sidebar-border": "var(--color-line)",
+      "sidebar-ring": "var(--color-ink)",
+      "switch-track-off": "#f6f0e1",
+      "switch-track-on": "#f2b72e",
+      "app-font-display": "var(--font-grotesk), \"Estedad\", var(--font-vazir), ui-sans-serif, system-ui,\r\n    sans-serif",
+      "app-font-body": "var(--font-grotesk), \"Estedad\", var(--font-vazir), ui-sans-serif, system-ui,\r\n    sans-serif"
+    },
+    "fontFaces": [],
+    "fontFamilyDecls": [
+      "var(--font-plex-mono), monospace"
+    ]
+  }
+}

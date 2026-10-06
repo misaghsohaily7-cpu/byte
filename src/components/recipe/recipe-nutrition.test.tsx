@@ -68,6 +68,14 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
     const html = render(full);
     expect(html).not.toContain("Based on");
   });
+
+  it("D1 — zero coverage renders a neutral note (no zeros, no red)", () => {
+    const html = render({ ...full, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, perServing: null, coverage: { covered: 0, total: 4 }, skipped: [] });
+    expect(html).toContain("اطلاعات تغذیه‌ای");
+    expect(html).not.toContain("0 kcal");
+    expect(html).not.toContain("text-brand-deep"); // no red alarm
+    expect(html).not.toContain("Based on");
+  });
 });
 
 describe("UI5 — KcalBadge (SSR)", () => {

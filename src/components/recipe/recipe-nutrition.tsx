@@ -21,6 +21,21 @@ export function RecipeNutritionCard({ nutrition }: { nutrition: RecipeNutrition 
   const { coverage, perServing, skipped } = nutrition;
   const partial = coverage.covered < coverage.total;
 
+  /* D1 — ZERO coverage: no zeros, no red. A neutral "not yet filled" note
+     (the honest zeros stay in ADMIN/editor views, not here). */
+  if (coverage.covered === 0) {
+    return (
+      <div className="mt-5 border-2 border-line bg-surface-dim p-3" aria-label="Nutrition">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
+          NUTRITION <span dir="rtl">تغذیه</span>
+        </p>
+        <p dir="rtl" className="mt-2 text-sm leading-6 text-ink-soft">
+          اطلاعات تغذیه‌ای این دستور هنوز تکمیل نشده است.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="mt-5 border-2 border-ink bg-surface p-3 shadow-hard-sm" aria-label="Nutrition">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">

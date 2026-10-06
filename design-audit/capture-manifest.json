@@ -1,0 +1,122 @@
+[
+  {
+    "file": "home-desktop.png",
+    "status": 200,
+    "bytes": 114246
+  },
+  {
+    "file": "home-mobile.png",
+    "status": 200,
+    "bytes": 65373
+  },
+  {
+    "file": "recipes-list-desktop.png",
+    "status": 200,
+    "bytes": 89278
+  },
+  {
+    "file": "recipes-list-mobile.png",
+    "status": 200,
+    "bytes": 92736
+  },
+  {
+    "file": "recipe-detail-desktop.png",
+    "status": 200,
+    "bytes": 161836
+  },
+  {
+    "file": "recipe-detail-mobile.png",
+    "status": 200,
+    "bytes": 149861
+  },
+  {
+    "file": "shop-desktop.png",
+    "status": 200,
+    "bytes": 82248
+  },
+  {
+    "file": "shop-mobile.png",
+    "status": 200,
+    "bytes": 96992
+  },
+  {
+    "file": "log-desktop.png",
+    "status": 200,
+    "bytes": 75750
+  },
+  {
+    "file": "log-mobile.png",
+    "status": 200,
+    "bytes": 78392
+  },
+  {
+    "file": "club-desktop.png",
+    "status": 200,
+    "bytes": 91195
+  },
+  {
+    "file": "club-mobile.png",
+    "status": 200,
+    "bytes": 59764
+  },
+  {
+    "file": "creator-profile-desktop.png",
+    "status": 200,
+    "bytes": 79081
+  },
+  {
+    "file": "creator-profile-mobile.png",
+    "status": 200,
+    "bytes": 63142
+  },
+  {
+    "file": "admin-dashboard-desktop.png",
+    "status": 200,
+    "bytes": 96166
+  },
+  {
+    "file": "admin-dashboard-mobile.png",
+    "status": 200,
+    "bytes": 84759
+  },
+  {
+    "file": "admin-recipes-desktop.png",
+    "status": 200,
+    "bytes": 75489
+  },
+  {
+    "file": "admin-recipes-mobile.png",
+    "status": 200,
+    "bytes": 31423
+  },
+  {
+    "file": "admin-editor-desktop.png",
+    "status": 200,
+    "bytes": 433908
+  },
+  {
+    "file": "admin-editor-mobile.png",
+    "status": 200,
+    "bytes": 460425
+  },
+  {
+    "file": "creator-dashboard-desktop.png",
+    "status": 200,
+    "bytes": 54263
+  },
+  {
+    "file": "creator-dashboard-mobile.png",
+    "status": 200,
+    "bytes": 42305
+  },
+  {
+    "file": "creator-wizard-desktop.png",
+    "status": 200,
+    "bytes": 43566
+  },
+  {
+    "file": "creator-wizard-mobile.png",
+    "status": 200,
+    "bytes": 30184
+  }
+]

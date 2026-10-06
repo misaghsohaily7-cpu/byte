@@ -93,10 +93,10 @@ export function CreatorScreen({
       <section id="recipes" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 py-10 sm:px-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-2xl font-bold">
+            <h2 dir="ltr" className="font-display text-2xl font-bold">
               Recipes by {creator.name ?? `@${creator.instagramHandle}`}
             </h2>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            <p dir="ltr" className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
               {String(filtered.length).padStart(2, "0")} published
             </p>
           </div>

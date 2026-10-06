@@ -136,3 +136,17 @@ describe("I3 — vertical theming token", () => {
     expect(dataVertical("")).toEqual({ "data-vertical": "mustard" });
   });
 });
+
+describe("D1 — bidi direction on English-only blocks", () => {
+  it("BottomCta English copy is isolated dir=ltr (no leading punctuation)", () => {
+    const out = render(<BottomCta creator={creator} />);
+    expect(out).toContain('dir="ltr"');
+    expect(out).toContain("Love these recipes?");
+  });
+
+  it("the creator grid empty state is dir=ltr", () => {
+    const out = render(<CreatorRecipes recipes={[]} nutritionIndex={{}} />);
+    expect(out).toContain('dir="ltr"');
+    expect(out).toContain("No recipes published yet");
+  });
+});

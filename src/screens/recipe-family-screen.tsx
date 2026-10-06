@@ -10,7 +10,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ExternalLink, Eye, Heart, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Eye, Heart, Utensils, Wrench } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -29,6 +29,7 @@ import type { Formula } from "@/data/types";
 import { UNITS, isUnitKey } from "@/lib/units";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatCount, showViewCount } from "@/lib/creator-format";
+import { isPlaceholderImage } from "@/lib/placeholder-image";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -220,13 +221,22 @@ export function RecipeFamilyScreen({
             </div>
           </div>
 
-          <ImageFrame
-            src={recipe.image}
-            alt={isFa ? recipe.title_fa : recipe.title_en}
-            label={`${recipe.slug.toUpperCase()}.SVG`}
-            aspect="aspect-[4/3]"
-            className="shadow-hard-lg hover-lift-lg"
-          />
+          {/* D1 — placeholder/"Z" logo never renders publicly: tinted panel */}
+          {isPlaceholderImage(recipe.image) ? (
+            <div
+              {...color.data}
+              className="flex aspect-[4/3] w-full items-center justify-center border-2 border-ink bg-[var(--vertical-muted)] shadow-hard-lg"
+            >
+              <Utensils aria-hidden className="h-16 w-16 text-[var(--vertical-primary)]" />
+            </div>
+          ) : (
+            <ImageFrame
+              src={recipe.image}
+              alt={isFa ? recipe.title_fa : recipe.title_en}
+              aspect="aspect-[4/3]"
+              className="shadow-hard-lg hover-lift-lg"
+            />
+          )}
         </div>
       </section>
 

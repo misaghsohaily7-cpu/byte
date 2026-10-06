@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Utensils } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getVertical, type RecipeFamily } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -10,6 +10,7 @@ import { SpecBadge } from "@/components/retro/spec-badge";
 import { TagChip } from "@/components/retro/tag-chip";
 import { KcalBadge } from "@/components/recipe/recipe-nutrition";
 import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import { isPlaceholderImage } from "@/lib/placeholder-image";
 
 /**
  * Shared recipe FAMILY card — used on the /recipes listing grid,
@@ -39,13 +40,22 @@ export function RecipeCard({
       href={`/recipes/${recipe.slug}`}
       className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift card-hover"
     >
-      <ImageFrame
-        src={recipe.image}
-        alt={isFa ? recipe.title_fa : recipe.title_en}
-        label={`${recipe.slug.toUpperCase()}.SVG`}
-        aspect="aspect-[16/10]"
-        className="border-0 border-b-2"
-      />
+      {/* D1 — never a placeholder/"Z" logo on public: a vertical-tinted panel */}
+      {isPlaceholderImage(recipe.image) ? (
+        <div
+          {...color.data}
+          className="flex aspect-[16/10] w-full items-center justify-center border-b-2 border-ink bg-[var(--vertical-muted)]"
+        >
+          <Utensils aria-hidden className="h-12 w-12 text-[var(--vertical-primary)] transition-transform group-hover:scale-110" />
+        </div>
+      ) : (
+        <ImageFrame
+          src={recipe.image}
+          alt={isFa ? recipe.title_fa : recipe.title_en}
+          aspect="aspect-[16/10]"
+          className="border-0 border-b-2"
+        />
+      )}
       <div className="flex flex-1 flex-col p-4">
         {/* world + category rail */}
         <div className="flex items-center justify-between gap-2">
@@ -69,7 +79,8 @@ export function RecipeCard({
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {nutrition && <KcalBadge summary={nutrition} />}
+          {/* D1 — hide the kcal chip entirely when NOTHING has nutrition data */}
+          {nutrition && nutrition.coverage.covered > 0 && <KcalBadge summary={nutrition} />}
           <SpecBadge label={t(ui, "time_label")} value={`${recipe.prep_min + recipe.cook_min}′`} />
           <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
           <SpecBadge

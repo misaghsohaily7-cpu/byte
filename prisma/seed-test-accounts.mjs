@@ -245,7 +245,7 @@ async function ensureArticle(slug, data) {
       bodyEn: ["Test article rendered for the role panels — English para."],
       cover: IMAGE,
       publishDate: new Date(),
-      published: true,
+      published: data.published ?? true,
       authorId: data.authorId ?? null,
       relatedRecipeIds: [],
       relatedArticleIds: [],
@@ -254,7 +254,7 @@ async function ensureArticle(slug, data) {
     update: {
       titleFa: data.titleFa,
       titleEn: data.titleEn,
-      published: true,
+      published: data.published ?? true,
       authorId: data.authorId ?? null,
     },
     select: { id: true, slug: true },
@@ -325,6 +325,8 @@ async function main() {
     nameEn: "Partner One Test Flour",
     partnerId: p1.id,
     approvalStatus: "approved",
+    /* D1 — test content must NOT appear on the public shop */
+    published: false,
   });
   await ensureProduct("test-p1-pending-grinder", {
     nameFa: "آسیاب در انتظار تست همکار یک",
@@ -355,10 +357,11 @@ async function main() {
     titleFa: "نوشته سردبیر یک",
     titleEn: "Editor One Article",
     authorId: by.editor1.id,
+    published: false,
   });
   const ed1Recipe = await ensureRecipe(
     "test-editor1-standard-kuku",
-    { verticalId: "cooking", titleFa: "کوکوی آزمایشی سردبیر یک", titleEn: "Editor One Test Kuku", authorId: by.editor1.id, tags: COOKING_TAGS_KUKU },
+    { verticalId: "cooking", titleFa: "کوکوی آزمایشی سردبیر یک", titleEn: "Editor One Test Kuku", authorId: by.editor1.id, tags: COOKING_TAGS_KUKU, published: false, approvalStatus: "rejected" },
     true,
   );
   const ed2Article = await ensureArticle("test-editor2-article", {
@@ -366,10 +369,11 @@ async function main() {
     titleFa: "نوشته سردبیر دو",
     titleEn: "Editor Two Article",
     authorId: by.editor2.id,
+    published: false,
   });
   const ed2Recipe = await ensureRecipe(
     "test-editor2-standard-soup",
-    { verticalId: "cooking", titleFa: "سوپ آزمایشی سردبیر دو", titleEn: "Editor Two Test Soup", authorId: by.editor2.id, tags: COOKING_TAGS_SOUP },
+    { verticalId: "cooking", titleFa: "سوپ آزمایشی سردبیر دو", titleEn: "Editor Two Test Soup", authorId: by.editor2.id, tags: COOKING_TAGS_SOUP, published: false, approvalStatus: "rejected" },
     true,
   );
 

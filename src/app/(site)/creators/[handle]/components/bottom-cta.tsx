@@ -18,8 +18,8 @@ export function BottomCta({ creator }: { creator: CreatorPublic }) {
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
           {"// KEEP.COOKING"}
         </p>
-        <h2 className="font-display text-2xl font-bold sm:text-3xl">Love these recipes?</h2>
-        <p className="max-w-[50ch] text-ink-soft">
+        <h2 dir="ltr" className="font-display text-2xl font-bold sm:text-3xl">Love these recipes?</h2>
+        <p dir="ltr" className="max-w-[50ch] text-ink-soft">
           Follow{" "}
           <a
             href={instagramUrl}

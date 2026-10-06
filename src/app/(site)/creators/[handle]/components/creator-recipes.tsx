@@ -19,7 +19,9 @@ export function CreatorRecipes({
   if (recipes.length === 0) {
     return (
       <div className="border-2 border-dashed border-line bg-surface p-10 text-center shadow-hard">
-        <p className="font-mono text-sm text-ink-soft">No recipes published yet — check back soon.</p>
+        <p dir="ltr" className="font-mono text-sm text-ink-soft">
+          No recipes published yet — check back soon.
+        </p>
       </div>
     );
   }
