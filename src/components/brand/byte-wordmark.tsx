@@ -29,7 +29,7 @@ export function ByteWordmark({ size = 24, className = "font-display text-xl font
   const dot = (
     <span
       aria-hidden
-      className="inline-block self-center bg-[#e8432d]"
+      className="inline-block self-center bg-brand"
       style={{ width: "0.24em", height: "0.24em", marginInlineStart: markOnly ? 0 : "0.06em" }}
     />
   );

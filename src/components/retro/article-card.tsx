@@ -44,7 +44,7 @@ export function ArticleCard({ article }: { article: Article }) {
         <h3 className="mt-2 font-display text-lg font-bold leading-snug">
           {isFa ? article.title_fa : article.title_en}
         </h3>
-        <p className="mt-2 flex-1 text-sm leading-6 text-ink-soft">
+        <p className="body-fa mt-2 flex-1 text-ink-soft">
           {isFa ? article.excerpt_fa : article.excerpt_en}
         </p>
         {/* tags ride along visually (card is one big <Link>, so non-interactive

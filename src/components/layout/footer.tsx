@@ -26,7 +26,7 @@ export function Footer() {
           <p dir="ltr" className="flex text-2xl font-bold">
             <ByteWordmark size={24} className="font-display font-bold" cursor />
           </p>
-          <p className="mt-2 max-w-[30ch] text-sm leading-6 text-cream/80">
+          <p className="body-fa mt-2 max-w-[30ch] text-muted-on-dark">
             {t(site, "tagline")}
           </p>
           <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-mustard">
@@ -78,13 +78,13 @@ export function Footer() {
           <p className="font-mono text-xs tracking-widest">{t(footer, "line")}</p>
           <div className="flex flex-col items-start gap-1.5 sm:items-end">
             {/* terminal shortcut hints — the real global keys, documented in place */}
-            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-cream/60">
+            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-muted-on-dark">
               KEYS:{" "}
               <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">/</kbd> SEARCH ·{" "}
               <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">R</kbd> RANDOM ·{" "}
               <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">CTRL+P</kbd> PRINT
             </p>
-            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-cream/60">
+            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-muted-on-dark">
               BYTE.BUILD v1.0.0 · 8/8 STEPS · SSR-NATIVE · STATIC-READY
             </p>
           </div>

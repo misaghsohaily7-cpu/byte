@@ -179,7 +179,7 @@ export function RecipeFamilyScreen({
                 <Eye className="h-3.5 w-3.5" aria-hidden /> {formatCount(viewCount)} views
               </p>
             )}
-            <p className="mt-4 max-w-[60ch] text-start leading-7 text-ink-soft">
+            <p className="body-fa mt-4 max-w-[60ch] text-start text-ink-soft">
               {isFa ? recipe.description_fa : recipe.description_en}
             </p>
 
@@ -252,10 +252,7 @@ export function RecipeFamilyScreen({
               {(isFa ? recipe.story_fa : recipe.story_en).map((paragraph, i) => (
                 <p
                   key={i}
-                  className={cn(
-                    "leading-8 text-ink-soft",
-                    i === 0 && "text-lg font-medium leading-9 text-ink",
-                  )}
+                  className={cn("body-fa text-ink-soft", i === 0 && "body-fa-lg text-ink")}
                 >
                   {paragraph}
                 </p>

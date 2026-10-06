@@ -2,72 +2,72 @@
   {
     "file": "home-desktop.png",
     "status": 200,
-    "bytes": 114246
+    "bytes": 115442
   },
   {
     "file": "home-mobile.png",
     "status": 200,
-    "bytes": 65373
+    "bytes": 66080
   },
   {
     "file": "recipes-list-desktop.png",
     "status": 200,
-    "bytes": 89278
+    "bytes": 88927
   },
   {
     "file": "recipes-list-mobile.png",
     "status": 200,
-    "bytes": 92736
+    "bytes": 92674
   },
   {
     "file": "recipe-detail-desktop.png",
     "status": 200,
-    "bytes": 161836
+    "bytes": 145853
   },
   {
     "file": "recipe-detail-mobile.png",
     "status": 200,
-    "bytes": 149861
+    "bytes": 133068
   },
   {
     "file": "shop-desktop.png",
     "status": 200,
-    "bytes": 82248
+    "bytes": 82576
   },
   {
     "file": "shop-mobile.png",
     "status": 200,
-    "bytes": 96992
+    "bytes": 97471
   },
   {
     "file": "log-desktop.png",
     "status": 200,
-    "bytes": 75750
+    "bytes": 75912
   },
   {
     "file": "log-mobile.png",
     "status": 200,
-    "bytes": 78392
+    "bytes": 79368
   },
   {
     "file": "club-desktop.png",
     "status": 200,
-    "bytes": 91195
+    "bytes": 90384
   },
   {
     "file": "club-mobile.png",
     "status": 200,
-    "bytes": 59764
+    "bytes": 59692
   },
   {
     "file": "creator-profile-desktop.png",
     "status": 200,
-    "bytes": 79081
+    "bytes": 78766
   },
   {
     "file": "creator-profile-mobile.png",
     "status": 200,
-    "bytes": 63142
+    "bytes": 62976
   },
   {
     "file": "admin-dashboard-desktop.png",
@@ -102,12 +102,12 @@
   {
     "file": "creator-dashboard-desktop.png",
     "status": 200,
-    "bytes": 54263
+    "bytes": 54547
   },
   {
     "file": "creator-dashboard-mobile.png",
     "status": 200,
-    "bytes": 42305
+    "bytes": 42591
   },
   {
     "file": "creator-wizard-desktop.png",

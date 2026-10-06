@@ -21,6 +21,11 @@
   --color-leaf-deep: #1e7a45;
   --color-crust: #7a4a2b;
   --color-olive: #7e7c3f;
+  /* D2 — Bronze activity-tier token (was a raw hex in components) */
+  --color-bronze: #b06a3b;
+  /* D2 — muted text ON DARK surfaces: AA (>=4.5:1) against --color-ink,
+     unlike --color-ink-soft which is a LIGHT-surface muted. Never use on cream. */
+  --color-muted-on-dark: #b8a99a;
   /* CRUMB art (D1 six-color palette): ink · crust · bread · mustard ·
      leaf · brand. "bread" is the sprite interior — fixed bright, named
      for the art so PixelCrumb documents all six. */
@@ -882,4 +887,21 @@ samp {
   .print-avoid-break {
     break-inside: avoid;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* D2 — PERSIAN BODY TYPE SCALE (public prose only)                    */
+/* The retro identity KEEPS its bold uppercase mono micro-labels; these */
+/* utilities are for readable BODY copy (15/17px, 1.9 leading, weight   */
+/* 400). Apply to descriptions/stories/bios — never to chips/labels.    */
+/* ------------------------------------------------------------------ */
+@utility body-fa {
+  font-size: 0.9375rem; /* 15px */
+  line-height: 1.9;
+  font-weight: 400;
+}
+@utility body-fa-lg {
+  font-size: 1.0625rem; /* 17px */
+  line-height: 1.9;
+  font-weight: 400;
 }

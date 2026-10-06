@@ -66,7 +66,7 @@ type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user";
 type TierFilter = "all" | "bronze" | "silver" | "gold" | "platinum";
 
 const TIER_CHIP: Record<string, string> = {
-  bronze: "border-ink bg-[#b06a3b]/20 text-[#7a4a25]",
+  bronze: "border-ink bg-bronze/20 text-ink",
   silver: "border-ink bg-line text-ink",
   gold: "border-ink bg-mustard text-ink",
   platinum: "border-ink bg-brand text-surface",

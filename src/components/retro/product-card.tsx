@@ -78,7 +78,7 @@ export function ProductCard({ product }: { product: Product }) {
         <h3 className="mt-3 font-display text-lg font-bold leading-snug">
           {isFa ? product.name_fa : product.name_en}
         </h3>
-        <p className="mt-2 flex-1 text-sm leading-6 text-ink-soft">
+        <p className="body-fa mt-2 flex-1 text-ink-soft">
           {isFa ? product.blurb_fa : product.blurb_en}
         </p>
 

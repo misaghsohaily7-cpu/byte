@@ -152,7 +152,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
                 >
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <span className="text-start leading-7">{t(ui, key)}</span>
+                <span className="body-fa text-start">{t(ui, key)}</span>
               </li>
             ))}
           </ul>
@@ -205,7 +205,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
                       {intervalSuffix(plan.interval, isFa, ui)}
                     </span>
                   </p>
-                  <ul className="mt-5 flex-1 space-y-2 border-t-2 border-line pt-4 text-sm leading-7">
+                  <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">
                     {(isFa ? plan.featuresFa : plan.featuresEn).map((feature, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-brand" />

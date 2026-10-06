@@ -35,7 +35,7 @@ function StatCard({
         <Icon className="h-4 w-4" aria-hidden />
       </span>
       <div className="min-w-0">
-        <p className="font-mono text-2xl font-bold leading-none">{value}</p>
+        <p dir="ltr" className="font-mono text-2xl font-bold leading-none">{value}</p>
         <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft">{label}</p>
       </div>
     </div>

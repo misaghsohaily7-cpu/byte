@@ -6,6 +6,7 @@ import { useLanguage } from "@/context/language-context";
 import { getVertical } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatFollowers } from "@/lib/creator-format";
+import { toLatinDigits } from "@/lib/design/numbers";
 import { showVerifiedBadge } from "@/lib/instagram/verification";
 import { TIER_LABEL, type ReferralTier } from "@/lib/referral/referral-tiers";
 import { isActivityTier, TIER_CONFIG } from "@/lib/tiers/tier-types";
@@ -122,12 +123,12 @@ export function CreatorHero({
         {(creator.bioFa || creator.bioEn) && (
           <div className="mt-6 space-y-2">
             {creator.bioFa && (
-              <p dir="rtl" className="mx-auto max-w-[65ch] leading-8 text-ink sm:mx-0">
+              <p dir="rtl" className="body-fa-lg mx-auto max-w-[65ch] text-ink sm:mx-0">
                 {creator.bioFa}
               </p>
             )}
             {creator.bioEn && (
-              <p className="mx-auto max-w-[65ch] leading-7 text-ink-soft sm:mx-0">{creator.bioEn}</p>
+              <p className="body-fa mx-auto max-w-[65ch] text-ink-soft sm:mx-0">{creator.bioEn}</p>
             )}
           </div>
         )}
@@ -144,10 +145,11 @@ export function CreatorHero({
           </a>
           <a
             href="#recipes"
+            dir="ltr"
             className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-surface px-5 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm transition-colors hover:bg-surface-dim"
           >
             <Utensils className="h-4 w-4" aria-hidden />
-            View all {recipeCount} recipe{recipeCount === 1 ? "" : "s"}
+            View all {toLatinDigits(recipeCount)} recipe{recipeCount === 1 ? "" : "s"}
           </a>
         </div>
       </div>

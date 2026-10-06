@@ -91,7 +91,7 @@ export function HomeScreen() {
             <h1 data-hero="title" className="font-display text-4xl font-bold leading-[1.1] sm:text-5xl md:text-6xl">
               {t(ui, "hero_title")}
             </h1>
-            <p data-hero="sub" className="mt-5 max-w-[60ch] text-start text-base leading-8 text-ink-soft md:text-lg">
+            <p data-hero="sub" className="body-fa-lg mt-5 max-w-[60ch] text-start text-ink-soft md:text-lg">
               {t(ui, "hero_sub")}
             </p>
             <div data-hero="ctas" className="mt-7 flex flex-wrap items-center gap-4">
@@ -217,7 +217,7 @@ export function HomeScreen() {
                 <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">
                   {t(ui, "news_title")}
                 </h2>
-                <p className="mt-2 max-w-[55ch] text-sm leading-6 text-cream/80">
+                <p className="body-fa mt-2 max-w-[55ch] text-muted-on-dark">
                   {t(ui, "news_text")}
                 </p>
               </div>

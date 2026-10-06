@@ -74,7 +74,7 @@ export function RecipeCard({
         <h3 className="mt-3 font-display text-xl font-bold leading-snug">
           {isFa ? recipe.title_fa : recipe.title_en}
         </h3>
-        <p className="mt-2 line-clamp-2 flex-1 text-sm leading-6 text-ink-soft">
+        <p className="body-fa mt-2 line-clamp-2 flex-1 text-ink-soft">
           {isFa ? recipe.description_fa : recipe.description_en}
         </p>
 
