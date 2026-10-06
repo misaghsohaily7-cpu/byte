@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanel } from "@/lib/admin-guard";
+import { requirePanelOrInfluencer } from "@/lib/admin-guard";
 import {
   createAdminRecipe,
   listAdminRecipes,
@@ -23,7 +23,7 @@ const listQuery = z.object({
 });
 
 export async function GET(request: Request) {
-  const guard = await requirePanel();
+  const guard = await requirePanelOrInfluencer();
   if (!guard.ok) return guard.res;
   try {
     const url = new URL(request.url);
@@ -33,6 +33,8 @@ export async function GET(request: Request) {
       q: p.q,
       verticalId: p.vertical,
       page: p.page,
+      /* I2 — an influencer only ever lists their OWN recipes */
+      ...(guard.role === "influencer" ? { authorId: guard.userId } : {}),
     });
     return NextResponse.json(result);
   } catch (error) {
@@ -49,7 +51,7 @@ const createSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const guard = await requirePanel();
+  const guard = await requirePanelOrInfluencer();
   if (!guard.ok) return guard.res;
   let body: unknown;
   try {
@@ -62,7 +64,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
   try {
-    const created = await createAdminRecipe(parsed.data);
+    /* I2 — an influencer's new recipe is ALWAYS attributed to them; editors
+       and admins leave the author unset (assigned later in the editor). */
+    const created = await createAdminRecipe({
+      ...parsed.data,
+      ...(guard.role === "influencer" ? { authorId: guard.userId } : {}),
+    });
     // new slug pages + lists + sitemap (safe sweep; nothing public yet —
     // the recipe is a draft, but the sitemap/list caches should not hold
     // stale "absence")

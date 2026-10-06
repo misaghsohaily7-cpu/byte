@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanel } from "@/lib/admin-guard";
+import { requireRecipeAuthor } from "@/lib/admin-guard";
 import {
   BrewParamsSchema,
   ServeParamsSchema,
@@ -120,9 +120,9 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
   const { id } = await params;
+  const guard = await requireRecipeAuthor(id);
+  if (!guard.ok) return guard.res;
   const recipe = await getAdminRecipe(id);
   if (!recipe) return NextResponse.json({ error: "not_found" }, { status: 404 });
   return NextResponse.json({ recipe });
@@ -132,15 +132,23 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
   const { id } = await params;
+  const guard = await requireRecipeAuthor(id);
+  if (!guard.ok) return guard.res;
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+  /* I2 — an influencer can never (re)assign authorship: the author is THEM.
+     Strip any authorId from the base payload (defence in depth). */
+  if (guard.role === "influencer" && body && typeof body === "object") {
+    const base = (body as Record<string, unknown>).base;
+    if (base && typeof base === "object" && !Array.isArray(base)) {
+      delete (base as Record<string, unknown>).authorId;
+    }
   }
   /* R1/P3 — blank builder rows are no-ops, not save-blockers (registry
      prune, same discipline as the family PUT). */
@@ -205,9 +213,9 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
   const { id } = await params;
+  const guard = await requireRecipeAuthor(id);
+  if (!guard.ok) return guard.res;
   const ok = await deleteAdminRecipe(id);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404 });
   return NextResponse.json({ ok: true });

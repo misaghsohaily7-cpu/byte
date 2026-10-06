@@ -22,10 +22,12 @@ import {
   Package,
   Shapes,
   Tags,
+  UserRound,
   Users,
   Wand2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { navModeFor, type NavMode } from "@/lib/influencer-access";
 
 /**
  * AdminChrome (R4a) — utilitarian shell: DARK INK sidebar + CREAM content
@@ -91,6 +93,33 @@ const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
     ],
   },
 ];
+
+/**
+ * I2 — CREATOR DECK. An influencer only ever sees these three destinations;
+ * everything else /admin is redirected away by the proxy guard. Deliberately
+ * plain language (no CMS jargon) and no draft badges (their own counts live
+ * in the dashboard cards).
+ */
+const INFLUENCER_NAV: NavItem[] = [
+  { href: "/admin/creator", label: "Dashboard", icon: LayoutDashboard, enabled: true },
+  { href: "/admin/creator/recipes", label: "My Recipes", icon: ChefHat, enabled: true },
+  { href: "/admin/creator/profile", label: "My Profile", icon: UserRound, enabled: true },
+];
+
+/**
+ * P2/Rail-E2 — the editor-accessible subset (every entry is a requirePanel
+ * route, never requireAdmin). OWNERS + per-type Articles/Products lists stay
+ * admin-only in the nav.
+ */
+const EDITOR_NAV = new Set([
+  "/admin/content",
+  "/admin/recipes",
+  "/admin/approvals",
+  "/admin/ingredients",
+  "/admin/tags",
+  "/admin/media",
+  "/admin/import",
+]);
 
 /**
  * PendingBadge (R5a item 4) — hidden-comment count next to the Comments
@@ -235,37 +264,23 @@ function NavLinkItem({
 
 function NavLinks({
   compact = false,
-  isAdmin,
+  mode,
   drafts,
 }: {
   compact?: boolean;
-  isAdmin: boolean;
+  mode: NavMode;
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
 }) {
-  /* P2 role panels — editors get the CREATE/WORKFLOW/REGISTRY deck they
-     actually have API access to (every entry below is requirePanel, never
-     requireAdmin — verified per route):
-       WORKSPACE   Content · Recipes (the searchable/filtered/paged list)
-       MODERATION  Approvals
-       REGISTRIES  Ingredients · Tags · Media · Import
-     Rail E2 widened this set: Recipes/Tags/Media/Import were already
-     editor-accessible (requirePanel APIs, no admin page gate) but missing
-     from the nav, forcing editors through the un-searchable /admin/content.
-     OWNERS (settings/users/members) and per-type Articles/Products lists
-     stay admin-only in the nav. */
-  const EDITOR_NAV = new Set([
-    "/admin/content",
-    "/admin/recipes",
-    "/admin/approvals",
-    "/admin/ingredients",
-    "/admin/tags",
-    "/admin/media",
-    "/admin/import",
-  ]);
-  const groups = NAV_GROUPS.map((g) => ({
-    ...g,
-    items: g.items.filter((item) => isAdmin || EDITOR_NAV.has(item.href)),
-  })).filter((g) => g.items.length > 0);
+  /* I2 — influencers get ONLY the creator deck. Editors/admins keep the
+     WORKSPACE/MODERATION/REGISTRIES/OWNERS groups (editors trimmed to the
+     requirePanel-accessible set). */
+  const groups =
+    mode === "influencer"
+      ? [{ kicker: "CREATOR", items: INFLUENCER_NAV }]
+      : NAV_GROUPS.map((g) => ({
+          ...g,
+          items: g.items.filter((item) => mode === "admin" || EDITOR_NAV.has(item.href)),
+        })).filter((g) => g.items.length > 0);
 
   if (compact) {
     /* mobile strip stays FLAT (kickers would eat the row height) */
@@ -308,8 +323,9 @@ export function AdminChrome({
   children: React.ReactNode;
 }) {
   /* P2 — the chrome already receives the LIVE role from the (panel) layout;
-     anything that is not admin gets the trimmed editor deck. */
-  const isAdmin = role === "admin";
+     I2 — influencers get the creator deck, everyone else the staff deck. */
+  const mode = navModeFor(role);
+  const isCreator = mode === "influencer";
   return (
     <div
       dir="ltr"
@@ -319,13 +335,13 @@ export function AdminChrome({
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r-2 border-ink bg-ink p-4 text-cream lg:flex">
         <div className="mb-6">
           <p className="font-mono text-sm font-bold tracking-widest">
-            BYTE<span className="text-brand">{"//"}</span>ADMIN
+            BYTE<span className="text-brand">{"//"}</span>{isCreator ? "CREATOR" : "ADMIN"}
           </p>
           <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-cream/50">
-            content control room
+            {isCreator ? "creator studio" : "content control room"}
           </p>
         </div>
-        <NavLinks isAdmin={isAdmin} drafts={drafts} />
+        <NavLinks mode={mode} drafts={isCreator ? undefined : drafts} />
         <div className="mt-auto space-y-3 pt-4">
           <div className="border border-cream/25 p-2">
             <p className="truncate font-mono text-[11px] font-bold">{userName || "staff"}</p>
@@ -355,7 +371,7 @@ export function AdminChrome({
         <div className="mb-2 flex items-center justify-between">
           <p className="flex items-center gap-1.5 font-mono text-xs font-bold tracking-widest">
             <Cookie className="h-4 w-4 text-brand" aria-hidden />
-            BYTE<span className="text-brand">{"//"}</span>ADMIN
+            BYTE<span className="text-brand">{"//"}</span>{isCreator ? "CREATOR" : "ADMIN"}
           </p>
           <div className="flex items-center gap-2">
             <a href="/" aria-label="View site" className="p-1.5 text-cream/80 hover:text-cream">
@@ -371,7 +387,7 @@ export function AdminChrome({
             </button>
           </div>
         </div>
-        <NavLinks compact isAdmin={isAdmin} drafts={drafts} />
+        <NavLinks compact mode={mode} drafts={isCreator ? undefined : drafts} />
       </div>
 
       {/* ── cream content area + footer strip (D2) ───────────────── */}

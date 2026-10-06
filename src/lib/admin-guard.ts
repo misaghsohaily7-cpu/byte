@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { db } from "@/lib/db";
 import {
   getLiveUser,
   isPanelRole,
   isAdminRole,
+  isInfluencerRole,
   sessionVersionMatches,
 } from "@/lib/repositories/users";
 
@@ -13,6 +15,19 @@ import {
  * The JWT role snapshot is never trusted (it can go stale after role edits).
  * Each guard costs 1 DB query — API calls, not renders.
  */
+
+/** Resolve the LIVE role for the current session (null when anonymous). */
+async function liveRole(): Promise<
+  { userId: string; role: string; sver: number | undefined } | null
+> {
+  const session = await getServerSession(authOptions).catch(() => null);
+  const userId = session?.user?.id;
+  if (!userId) return null;
+  const live = await getLiveUser(userId);
+  if (!live) return null;
+  if (!sessionVersionMatches(session?.user?.sver, live)) return null;
+  return { userId, role: live.role, sver: session?.user?.sver };
+}
 
 export async function requirePanel(): Promise<
   { ok: true; userId: string } | { ok: false; res: NextResponse }
@@ -35,6 +50,51 @@ export async function requirePanel(): Promise<
     };
   }
   return { ok: true, userId };
+}
+
+/**
+ * I2 — panel roles OR influencers. Used by the recipe authoring APIs: the
+ * recipe LIST is scoped to the caller in those routes; the recipe-specific
+ * routes use requireRecipeAuthor for the ownership check.
+ */
+export async function requirePanelOrInfluencer(): Promise<
+  { ok: true; userId: string; role: string } | { ok: false; res: NextResponse }
+> {
+  const viewer = await liveRole();
+  if (!viewer) {
+    return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
+  }
+  if (!isPanelRole(viewer.role) && !isInfluencerRole(viewer.role)) {
+    return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
+  }
+  return { ok: true, userId: viewer.userId, role: viewer.role };
+}
+
+/**
+ * I2 — a recipe mutation is allowed for panel roles, OR for an influencer
+ * who AUTHORED that recipe. Any other influencer gets 403 (the row is never
+ * even revealed). Used by the recipe GET/PATCH/DELETE + variation routes.
+ */
+export async function requireRecipeAuthor(recipeRef: string): Promise<
+  { ok: true; userId: string; role: string } | { ok: false; res: NextResponse }
+> {
+  const viewer = await liveRole();
+  if (!viewer) {
+    return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
+  }
+  if (isPanelRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role };
+  if (!isInfluencerRole(viewer.role)) {
+    return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
+  }
+  /* the [id] segment may be an id OR a slug (the panel editors use both) */
+  const recipe = await db.recipe.findFirst({
+    where: { OR: [{ id: recipeRef }, { slug: recipeRef }] },
+    select: { authorId: true },
+  });
+  if (!recipe || recipe.authorId !== viewer.userId) {
+    return { ok: false, res: NextResponse.json({ error: "not_found" }, { status: 404 }) };
+  }
+  return { ok: true, userId: viewer.userId, role: viewer.role };
 }
 
 export async function requireAdmin(): Promise<

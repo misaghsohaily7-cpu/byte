@@ -32,15 +32,15 @@ describe("Rail E8 — PreviewBanner (Test 7)", () => {
 });
 
 describe("Rail E8 — proxy preview headers (Test 5)", () => {
-  it("stamps Cache-Control: no-store, private + X-Robots-Tag on /preview/*", () => {
-    const res = proxy(new NextRequest(new Request("http://localhost/preview/recipes/barbari")));
+  it("stamps Cache-Control: no-store, private + X-Robots-Tag on /preview/*", async () => {
+    const res = await proxy(new NextRequest(new Request("http://localhost/preview/recipes/barbari")));
     expect(res.headers.get("Cache-Control")).toBe("no-store, private");
     expect(res.headers.get("X-Robots-Tag")).toBe("noindex, nofollow");
     expect(res.headers.get("x-request-id")).toBeTruthy();
   });
 
-  it("leaves PUBLIC routes untouched (no preview headers)", () => {
-    const res = proxy(new NextRequest(new Request("http://localhost/recipes/barbari")));
+  it("leaves PUBLIC routes untouched (no preview headers)", async () => {
+    const res = await proxy(new NextRequest(new Request("http://localhost/recipes/barbari")));
     expect(res.headers.get("Cache-Control")).toBeNull();
     expect(res.headers.get("X-Robots-Tag")).toBeNull();
   });

@@ -103,6 +103,7 @@ export function EditorShell({
   onTabChange,
   publish: initialPublish,
   publishApi,
+  canPublish = true,
   entityId,
   statusScope,
   statusDirty,
@@ -125,6 +126,9 @@ export function EditorShell({
   onTabChange: (key: string) => void;
   publish: EditorPublishState;
   publishApi: string;
+  /** I2 — when false (influencer) the publish controls are replaced by a
+   * "submit for approval" hint; the API also refuses non-panel publishers. */
+  canPublish?: boolean;
   /** D2 — entity row id for the self-excluding slug chip */
   entityId?: string;
   /** label of the ACTIVE tab, e.g. "FAMILY" / "SEO" — keeps the badge unambiguous */
@@ -317,6 +321,12 @@ export function EditorShell({
                 </button>
               </span>
             )}
+            {!canPublish ? (
+              <span className="border-2 border-mustard bg-mustard/10 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-crust">
+                submit for approval to publish
+              </span>
+            ) : (
+            <>
             {(
               [
                 ["fa", "FA", publish.statusFa === "published"],
@@ -365,6 +375,8 @@ export function EditorShell({
                 </button>
               );
             })()}
+            </>
+            )}
           </div>
         </div>
         {/* Rail E1 — the blocker list, the SAME oracle the standalone editor chips on */}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanel } from "@/lib/admin-guard";
+import { requireRecipeAuthor } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import {
   getAdminVariationForEdit,
@@ -55,10 +55,9 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string; variation: string }> },
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
-
   const { id: recipeRef, variation: variationSlug } = await params;
+  const guard = await requireRecipeAuthor(recipeRef);
+  if (!guard.ok) return guard.res;
   const found = await getAdminVariationForEdit(recipeRef, variationSlug);
   if (!found) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -98,10 +97,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string; variation: string }> }
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
-
   const { id: recipeRef, variation: variationSlug } = await params;
+  const guard = await requireRecipeAuthor(recipeRef);
+  if (!guard.ok) return guard.res;
 
   const recipe = await db.recipe.findFirst({
     where: {

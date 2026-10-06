@@ -19,9 +19,14 @@ import {
 /**
  * /admin/recipes/new (R4b-1) — minimal quick-create: bilingual title +
  * world + optional slug (live slug-check). Creates a DRAFT recipe and
- * jumps straight into the 4-tab editor.
+ * jumps straight into the 4-tab editor. I2 — verticals arrive as a SERVER
+ * prop so influencers can create without the panel-only registries feed.
  */
-export function NewRecipeForm() {
+export function NewRecipeForm({
+  verticals,
+}: {
+  verticals: { id: string; nameFa: string; nameEn: string }[];
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [titleFa, setTitleFa] = useState("");
@@ -29,21 +34,8 @@ export function NewRecipeForm() {
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugState, setSlugState] = useState<{ taken: boolean; suggestion: string } | null>(null);
-  const [verticalId, setVerticalId] = useState("");
-  const [verticals, setVerticals] = useState<{ id: string; nameFa: string; nameEn: string }[]>([]);
+  const [verticalId, setVerticalId] = useState(verticals[0]?.id ?? "");
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/admin/registries")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.verticals) {
-          setVerticals(d.verticals);
-          if (d.verticals.length > 0) setVerticalId((cur) => cur || d.verticals[0].id);
-        }
-      })
-      .catch(() => undefined);
-  }, []);
 
   // slug auto-gen from EN title until the owner edits it
   useEffect(() => {

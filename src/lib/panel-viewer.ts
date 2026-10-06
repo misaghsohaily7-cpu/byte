@@ -1,0 +1,20 @@
+import { getServerSession } from "next-auth";
+
+import { authOptions } from "@/lib/auth";
+import { getLiveUser } from "@/lib/repositories/users";
+
+/**
+ * panel-viewer.ts (I2) — resolve the CURRENT panel viewer's id + LIVE role
+ * for server components (the (panel) layout already gates access; page-level
+ * guards need the role to enforce owner scoping).
+ */
+export type PanelViewer = { userId: string; role: string };
+
+export async function getPanelViewer(): Promise<PanelViewer | null> {
+  const session = await getServerSession(authOptions).catch(() => null);
+  const userId = session?.user?.id;
+  if (!userId) return null;
+  const live = await getLiveUser(userId);
+  if (!live) return null;
+  return { userId, role: live.role };
+}

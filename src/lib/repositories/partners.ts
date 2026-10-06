@@ -430,7 +430,16 @@ export async function setApprovalStatus(
     if (type === "products") {
       await db.product.update({ where: { id }, data: { approvalStatus } });
     } else {
-      await db.recipe.update({ where: { id }, data: { approvalStatus } });
+      /* I2 — approving a RECIPE publishes it: influencer drafts are created
+         unpublished (published=false), so an approval must flip the public
+         flags too. Partner recipes already carry published=true → idempotent. */
+      await db.recipe.update({
+        where: { id },
+        data:
+          approvalStatus === "approved"
+            ? { approvalStatus, published: true, statusFa: "published", statusEn: "published" }
+            : { approvalStatus },
+      });
     }
   } catch {
     return false;

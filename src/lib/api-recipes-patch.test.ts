@@ -21,6 +21,8 @@ import { PATCH } from "@/app/api/admin/recipes/[id]/route";
 
 vi.mock("@/lib/admin-guard", () => ({
   requirePanel: async () => ({ ok: true, userId: "rail-f1b-id" }),
+  // I2 — the [id] route now gates on recipe authorship; a panel viewer passes.
+  requireRecipeAuthor: async () => ({ ok: true, userId: "rail-f1b-id", role: "editor" }),
 }));
 
 vi.mock("@/lib/revalidate-content", () => ({

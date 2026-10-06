@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   getAdminRecipeByRef,
   getRegistries,
 } from "@/lib/repositories/recipes";
 import { listAuthors } from "@/lib/repositories/users";
+import { getPanelViewer } from "@/lib/panel-viewer";
+import { isInfluencerRole } from "@/lib/repositories/users";
 import { RecipeEditShell } from "./recipe-edit-shell";
 
 export const dynamic = "force-dynamic";
@@ -40,9 +42,15 @@ export default async function RecipeEditPage({
   ]);
   if (!recipe) redirect("/admin/content");
 
+  /* I2 — an influencer may ONLY open their OWN recipe (404 otherwise). */
+  const viewer = await getPanelViewer();
+  const isCreator = isInfluencerRole(viewer?.role);
+  if (isCreator && recipe.authorId !== viewer?.userId) notFound();
+
   return (
     <RecipeEditShell
       full={recipe}
+      canPublish={!isCreator}
       family={{
         id: recipe.id,
         slug: recipe.slug,

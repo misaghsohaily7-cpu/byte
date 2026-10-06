@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanel } from "@/lib/admin-guard";
+import { requirePanelOrInfluencer } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 
@@ -16,7 +16,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
+  const guard = await requirePanelOrInfluencer();
   if (!guard.ok) return guard.res;
   const { id } = await params;
   let body: unknown;
@@ -47,7 +47,7 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
+  const guard = await requirePanelOrInfluencer();
   if (!guard.ok) return guard.res;
   const { id } = await params;
   try {

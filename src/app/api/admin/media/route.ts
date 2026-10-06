@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import sharp from "sharp";
-import { requirePanel } from "@/lib/admin-guard";
+import { requirePanelOrInfluencer } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { getStorage, safeKey } from "@/lib/storage";
 
@@ -31,7 +31,7 @@ function sniffImage(buf: Buffer): "image/jpeg" | "image/png" | "image/webp" | nu
 }
 
 export async function GET(request: Request) {
-  const guard = await requirePanel();
+  const guard = await requirePanelOrInfluencer();
   if (!guard.ok) return guard.res;
   try {
     const url = new URL(request.url);
@@ -59,7 +59,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const guard = await requirePanel();
+  const guard = await requirePanelOrInfluencer();
   if (!guard.ok) return guard.res;
   try {
     const form = await request.formData();

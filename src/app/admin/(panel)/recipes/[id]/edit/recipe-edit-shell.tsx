@@ -58,6 +58,7 @@ export function RecipeEditShell({
   tags,
   ingredients,
   registries,
+  canPublish = true,
 }: {
   family: FamilyRecipe;
   full: FullRecipe;
@@ -68,6 +69,8 @@ export function RecipeEditShell({
   /** Rail F3 — the full server-loaded bundle rides STRAIGHT into the
    * builder island (one fetch, two consumers, no duplicate round-trip). */
   registries: RegistryBundle;
+  /** I2 — influencers submit for approval instead of publishing. */
+  canPublish?: boolean;
 }) {
   const { active, setTab } = useEditorTab(TAB_KEYS, "family");
   const [familyDirty, setFamilyDirty] = useState(false);
@@ -116,6 +119,7 @@ export function RecipeEditShell({
         statusEn: full.statusEn,
       }}
       publishApi={`/api/admin/recipes/${full.id}/publish`}
+      canPublish={canPublish}
       entityId={full.id}
       statusScope={active.toUpperCase()}
       publishBlockers={publishBlockers ?? serverKnownBlockers(full)}

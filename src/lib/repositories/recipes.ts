@@ -293,12 +293,15 @@ export async function listAdminRecipes(opts: {
   verticalId?: string;
   page?: number;
   pageSize?: number;
+  /** I2 — scope to one author (influencer list); omitted = all rows. */
+  authorId?: string;
 }): Promise<{ items: AdminRecipeListItem[]; total: number }> {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(50, Math.max(5, opts.pageSize ?? 20));
   const q = opts.q?.trim();
 
   const where = {
+    ...(opts.authorId ? { authorId: opts.authorId } : {}),
     ...(q
       ? {
           OR: [
@@ -346,6 +349,51 @@ export async function listAdminRecipes(opts: {
     })),
     total,
   };
+}
+
+/* I2 — CREATOR scoped list (one query; stats derived from it by the page). */
+export type CreatorRecipeListItem = {
+  id: string;
+  slug: string;
+  titleFa: string;
+  titleEn: string;
+  image: string;
+  published: boolean;
+  approvalStatus: string;
+  updatedAt: string;
+};
+
+export async function listCreatorRecipes(authorId: string): Promise<CreatorRecipeListItem[]> {
+  const rows = await db.recipe.findMany({
+    where: { authorId },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      slug: true,
+      titleFa: true,
+      titleEn: true,
+      image: true,
+      published: true,
+      approvalStatus: true,
+      updatedAt: true,
+    },
+  });
+  return rows.map((r) => ({ ...r, updatedAt: r.updatedAt.toISOString() }));
+}
+
+/**
+ * I2 — an author (influencer) pushes a draft/rejected recipe into the admin
+ * approval queue. Publishing itself is admin/editor work; this only changes
+ * the moderation state.
+ */
+export async function submitRecipeForApproval(id: string): Promise<boolean> {
+  try {
+    await db.recipe.update({ where: { id }, data: { approvalStatus: "pending" } });
+  } catch {
+    return false;
+  }
+  revalidateContent();
+  return true;
 }
 
 /** Rail E9 — the stored per-serving calorie value, or null (never fabricated). */
@@ -535,6 +583,8 @@ export async function createAdminRecipe(input: {
   titleEn: string;
   verticalId: string;
   slug?: string;
+  /** I2 — the author; influencers are forced to their own id by the route. */
+  authorId?: string | null;
 }): Promise<{ id: string; slug: string }> {
   const slug = input.slug?.trim()
     ? await (async () => {
@@ -563,6 +613,7 @@ export async function createAdminRecipe(input: {
       published: false, // drafts NEVER start public
       statusFa: "draft",
       statusEn: "draft",
+      authorId: input.authorId ?? null,
       relatedRecipeIds: [],
       relatedArticleIds: [],
       relatedProductIds: [],

@@ -49,6 +49,15 @@ export function isInfluencerRole(role: string | null | undefined): boolean {
   return role === "influencer";
 }
 
+/**
+ * I2 — who may ENTER the /admin panel at all. Panel roles (admin/editor/staff)
+ * plus influencers (who get the creator-only experience). API access is a
+ * STRICTER question (requirePanel stays admin/editor/staff).
+ */
+export function canAccessPanel(role: string | null | undefined): boolean {
+  return isPanelRole(role) || isInfluencerRole(role);
+}
+
 export function isAssignableRole(role: string): role is AssignableRole {
   return (ASSIGNABLE_ROLES as readonly string[]).includes(role);
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanel } from "@/lib/admin-guard";
+import { requireRecipeAuthor } from "@/lib/admin-guard";
 import {
   BrewParamsSchema,
   CareBlocksSchema,
@@ -133,10 +133,10 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
+  const { id: ref } = await params;
+  const guard = await requireRecipeAuthor(ref);
   if (!guard.ok) return guard.res;
 
-  const { id: ref } = await params;
   const recipe = await getAdminRecipeByRef(ref);
   if (!recipe) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -148,10 +148,10 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
+  const { id: ref } = await params;
+  const guard = await requireRecipeAuthor(ref);
   if (!guard.ok) return guard.res;
 
-  const { id: ref } = await params;
   const recipe = await getAdminRecipeByRef(ref);
   if (!recipe) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });

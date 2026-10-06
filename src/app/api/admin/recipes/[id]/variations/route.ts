@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanel } from "@/lib/admin-guard";
+import { requireRecipeAuthor } from "@/lib/admin-guard";
 import { createVariation } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { MEASURE_MODE_ENUM } from "@/lib/units";
@@ -24,9 +24,9 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
   const { id } = await params;
+  const guard = await requireRecipeAuthor(id);
+  if (!guard.ok) return guard.res;
 
   let body: unknown;
   try {

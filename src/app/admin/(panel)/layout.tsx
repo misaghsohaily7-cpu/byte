@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import {
   getLiveUser,
-  isPanelRole,
+  canAccessPanel,
   sessionVersionMatches,
 } from "@/lib/repositories/users";
 import { getDraftCounts } from "@/lib/repositories/admin-stats";
@@ -36,7 +36,7 @@ export default async function AdminPanelLayout({
   // R5a: live role + session-version gate (password change elsewhere bounces)
   const live = await getLiveUser(userId);
   const role = live?.role ?? null;
-  if (!isPanelRole(role)) {
+  if (!canAccessPanel(role)) {
     return (
       <div
         dir="ltr"
@@ -51,8 +51,9 @@ export default async function AdminPanelLayout({
             </h1>
           </div>
           <p className="mb-4 font-mono text-xs leading-relaxed text-ink-soft">
-            The admin panel needs a staff role (admin/editor). Your account is a
-            plain reader. Ask an admin to elevate your role from /admin/users.
+            The admin panel needs a staff role (admin/editor) or a creator
+            (influencer) account. Your account is a plain reader. Ask an admin to
+            elevate your role from /admin/users.
           </p>
           <Link
             href="/"
