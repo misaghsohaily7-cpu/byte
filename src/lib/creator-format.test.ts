@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { formatFollowers, truncateMeta } from "./creator-format";
+import { formatFollowers, truncateMeta, formatCount, showViewCount } from "./creator-format";
 
 describe("I3 — formatFollowers", () => {
   it("formats Instagram-style counts", () => {
@@ -35,5 +35,27 @@ describe("I3 — truncateMeta", () => {
   });
   it("handles null", () => {
     expect(truncateMeta(null)).toBe("");
+  });
+});
+
+describe("I4 — formatCount + showViewCount", () => {
+  it("20. groups thousands with locale separators (Latin digits)", () => {
+    expect(formatCount(12458)).toBe("12,458");
+    expect(formatCount(0)).toBe("0");
+    expect(formatCount(1234567)).toBe("1,234,567");
+    expect(formatCount(null)).toBe("0");
+  });
+
+  it("24. a positive influencer view count renders", () => {
+    expect(showViewCount(2341)).toBe(true);
+  });
+
+  it("26. zero views render nothing", () => {
+    expect(showViewCount(0)).toBe(false);
+  });
+
+  it("25. a null count (non-influencer / untracked) renders nothing", () => {
+    expect(showViewCount(null)).toBe(false);
+    expect(showViewCount(undefined)).toBe(false);
   });
 });

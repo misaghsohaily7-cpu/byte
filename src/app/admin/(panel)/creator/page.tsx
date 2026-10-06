@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, CheckCircle2, Clock, FilePen, Plus } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, Eye, FilePen, Plus } from "lucide-react";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
 import { getUserProfile } from "@/lib/repositories/users";
 import { listCreatorRecipes } from "@/lib/repositories/recipes";
+import { getCreatorTotalViews } from "@/lib/repositories/analytics";
 import { creatorStats } from "@/lib/influencer-access";
+import { formatCount } from "@/lib/creator-format";
 import { CreatorStatusBadge } from "@/components/admin/creator-status-badge";
 
 /**
@@ -27,7 +29,7 @@ function StatCard({
   tone,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   icon: React.ComponentType<{ className?: string }>;
   tone: string;
 }) {
@@ -37,7 +39,7 @@ function StatCard({
         <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
       </p>
       <p className={`mt-1 font-mono text-4xl font-bold leading-none ${tone}`}>
-        {String(value).padStart(2, "0")}
+        {typeof value === "number" ? String(value).padStart(2, "0") : value}
       </p>
     </div>
   );
@@ -47,9 +49,10 @@ export default async function CreatorDashboardPage() {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
 
-  const [profile, recipes] = await Promise.all([
+  const [profile, recipes, totalViews] = await Promise.all([
     getUserProfile(viewer.userId),
     listCreatorRecipes(viewer.userId),
+    getCreatorTotalViews(viewer.userId),
   ]);
   const stats = creatorStats(recipes);
   const recent = recipes.slice(0, 5);
@@ -97,7 +100,8 @@ export default async function CreatorDashboardPage() {
       </section>
 
       {/* ── quick stats ── */}
-      <section aria-label="Your recipe stats" className="grid gap-3 sm:grid-cols-3">
+      <section aria-label="Your recipe stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Total views" value={formatCount(totalViews)} icon={Eye} tone="text-brand-deep" />
         <StatCard label="Published" value={stats.published} icon={CheckCircle2} tone="text-leaf-deep" />
         <StatCard label="Awaiting approval" value={stats.awaiting} icon={Clock} tone="text-crust" />
         <StatCard label="Drafts" value={stats.drafts} icon={FilePen} tone="text-ink" />

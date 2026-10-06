@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getRecipeBySlug, getRecipeSeoContext, getRecipes } from "@/data";
 import { getRecipeNutrition } from "@/lib/repositories/nutrition";
+import {
+  getEntityTotalViews,
+  getRecipeAnalyticsContext,
+} from "@/lib/repositories/analytics";
+import { ViewTracker } from "@/components/analytics/view-tracker";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
 import { buildBreadcrumbJsonLd,
   buildFaqJsonLd,
@@ -56,6 +61,12 @@ export default async function RecipeFamilyPage({
   const recipe = await getRecipeBySlug(slug);
   if (!recipe) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
 
+  /* I4 — analytics: only influencer-authored recipes are tracked, and the
+     public view count is shown only for them (never for BYTE/editor recipes). */
+  const analyticsCtx = await getRecipeAnalyticsContext(slug);
+  const trackable = !!analyticsCtx?.authorIsInfluencer;
+  const viewCount = trackable ? await getEntityTotalViews("recipe", analyticsCtx!.recipeId) : null;
+
   /* UI5 — calories are SERVER-computed (SSR HTML: SEO, print, no-JS) from
      the registry nutrition + the default variation's formula. Null when the
      recipe/variation is unknown — the screen simply omits the card. */
@@ -92,7 +103,12 @@ export default async function RecipeFamilyPage({
       {faqLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />
       )}
-      <RecipeFamilyScreen slug={slug} computedNutrition={computedNutrition ?? undefined} />
+      {trackable && <ViewTracker entityType="recipe" entityId={analyticsCtx!.recipeId} />}
+      <RecipeFamilyScreen
+        slug={slug}
+        computedNutrition={computedNutrition ?? undefined}
+        viewCount={viewCount}
+      />
     </>
   );
 }

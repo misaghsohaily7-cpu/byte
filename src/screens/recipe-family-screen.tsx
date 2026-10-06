@@ -10,7 +10,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ExternalLink, Heart, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, Eye, Heart, Wrench } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -28,6 +28,7 @@ import {
 import type { Formula } from "@/data/types";
 import { UNITS, isUnitKey } from "@/lib/units";
 import { getVerticalColor } from "@/lib/vertical-colors";
+import { formatCount, showViewCount } from "@/lib/creator-format";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -81,10 +82,13 @@ function modeWeightG(formula: Formula): number {
 export function RecipeFamilyScreen({
   slug,
   computedNutrition,
+  viewCount,
 }: {
   slug: string;
   /** UI5 — SSR-computed calories for the default variation (absent when unknown) */
   computedNutrition?: RecipeNutrition;
+  /** I4 — influencer-authored view count (absent/0 ⇒ nothing rendered) */
+  viewCount?: number | null;
 }) {
   const { t, isFa } = useLanguage();
   const ui = UI.family as Record<string, string>;
@@ -167,6 +171,13 @@ export function RecipeFamilyScreen({
 
             {/* C1 — author attribution (absent when unattributed) */}
             {recipe.author && <AuthorBadge author={recipe.author} />}
+
+            {/* I4 — influencer-authored view count (never 0, never for BYTE recipes) */}
+            {showViewCount(viewCount) && (
+              <p className="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-soft">
+                <Eye className="h-3.5 w-3.5" aria-hidden /> {formatCount(viewCount)} views
+              </p>
+            )}
             <p className="mt-4 max-w-[60ch] text-start leading-7 text-ink-soft">
               {isFa ? recipe.description_fa : recipe.description_en}
             </p>

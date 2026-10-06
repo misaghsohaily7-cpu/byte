@@ -33,3 +33,17 @@ export function truncateMeta(text: string | null | undefined, max = 160): string
   const lastSpace = cut.lastIndexOf(" ");
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
+
+/** Locale-stable thousands grouping (12458 → "12,458"), always Latin digits. */
+export function formatCount(n: number | null | undefined): string {
+  if (typeof n !== "number" || !Number.isFinite(n)) return "0";
+  return Math.round(n).toLocaleString("en-US");
+}
+
+/**
+ * I4 — show a view count only for a positive influencer-authored value.
+ * null (non-influencer / untracked) and 0 both render nothing.
+ */
+export function showViewCount(viewCount: number | null | undefined): boolean {
+  return typeof viewCount === "number" && Number.isFinite(viewCount) && viewCount > 0;
+}

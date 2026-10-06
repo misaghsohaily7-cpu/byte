@@ -7,6 +7,7 @@ import { getPublishedRecipesByAuthor } from "@/lib/repositories/recipes";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { dataVertical } from "@/lib/vertical-colors";
+import { ViewTracker } from "@/components/analytics/view-tracker";
 import {
   buildCreatorMetadata,
   buildCreatorPersonJsonLd,
@@ -87,6 +88,8 @@ export default async function CreatorPage({
 
   return (
     <div {...dataVertical(themeToken)} className="flex flex-1 flex-col">
+      {/* I4 — record the profile view (fire-and-forget, public only) */}
+      <ViewTracker entityType="creator" entityId={creator.id} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(personLd) }}

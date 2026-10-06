@@ -728,3 +728,49 @@ model Media {
 
   @@index([createdAt])
 }
+
+/* ------------------------------------------------------------------ */
+/* ANALYTICS (I4) — privacy-respecting page views                      */
+/* ------------------------------------------------------------------ */
+
+/// One raw public page view. NO PII: no IP, no user agent, no cookie id.
+/// `sessionHash` = sha256(ip + day + salt) computed at write time — the IP
+/// itself is never persisted; the hash rotates daily so it cannot be used to
+/// follow a visitor across days. Aggregated into PageViewDaily + purged by
+/// scripts/aggregate-analytics.mjs.
+model PageView {
+  id          String   @id @default(cuid())
+  /// "creator" | "recipe"
+  entityType  String
+  /// creator User.id | recipe Recipe.id
+  entityId    String
+  /// truncated to the UTC day
+  date        DateTime @db.Date
+  /// 0-23 (UTC) — kept for future hourly insights
+  hour        Int
+  /// top-level referrer domain ("instagram.com") or "direct"
+  referrer    String?
+  /// sha256(ip + date + salt) — rotated daily, never reversible
+  sessionHash String
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId, date])
+  @@index([entityId, date])
+  @@index([date])
+}
+
+/// Durable per-day rollup written by the aggregation job (raw rows for the
+/// day are removed once rolled up — no double counting).
+model PageViewDaily {
+  id             String   @id @default(cuid())
+  entityType     String
+  entityId       String
+  date           DateTime @db.Date
+  views          Int
+  uniqueVisitors Int
+  /// [{ domain: string, count: number }]
+  topReferrers   Json
+
+  @@unique([entityType, entityId, date])
+  @@index([entityId, date])
+}
