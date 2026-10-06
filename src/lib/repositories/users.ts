@@ -79,6 +79,8 @@ export type AdminUserRow = {
   handleCheckResult: string | null;
   /* I7 — successful referrals this user has brought in */
   referralCount: number;
+  /* I8 — activity tier */
+  activityTier: string;
 };
 
 const USER_SELECT = {
@@ -93,6 +95,7 @@ const USER_SELECT = {
   isVerified: true,
   verifiedAt: true,
   handleCheckResult: true,
+  activityTier: true,
 } as const;
 
 function serialize(row: {
@@ -107,6 +110,7 @@ function serialize(row: {
   isVerified: boolean;
   verifiedAt: Date | null;
   handleCheckResult: string | null;
+  activityTier: string;
 }): AdminUserRow {
   return {
     id: row.id,
@@ -121,6 +125,7 @@ function serialize(row: {
     verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
     handleCheckResult: row.handleCheckResult,
     referralCount: 0,
+    activityTier: row.activityTier,
   };
 }
 
@@ -534,6 +539,10 @@ export type UserProfileRow = {
   verifiedBy: string | null;
   handleCheckedAt: string | null;
   handleCheckResult: string | null;
+  /* I8 — activity tier */
+  activityTier: string;
+  tierUpdatedAt: string | null;
+  tierGraceUntil: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -558,21 +567,26 @@ const PROFILE_SELECT = {
   verifiedBy: true,
   handleCheckedAt: true,
   handleCheckResult: true,
+  activityTier: true,
+  tierUpdatedAt: true,
+  tierGraceUntil: true,
   createdAt: true,
   updatedAt: true,
 } as const;
 
+type ProfileDateKey = "createdAt" | "updatedAt" | "verifiedAt" | "handleCheckedAt" | "tierUpdatedAt" | "tierGraceUntil";
+
 function serializeProfile(row: {
-  [K in keyof typeof PROFILE_SELECT]: K extends "createdAt" | "updatedAt" | "verifiedAt" | "handleCheckedAt"
-    ? Date | null
-    : unknown;
+  [K in keyof typeof PROFILE_SELECT]: K extends ProfileDateKey ? Date | null : unknown;
 }): UserProfileRow {
   return {
-    ...(row as unknown as Omit<UserProfileRow, "createdAt" | "updatedAt" | "verifiedAt" | "handleCheckedAt">),
+    ...(row as unknown as Omit<UserProfileRow, ProfileDateKey>),
     createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : (row.createdAt as unknown as string),
     updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : (row.updatedAt as unknown as string),
     verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
     handleCheckedAt: row.handleCheckedAt ? row.handleCheckedAt.toISOString() : null,
+    tierUpdatedAt: row.tierUpdatedAt ? row.tierUpdatedAt.toISOString() : null,
+    tierGraceUntil: row.tierGraceUntil ? row.tierGraceUntil.toISOString() : null,
   };
 }
 
@@ -630,6 +644,8 @@ export type PublicCreator = {
   avatar: string | null;
   specialty: string | null;
   isVerified: boolean;
+  /** I8 — activity tier (public badge for silver+) */
+  activityTier: string;
 };
 
 export async function findUserByInstagramHandle(handle: string): Promise<PublicCreator | null> {
@@ -647,6 +663,7 @@ export async function findUserByInstagramHandle(handle: string): Promise<PublicC
       avatar: true,
       specialty: true,
       isVerified: true,
+      activityTier: true,
     },
   });
   if (!row || !row.instagramHandle) return null;

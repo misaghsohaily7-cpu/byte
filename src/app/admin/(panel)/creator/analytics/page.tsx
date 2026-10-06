@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Eye, Inbox, Link2, Trophy, Users } from "lucide-react";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
-import { isInfluencerRole } from "@/lib/repositories/users";
+import { getUserProfile, isInfluencerRole } from "@/lib/repositories/users";
 import { getCreatorAnalytics } from "@/lib/repositories/analytics";
+import { isActivityTier, tierRank, TIER_CONFIG, type ActivityTier } from "@/lib/tiers/tier-types";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { AnalyticsChart } from "@/components/analytics/analytics-chart";
 import { formatCount } from "@/lib/creator-format";
@@ -55,9 +56,16 @@ export default async function CreatorAnalyticsPage({
   }
 
   const sp = await searchParams;
+  const profile = await getUserProfile(viewer.userId);
+  const tier: ActivityTier = isActivityTier(profile?.activityTier) ? profile.activityTier : "bronze";
+  const rank = tierRank(tier);
+  /* I8 benefits: Silver+ → 90-day window by default; Gold+ → referrers breakdown */
+  const defaultDays = rank >= 1 ? 90 : 30;
+  const showAdvanced = rank >= 2;
+
   const raw = Array.isArray(sp.range) ? sp.range[0] : sp.range;
   const parsed = Number(raw);
-  const days: Range = (RANGES as readonly number[]).includes(parsed) ? (parsed as Range) : 30;
+  const days: Range = (RANGES as readonly number[]).includes(parsed) ? (parsed as Range) : (defaultDays as Range);
 
   const stats = await getCreatorAnalytics(viewer.userId, days);
 
@@ -125,27 +133,35 @@ export default async function CreatorAnalyticsPage({
           )}
         </section>
 
-        {/* top referrers */}
-        <section aria-label="Top referrers" className="border-2 border-ink bg-surface shadow-hard">
-          <h2 className="flex items-center gap-1.5 border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
-            <Link2 className="h-3.5 w-3.5" aria-hidden /> Top referrers
-          </h2>
-          {stats.topReferrers.length === 0 ? (
-            <p className="p-4 font-mono text-xs text-ink-soft">No referrers yet.</p>
-          ) : (
-            <ol className="divide-y-2 divide-line">
-              {stats.topReferrers.map((r, i) => (
-                <li key={r.domain} className="flex items-center gap-3 px-4 py-2.5">
-                  <span className="w-5 shrink-0 font-mono text-xs font-bold text-ink-soft">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-mono text-sm">{r.domain}</span>
-                  <span className="shrink-0 font-mono text-xs font-bold">{formatCount(r.count)}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+        {/* top referrers — I8 advanced (Gold+) */}
+        {showAdvanced ? (
+          <section aria-label="Top referrers" className="border-2 border-ink bg-surface shadow-hard">
+            <h2 className="flex items-center gap-1.5 border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
+              <Link2 className="h-3.5 w-3.5" aria-hidden /> Top referrers · advanced
+            </h2>
+            {stats.topReferrers.length === 0 ? (
+              <p className="p-4 font-mono text-xs text-ink-soft">No referrers yet.</p>
+            ) : (
+              <ol className="divide-y-2 divide-line">
+                {stats.topReferrers.map((r, i) => (
+                  <li key={r.domain} className="flex items-center gap-3 px-4 py-2.5">
+                    <span className="w-5 shrink-0 font-mono text-xs font-bold text-ink-soft">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-mono text-sm">{r.domain}</span>
+                    <span className="shrink-0 font-mono text-xs font-bold">{formatCount(r.count)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        ) : (
+          <section aria-label="Advanced analytics locked" className="flex items-center border-2 border-dashed border-line bg-surface-dim p-4 shadow-hard">
+            <p className="font-mono text-xs text-ink-soft">
+              🔒 Referrers breakdown unlocks at <strong className="text-ink">{TIER_CONFIG.gold.label}</strong>.
+            </p>
+          </section>
+        )}
       </div>
 
       <p className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft">

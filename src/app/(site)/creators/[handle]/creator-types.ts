@@ -13,4 +13,6 @@ export type CreatorPublic = {
   avatar: string | null;
   specialty: string | null;
   isVerified: boolean;
+  /** I8 — activity tier ("bronze" | "silver" | "gold" | "platinum") */
+  activityTier: string;
 };

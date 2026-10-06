@@ -22,7 +22,8 @@
     "db:seed-tag-groups": "node prisma/seed-tag-groups.mjs",
     "db:seed-test-accounts": "node prisma/seed-test-accounts.mjs",
     "db:backup-verify": "bun prisma/verify-backup-pg.ts",
-    "analytics:aggregate": "node scripts/aggregate-analytics.mjs"
+    "analytics:aggregate": "node scripts/aggregate-analytics.mjs",
+    "tiers:calculate": "node scripts/calculate-tiers.mjs"
   },
   "dependencies": {
     "@fontsource/estedad": "^5.3.0",

@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   viewer: { userId: "creator-1", role: "influencer" } as { userId: string; role: string },
+  profile: { activityTier: "bronze" } as { activityTier: string },
+  days: 0,
   stats: {
     totalViews: 0,
     uniqueVisitors: 0,
@@ -17,8 +19,15 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/panel-viewer", () => ({ getPanelViewer: async () => h.viewer }));
+vi.mock("@/lib/repositories/users", () => ({
+  isInfluencerRole: (r: string) => r === "influencer",
+  getUserProfile: async () => h.profile,
+}));
 vi.mock("@/lib/repositories/analytics", () => ({
-  getCreatorAnalytics: async () => h.stats,
+  getCreatorAnalytics: async (_id: string, days: number) => {
+    h.days = days;
+    return h.stats;
+  },
 }));
 
 import CreatorAnalyticsPage from "./page";
@@ -30,6 +39,8 @@ const render = async (sp: Record<string, string> = {}) => {
 
 beforeEach(() => {
   h.viewer = { userId: "creator-1", role: "influencer" };
+  h.profile = { activityTier: "gold" };
+  h.days = 0;
   h.stats = {
     totalViews: 12458,
     uniqueVisitors: 8234,
@@ -73,5 +84,26 @@ describe("I4 — creator analytics page", () => {
     const html = await render();
     expect(html).toContain("No views yet.");
     expect(html).toContain("No referrers yet.");
+  });
+
+  it("19. Silver+ sees the extended 90-day window by default", async () => {
+    h.profile = { activityTier: "silver" };
+    await render();
+    expect(h.days).toBe(90);
+  });
+
+  it("20. Bronze sees the standard 30-day window by default", async () => {
+    h.profile = { activityTier: "bronze" };
+    await render();
+    expect(h.days).toBe(30);
+  });
+
+  it("21. Gold+ sees the advanced referrers breakdown; Bronze is locked", async () => {
+    h.profile = { activityTier: "gold" };
+    expect(await render()).toContain("advanced");
+    h.profile = { activityTier: "bronze" };
+    const locked = await render();
+    expect(locked).toContain("unlocks at");
+    expect(locked).not.toContain("Top referrers · advanced");
   });
 });

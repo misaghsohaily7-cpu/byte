@@ -22,7 +22,7 @@ const content = {
   products: [],
 } as never;
 
-const creator = (isVerified: boolean): CreatorPublic => ({
+const creator = (isVerified: boolean, activityTier = "bronze"): CreatorPublic => ({
   id: "u1",
   name: "Chef Test",
   instagramHandle: "chef_test",
@@ -32,12 +32,17 @@ const creator = (isVerified: boolean): CreatorPublic => ({
   avatar: "/a.jpg",
   specialty: "cooking",
   isVerified,
+  activityTier,
 });
 
-const render = (isVerified: boolean, tier?: "none" | "community_builder" | "top_creator" | "platform_ambassador") =>
+const render = (
+  isVerified: boolean,
+  tier?: "none" | "community_builder" | "top_creator" | "platform_ambassador",
+  activityTier = "bronze",
+) =>
   renderToString(
     <ContentProvider content={content}>
-      <CreatorHero creator={creator(isVerified)} recipeCount={3} tier={tier} />
+      <CreatorHero creator={creator(isVerified, activityTier)} recipeCount={3} tier={tier} />
     </ContentProvider>,
   ).replace(/<!-- -->/g, "");
 
@@ -56,5 +61,14 @@ describe("I7 — public referral tier badge", () => {
     expect(render(false, "platform_ambassador")).toContain("Platform Ambassador");
     expect(render(false, "none")).not.toContain("Community Builder");
     expect(render(false)).not.toContain("Top Creator");
+  });
+});
+
+describe("I8 — public activity tier badge", () => {
+  it("14/15/16/17. Silver/Gold/Platinum show; Bronze does not", () => {
+    expect(render(false, undefined, "silver")).toContain("Silver Creator");
+    expect(render(false, undefined, "gold")).toContain("Gold Creator");
+    expect(render(false, undefined, "platinum")).toContain("Platinum Creator");
+    expect(render(false, undefined, "bronze")).not.toContain("Bronze Creator");
   });
 });

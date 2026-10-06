@@ -79,6 +79,11 @@ model User {
   referredBy            String?
   referredAt            DateTime?
   firstRecipeApprovedAt DateTime?
+  /// I8 — activity tier (bronze|silver|gold|platinum), computed daily
+  activityTier   String    @default("bronze")
+  tierUpdatedAt  DateTime?
+  /// when set, a downgrade applies once this instant passes (grace period)
+  tierGraceUntil DateTime?
   /// Soft-disable switch (default true) — inactive users cannot sign in
   /// (auth.ts authorize) and lose admin/me access (getLiveUser gate).
   /// "Delete" in /admin/users is THIS soft-disable, never a row removal.

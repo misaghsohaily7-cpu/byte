@@ -59,9 +59,19 @@ type UserRow = {
   verifiedAt?: string | null;
   handleCheckResult?: string | null;
   referralCount?: number;
+  activityTier?: string;
 };
 
 type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user";
+type TierFilter = "all" | "bronze" | "silver" | "gold" | "platinum";
+
+const TIER_CHIP: Record<string, string> = {
+  bronze: "border-ink bg-[#b06a3b]/20 text-[#7a4a25]",
+  silver: "border-ink bg-line text-ink",
+  gold: "border-ink bg-mustard text-ink",
+  platinum: "border-ink bg-brand text-surface",
+};
+const TIER_FILTERS: TierFilter[] = ["all", "bronze", "silver", "gold", "platinum"];
 
 const ROLE_BADGE: Record<string, string> = {
   admin: "border-ink bg-brand text-surface",
@@ -87,6 +97,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const [users, setUsers] = useState<UserRow[]>(initialUsers);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [tierFilter, setTierFilter] = useState<TierFilter>("all");
   const [loading, setLoading] = useState(false);
 
   // role/active confirm state
@@ -142,8 +153,11 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   }, [query, refresh]);
 
   const filtered = useMemo(
-    () => (roleFilter === "all" ? users : users.filter((u) => u.role === roleFilter)),
-    [users, roleFilter],
+    () =>
+      users
+        .filter((u) => roleFilter === "all" || u.role === roleFilter)
+        .filter((u) => tierFilter === "all" || (u.activityTier ?? "bronze") === tierFilter),
+    [users, roleFilter, tierFilter],
   );
 
   const selfRoleNote = useMemo(
@@ -337,6 +351,18 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             ))}
           </SelectContent>
         </Select>
+        {/* I8 — activity-tier filter */}
+        <Select value={tierFilter} onValueChange={(v) => setTierFilter(v as TierFilter)}>
+          <SelectTrigger aria-label="Filter by activity tier"
+            className="h-10 w-full border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest sm:w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="border-2 border-ink font-mono text-xs">
+            {TIER_FILTERS.map((t) => (
+              <SelectItem key={t} value={t} className="uppercase">{t === "all" ? "All tiers" : t}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* table */}
@@ -410,6 +436,14 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                               className="border border-ink bg-mustard px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-ink"
                             >
                               🎁 {u.referralCount}
+                            </span>
+                          )}
+                          {u.role === "influencer" && (
+                            <span
+                              title="activity tier"
+                              className={`border px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest ${TIER_CHIP[u.activityTier ?? "bronze"] ?? TIER_CHIP.bronze}`}
+                            >
+                              {u.activityTier ?? "bronze"}
                             </span>
                           )}
                         </span>

@@ -42,6 +42,7 @@ const creator: CreatorPublic = {
   avatar: "/uploads/avatar.jpg",
   specialty: "cooking",
   isVerified: true,
+  activityTier: "bronze",
 };
 
 const recipe = (slug: string, titleFa: string): RecipeFamily =>

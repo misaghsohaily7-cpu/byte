@@ -8,6 +8,7 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatFollowers } from "@/lib/creator-format";
 import { showVerifiedBadge } from "@/lib/instagram/verification";
 import { TIER_LABEL, type ReferralTier } from "@/lib/referral/referral-tiers";
+import { isActivityTier, TIER_CONFIG } from "@/lib/tiers/tier-types";
 import type { CreatorPublic } from "../creator-types";
 
 /**
@@ -104,6 +105,14 @@ export function CreatorHero({
             {tier && tier !== "none" && (
               <span className="ms-2 mt-2 inline-flex items-center gap-1 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink">
                 🏆 {TIER_LABEL[tier]}
+              </span>
+            )}
+            {/* I8 — activity tier badge (bronze is the default → no badge) */}
+            {isActivityTier(creator.activityTier) && creator.activityTier !== "bronze" && (
+              <span
+                className={`ms-2 mt-2 inline-flex items-center gap-1 border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest ${TIER_CONFIG[creator.activityTier].chip}`}
+              >
+                {TIER_CONFIG[creator.activityTier].icon} {TIER_CONFIG[creator.activityTier].label}
               </span>
             )}
           </div>

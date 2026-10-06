@@ -8,6 +8,7 @@ import {
   getVerticals,
 } from "@/data";
 import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import { FeaturedCreators } from "@/components/creator/featured-creators";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -69,6 +70,8 @@ export default async function HomePage() {
         recentRecipes={recentRecipes}
         exploreVerticals={exploreVerticals}
       />
+      {/* I8 — Platinum creators spotlight (renders nothing when none exist) */}
+      <FeaturedCreators />
     </>
   );
 }

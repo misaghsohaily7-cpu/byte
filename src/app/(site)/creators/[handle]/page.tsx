@@ -116,6 +116,7 @@ export default async function CreatorPage({
           avatar: creator.avatar,
           specialty: creator.specialty,
           isVerified: creator.isVerified,
+          activityTier: creator.activityTier,
         }}
         recipes={recipes}
         nutritionIndex={nutritionIndex}

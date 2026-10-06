@@ -6,6 +6,14 @@ import { getPanelViewer } from "@/lib/panel-viewer";
 import { getUserProfile } from "@/lib/repositories/users";
 import { listCreatorRecipes } from "@/lib/repositories/recipes";
 import { getCreatorTotalViews } from "@/lib/repositories/analytics";
+import { gatherTierSignals } from "@/lib/tiers/tier-helpers";
+import {
+  isActivityTier,
+  nextActivityTier,
+  tierProgress,
+  TIER_BENEFITS,
+  TIER_CONFIG,
+} from "@/lib/tiers/tier-types";
 import { creatorStats } from "@/lib/influencer-access";
 import { formatCount } from "@/lib/creator-format";
 import { CreatorStatusBadge } from "@/components/admin/creator-status-badge";
@@ -49,15 +57,20 @@ export default async function CreatorDashboardPage() {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
 
-  const [profile, recipes, totalViews] = await Promise.all([
+  const [profile, recipes, totalViews, signals] = await Promise.all([
     getUserProfile(viewer.userId),
     listCreatorRecipes(viewer.userId),
     getCreatorTotalViews(viewer.userId),
+    gatherTierSignals(viewer.userId),
   ]);
   const stats = creatorStats(recipes);
   const recent = recipes.slice(0, 5);
   const handle = profile?.instagramHandle ?? null;
   const displayName = profile?.name ?? "creator";
+  const tier = isActivityTier(profile?.activityTier) ? profile.activityTier : "bronze";
+  const nextTier = nextActivityTier(tier);
+  const requirements = nextTier ? tierProgress(signals, nextTier) : [];
+  const graceUntil = profile?.tierGraceUntil ?? null;
 
   return (
     <div className="space-y-6" dir="ltr">
@@ -105,6 +118,53 @@ export default async function CreatorDashboardPage() {
         <StatCard label="Published" value={stats.published} icon={CheckCircle2} tone="text-leaf-deep" />
         <StatCard label="Awaiting approval" value={stats.awaiting} icon={Clock} tone="text-crust" />
         <StatCard label="Drafts" value={stats.drafts} icon={FilePen} tone="text-ink" />
+      </section>
+
+      {/* ── I8 creator tier card ── */}
+      <section aria-label="Your creator tier" className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">🏆 Your creator tier</h2>
+          <span className={`inline-flex items-center gap-1 border-2 px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-widest ${TIER_CONFIG[tier].chip}`}>
+            {TIER_CONFIG[tier].icon} {TIER_CONFIG[tier].label}
+          </span>
+        </div>
+
+        {graceUntil && (
+          <p className="mt-3 border-2 border-brand bg-brand/10 p-2 font-mono text-[11px] text-brand-deep" role="status">
+            ⚠ Your {TIER_CONFIG[tier].label} status is at risk — keep publishing before{" "}
+            {graceUntil.slice(0, 10)} to keep it.
+          </p>
+        )}
+
+        {nextTier ? (
+          <div className="mt-3 space-y-1.5">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              Progress to {TIER_CONFIG[nextTier].label}
+            </p>
+            <ul className="space-y-1">
+              {requirements.map((r) => (
+                <li key={r.key} className="flex items-center gap-2 font-mono text-xs">
+                  <span aria-hidden className={r.met ? "text-leaf-deep" : "text-ink-soft"}>{r.met ? "✓" : "○"}</span>
+                  <span className={r.met ? "" : "text-ink-soft"}>{r.label}</span>
+                  <span className="ms-auto text-ink-soft">{r.have} / {r.need}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="mt-3 font-mono text-xs text-brand-deep">💎 You&apos;re at the top tier — thank you!</p>
+        )}
+
+        <div className="mt-3 border-t-2 border-line pt-3">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Your benefits</p>
+          <ul className="mt-1 flex flex-wrap gap-1.5">
+            {TIER_BENEFITS[tier].map((b) => (
+              <li key={b} className="border border-line bg-surface-dim px-1.5 py-0.5 font-mono text-[10px] text-ink-soft">
+                ✓ {b}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       {/* ── quick actions ── */}
