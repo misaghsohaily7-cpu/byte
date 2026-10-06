@@ -2,17 +2,17 @@
   {
     "file": "home-desktop.png",
     "status": 200,
-    "bytes": 115442
+    "bytes": 220648
   },
   {
     "file": "home-mobile.png",
     "status": 200,
-    "bytes": 66080
+    "bytes": 218158
   },
   {
     "file": "recipes-list-desktop.png",
     "status": 200,
-    "bytes": 88927
+    "bytes": 86991
   },
   {
     "file": "recipes-list-mobile.png",
@@ -22,17 +22,17 @@
   {
     "file": "recipe-detail-desktop.png",
     "status": 200,
-    "bytes": 145853
+    "bytes": 173534
   },
   {
     "file": "recipe-detail-mobile.png",
     "status": 200,
-    "bytes": 133068
+    "bytes": 175497
   },
   {
     "file": "shop-desktop.png",
     "status": 200,
-    "bytes": 82576
+    "bytes": 82649
   },
   {
     "file": "shop-mobile.png",
@@ -42,7 +42,7 @@
   {
     "file": "log-desktop.png",
     "status": 200,
-    "bytes": 75912
+    "bytes": 76412
   },
   {
     "file": "log-mobile.png",
@@ -57,7 +57,7 @@
   {
     "file": "club-mobile.png",
     "status": 200,
-    "bytes": 59692
+    "bytes": 73859
   },
   {
     "file": "creator-profile-desktop.png",
@@ -72,42 +72,42 @@
   {
     "file": "admin-dashboard-desktop.png",
     "status": 200,
-    "bytes": 96166
+    "bytes": 90769
   },
   {
     "file": "admin-dashboard-mobile.png",
     "status": 200,
-    "bytes": 84759
+    "bytes": 75091
   },
   {
     "file": "admin-recipes-desktop.png",
     "status": 200,
-    "bytes": 75489
+    "bytes": 75655
   },
   {
     "file": "admin-recipes-mobile.png",
     "status": 200,
-    "bytes": 31423
+    "bytes": 44318
   },
   {
     "file": "admin-editor-desktop.png",
     "status": 200,
-    "bytes": 433908
+    "bytes": 411556
   },
   {
     "file": "admin-editor-mobile.png",
     "status": 200,
-    "bytes": 460425
+    "bytes": 439257
   },
   {
     "file": "creator-dashboard-desktop.png",
     "status": 200,
-    "bytes": 54547
+    "bytes": 54591
   },
   {
     "file": "creator-dashboard-mobile.png",
     "status": 200,
-    "bytes": 42591
+    "bytes": 42722
   },
   {
     "file": "creator-wizard-desktop.png",

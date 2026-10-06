@@ -123,6 +123,21 @@ export default async function AdminDashboardPage() {
             awaiting 3B
           </p>
         </div>
+        {/* D3 — the USERS/TAGS card lives HERE (its only home now; the
+            duplicate "stat cards" row below was removed) */}
+        <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
+            USERS / TAGS
+          </p>
+          <p className="mt-1 font-mono text-4xl font-bold leading-none">
+            {String(stats.users.total).padStart(2, "0")}
+            <span className="mx-1 text-2xl text-ink-soft">/</span>
+            {String(stats.tags).padStart(2, "0")}
+          </p>
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
+            staff {String(stats.users.staff).padStart(2, "0")} · tags registry
+          </p>
+        </div>
       </section>
 
       {/* header + quick actions */}
@@ -180,26 +195,6 @@ export default async function AdminDashboardPage() {
               {String(stats.products.total - stats.products.draft).padStart(2, "0")}
             </p>
           </div>
-        </div>
-      </section>
-
-      {/* stat cards */}
-      <section aria-label="Content statistics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Recipes" total={stats.recipes.total} draft={stats.recipes.draft} />
-        <StatCard label="Articles" total={stats.articles.total} draft={stats.articles.draft} />
-        <StatCard label="Products" total={stats.products.total} draft={stats.products.draft} />
-        <div className="border-2 border-ink bg-surface p-4 shadow-hard">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
-            Users / Tags
-          </p>
-          <p className="mt-1 font-mono text-4xl font-bold leading-none">
-            {String(stats.users.total).padStart(2, "0")}
-            <span className="mx-1 text-2xl text-ink-soft">/</span>
-            {String(stats.tags).padStart(2, "0")}
-          </p>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            staff {String(stats.users.staff).padStart(2, "0")} · tags registry
-          </p>
         </div>
       </section>
 

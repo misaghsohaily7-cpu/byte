@@ -49,7 +49,7 @@ export function HomeDynamicSections({
         <section data-reveal aria-label={t(ui, "featured_title")} className="border-b-2 border-ink bg-surface">
           <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
             <SectionHeading kicker="// FEATURED.DB" title={t(ui, "featured_title")} />
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {featuredRecipes.map((recipe) => (
                 <RecipeCard key={recipe.slug} recipe={recipe} />
               ))}
@@ -66,7 +66,7 @@ export function HomeDynamicSections({
               kicker="// RECENT.TAIL -6"
               title={isFa ? "تازه اضافه‌شده‌ها" : "Recently Added"}
             />
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {recentRecipes.map((recipe) => (
                 <RecipeCard key={recipe.slug} recipe={recipe} />
               ))}
@@ -110,7 +110,7 @@ export function HomeDynamicSections({
                         <Arrow className="h-3.5 w-3.5" aria-hidden />
                       </Link>
                     </div>
-                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                       {recipes.map((recipe) => (
                         <RecipeCard key={recipe.slug} recipe={recipe} />
                       ))}

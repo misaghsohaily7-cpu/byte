@@ -8,7 +8,8 @@
  * the `visible` prop is the vertical-builder section gate (hidden ≠
  * unmounted, so switching worlds never destroys typed rows).
  */
-import { FlaskConical } from "lucide-react";
+import { useState } from "react";
+import { FlaskConical, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -41,16 +42,46 @@ function Section({
   empty: string;
   children: React.ReactNode;
 }) {
+  /* D3 — an EMPTY, not-yet-opened section is a single slim add-chip instead
+     of a full-height box with "no rows yet". Clicking expands the real box;
+     a section WITH rows is always expanded and never shows the chip. */
+  const [opened, setOpened] = useState(false);
+  const expanded = count > 0 || opened;
+
+  if (!visible) return null;
+
+  if (count === 0 && !expanded) {
+    return (
+      <button
+        type="button"
+        data-collapsed-section
+        onClick={() => setOpened(true)}
+        className="flex min-h-[36px] items-center gap-2 border-2 border-dashed border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft hover:bg-surface-dim"
+      >
+        <Plus className="h-3.5 w-3.5" aria-hidden /> {title}
+      </button>
+    );
+  }
+
   return (
-    <section hidden={!visible} className="border-2 border-ink bg-surface p-4 shadow-hard">
-      <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-        {title} ({count})
-      </p>
-      {count === 0 ? (
-        <p className="mb-4 font-mono text-xs text-ink-soft">{empty}</p>
-      ) : (
-        <div className="mb-4 space-y-3">{children}</div>
-      )}
+    <section data-section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          {title} ({count})
+        </p>
+        {count === 0 && (
+          <button
+            type="button"
+            aria-label={`collapse ${title}`}
+            onClick={() => setOpened(false)}
+            className="font-mono text-[9px] uppercase tracking-widest text-ink-soft hover:text-ink"
+          >
+            collapse
+          </button>
+        )}
+      </div>
+      {count === 0 && <p className="mb-3 font-mono text-xs text-ink-soft">{empty}</p>}
+      <div className="mb-4 space-y-3">{children}</div>
     </section>
   );
 }
@@ -78,57 +109,51 @@ export function NutritionSection({
   stale: boolean;
 }) {
   return (
-    <section hidden={!visible} className="border-2 border-ink bg-surface p-4 shadow-hard">
-      <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-        NUTRITION.SYS ({rows.length})
-      </p>
-      {rows.length === 0 ? (
-        <p className="mb-4 font-mono text-xs text-ink-soft">
-          no rows yet — add label / amount / unit per nutrient
-        </p>
-      ) : (
-        <div className="mb-4 space-y-3">
-          {rows.map((row, i) => (
-            <RepeaterRow
-              key={i}
-              label={`ROW ${String(i + 1).padStart(2, "0")}`}
-              canRemove={rows.length > 1}
-              onRemove={() => removeRow(i)}
-            >
-              <div className="grid gap-3 md:grid-cols-4">
-                <Field label="Label">
-                  <Input
-                    value={row.label}
-                    onChange={(e) => update(i, { label: e.target.value })}
-                    dir="ltr"
-                  />
-                </Field>
-                <Field label="Amount">
-                  <Input
-                    value={row.amount}
-                    onChange={(e) => update(i, { amount: e.target.value })}
-                    dir="ltr"
-                  />
-                </Field>
-                <Field label="Unit">
-                  <Input
-                    value={row.unit}
-                    onChange={(e) => update(i, { unit: e.target.value })}
-                    dir="ltr"
-                  />
-                </Field>
-                <Field label="Daily value" hint="optional">
-                  <Input
-                    value={row.dailyValue ?? ""}
-                    onChange={(e) => update(i, { dailyValue: e.target.value })}
-                    dir="ltr"
-                  />
-                </Field>
-              </div>
-            </RepeaterRow>
-          ))}
-        </div>
-      )}
+    <Section
+      visible={visible}
+      count={rows.length}
+      title="NUTRITION.SYS"
+      empty="no rows yet — add label / amount / unit per nutrient"
+    >
+      {rows.map((row, i) => (
+        <RepeaterRow
+          key={i}
+          label={`ROW ${String(i + 1).padStart(2, "0")}`}
+          canRemove={rows.length > 1}
+          onRemove={() => removeRow(i)}
+        >
+          <div className="grid gap-3 md:grid-cols-4">
+            <Field label="Label">
+              <Input
+                value={row.label}
+                onChange={(e) => update(i, { label: e.target.value })}
+                dir="ltr"
+              />
+            </Field>
+            <Field label="Amount">
+              <Input
+                value={row.amount}
+                onChange={(e) => update(i, { amount: e.target.value })}
+                dir="ltr"
+              />
+            </Field>
+            <Field label="Unit">
+              <Input
+                value={row.unit}
+                onChange={(e) => update(i, { unit: e.target.value })}
+                dir="ltr"
+              />
+            </Field>
+            <Field label="Daily value" hint="optional">
+              <Input
+                value={row.dailyValue ?? ""}
+                onChange={(e) => update(i, { dailyValue: e.target.value })}
+                dir="ltr"
+              />
+            </Field>
+          </div>
+        </RepeaterRow>
+      ))}
       <div className="flex flex-wrap gap-2 border-t-2 border-dashed border-line pt-3">
         <AddRowButton onClick={addRow}>Add Row</AddRowButton>
         <Button
@@ -154,7 +179,7 @@ export function NutritionSection({
           )}
         </div>
       )}
-    </section>
+    </Section>
   );
 }
 

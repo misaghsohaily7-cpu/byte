@@ -114,7 +114,7 @@ export function RecipesScreen({
 
       {/* ---------------- page header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-12">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
             {ui.kicker}
           </p>
@@ -137,7 +137,7 @@ export function RecipesScreen({
 
       {/* ---------------- filter console (sticky under header) ---------------- */}
       <div className="sticky top-16 z-40 border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl space-y-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] space-y-3 px-4 py-3 sm:px-6">
           {/* worlds */}
           <div className="flex flex-wrap items-center gap-2">
             <span className="me-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
@@ -231,7 +231,7 @@ export function RecipesScreen({
 
       {/* ---------------- results ---------------- */}
       <section data-reveal className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-8 sm:px-6 md:py-10">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
               <span dir="ltr" className="text-brand-deep">
@@ -248,7 +248,7 @@ export function RecipesScreen({
           </div>
 
           {sorted.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {sorted.map((recipe) => (
                 <RecipeCard key={recipe.slug} recipe={recipe} nutrition={nutritionIndex?.[recipe.slug]} />
               ))}

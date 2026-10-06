@@ -43,7 +43,7 @@ export function ShopScreen() {
     <div className="flex flex-1 flex-col">
       {/* ---------------- header + filter console ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-14">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
             {ui.kicker}
           </p>
@@ -80,7 +80,7 @@ export function ShopScreen() {
 
       {/* ---------------- shelf ---------------- */}
       <section aria-label={t(ui, "title")} data-reveal className="bg-surface-dim">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-14">
           {products.length === 0 ? (
             <div className="flex flex-col items-center border-2 border-dashed border-line py-16 text-center">
               <PixelCrumb size={110} />

@@ -178,7 +178,43 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
         </Select>
       </div>
 
-      <div className="border-2 border-ink bg-surface shadow-hard">
+      {/* D3 — below md: a stacked card list (the table truncates Persian
+          titles at 375px); md+ keeps the table */}
+      <ul className="space-y-3 md:hidden" data-mobile-recipe-cards>
+        {items.length === 0 && !loading && (
+          <li className="border-2 border-dashed border-line bg-surface p-6 text-center shadow-hard">
+            <Utensils className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
+            <p className="font-mono text-xs text-ink-soft">No recipes match. Start with + NEW RECIPE.</p>
+          </li>
+        )}
+        {items.map((r) => (
+          <li key={r.id}>
+            <Link
+              href={`/admin/recipes/${r.slug}/edit`}
+              className="block border-2 border-ink bg-surface p-3 shadow-hard-sm"
+            >
+              <span dir="rtl" className="block text-sm font-semibold">{r.titleFa}</span>
+              <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span className="border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest">
+                  {r.verticalNameEn}
+                </span>
+                <StatusChip label="FA" on={r.statusFa === "published"} />
+                <StatusChip label="EN" on={r.statusEn === "published"} />
+                {!r.published && (
+                  <span className="border-2 border-mustard bg-mustard/20 px-1 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-crust">
+                    hidden
+                  </span>
+                )}
+                <span className="ms-auto font-mono text-[10px] text-ink-soft">
+                  {r.updatedAt.slice(0, 10)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden border-2 border-ink bg-surface shadow-hard md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Recipe families</caption>

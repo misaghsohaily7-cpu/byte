@@ -84,7 +84,7 @@ export function LogScreen() {
 
       {/* ---------------- page header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-12">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
             {ui.kicker}
           </p>
@@ -103,7 +103,7 @@ export function LogScreen() {
 
       {/* ---------------- LOG.SYS terminal strip ---------------- */}
       <section aria-hidden className="border-b-2 border-ink bg-ink">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-cream/70 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl 2xl:max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-cream/70 sm:px-6">
           <span className="text-mustard">{ui.sys_line}</span>
           <span className="text-cream/30">|</span>
           <span dir="ltr">
@@ -115,7 +115,7 @@ export function LogScreen() {
 
       {/* ---------------- world + tag filter ---------------- */}
       <div className="border-b-2 border-ink bg-surface-dim">
-        <div className="mx-auto w-full max-w-6xl space-y-2.5 px-4 py-3 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] space-y-2.5 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             <span className="me-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
               {t(UI.recipes as Record<string, string>, "filter_world")}:
@@ -165,7 +165,7 @@ export function LogScreen() {
 
       {/* ---------------- results ---------------- */}
       <section className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10">
+        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-8 sm:px-6 md:py-10">
           <p className="mb-6 font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
             <span dir="ltr" className="text-brand-deep">
               {String(filtered.length).padStart(2, "0")}
@@ -174,7 +174,7 @@ export function LogScreen() {
           </p>
 
           {filtered.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {filtered.map((article) => (
                 <ArticleCard key={article.slug} article={article} />
               ))}
