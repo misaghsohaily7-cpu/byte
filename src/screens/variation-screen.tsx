@@ -494,6 +494,7 @@ export function VariationScreen({
                   isLast={i === stepBlocks.length - 1}
                   timerMin={block.timer_min}
                   proTip={block.is_pro_tip}
+                  image={block.image}
                   checkLabel={t(ui, "check_aria")}
                 />
               );

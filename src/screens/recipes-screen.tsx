@@ -26,9 +26,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import { RECIPE_SORTS, isRecipeSort, sortRecipes, type RecipeSort } from "@/lib/recipes-sort";
 
-const SORTS = ["az", "time", "vars"] as const;
-type Sort = (typeof SORTS)[number];
+const SORTS = RECIPE_SORTS;
+type Sort = RecipeSort;
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "advanced"];
 
 export function RecipesScreen({
@@ -49,7 +50,7 @@ export function RecipesScreen({
   const categoryParam = searchParams.get("category") ?? "";
   const difficultyParam = searchParams.get("difficulty") ?? "";
   const rawSort = searchParams.get("sort") ?? "";
-  const sort: Sort = (SORTS as readonly string[]).includes(rawSort) ? (rawSort as Sort) : "az";
+  const sort: Sort = isRecipeSort(rawSort) ? rawSort : "az";
 
   const verticals = getVerticals();
   const activeVertical = verticals.find((v) => v.id === verticalParam);
@@ -81,12 +82,12 @@ export function RecipesScreen({
     .filter((r) => !category || r.category === category)
     .filter((r) => !difficultyParam || r.difficulty === difficultyParam);
 
-  const sorted = [...filtered].sort((a, b) => {
-    if (sort === "time") return a.prep_min + a.cook_min - (b.prep_min + b.cook_min);
-    if (sort === "vars") return b.variations.length - a.variations.length;
-    const ta = isFa ? a.title_fa : a.title_en;
-    const tb = isFa ? b.title_fa : b.title_en;
-    return ta.localeCompare(tb, isFa ? "fa" : "en");
+  const sorted = sortRecipes(filtered, sort, {
+    isFa,
+    kcalOf: (slug) => {
+      const s = nutritionIndex?.[slug];
+      return s ? (s.perServingKcal ?? s.kcal) : null;
+    },
   });
 
   const hasFilters = Boolean(verticalParam || category || difficultyParam);
@@ -219,6 +220,8 @@ export function RecipesScreen({
                   <SelectItem value="az">{t(ui, "sort_az")}</SelectItem>
                   <SelectItem value="time">{t(ui, "sort_time")}</SelectItem>
                   <SelectItem value="vars">{t(ui, "sort_vars")}</SelectItem>
+                  <SelectItem value="calories">{t(ui, "sort_calories")}</SelectItem>
+                  <SelectItem value="calories-desc">{t(ui, "sort_calories_desc")}</SelectItem>
                 </SelectContent>
               </Select>
             </label>

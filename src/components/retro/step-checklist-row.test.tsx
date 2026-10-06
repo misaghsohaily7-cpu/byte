@@ -1,0 +1,37 @@
+/**
+ * step-checklist-row.test.tsx — Rail E9 Win 4 (public render): the recipe
+ * METHOD row shows the optional step photo only when present.
+ */
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { StepChecklistRow } from "./step-checklist-row";
+
+const render = (image?: string) =>
+  renderToString(
+    <ul>
+      <StepChecklistRow index={0} text="مخلوط کنید" checked={false} onToggle={() => {}} image={image} timerMin={5} proTip />
+    </ul>,
+  );
+
+/** React SSR splits dynamic/text children with <!-- --> comments. */
+const text = (html: string) => html.replace(/<!-- -->/g, "");
+
+describe("Rail E9 Win 4 — StepChecklistRow image (SSR)", () => {
+  it("14a. renders the step image when present", () => {
+    const html = render("/uploads/step-photo.jpg");
+    expect(html).toContain("<img");
+    expect(html).toContain("/uploads/step-photo.jpg");
+  });
+
+  it("14b. renders no <img> when the step has no image", () => {
+    expect(render()).not.toContain("<img");
+  });
+
+  it("still renders the text, timer and PRO chip", () => {
+    const html = text(render());
+    expect(html).toContain("مخلوط کنید");
+    expect(html).toContain("5 MIN");
+    expect(html).toContain("PRO");
+  });
+});

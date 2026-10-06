@@ -57,6 +57,7 @@ import {
   saveReducer,
   type SaveState,
 } from "@/lib/editor/save-state";
+import { isSaveShortcut } from "@/lib/editor/save-shortcut";
 import { modeSwitchApply, syncMeasureModes } from "@/lib/editor/measure-mode-sync";
 import { tabAfterKey } from "@/lib/editor/tablist-keys";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
@@ -468,6 +469,22 @@ export function RecipeEditor({
     });
   }, []);
 
+  /* Rail E9 Win 5 — Ctrl/Cmd+S runs the EXPLICIT save (slug check + full
+     sweep) and swallows the browser save dialog. saveNow already refuses to
+     stack while a save is in flight (Rail E6), so a rapid double-press is a
+     no-op; Ctrl+Z (Rail E4 undo) is a different key and unaffected. Bound
+     once via the ref so continuous typing never re-binds the listener. */
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isSaveShortcut(event)) {
+        event.preventDefault();
+        void saveNowRef.current("explicit");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   /* Rail E6 — "Saved ✓" is transient: after 2s of no new edits → idle. A new
      EDIT during that window re-enters dirty and the timer is torn down. */
   useEffect(() => {
@@ -618,6 +635,7 @@ export function RecipeEditor({
           <Button
             onClick={() => void saveNow("explicit")}
             disabled={saving}
+            title="Save (Ctrl+S)"
             className="flex min-h-[36px] items-center gap-2 border-2 border-ink bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
           >
             {saving ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
@@ -654,6 +672,7 @@ export function RecipeEditor({
             <Button
               onClick={() => void saveNow("explicit")}
               disabled={saving}
+              title="Save (Ctrl+S)"
               className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
             >
               {saving ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}

@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { LoaderCircle, Plus, Search, Utensils } from "lucide-react";
+import { Download, LoaderCircle, Plus, Search, Utensils } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { exportToCsv } from "@/lib/admin/csv-export";
+import { RECIPE_CSV_HEADERS, recipeCsvRows } from "@/lib/admin/csv-rows";
 import {
   Select,
   SelectContent,
@@ -34,6 +36,8 @@ type ListItem = {
   published: boolean;
   variationCount: number;
   updatedAt: string;
+  /** Rail E9 — stored nutritionJson.calories (nullable) */
+  calories: number | null;
 };
 
 type VerticalOpt = { id: string; nameFa: string; nameEn: string };
@@ -111,14 +115,31 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
             {String(total).padStart(2, "0")} families · live from PostgreSQL
           </p>
         </div>
-        <Button
-          asChild
-          className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
-        >
-          <Link href="/admin/recipes/new">
-            <Plus className="h-4 w-4" aria-hidden /> New recipe
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              exportToCsv(
+                `recipes-${new Date().toISOString().slice(0, 10)}`,
+                [...RECIPE_CSV_HEADERS],
+                recipeCsvRows(items),
+              )
+            }
+            disabled={items.length === 0}
+            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-surface font-mono text-[11px] font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" aria-hidden /> Download CSV
+          </Button>
+          <Button
+            asChild
+            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
+          >
+            <Link href="/admin/recipes/new">
+              <Plus className="h-4 w-4" aria-hidden /> New recipe
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="flex gap-2">

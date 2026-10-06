@@ -40,6 +40,8 @@ export type AdminRecipeListItem = {
   featured: boolean;
   variationCount: number;
   updatedAt: string;
+  /** Rail E9 — stored nutritionJson.calories (per serving), null when unset */
+  calories: number | null;
 };
 
 export type AdminFormulaRow = {
@@ -338,9 +340,20 @@ export async function listAdminRecipes(opts: {
       featured: r.featured,
       variationCount: r._count.variations,
       updatedAt: r.updatedAt.toISOString(),
+      /* Rail E9 — cheap scalar (same query): stored calorie value only, no
+         formula walk. Honest null when the row carries no nutritionJson. */
+      calories: readStoredCalories(r.nutritionJson),
     })),
     total,
   };
+}
+
+/** Rail E9 — the stored per-serving calorie value, or null (never fabricated). */
+function readStoredCalories(json: unknown): number | null {
+  if (!json || typeof json !== "object") return null;
+  const rec = json as Record<string, unknown>;
+  const raw = rec.calories ?? rec.kcal;
+  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
 }
 
 /* ------------------------------------------------------------------ */

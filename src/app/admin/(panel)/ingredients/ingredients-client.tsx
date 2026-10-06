@@ -23,9 +23,11 @@
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { LoaderCircle, Plus } from "lucide-react";
+import { Download, LoaderCircle, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { exportToCsv } from "@/lib/admin/csv-export";
+import { INGREDIENT_CSV_HEADERS, ingredientCsvRows } from "@/lib/admin/csv-rows";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
@@ -402,6 +404,21 @@ export function IngredientsClient() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              exportToCsv(
+                `ingredients-${new Date().toISOString().slice(0, 10)}`,
+                [...INGREDIENT_CSV_HEADERS],
+                ingredientCsvRows(visibleRows),
+              )
+            }
+            disabled={visibleRows.length === 0}
+            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-surface font-mono text-[11px] font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" aria-hidden /> CSV
+          </Button>
           <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
             <Plus className="h-4 w-4" aria-hidden /> New ingredient
           </Button>

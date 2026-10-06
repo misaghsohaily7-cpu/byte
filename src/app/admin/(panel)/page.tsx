@@ -6,6 +6,7 @@ import {
   getRecentlyEdited,
   type RecentEditRow,
 } from "@/lib/repositories/admin-stats";
+import { recentEditHref } from "@/lib/admin/recent-links";
 
 /**
  * /admin — DASHBOARD (R4a).
@@ -222,7 +223,7 @@ export default async function AdminDashboardPage() {
               {recent.map((row) => (
                 <li key={`${row.kind}-${row.slug}`}>
                   <Link
-                    href={`/admin/${row.kind === "article" ? "articles" : row.kind + "s"}`}
+                    href={recentEditHref(row.kind, row.slug)}
                     className="flex min-h-[44px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-dim"
                   >
                     <span

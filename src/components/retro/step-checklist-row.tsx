@@ -15,6 +15,8 @@ export interface StepChecklistRowProps {
   timerMin?: number;
   /** PRO tip — mono pixel badge (flag stored now, gated in CHANGE 7) */
   proTip?: boolean;
+  /** Rail E9 Win 4 — optional step photo (media-library URL) */
+  image?: string;
   /** accessible label for the toggle, e.g. "Mark this step done" */
   checkLabel?: string;
   /** extra right-side mono slot — the dough calculator reuses rows
@@ -40,6 +42,7 @@ export function StepChecklistRow({
   isLast = false,
   timerMin,
   proTip = false,
+  image,
   checkLabel,
   endSlot,
 }: StepChecklistRowProps) {
@@ -98,6 +101,16 @@ export function StepChecklistRow({
           >
             {text}
           </span>
+
+          {/* Rail E9 Win 4 — optional step photo (prints with the recipe) */}
+          {image ? (
+            <img
+              src={image}
+              alt=""
+              loading="lazy"
+              className="mt-3 max-h-64 w-full max-w-md border-2 border-ink object-cover"
+            />
+          ) : null}
 
           {(typeof timerMin === "number" || proTip) && (
             <span className="mt-2 flex flex-wrap items-center gap-1.5">

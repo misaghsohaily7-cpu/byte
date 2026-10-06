@@ -18,9 +18,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { CharMeter } from "@/components/admin/field-affordances";
+import { StepImagePicker } from "@/components/admin/step-image-picker";
 import { cn } from "@/lib/utils";
 import { toNumber } from "@/lib/bread-math";
 import { planStepCount, STEP_TEXT_MAX } from "@/lib/editor/step-count";
+import { setStepImage } from "@/lib/editor/step-image";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 
 type Variation = AdminRecipeFull["variations"][number];
@@ -83,6 +85,11 @@ export function StepsWizard({
     onPatch(selected.id, {
       steps: selected.steps.map((s, idx) => (idx === i ? { ...s, ...patch } : s)),
     });
+  }
+
+  /** Rail E9 Win 4 — set/clear a step image via the pure helper */
+  function patchStepImage(i: number, url: string | null) {
+    onPatch(selected.id, { steps: setStepImage(selected.steps, i, url) });
   }
 
   function move(i: number, dir: -1 | 1) {
@@ -214,21 +221,31 @@ export function StepsWizard({
                 <CharMeter value={s.text_en} max={STEP_TEXT_MAX} />
               </div>
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-4">
-              <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-                <Timer className="h-3.5 w-3.5" aria-hidden /> timer (min)
-                <Input
-                  inputMode="numeric"
-                  aria-label={`timer minutes for step ${i + 1}`}
-                  value={String(s.timer_min ?? "")}
-                  onChange={(e) => patchStep(i, { timer_min: toNumber(e.target.value) || undefined })}
-                  className={cn(numCls, "w-20 px-2 text-right")}
+            <div className="mt-2 flex flex-wrap items-start gap-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+                  <Timer className="h-3.5 w-3.5" aria-hidden /> timer (min)
+                  <Input
+                    inputMode="numeric"
+                    aria-label={`timer minutes for step ${i + 1}`}
+                    value={String(s.timer_min ?? "")}
+                    onChange={(e) => patchStep(i, { timer_min: toNumber(e.target.value) || undefined })}
+                    className={cn(numCls, "w-20 px-2 text-right")}
+                  />
+                </label>
+                <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <Zap className="h-3.5 w-3.5 text-mustard" aria-hidden /> PRO TIP
+                  <Switch checked={!!s.is_pro_tip} onCheckedChange={(c) => patchStep(i, { is_pro_tip: c })} />
+                </label>
+              </div>
+              {/* Rail E9 Win 4 — optional per-step photo (existing media library) */}
+              <div className="ms-auto">
+                <StepImagePicker
+                  value={s.image ?? null}
+                  onChange={(url) => patchStepImage(i, url)}
+                  onRemove={() => patchStepImage(i, null)}
                 />
-              </label>
-              <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
-                <Zap className="h-3.5 w-3.5 text-mustard" aria-hidden /> PRO TIP
-                <Switch checked={!!s.is_pro_tip} onCheckedChange={(c) => patchStep(i, { is_pro_tip: c })} />
-              </label>
+              </div>
             </div>
           </li>
         ))}
