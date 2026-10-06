@@ -21,7 +21,7 @@ export type ExploreGroup = { vertical: Vertical; recipes: RecipeFamily[] };
 function SectionHeading({ kicker, title }: { kicker: string; title: string }) {
   return (
     <div className="mb-6">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
         {kicker}
       </p>
       <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{title}</h2>

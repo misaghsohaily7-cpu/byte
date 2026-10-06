@@ -124,7 +124,7 @@ export function PartnerApplyForm({ userName }: { userName: string }) {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10" dir="ltr">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
         {"// PARTNER.APPLY"}
       </p>
       <h1 className="mt-1 font-display text-3xl font-bold">

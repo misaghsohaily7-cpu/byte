@@ -63,7 +63,7 @@ export function PartnerStatusView({
         <span className={`inline-flex h-12 w-12 items-center justify-center border-2 border-ink ${meta.accent}`}>
           <Icon className="h-6 w-6 text-ink" aria-hidden />
         </span>
-        <p className="mt-4 font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+        <p className="mt-4 font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
           {"// PARTNER.STATUS"} · {status.toUpperCase()}
         </p>
         <h1 dir="rtl" className="mt-2 font-display text-2xl font-bold">{meta.titleFa}</h1>

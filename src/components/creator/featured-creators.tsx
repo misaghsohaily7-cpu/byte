@@ -15,7 +15,7 @@ export async function FeaturedCreators() {
   return (
     <section aria-label="Featured creators" className="border-t-2 border-ink bg-cream">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
           {"// FEATURED.CREATORS"}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold">💎 Platinum creators</h2>

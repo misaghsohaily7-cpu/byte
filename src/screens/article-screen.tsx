@@ -113,7 +113,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.read_kicker}
           </p>
 
@@ -299,7 +299,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
       {getRelatedRecipes(article).length > 0 && (
         <section aria-label={t(ui, "related_title")} className="border-t-2 border-ink bg-surface-dim">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.related_kicker}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">

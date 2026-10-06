@@ -49,7 +49,7 @@ export function AboutScreen() {
       <section className="border-b-2 border-ink">
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-[1fr_220px]">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.kicker}
             </p>
             <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
@@ -76,7 +76,7 @@ export function AboutScreen() {
       {/* ---------------- manifesto ---------------- */}
       <section aria-label={t(ui, "manifesto_title")} className="border-b-2 border-ink bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.manifesto_kicker}
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -138,7 +138,7 @@ export function AboutScreen() {
       {/* ---------------- build log timeline ---------------- */}
       <section aria-label={t(ui, "build_title")} className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.build_kicker}
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -180,7 +180,7 @@ export function AboutScreen() {
       {/* ---------------- keyboard keys ---------------- */}
       <section aria-label={t(ui, "keys_title")} className="bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.keys_kicker}
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold">{t(ui, "keys_title")}</h2>

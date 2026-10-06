@@ -212,7 +212,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
             <AuthWindowChrome title="BYTE.ID.SYS" />
 
             <div className="p-5 sm:p-7">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
                 {c.kicker}
               </p>
               <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">

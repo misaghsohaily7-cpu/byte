@@ -138,7 +138,7 @@ export function RecipeFamilyScreen({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col" {...color.data}>
       <Breadcrumbs
         items={[
           { label: isFa ? recipesUi.title_fa : recipesUi.title_en, to: "/recipes" },
@@ -150,7 +150,7 @@ export function RecipeFamilyScreen({
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 md:py-14">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {"// RECIPE.LOAD"}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -243,7 +243,7 @@ export function RecipeFamilyScreen({
       {/* ---------------- story ---------------- */}
       <section aria-label={t(ui, "story_title")} className="border-b-2 border-ink bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.story_kicker}
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{t(ui, "story_title")}</h2>
@@ -320,7 +320,7 @@ export function RecipeFamilyScreen({
       {/* ---------------- variations ---------------- */}
       <section aria-label={t(ui, "vars_title")} data-reveal className="border-b-2 border-ink bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.vars_kicker}
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{t(ui, "vars_title")}</h2>
@@ -451,7 +451,7 @@ export function RecipeFamilyScreen({
       {recipe.equipment && recipe.equipment.length > 0 && (
         <section aria-label={isFa ? "تجهیزات لازم" : "Equipment"} className="border-b-2 border-ink bg-cream">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {"// EQUIPMENT.SYS"}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -502,7 +502,7 @@ export function RecipeFamilyScreen({
       {recipe.nutrition && recipe.nutrition.length > 0 && (
         <section aria-label={isFa ? "ارزش‌های تغذیه‌ای" : "Nutrition"} className="border-b-2 border-ink bg-surface">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {"// NUTRITION.SYS"}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -551,7 +551,7 @@ export function RecipeFamilyScreen({
       {recipe.tips && recipe.tips.length > 0 && (
         <section aria-label={isFa ? "نکته‌های سرآشپز" : "Pro Tips"} className="border-b-2 border-ink bg-surface-dim">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {"// PRO.TIPS"}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -589,7 +589,7 @@ export function RecipeFamilyScreen({
           className="border-b-2 border-ink bg-surface"
         >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.related_kicker}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -613,7 +613,7 @@ export function RecipeFamilyScreen({
       {getRelatedArticles(recipe).length > 0 && (
         <section aria-label={t(ui, "related_title")} className="bg-cream">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.related_kicker}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">

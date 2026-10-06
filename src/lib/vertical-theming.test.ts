@@ -64,8 +64,9 @@ describe("Rail F4 — vertical theming", () => {
       "utf8",
     );
     expect(sync).toContain('document.documentElement');
-    expect(sync).toContain('setAttribute("data-vertical", next)');
-    expect(sync).toContain('removeAttribute("data-vertical")');
+    // D5 — the id is MAPPED to its color token before it hits <html>
+    expect(sync).toContain("verticalTokenFromQuery");
+    expect(sync).toContain('setAttribute("data-vertical", token)');
     // G-rule: the sync only reacts to ?vertical + path changes
     expect(sync).toContain("usePathname");
     expect(sync).toContain("useSearchParams");

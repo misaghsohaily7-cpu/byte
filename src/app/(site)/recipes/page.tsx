@@ -85,7 +85,7 @@ export default async function RecipesPage({
           </div>
         }
       >
-        <RecipesScreen nutritionIndex={nutritionIndex} />
+        <RecipesScreen nutritionIndex={nutritionIndex} verticalToken={vertical?.color ?? "mustard"} />
       </Suspense>
     </>
   );

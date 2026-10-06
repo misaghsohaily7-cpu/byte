@@ -137,6 +137,7 @@ describe("Rail F4-FIX — key surfaces consume the vertical variables", () => {
     const idle = renderToString(
       <FilterChip active={false} onClick={() => {}}>COOKING</FilterChip>,
     );
-    expect(idle).toContain("hover:bg-[var(--vertical-muted)]");
+    expect(idle).toContain("hover:border-[var(--vertical-primary)]");
+    expect(idle).toContain("hover:tint-vertical");
   });
 });

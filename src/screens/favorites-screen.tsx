@@ -106,7 +106,7 @@ export function FavoritesScreen() {
       {/* ---------------- page header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.kicker}
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">

@@ -197,8 +197,8 @@ export function Header({ account }: { account?: AccountView | null }) {
                     "border-b-[3px] py-2 text-sm font-semibold transition-colors",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
                     active
-                      ? "border-[var(--vertical-primary)] text-[var(--vertical-primary)]"
-                      : "border-transparent text-cream hover:text-[var(--vertical-primary)]",
+                      ? "border-[var(--vertical-primary)] text-[var(--vertical-on-dark)]"
+                      : "border-transparent text-cream hover:text-[var(--vertical-on-dark)]",
                   )}
                 >
                   {navLabel[item.key]}

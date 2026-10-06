@@ -128,7 +128,7 @@ export function PartnerProductForm({
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10" dir="ltr">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
         {product ? "// PARTNER.PRODUCT.EDIT" : "// PARTNER.PRODUCT.NEW"}
       </p>
       <h1 dir="rtl" className="mt-1 font-display text-2xl font-bold">

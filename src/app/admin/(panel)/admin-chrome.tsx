@@ -328,6 +328,12 @@ export function AdminChrome({
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
   children: React.ReactNode;
 }) {
+  /* D5 — ADMIN ISOLATION: strip any public vertical theme leaked onto <html>
+     by the site's VerticalThemeSync (SPA navigation keeps the attribute), so
+     the panel never inherits world colors. */
+  useEffect(() => {
+    document.documentElement.removeAttribute("data-vertical");
+  }, []);
   /* P2 — the chrome already receives the LIVE role from the (panel) layout;
      I2 — influencers get the creator deck, everyone else the staff deck. */
   const mode = navModeFor(role);

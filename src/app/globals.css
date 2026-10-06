@@ -347,6 +347,20 @@ html[lang="fa"] {
   --vertical-muted: #eef7dd;
 }
 
+/* D5 — TEXT-ON-DARK variant: a light-enough accent to pass WCAG AA on the
+   dark ink bar (header active/hover). crust is lightened (its base accent
+   #9a6a44 only reaches ~3.5:1 on ink). */
+:root {
+  --vertical-on-dark: #f9d371;
+}
+[data-vertical="mustard"] { --vertical-on-dark: #f9d371; }
+[data-vertical="brand"]   { --vertical-on-dark: #ff7a5c; }
+[data-vertical="crust"]   { --vertical-on-dark: #c99a6e; }
+[data-vertical="leaf"]    { --vertical-on-dark: #5cc284; }
+[data-vertical="olive"]   { --vertical-on-dark: #b7b56a; }
+[data-vertical="cooking"] { --vertical-on-dark: #e08a6b; }
+[data-vertical="health"]  { --vertical-on-dark: #b5d984; }
+
 /* dark scope: bright warm/green fills keep light-mode text intent (the
    same discipline as the contrast repairs above) — dark ink on the fill,
    muted tint dark-shaded so var chips don't glare */
@@ -904,4 +918,10 @@ samp {
   font-size: 1.0625rem; /* 17px */
   line-height: 1.9;
   font-weight: 400;
+}
+
+/* D5 — dark-safe vertical tint (works on cream AND ink; never the light
+   --vertical-muted which would glare on dark). */
+@utility tint-vertical {
+  background-color: color-mix(in srgb, var(--vertical-primary) 14%, transparent);
 }

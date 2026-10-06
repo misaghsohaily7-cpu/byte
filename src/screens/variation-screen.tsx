@@ -313,7 +313,7 @@ export function VariationScreen({
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_300px] md:py-14">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.kicker}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -432,7 +432,7 @@ export function VariationScreen({
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
                 {"// METHOD.RUN"}
               </p>
               <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -533,7 +533,7 @@ export function VariationScreen({
           className="border-b-2 border-ink bg-surface-dim"
         >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {t(payUi, "pro_notes_kicker")}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -570,7 +570,7 @@ export function VariationScreen({
       <section aria-label={t(ui, "formula_title")} className="border-b-2 border-ink bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_280px] md:py-14">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {"// FORMULA.CAT"}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">

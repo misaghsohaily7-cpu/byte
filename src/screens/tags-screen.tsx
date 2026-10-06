@@ -73,7 +73,7 @@ export function TagsScreen({ slug }: { slug: string }) {
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep" dir="ltr">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]" dir="ltr">
             {ui.kicker}
           </p>
 
@@ -128,7 +128,7 @@ export function TagsScreen({ slug }: { slug: string }) {
               )}
             >
               <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep" dir="ltr">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]" dir="ltr">
                   {`${g.key.toUpperCase()}.SYS`}
                 </p>
                 <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">

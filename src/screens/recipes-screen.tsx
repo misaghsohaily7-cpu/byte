@@ -12,7 +12,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, getRecipes, getVerticals, type Difficulty } from "@/data/client";
-import { getVerticalColor } from "@/lib/vertical-colors";
+import { getVerticalColor, dataVertical } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -34,9 +34,12 @@ const DIFFICULTIES: Difficulty[] = ["easy", "medium", "advanced"];
 
 export function RecipesScreen({
   nutritionIndex,
+  verticalToken = "mustard",
 }: {
   /** UI5 — SSR calorie badges keyed by slug (absent → no badge) */
   nutritionIndex?: Record<string, RecipeCalorieSummary>;
+  /** D5 — the server-resolved world token (SSR `[data-vertical]`) */
+  verticalToken?: string;
 } = {}) {
   const { t, isFa } = useLanguage();
   const ui = UI.recipes as Record<string, string>;
@@ -109,13 +112,13 @@ export function RecipesScreen({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div key={verticalToken} className="flex flex-1 flex-col" {...dataVertical(verticalToken)}>
       <Breadcrumbs items={[{ label: isFa ? ui.title_fa : ui.title_en }]} />
 
       {/* ---------------- page header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.kicker}
           </p>
           <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">

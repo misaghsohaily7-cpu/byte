@@ -114,7 +114,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {/* ---- schedule timeline ---- */}
       {recipe.schedule && recipe.schedule.length > 0 && (
         <section aria-label="schedule">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {"// SCHEDULE.SYS"}
           </p>
           <h3 className="mt-1 font-display text-xl font-bold">
@@ -146,7 +146,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {/* ---- FAQ accordion (details/summary — works without JS) ---- */}
       {recipe.faq && recipe.faq.length > 0 && (
         <section aria-label="faq">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {"// FAQ.SYS"}
           </p>
           <h3 className="mt-1 font-display text-xl font-bold">
@@ -180,7 +180,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {/* ---- R1/P3 — TROUBLESHOOT: retro problem → cause → fix rows ---- */}
       {recipe.troubleshooting && recipe.troubleshooting.length > 0 && (
         <section aria-label="troubleshooting">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {"// TROUBLESHOOT.SYS"}
           </p>
           <h3 className="mt-1 font-display text-xl font-bold">
@@ -231,7 +231,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {/* ---- R1/P3 — TEMP GUIDE: mono chips (stage + temp) ---- */}
       {recipe.temp_guide && recipe.temp_guide.length > 0 && (
         <section aria-label="temperature guide">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {"// TEMP.GUIDE"}
           </p>
           <h3 className="mt-1 font-display text-xl font-bold">
@@ -266,7 +266,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {/* ---- R1/P3 — SUBSTITUTIONS: swap list ---- */}
       {recipe.substitutions && recipe.substitutions.length > 0 && (
         <section aria-label="substitutions">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {"// SWAP.SYS"}
           </p>
           <h3 className="mt-1 font-display text-xl font-bold">
@@ -304,7 +304,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
           aria-label="brew params"
           className="border-2 border-ink bg-cream p-[var(--sp-5)] shadow-hard break-inside-avoid"
         >
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {"// BREW.PARAMS"}
           </p>
           <h3 className="mt-1 font-display text-lg font-bold">
@@ -347,7 +347,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
           aria-label="serve params"
           className="border-2 border-ink bg-cream p-[var(--sp-5)] shadow-hard break-inside-avoid"
         >
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {"// SERVE.PARAMS"}
           </p>
           <h3 className="mt-1 font-display text-lg font-bold">

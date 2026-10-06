@@ -129,7 +129,7 @@ export function ContactScreen() {
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-ink">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 md:py-16">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.kicker}
           </p>
           <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
@@ -149,7 +149,7 @@ export function ContactScreen() {
       {/* ---------------- channels ---------------- */}
       <section aria-label={t(ui, "channels_title")} className="border-b-2 border-ink bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.channels_kicker}
           </p>
           <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -218,7 +218,7 @@ export function ContactScreen() {
       <section aria-label={t(ui, "form_title")} className="bg-cream">
         <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-[1fr_280px]">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.form_kicker}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">

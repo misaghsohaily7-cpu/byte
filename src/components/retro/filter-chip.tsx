@@ -34,8 +34,8 @@ export function FilterChip({
       className={cn(
         "btn-key min-w-12 border-2 border-ink px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest",
         active
-          ? (activeClass ?? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]")
-          : "bg-surface text-ink hover:bg-[var(--vertical-muted)]",
+          ? (activeClass ?? "border-[var(--vertical-primary)] bg-[var(--vertical-primary)] text-[var(--vertical-text)]")
+          : "bg-surface text-ink hover:border-[var(--vertical-primary)] hover:tint-vertical",
       )}
     >
       {children}

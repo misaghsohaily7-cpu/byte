@@ -85,7 +85,7 @@ export function LogScreen() {
       {/* ---------------- page header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.kicker}
           </p>
           <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">

@@ -3,19 +3,19 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { getVertical } from "@/data/client";
+import { verticalTokenFromQuery, worldParamFrom } from "@/lib/vertical-context";
+
 /**
- * Rail F4 — VERTICAL THEME SYNC (site-wide).
+ * D5 — VERTICAL THEME SYNC (site-wide, fixed).
  *
- * The four --vertical-* tokens are declared per `[data-vertical="<token>"]`
- * scope in globals.css. This tiny island mirrors the ACTIVE world ("active"
- * = the ?vertical= param on a listing page) onto <html>, so the whole
- * surface adapts instantly: focus rings, per-item badge scopes that don't
- * carry their own palette, selection accents.
+ * Mirrors the ACTIVE world onto <html data-vertical="<token>">. The query
+ * param is a vertical ID; it MUST be mapped to its COLOR TOKEN (bakery→mustard,
+ * pastry→brand, coffee→crust, drinks→leaf, …) or no `[data-vertical]` block
+ * matches — the exact bug that made the owner's world switch appear dead.
  *
- * Priority: an explicit html attribute set here does not fight per-item
- * scopes — CSS attribute resolution takes the CLOSEST [data-vertical]
- * node, so item chips colored by their own vertical always win over the
- * page-wide default (G-rule: hierarchy by proximity, not by JS).
+ * Per-item scopes (cards/creator pages) still win by CSS proximity, so an
+ * item's own vertical color is never overridden by the page default.
  */
 export function VerticalThemeSync() {
   const pathname = usePathname();
@@ -23,13 +23,9 @@ export function VerticalThemeSync() {
 
   useEffect(() => {
     const html = document.documentElement;
-    const param = searchParams.get("vertical");
-    const next = param && param !== "all" ? param : "";
-    if (next) {
-      html.setAttribute("data-vertical", next);
-    } else {
-      html.removeAttribute("data-vertical");
-    }
+    const param = worldParamFrom(searchParams);
+    const token = verticalTokenFromQuery(param, (id) => getVertical(id)?.color);
+    html.setAttribute("data-vertical", token);
   }, [pathname, searchParams]);
 
   return null;

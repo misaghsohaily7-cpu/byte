@@ -123,7 +123,7 @@ export function ProductScreen({ slug }: { slug: string }) {
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 md:py-14">
           <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.kicker}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -228,7 +228,7 @@ export function ProductScreen({ slug }: { slug: string }) {
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-[1fr_360px]">
           {/* why we chose it */}
           <div className="min-w-0">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.why_kicker}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{t(ui, "why_title")}</h2>
@@ -297,7 +297,7 @@ export function ProductScreen({ slug }: { slug: string }) {
       {relatedRecipes.length > 0 && (
         <section aria-label={t(ui, "related_recipes")} className="border-b-2 border-ink bg-surface-dim">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.related_kicker}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -321,7 +321,7 @@ export function ProductScreen({ slug }: { slug: string }) {
       {relatedProducts.length > 0 && (
         <section aria-label={t(ui, "related_products")} className="bg-cream">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.related_kicker}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
