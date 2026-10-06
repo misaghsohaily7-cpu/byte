@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requirePanelOrInfluencer } from "@/lib/admin-guard";
 import {
   createAdminRecipe,
+  createCreatorRecipe,
   listAdminRecipes,
   suggestRecipeSlug,
 } from "@/lib/repositories/recipes";
@@ -48,6 +49,30 @@ const createSchema = z.object({
   titleEn: z.string().trim().min(2).max(120),
   verticalId: z.string().min(1),
   slug: z.string().trim().max(80).optional(),
+  /* I5 — the simplified creator wizard sends the full recipe in one call */
+  descriptionFa: z.string().max(2000).optional(),
+  descriptionEn: z.string().max(2000).optional(),
+  image: z.string().max(500).optional(),
+  ingredients: z
+    .array(
+      z.object({
+        ingredientId: z.string().min(1).max(80),
+        amount: z.number().positive().max(100_000),
+        unit: z.string().min(1).max(20),
+      }),
+    )
+    .max(60)
+    .optional(),
+  steps: z
+    .array(
+      z.object({
+        text_fa: z.string().max(4000).default(""),
+        text_en: z.string().max(4000).default(""),
+        image: z.string().max(500).optional(),
+      }),
+    )
+    .max(60)
+    .optional(),
 });
 
 export async function POST(request: Request) {
@@ -63,12 +88,37 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
+  const isInfluencer = guard.role === "influencer";
   try {
-    /* I2 — an influencer's new recipe is ALWAYS attributed to them; editors
-       and admins leave the author unset (assigned later in the editor). */
+    /* I5 — the WIZARD path (ingredients present): create the recipe + its
+       default variation + ingredient rows transactionally; an influencer's
+       submission goes straight to the approval queue. */
+    const isWizard = Array.isArray(parsed.data.ingredients) || Array.isArray(parsed.data.steps);
+    if (isWizard) {
+      const created = await createCreatorRecipe({
+        titleFa: parsed.data.titleFa,
+        titleEn: parsed.data.titleEn,
+        verticalId: parsed.data.verticalId,
+        slug: parsed.data.slug,
+        authorId: guard.userId,
+        descriptionFa: parsed.data.descriptionFa,
+        descriptionEn: parsed.data.descriptionEn,
+        image: parsed.data.image,
+        approvalStatus: isInfluencer ? "pending" : "approved",
+        ingredients: parsed.data.ingredients ?? [],
+        steps: parsed.data.steps ?? [],
+      });
+      revalidateContent();
+      return NextResponse.json({ ...created }, { status: 201 });
+    }
+    /* I2 — legacy quick-create: an influencer's recipe is ALWAYS attributed
+       to them; editors/admins leave the author unset (assigned in the editor). */
     const created = await createAdminRecipe({
-      ...parsed.data,
-      ...(guard.role === "influencer" ? { authorId: guard.userId } : {}),
+      titleFa: parsed.data.titleFa,
+      titleEn: parsed.data.titleEn,
+      verticalId: parsed.data.verticalId,
+      slug: parsed.data.slug,
+      ...(isInfluencer ? { authorId: guard.userId } : {}),
     });
     // new slug pages + lists + sitemap (safe sweep; nothing public yet —
     // the recipe is a draft, but the sitemap/list caches should not hold

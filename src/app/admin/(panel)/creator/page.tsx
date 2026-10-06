@@ -110,7 +110,7 @@ export default async function CreatorDashboardPage() {
       {/* ── quick actions ── */}
       <section className="flex flex-wrap gap-2">
         <Link
-          href="/admin/recipes/new"
+          href="/admin/creator/recipes/new"
           className="flex min-h-[44px] items-center gap-2 border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           <Plus className="h-4 w-4" aria-hidden /> New recipe

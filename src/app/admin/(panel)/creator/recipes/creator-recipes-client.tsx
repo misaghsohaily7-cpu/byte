@@ -80,7 +80,7 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
           </p>
         </div>
         <Link
-          href="/admin/recipes/new"
+          href="/admin/creator/recipes/new"
           className="flex min-h-[44px] items-center border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           + New recipe

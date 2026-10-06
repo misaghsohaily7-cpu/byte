@@ -656,8 +656,115 @@ export async function createAdminRecipe(input: {
 }
 
 /* ------------------------------------------------------------------ */
-/* Update (base + SEO + variation meta/steps)                          */
+/* I5 — CREATOR WIZARD create (recipe + default variation + formula)    */
 /* ------------------------------------------------------------------ */
+
+export type CreatorRecipeInput = {
+  titleFa: string;
+  titleEn: string;
+  verticalId: string;
+  slug?: string;
+  authorId: string;
+  descriptionFa?: string;
+  descriptionEn?: string;
+  image?: string;
+  approvalStatus?: string;
+  ingredients: { ingredientId: string; amount: number; unit: string }[];
+  steps: { text_fa: string; text_en: string; image?: string }[];
+};
+
+/**
+ * I5 — create a full recipe from the simplified creator wizard in ONE
+ * transaction: the Recipe, a single default "Classic" variation holding the
+ * wizard's steps (standard measure mode), and the ingredient rows. No
+ * baker's %, no hydration — just amounts + units. `approvalStatus` defaults
+ * to "pending" (the wizard submits for review).
+ */
+export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ id: string; slug: string }> {
+  const slug = input.slug?.trim()
+    ? await (async () => {
+        const wanted = slugifyEn(input.slug!);
+        if (!wanted) return suggestRecipeSlug(input.titleEn);
+        if (await isSlugTaken(wanted)) throw new Error("slug_taken");
+        return wanted;
+      })()
+    : await suggestRecipeSlug(input.titleEn);
+
+  /* is_flour / is_water derive from the registry type (one source of truth) */
+  const ingredientIds = [...new Set(input.ingredients.map((i) => i.ingredientId))];
+  const rows = ingredientIds.length
+    ? await db.ingredient.findMany({
+        where: { id: { in: ingredientIds } },
+        select: { id: true, type: true },
+      })
+    : [];
+  const typeById = new Map(rows.map((r) => [r.id, r.type]));
+
+  return db.$transaction(async (tx) => {
+    const recipe = await tx.recipe.create({
+      data: {
+        slug,
+        titleFa: input.titleFa.trim(),
+        titleEn: input.titleEn.trim(),
+        descriptionFa: input.descriptionFa?.trim() ?? "",
+        descriptionEn: input.descriptionEn?.trim() ?? "",
+        storyFa: [],
+        storyEn: [],
+        image: input.image ?? "",
+        verticalId: input.verticalId,
+        difficulty: "easy",
+        prepMin: 0,
+        cookMin: 0,
+        published: false,
+        statusFa: "draft",
+        statusEn: "draft",
+        approvalStatus: input.approvalStatus ?? "pending",
+        authorId: input.authorId,
+        relatedRecipeIds: [],
+        relatedArticleIds: [],
+        relatedProductIds: [],
+      },
+      select: { id: true, slug: true },
+    });
+
+    const variation = await tx.recipeVariation.create({
+      data: {
+        recipeId: recipe.id,
+        slug: "classic",
+        nameFa: "اصلی",
+        nameEn: "Classic",
+        source: "creator-wizard",
+        targetPieces: 1,
+        targetWeightPerPieceG: 100,
+        fermentType: "room",
+        fermentHours: 0,
+        fermentTempC: 22,
+        steps: input.steps,
+        published: true,
+        statusFa: "published",
+        statusEn: "published",
+        measureMode: "standard",
+      },
+      select: { id: true },
+    });
+
+    if (input.ingredients.length) {
+      await tx.formulaItem.createMany({
+        data: input.ingredients.map((row, i) => ({
+          variationId: variation.id,
+          ingredientId: row.ingredientId,
+          bakersPct: row.amount,
+          unit: row.unit,
+          isFlour: typeById.get(row.ingredientId) === "flour",
+          isWater: typeById.get(row.ingredientId) === "water",
+          order: i,
+        })),
+      });
+    }
+
+    return recipe;
+  });
+}
 
 export type RecipeUpdateBase = {
   titleFa?: string;
