@@ -131,10 +131,20 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
     setBusy(true);
     try {
       if (mode === "register") {
+        /* I7 — carry the referral code from ?ref or sessionStorage (the
+           /join landing page stores it so it survives navigation). */
+        let refCode: string | null = searchParams.get("ref");
+        if (!refCode && typeof sessionStorage !== "undefined") {
+          try {
+            refCode = sessionStorage.getItem("byte:ref");
+          } catch {
+            /* storage disabled */
+          }
+        }
         const res = await fetch("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim(), name: name.trim(), password }),
+          body: JSON.stringify({ email: email.trim(), name: name.trim(), password, ref: refCode ?? undefined }),
         });
         if (!res.ok) {
           const data = (await res.json().catch(() => null)) as { error?: string } | null;

@@ -58,6 +58,7 @@ type UserRow = {
   isVerified?: boolean;
   verifiedAt?: string | null;
   handleCheckResult?: string | null;
+  referralCount?: number;
 };
 
 type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user";
@@ -401,6 +402,14 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                               }
                             >
                               {u.handleCheckResult}
+                            </span>
+                          )}
+                          {(u.referralCount ?? 0) > 0 && (
+                            <span
+                              title="successful referrals"
+                              className="border border-ink bg-mustard px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-ink"
+                            >
+                              🎁 {u.referralCount}
                             </span>
                           )}
                         </span>

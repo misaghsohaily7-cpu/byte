@@ -15,6 +15,7 @@ import { CreatorHero } from "./components/creator-hero";
 import { CreatorStats } from "./components/creator-stats";
 import { CreatorRecipes } from "./components/creator-recipes";
 import { BottomCta } from "./components/bottom-cta";
+import type { ReferralTier } from "@/lib/referral/referral-tiers";
 import type { CreatorPublic } from "./creator-types";
 
 const PAGE_SIZE = 12;
@@ -29,10 +30,13 @@ export function CreatorScreen({
   creator,
   recipes,
   nutritionIndex,
+  tier,
 }: {
   creator: CreatorPublic;
   recipes: RecipeFamily[];
   nutritionIndex: Record<string, RecipeCalorieSummary>;
+  /** I7 — referral tier badge (optional) */
+  tier?: ReferralTier;
 }) {
   const { isFa } = useLanguage();
   const [vertical, setVertical] = useState<string>("all");
@@ -83,7 +87,7 @@ export function CreatorScreen({
 
   return (
     <>
-      <CreatorHero creator={creator} recipeCount={recipes.length} />
+      <CreatorHero creator={creator} recipeCount={recipes.length} tier={tier} />
       <CreatorStats creator={creator} recipeCount={recipes.length} />
 
       <section id="recipes" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 py-10 sm:px-6">

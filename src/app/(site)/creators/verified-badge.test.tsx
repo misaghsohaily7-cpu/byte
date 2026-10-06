@@ -34,10 +34,10 @@ const creator = (isVerified: boolean): CreatorPublic => ({
   isVerified,
 });
 
-const render = (isVerified: boolean) =>
+const render = (isVerified: boolean, tier?: "none" | "community_builder" | "top_creator" | "platform_ambassador") =>
   renderToString(
     <ContentProvider content={content}>
-      <CreatorHero creator={creator(isVerified)} recipeCount={3} />
+      <CreatorHero creator={creator(isVerified)} recipeCount={3} tier={tier} />
     </ContentProvider>,
   ).replace(/<!-- -->/g, "");
 
@@ -47,5 +47,14 @@ describe("I6 — public Verified Creator badge", () => {
   });
   it("18. no badge for Level 1/2 (isVerified=false)", () => {
     expect(render(false)).not.toContain("Verified Creator");
+  });
+});
+
+describe("I7 — public referral tier badge", () => {
+  it("25. shows the earned tier label; 'none' shows nothing", () => {
+    expect(render(false, "community_builder")).toContain("Community Builder");
+    expect(render(false, "platform_ambassador")).toContain("Platform Ambassador");
+    expect(render(false, "none")).not.toContain("Community Builder");
+    expect(render(false)).not.toContain("Top Creator");
   });
 });

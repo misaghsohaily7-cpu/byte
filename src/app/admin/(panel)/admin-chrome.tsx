@@ -13,6 +13,7 @@ import {
   Crown,
   Database,
   ExternalLink,
+  Gift,
   Handshake,
   LayoutDashboard,
   LayoutList,
@@ -107,6 +108,7 @@ const INFLUENCER_NAV: NavItem[] = [
   { href: "/admin/creator", label: "Dashboard", icon: LayoutDashboard, enabled: true },
   { href: "/admin/creator/analytics", label: "Analytics", icon: BarChart3, enabled: true },
   { href: "/admin/creator/recipes", label: "My Recipes", icon: ChefHat, enabled: true },
+  { href: "/admin/creator/referrals", label: "Referrals", icon: Gift, enabled: true },
   { href: "/admin/creator/profile", label: "My Profile", icon: UserRound, enabled: true },
 ];
 

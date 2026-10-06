@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
+import { markReferralSuccess } from "@/lib/repositories/referrals";
 
 /**
  * PHASE 3A — B2B partner repository.
@@ -433,13 +434,19 @@ export async function setApprovalStatus(
       /* I2 — approving a RECIPE publishes it: influencer drafts are created
          unpublished (published=false), so an approval must flip the public
          flags too. Partner recipes already carry published=true → idempotent. */
-      await db.recipe.update({
+      const updated = await db.recipe.update({
         where: { id },
         data:
           approvalStatus === "approved"
             ? { approvalStatus, published: true, statusFa: "published", statusEn: "published" }
             : { approvalStatus },
+        select: { authorId: true },
       });
+      /* I7 — a referred creator's FIRST approved recipe marks the referral
+         successful (idempotent; no-op when they were not referred). */
+      if (approvalStatus === "approved" && updated.authorId) {
+        await markReferralSuccess(updated.authorId).catch(() => undefined);
+      }
     }
   } catch {
     return false;

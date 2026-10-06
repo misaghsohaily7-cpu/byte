@@ -77,6 +77,8 @@ export type AdminUserRow = {
   /* I6 — verified-at timestamp + last automated handle check */
   verifiedAt: string | null;
   handleCheckResult: string | null;
+  /* I7 — successful referrals this user has brought in */
+  referralCount: number;
 };
 
 const USER_SELECT = {
@@ -118,6 +120,7 @@ function serialize(row: {
     isVerified: row.isVerified,
     verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
     handleCheckResult: row.handleCheckResult,
+    referralCount: 0,
   };
 }
 
@@ -136,7 +139,14 @@ export async function listUsers(q?: string): Promise<AdminUserRow[]> {
     orderBy: { createdAt: "asc" },
     select: USER_SELECT,
   });
-  return rows.map(serialize);
+  /* I7 — successful-referral counts in ONE grouped query (no N+1). */
+  const grouped = await db.user.groupBy({
+    by: ["referredBy"],
+    where: { referredBy: { not: null }, firstRecipeApprovedAt: { not: null } },
+    _count: { _all: true },
+  });
+  const countById = new Map(grouped.map((g) => [g.referredBy as string, g._count._all]));
+  return rows.map((r) => ({ ...serialize(r), referralCount: countById.get(r.id) ?? 0 }));
 }
 
 /** Live role for session gates (JWT role can go stale — DB is the truth). */

@@ -7,6 +7,7 @@ import { getVertical } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatFollowers } from "@/lib/creator-format";
 import { showVerifiedBadge } from "@/lib/instagram/verification";
+import { TIER_LABEL, type ReferralTier } from "@/lib/referral/referral-tiers";
 import type { CreatorPublic } from "../creator-types";
 
 /**
@@ -18,9 +19,12 @@ import type { CreatorPublic } from "../creator-types";
 export function CreatorHero({
   creator,
   recipeCount,
+  tier,
 }: {
   creator: CreatorPublic;
   recipeCount: number;
+  /** I7 — referral tier badge (none = no badge) */
+  tier?: ReferralTier;
 }) {
   const { isFa } = useLanguage();
   const vertical = creator.specialty ? getVertical(creator.specialty) : undefined;
@@ -94,6 +98,12 @@ export function CreatorHero({
             {showVerifiedBadge(creator.isVerified) && (
               <span className="mt-2 inline-flex items-center gap-1 border-2 border-leaf-deep bg-leaf/15 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-leaf-deep">
                 ✓ Verified Creator
+              </span>
+            )}
+            {/* I7 — referral tier badge */}
+            {tier && tier !== "none" && (
+              <span className="ms-2 mt-2 inline-flex items-center gap-1 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink">
+                🏆 {TIER_LABEL[tier]}
               </span>
             )}
           </div>

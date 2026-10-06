@@ -74,6 +74,11 @@ model User {
   handleCheckedAt   DateTime?
   /// "found" | "not_found" | "blocked" | "error" | null
   handleCheckResult String?
+  /// I7 — referral system (first referrer only; no multi-level)
+  inviteCode            String?   @unique
+  referredBy            String?
+  referredAt            DateTime?
+  firstRecipeApprovedAt DateTime?
   /// Soft-disable switch (default true) — inactive users cannot sign in
   /// (auth.ts authorize) and lose admin/me access (getLiveUser gate).
   /// "Delete" in /admin/users is THIS soft-disable, never a row removal.
@@ -94,6 +99,7 @@ model User {
   partner  Partner?
 
   @@index([role])
+  @@index([referredBy])
 }
 
 /// Server-side mirror of the client favorites (byte:favs) — synced/migrated in C5-2.

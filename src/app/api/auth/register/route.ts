@@ -3,6 +3,7 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
+import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals";
 
 /**
  * POST /api/auth/register — BYTE.ID account creation (C5-1).
@@ -23,6 +24,8 @@ const registerSchema = z.object({
   email: z.string().email(),
   name: z.string().trim().min(2).max(40),
   password: z.string().min(8).max(72),
+  /* I7 — optional referral code (attaches the first verified referrer only) */
+  ref: z.string().trim().max(32).optional(),
 });
 
 /** first forwarded hop → best-effort client IP (dev: "local") */
@@ -67,9 +70,23 @@ export async function POST(request: Request) {
     // R1-2: allow-list ONLY — registration order never grants privilege.
     const role = adminEmails().includes(email) ? "staff" : "user";
 
+    /* I7 — attach a referrer ONLY when the code resolves to a VERIFIED
+       influencer who is under today's referral cap. Invalid/unverified codes
+       (and emails that already exist, handled above) are silently ignored —
+       the signup still succeeds. */
+    let referredBy: string | null = null;
+    let referredAt: Date | null = null;
+    if (parsed.data.ref) {
+      const referrer = await findReferrerByCode(parsed.data.ref);
+      if (referrer && (await canReferToday(referrer.id))) {
+        referredBy = referrer.id;
+        referredAt = new Date();
+      }
+    }
+
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await db.user.create({
-      data: { email, name, passwordHash, role },
+      data: { email, name, passwordHash, role, referredBy, referredAt },
       select: { id: true, email: true, name: true, role: true },
     });
 

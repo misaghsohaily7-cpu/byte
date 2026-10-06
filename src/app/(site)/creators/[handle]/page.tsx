@@ -5,6 +5,7 @@ import { getRecipes, getVerticals, type RecipeFamily } from "@/data";
 import { findUserByInstagramHandle } from "@/lib/repositories/users";
 import { getPublishedRecipesByAuthor } from "@/lib/repositories/recipes";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
+import { getReferralTier } from "@/lib/repositories/referrals";
 import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { dataVertical } from "@/lib/vertical-colors";
 import { ViewTracker } from "@/components/analytics/view-tracker";
@@ -66,6 +67,9 @@ export default async function CreatorPage({
   const specialty = verticals.find((v) => v.id === creator.specialty);
   const themeToken = specialty?.color ?? "mustard";
 
+  /* I7 — referral tier badge (Level from the creator's successful invites) */
+  const tier = await getReferralTier(creator.id);
+
   /* ── JSON-LD ── */
   const displayName = creator.name ?? `@${creator.instagramHandle}`;
   const personLd = buildCreatorPersonJsonLd({
@@ -115,6 +119,7 @@ export default async function CreatorPage({
         }}
         recipes={recipes}
         nutritionIndex={nutritionIndex}
+        tier={tier}
       />
     </div>
   );
