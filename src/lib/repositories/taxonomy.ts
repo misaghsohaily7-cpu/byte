@@ -254,6 +254,112 @@ export async function getIngredientWithUsage(id: string): Promise<IngredientWith
   return row ? mapIngredientRow(row) : null;
 }
 
+/**
+ * Rail E7 — impact drill-down: WHICH recipes a formula ingredient feeds.
+ * `usageCount` (formula rows) tells an editor "how many", never "which"; this
+ * shape answers the latter so a change to nutrition/units/removal is assessed
+ * BEFORE it lands. One recipe appears once, carrying how many of its variations
+ * reference the ingredient (distinct variationIds) and whether it is live.
+ */
+export type IngredientUsageItem = {
+  recipeId: string;
+  recipeSlug: string;
+  recipeTitleFa: string;
+  recipeTitleEn: string;
+  /** vertical registry id — the badge's label (e.g. "bakery") */
+  vertical: string;
+  /** vertical color token — drives the badge tint (vertical-colors.ts) */
+  verticalColor: string;
+  /** distinct variations of THIS recipe that reference the ingredient */
+  variationCount: number;
+  /** false = draft/unpublished: the impacted content is not live yet */
+  isPublished: boolean;
+};
+
+/** The select shape getIngredientUsage reads (pure so the grouping is testable). */
+export type IngredientUsageRow = {
+  variationId: string;
+  variation: {
+    recipe: {
+      id: string;
+      slug: string;
+      titleFa: string;
+      titleEn: string;
+      published: boolean;
+      updatedAt: Date;
+      vertical: { id: string; color: string };
+    };
+  };
+};
+
+/**
+ * PURE — group formula rows into one entry per recipe. Distinct variations are
+ * counted via a Set (a duplicated formula row must not inflate the count), and
+ * recipes are ordered by updatedAt DESC (most recently touched first: the ones
+ * an editor most likely just changed). Single pass, O(rows).
+ */
+export function aggregateIngredientUsage(rows: IngredientUsageRow[]): IngredientUsageItem[] {
+  const byRecipe = new Map<
+    string,
+    { item: IngredientUsageItem; variationIds: Set<string>; updatedAt: number }
+  >();
+  for (const row of rows) {
+    const rec = row.variation.recipe;
+    let entry = byRecipe.get(rec.id);
+    if (!entry) {
+      entry = {
+        item: {
+          recipeId: rec.id,
+          recipeSlug: rec.slug,
+          recipeTitleFa: rec.titleFa,
+          recipeTitleEn: rec.titleEn,
+          vertical: rec.vertical.id,
+          verticalColor: rec.vertical.color,
+          variationCount: 0,
+          isPublished: rec.published,
+        },
+        variationIds: new Set<string>(),
+        updatedAt: rec.updatedAt.getTime(),
+      };
+      byRecipe.set(rec.id, entry);
+    }
+    entry.variationIds.add(row.variationId);
+  }
+  return [...byRecipe.values()]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .map(({ item, variationIds }) => ({ ...item, variationCount: variationIds.size }));
+}
+
+/**
+ * Rail E7 — every recipe that references this ingredient, in ONE query (no
+ * N+1): FormulaItem → variation → recipe → vertical, then grouped in memory by
+ * aggregateIngredientUsage.
+ */
+export async function getIngredientUsage(ingredientId: string): Promise<IngredientUsageItem[]> {
+  const rows = await db.formulaItem.findMany({
+    where: { ingredientId },
+    select: {
+      variationId: true,
+      variation: {
+        select: {
+          recipe: {
+            select: {
+              id: true,
+              slug: true,
+              titleFa: true,
+              titleEn: true,
+              published: true,
+              updatedAt: true,
+              vertical: { select: { id: true, color: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  return aggregateIngredientUsage(rows);
+}
+
 export async function updateIngredient(
   id: string,
   data: {

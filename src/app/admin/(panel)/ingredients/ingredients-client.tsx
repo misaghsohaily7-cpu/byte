@@ -54,7 +54,9 @@ import {
 import { IngredientTable } from "./ingredient-table";
 import { PromotionQueue } from "./promotion-queue";
 import { IngredientCreateDialog, IngredientEditDialog } from "./ingredient-dialog";
+import { UsagePreview } from "@/components/admin/ingredient-usage-list";
 import { BulkBar } from "./bulk-bar";
+import { useIngredientUsage } from "./use-ingredient-usage";
 import {
   createPayloadFromState,
   EMPTY_CREATE,
@@ -91,6 +93,9 @@ export function IngredientsClient() {
   const [tab, setTab] = useState<"registry" | "queue">("registry");
   const [promoting, setPromoting] = useState(false);
   const [confirmSave, setConfirmSave] = useState<EditDraft | null>(null);
+  /* Rail E7 — one usage fetch for whichever ingredient dialog is open (edit,
+   * save-confirm, or delete-confirm); null closes it without a request. */
+  const usage = useIngredientUsage(editing?.id ?? confirmSave?.id ?? pendingDelete?.id ?? null);
   /* UI4 — bulk edit: multi-select over the registry rows + the draft op the
    * bulk bar edits. Selection is cleared after every applied batch. */
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -553,6 +558,8 @@ export function IngredientsClient() {
         verticals={verticals}
         allergenTags={allergenTags}
         dietaryTags={dietaryTags}
+        usageItems={usage.items}
+        usageLoading={usage.loading}
         onEditingChange={setEditing}
         onSave={() => void saveEdit()}
         onClose={() => setEditing(null)}
@@ -584,6 +591,8 @@ export function IngredientsClient() {
                 <>
                   {pendingDelete.nameEn} ({pendingDelete.type}, factor {pendingDelete.waterFactor.toFixed(2)}) — used in{" "}
                   <strong className="text-ink">{pendingDelete.usageCount} formula rows</strong>. Deletion is blocked while in use.
+                  {/* Rail E7 — show WHICH recipes, not just how many */}
+                  <UsagePreview items={usage.items} loading={usage.loading} />
                 </>
               )}
             </AlertDialogDescription>
@@ -608,6 +617,7 @@ export function IngredientsClient() {
                   <strong className="text-ink">{confirmSave.usageCount} formula row{confirmSave.usageCount === 1 ? "" : "s"}</strong>.
                   Changes will affect all of them. Continue? ·{" "}
                   <span dir="rtl">تغییرات روی همه آن‌ها اعمال می‌شود. ادامه؟</span>
+                  <UsagePreview items={usage.items} loading={usage.loading} />
                 </span>
               )}
             </AlertDialogDescription>

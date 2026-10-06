@@ -29,6 +29,8 @@ import {
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 import { toNumber } from "@/lib/bread-math";
 import { cn } from "@/lib/utils";
+import { IngredientUsageList } from "@/components/admin/ingredient-usage-list";
+import type { IngredientUsageItem } from "@/lib/repositories/taxonomy";
 
 import {
   inputCls,
@@ -53,6 +55,8 @@ export function IngredientEditDialog({
   verticals,
   allergenTags,
   dietaryTags,
+  usageItems,
+  usageLoading,
   onEditingChange,
   onSave,
   onClose,
@@ -63,6 +67,9 @@ export function IngredientEditDialog({
   verticals: VerticalOpt[];
   allergenTags: TagOpt[];
   dietaryTags: TagOpt[];
+  /** Rail E7 — recipes this ingredient feeds (drill-down). */
+  usageItems: IngredientUsageItem[];
+  usageLoading: boolean;
   onEditingChange: (next: EditDraft) => void;
   onSave: () => void;
   onClose: () => void;
@@ -251,6 +258,19 @@ export function IngredientEditDialog({
                 </div>
                 <p className="font-mono text-[8px] text-ink-soft/60">fill later is fine — empty means unknown, not zero</p>
               </div>
+
+              {/* Rail E7 — IMPACT DRILL-DOWN: which recipes this ingredient
+                  feeds, so nutrition/unit edits and removals are assessed
+                  BEFORE they land. Count is RECIPES (not formula rows); drafts
+                  are marked so unpublished impact is obvious. */}
+              <details className="border-t-2 border-line pt-2">
+                <summary className="cursor-pointer font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+                  {usageLoading
+                    ? "Used in … · checking"
+                    : `Used in ${usageItems.length} recipe${usageItems.length === 1 ? "" : "s"}`}
+                </summary>
+                <IngredientUsageList items={usageItems} loading={usageLoading} />
+              </details>
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
