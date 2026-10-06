@@ -53,22 +53,27 @@ type UserRow = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  /* I1 — influencer surface (nullable for everyone else) */
+  instagramHandle?: string | null;
+  isVerified?: boolean;
 };
 
-type RoleFilter = "all" | "admin" | "editor" | "staff" | "user";
+type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user";
 
 const ROLE_BADGE: Record<string, string> = {
   admin: "border-ink bg-brand text-surface",
   editor: "border-ink bg-leaf text-ink",
+  influencer: "border-ink bg-crust text-cream",
   staff: "border-ink bg-mustard text-ink",
   user: "border-ink bg-surface-dim text-ink-soft",
 };
 
-const ROLE_OPTIONS = ["admin", "editor", "user"] as const;
+const ROLE_OPTIONS = ["admin", "editor", "influencer", "user"] as const;
 const FILTERS: { value: RoleFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "admin", label: "Admins" },
   { value: "editor", label: "Editors" },
+  { value: "influencer", label: "Creators" },
   { value: "staff", label: "Staff" },
   { value: "user", label: "Users" },
 ];
@@ -340,6 +345,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
               <tr className="border-b-2 border-ink bg-surface-dim text-left">
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Name</th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Email</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest lg:table-cell">Creator</th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Role</th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Active</th>
                 <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest md:table-cell">Since</th>
@@ -353,7 +359,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             <tbody>
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 font-mono text-xs text-ink-soft">
+                  <td colSpan={7} className="px-4 py-6 font-mono text-xs text-ink-soft">
                     No accounts match “{query}”.
                   </td>
                 </tr>
@@ -371,6 +377,20 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                       )}
                     </td>
                     <td className="px-4 py-2.5 font-mono text-xs">{u.email}</td>
+                    <td className="hidden px-4 py-2.5 lg:table-cell">
+                      {u.instagramHandle ? (
+                        <span className="inline-flex items-center gap-1 font-mono text-[10px] text-ink-soft">
+                          <span dir="ltr">@{u.instagramHandle}</span>
+                          {u.isVerified && (
+                            <span className="border border-ink bg-leaf/20 px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-leaf-deep">
+                              verified
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-[10px] text-ink-soft/50">—</span>
+                      )}
+                    </td>
                     <td className="px-4 py-2.5">
                       {isSelf ? (
                         <span title={selfRoleNote}>

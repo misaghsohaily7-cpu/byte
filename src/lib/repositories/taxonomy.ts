@@ -240,6 +240,22 @@ function mapIngredientRow(g: OntIngredientRow): IngredientWithUsage {
   };
 }
 
+/** I1 — G10 existence check for a Vertical registry id (user.specialty). */
+export async function verticalExists(id: string): Promise<boolean> {
+  const row = await db.vertical.findUnique({ where: { id }, select: { id: true } });
+  return !!row;
+}
+
+/** I1 — the specialty picker's options (registry verticals, name-ordered). */
+export type VerticalOption = { id: string; nameFa: string; nameEn: string };
+
+export async function listVerticals(): Promise<VerticalOption[]> {
+  return db.vertical.findMany({
+    orderBy: { nameEn: "asc" },
+    select: { id: true, nameFa: true, nameEn: true },
+  });
+}
+
 export async function listIngredientsWithUsage(): Promise<IngredientWithUsage[]> {
   const rows = await db.ingredient.findMany({
     orderBy: [{ type: "asc" }, { createdAt: "asc" }],

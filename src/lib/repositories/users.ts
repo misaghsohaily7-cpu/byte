@@ -2,6 +2,10 @@ import bcrypt from "bcryptjs";
 import { createHash, randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { db } from "@/lib/db";
+import {
+  influencerProfileSchema,
+  type InfluencerProfileInput,
+} from "@/lib/schemas/influencer";
 
 /**
  * Admin repository — USERS (R4a).
@@ -28,7 +32,7 @@ export const STAFF_ROLES = ["admin", "editor"] as const;
 /** Panel access = admin | editor | legacy staff (≡ editor). */
 export const PANEL_ROLES = ["admin", "editor", "staff"] as const;
 /** Roles an admin may assign in user management. */
-export const ASSIGNABLE_ROLES = ["admin", "editor", "user"] as const;
+export const ASSIGNABLE_ROLES = ["admin", "editor", "influencer", "user"] as const;
 
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
@@ -38,6 +42,11 @@ export function isPanelRole(role: string | null | undefined): boolean {
 
 export function isAdminRole(role: string | null | undefined): boolean {
   return role === "admin";
+}
+
+/** I1 — influencers are a distinct role; their recipes are author-scoped (I2). */
+export function isInfluencerRole(role: string | null | undefined): boolean {
+  return role === "influencer";
 }
 
 export function isAssignableRole(role: string): role is AssignableRole {
@@ -52,6 +61,9 @@ export type AdminUserRow = {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  /* I1 — influencer surface (null for non-creators) */
+  instagramHandle: string | null;
+  isVerified: boolean;
 };
 
 const USER_SELECT = {
@@ -62,6 +74,8 @@ const USER_SELECT = {
   isActive: true,
   createdAt: true,
   updatedAt: true,
+  instagramHandle: true,
+  isVerified: true,
 } as const;
 
 function serialize(row: {
@@ -72,6 +86,8 @@ function serialize(row: {
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
+  instagramHandle: string | null;
+  isVerified: boolean;
 }): AdminUserRow {
   return {
     id: row.id,
@@ -81,6 +97,8 @@ function serialize(row: {
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+    instagramHandle: row.instagramHandle,
+    isVerified: row.isVerified,
   };
 }
 
@@ -475,27 +493,38 @@ export type UserProfileRow = {
   avatar: string | null;
   title: string | null;
   slug: string | null;
+  /* I1 — influencer profile */
+  instagramHandle: string | null;
+  instagramFollowers: number | null;
+  specialty: string | null;
+  isVerified: boolean;
   createdAt: string;
   updatedAt: string;
 };
+
+const PROFILE_SELECT = {
+  id: true,
+  email: true,
+  role: true,
+  name: true,
+  bioFa: true,
+  bioEn: true,
+  avatar: true,
+  title: true,
+  slug: true,
+  instagramHandle: true,
+  instagramFollowers: true,
+  specialty: true,
+  isVerified: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
 
 /** Full profile for the /admin/users/[id]/edit surface (admin-only caller). */
 export async function getUserProfile(id: string): Promise<UserProfileRow | null> {
   const row = await db.user.findUnique({
     where: { id },
-    select: {
-      id: true,
-      email: true,
-      role: true,
-      name: true,
-      bioFa: true,
-      bioEn: true,
-      avatar: true,
-      title: true,
-      slug: true,
-      createdAt: true,
-      updatedAt: true,
-    },
+    select: PROFILE_SELECT,
   });
   if (!row) return null;
   return {
@@ -517,7 +546,87 @@ export type UserProfileUpdate = {
   avatar?: string | null;
   title?: string | null;
   slug?: string | null;
+  /* I1 — influencer profile (handle already normalized by the caller) */
+  instagramHandle?: string | null;
+  instagramFollowers?: number | null;
+  specialty?: string | null;
+  isVerified?: boolean;
 };
+
+/** I1 — handle uniqueness (case-insensitive: handles are stored lowercase). */
+export async function isInstagramHandleTaken(handle: string, excludeId?: string): Promise<boolean> {
+  const normalized = handle.trim().toLowerCase();
+  if (!normalized) return false;
+  const row = await db.user.findUnique({
+    where: { instagramHandle: normalized },
+    select: { id: true },
+  });
+  return !!row && row.id !== excludeId;
+}
+
+/**
+ * I1 — resolve a PUBLIC creator by Instagram handle. Returns null unless the
+ * handle is set on a role=influencer account (non-influencers 404).
+ */
+export type PublicCreator = {
+  id: string;
+  name: string | null;
+  instagramHandle: string;
+  instagramFollowers: number | null;
+  bioFa: string | null;
+  bioEn: string | null;
+  avatar: string | null;
+  specialty: string | null;
+  isVerified: boolean;
+};
+
+export async function findUserByInstagramHandle(handle: string): Promise<PublicCreator | null> {
+  const normalized = handle.trim().toLowerCase();
+  if (!normalized) return null;
+  const row = await db.user.findFirst({
+    where: { instagramHandle: normalized, role: "influencer", isActive: true },
+    select: {
+      id: true,
+      name: true,
+      instagramHandle: true,
+      instagramFollowers: true,
+      bioFa: true,
+      bioEn: true,
+      avatar: true,
+      specialty: true,
+      isVerified: true,
+    },
+  });
+  if (!row || !row.instagramHandle) return null;
+  return { ...row, instagramHandle: row.instagramHandle };
+}
+
+/**
+ * I1 — write influencer profile fields. Validates through the shared zod
+ * schema (THROWS on an invalid handle — the route maps that to invalid_input).
+ * `instagramFollowers` is server-refresh only; the client never posts it.
+ */
+export async function updateInfluencerProfile(
+  userId: string,
+  data: Partial<InfluencerProfileInput>,
+): Promise<{ ok: true } | { ok: false; reason: "not_found" }> {
+  const parsed = influencerProfileSchema.parse(data);
+  const patch: Record<string, unknown> = {};
+  if (parsed.instagramHandle !== undefined) patch.instagramHandle = parsed.instagramHandle;
+  if (parsed.instagramFollowers !== undefined) patch.instagramFollowers = parsed.instagramFollowers;
+  if (parsed.bioFa !== undefined) patch.bioFa = parsed.bioFa;
+  if (parsed.bioEn !== undefined) patch.bioEn = parsed.bioEn;
+  if (parsed.avatar !== undefined) patch.avatar = parsed.avatar;
+  if (parsed.specialty !== undefined) patch.specialty = parsed.specialty;
+  if (parsed.isVerified !== undefined) patch.isVerified = parsed.isVerified;
+  if (Object.keys(patch).length === 0) return { ok: true };
+  try {
+    await db.user.update({ where: { id: userId }, data: patch });
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: "not_found" };
+  }
+}
 
 /**
  * Update the PUBLIC profile fields only — never email/role/password/
@@ -533,19 +642,7 @@ export async function updateUserProfile(
     const row = await db.user.update({
       where: { id },
       data,
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        name: true,
-        bioFa: true,
-        bioEn: true,
-        avatar: true,
-        title: true,
-        slug: true,
-        createdAt: true,
-        updatedAt: true,
-      },
+      select: PROFILE_SELECT,
     });
     return {
       ...row,

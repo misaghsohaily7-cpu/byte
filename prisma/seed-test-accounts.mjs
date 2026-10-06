@@ -41,6 +41,17 @@ const USERS = [
   { email: "partner3@test.byte", name: "Partner Three", role: "user" },
   { email: "editor1@test.byte", name: "Editor One", role: "editor", slug: "editor-one" },
   { email: "editor2@test.byte", name: "Editor Two", role: "editor", slug: "editor-two" },
+  {
+    email: "influencer1@test.byte",
+    name: "Chef Test",
+    role: "influencer",
+    instagramHandle: "chef_test",
+    instagramFollowers: 50000,
+    bioFa: "سرآشپز و تولیدکننده محتوای غذایی",
+    bioEn: "Chef and food content creator",
+    specialty: "cooking",
+    isVerified: true,
+  },
   { email: "user1@test.byte", name: "User One", role: "user", premium: true },
   { email: "user2@test.byte", name: "User Two", role: "user", premium: true },
   { email: "user3@test.byte", name: "User Three", role: "user" },
@@ -51,6 +62,21 @@ const USERS = [
 const IMAGE = "/logo.svg";
 
 async function ensureUser(spec) {
+  /* I1 — optional profile fields ride through only when the spec declares
+     them (slug is the C1 writer persona; the rest are influencer fields). */
+  const optional = {};
+  for (const key of [
+    "slug",
+    "instagramHandle",
+    "instagramFollowers",
+    "bioFa",
+    "bioEn",
+    "avatar",
+    "specialty",
+    "isVerified",
+  ]) {
+    if (spec[key] !== undefined) optional[key] = spec[key];
+  }
   const row = await db.user.upsert({
     where: { email: spec.email },
     create: {
@@ -59,15 +85,14 @@ async function ensureUser(spec) {
       role: spec.role,
       passwordHash: hash,
       isActive: true,
-      // R1 — public writer persona needs a slug (/writers/[slug])
-      ...(spec.slug ? { slug: spec.slug } : {}),
+      ...optional,
     },
     update: {
       name: spec.name,
       role: spec.role,
       passwordHash: hash,
       isActive: true,
-      ...(spec.slug ? { slug: spec.slug } : {}),
+      ...optional,
     },
     select: { id: true, email: true, role: true },
   });
@@ -382,6 +407,7 @@ async function main() {
     ["partner3@test.byte", "user", "SUSPENDED partner · 1 approved product (hidden publicly)"],
     ["editor1@test.byte", "editor", "panel — article + cooking recipe (standard, 3 rows)"],
     ["editor2@test.byte", "editor", "panel — article + cooking recipe (standard, 3 rows)"],
+    ["influencer1@test.byte", "influencer", "creator — @chef_test · 50k followers · cooking · verified"],
     ["user1@test.byte", "user", "PREMIUM · 3 favorites · 1 published comment"],
     ["user2@test.byte", "user", "PREMIUM"],
     ["user3@test.byte", "user", "2 favorites"],

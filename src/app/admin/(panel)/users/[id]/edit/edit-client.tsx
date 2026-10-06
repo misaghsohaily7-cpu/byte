@@ -14,7 +14,11 @@ import type { UserProfileRow } from "@/lib/repositories/users";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { normalizeHandleInput } from "@/lib/schemas/influencer";
+
+export type VerticalOption = { id: string; nameFa: string; nameEn: string };
 
 function Field({
   label,
@@ -36,7 +40,13 @@ function Field({
   );
 }
 
-export function UserProfileEditClient({ profile }: { profile: UserProfileRow }) {
+export function UserProfileEditClient({
+  profile,
+  verticals = [],
+}: {
+  profile: UserProfileRow;
+  verticals?: VerticalOption[];
+}) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -46,6 +56,10 @@ export function UserProfileEditClient({ profile }: { profile: UserProfileRow }) 
   const [avatar, setAvatar] = useState(profile.avatar ?? "");
   const [title, setTitle] = useState(profile.title ?? "");
   const [slug, setSlug] = useState(profile.slug ?? "");
+  /* I1 — influencer profile */
+  const [handle, setHandle] = useState(profile.instagramHandle ?? "");
+  const [specialty, setSpecialty] = useState(profile.specialty ?? "");
+  const [isVerified, setIsVerified] = useState(profile.isVerified);
 
   const [saving, setSaving] = useState(false);
 
@@ -80,6 +94,10 @@ export function UserProfileEditClient({ profile }: { profile: UserProfileRow }) 
           avatar: avatar.trim() || null,
           title: title.trim() || null,
           slug: slugifyInput(slug) || null,
+          /* I1 — influencer fields ("" handle collapses to null server-side) */
+          instagramHandle: handle.trim().toLowerCase(),
+          specialty: specialty || null,
+          isVerified,
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as {
@@ -105,7 +123,11 @@ export function UserProfileEditClient({ profile }: { profile: UserProfileRow }) 
             ? "Admin role required."
             : msg === "slug_conflict"
               ? "That slug is already taken by another user."
-              : "The profile was NOT saved — try again.",
+              : msg === "handle_conflict"
+                ? "That Instagram handle is already used by another account."
+                : msg === "invalid_input"
+                  ? "Check the fields (handle format / specialty)."
+                  : "The profile was NOT saved — try again.",
         variant: "destructive",
       });
     } finally {
@@ -169,6 +191,62 @@ export function UserProfileEditClient({ profile }: { profile: UserProfileRow }) 
         {slug && (
           <p className="font-mono text-[10px] text-ink-soft">
             public page: <span dir="ltr">/writers/{slug}</span>
+          </p>
+        )}
+      </section>
+
+      {/* ---- influencer profile (I1) ---- */}
+      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          CREATOR.SYS (influencer)
+        </p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Instagram handle" hint="no @ · 1–30 of a–z 0–9 . _ · lowercase, unique">
+            <div className="flex items-center gap-1">
+              <span className="font-mono text-sm text-ink-soft">@</span>
+              <Input
+                value={handle}
+                onChange={(e) => setHandle(normalizeHandleInput(e.target.value))}
+                dir="ltr"
+                placeholder="chef_ali"
+                className="font-mono"
+              />
+            </div>
+          </Field>
+          <Field label="Followers" hint="read-only — refreshed server-side only">
+            <Input
+              value={profile.instagramFollowers ?? "—"}
+              readOnly
+              disabled
+              dir="ltr"
+              className="font-mono"
+            />
+          </Field>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Specialty" hint="the creator's main vertical">
+            <select
+              value={specialty}
+              onChange={(e) => setSpecialty(e.target.value)}
+              className="h-10 w-full border-2 border-ink bg-cream px-2 font-mono text-xs"
+            >
+              <option value="">— none —</option>
+              {verticals.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.id} · {v.nameEn}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <div className="flex items-end pb-1">
+            <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
+              <Switch checked={isVerified} onCheckedChange={setIsVerified} /> verified creator
+            </label>
+          </div>
+        </div>
+        {handle && (
+          <p className="font-mono text-[10px] text-ink-soft">
+            public page: <span dir="ltr">/creators/{handle}</span>
           </p>
         )}
       </section>

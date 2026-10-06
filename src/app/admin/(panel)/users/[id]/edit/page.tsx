@@ -8,6 +8,7 @@ import {
   isAdminRole,
   sessionVersionMatches,
 } from "@/lib/repositories/users";
+import { listVerticals } from "@/lib/repositories/taxonomy";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { UserProfileEditClient } from "./edit-client";
 
@@ -44,6 +45,8 @@ export default async function UserProfileEditPage({
   const profile = await getUserProfile(id);
   if (!profile) redirect("/admin/users");
 
+  const verticals = await listVerticals();
+
   return (
     <div className="space-y-4" dir="ltr">
       <div>
@@ -55,7 +58,7 @@ export default async function UserProfileEditPage({
           attribution
         </p>
       </div>
-      <UserProfileEditClient profile={profile} />
+      <UserProfileEditClient profile={profile} verticals={verticals} />
     </div>
   );
 }

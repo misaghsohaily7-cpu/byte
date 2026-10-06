@@ -3,6 +3,7 @@ import { z } from "zod";
 import { randomBytes } from "crypto";
 import { requireAdmin } from "@/lib/admin-guard";
 import {
+  ASSIGNABLE_ROLES,
   createUserAdmin,
   isAssignableRole,
   listUsers,
@@ -45,8 +46,9 @@ export async function GET(request: Request) {
 const createSchema = z.object({
   name: z.string().trim().min(2).max(40),
   email: z.string().email(),
-  /* H2 — enum instead of free string (isAssignableRole still double-checks) */
-  role: z.enum(["admin", "editor", "user"]),
+  /* H2/I1 — enum instead of free string (isAssignableRole still double-checks);
+     derived from the ONE role vocabulary so "influencer" can never drift. */
+  role: z.enum(ASSIGNABLE_ROLES),
   password: z.string().min(8).max(72).optional(),
 });
 

@@ -3,9 +3,12 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-guard";
 import {
   getUserProfile,
+  isInstagramHandleTaken,
   isUserSlugTaken,
   updateUserProfile,
 } from "@/lib/repositories/users";
+import { verticalExists } from "@/lib/repositories/taxonomy";
+import { instagramHandleSchema } from "@/lib/schemas/influencer";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { revalidatePath } from "next/cache";
 
@@ -43,6 +46,10 @@ const profileSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9-]{2,64}$/, "invalid_slug")
     .nullable(),
+  /* I1 — influencer fields ("" handle collapses to null via the shared schema) */
+  instagramHandle: instagramHandleSchema.optional(),
+  specialty: z.string().max(40).nullable().optional(),
+  isVerified: z.boolean().optional(),
 });
 
 export async function PUT(
@@ -76,6 +83,16 @@ export async function PUT(
       return NextResponse.json({ error: "slug_conflict" }, { status: 409 });
     }
 
+    /* I1 — handle uniqueness (case-insensitive; handles are stored lowercase) */
+    const handle = d.instagramHandle ?? null;
+    if (handle && handle !== existing.instagramHandle && (await isInstagramHandleTaken(handle, id))) {
+      return NextResponse.json({ error: "handle_conflict" }, { status: 409 });
+    }
+    /* G10 — specialty must be a REAL vertical registry id (or cleared) */
+    if (d.specialty && !(await verticalExists(d.specialty))) {
+      return NextResponse.json({ error: "invalid_input", field: "specialty" }, { status: 400 });
+    }
+
     const updated = await updateUserProfile(id, {
       name: d.name,
       bioFa: d.bioFa,
@@ -83,17 +100,24 @@ export async function PUT(
       avatar: d.avatar,
       title: d.title,
       slug: d.slug,
+      instagramHandle: handle,
+      ...(d.specialty !== undefined ? { specialty: d.specialty } : {}),
+      ...(d.isVerified !== undefined ? { isVerified: d.isVerified } : {}),
     });
     if (!updated) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
 
-    // badges live on the content surface; the profile page lives under
-    // /writers/[slug] — purge both old and new slug paths
+    // badges live on the content surface; the profile pages live under
+    // /writers/[slug] and /creators/[handle] — purge both old and new keys
     revalidateContent();
     revalidatePath(`/writers/${encodeURIComponent(d.slug ?? "")}`);
     if (existing.slug && existing.slug !== d.slug) {
       revalidatePath(`/writers/${encodeURIComponent(existing.slug)}`);
+    }
+    if (handle) revalidatePath(`/creators/${encodeURIComponent(handle)}`);
+    if (existing.instagramHandle && existing.instagramHandle !== handle) {
+      revalidatePath(`/creators/${encodeURIComponent(existing.instagramHandle)}`);
     }
 
     return NextResponse.json({
@@ -107,6 +131,10 @@ export async function PUT(
         avatar: updated.avatar,
         title: updated.title,
         slug: updated.slug,
+        instagramHandle: updated.instagramHandle,
+        instagramFollowers: updated.instagramFollowers,
+        specialty: updated.specialty,
+        isVerified: updated.isVerified,
       },
     });
   } catch (error) {

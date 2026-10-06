@@ -39,7 +39,7 @@ model User {
   email        String   @unique
   name         String?
   passwordHash String?
-  role         String   @default("user") // "user" | "staff" (legacy ≡ editor) | "editor" | "admin" (R4a)
+  role         String   @default("user") // "user" | "staff" (legacy ≡ editor) | "editor" | "influencer" (I1) | "admin" (R4a)
   /// R5a auth hardening: bump on password change/reset — admin + /me
   /// surfaces compare this against the JWT `sver` claim (stale sessions
   /// bounce). Public ISR pages intentionally don't check (documented).
@@ -53,6 +53,17 @@ model User {
   avatar     String? // avatar image URL
   title      String? // e.g. "نویسنده ارشد" / "Senior Writer"
   slug       String? @unique // public profile slug → /writers/[slug]
+  /// I1 INFLUENCER — Instagram handle (lowercase; unique when set; the app
+  /// normalizes on write, so case-insensitive uniqueness is enforced there).
+  /// Public route /creators/[handle].
+  instagramHandle    String? @unique
+  /// I1 — cached follower count; refreshed server-side only (never from client)
+  instagramFollowers Int?
+  /// I1 — the creator's main vertical: a Vertical registry id (bakery/cooking/
+  /// …). Plain id, validated against the registry at the API layer (G10).
+  specialty          String?
+  /// I1 — manual admin "prominent creator" toggle
+  isVerified         Boolean @default(false)
   /// Soft-disable switch (default true) — inactive users cannot sign in
   /// (auth.ts authorize) and lose admin/me access (getLiveUser gate).
   /// "Delete" in /admin/users is THIS soft-disable, never a row removal.
