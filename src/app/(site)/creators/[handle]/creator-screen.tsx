@@ -1,0 +1,171 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+
+import { useLanguage } from "@/context/language-context";
+import { getVertical, type RecipeFamily } from "@/data/client";
+import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import { sortRecipes, type RecipeSort } from "@/lib/recipes-sort";
+import {
+  creatorFilterVerticals,
+  filterCreatorRecipes,
+  pageSlice,
+} from "@/lib/creator-recipes";
+import { CreatorHero } from "./components/creator-hero";
+import { CreatorStats } from "./components/creator-stats";
+import { CreatorRecipes } from "./components/creator-recipes";
+import { BottomCta } from "./components/bottom-cta";
+import type { CreatorPublic } from "./creator-types";
+
+const PAGE_SIZE = 12;
+type ScreenSort = "newest" | "az" | Extract<RecipeSort, "calories" | "calories-desc">;
+
+/**
+ * CREATOR SCREEN (I3) — the interactive half of the public creator page.
+ * Owns the vertical filter, the sort and the "load more" paging; the server
+ * hands it only the creator's PUBLISHED recipes + the SSR calorie index.
+ */
+export function CreatorScreen({
+  creator,
+  recipes,
+  nutritionIndex,
+}: {
+  creator: CreatorPublic;
+  recipes: RecipeFamily[];
+  nutritionIndex: Record<string, RecipeCalorieSummary>;
+}) {
+  const { isFa } = useLanguage();
+  const [vertical, setVertical] = useState<string>("all");
+  const [sort, setSort] = useState<ScreenSort>("newest");
+  const [page, setPage] = useState(1);
+
+  /** only the verticals this creator actually has recipes in */
+  const verticalOptions = useMemo(() => creatorFilterVerticals(recipes), [recipes]);
+
+  const kcalOf = useCallback(
+    (slug: string): number | null => {
+      const s = nutritionIndex[slug];
+      return s ? (s.perServingKcal ?? s.kcal) : null;
+    },
+    [nutritionIndex],
+  );
+
+  const filtered = useMemo(
+    () => filterCreatorRecipes(recipes, vertical),
+    [recipes, vertical],
+  );
+
+  const sorted = useMemo(() => {
+    if (sort === "newest") return filtered; // server order is updatedAt DESC
+    if (sort === "az") {
+      return [...filtered].sort((a, b) => {
+        const ta = isFa ? a.title_fa : a.title_en;
+        const tb = isFa ? b.title_fa : b.title_en;
+        return ta.localeCompare(tb, isFa ? "fa" : "en");
+      });
+    }
+    return sortRecipes(filtered, sort, { isFa, kcalOf });
+  }, [filtered, sort, isFa, kcalOf]);
+
+  const visible = pageSlice(sorted, page, PAGE_SIZE);
+  const hasMore = visible.length < sorted.length;
+
+  function pickVertical(v: string) {
+    setVertical(v);
+    setPage(1);
+  }
+  function pickSort(v: ScreenSort) {
+    setSort(v);
+    setPage(1);
+  }
+
+  const ui = { filter: isFa ? "دنیا" : "World", sort: isFa ? "ترتیب" : "Sort" };
+
+  return (
+    <>
+      <CreatorHero creator={creator} recipeCount={recipes.length} />
+      <CreatorStats creator={creator} recipeCount={recipes.length} />
+
+      <section id="recipes" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 py-10 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl font-bold">
+              Recipes by {creator.name ?? `@${creator.instagramHandle}`}
+            </h2>
+            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+              {String(filtered.length).padStart(2, "0")} published
+            </p>
+          </div>
+
+          {/* sort */}
+          <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            {ui.sort}
+            <select
+              value={sort}
+              onChange={(e) => pickSort(e.target.value as ScreenSort)}
+              aria-label={ui.sort}
+              className="h-9 border-2 border-ink bg-cream px-2 font-mono text-[11px] uppercase"
+            >
+              <option value="newest">{isFa ? "جدیدترین" : "Newest"}</option>
+              <option value="az">{isFa ? "الفبایی" : "A–Z"}</option>
+              <option value="calories">{isFa ? "کم‌کالری‌ترین" : "Lowest calories"}</option>
+              <option value="calories-desc">{isFa ? "پُرکالری‌ترین" : "Highest calories"}</option>
+            </select>
+          </label>
+        </div>
+
+        {/* filter chips — only worlds with recipes */}
+        {verticalOptions.length > 1 && (
+          <div className="mb-5 flex flex-wrap items-center gap-1.5" role="group" aria-label={ui.filter}>
+            <button
+              type="button"
+              aria-pressed={vertical === "all"}
+              onClick={() => pickVertical("all")}
+              className={
+                vertical === "all"
+                  ? "flex min-h-[36px] items-center border-2 border-ink bg-[var(--vertical-primary)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)] shadow-hard-sm"
+                  : "flex min-h-[36px] items-center border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--vertical-muted)]"
+              }
+            >
+              {isFa ? "همه" : "All"}
+            </button>
+            {verticalOptions.map((vid) => {
+              const v = getVertical(vid);
+              return (
+                <button
+                  key={vid}
+                  type="button"
+                  aria-pressed={vertical === vid}
+                  onClick={() => pickVertical(vid)}
+                  className={
+                    vertical === vid
+                      ? "flex min-h-[36px] items-center border-2 border-ink bg-[var(--vertical-primary)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)] shadow-hard-sm"
+                      : "flex min-h-[36px] items-center border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--vertical-muted)]"
+                  }
+                >
+                  {v ? (isFa ? v.name_fa : v.name_en) : vid}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <CreatorRecipes recipes={visible} nutritionIndex={nutritionIndex} />
+
+        {hasMore && (
+          <div className="mt-6 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setPage((p) => p + 1)}
+              className="flex min-h-[48px] items-center border-2 border-ink bg-surface px-6 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm hover:bg-surface-dim"
+            >
+              {isFa ? "موارد بیشتر" : "Load more"}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <BottomCta creator={creator} />
+    </>
+  );
+}

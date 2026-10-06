@@ -1,0 +1,130 @@
+"use client";
+
+import { BadgeCheck, Instagram, Utensils } from "lucide-react";
+
+import { useLanguage } from "@/context/language-context";
+import { getVertical } from "@/data/client";
+import { getVerticalColor } from "@/lib/vertical-colors";
+import { formatFollowers } from "@/lib/creator-format";
+import type { CreatorPublic } from "../creator-types";
+
+/**
+ * CREATOR HERO (I3) — the page's first impression, tuned for the Instagram
+ * in-app browser: big avatar, verified badge, bilingual name, handle link,
+ * followers, specialty chip, both bios, and the PRIMARY "Follow on
+ * Instagram" CTA (full-width on mobile).
+ */
+export function CreatorHero({
+  creator,
+  recipeCount,
+}: {
+  creator: CreatorPublic;
+  recipeCount: number;
+}) {
+  const { isFa } = useLanguage();
+  const vertical = creator.specialty ? getVertical(creator.specialty) : undefined;
+  const color = getVerticalColor(vertical?.color ?? "mustard");
+  const followers = formatFollowers(creator.instagramFollowers);
+  const displayName = creator.name ?? `@${creator.instagramHandle}`;
+  const instagramUrl = `https://instagram.com/${creator.instagramHandle}`;
+
+  return (
+    <section className="border-b-2 border-ink bg-cream">
+      <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 md:py-14">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
+          {"// CREATOR.PROFILE"}
+        </p>
+
+        <div className="mt-5 flex flex-col items-center gap-5 text-center sm:flex-row sm:items-end sm:text-start">
+          {/* avatar + verified */}
+          <div className="relative shrink-0">
+            {creator.avatar ? (
+              <img
+                src={creator.avatar}
+                alt={displayName}
+                width={120}
+                height={120}
+                className="h-20 w-20 rounded-full border-2 border-ink object-cover shadow-hard sm:h-28 sm:w-28"
+              />
+            ) : (
+              <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-ink bg-surface-dim font-mono text-2xl font-bold text-ink-soft shadow-hard sm:h-28 sm:w-28">
+                {displayName.replace(/^@/, "").slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            {creator.isVerified && (
+              <BadgeCheck
+                aria-label="Verified creator"
+                className="absolute -bottom-1 end-0 h-7 w-7 rounded-full bg-cream text-brand sm:h-9 sm:w-9"
+              />
+            )}
+          </div>
+
+          <div className="min-w-0">
+            {creator.name && (
+              <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl" dir="rtl">
+                {creator.name}
+              </h1>
+            )}
+            <p className="mt-1 flex flex-wrap items-center justify-center gap-2 font-mono text-xs text-ink-soft sm:justify-start">
+              <a
+                href={instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[32px] items-center gap-1 font-bold text-ink hover:text-brand-deep"
+              >
+                <Instagram className="h-3.5 w-3.5" aria-hidden />@{creator.instagramHandle}
+              </a>
+              {followers && (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>{followers} followers</span>
+                </>
+              )}
+              {vertical && (
+                <span
+                  {...color.data}
+                  className={`inline-flex items-center gap-1 border-2 border-ink px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
+                >
+                  {isFa ? vertical.name_fa : vertical.name_en}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* bios */}
+        {(creator.bioFa || creator.bioEn) && (
+          <div className="mt-6 space-y-2">
+            {creator.bioFa && (
+              <p dir="rtl" className="mx-auto max-w-[65ch] leading-8 text-ink sm:mx-0">
+                {creator.bioFa}
+              </p>
+            )}
+            {creator.bioEn && (
+              <p className="mx-auto max-w-[65ch] leading-7 text-ink-soft sm:mx-0">{creator.bioEn}</p>
+            )}
+          </div>
+        )}
+
+        {/* CTAs */}
+        <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          <a
+            href={instagramUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-ink px-5 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
+          >
+            <Instagram className="h-4 w-4" aria-hidden /> Follow on Instagram
+          </a>
+          <a
+            href="#recipes"
+            className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-surface px-5 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm transition-colors hover:bg-surface-dim"
+          >
+            <Utensils className="h-4 w-4" aria-hidden />
+            View all {recipeCount} recipe{recipeCount === 1 ? "" : "s"}
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

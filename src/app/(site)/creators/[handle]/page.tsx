@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgeCheck, ChefHat, Instagram, Users } from "lucide-react";
 
+import { getRecipes, getVerticals, type RecipeFamily } from "@/data";
 import { findUserByInstagramHandle } from "@/lib/repositories/users";
-import { serializeJsonLd } from "@/lib/seo/jsonld";
+import { getPublishedRecipesByAuthor } from "@/lib/repositories/recipes";
+import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
+import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { dataVertical } from "@/lib/vertical-colors";
+import {
+  buildCreatorMetadata,
+  buildCreatorPersonJsonLd,
+  CREATOR_SITE_URL,
+} from "@/lib/creator-seo";
+import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import { CreatorScreen } from "./creator-screen";
 
 /**
- * /creators/[handle] (I1) — PUBLIC INFLUENCER PROFILE (stub).
- *
- * Resolves the handle to a role=influencer account (unknown handle →
- * notFound; a handle set on any other role → notFound). Rail I3 replaces
- * this card with the full creator design (recipes grid, stats, follow).
- * ISR 60 like /writers/[slug].
+ * /creators/[handle] (I3) — PUBLIC CREATOR PROFILE. Server component: one
+ * creator lookup, one author-scoped recipe query (published + approved), the
+ * public snapshot for canonical RecipeFamily cards, and the SSR calorie
+ * index. ISR 60 like the rest of the public surface.
  */
 export const revalidate = 60;
 
@@ -23,17 +31,7 @@ export async function generateMetadata({
   const { handle } = await params;
   const creator = await findUserByInstagramHandle(handle);
   if (!creator) return { title: "Creator not found | BYTE" };
-  return {
-    title: `${creator.name ?? `@${creator.instagramHandle}`} — Creator | BYTE`,
-    description: creator.bioEn ?? creator.bioFa ?? undefined,
-    alternates: { canonical: `/creators/${creator.instagramHandle}` },
-    openGraph: {
-      title: `${creator.name ?? `@${creator.instagramHandle}`} | BYTE`,
-      description: creator.bioEn ?? creator.bioFa ?? "",
-      url: `/creators/${creator.instagramHandle}`,
-      ...(creator.avatar ? { images: [{ url: creator.avatar, alt: creator.name ?? creator.instagramHandle }] } : {}),
-    },
-  };
+  return buildCreatorMetadata(creator);
 }
 
 export default async function CreatorPage({
@@ -45,98 +43,76 @@ export default async function CreatorPage({
   const creator = await findUserByInstagramHandle(handle);
   if (!creator) notFound();
 
+  const [rows, allRecipes, verticals] = await Promise.all([
+    getPublishedRecipesByAuthor(creator.id),
+    getRecipes(),
+    getVerticals(),
+  ]);
+
+  /* the ordered author rows → canonical public RecipeFamily objects */
+  const bySlug = new Map(allRecipes.map((r) => [r.slug, r]));
+  const recipes: RecipeFamily[] = rows
+    .map((r) => bySlug.get(r.slug))
+    .filter((r): r is RecipeFamily => !!r);
+
+  /* UI5 — keep only this creator's calorie summaries in the client payload */
+  const fullIndex = await getRecipeNutritionIndex();
+  const nutritionIndex: Record<string, RecipeCalorieSummary> = {};
+  for (const r of recipes) {
+    if (fullIndex[r.slug]) nutritionIndex[r.slug] = fullIndex[r.slug];
+  }
+
+  const specialty = verticals.find((v) => v.id === creator.specialty);
+  const themeToken = specialty?.color ?? "mustard";
+
+  /* ── JSON-LD ── */
   const displayName = creator.name ?? `@${creator.instagramHandle}`;
-  const personLd = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: displayName,
-    ...(creator.specialty ? { jobTitle: creator.specialty } : {}),
-    ...(creator.avatar
-      ? { image: creator.avatar.startsWith("http") ? creator.avatar : `https://byte.food${creator.avatar}` }
-      : {}),
-    url: `https://byte.food/creators/${creator.instagramHandle}`,
-    sameAs: [`https://instagram.com/${creator.instagramHandle}`],
-    worksFor: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
-  };
+  const personLd = buildCreatorPersonJsonLd({
+    name: creator.name,
+    instagramHandle: creator.instagramHandle,
+    bioFa: creator.bioFa,
+    bioEn: creator.bioEn,
+    avatar: creator.avatar,
+    specialtyName: specialty?.name_en ?? null,
+  });
+  const itemListLd = buildItemListJsonLd(
+    recipes.map((r) => ({
+      name: r.title_fa,
+      url: `/recipes/${r.slug}`,
+      image: r.image,
+    })),
+    CREATOR_SITE_URL,
+    { name: `BYTE — Recipes by ${displayName}` },
+  );
 
   return (
-    <div className="flex flex-1 flex-col" dir="ltr">
+    <div {...dataVertical(themeToken)} className="flex flex-1 flex-col">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(personLd) }}
       />
+      {itemListLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(itemListLd) }}
+        />
+      )}
 
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
-            {"// CREATOR.PROFILE"}
-          </p>
-
-          <div className="mt-5 flex flex-wrap items-center gap-4">
-            {creator.avatar ? (
-              <img
-                src={creator.avatar}
-                alt={displayName}
-                width={80}
-                height={80}
-                className="h-20 w-20 shrink-0 rounded-full border-2 border-ink object-cover shadow-hard-sm"
-              />
-            ) : (
-              <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-dim shadow-hard-sm">
-                <ChefHat className="h-8 w-8 text-ink-soft" aria-hidden />
-              </span>
-            )}
-
-            <div className="min-w-0">
-              <h1 className="flex items-center gap-2 font-display text-3xl font-bold sm:text-4xl">
-                {displayName}
-                {creator.isVerified && (
-                  <BadgeCheck className="h-6 w-6 shrink-0 text-brand" aria-label="Verified creator" />
-                )}
-              </h1>
-              <p className="mt-1 flex flex-wrap items-center gap-2 font-mono text-xs text-ink-soft">
-                <a
-                  href={`https://instagram.com/${creator.instagramHandle}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 hover:text-ink"
-                >
-                  <Instagram className="h-3.5 w-3.5" aria-hidden />@{creator.instagramHandle}
-                </a>
-                {creator.specialty && (
-                  <span className="border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest">
-                    {creator.specialty}
-                  </span>
-                )}
-              </p>
-            </div>
-          </div>
-
-          {typeof creator.instagramFollowers === "number" && (
-            <p className="mt-5 inline-flex items-center gap-1.5 border-2 border-ink bg-surface px-2.5 py-1 font-mono text-xs font-bold shadow-hard-sm">
-              <Users className="h-3.5 w-3.5" aria-hidden />
-              {creator.instagramFollowers.toLocaleString("en-US")} followers
-            </p>
-          )}
-
-          {(creator.bioFa || creator.bioEn) && (
-            <div className="mt-5 space-y-2">
-              {creator.bioFa && (
-                <p dir="rtl" className="max-w-[65ch] leading-7 text-ink">
-                  {creator.bioFa}
-                </p>
-              )}
-              {creator.bioEn && (
-                <p className="max-w-[65ch] leading-7 text-ink-soft">{creator.bioEn}</p>
-              )}
-            </div>
-          )}
-
-          <p className="mt-8 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-            Recipes by this creator land here in the next rail.
-          </p>
-        </div>
-      </section>
+      <CreatorScreen
+        creator={{
+          id: creator.id,
+          name: creator.name,
+          instagramHandle: creator.instagramHandle,
+          instagramFollowers: creator.instagramFollowers,
+          bioFa: creator.bioFa,
+          bioEn: creator.bioEn,
+          avatar: creator.avatar,
+          specialty: creator.specialty,
+          isVerified: creator.isVerified,
+        }}
+        recipes={recipes}
+        nutritionIndex={nutritionIndex}
+      />
     </div>
   );
 }

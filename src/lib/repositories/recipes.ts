@@ -382,6 +382,38 @@ export async function listCreatorRecipes(authorId: string): Promise<CreatorRecip
 }
 
 /**
+ * I3 — a creator's PUBLIC recipes: published AND approved only (drafts,
+ * awaiting-approval and rejected rows never leak to the public profile).
+ * Ordered updatedAt DESC; one query.
+ */
+export type PublishedAuthorRecipe = {
+  id: string;
+  slug: string;
+  titleFa: string;
+  titleEn: string;
+  image: string;
+  verticalId: string;
+  updatedAt: string;
+};
+
+export async function getPublishedRecipesByAuthor(authorId: string): Promise<PublishedAuthorRecipe[]> {
+  const rows = await db.recipe.findMany({
+    where: { authorId, published: true, approvalStatus: "approved" },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      slug: true,
+      titleFa: true,
+      titleEn: true,
+      image: true,
+      verticalId: true,
+      updatedAt: true,
+    },
+  });
+  return rows.map((r) => ({ ...r, updatedAt: r.updatedAt.toISOString() }));
+}
+
+/**
  * I2 — an author (influencer) pushes a draft/rejected recipe into the admin
  * approval queue. Publishing itself is admin/editor work; this only changes
  * the moderation state.
