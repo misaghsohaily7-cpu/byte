@@ -18,8 +18,8 @@ export function tierRank(t: ActivityTier): number {
 export const TIER_CONFIG: Record<ActivityTier, { label: string; icon: string; chip: string }> = {
   bronze: { label: "Bronze Creator", icon: "🥉", chip: "border-ink bg-bronze/20 text-ink" },
   silver: { label: "Silver Creator", icon: "🥈", chip: "border-ink bg-line text-ink" },
-  gold: { label: "Gold Creator", icon: "🥇", chip: "border-ink bg-mustard text-ink" },
-  platinum: { label: "Platinum Creator", icon: "💎", chip: "border-ink bg-brand text-surface" },
+  gold: { label: "Gold Creator", icon: "🥇", chip: "border-ink bg-mustard text-ink-on-accent" },
+  platinum: { label: "Platinum Creator", icon: "💎", chip: "border-ink bg-brand-deep text-surface" },
 };
 
 export const TIER_BENEFITS: Record<ActivityTier, string[]> = {

@@ -2,7 +2,6 @@
 
 import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 type Tone = "primary" | "secondary" | "success" | "mustard" | "ghost";
 
@@ -13,15 +12,15 @@ type Tone = "primary" | "secondary" | "success" | "mustard" | "ghost";
  * Motion runs on the token clock (--dur-key release / --dur-press press)
  * and collapses under prefers-reduced-motion.
  */
-const toneClasses: Record<Tone, string> = {
-  primary: "bg-brand text-surface hover:bg-brand-deep",
-  secondary: "bg-surface text-ink hover:bg-surface-dim",
-  success: "bg-leaf text-surface hover:bg-leaf-deep",
-  mustard: "bg-mustard text-ink hover:bg-mustard/90",
-  ghost: "bg-transparent text-ink hover:bg-surface-dim",
+const toneVariants = {
+  primary: "default",
+  secondary: "outline",
+  success: "success",
+  mustard: "mustard",
+  ghost: "ghost",
 };
 
-export interface RetroButtonProps extends ComponentProps<typeof Button> {
+export interface RetroButtonProps extends Omit<ComponentProps<typeof Button>, "variant"> {
   tone?: Tone;
 }
 
@@ -36,13 +35,8 @@ export function RetroButton({
     <Button
       type={type ?? "button"}
       size={size}
-      className={cn(
-        "rounded-none border-2 border-ink font-bold",
-        /* icon keys get the SM press physics, full keys the 4px one */
-        size === "icon" ? "pressable-sm" : "pressable",
-        toneClasses[tone],
-        className,
-      )}
+      variant={toneVariants[tone] as ComponentProps<typeof Button>["variant"]}
+      className={className}
       {...props}
     />
   );

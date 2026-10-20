@@ -6,13 +6,11 @@ import { UI, getTagBySlug } from "@/data/client";
 import { cn } from "@/lib/utils";
 
 interface TagChipProps {
-  /** tag slug from the tags.json registry */
+  /** tag slug from the PostgreSQL tag registry */
   slug: string;
   /**
-   * true  → <Link> to /tags/:slug (detail pages)
-   * false → decorative <span> (cards wrap everything in one big <Link>;
-   *         nested interactive content is invalid HTML, so card chips
-   *         stay visual and inherit the card's own hover lift)
+ * true  → <Link> to the registry-backed /tags/:slug page
+ * false → decorative <span> (for legacy cards that still wrap their content)
    */
   interactive?: boolean;
   className?: string;
@@ -33,25 +31,21 @@ export function TagChip({ slug, interactive = true, className }: TagChipProps) {
     "inline-flex max-w-full items-center border-2 border-ink bg-surface px-1.5 py-0.5 text-ink transition-colors duration-[var(--dur-key)]",
     isFa ? "text-[11px] leading-5" : "font-mono text-[10px] uppercase tracking-widest",
     interactive
-      ? "tap-48 hover:bg-mustard" /* R6 STEP C: invisible hit-area → 48px touch target */
+      ? "border-s-4 border-s-brand tap-48 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 hover:bg-mustard hover:text-ink-on-accent" /* R6 STEP C: invisible hit-area → 48px touch target */
       : "border-line text-ink-soft group-hover:border-ink group-hover:text-ink",
     className,
   );
 
-  if (!interactive) {
-    return (
-      <span className={cls} dir="ltr">
-        #{label}
-      </span>
-    );
-  }
+  // Legacy slugs can survive in older content projections. Keep their label
+  // visible, but never send users to a registry route that will 404.
+  if (!interactive || !tag) return <span className={cls} dir="auto">#{label}</span>;
 
   return (
     <Link
       href={`/tags/${encodeURIComponent(slug)}`}
       aria-label={`${t(tagsUi, "view_tag")} #${label}`}
       className={cls}
-      dir="ltr"
+      dir="auto"
     >
       #{label}
     </Link>

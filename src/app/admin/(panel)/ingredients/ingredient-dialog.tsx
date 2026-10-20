@@ -84,7 +84,7 @@ export function IngredientEditDialog({
 
   return (
     <AlertDialog open={!!editing} onOpenChange={(o) => !o && onClose()}>
-      <AlertDialogContent className="max-w-lg border-2 border-ink bg-surface shadow-hard" dir="ltr">
+      <AlertDialogContent className="max-w-lg surface-raised" dir="ltr">
         <AlertDialogHeader>
           <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
             {promoting ? (
@@ -201,7 +201,7 @@ export function IngredientEditDialog({
                     return (
                       <button key={t.slug} type="button" aria-pressed={on} title={t.nameFa}
                         onClick={() => set({ allergenTagSlugs: toggleIn(editing?.allergenTagSlugs ?? [], t.slug) })}
-                        className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-brand-deep bg-brand text-cream" : "border-ink bg-cream text-ink-soft")}>
+                        className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-brand-deep bg-brand-deep text-cream" : "border-ink bg-cream text-ink-soft")}>
                         {t.slug}
                       </button>
                     );
@@ -309,7 +309,7 @@ export function IngredientCreateDialog({
   const set = (patch: Partial<CreateFormState>) => onDraftChange({ ...draft, ...patch });
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+      <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
         <AlertDialogHeader>
           <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New ingredient</AlertDialogTitle>
           <AlertDialogDescription asChild>

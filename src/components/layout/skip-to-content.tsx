@@ -14,7 +14,7 @@ export function SkipToContent() {
         main?.focus();
         main?.scrollIntoView({ block: "start" });
       }}
-      className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-[60] focus:cursor-pointer focus:border-2 focus:border-ink focus:bg-brand focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-surface"
+      className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-[60] focus:cursor-pointer focus:border-2 focus:border-ink focus:bg-brand-deep focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:font-bold focus:text-surface"
     >
       SKIP TO CONTENT
     </button>

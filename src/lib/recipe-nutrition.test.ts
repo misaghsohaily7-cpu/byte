@@ -137,6 +137,8 @@ describe("UI5 — G1 honesty", () => {
     expect(r.coverage).toEqual({ covered: 1, total: 2 });
     expect(r.skipped).toEqual(["mystery (no nutrition data)"]);
     expect(r.skipped.length).toBe(1);
+    expect(r.proteinG).toBeNull();
+    expect(r.macroCoverage.proteinG).toEqual({ covered: 1, total: 2 });
   });
 
   it("a piece row is skipped and disclosed (no mass meaning)", () => {
@@ -174,6 +176,21 @@ describe("UI5 — G1 honesty", () => {
   it("servings = null → perServing is null", () => {
     const r = calc([{ ingredientId: "bread-flour", amount: 100, unit: "g" }], [flour], { servings: null });
     expect(r.perServing).toBeNull();
+  });
+
+  it("keeps each incomplete macro unknown while preserving complete macro totals", () => {
+    const partial: NutritionFacts = {
+      ...flour,
+      id: "partial-macro",
+      carbsPer100g: null,
+      fiberPer100g: null,
+    };
+    const r = calc([{ ingredientId: "partial-macro", amount: 100, unit: "g" }], [partial]);
+    expect(r.kcal).toBe(361);
+    expect(r.proteinG).toBe(12);
+    expect(r.carbsG).toBeNull();
+    expect(r.fiberG).toBeNull();
+    expect(r.macroCoverage.carbsG).toEqual({ covered: 0, total: 1 });
   });
 });
 

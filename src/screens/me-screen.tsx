@@ -257,7 +257,7 @@ export function MeScreen() {
               onClick={() => setType(x.key)}
               className={cn(
                 "border-2 border-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
-                type === x.key ? "bg-mustard text-ink" : "bg-surface text-ink hover:bg-surface-dim",
+                type === x.key ? "bg-mustard text-ink-on-accent" : "bg-surface text-ink hover:bg-surface-dim",
               )}
             >
               {x.label}
@@ -348,7 +348,7 @@ export function MeScreen() {
           </span>{" "}
           {isFa ? ui.tab_formulas_fa : ui.tab_formulas_en}
         </p>
-        <ol className="max-h-[34rem] overflow-y-auto border-2 border-ink bg-surface shadow-hard-sm scrollbar-thin scrollbar-thumb-ink/30">
+        <ol className="max-h-[34rem] overflow-y-auto surface-raised-sm scrollbar-thin scrollbar-thumb-ink/30">
           {formulas.map((f, i) => {
             const [recipeSlug, variationSlug] = f.key.split("/");
             const canonical = getVariation(recipeSlug ?? "", variationSlug ?? "");
@@ -481,7 +481,7 @@ export function MeScreen() {
           </span>{" "}
           {isFa ? ui.tab_comments_fa : ui.tab_comments_en}
         </p>
-        <ol className="max-h-[34rem] overflow-y-auto border-2 border-ink bg-surface shadow-hard-sm scrollbar-thin scrollbar-thumb-ink/30">
+        <ol className="max-h-[34rem] overflow-y-auto surface-raised-sm scrollbar-thin scrollbar-thumb-ink/30">
           {rows.map((c) => (
             <li
               key={c.id}
@@ -509,7 +509,7 @@ export function MeScreen() {
                   "shrink-0 border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
                   c.status === "published"
                     ? "bg-leaf/20 text-leaf-deep"
-                    : "bg-mustard text-ink",
+                    : "bg-mustard text-ink-on-accent",
                 )}
               >
                 {c.status === "published"
@@ -575,7 +575,7 @@ function MembershipCard() {
       : null;
 
   return (
-    <div className="border-2 border-ink bg-surface shadow-hard">
+    <div className="surface-raised">
       {/* ink title bar */}
       <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
         <span aria-hidden className="flex gap-1">
@@ -639,7 +639,7 @@ function MembershipCard() {
               )}
             </dl>
             {daysLeft !== null && daysLeft <= 7 && (
-              <p className="mt-3 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[11px] font-bold leading-relaxed text-ink">
+              <p className="mt-3 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[11px] font-bold leading-relaxed text-ink-on-accent">
                 {isFa ? ui.club_soon_fa : ui.club_soon_en}
               </p>
             )}
@@ -730,7 +730,7 @@ function ProfileCard({
   }
 
   return (
-    <div className="border-2 border-ink bg-surface shadow-hard">
+    <div className="surface-raised">
       {/* ink title bar */}
       <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
         <span aria-hidden className="flex gap-1">
@@ -809,7 +809,7 @@ function ProfileCard({
                         type="button"
                         onClick={startEdit}
                         aria-label={isFa ? ui.edit_name_fa : ui.edit_name_en}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim pressable-sm hover:bg-mustard"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim pressable-sm hover:bg-mustard hover:text-ink-on-accent"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden />
                       </button>
@@ -818,7 +818,7 @@ function ProfileCard({
                       {email}
                     </p>
                     {(role === "admin" || role === "editor" || role === "staff") && (
-                      <span className="mt-1.5 inline-block border border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
+                      <span className="mt-1.5 inline-block border border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
                         {role === "admin"
                           ? t(auth, "role_admin")
                           : role === "editor"

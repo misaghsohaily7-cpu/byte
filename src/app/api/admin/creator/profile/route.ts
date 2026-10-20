@@ -25,7 +25,7 @@ import { revalidatePath } from "next/cache";
  */
 
 const selfSchema = z.object({
-  instagramHandle: instagramHandleSchema.optional(),
+  instagramHandle: instagramHandleSchema.nullable().optional(),
   bioFa: z.string().max(500).nullable().optional(),
   bioEn: z.string().max(500).nullable().optional(),
   avatar: z.string().max(500).nullable().optional(),
@@ -54,7 +54,7 @@ export async function PUT(request: Request) {
   if (!existing) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const d = parsed.data;
-  const handle = d.instagramHandle ?? null;
+  const handle = d.instagramHandle !== undefined ? d.instagramHandle : existing.instagramHandle;
   if (handle && handle !== existing.instagramHandle && (await isInstagramHandleTaken(handle, guard.userId))) {
     return NextResponse.json({ error: "handle_conflict" }, { status: 409 });
   }
@@ -63,7 +63,7 @@ export async function PUT(request: Request) {
   }
 
   const updated = await updateUserProfile(guard.userId, {
-    instagramHandle: handle,
+    ...(d.instagramHandle !== undefined ? { instagramHandle: handle } : {}),
     ...(d.bioFa !== undefined ? { bioFa: d.bioFa } : {}),
     ...(d.bioEn !== undefined ? { bioEn: d.bioEn } : {}),
     ...(d.avatar !== undefined ? { avatar: d.avatar } : {}),
@@ -72,8 +72,8 @@ export async function PUT(request: Request) {
   if (!updated) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   revalidateContent();
-  if (handle) revalidatePath(`/creators/${encodeURIComponent(handle)}`);
-  if (existing.instagramHandle && existing.instagramHandle !== handle) {
+  if (handle && handle !== existing.instagramHandle) revalidatePath(`/creators/${encodeURIComponent(handle)}`);
+  if (d.instagramHandle !== undefined && existing.instagramHandle && existing.instagramHandle !== handle) {
     revalidatePath(`/creators/${encodeURIComponent(existing.instagramHandle)}`);
     /* I6 — a handle change invalidates any prior verification (Level → 0)
        and kicks off a fresh, non-blocking existence check. */

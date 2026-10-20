@@ -19,7 +19,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-  ChevronDown,
   ClipboardList,
   Handshake,
   Heart,
@@ -27,7 +26,6 @@ import {
   PenLine,
   ShieldCheck,
   User,
-  UserCircle,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,6 +40,7 @@ import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { accountDestinations, type AccountMenuItem, type AccountView } from "@/lib/account-nav";
 import { cn } from "@/lib/utils";
+import { ByteIcon } from "@/components/brand/byte-icon";
 
 const ICONS: Record<AccountMenuItem["key"], LucideIcon> = {
   admin_panel: ShieldCheck,
@@ -89,9 +88,11 @@ export function AccountRow({
 /** The role chip trigger (used at EVERY viewport — mobile header row too). */
 export function AccountMenu({
   account,
+  iconOnly = false,
   className,
 }: {
   account: AccountView;
+  iconOnly?: boolean;
   className?: string;
 }) {
   const { t } = useLanguage();
@@ -112,17 +113,22 @@ export function AccountMenu({
           variant="outline"
           size="sm"
           aria-label={`${t(acct, "menu_aria")}: ${dest.triggerLabel} — ${account.email}`}
+          title={dest.triggerLabel}
           className={cn(
             "flex h-12 items-center gap-1.5 rounded-none border-2 border-ink bg-surface px-2.5 text-ink shadow-hard-sm pressable-sm",
             "hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]",
             className,
           )}
         >
-          <UserCircle className="h-4 w-4 shrink-0" aria-hidden />
-          <span dir="ltr" className="font-mono text-xs font-bold tracking-widest">
-            {dest.triggerLabel}
-          </span>
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden />
+          <ByteIcon name="account" className="h-6 w-6" />
+          {!iconOnly && (
+            <>
+              <span dir="ltr" className="font-mono text-xs font-bold tracking-widest">
+                {dest.triggerLabel}
+              </span>
+              <ByteIcon name="down" className="h-4 w-4 opacity-70" />
+            </>
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -185,7 +191,7 @@ export function AccountQuickChip({ account }: { account: AccountView }) {
       href={dest.quickChip.href}
       aria-label={`${dest.quickChip.label} → ${dest.quickChip.href}`}
       className={cn(
-        "hidden h-12 items-center border-2 border-ink bg-mustard px-3 text-ink pressable-sm",
+        "hidden h-12 items-center border-2 border-ink bg-mustard px-3 text-ink-on-accent pressable-sm",
         "hover:bg-mustard/90 md:flex",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
       )}

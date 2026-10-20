@@ -234,13 +234,13 @@ result — no duplicate baker-percent module was created (single source).
 ## 8. Quality gates
 
 `node .\node_modules\typescript\bin\tsc --noEmit` → **must exit 0** (bare
-`npx tsc` resolves the WRONG compiler in this repo — never use it).
+Use `bunx tsc` so the project-local compiler runs.
 
-- `npx eslint src` → 0 errors (React Compiler lint is on: no setState in
+- `bunx eslint src` → 0 errors (React Compiler lint is on: no setState in
   effects, memo-preservation rules — respect them instead of disabling).
-- `npx next build` → 0 errors; build also regenerates route validator types
+- `bunx next build` → 0 errors; build also regenerates route validator types
   (run it after route renames before trusting tsc).
-- `npx vitest run` → all green (**576 tests / 38 files** as of Rail 11);
+- `bunx vitest run` → all green (**576 tests / 38 files** as of Rail 11);
   mostly pure logic (math, schemas, guards' helpers) with two honest
   additions: `renderToString` render-contract tests for client components
   (no jsdom in this repo — markup is asserted server-rendered) and
@@ -269,9 +269,10 @@ result — no duplicate baker-percent module was created (single source).
 - The **JSON-era `db:seed-content`** (`prisma/seed-content.ts`, reading
   `src/data/*.json`) was RETIRED (Rail 6): the R4 admin exists, the DB
   registry is curated, and replaying stale ingredients/tags over curated
-  rows could clobber curation. `src/data/*.json` remain AS HISTORICAL
-  FIXTURES (tests import them) — they are no longer an editing source.
-- DB recovery is DB-first: `npm run db:backup` / `db:restore` / `db:verify`
+  rows could clobber curation. Only `recipes.json` and `articles.json` remain
+  as test fixtures; `ui.json` supplies bilingual UI copy. Old ingredient,
+  product, tag, and vertical snapshots are not runtime or test inputs.
+- DB recovery is DB-first: `bun run db:backup` / `db:restore` / `db:verify`
   plus the seed replay path documented in `docs/BACKUP.md`.
 
 ### 8b. Cleanup rails (Rail 1–11 — the hardening pass)
@@ -296,8 +297,8 @@ next build) and committed separately. They are additive except where noted.
 
 ## 9. Ops notes (Windows-local reality)
 
-- PostgreSQL runs as the local service; `DATABASE_URL`/`DIRECT_URL` point at
-  it (pooled + direct). Migrations: `npx prisma migrate dev` — ONLY when a
+- PostgreSQL runs through local Docker Compose; `DATABASE_URL`/`DIRECT_URL`
+  point at its `byte` database. Migrations: `bunx prisma migrate dev` — ONLY when a
   plan explicitly calls for one (data-only changes use idempotent `node
   prisma/seed-*.mjs` scripts).
 - `prisma generate` can fail with **ETXTBSY** while the dev server holds
@@ -416,9 +417,9 @@ edit, not a schema change.**
 
 ### Ops
 
-Backups predate every migration: `npm run db:backup && npm run db:verify`
+Backups predate every migration: `bun run db:backup && bun run db:verify`
 per [docs/BACKUP.md](docs/BACKUP.md) cadence (the `ont1_master_ingredient`
-migration ran against a verified custom-format dump). `npm run db:restore`
+migration ran against a verified custom-format dump). `bun run db:restore`
 proves a dump restores into a scratch DB with a full-table row-count diff.
 
 ### Registry seed (REG1a / REG1b / REG1d / REG1e — final)

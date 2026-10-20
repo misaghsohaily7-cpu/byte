@@ -163,8 +163,9 @@ export function HomeScreen() {
                   key={v.id}
                   href={`/recipes?vertical=${v.id}`}
                   {...c.data}
-                  className={`group flex min-h-36 flex-col justify-between border-2 border-ink p-4 shadow-hard hover-lift ${c.bg} ${c.text}`}
+                  className="group relative flex min-h-36 flex-col justify-between overflow-hidden surface-raised p-4 text-ink hover-lift"
                 >
+                  <span aria-hidden className={`absolute inset-y-0 start-0 w-2 border-e-2 border-ink ${c.bg}`} />
                   <div className="flex items-start justify-between gap-2">
                     <span className="font-display text-xl font-bold uppercase sm:text-2xl">
                       {isFa ? v.name_fa : v.name_en}

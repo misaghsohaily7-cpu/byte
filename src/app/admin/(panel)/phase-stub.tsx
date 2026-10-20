@@ -15,7 +15,7 @@ export function PhaseStub({ title, phase }: { title: string; phase: string }) {
           admin surface · placeholder
         </p>
       </div>
-      <div className="border-2 border-ink bg-surface p-6 shadow-hard">
+      <div className="surface-raised p-6">
         <div className="mb-3 flex items-center gap-2">
           <Clock className="h-4 w-4 text-crust" aria-hidden />
           <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest">

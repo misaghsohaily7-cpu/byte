@@ -4,7 +4,7 @@
  * BYTE BOTTOM NAV (R6 STEP C) — the phone key deck, mobile only (<768px).
  *
  * Five destinations — HOME · RECIPES · TOOLS · SHOP · ME — as physical
- * retro keys with 8×8 pixel sprites (nav-sprites.tsx). The active section
+ * retro keys with BYTE's shared Lucide line icons. The active section
  * renders PRESSED: translated (2px, 2px), hard shadow gone, ink-inverted.
  *
  * Behavior contract:
@@ -23,19 +23,19 @@ import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { cn } from "@/lib/utils";
-import { NavSprite, type NavSpriteName } from "@/components/pixel/nav-sprites";
+import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
+import { Button } from "@/components/ui/button";
 
 const ITEMS = [
-  { key: "home", to: "/", sprite: "home", accent: "red" },
-  { key: "recipes", to: "/recipes", sprite: "recipes", accent: "crust" },
-  { key: "tools", to: "/tools", sprite: "tools", accent: "leaf" },
-  { key: "shop", to: "/shop", sprite: "shop", accent: "mustard" },
-  { key: "me", to: "/me", sprite: "me", accent: "red" },
+  { key: "home", to: "/", icon: "home" },
+  { key: "recipes", to: "/recipes", icon: "recipes" },
+  { key: "tools", to: "/tools", icon: "tools" },
+  { key: "shop", to: "/shop", icon: "shop" },
+  { key: "me", to: "/me", icon: "me" },
 ] as const satisfies readonly {
   key: string;
   to: string;
-  sprite: NavSpriteName;
-  accent: "red" | "crust" | "leaf" | "mustard";
+  icon: ByteIconName;
 }[];
 
 export function BottomNav() {
@@ -100,21 +100,21 @@ export function BottomNav() {
           const active =
             item.key === "home" ? pathname === "/" : pathname.startsWith(item.to);
           return (
-            <Link
+            <Button
               key={item.key}
-              href={item.to}
-              aria-current={active ? "page" : undefined}
-              data-accent={item.accent}
+              asChild
+              size="sm"
+              variant={active ? "default" : "outline"}
               className={cn(
-                "nav-item flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-none border-2 border-ink font-mono text-[10px] font-bold uppercase tracking-widest",
-                active
-                  ? "translate-x-0.5 translate-y-0.5 bg-ink text-cream shadow-none"
-                  : "btn-key bg-surface text-ink hover:bg-surface-dim",
+                "nav-item-active flex min-h-16 flex-1 flex-col justify-center gap-1 px-1 text-[10px] tracking-widest",
+                active && "bg-ink text-cream",
               )}
             >
-              <NavSprite name={item.sprite} />
-              <span className="leading-none">{t(ui, item.key)}</span>
-            </Link>
+              <Link href={item.to} aria-current={active ? "page" : undefined}>
+                <ByteIcon name={item.icon} className="h-6 w-6" />
+                <span className="leading-none">{t(ui, item.key)}</span>
+              </Link>
+            </Button>
           );
         })}
       </div>

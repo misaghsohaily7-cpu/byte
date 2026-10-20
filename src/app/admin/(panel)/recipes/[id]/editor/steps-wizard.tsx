@@ -56,7 +56,7 @@ export function StepsWizard({
 
   if (!selected) {
     return (
-      <div className="border-2 border-ink bg-surface p-6 shadow-hard" dir="ltr">
+      <div className="surface-raised p-6" dir="ltr">
         <p className="font-mono text-xs text-ink-soft">Create a variation first (BREAD BUILDER tab).</p>
       </div>
     );
@@ -107,7 +107,7 @@ export function StepsWizard({
   return (
     <div className="space-y-4" dir="ltr">
       {/* variation selector (shared with builder) */}
-      <div className="flex flex-wrap items-center gap-1.5 border-2 border-ink bg-surface p-3 shadow-hard">
+      <div className="flex flex-wrap items-center gap-1.5 surface-raised p-3">
         <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">variation:</span>
         {variations.map((v) => (
           <button
@@ -129,7 +129,7 @@ export function StepsWizard({
       </div>
 
       {/* number-first prompt */}
-      <div className="flex flex-wrap items-end gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="flex flex-wrap items-end gap-3 surface-raised p-4">
         <div className="space-y-1">
           <Label className="font-mono text-sm font-bold" dir="rtl">این دستور چند مرحله دارد؟</Label>
           <p className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">
@@ -269,7 +269,7 @@ export function StepsWizard({
           }
         }}
       >
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               Reduce step count? <span dir="rtl">کاهش مراحل</span>
@@ -280,7 +280,7 @@ export function StepsWizard({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase shadow-hard-sm">
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs font-bold uppercase">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

@@ -13,7 +13,7 @@
  *     header/tab bar/publish row suppressed; publish lives in the shell)
  */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { EditorShell, useEditorTab } from "@/components/admin/editor-shell";
 import { RecipeEditClient } from "./edit-client";
 import { RecipeEditor } from "../editor/recipe-editor";
@@ -34,20 +34,18 @@ type IngredientOption = React.ComponentProps<typeof RecipeEditClient>["ingredien
 
 const TABS = [
   { key: "family", label: "FAMILY", descFa: "خانواده و واریانت‌ها", descEn: "Family & variations" },
-  { key: "base", label: "BASE", descFa: "نامک، معرفی و برچسب‌های واریانت پایه", descEn: "Slug, intro & tags of the base variation" },
   { key: "builder", label: "BUILDER", descFa: "گروه‌های فرمول و ریاضی زنده", descEn: "Formula groups & live baker's math" },
   { key: "steps", label: "STEPS", descFa: "مراحل مرحله‌به‌مرحله", descEn: "Step-by-step method" },
-  { key: "seo", label: "SEO", descFa: "عنوان و توضیح متا", descEn: "Meta title & description" },
+  { key: "links", label: "LINKS", descFa: "پیوندها و شناسهٔ رسپی", descEn: "Slug & related content" },
 ] as const;
 
 const TAB_KEYS: string[] = TABS.map((t) => t.key);
 
 /* ?tab= (builder tabs) → the embedded variation editor's internal tab */
 const BUILDER_TAB: Record<string, "BASE" | "BUILDER" | "STEPS" | "SEO"> = {
-  base: "BASE",
   builder: "BUILDER",
   steps: "STEPS",
-  seo: "SEO",
+  links: "BASE",
 };
 
 export function RecipeEditShell({
@@ -81,29 +79,56 @@ export function RecipeEditShell({
   /* Rail E4 — the island's undo/redo bridge + mirrored state (the stack is
    * a mutable class; the shell re-reads it into STATE so render never
    * touches a ref — react-hooks/refs clean). */
-  const historyBridgeRef = useRef<UndoBridge | null>(null);
-  const [history, setHistory] = useState<{
+  const familyHistoryBridgeRef = useRef<UndoBridge | null>(null);
+  const builderHistoryBridgeRef = useRef<UndoBridge | null>(null);
+  const [familyHistory, setFamilyHistory] = useState<{
     canUndo: boolean;
     canRedo: boolean;
     label: string | null;
   }>({ canUndo: false, canRedo: false, label: null });
-  const syncHistory = useCallback(() => {
-    const b = historyBridgeRef.current;
-    setHistory({ canUndo: !!b?.canUndo(), canRedo: !!b?.canRedo(), label: b?.lastLabel() ?? null });
+  const [builderHistory, setBuilderHistory] = useState({
+    canUndo: false,
+    canRedo: false,
+    label: null as string | null,
+  });
+  const isFamily = active === "family";
+  const history = isFamily ? familyHistory : builderHistory;
+  const refreshBuilderHistory = useCallback(() => {
+    const b = builderHistoryBridgeRef.current;
+    setBuilderHistory({ canUndo: !!b?.canUndo(), canRedo: !!b?.canRedo(), label: b?.lastLabel() ?? null });
   }, []);
-  const registerHistoryBridge = useCallback(
+  const refreshFamilyHistory = useCallback(() => {
+    const b = familyHistoryBridgeRef.current;
+    setFamilyHistory({ canUndo: !!b?.canUndo(), canRedo: !!b?.canRedo(), label: b?.lastLabel() ?? null });
+  }, []);
+  const registerBuilderHistoryBridge = useCallback(
     (bridge: UndoBridge | null) => {
-      historyBridgeRef.current = bridge;
-      syncHistory();
+      builderHistoryBridgeRef.current = bridge;
+      refreshBuilderHistory();
     },
-    [syncHistory],
+    [refreshBuilderHistory],
+  );
+  const registerFamilyHistoryBridge = useCallback(
+    (bridge: UndoBridge | null) => {
+      familyHistoryBridgeRef.current = bridge;
+      refreshFamilyHistory();
+    },
+    [refreshFamilyHistory],
   );
   /* Rail E6 — the island's save lifecycle + retry verb, mirrored to the shell */
   const [saveState, setSaveState] = useState<SaveState | null>(null);
   const saveRetryRef = useRef<(() => void) | null>(null);
 
-  const isFamily = active === "family";
   const builderTab = BUILDER_TAB[active] ?? "BASE";
+
+  useEffect(() => {
+    const handler = (event: BeforeUnloadEvent) => {
+      if (!familyDirty && !builderDirty) return;
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [familyDirty, builderDirty]);
 
   return (
     <EditorShell
@@ -123,8 +148,9 @@ export function RecipeEditShell({
       entityId={full.id}
       statusScope={active.toUpperCase()}
       publishBlockers={publishBlockers ?? serverKnownBlockers(full)}
-      onUndo={() => historyBridgeRef.current?.undo()}
-      onRedo={() => historyBridgeRef.current?.redo()}      canUndo={history.canUndo}
+      onUndo={() => (isFamily ? familyHistoryBridgeRef.current : builderHistoryBridgeRef.current)?.undo()}
+      onRedo={() => (isFamily ? familyHistoryBridgeRef.current : builderHistoryBridgeRef.current)?.redo()}
+      canUndo={history.canUndo}
       canRedo={history.canRedo}
       undoLabel={history.label}
       saveState={saveState}
@@ -140,6 +166,8 @@ export function RecipeEditShell({
           tags={tags}
           ingredients={ingredients}
           onDirtyChange={setFamilyDirty}
+          onHistoryBridge={registerFamilyHistoryBridge}
+          onHistoryChange={refreshFamilyHistory}
         />
       </div>
       <div hidden={isFamily}>
@@ -150,8 +178,8 @@ export function RecipeEditShell({
           onDirtyChange={setBuilderDirty}
           initialRegistries={registries}
           onPublishGate={setPublishBlockers}
-          onHistoryBridge={registerHistoryBridge}
-          onHistoryChange={syncHistory}
+          onHistoryBridge={registerBuilderHistoryBridge}
+          onHistoryChange={refreshBuilderHistory}
           onSaveStatusChange={setSaveState}
           onSaveRetryReady={(retry) => {
             saveRetryRef.current = retry;
@@ -168,6 +196,7 @@ function serverKnownBlockers(full: FullRecipe): PublishBlocker[] {
   return calculatePublishBlockers({
     titleFa: full.titleFa,
     titleEn: full.titleEn,
+    servings: full.servings,
     variation: full.variations[0] ?? null,
   });
 }

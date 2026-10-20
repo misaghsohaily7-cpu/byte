@@ -64,7 +64,7 @@ function Section({
   }
 
   return (
-    <section data-section className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <section data-section className="surface-raised p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           {title} ({count})
@@ -160,7 +160,7 @@ export function NutritionSection({
           type="button"
           variant="outline"
           onClick={onCalculate}
-          className="min-h-[32px] border-2 border-ink bg-surface font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm"
+          className="min-h-[32px] surface-raised-sm font-mono text-[10px] font-bold uppercase tracking-widest"
         >
           <FlaskConical className="mr-1 h-3.5 w-3.5" aria-hidden />
           Calculate from Ingredients

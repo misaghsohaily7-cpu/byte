@@ -218,7 +218,7 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
 
   return (
     <div className="kb-aware space-y-4" dir="ltr">
-      <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="space-y-3 surface-raised p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">product editor · /shop/{base.slug}</p>
@@ -239,20 +239,20 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
             const on = loc === "fa" ? pub.statusFa === "published" : pub.statusEn === "published";
             return (
               <Button key={loc} onClick={() => void doPublish(loc, on ? "unpublish" : "publish")} disabled={!!publishing}
-                className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", on ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim")}>
+                className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", on ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim")}>
                 {on ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}{loc.toUpperCase()}
               </Button>
             );
           })}
           <Button onClick={() => void doPublish("all", pub.published ? "unpublish" : "publish")} disabled={!!publishing}
-            className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", pub.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim")}>
+            className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", pub.published ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim")}>
             <Globe className="mr-1 inline h-3.5 w-3.5" />{pub.published ? "PUBLIC" : "HIDDEN"}
           </Button>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="space-y-3 surface-raised p-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Identity</h2>
           <div className="space-y-1.5">
             <Label className={labelCls} htmlFor="pe-fa">نام فارسی</Label>
@@ -304,7 +304,7 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
           </label>
         </div>
 
-        <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="space-y-3 surface-raised p-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Copy</h2>
           <div className="space-y-1.5">
             <Label className={labelCls} htmlFor="pe-blurb-fa">معرفی (FA)</Label>
@@ -334,7 +334,7 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
           </div>
         </div>
 
-        <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="space-y-3 surface-raised p-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Tags</h2>
           <div className="flex flex-wrap gap-1.5">
             {base.tagSlugs.map((slug) => {
@@ -353,7 +353,7 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
             placeholder="type + Enter — creates on the fly" aria-label="add tag" className={cn(inputCls, "text-sm")} />
         </div>
 
-        <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="space-y-3 surface-raised p-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Related recipes</h2>
           <div className="flex flex-wrap gap-1.5">
             {base.relatedRecipeIds.map((slug) => {
@@ -386,13 +386,13 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
       </div>
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Delete product?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">«{base.nameFa}» is removed permanently (variants cascade).</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(); }} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

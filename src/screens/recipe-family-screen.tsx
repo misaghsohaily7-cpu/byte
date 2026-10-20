@@ -10,7 +10,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ExternalLink, Eye, Heart, Utensils, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, CookingPot, ExternalLink, Eye, Heart, Utensils, Wrench } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -42,6 +42,7 @@ import { TagChip } from "@/components/retro/tag-chip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { pixelBurst } from "@/lib/motion";
+import { cookModeHref } from "@/lib/cook/links";
 import { AuthorBadge } from "@/components/public/author-badge";
 import { RecipeNutritionCard } from "@/components/recipe/recipe-nutrition";
 import type { RecipeNutrition } from "@/lib/recipe-nutrition";
@@ -340,7 +341,7 @@ export function RecipeFamilyScreen({
               return (
                 <article
                   key={variation.slug}
-                  className="group flex min-w-0 flex-col border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+                  className="group flex min-w-0 flex-col surface-raised p-5 hover-lift"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span
@@ -352,7 +353,7 @@ export function RecipeFamilyScreen({
                     <span
                       className={cn(
                         "border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
-                        variation.fermentation.type === "cold" ? "bg-leaf text-surface" : "bg-mustard text-ink",
+                        variation.fermentation.type === "cold" ? "bg-leaf-deep text-surface" : "bg-mustard text-ink-on-accent",
                       )}
                     >
                       {fermentLabel}
@@ -429,14 +430,20 @@ export function RecipeFamilyScreen({
                     )}
                   </div>
 
-                  <div className="mt-auto flex items-center justify-between gap-2 pt-5">
+                  <div className="mt-auto flex flex-col items-stretch gap-2 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
                     <RetroButton asChild tone="primary" className="font-mono text-[11px]">
                       <Link href={`/recipes/${recipe.slug}/${variation.slug}`}>
                         {t(ui, "see_variation")}
                         <Arrow className="h-3.5 w-3.5" aria-hidden />
                       </Link>
                     </RetroButton>
-                    <span className="max-w-[45%] truncate font-mono text-[10px] text-ink-soft" title={variation.source}>
+                    <RetroButton asChild tone="secondary" className="font-mono text-[10px]">
+                      <Link href={cookModeHref(recipe.slug, variation.slug)}>
+                        <CookingPot className="h-4 w-4" aria-hidden />
+                        {isFa ? "حالت آشپزی" : "Cook Mode"}
+                      </Link>
+                    </RetroButton>
+                    <span className="truncate font-mono text-[10px] text-ink-soft sm:ms-auto sm:max-w-[45%]" title={variation.source}>
                       {variation.source}
                     </span>
                   </div>
@@ -566,7 +573,7 @@ export function RecipeFamilyScreen({
                     key={`tip-${i}`}
                     className="border-2 border-dashed border-ink bg-surface p-5"
                   >
-                    <span className="inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink">
+                    <span className="inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent">
                       PRO TIP
                     </span>
                     <p className="mt-3 leading-8 text-ink">{text}</p>

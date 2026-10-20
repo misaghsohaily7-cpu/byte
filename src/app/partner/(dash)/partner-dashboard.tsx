@@ -66,7 +66,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         {/* ---------- a. profile summary ---------- */}
-        <section aria-label="profile summary" className="border-2 border-ink bg-surface p-5 shadow-hard lg:col-span-2">
+        <section aria-label="profile summary" className="surface-raised p-5 lg:col-span-2">
           <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-ink-soft">
             پروفایل · PROFILE
           </h2>
@@ -104,7 +104,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
         <section aria-label="quick stats" className="space-y-3">
           <Link
             href="/partner/products"
-            className="group block border-2 border-ink bg-surface p-4 shadow-hard hover-lift"
+            className="group block surface-raised p-4 hover-lift"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
@@ -119,7 +119,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
           </Link>
           <Link
             href="/partner/recipes"
-            className="group block border-2 border-ink bg-surface p-4 shadow-hard hover-lift"
+            className="group block surface-raised p-4 hover-lift"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
@@ -132,7 +132,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
               {counts.approvedRecipes} approved · <span className="text-crust">{counts.pendingRecipes} pending</span>
             </p>
           </Link>
-          <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="surface-raised p-4">
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
               وضعیت تأیید · Approval Status
             </span>
@@ -179,7 +179,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
             <Link
               href={publicPath}
               target="_blank"
-              className="min-w-0 flex-1 border-2 border-ink bg-surface px-3 py-2.5 font-mono text-xs font-bold text-brand-deep shadow-hard-sm hover:text-brand"
+              className="min-w-0 flex-1 surface-raised-sm px-3 py-2.5 font-mono text-xs font-bold text-brand-deep hover:text-brand"
             >
               {publicPath}
             </Link>
@@ -198,7 +198,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
               aria-label="copy public profile link"
               className={cn(
                 "flex min-h-[42px] items-center gap-1.5 border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
-                copied ? "border-leaf-deep bg-leaf/20 text-leaf-deep" : "bg-mustard text-ink hover:bg-brand",
+                copied ? "border-leaf-deep bg-leaf/20 text-leaf-deep" : "bg-mustard text-ink-on-accent hover:bg-brand-deep hover:text-cream",
               )}
             >
               {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}

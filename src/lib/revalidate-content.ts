@@ -12,7 +12,8 @@ import { revalidatePath } from "next/cache";
  * dynamic-route form so every detail page of a kind is invalidated without
  * enumerating slugs:
  *   /  ·  /recipes  ·  /recipes/[slug]  ·  /recipes/[slug]/[variation]
- *   /log  ·  /log/[slug]  ·  /shop  ·  /shop/[slug]
+ *   /log  ·  /log/[slug]  ·  /playlists  ·  /playlists/[slug]
+ *   /shop  ·  /shop/[slug]
  *   /tags/<slug> for the tags passed in scope  ·  /sitemap.xml
  *
  * Why full-sweep instead of minimal per-slug paths: related sections cross
@@ -52,6 +53,7 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
   purge("/");
   purge("/recipes");
   purge("/log");
+  purge("/playlists");
   purge("/shop");
   purge("/partners"); // PHASE 3A — partner directory
 
@@ -59,6 +61,7 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
   purgeAll("/recipes/[slug]");
   purgeAll("/recipes/[slug]/[variation]");
   purgeAll("/log/[slug]");
+  purgeAll("/playlists/[slug]");
   purgeAll("/shop/[slug]");
   // C1 — author profile pages (badges change on content writes; profiles
   // change on profile edits — one sweep covers both)

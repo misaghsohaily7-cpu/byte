@@ -14,7 +14,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Calculator, Copy, Heart, Printer, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, CookingPot, Copy, Heart, Printer, RotateCcw } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -42,6 +42,7 @@ import { CalcResultGrid } from "@/components/retro/calc-result-grid";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { pixelBurst } from "@/lib/motion";
+import { cookModeHref } from "@/lib/cook/links";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { Formula } from "@/data/types";
@@ -328,7 +329,7 @@ export function VariationScreen({
               <span
                 className={cn(
                   "border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
-                  variation.fermentation.type === "cold" ? "bg-leaf text-surface" : "bg-mustard text-ink",
+                  variation.fermentation.type === "cold" ? "bg-leaf-deep text-surface" : "bg-mustard text-ink-on-accent",
                 )}
               >
                 {fermentLabel}
@@ -362,6 +363,12 @@ export function VariationScreen({
             </div>
 
             <div className="no-print mt-7 flex flex-wrap items-center gap-4">
+              <RetroButton asChild tone="primary" className="font-mono text-xs">
+                <Link href={cookModeHref(recipe.slug, variation.slug)}>
+                  <CookingPot className="h-4 w-4" aria-hidden />
+                  {isFa ? "حالت آشپزی" : "Cook Mode"}
+                </Link>
+              </RetroButton>
               <RetroButton
                 tone={saved ? "mustard" : "secondary"}
                 onClick={(e) => onSave(e.currentTarget)}
@@ -385,7 +392,7 @@ export function VariationScreen({
           </div>
 
           {/* FERMENT.SYS side panel */}
-          <aside className="h-fit border-2 border-ink bg-surface p-4 shadow-hard-lg">
+          <aside className="h-fit surface-raised-lg p-4">
             <p className="font-pixel text-[9px] leading-relaxed text-ink">{ui.ferment_title_en}</p>
             <div className="mt-3 space-y-1.5">
               <SpecRow label="TIME" value={`${variation.fermentation.time_h}H`} />
@@ -471,8 +478,7 @@ export function VariationScreen({
             {stepRenderList.map(({ block, progressIdx }, i) => {
               if (block.locked) {
                 return (
-                  <li key={i} className="relative pb-7 print-avoid-break">
-                    <span dir="ltr" aria-hidden className="absolute start-[13px] top-10 h-[calc(100%-2.5rem)] border-s-2 border-dashed border-line" />
+                  <li key={i} className={cn("print-avoid-break", i < stepRenderList.length - 1 && "pb-5")}>
                     <div className="flex items-start gap-3 sm:gap-4">
                       <span dir="ltr" className="mt-1.5 w-7 shrink-0 pt-4 text-end font-mono text-xs font-bold text-ink-soft">
                         {String(i + 1).padStart(2, "0")}
@@ -544,8 +550,8 @@ export function VariationScreen({
             </p>
 
             {variation.pro_notes ? (
-              <div className="mt-8 max-w-3xl border-2 border-ink bg-surface p-5 shadow-hard-sm sm:p-6">
-                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
+              <div className="mt-8 max-w-3xl surface-raised-sm p-5 sm:p-6">
+                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
                   PRO
                 </span>
                 <p className="mt-4 whitespace-pre-line leading-8 text-ink">
@@ -598,7 +604,7 @@ export function VariationScreen({
                 </div>
               </>
             ) : (
-              <div className="no-print mt-6 flex flex-wrap items-center gap-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm">
+              <div className="no-print mt-6 flex flex-wrap items-center gap-3 surface-raised-sm px-4 py-3">
                 <span className="font-pixel text-[9px] leading-relaxed text-ink">MEASURE.SYS</span>
                 {measureMode === "standard" ? (
                   <span
@@ -646,7 +652,7 @@ export function VariationScreen({
                 </div>
               </div>
             ) : measureMode === "standard" ? (
-              <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
+              <div className="mt-6 overflow-x-auto surface-raised">
                 <table className="w-full min-w-[420px] border-collapse text-start">
                   <thead>
                     <tr className="border-b-2 border-ink bg-ink font-mono text-[10px] uppercase tracking-widest text-cream">
@@ -683,7 +689,7 @@ export function VariationScreen({
                 </table>
               </div>
             ) : (
-              <div className="mt-6 overflow-x-auto border-2 border-ink bg-surface shadow-hard">
+              <div className="mt-6 overflow-x-auto surface-raised">
                 <table className="w-full min-w-[420px] border-collapse text-start">
                   <thead>
                     <tr className="border-b-2 border-ink bg-ink font-mono text-[10px] uppercase tracking-widest text-cream">
@@ -723,7 +729,7 @@ export function VariationScreen({
 
           {/* formula notes panel — UQM: HYD/SALT + dough-calc are baker's
               math; standard shows Σ weight, ratio shows the ratio label */}
-          <aside className="h-fit space-y-5 border-2 border-ink bg-surface p-4 shadow-hard md:sticky md:top-24">
+          <aside className="h-fit space-y-5 surface-raised p-4 md:sticky md:top-24">
             <div>
               <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
               <div className="mt-3 space-y-1.5">
@@ -796,7 +802,7 @@ export function VariationScreen({
               <Link
                 key={`${label}-${navVar.slug}`}
                 href={`/recipes/${recipe.slug}/${navVar.slug}`}
-                className="group flex items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+                className="group flex items-center justify-between gap-4 surface-raised p-5 hover-lift"
               >
                 <div className="min-w-0">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">

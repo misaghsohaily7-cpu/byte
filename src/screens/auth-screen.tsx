@@ -238,7 +238,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                       maxLength={40}
                       aria-invalid={Boolean(errors.name)}
                       aria-describedby={errors.name ? "auth-name-err" : undefined}
-                      className="rounded-none border-2 border-ink bg-surface font-mono text-sm shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                      className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
                     />
                     {errors.name && (
                       <p id="auth-name-err" className="font-mono text-[11px] font-bold text-brand">
@@ -263,7 +263,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                     autoComplete="email"
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? "auth-email-err" : undefined}
-                    className="rounded-none border-2 border-ink bg-surface text-start font-mono text-sm shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                    className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
                   />
                   {errors.email && (
                     <p id="auth-email-err" className="font-mono text-[11px] font-bold text-brand">
@@ -299,7 +299,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
                     aria-invalid={Boolean(errors.password)}
                     aria-describedby={errors.password ? "auth-password-err" : undefined}
-                    className="rounded-none border-2 border-ink bg-surface text-start font-mono text-sm shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                    className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
                   />
                   {errors.password && (
                     <p id="auth-password-err" className="font-mono text-[11px] font-bold text-brand">
@@ -322,7 +322,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                 {formErrorKey && (
                   <p
                     role="alert"
-                    className="border-2 border-ink bg-surface px-3 py-2 font-mono text-[11px] font-bold text-brand shadow-hard-sm"
+                    className="surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold text-brand"
                   >
                     {t(c, codeToKey(formErrorKey))}
                   </p>

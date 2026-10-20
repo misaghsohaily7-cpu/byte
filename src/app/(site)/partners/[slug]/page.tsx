@@ -66,7 +66,7 @@ export default async function PartnerProfilePage({
                 className="h-[88px] w-[88px] shrink-0 border-2 border-ink object-cover shadow-hard-sm" />
             ) : (
               <span aria-hidden
-                className="flex h-[88px] w-[88px] shrink-0 items-center justify-center border-2 border-ink bg-surface font-display text-4xl font-bold shadow-hard-sm">
+                className="flex h-[88px] w-[88px] shrink-0 items-center justify-center surface-raised-sm font-display text-4xl font-bold">
                 {profile.name.slice(0, 1).toUpperCase()}
               </span>
             )}
@@ -85,13 +85,13 @@ export default async function PartnerProfilePage({
                 ))}
                 {profile.website && (
                   <a href={profile.website} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex min-h-[28px] items-center gap-1 border-2 border-ink bg-surface px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+                    className="inline-flex min-h-[28px] items-center gap-1 surface-raised-sm px-2 font-mono text-[10px] font-bold uppercase">
                     <Globe className="h-3 w-3" aria-hidden /> website
                   </a>
                 )}
                 {profile.instagram && (
                   <a href={`https://instagram.com/${profile.instagram.replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex min-h-[28px] items-center gap-1 border-2 border-ink bg-surface px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+                    className="inline-flex min-h-[28px] items-center gap-1 surface-raised-sm px-2 font-mono text-[10px] font-bold uppercase">
                     <Instagram className="h-3 w-3" aria-hidden /> {profile.instagram}
                   </a>
                 )}
@@ -111,7 +111,7 @@ export default async function PartnerProfilePage({
           )}
 
           {(story_fa || story_en) && (
-            <div className="mt-6 border-2 border-ink bg-surface p-5 shadow-hard">
+            <div className="mt-6 surface-raised p-5">
               <p className="font-pixel text-[9px] leading-relaxed text-ink">BRAND.STORY</p>
               {story_fa && <p dir="rtl" className="mt-3 whitespace-pre-line leading-8 text-ink">{story_fa}</p>}
               {story_en && <p dir="ltr" className="mt-3 whitespace-pre-line font-mono text-xs leading-6 text-ink-soft">{story_en}</p>}

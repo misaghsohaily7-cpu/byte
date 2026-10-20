@@ -147,7 +147,18 @@ export async function PATCH(
   if (guard.role === "influencer" && body && typeof body === "object") {
     const base = (body as Record<string, unknown>).base;
     if (base && typeof base === "object" && !Array.isArray(base)) {
-      delete (base as Record<string, unknown>).authorId;
+      const b = base as Record<string, unknown>;
+      delete b.authorId;
+      delete b.featured;
+      delete b.isPro;
+    }
+    const variations = (body as Record<string, unknown>).variations;
+    if (Array.isArray(variations)) {
+      for (const variation of variations) {
+        if (!variation || typeof variation !== "object" || Array.isArray(variation)) continue;
+        delete (variation as Record<string, unknown>).published;
+        delete (variation as Record<string, unknown>).isPro;
+      }
     }
   }
   /* R1/P3 — blank builder rows are no-ops, not save-blockers (registry
@@ -182,6 +193,7 @@ export async function PATCH(
       base: parsed.data.base as RecipeUpdateBase | undefined,
       seo: parsed.data.seo as RecipeSeoFields | undefined,
       variations: parsed.data.variations as VariationMetaUpdate[] | undefined,
+      reapproveOnEdit: guard.role === "influencer",
     });
     if (parsed.data.scope === "autosave") {
       // Rail F1 — mid-typing draft save: revalidate ONLY this recipe's own
@@ -200,6 +212,12 @@ export async function PATCH(
   } catch (error) {
     if ((error as Error).message === "slug_taken") {
       return NextResponse.json({ error: "slug_taken" }, { status: 409 });
+    }
+    if ((error as Error).message === "publish_incomplete") {
+      return NextResponse.json({ error: "publish_incomplete" }, { status: 409 });
+    }
+    if ((error as Error).message === "foreign_variation") {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
     if ((error as { code?: string }).code === "P2025") {
       return NextResponse.json({ error: "not_found" }, { status: 404 });

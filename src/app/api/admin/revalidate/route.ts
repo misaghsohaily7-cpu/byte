@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { getUserRole, isPanelRole } from "@/lib/repositories/users";
+import { requirePanel } from "@/lib/admin-guard";
 import {
   revalidateContent,
   type RevalidateType,
@@ -35,17 +33,12 @@ const VALID_TYPES: RevalidateType[] = ["recipe", "article", "product"];
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET;
   const provided = request.headers.get("x-revalidate-secret");
-
-  let staffAuthorized = false;
-  try {
-    const session = await getServerSession(authOptions);
-    const userId = session?.user?.id;
-    staffAuthorized = isPanelRole(userId ? await getUserRole(userId) : null);
-  } catch {
-    staffAuthorized = false;
-  }
-
   const secretAuthorized = Boolean(secret) && provided === secret;
+
+  // Use the same live-user, active-account, role, and session-version checks
+  // as every other staff API. A database role by itself is not a valid session.
+  const staffAuthorized = secretAuthorized ? false : (await requirePanel()).ok;
+
   if (!staffAuthorized && !secretAuthorized) {
     return NextResponse.json(
       {

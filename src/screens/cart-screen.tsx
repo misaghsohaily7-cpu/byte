@@ -71,7 +71,7 @@ export function CartScreen() {
           </h1>
           <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">{t(ui, "sub_fa")}</p>
           {lines.length > 0 && (
-            <p dir="ltr" className="mt-3 inline-block border-2 border-ink bg-surface px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm">
+            <p dir="ltr" className="mt-3 inline-block surface-raised-sm px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest">
               {lines.reduce((s, l) => s + l.item.qty, 0)} {isFa ? ui.items_count_fa : ui.items_count_en}
             </p>
           )}
@@ -92,7 +92,7 @@ export function CartScreen() {
                 </p>
                 <Link
                   href="/shop"
-                  className="mt-5 inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-mustard px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-ink pressable-sm hover:bg-mustard/90"
+                  className="mt-5 inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-mustard px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-ink-on-accent pressable-sm hover:bg-mustard/90"
                 >
                   {isFa ? ui.browse_fa : ui.browse_en}
                   <Arrow className="h-4 w-4" aria-hidden />
@@ -107,7 +107,7 @@ export function CartScreen() {
                   <article
                     key={item.slug}
                     dir="auto"
-                    className="flex flex-wrap items-center gap-3 border-2 border-ink bg-surface p-3 shadow-hard-sm sm:gap-4 sm:p-4"
+                    className="flex flex-wrap items-center gap-3 surface-raised-sm p-3 sm:gap-4 sm:p-4"
                   >
                     {/* thumb — image or mono SKU block */}
                     <Link
@@ -163,7 +163,7 @@ export function CartScreen() {
                         toast({ description: isFa ? ui.removed_fa : ui.removed_en });
                       }}
                       aria-label={`${isFa ? ui.remove_aria_fa : ui.remove_aria_en}: ${isFa ? product.name_fa : product.name_en}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-ink bg-cream text-brand-deep pressable-sm hover:bg-brand hover:text-surface"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-ink bg-cream text-brand-deep pressable-sm hover:bg-brand-deep hover:text-cream"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
@@ -179,7 +179,7 @@ export function CartScreen() {
                   clear();
                   toast({ description: isFa ? ui.cleared_fa : ui.cleared_en });
                 }}
-                className="inline-flex min-h-10 items-center gap-1.5 border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm hover:bg-surface-dim"
+                className="inline-flex min-h-10 items-center gap-1.5 surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface-dim"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
                 {isFa ? ui.clear_fa : ui.clear_en}

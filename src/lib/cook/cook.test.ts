@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatAmount, formatPieces, hasFormula, scaleIngredients, type CookFormula } from "./scaler";
 import { createTimer, formatClock, isComplete, reduceTimers, startedTimers } from "./cook-timer";
-import { stepKeyIntent, tapZoneIntent } from "./tap-zone";
+import { stepKeyIntent } from "./tap-zone";
 import { acquireWakeLock, releaseWakeLock, wakeLockSupported } from "./wake-lock";
 
 describe("CM1 — scaler (mode-aware, vertical-agnostic)", () => {
@@ -26,6 +26,16 @@ describe("CM1 — scaler (mode-aware, vertical-agnostic)", () => {
     expect(half[0].displayUnit).toBe("g");
     const same = scaleIngredients(f, { servings: 4 });
     expect(same.map((r) => r.scaled)).toEqual([500, 250]);
+  });
+
+  it("missing standard servings uses the same four-serving baseline as Cook UI", () => {
+    const f: CookFormula = {
+      measureMode: "standard",
+      targetPieces: 0,
+      targetWeightPerPieceG: 0,
+      rows: [{ ingredient: "a", amount: 400, unit: "g" }],
+    };
+    expect(scaleIngredients(f, { servings: 2 })[0].scaled).toBe(200);
   });
 
   it("2. bakers: pieces 2→4 doubles flour (existing bakers math)", () => {
@@ -97,6 +107,16 @@ describe("CM1 — cook-timer (concurrent)", () => {
     expect(list.find((t) => t.id === "b")?.running).toBe(true);
   });
 
+  it("wall-clock deadline keeps a running timer accurate after a throttled tab", () => {
+    let timer = [createTimer("a", "dough", 30)];
+    timer = reduceTimers(timer, { type: "start", id: "a", at: 1_000 });
+    timer = reduceTimers(timer, { type: "tick", id: "a", at: 21_500 });
+    expect(timer[0].remaining).toBe(10);
+    timer = reduceTimers(timer, { type: "pause", id: "a", at: 23_000 });
+    expect(timer[0]).toMatchObject({ remaining: 8, running: false });
+    expect(timer[0].deadlineAt).toBeUndefined();
+  });
+
   it("a timer auto-stops and reads complete at 0", () => {
     let list = [createTimer("a", "x", 2)];
     list = reduceTimers(list, { type: "start", id: "a" });
@@ -113,18 +133,23 @@ describe("CM1 — cook-timer (concurrent)", () => {
     expect(list[0].remaining).toBe(10);
     expect(reduceTimers(list, { type: "remove", id: "a" })).toEqual([]);
   });
+
+  it("a completed timer can be reset and restarted", () => {
+    let list = [createTimer("a", "x", 10)];
+    list = reduceTimers(list, { type: "start", id: "a", at: 1_000 });
+    list = reduceTimers(list, { type: "tick", id: "a", at: 11_000 });
+    expect(isComplete(list[0])).toBe(true);
+    list = reduceTimers(reduceTimers(list, { type: "reset", id: "a" }), { type: "start", id: "a", at: 20_000 });
+    expect(list[0]).toMatchObject({ remaining: 10, running: true, deadlineAt: 30_000 });
+  });
 });
 
-describe("CM1 — tap-zone + keyboard intent (RTL)", () => {
-  it("7. left half = next, right half = prev; timer taps are handled elsewhere", () => {
-    expect(tapZoneIntent(10, 100)).toBe("next");
-    expect(tapZoneIntent(90, 100)).toBe("prev");
-    expect(tapZoneIntent(50, 100)).toBe("prev"); // exact midpoint → right/prev
-  });
-
-  it("keyboard mirrors tap zones; Escape exits", () => {
-    expect(stepKeyIntent("ArrowLeft")).toBe("next");
-    expect(stepKeyIntent("ArrowRight")).toBe("prev");
+describe("CM1 — keyboard navigation intent", () => {
+  it("mirrors the visible controls in RTL and LTR", () => {
+    expect(stepKeyIntent("ArrowLeft", "rtl")).toBe("next");
+    expect(stepKeyIntent("ArrowRight", "rtl")).toBe("prev");
+    expect(stepKeyIntent("ArrowLeft", "ltr")).toBe("prev");
+    expect(stepKeyIntent("ArrowRight", "ltr")).toBe("next");
     expect(stepKeyIntent("Escape")).toBe("exit");
     expect(stepKeyIntent("Enter")).toBeNull();
   });

@@ -1,0 +1,104 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const harness = vi.hoisted(() => ({
+  session: null as { user?: { id?: string; sver?: number } } | null,
+  live: null as { id: string; role: string; sessionVersion: number } | null,
+  recipeFindFirst: vi.fn(),
+  variationFindFirst: vi.fn(),
+}));
+
+vi.mock("next-auth", () => ({ getServerSession: async () => harness.session }));
+vi.mock("@/lib/auth", () => ({ authOptions: {} }));
+vi.mock("@/lib/repositories/users", () => ({
+  getLiveUser: async () => harness.live,
+  sessionVersionMatches: (version: number | undefined, live: typeof harness.live) =>
+    live !== null && (version ?? 0) === live.sessionVersion,
+  isPanelRole: (role: string | null | undefined) => ["admin", "editor", "staff"].includes(role ?? ""),
+  isAdminRole: (role: string | null | undefined) => role === "admin",
+  isInfluencerRole: (role: string | null | undefined) => role === "influencer",
+}));
+vi.mock("@/lib/db", () => ({
+  db: {
+    recipe: { findFirst: harness.recipeFindFirst },
+    recipeVariation: { findFirst: harness.variationFindFirst },
+  },
+}));
+
+import {
+  requireAdmin,
+  requirePanel,
+  requirePanelOrInfluencer,
+  requireRecipeAuthor,
+  requireVariationAuthor,
+} from "@/lib/admin-guard";
+
+function signIn(role: string, sessionVersion = 4, tokenVersion = sessionVersion) {
+  harness.session = { user: { id: "viewer-1", sver: tokenVersion } };
+  harness.live = { id: "viewer-1", role, sessionVersion };
+}
+
+describe("live role and ownership guards", () => {
+  beforeEach(() => {
+    harness.session = null;
+    harness.live = null;
+    harness.recipeFindFirst.mockReset();
+    harness.variationFindFirst.mockReset();
+  });
+
+  it("rejects guests, inactive accounts, stale sessions, and plain readers from panel APIs", async () => {
+    const guest = await requirePanel();
+    expect(guest.ok).toBe(false);
+    if (!guest.ok) expect(guest.res.status).toBe(401);
+
+    harness.session = { user: { id: "viewer-1", sver: 4 } };
+    harness.live = null;
+    const inactive = await requirePanel();
+    expect(inactive.ok).toBe(false);
+    if (!inactive.ok) expect(inactive.res.status).toBe(403);
+
+    signIn("editor", 5, 4);
+    expect((await requirePanel()).ok).toBe(false);
+
+    signIn("user");
+    const reader = await requirePanel();
+    expect(reader.ok).toBe(false);
+    if (!reader.ok) expect(reader.res.status).toBe(403);
+  });
+
+  it.each(["admin", "editor", "staff"])("allows the panel role %s, with user management restricted to admin", async (role) => {
+    signIn(role);
+    expect((await requirePanel()).ok).toBe(true);
+    const userManagement = await requireAdmin();
+    expect(userManagement.ok).toBe(role === "admin");
+  });
+
+  it("gives influencers the creator API entry point, not general panel APIs", async () => {
+    signIn("influencer");
+    expect((await requirePanel()).ok).toBe(false);
+    expect((await requirePanelOrInfluencer()).ok).toBe(true);
+  });
+
+  it("allows an influencer to access only their recipe and variation records", async () => {
+    signIn("influencer");
+    harness.recipeFindFirst.mockResolvedValueOnce({ authorId: "viewer-1" });
+    expect((await requireRecipeAuthor("owned-slug")).ok).toBe(true);
+
+    harness.recipeFindFirst.mockResolvedValueOnce({ authorId: "someone-else" });
+    const foreignRecipe = await requireRecipeAuthor("foreign-slug");
+    expect(foreignRecipe.ok).toBe(false);
+    if (!foreignRecipe.ok) expect(foreignRecipe.res.status).toBe(404);
+
+    harness.variationFindFirst.mockResolvedValueOnce(null);
+    const foreignVariation = await requireVariationAuthor("foreign-variation-id");
+    expect(foreignVariation.ok).toBe(false);
+    if (!foreignVariation.ok) expect(foreignVariation.res.status).toBe(404);
+  });
+
+  it("lets staff access recipes without falling back to influencer ownership rules", async () => {
+    signIn("editor");
+    expect((await requireRecipeAuthor("any-recipe")).ok).toBe(true);
+    expect(harness.recipeFindFirst).not.toHaveBeenCalled();
+    expect((await requireVariationAuthor("any-variation")).ok).toBe(true);
+    expect(harness.variationFindFirst).not.toHaveBeenCalled();
+  });
+});

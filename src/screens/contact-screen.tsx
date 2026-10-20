@@ -165,7 +165,7 @@ export function ContactScreen() {
             >
               <span
                 aria-hidden
-                className="inline-flex h-10 w-10 items-center justify-center border-2 border-ink bg-brand text-surface"
+                className="inline-flex h-10 w-10 items-center justify-center border-2 border-ink bg-brand-deep text-surface"
               >
                 <Mail className="h-5 w-5" />
               </span>
@@ -263,7 +263,7 @@ export function ContactScreen() {
                     placeholder={t(ui, "form_name_ph")}
                     aria-invalid={Boolean(errors.name)}
                     aria-describedby={errors.name ? "ping-name-err" : undefined}
-                    className="rounded-none border-2 border-ink bg-surface font-mono text-sm shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                    className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
                   />
                   {errors.name && (
                     <p id="ping-name-err" className="font-mono text-[11px] font-bold text-brand">
@@ -284,7 +284,7 @@ export function ContactScreen() {
                     placeholder={t(ui, "form_email_ph")}
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? "ping-email-err" : undefined}
-                    className="rounded-none border-2 border-ink bg-surface text-start font-mono text-sm shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                    className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
                   />
                   {errors.email && (
                     <p id="ping-email-err" className="font-mono text-[11px] font-bold text-brand">
@@ -321,7 +321,7 @@ export function ContactScreen() {
                   maxLength={MESSAGE_MAX + 40}
                   aria-invalid={Boolean(errors.message)}
                   aria-describedby={errors.message ? "ping-message-err" : undefined}
-                  className="rounded-none border-2 border-ink bg-surface font-mono text-sm shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                  className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
                 />
                 {errors.message && (
                   <p id="ping-message-err" className="font-mono text-[11px] font-bold text-brand">

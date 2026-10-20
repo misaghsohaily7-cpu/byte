@@ -41,7 +41,7 @@ export function GatingToggleCard({ initialEnabled }: { initialEnabled: boolean }
   }
 
   return (
-    <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <div className="surface-raised p-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em]">
           <Lock className="h-3.5 w-3.5" aria-hidden />

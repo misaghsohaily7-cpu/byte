@@ -20,17 +20,12 @@ import { UI } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
 import { RetroButton } from "@/components/retro/retro-button";
 import { loadMotion, prefersReducedMotion } from "@/lib/motion";
+import { readCommentsResponse, type PublicComment } from "@/lib/comments";
 import { cn } from "@/lib/utils";
 
 type CommentTarget = "article" | "variation";
 
-type CommentRow = {
-  id: string;
-  text: string;
-  createdAt: string;
-  authorName: string;
-  isStaff: boolean;
-};
+type CommentRow = PublicComment;
 
 type Notice = "published" | "hidden" | "rate_limited" | "error" | null;
 
@@ -49,20 +44,24 @@ export function CommentsSection({
 
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [text, setText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
     try {
       const res = await fetch(
         `/api/comments?contentType=${encodeURIComponent(contentType)}&contentId=${encodeURIComponent(contentId)}`,
         { cache: "no-store" },
       );
-      const data = (await res.json()) as { comments?: CommentRow[] };
-      setComments(data.comments ?? []);
+      setComments(await readCommentsResponse(res));
     } catch {
-      setComments([]);
+      // Keep the last successful list and show a retry state. A network or
+      // server error must never be presented as the true empty state.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -145,7 +144,7 @@ export function CommentsSection({
     <section
       aria-label={t(ui, "title")}
       data-reveal
-      className="mt-14 border-t-2 border-ink pt-8"
+      className="mx-auto mb-14 mt-14 w-full max-w-6xl border-t-2 border-ink px-4 pt-8 sm:mb-16 sm:px-6"
     >
       {/* header */}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -156,7 +155,7 @@ export function CommentsSection({
           <h2 className="mt-1 font-display text-2xl font-bold">
             {t(ui, "title")}
             <span className="ms-3 align-middle font-mono text-xs font-bold text-brand-deep">
-              {loading ? "…" : comments.length} {t(ui, "count")}
+              {loading || loadFailed ? "—" : comments.length} {t(ui, "count")}
             </span>
           </h2>
         </div>
@@ -169,6 +168,17 @@ export function CommentsSection({
           <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
           {t(ui, "loading")}
         </p>
+      ) : loadFailed ? (
+        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 border-2 border-dashed border-brand bg-surface p-5">
+          <p className="font-mono text-xs text-ink">{t(ui, "load_error")}</p>
+          <button
+            type="button"
+            onClick={() => void load()}
+            className="min-h-10 border-2 border-ink bg-cream px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {t(ui, "retry")}
+          </button>
+        </div>
       ) : comments.length === 0 ? (
         <p className="mt-6 border-2 border-dashed border-ink/40 bg-surface p-5 font-mono text-xs text-ink-soft">
           {t(ui, "empty")}
@@ -179,7 +189,7 @@ export function CommentsSection({
             <li
               key={c.id}
               data-comment-id={c.id}
-              className="border-2 border-ink bg-surface p-4 shadow-hard"
+              className="surface-raised p-4"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[10px] font-bold tracking-wider text-ink-soft">
@@ -187,7 +197,7 @@ export function CommentsSection({
                 </span>
                 <span className="font-display text-sm font-bold">{c.authorName}</span>
                 {c.isStaff && (
-                  <span className="border border-ink bg-mustard px-1.5 py-px font-mono text-[9px] font-bold uppercase tracking-wider text-ink">
+                  <span className="border border-ink bg-mustard px-1.5 py-px font-mono text-[9px] font-bold uppercase tracking-wider text-ink-on-accent">
                     {t(ui, "staff_badge")}
                   </span>
                 )}
@@ -227,7 +237,7 @@ export function CommentsSection({
 
       {/* composer / gate */}
       {signedIn ? (
-        <form onSubmit={submit} className="kb-aware mt-6 border-2 border-ink bg-surface p-4 shadow-hard">
+        <form onSubmit={submit} className="kb-aware mt-6 surface-raised p-4">
           <label
             htmlFor={`comment-text-${contentType}-${contentId}`}
             className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft"

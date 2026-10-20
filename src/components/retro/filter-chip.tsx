@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 /**
  * URL-state filter chip — physical retro key, pressed look when active.
@@ -26,19 +27,21 @@ export function FilterChip({
   activeData?: Record<string, string>;
 }) {
   return (
-    <button
+    <Button
       type="button"
+      size="sm"
+      variant={active ? "default" : "outline"}
       onClick={onClick}
       aria-pressed={active}
       {...(active ? (activeData ?? {}) : {})}
       className={cn(
-        "btn-key min-w-12 border-2 border-ink px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-widest",
+        "min-w-12 px-3 py-1.5",
         active
           ? (activeClass ?? "border-[var(--vertical-primary)] bg-[var(--vertical-primary)] text-[var(--vertical-text)]")
-          : "bg-surface text-ink hover:border-[var(--vertical-primary)] hover:tint-vertical",
+          : "hover:border-[var(--vertical-primary)] hover:tint-vertical",
       )}
     >
       {children}
-    </button>
+    </Button>
   );
 }

@@ -32,6 +32,9 @@ export async function PUT(request: Request, { params }: { params: Promise<{ type
     if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof Error && error.message === "publish_incomplete") {
+      return NextResponse.json({ error: "publish_incomplete" }, { status: 409 });
+    }
     logError("[admin/approvals PUT]", error, {
       requestId: request.headers.get("x-request-id"),
     });

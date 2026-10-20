@@ -78,7 +78,7 @@ export function PromotionQueue({
                       variant="outline"
                       onClick={() => onPromote(g)}
                       disabled={busy === "edit"}
-                      className="min-h-[30px] border-2 border-brand-deep bg-brand px-2 font-mono text-[10px] font-bold uppercase text-surface hover:bg-brand-deep"
+                      className="min-h-[30px] border-2 border-brand-deep bg-brand-deep px-2 font-mono text-[10px] font-bold uppercase text-surface hover:bg-brand-deep"
                     >
                       Promote · <span dir="rtl">ارتقا</span>
                     </Button>

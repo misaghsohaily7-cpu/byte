@@ -49,7 +49,7 @@ export default async function PartnersIndexPage() {
                 <Link
                   key={p.slug}
                   href={`/partners/${p.slug}`}
-                  className="group flex min-w-0 flex-col border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+                  className="group flex min-w-0 flex-col surface-raised p-5 hover-lift"
                 >
                   <div className="flex items-center gap-3">
                     {p.logo ? (

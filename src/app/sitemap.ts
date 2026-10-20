@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getArticles, getProducts, getRecipes, getTags } from "@/data";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 
 /**
  * /sitemap.xml (R2 rule 4). Lists real indexable routes. Content pages
@@ -19,17 +20,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/", priority: 1, changeFrequency: "daily" },
     { path: "/recipes", priority: 0.9, changeFrequency: "daily" },
     { path: "/log", priority: 0.7, changeFrequency: "weekly" },
+    { path: "/playlists", priority: 0.7, changeFrequency: "weekly" },
     { path: "/tools", priority: 0.6, changeFrequency: "weekly" },
     { path: "/shop", priority: 0.7, changeFrequency: "weekly" },
     { path: "/about", priority: 0.5, changeFrequency: "monthly" },
     { path: "/contact", priority: 0.5, changeFrequency: "monthly" },
   ];
 
-  const [recipes, articles, tags, products] = await Promise.all([
+  const [recipes, articles, tags, products, playlists] = await Promise.all([
     getRecipes(),
     getArticles(),
     getTags(),
     getProducts(),
+    listPublicPlaylists(),
   ]);
 
   return [
@@ -60,6 +63,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.7,
+    })),
+    ...playlists.map((playlist) => ({
+      url: `${BASE}/playlists/${playlist.slug}`,
+      lastModified: new Date(playlist.updatedAt),
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
     })),
     /* Batch B — tag aggregates */
     ...tags.map((tag) => ({

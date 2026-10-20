@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import {
   Article,
+  ContentPlaylist,
   Formula,
   Ingredient,
   Product,
@@ -11,7 +12,12 @@ import {
   Variation,
   Vertical,
 } from "./types";
-import { normalizeFa, type SearchHit } from "./shared";
+import { normalizeFa, resolveVerticalName, type SearchHit } from "./shared";
+import {
+  articleSearchText,
+  matchesSearchTerms,
+  recipeSearchText,
+} from "@/lib/public-content-filters";
 
 /**
  * BYTE data layer - CLIENT half (R3-M Step 3, repository switch).
@@ -41,6 +47,7 @@ type ContentSnapshot = {
   recipes: RecipeFamily[];
   articles: Article[];
   products: Product[];
+  playlists?: ContentPlaylist[];
 };
 export type { ContentSnapshot };
 
@@ -95,10 +102,7 @@ export function getVerticalDisplayName(
   lang: "fa" | "en",
 ): string {
   const v = getVertical(id);
-  if (!v) return id;
-  const name = lang === "fa" ? v.name_fa : v.name_en;
-  if (name) return name;
-  return lang === "fa" ? (v.name_en || id) : (v.name_fa || id);
+  return resolveVerticalName(id, v?.name_fa, v?.name_en, lang);
 }
 
 export function getRecipes(vertical?: string): RecipeFamily[] {
@@ -142,6 +146,15 @@ export function getArticleBySlug(slug: string): Article | undefined {
 
 export function getLatestArticles(count: number): Article[] {
   return getArticles().slice(0, count);
+}
+
+/** Published curated reading/cooking paths, already sanitized by the server snapshot. */
+export function getPlaylists(): ContentPlaylist[] {
+  return snap().playlists ?? [];
+}
+
+export function getPlaylistBySlug(slug: string): ContentPlaylist | undefined {
+  return getPlaylists().find((playlist) => playlist.slug === slug);
 }
 
 export function getRelatedArticles(recipe: RecipeFamily): Article[] {
@@ -196,6 +209,15 @@ export function getRelatedProductsForRecipe(recipe: RecipeFamily): Product[] {
 export function getArticleTags(): Array<{ tag: string; count: number }> {
   const counts = new Map<string, number>();
   for (const a of snap().articles) for (const tag of a.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/** Recipe topic tags with usage counts, most-used first. */
+export function getRecipeTags(): Array<{ tag: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const recipe of snap().recipes) for (const tag of recipe.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
@@ -289,6 +311,10 @@ export function getIngredient(id: string): Ingredient | undefined {
   return snap().ingredients.find((i) => i.id === id);
 }
 
+export function getIngredients(): Ingredient[] {
+  return snap().ingredients;
+}
+
 /** Stable content stats (used by the about screen + future dashboards). */
 export function getDataStats() {
   const { recipes, articles, ingredients, verticals } = snap();
@@ -316,24 +342,15 @@ export function formulaSalt(formula: Formula): number {
 /* Search (client-side for now - R4 plan: server /api/search-index)    */
 /* ------------------------------------------------------------------ */
 
-/** Localized registry names for tag slugs - enriches the search haystack. */
-function tagSearchNames(slugs: string[]): string[] {
-  return slugs.flatMap((s) => {
-    const t = snap().tags.find((x) => x.slug === s);
-    return t ? [t.name_fa, t.name_en] : [];
-  });
-}
-
 export function searchByte(query: string): SearchHit[] {
-  const q = normalizeFa(query);
-  if (!q) return [];
+  if (!normalizeFa(query)) return [];
   const hits: SearchHit[] = [];
+  const snapshot = snap();
+  const ingredientsById = new Map(snapshot.ingredients.map((ingredient) => [ingredient.id, ingredient]));
+  const tagsBySlug = new Map(snapshot.tags.map((tag) => [tag.slug, tag]));
 
-  for (const recipe of snap().recipes) {
-    const haystack = normalizeFa(
-      [recipe.title_fa, recipe.title_en, recipe.description_fa, recipe.description_en, ...recipe.tags, ...tagSearchNames(recipe.tags)].join(" "),
-    );
-    if (haystack.includes(q)) {
+  for (const recipe of snapshot.recipes) {
+    if (matchesSearchTerms(recipeSearchText(recipe, ingredientsById, tagsBySlug), query)) {
       hits.push({
         type: "recipe",
         slug: recipe.slug,
@@ -344,10 +361,7 @@ export function searchByte(query: string): SearchHit[] {
       });
     }
     for (const variation of recipe.variations) {
-      const vHay = normalizeFa(
-        [variation.name_fa, variation.name_en, variation.source].join(" "),
-      );
-      if (vHay.includes(q)) {
+      if (matchesSearchTerms([variation.slug, variation.name_fa, variation.name_en, variation.source].join(" "), query)) {
         hits.push({
           type: "variation",
           slug: variation.slug,
@@ -361,11 +375,8 @@ export function searchByte(query: string): SearchHit[] {
     }
   }
 
-  for (const article of snap().articles) {
-    const haystack = normalizeFa(
-      [article.title_fa, article.title_en, article.excerpt_fa, article.excerpt_en, ...article.tags, ...tagSearchNames(article.tags), ...article.body_fa, ...article.body_en].join(" "),
-    );
-    if (haystack.includes(q)) {
+  for (const article of snapshot.articles) {
+    if (matchesSearchTerms(articleSearchText(article, tagsBySlug), query)) {
       hits.push({
         type: "article",
         slug: article.slug,

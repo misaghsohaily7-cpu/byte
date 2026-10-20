@@ -19,9 +19,10 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
+import { resolveDatabaseUrl } from "./seed-env.mjs";
 
 const env = readFileSync(new URL("../.env", import.meta.url), "utf8");
-const url = (env.match(/DATABASE_URL\s*=\s*"?([^"\r\n]+)"?/) || [])[1];
+const url = resolveDatabaseUrl(process.env.DATABASE_URL, env);
 if (!url) {
   console.error("FATAL: no DATABASE_URL in .env");
   process.exit(1);
@@ -77,33 +78,34 @@ const FACET_AXES = {
 
 /* 2 — densities for common liquids (g/ml); absent rows are skipped ---- */
 const DENSITY = {
-  water: 1.0,
-  milk: 1.03,
-  "olive-oil": 0.92,
+  "water-drinking": 1.0,
+  "milk-whole-pasteurized": 1.03,
+  "olive-oil-extra-virgin": 0.92,
   honey: 1.42,
 };
 
 /* 3 — EU-14 allergen tags on obvious ingredients ---------------------- */
 const ALLERGENS = {
-  "farina-00": ["gluten"],
-  "bread-flour": ["gluten"],
-  "whole-wheat-flour": ["gluten"],
-  milk: ["milk"],
-  egg: ["egg"],
+  "flour-sangak": ["gluten"],
+  "flour-barbari": ["gluten"],
+  "flour-taftoon": ["gluten"],
+  "flour-pastry-cake": ["gluten"],
+  "milk-whole-pasteurized": ["milk"],
+  "low-fat-milk": ["milk"],
+  "egg-whole-fresh": ["egg"],
 };
 
 /* 4 — ingredient → vertical associations (human logic, existing rows) -- */
 const VERTICALS = {
-  "farina-00": ["bakery", "pastry"],
-  "bread-flour": ["bakery", "pastry"],
-  "whole-wheat-flour": ["bakery", "pastry"],
-  "dry-yeast": ["bakery", "pastry"],
-  "fresh-yeast": ["bakery", "pastry"],
-  "diastatic-malt": ["bakery", "pastry"],
-  "sea-salt": ["bakery", "cooking", "health"],
-  sugar: ["bakery", "pastry", "cooking"],
-  "olive-oil": ["bakery", "cooking", "health"],
-  water: ["bakery", "pastry", "cooking", "health", "coffee", "drinks"],
+  "flour-sangak": ["bakery", "health"],
+  "flour-barbari": ["bakery"],
+  "flour-taftoon": ["bakery"],
+  "flour-pastry-cake": ["bakery", "pastry"],
+  "yeast-active-dry": ["bakery", "pastry"],
+  "salt-table": ["bakery", "pastry", "cooking", "health"],
+  "sugar-white-granulated": ["bakery", "pastry", "cooking", "health", "coffee", "drinks"],
+  "olive-oil-extra-virgin": ["bakery", "cooking", "health"],
+  "water-drinking": ["bakery", "pastry", "cooking", "health", "coffee", "drinks"],
 };
 
 /* 5 — per-vertical default builder group (vocabulary tokens) ---------- */
@@ -116,18 +118,16 @@ const VERTICALS = {
  *   no ABV token exists to curate). The flours' stale coffee:BASE value is
  *   pruned by the vocabulary (G10) and resolves to OTHER — flour is not a
  *   coffee row; drinks:BASE stays valid (syrup bases, thickeners). */
-const BAKER_DEFAULTS = { bakery: "FLOURS", pastry: "FLOURS", cooking: "BASE", health: "GRAINS", coffee: "BASE", drinks: "BASE" };
 const DEFAULT_GROUPS = {
-  "farina-00": { ...BAKER_DEFAULTS },
-  "bread-flour": { ...BAKER_DEFAULTS },
-  "whole-wheat-flour": { ...BAKER_DEFAULTS },
-  water: { bakery: "LIQUIDS", pastry: "LIQUIDS", cooking: "LIQUID", health: "FLUIDS", coffee: "WATER", drinks: "BASE" },
-  "dry-yeast": { bakery: "LEAVENING" },
-  "fresh-yeast": { bakery: "LEAVENING" },
-  "sea-salt": { bakery: "SALT", pastry: "FLAVORINGS", cooking: "SEASONING", health: "OTHER" },
-  "olive-oil": { bakery: "FATS", pastry: "FATS", cooking: "FAT", health: "FATS" },
-  sugar: { bakery: "SWEETENERS", pastry: "SUGARS", cooking: "SEASONING", health: "SWEETENERS" },
-  "diastatic-malt": { bakery: "ADD-INS", pastry: "FLAVORINGS" },
+  "flour-sangak": { bakery: "FLOURS", health: "GRAINS" },
+  "flour-barbari": { bakery: "FLOURS" },
+  "flour-taftoon": { bakery: "FLOURS" },
+  "flour-pastry-cake": { bakery: "FLOURS", pastry: "FLOURS" },
+  "water-drinking": { bakery: "LIQUIDS", pastry: "LIQUIDS", cooking: "LIQUID", health: "FLUIDS", coffee: "WATER", drinks: "BASE" },
+  "yeast-active-dry": { bakery: "LEAVENING" },
+  "salt-table": { bakery: "SALT", pastry: "FLAVORINGS", cooking: "SEASONING", health: "OTHER" },
+  "olive-oil-extra-virgin": { bakery: "FATS", cooking: "FAT", health: "FATS" },
+  "sugar-white-granulated": { bakery: "SWEETENERS", pastry: "SUGARS", cooking: "SEASONING", health: "SWEETENERS", coffee: "SWEETENERS", drinks: "SWEETENERS" },
 };
 
 const summary = { facetTags: 0, densities: 0, allergenLinks: 0, verticalLinks: 0, groupDefaults: 0, skipped: [] };
@@ -163,7 +163,9 @@ async function main() {
     }
     if (ALLERGENS[row.id]) {
       const tagRows = await db.tag.findMany({ where: { slug: { in: ALLERGENS[row.id] }, group: "allergen" }, select: { id: true } });
-      data.tags = { set: tagRows.map((t) => ({ id: t.id })) };
+      // Add the canonical allergen link without discarding dietary/technique
+      // tags already curated on the ingredient registry row.
+      data.tags = { connect: tagRows.map((t) => ({ id: t.id })) };
       summary.allergenLinks += tagRows.length;
     }
     if (VERTICALS[row.id]) {

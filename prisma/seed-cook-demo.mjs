@@ -37,10 +37,10 @@ const SOUP = {
   variation: { slug: "classic", nameFa: "کلاسیک", nameEn: "Classic", measureMode: "standard" },
   rows: [
     { ingredientId: "barley", bakersPct: 60, unit: "g" },
-    { ingredientId: "water", bakersPct: 1200, unit: "ml" },
+    { ingredientId: "water-drinking", bakersPct: 1200, unit: "ml" },
     { ingredientId: "milk-whole-pasteurized", bakersPct: 250, unit: "ml" },
     { ingredientId: "onion", bakersPct: 1, unit: "piece" },
-    { ingredientId: "sea-salt", bakersPct: 6, unit: "g" },
+    { ingredientId: "salt-table", bakersPct: 6, unit: "g" },
   ],
 };
 

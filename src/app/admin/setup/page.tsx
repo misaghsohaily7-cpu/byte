@@ -28,7 +28,7 @@ export default async function AdminSetupPage() {
         data-theme="light"
         className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-grotesk),sans-serif]"
       >
-        <div className="w-full max-w-sm border-2 border-ink bg-surface p-6 shadow-hard">
+        <div className="w-full max-w-sm surface-raised p-6">
           <div className="mb-3 flex items-center gap-2">
             <Lock className="h-5 w-5 text-ink-soft" aria-hidden />
             <h1 className="font-mono text-sm font-bold uppercase tracking-widest">

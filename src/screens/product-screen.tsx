@@ -140,7 +140,7 @@ export function ProductScreen({ slug }: { slug: string }) {
                 aria-label={t(ui, "stock_aria")}
                 className={cn(
                   "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
-                  product.in_stock ? "bg-leaf text-surface" : "bg-brand text-surface",
+                  product.in_stock ? "bg-leaf-deep text-surface" : "bg-brand-deep text-surface",
                 )}
               >
                 <span aria-hidden className="inline-block h-2 w-2 bg-current" />

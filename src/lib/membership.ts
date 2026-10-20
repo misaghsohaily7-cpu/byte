@@ -37,7 +37,14 @@ export async function resolveViewer(): Promise<Viewer> {
   const live = await getLiveUser(userId);
   if (!live) return { userId: null, unlocked: false, via: "anonymous" };
 
-  if (isAdminRole(live.role) && sessionVersionMatches(session?.user?.sver, live)) {
+  // A revoked JWT must not keep access to paid content just because its
+  // subscription is still active. Apply the same live session-version gate
+  // used by sensitive APIs before resolving any elevated viewer access.
+  if (!sessionVersionMatches(session?.user?.sver, live)) {
+    return { userId: null, unlocked: false, via: "anonymous" };
+  }
+
+  if (isAdminRole(live.role)) {
     return { userId, unlocked: true, via: "admin" };
   }
 

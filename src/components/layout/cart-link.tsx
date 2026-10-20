@@ -17,7 +17,13 @@ import { UI } from "@/data/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function CartLink({ className }: { className?: string }) {
+export function CartLink({
+  className,
+  showLabel = false,
+}: {
+  className?: string;
+  showLabel?: boolean;
+}) {
   const { isFa } = useLanguage();
   const cartUi = UI.cart as Record<string, string> | undefined;
   const pathname = usePathname();
@@ -32,17 +38,23 @@ export function CartLink({ className }: { className?: string }) {
       size="icon"
       className={cn(
         "relative size-12 rounded-none border-2 border-ink bg-surface text-ink shadow-hard-sm pressable-sm",
-        "hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]",
+        "hover:bg-surface-dim hover:[&>svg]:text-ink focus-visible:ring-[var(--vertical-accent)]",
         onCart && "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]",
         className,
       )}
     >
-      <Link href="/cart" aria-label={`${label} (${count})`} aria-current={onCart ? "page" : undefined}>
-        <ShoppingBag className="h-4 w-4" aria-hidden />
+      <Link
+        href="/cart"
+        aria-label={`${label} (${count})`}
+        title={label}
+        aria-current={onCart ? "page" : undefined}
+      >
+        <ShoppingBag className="h-5 w-5 text-leaf" aria-hidden />
+        {showLabel && <span className="text-xs font-semibold">{label}</span>}
         {count > 0 && (
           <span
             dir="ltr"
-            className="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center border border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink"
+            className="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center border border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink-on-accent"
           >
             {count}
           </span>

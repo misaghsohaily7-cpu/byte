@@ -16,6 +16,7 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { FilterChip } from "@/components/retro/filter-chip";
 import { ProductCard } from "@/components/retro/product-card";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 
 export function ShopScreen() {
   const { t, isFa } = useLanguage();
@@ -41,6 +42,7 @@ export function ShopScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
+      <Breadcrumbs items={[{ label: t(ui, "title") }]} />
       {/* ---------------- header + filter console ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-14">
@@ -50,7 +52,7 @@ export function ShopScreen() {
           <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">{t(ui, "title")}</h1>
           <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">{t(ui, "sub")}</p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm">
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 surface-raised-sm px-4 py-3">
             <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
               {t(ui, "filter_world")}
             </span>
@@ -64,7 +66,9 @@ export function ShopScreen() {
                   <FilterChip
                     key={v.id}
                     active={verticalParam === v.id}
-                    onClick={() => pickWorld(verticalParam === v.id ? "" : v.id)}
+                    onClick={() => pickWorld(verticalParam === v.id ? "" : v.id)}
+
+
                   >
                     {isFa ? v.name_fa : v.name_en}
                   </FilterChip>

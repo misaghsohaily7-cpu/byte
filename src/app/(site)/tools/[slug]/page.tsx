@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { getCalculator, liveCalculatorSlugs } from "@/lib/tools/calculator-registry";
 import { buildCalcPayload } from "@/lib/tools/calc-payload";
 import { CalculatorEngine } from "@/components/retro/calculator-engine";
+import { UI } from "@/data";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 
 /**
  * /tools/[slug] — MEGA P3: the ONE calculator route. Every entry of the
@@ -71,10 +73,22 @@ export default async function CalculatorPage({
   if (!def || def.status !== "live") notFound();
 
   const payload = await buildCalcPayload(def);
+  const ui = UI.tools as Record<string, string>;
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: ui.title_fa, url: "/tools" },
+      { name: def.nameFa, url: `/tools/${def.slug}` },
+    ],
+    "https://byte.food",
+  );
 
   return (
-    <Suspense fallback={LOADING_FALLBACK}>
-      <CalculatorEngine def={def} payload={payload} />
-    </Suspense>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
+      <Suspense fallback={LOADING_FALLBACK}>
+        <CalculatorEngine def={def} payload={payload} />
+      </Suspense>
+    </>
   );
 }

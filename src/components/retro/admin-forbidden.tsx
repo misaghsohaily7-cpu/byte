@@ -17,7 +17,7 @@ export function AdminForbidden({
 }) {
   return (
     <div dir="ltr" className="mx-auto max-w-lg py-10">
-      <div className="border-2 border-ink bg-surface p-6 shadow-hard">
+      <div className="surface-raised p-6">
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-brand" aria-hidden />
           <h1 className="font-mono text-sm font-bold uppercase tracking-widest">
@@ -38,13 +38,13 @@ export function AdminForbidden({
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/admin/content"
-            className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink bg-mustard px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-brand"
+            className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink bg-mustard px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm hover:bg-brand-deep hover:text-cream"
           >
             ← Content desk
           </Link>
           <Link
             href="/admin/approvals"
-            className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink bg-surface px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim"
+            className="inline-flex min-h-[40px] items-center gap-2 surface-raised-sm px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-ink hover:bg-surface-dim"
           >
             Approvals
           </Link>

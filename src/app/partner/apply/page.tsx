@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { requirePartnerPageUser } from "@/lib/partner-guard";
 import { getPartnerByUserId } from "@/lib/repositories/partners";
 import { PartnerApplyForm } from "./apply-form";
 
@@ -19,14 +18,10 @@ export const metadata: Metadata = {
  * bilingual retro client component below.
  */
 export default async function PartnerApplyPage() {
-  const session = await getServerSession(authOptions).catch(() => null);
-  const userId = session?.user?.id;
-  if (!userId) {
-    redirect("/login?callbackUrl=%2Fpartner%2Fapply");
-  }
-  const existing = await getPartnerByUserId(userId);
+  const viewer = await requirePartnerPageUser("/partner/apply");
+  const existing = await getPartnerByUserId(viewer.userId);
   if (existing) {
     redirect("/partner");
   }
-  return <PartnerApplyForm userName={session?.user?.name ?? ""} />;
+  return <PartnerApplyForm userName={viewer.name ?? ""} />;
 }

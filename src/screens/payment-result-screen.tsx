@@ -18,8 +18,8 @@ import { cn } from "@/lib/utils";
 const ui = UI.payments as Bilingual & Record<string, string>;
 
 const STATUS_TONE: Record<string, string> = {
-  paid: "bg-leaf text-surface",
-  cancelled: "bg-mustard text-ink",
+  paid: "bg-leaf-deep text-surface",
+  cancelled: "bg-mustard text-ink-on-accent",
   failed: "bg-ink text-surface",
   pending: "bg-surface-dim text-ink",
 };
@@ -55,7 +55,7 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
       <section className="bg-surface-dim">
         <div className="mx-auto w-full max-w-md px-4 py-10 sm:px-6">
           {!payment ? (
-            <div className="border-2 border-ink bg-surface p-8 text-center shadow-hard">
+            <div className="surface-raised p-8 text-center">
               <FileQuestion className="mx-auto h-10 w-10 text-ink-soft" aria-hidden />
               <p className="mt-5 font-display text-lg font-bold leading-relaxed">
                 {t(ui, "missing")}
@@ -65,7 +65,7 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
               </RetroButton>
             </div>
           ) : (
-            <div className="border-2 border-ink bg-surface shadow-hard">
+            <div className="surface-raised">
               {/* status strip */}
               <div
                 className={cn(

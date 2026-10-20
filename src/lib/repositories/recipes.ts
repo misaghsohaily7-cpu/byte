@@ -4,6 +4,7 @@ import { revalidateContent } from "@/lib/revalidate-content";
 import { defaultMeasureMode } from "@/lib/units";
 import { pruneDefaultGroups } from "@/lib/schemas/ingredient";
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
+import { isRecipePublished, recipePublishBlockers } from "@/lib/recipe-publish-gate";
 
 /**
  * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
@@ -13,13 +14,14 @@ import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
  * Neon lessons applied: every interactive transaction gets explicit
  * { maxWait, timeout } (default 5s dies on Neon RTT — P2028).
  *
- * PUBLISH SEMANTICS (documented decision, worklog Task 38):
- *  - public visibility today is recipe-level (`published` — the mapper the
- *    site consumes has no per-locale filter yet)
- *  - statusFa/statusEn record per-locale intent; publish(locale) raises the
- *    locale status AND the master flag; unpublishing BOTH locales drops the
- *    master flag (hard-hide). True per-locale PUBLIC filtering lands in
- *    R4b-2 (mapper + screens) — the admin UI states this honestly.
+ * PUBLISH SEMANTICS:
+ *  - `published` is the OR of the two locale publication statuses, so the
+ *    master flag can never hide a still-published locale or expose both
+ *    locales after both are unpublished.
+ *  - Public data projections additionally filter variations by `published`;
+ *    editorial preview and admin projections deliberately use separate paths.
+ *  - Every publication entry point calls the shared persisted-data gate before
+ *    exposing a locale publicly.
  */
 
 /* ------------------------------------------------------------------ */
@@ -172,6 +174,66 @@ export type AdminRecipeFull = {
 };
 
 const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
+
+const PUBLISH_GATE_SELECT = {
+  titleFa: true,
+  titleEn: true,
+  servings: true,
+  variations: {
+    where: { published: true },
+    select: {
+      measureMode: true,
+      targetPieces: true,
+      targetWeightPerPieceG: true,
+      steps: true,
+      items: { select: { bakersPct: true, isFlour: true, unit: true } },
+    },
+  },
+} satisfies Prisma.RecipeSelect;
+
+type RecipePublishClient = Pick<Prisma.TransactionClient, "recipe">;
+
+async function getRecipePublishBlockersWith(
+  client: RecipePublishClient,
+  id: string,
+): Promise<string[] | null> {
+  const row = await client.recipe.findUnique({ where: { id }, select: PUBLISH_GATE_SELECT });
+  if (!row) return null;
+  return recipePublishBlockers({
+    titleFa: row.titleFa,
+    titleEn: row.titleEn,
+    servings: row.servings,
+    variations: row.variations.map((variation) => ({
+      measureMode: variation.measureMode,
+      targetPieces: variation.targetPieces,
+      targetWeightPerPieceG: variation.targetWeightPerPieceG,
+      steps: Array.isArray(variation.steps)
+        ? (variation.steps as unknown as { text_fa?: unknown; text_en?: unknown }[])
+        : [],
+      formula: variation.items,
+    })),
+  });
+}
+
+export async function getRecipePublishBlockers(id: string): Promise<string[] | null> {
+  return getRecipePublishBlockersWith(db, id);
+}
+
+export async function assertRecipePublishable(client: RecipePublishClient, id: string): Promise<void> {
+  const blockers = await getRecipePublishBlockersWith(client, id);
+  if (blockers === null) throw new Error("recipe_not_found");
+  if (blockers.length) throw new Error("publish_incomplete");
+}
+
+async function reapproveCreatorEdit(tx: Prisma.TransactionClient, recipeId: string): Promise<void> {
+  const current = await tx.recipe.findUnique({ where: { id: recipeId }, select: { approvalStatus: true } });
+  if (current?.approvalStatus === "approved") {
+    await tx.recipe.update({
+      where: { id: recipeId },
+      data: { approvalStatus: "pending", published: false, statusFa: "draft", statusEn: "draft" },
+    });
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* T1 — auto hydration tagging (bakers-mode formula saves)             */
@@ -856,6 +918,7 @@ export async function updateAdminRecipe(
     base?: RecipeUpdateBase;
     seo?: RecipeSeoFields;
     variations?: VariationMetaUpdate[];
+    reapproveOnEdit?: boolean;
   },
 ): Promise<boolean> {
   const patch: Record<string, unknown> = {};
@@ -893,6 +956,15 @@ export async function updateAdminRecipe(
 
   await db.$transaction(
     async (tx) => {
+      const variationIds = [...new Set((data.variations ?? []).map((v) => v.id))];
+      if (variationIds.length > 0) {
+        const owned = await tx.recipeVariation.findMany({
+          where: { id: { in: variationIds }, recipeId: id },
+          select: { id: true },
+        });
+        if (owned.length !== variationIds.length) throw new Error("foreign_variation");
+      }
+
       if (Object.keys(patch).length > 0) {
         await tx.recipe.update({ where: { id }, data: patch });
       }
@@ -916,6 +988,13 @@ export async function updateAdminRecipe(
         if (steps) vPatch.steps = steps;
         await tx.recipeVariation.update({ where: { id: vid }, data: vPatch });
       }
+      if (data.reapproveOnEdit) await reapproveCreatorEdit(tx, id);
+      else if (
+        data.base?.published === true ||
+        data.variations?.some((variation) => variation.published === true)
+      ) {
+        await assertRecipePublishable(tx, id);
+      }
     },
     TX_OPTS,
   );
@@ -930,9 +1009,15 @@ export async function replaceFormula(
   variationId: string,
   rows: AdminFormulaRow[],
   measure?: { measureMode?: "bakers" | "standard" | "ratio"; ratioLabel?: string | null },
+  reapproveOnEdit = false,
 ): Promise<void> {
   await db.$transaction(
     async (tx) => {
+      const parent = await tx.recipeVariation.findUnique({
+        where: { id: variationId },
+        select: { recipeId: true, published: true },
+      });
+      if (!parent) throw new Error("variation_not_found");
       await tx.formulaItem.deleteMany({ where: { variationId } });
       // dedupe by ingredientId (join table is @@unique(variationId, ingredientId))
       const seen = new Set<string>();
@@ -968,6 +1053,8 @@ export async function replaceFormula(
       }
       // T1 — auto hydration tag on bakers-mode saves (family-level m2m)
       await syncHydrationTag(tx, variationId, unique, measure?.measureMode);
+      if (reapproveOnEdit) await reapproveCreatorEdit(tx, parent.recipeId);
+      else if (parent.published) await assertRecipePublishable(tx, parent.recipeId);
     },
     TX_OPTS,
   );
@@ -1038,6 +1125,7 @@ export type VariationFullUpdate = {
   /** UNIFIED QUANTITY MODEL — optional; omitted = unchanged (legacy safe) */
   measureMode?: "bakers" | "standard" | "ratio";
   ratioLabel?: string | null;
+  reapproveOnEdit?: boolean;
 };
 
 /**
@@ -1053,7 +1141,12 @@ export async function updateAdminVariationFull(
 ): Promise<boolean> {
   await db.$transaction(
     async (tx) => {
-      const { steps, formula, ...meta } = data;
+      const parent = await tx.recipeVariation.findUnique({
+        where: { id: variationId },
+        select: { recipeId: true },
+      });
+      if (!parent) throw new Error("variation_not_found");
+      const { steps, formula, reapproveOnEdit, ...meta } = data;
       await tx.recipeVariation.update({
         where: { id: variationId },
         data: { ...meta, steps },
@@ -1090,6 +1183,8 @@ export async function updateAdminVariationFull(
       }
       // T1 — auto hydration tag on bakers-mode saves (family-level m2m)
       await syncHydrationTag(tx, variationId, unique, data.measureMode);
+      if (reapproveOnEdit) await reapproveCreatorEdit(tx, parent.recipeId);
+      else if (meta.published) await assertRecipePublishable(tx, parent.recipeId);
     },
     TX_OPTS,
   );
@@ -1224,9 +1319,14 @@ export async function cloneVariation(vid: string): Promise<{ id: string; slug: s
   return result;
 }
 
-export async function deleteVariation(vid: string): Promise<boolean> {
+export async function deleteVariation(vid: string, reapproveOnEdit = false): Promise<boolean> {
   try {
-    await db.recipeVariation.delete({ where: { id: vid } });
+    await db.$transaction(async (tx) => {
+      const variation = await tx.recipeVariation.findUnique({ where: { id: vid }, select: { recipeId: true } });
+      if (!variation) throw new Error("variation_not_found");
+      await tx.recipeVariation.delete({ where: { id: vid } });
+      if (reapproveOnEdit) await reapproveCreatorEdit(tx, variation.recipeId);
+    }, TX_OPTS);
     return true;
   } catch {
     return false;
@@ -1249,27 +1349,32 @@ export async function setRecipePublish(
   locale: "fa" | "en" | "all",
   action: "publish" | "unpublish",
 ): Promise<PublishOutcome | null> {
-  const recipe = await db.recipe.findUnique({
-    where: { id },
-    select: { tagSlugs: true, statusFa: true, statusEn: true },
-  });
-  if (!recipe) return null;
+  const outcome = await db.$transaction(async (tx) => {
+    const recipe = await tx.recipe.findUnique({
+      where: { id },
+      select: { tagSlugs: true, statusFa: true, statusEn: true },
+    });
+    if (!recipe) return null;
+    if (action === "publish") await assertRecipePublishable(tx, id);
 
-  let statusFa = recipe.statusFa;
-  let statusEn = recipe.statusEn;
-  if (locale === "fa" || locale === "all") {
-    statusFa = action === "publish" ? "published" : "draft";
-  }
-  if (locale === "en" || locale === "all") {
-    statusEn = action === "publish" ? "published" : "draft";
-  }
-  // master visibility: on when ANY locale is published (mapper contract)
-  const published =
-    action === "publish" ? true : !(statusFa === "published" || statusEn === "published");
+    const statusFa = locale === "fa" || locale === "all"
+      ? (action === "publish" ? "published" : "draft")
+      : recipe.statusFa;
+    const statusEn = locale === "en" || locale === "all"
+      ? (action === "publish" ? "published" : "draft")
+      : recipe.statusEn;
+    const published = isRecipePublished(statusFa, statusEn);
+    await tx.recipe.update({ where: { id }, data: { statusFa, statusEn, published } });
+    return {
+      published,
+      statusFa,
+      statusEn,
+      tagSlugs: (recipe.tagSlugs as string[] | null) ?? [],
+    };
+  }, TX_OPTS);
+  if (!outcome) return null;
 
-  await db.recipe.update({ where: { id }, data: { statusFa, statusEn, published } });
-
-  const tagSlugs = (recipe.tagSlugs as string[] | null) ?? [];
+  const { published, statusFa, statusEn, tagSlugs } = outcome;
   const touched = revalidateContent({ tags: tagSlugs });
   return { published, statusFa, statusEn, touched };
 }

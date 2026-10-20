@@ -12,6 +12,8 @@ export type CookTimer = {
   /** seconds remaining (0 when done) */
   remaining: number;
   running: boolean;
+  /** wall-clock deadline used to avoid drift while the tab is throttled */
+  deadlineAt?: number;
 };
 
 export function createTimer(id: string, label: string, seconds: number): CookTimer {
@@ -34,10 +36,10 @@ export function isComplete(t: CookTimer): boolean {
 }
 
 export type TimerAction =
-  | { type: "start"; id: string }
-  | { type: "pause"; id: string }
+  | { type: "start"; id: string; at?: number }
+  | { type: "pause"; id: string; at?: number }
   | { type: "reset"; id: string }
-  | { type: "tick"; id: string; by?: number }
+  | { type: "tick"; id: string; by?: number; at?: number }
   | { type: "remove"; id: string };
 
 /** Immutable reducer over a list of concurrent timers. */
@@ -46,15 +48,28 @@ export function reduceTimers(timers: CookTimer[], action: TimerAction): CookTime
     if (t.id !== action.id) return t;
     switch (action.type) {
       case "start":
-        return isComplete(t) ? t : { ...t, running: true };
-      case "pause":
-        return { ...t, running: false };
+        return isComplete(t) ? t : { ...t, running: true, deadlineAt: (action.at ?? Date.now()) + t.remaining * 1000 };
+      case "pause": {
+        const now = action.at ?? Date.now();
+        const remaining = t.deadlineAt === undefined ? t.remaining : Math.max(0, Math.ceil((t.deadlineAt - now) / 1000));
+        return { ...t, remaining, running: false, deadlineAt: undefined };
+      }
       case "reset":
-        return { ...t, remaining: t.duration, running: false };
+        return { ...t, remaining: t.duration, running: false, deadlineAt: undefined };
       case "tick": {
-        const by = action.by ?? 1;
-        const remaining = Math.max(0, t.remaining - by);
-        return { ...t, remaining, running: remaining > 0 ? t.running : false };
+        const now = action.at ?? Date.now();
+        const manualTick = action.at === undefined && action.by !== undefined;
+        const remaining = manualTick
+          ? Math.max(0, t.remaining - (action.by ?? 1))
+          : t.deadlineAt === undefined
+            ? Math.max(0, t.remaining - 1)
+            : Math.max(0, Math.ceil((t.deadlineAt - now) / 1000));
+        const deadlineAt = remaining <= 0
+          ? undefined
+          : manualTick
+            ? now + remaining * 1000
+            : t.deadlineAt;
+        return { ...t, remaining, running: remaining > 0 ? t.running : false, deadlineAt };
       }
       case "remove":
         return t;

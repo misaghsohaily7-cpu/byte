@@ -1,0 +1,165 @@
+{
+  "sourceCommit": "f10353a",
+  "database": "fully stubbed; no connections",
+  "probes": [
+    {
+      "id": "F01",
+      "observed": {
+        "crossRecipeVariationUpdate": {
+          "table": "variation",
+          "where": {
+            "id": "foreign-variation"
+          },
+          "data": {
+            "nameFa": "changed"
+          }
+        }
+      }
+    },
+    {
+      "id": "F02",
+      "observed": {
+        "callerRole": "influencer",
+        "status": 200,
+        "privilegedFieldsWritten": {
+          "published": true,
+          "authorId": null
+        }
+      }
+    },
+    {
+      "id": "F05",
+      "observed": {
+        "published": true,
+        "statusFa": "draft",
+        "statusEn": "draft",
+        "touched": []
+      }
+    },
+    {
+      "id": "F04",
+      "observed": {
+        "oldVersion": 1,
+        "liveVersion": 9,
+        "renewedVersion": 9
+      }
+    },
+    {
+      "id": "F06",
+      "observed": {
+        "publicVariationSlugs": [
+          "draft"
+        ],
+        "variationFilter": null
+      }
+    },
+    {
+      "id": "F10",
+      "observed": {
+        "storedMode": "bakers",
+        "mappedMode": null,
+        "cookMode": "standard",
+        "targetBatchG": 1000,
+        "actualBatchG": 160
+      }
+    },
+    {
+      "id": "F11",
+      "observed": {
+        "storedServings": 4,
+        "mappedServings": null,
+        "baseAmount": 100,
+        "targetServings": 2,
+        "actualAmount": 200,
+        "expectedAmount": 50
+      }
+    },
+    {
+      "id": "F12",
+      "observed": {
+        "declaredDoughG": 1000,
+        "receiptMassG": 618.320610687023,
+        "expectedReceiptMassG": 1000
+      }
+    },
+    {
+      "id": "F07",
+      "observed": {
+        "soupBlockers": [
+          {
+            "code": "flour",
+            "label": "≥1 flour in formula"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F17",
+      "observed": {
+        "beforeRollupUnique": 1,
+        "afterRollupUnique": 2
+      }
+    },
+    {
+      "id": "F18",
+      "observed": {
+        "recoveredDayGraceStillSet": "2026-10-01T00:00:00.000Z",
+        "nextDayTier": "silver",
+        "expectedNewGrace": "gold retained for new 30-day grace"
+      }
+    },
+    {
+      "id": "F08-model",
+      "observed": {
+        "reducerStatus": "dirty",
+        "autosaveDirty": false,
+        "tickerWouldRun": false
+      }
+    },
+    {
+      "id": "F09-model",
+      "observed": {
+        "snapshotAfterOneRedo": "B",
+        "bridgeCanRedo": false,
+        "stackCanRedo": true
+      }
+    },
+    {
+      "id": "F19",
+      "observed": {
+        "storedStandardAmounts": [
+          "500 ml Water",
+          "2 tbsp Oil"
+        ],
+        "emittedIngredients": [
+          "100 g Water",
+          "0 g Oil"
+        ],
+        "emittedNutrition": {
+          "@type": "NutritionInformation",
+          "calorie": "100 kcal"
+        }
+      }
+    },
+    {
+      "id": "F25",
+      "observed": {
+        "coverage": {
+          "covered": 1,
+          "total": 1
+        },
+        "sourceProtein": null,
+        "displayedProteinG": 0
+      }
+    },
+    {
+      "id": "F21",
+      "observed": {
+        "requestFields": [
+          "bioFa"
+        ],
+        "resultingHandle": null
+      }
+    }
+  ]
+}

@@ -127,13 +127,13 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
               )
             }
             disabled={items.length === 0}
-            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-surface font-mono text-[11px] font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim disabled:opacity-50"
+            className="flex min-h-[40px] items-center gap-2 surface-raised-sm font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-surface-dim disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden /> Download CSV
           </Button>
           <Button
             asChild
-            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
+            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
           >
             <Link href="/admin/recipes/new">
               <Plus className="h-4 w-4" aria-hidden /> New recipe
@@ -154,7 +154,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
             }}
             placeholder="Search title fa/en or slug…"
             aria-label="Search recipes"
-            className="h-10 border-2 border-ink bg-surface pl-9 font-mono text-sm shadow-hard-sm"
+            className="h-10 surface-raised-sm pl-9 font-mono text-sm"
           />
         </div>
         <Select
@@ -191,7 +191,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
           <li key={r.id}>
             <Link
               href={`/admin/recipes/${r.slug}/edit`}
-              className="block border-2 border-ink bg-surface p-3 shadow-hard-sm"
+              className="block surface-raised-sm p-3"
             >
               <span dir="rtl" className="block text-sm font-semibold">{r.titleFa}</span>
               <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -214,7 +214,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
         ))}
       </ul>
 
-      <div className="hidden border-2 border-ink bg-surface shadow-hard md:block">
+      <div className="hidden surface-raised md:block">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Recipe families</caption>
@@ -290,7 +290,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
             variant="outline"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="min-h-[36px] border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm"
+            className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase"
           >
             ← prev
           </Button>
@@ -301,7 +301,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
             variant="outline"
             disabled={page >= pages}
             onClick={() => setPage((p) => p + 1)}
-            className="min-h-[36px] border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm"
+            className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase"
           >
             next →
           </Button>

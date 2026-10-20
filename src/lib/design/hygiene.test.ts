@@ -26,7 +26,6 @@ describe("D2 — dead shadcn primitives removed", () => {
     "accordion",
     "aspect-ratio",
     "avatar",
-    "badge",
     "breadcrumb",
     "card",
     "collapsible",

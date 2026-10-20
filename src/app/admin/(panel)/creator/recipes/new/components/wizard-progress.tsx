@@ -23,7 +23,7 @@ export function WizardProgress({ current }: { current: 1 | 2 | 3 | 4 }) {
                 aria-current={active ? "step" : undefined}
                 className={cn(
                   "flex h-9 w-9 items-center justify-center border-2 border-ink font-mono text-sm font-bold",
-                  active ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : done ? "bg-leaf text-surface" : "bg-surface text-ink-soft",
+                  active ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : done ? "bg-leaf-deep text-surface" : "bg-surface text-ink-soft",
                 )}
               >
                 {done ? "✓" : s.n}

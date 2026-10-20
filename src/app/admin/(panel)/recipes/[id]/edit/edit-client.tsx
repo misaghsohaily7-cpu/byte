@@ -33,6 +33,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { buildEditSnapshot } from "@/lib/editor/edit-snapshot";
+import { UndoStack, UNDO_STACK_MAX, type UndoBridge } from "@/lib/editor/undo-stack";
 import { ImageUpload } from "@/components/admin/image-upload";
 import type { AuthorOption } from "@/lib/repositories/users";
 import {
@@ -138,6 +139,8 @@ export function RecipeEditClient({
   tags,
   ingredients,
   onDirtyChange,
+  onHistoryBridge,
+  onHistoryChange,
 }: {
   recipe: RecipeEditData;
   authors: AuthorOption[];
@@ -147,6 +150,8 @@ export function RecipeEditClient({
   ingredients: IngredientOption[];
   /** U — reports dirty state to the shared EditorShell save-status badge */
   onDirtyChange?: (dirty: boolean) => void;
+  onHistoryBridge?: (bridge: UndoBridge | null) => void;
+  onHistoryChange?: () => void;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -343,6 +348,100 @@ export function RecipeEditClient({
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
   const cleanRef = useRef(snapshot);
+  const familyHistoryRef = useRef(new UndoStack(UNDO_STACK_MAX));
+  const familyRedoRef = useRef<string[]>([]);
+  const previousSnapshotRef = useRef(snapshot);
+  const restoringHistoryRef = useRef(false);
+  const historyCallbackRef = useRef(onHistoryChange);
+  historyCallbackRef.current = onHistoryChange;
+  const bridgeCallbackRef = useRef(onHistoryBridge);
+  bridgeCallbackRef.current = onHistoryBridge;
+
+  function restoreFamilySnapshot(json: string) {
+    const value = JSON.parse(json) as Record<string, unknown>;
+    restoringHistoryRef.current = true;
+    setAuthorId(String(value.authorId ?? ""));
+    setTitleFa(String(value.titleFa ?? ""));
+    setTitleEn(String(value.titleEn ?? ""));
+    setDescriptionFa(String(value.descriptionFa ?? ""));
+    setDescriptionEn(String(value.descriptionEn ?? ""));
+    setStoryFa(String(value.storyFa ?? ""));
+    setStoryEn(String(value.storyEn ?? ""));
+    setImage(String(value.image ?? ""));
+    setDifficulty(String(value.difficulty ?? "medium"));
+    setPrepMin(String(value.prepMin ?? "0"));
+    setCookMin(String(value.cookMin ?? "0"));
+    setFeatured(Boolean(value.featured));
+    setIsPro(Boolean(value.isPro));
+    setVerticalId(String(value.verticalId ?? ""));
+    setCategory(String(value.category ?? ""));
+    setSelectedTags(new Set(Array.isArray(value.tags) ? value.tags.map(String) : []));
+    setMetaTitleFa(String(value.metaTitleFa ?? ""));
+    setMetaTitleEn(String(value.metaTitleEn ?? ""));
+    setMetaDescriptionFa(String(value.metaDescriptionFa ?? ""));
+    setMetaDescriptionEn(String(value.metaDescriptionEn ?? ""));
+    setServings(String(value.servings ?? "4"));
+    setNutrition(Array.isArray(value.nutrition) ? value.nutrition as NutritionRow[] : []);
+    setEquipment(Array.isArray(value.equipment) ? value.equipment as EquipmentRow[] : []);
+    setTips(Array.isArray(value.tips) ? value.tips as TipRow[] : []);
+    setRestMin(String(value.restMin ?? ""));
+    setVideoUrl(String(value.videoUrl ?? ""));
+    setSafetyFa(String(value.safetyFa ?? ""));
+    setSafetyEn(String(value.safetyEn ?? ""));
+    setWhyWorksFa(String(value.whyWorksFa ?? ""));
+    setWhyWorksEn(String(value.whyWorksEn ?? ""));
+    setFaq(Array.isArray(value.faq) ? value.faq as FaqRow[] : []);
+    setSchedule(Array.isArray(value.schedule) ? value.schedule as ScheduleRow[] : []);
+    setCare((value.care && typeof value.care === "object" ? value.care : {}) as CareShape);
+    setTroubleshoot(Array.isArray(value.troubleshoot) ? value.troubleshoot as TroubleshootRow[] : []);
+    setTempGuide(Array.isArray(value.tempGuide) ? value.tempGuide as TempGuideRow[] : []);
+    setSubs(Array.isArray(value.subs) ? value.subs as SubstitutionRow[] : []);
+    setBrew((value.brew && typeof value.brew === "object" ? value.brew : {}) as BrewShape);
+    setServe((value.serve && typeof value.serve === "object" ? value.serve : {}) as ServeShape);
+  }
+
+  const undoFamily = () => {
+    familyRedoRef.current.push(snapshotRef.current);
+    const previous = familyHistoryRef.current.undo();
+    if (previous) restoreFamilySnapshot(previous.snapshot);
+    else familyRedoRef.current.pop();
+    historyCallbackRef.current?.();
+  };
+  const redoFamily = () => {
+    const forward = familyRedoRef.current.pop();
+    if (forward) {
+      familyHistoryRef.current.redo();
+      restoreFamilySnapshot(forward);
+    }
+    historyCallbackRef.current?.();
+  };
+
+  useEffect(() => {
+    bridgeCallbackRef.current?.({
+      undo: undoFamily,
+      redo: redoFamily,
+      canUndo: () => familyHistoryRef.current.canUndo(),
+      canRedo: () => familyRedoRef.current.length > 0,
+      lastLabel: () => familyHistoryRef.current.lastLabel(),
+    });
+    return () => bridgeCallbackRef.current?.(null);
+  }, []);
+
+  useEffect(() => {
+    if (restoringHistoryRef.current) {
+      restoringHistoryRef.current = false;
+      previousSnapshotRef.current = snapshot;
+      historyCallbackRef.current?.();
+      return;
+    }
+    if (previousSnapshotRef.current !== snapshot) {
+      familyHistoryRef.current.push(previousSnapshotRef.current, "Family fields edit");
+      familyRedoRef.current = [];
+      previousSnapshotRef.current = snapshot;
+      historyCallbackRef.current?.();
+    }
+  }, [snapshot]);
+
   useEffect(() => {
     dirtyCbRef.current?.(snapshot !== cleanRef.current);
   }, [snapshot]);
@@ -391,6 +490,7 @@ export function RecipeEditClient({
       return;
     }
     setSaving(true);
+    const savingSnapshot = snapshotRef.current;
     /* R1/P3 — "" → null (clear); garbage numerics also clear (server zod
        would 400 them, client is the courtesy layer). */
     const numOrNull = (v: unknown): number | null => {
@@ -528,8 +628,8 @@ export function RecipeEditClient({
         description: `${recipe.slug} updated — public pages revalidated.`,
       });
       router.refresh();
-      cleanRef.current = snapshotRef.current;
-      dirtyCbRef.current?.(false);
+      cleanRef.current = savingSnapshot;
+      dirtyCbRef.current?.(snapshotRef.current !== savingSnapshot);
     } catch (err) {
       toast({
         title: "Save failed",
@@ -670,7 +770,7 @@ export function RecipeEditClient({
   return (
     <div className="space-y-6">
       {/* ---- basics ---- */}
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
         </p>
@@ -805,7 +905,7 @@ export function RecipeEditClient({
       </section>
 
       {/* ---- times (T1) — cook input lives here now; prep stays in BASICS ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TIMES.SYS
         </p>
@@ -834,7 +934,7 @@ export function RecipeEditClient({
         </div>
         {totalTime !== null && (
           <p className="mt-3">
-            <span className="border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm">
+            <span className="border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm">
               TOTAL = {totalTime} MIN
             </span>
             <span className="ms-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
@@ -845,7 +945,7 @@ export function RecipeEditClient({
       </section>
 
       {/* ---- meta (PHASE 1.2) ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           META.SYS
         </p>
@@ -910,7 +1010,7 @@ export function RecipeEditClient({
       />
 
       {/* ---- media (T1) ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           MEDIA.SYS
         </p>
@@ -928,7 +1028,7 @@ export function RecipeEditClient({
       </section>
 
       {/* ---- story: why it works + safety (T1) ---- */}
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STORY.SYS
         </p>
@@ -981,7 +1081,7 @@ export function RecipeEditClient({
       </section>
 
       {/* ---- care (T1) — fixed 3 bilingual blocks inside careJson ---- */}
-      <section hidden={!cfgHas("CARE")} className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section hidden={!cfgHas("CARE")} className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           CARE.SYS
         </p>
@@ -1111,7 +1211,7 @@ export function RecipeEditClient({
       />
 
       {/* ---- state ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
@@ -1132,7 +1232,7 @@ export function RecipeEditClient({
       </section>
 
       {/* ---- author ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           AUTHOR.SYS
         </p>
@@ -1162,7 +1262,7 @@ export function RecipeEditClient({
       </section>
 
       {/* ---- tags ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TAGS.REG ({selectedTags.size} selected)
         </p>
@@ -1196,7 +1296,7 @@ export function RecipeEditClient({
       <VariationSection recipe={recipe} />
 
       {/* ---- SEO ---- */}
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SEO.DAT
         </p>
@@ -1245,7 +1345,7 @@ export function RecipeEditClient({
       </section>
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="flex items-center gap-3 surface-raised p-4">
         <Button
           type="button"
           onClick={onSave}
@@ -1259,7 +1359,7 @@ export function RecipeEditClient({
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/content")}
-          className="min-h-[40px] border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm"
+          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Cancel
         </Button>

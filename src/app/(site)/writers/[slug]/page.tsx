@@ -80,7 +80,7 @@ export default async function WriterPage({
             ) : (
               <span
                 aria-hidden
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface font-display text-3xl font-bold text-ink shadow-hard-sm"
+                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full surface-raised-sm font-display text-3xl font-bold text-ink"
               >
                 {author.name.slice(0, 1).toUpperCase()}
               </span>
@@ -93,7 +93,7 @@ export default async function WriterPage({
               <p className="mt-2 flex flex-wrap items-center gap-2">
                 <span
                   dir="rtl"
-                  className="inline-flex items-center border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm"
+                  className="inline-flex items-center border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm"
                 >
                   {author.role === "admin" || author.role === "editor"
                     ? "سردبیر / EDITOR"
@@ -140,7 +140,7 @@ export default async function WriterPage({
                 <li key={a.slug}>
                   <Link
                     href={`/log/${a.slug}`}
-                    className="flex min-h-[44px] items-center justify-between gap-3 border-2 border-ink bg-surface px-3 py-2 shadow-hard-sm transition-colors hover:bg-surface-dim"
+                    className="flex min-h-[44px] items-center justify-between gap-3 surface-raised-sm px-3 py-2 transition-colors hover:bg-surface-dim"
                   >
                     <span dir="rtl" className="truncate text-sm font-semibold">
                       {a.title_fa}
@@ -171,7 +171,7 @@ export default async function WriterPage({
                 <li key={r.slug}>
                   <Link
                     href={`/recipes/${r.slug}`}
-                    className="flex min-h-[44px] items-center justify-between gap-3 border-2 border-ink bg-surface px-3 py-2 shadow-hard-sm transition-colors hover:bg-surface-dim"
+                    className="flex min-h-[44px] items-center justify-between gap-3 surface-raised-sm px-3 py-2 transition-colors hover:bg-surface-dim"
                   >
                     <span dir="rtl" className="truncate text-sm font-semibold">
                       {r.title_fa}

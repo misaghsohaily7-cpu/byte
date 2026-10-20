@@ -42,7 +42,7 @@ function StatCard({
   tone: string;
 }) {
   return (
-    <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <div className="surface-raised p-4">
       <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
       </p>
@@ -75,7 +75,7 @@ export default async function CreatorDashboardPage() {
   return (
     <div className="space-y-6" dir="ltr">
       {/* ── welcome banner ── */}
-      <section className="border-2 border-ink bg-surface p-5 shadow-hard">
+      <section className="surface-raised p-5">
         <div className="flex flex-wrap items-center gap-4">
           {profile?.avatar ? (
             <img
@@ -121,7 +121,7 @@ export default async function CreatorDashboardPage() {
       </section>
 
       {/* ── I8 creator tier card ── */}
-      <section aria-label="Your creator tier" className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section aria-label="Your creator tier" className="surface-raised p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">🏆 Your creator tier</h2>
           <span className={`inline-flex items-center gap-1 border-2 px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-widest ${TIER_CONFIG[tier].chip}`}>
@@ -177,14 +177,14 @@ export default async function CreatorDashboardPage() {
         </Link>
         <Link
           href="/admin/creator/recipes"
-          className="flex min-h-[44px] items-center gap-2 border-2 border-ink bg-surface px-4 font-mono text-xs font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim"
+          className="flex min-h-[44px] items-center gap-2 surface-raised-sm px-4 font-mono text-xs font-bold uppercase tracking-wider hover:bg-surface-dim"
         >
           My recipes
         </Link>
         {handle && (
           <Link
             href={`/creators/${handle}`}
-            className="flex min-h-[44px] items-center gap-2 border-2 border-ink bg-surface px-4 font-mono text-xs font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim"
+            className="flex min-h-[44px] items-center gap-2 surface-raised-sm px-4 font-mono text-xs font-bold uppercase tracking-wider hover:bg-surface-dim"
           >
             View my public profile
           </Link>
@@ -192,7 +192,7 @@ export default async function CreatorDashboardPage() {
       </section>
 
       {/* ── recent activity ── */}
-      <section aria-label="Recent recipes" className="border-2 border-ink bg-surface shadow-hard">
+      <section aria-label="Recent recipes" className="surface-raised">
         <div className="flex items-center justify-between border-b-2 border-ink px-4 py-3">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Recent recipes</h2>
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">newest edits</span>
@@ -211,7 +211,7 @@ export default async function CreatorDashboardPage() {
                 <CreatorStatusBadge recipe={r} />
                 <Link
                   href={`/admin/recipes/${r.id}/edit`}
-                  className="flex min-h-[36px] items-center border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm hover:bg-surface-dim"
+                  className="flex min-h-[36px] items-center surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface-dim"
                 >
                   Edit
                 </Link>

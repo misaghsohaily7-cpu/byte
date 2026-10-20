@@ -99,7 +99,7 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
             return (
               <li
                 key={r.id}
-                className="flex flex-wrap items-center gap-3 border-2 border-ink bg-surface p-3 shadow-hard"
+                className="flex flex-wrap items-center gap-3 surface-raised p-3"
               >
                 {r.image ? (
                   <img
@@ -146,7 +146,7 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
                       type="button"
                       disabled={busyId === r.id}
                       onClick={() => void submitForApproval(r)}
-                      className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink hover:bg-mustard/80 disabled:opacity-50"
+                      className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent hover:bg-mustard/80 disabled:opacity-50"
                     >
                       {busyId === r.id ? (
                         <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -173,7 +173,7 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
       )}
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               Delete this recipe?
@@ -184,7 +184,7 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

@@ -43,16 +43,14 @@ export default async function RecipesPage({
 }: {
   searchParams: Promise<{ vertical?: string | string[] }>;
 }) {
-  /* SEO1c — ItemList through the single @/lib/seo/jsonld source. A
-     ?vertical=X filter narrows the list honestly (only the families in that
-     world); the client screen keeps the same filter semantics. */
+  /* SEO1c — ItemList describes the canonical directory. Search and facet
+     query strings are shareable UI state, not separate indexable collections. */
   const { vertical: vp } = await searchParams;
   const verticalParam = Array.isArray(vp) ? vp[0] : vp;
   const all = await getRecipes();
-  const recipes = verticalParam ? all.filter((r) => r.vertical === verticalParam) : all;
   const vertical = verticalParam ? await getVertical(verticalParam) : undefined;
   const jsonLd = buildItemListJsonLd(
-    recipes.map((recipe) => ({
+    all.map((recipe) => ({
       name: recipe.title_fa,
       url: `/recipes/${recipe.slug}`,
       image: recipe.image,

@@ -8,16 +8,19 @@
  * with reading time · CRUMB empty state.
  */
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { BookOpenText, CalendarDays, Hash, Search, SlidersHorizontal, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getArticles, getArticleTags, getVerticals } from "@/data/client";
-import { getVerticalColor } from "@/lib/vertical-colors";
+import { UI, getArticles, getArticleTags, getReadingMinutes, getTags, getVerticals, normalizeFa } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { ArticleCard } from "@/components/retro/article-card";
-import { FilterChip } from "@/components/retro/filter-chip";
-import { cn } from "@/lib/utils";
+import { PlaylistShelf } from "@/components/retro/playlist-shelf";
+import { FacetOption } from "@/components/retro/facet-option";
+import { matchesArticleFilters } from "@/lib/public-content-filters";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function LogScreen() {
   const { t, isFa } = useLanguage();
@@ -25,26 +28,29 @@ export function LogScreen() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
   const verticalParam = searchParams.get("vertical") ?? "";
-  const tagParam = searchParams.get("tag") ?? "";
+  const queryParam = searchParams.get("q") ?? "";
+  const [topicQuery, setTopicQuery] = useState("");
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const selectedTagSlugs = useMemo(() => [...new Set(new URLSearchParams(searchParamsKey).getAll("tag"))], [searchParamsKey]);
+  const authorSlug = searchParams.get("author") ?? "";
+  const readTime = ["short", "medium", "long"].includes(searchParams.get("reading") ?? "") ? searchParams.get("reading") ?? "" : "";
+  const sort = searchParams.get("sort") === "oldest" ? "oldest" : "newest";
 
   const verticals = getVerticals();
   const activeVertical = verticals.find((v) => v.id === verticalParam);
+  const allTags = useMemo(() => getTags(), []);
+  const tagsBySlug = useMemo(() => new Map(allTags.map((tag) => [tag.slug, tag])), [allTags]);
+  const tagCounts = useMemo(() => getArticleTags(), []);
 
   /** articles are date-desc out of the data layer */
   const all = useMemo(() => getArticles(), []);
-  const filtered = useMemo(
-    () =>
-      all.filter(
-        (a) =>
-          (!verticalParam || a.vertical === verticalParam) &&
-          (!tagParam || a.tags.includes(tagParam)),
-      ),
-    [all, verticalParam, tagParam],
-  );
-
-  /** tag universe with counts (over ALL articles, independent of filters) */
-  const tags = useMemo(() => getArticleTags(), []);
+  const authors = useMemo(() => {
+    const bySlug = new Map<string, { slug: string; name: string }>();
+    for (const article of all) if (article.author?.slug) bySlug.set(article.author.slug, { slug: article.author.slug, name: article.author.name });
+    return [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name, isFa ? "fa" : "en"));
+  }, [all, isFa]);
 
   /** per-world counts for the chips (over ALL articles, not the filtered set) */
   const counts = useMemo(() => {
@@ -57,6 +63,24 @@ export function LogScreen() {
   const populated = verticals.filter((v) => (counts.get(v.id) ?? 0) > 0);
   const lastCommit = all[0]?.publish_date ?? "—";
 
+  const filtered = useMemo(() => all.filter((article) => {
+    const minutes = getReadingMinutes(article, isFa ? "fa" : "en");
+    const readTimeMatches = readTime === "short" ? minutes <= 5
+      : readTime === "medium" ? minutes >= 6 && minutes <= 10
+        : readTime === "long" ? minutes >= 11 : true;
+    return readTimeMatches && matchesArticleFilters(article, {
+      query: queryParam,
+      tagSlugs: selectedTagSlugs,
+      vertical: verticalParam,
+      authorSlug,
+    }, tagsBySlug, minutes);
+  }).sort((a, b) => sort === "oldest"
+    ? a.publish_date.localeCompare(b.publish_date)
+    : b.publish_date.localeCompare(a.publish_date)), [all, isFa, readTime, queryParam, selectedTagSlugs, verticalParam, authorSlug, sort, tagsBySlug]);
+
+  const hasFilters = Boolean(queryParam || verticalParam || selectedTagSlugs.length || authorSlug || readTime || sort === "oldest");
+  const activeFilterCount = Number(Boolean(queryParam || verticalParam || authorSlug || readTime || sort === "oldest")) + selectedTagSlugs.length;
+
   /** filter state IS the URL (replace — back button stays on the unfiltered log) */
   function replaceParams(next: URLSearchParams) {
     const qs = next.toString();
@@ -64,19 +88,47 @@ export function LogScreen() {
   }
 
   function pickWorld(id: string) {
-    const next = new URLSearchParams();
+    const next = new URLSearchParams(searchParams.toString());
     if (id) next.set("vertical", id);
-    if (tagParam) next.set("tag", tagParam);
+    else next.delete("vertical");
     replaceParams(next);
   }
 
-  /** tag chips toggle; the world filter rides along in the URL */
-  function pickTag(tag: string) {
-    const next = new URLSearchParams();
-    if (verticalParam) next.set("vertical", verticalParam);
-    if (tag) next.set("tag", tag);
+  function toggleTag(tag: string) {
+    const next = new URLSearchParams(searchParams.toString());
+    const selected = next.getAll("tag");
+    next.delete("tag");
+    const updated = selected.includes(tag) ? selected.filter((item) => item !== tag) : [...selected, tag];
+    updated.sort((a, b) => a.localeCompare(b));
+    updated.forEach((item) => next.append("tag", item));
     replaceParams(next);
   }
+
+  function setParam(key: string, value: string) {
+    const next = new URLSearchParams(searchParams.toString());
+    if (value) next.set(key, value);
+    else next.delete(key);
+    replaceParams(next);
+  }
+
+  function clearFilters() {
+    setTopicQuery("");
+    replaceParams(new URLSearchParams());
+  }
+
+  function submitQuery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setParam("q", String(new FormData(event.currentTarget).get("q") ?? "").trim());
+  }
+
+  const topicOptions = useMemo(() => tagCounts
+    .map(({ tag: slug, count }) => ({ slug, count, tag: tagsBySlug.get(slug) }))
+    .filter(({ slug, tag }) => {
+      const query = normalizeFa(topicQuery);
+      if (!query) return false;
+      return [slug, tag?.name_fa ?? "", tag?.name_en ?? ""].some((value) => normalizeFa(value).includes(query));
+    })
+    .slice(0, 8), [tagCounts, topicQuery, tagsBySlug]);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -101,6 +153,8 @@ export function LogScreen() {
         </div>
       </section>
 
+      <PlaylistShelf kind="article" />
+
       {/* ---------------- LOG.SYS terminal strip ---------------- */}
       <section aria-hidden className="border-b-2 border-ink bg-ink">
         <div className="mx-auto flex w-full max-w-6xl 2xl:max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-cream/70 sm:px-6">
@@ -113,68 +167,117 @@ export function LogScreen() {
         </div>
       </section>
 
-      {/* ---------------- world + tag filter ---------------- */}
-      <div className="border-b-2 border-ink bg-surface-dim">
-        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] space-y-2.5 px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="me-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
-              {t(UI.recipes as Record<string, string>, "filter_world")}:
-            </span>
-            <FilterChip active={!verticalParam} onClick={() => pickWorld("")}>
-              {t(UI.recipes as Record<string, string>, "filter_all")}
-            </FilterChip>
-            {populated.map((v) => {
-              const c = getVerticalColor(v.color);
-              const active = verticalParam === v.id;
-              return (
-                <FilterChip
-                  key={v.id}
-                  active={active}
-                  onClick={() => pickWorld(active ? "" : v.id)}
-                >
-                  {isFa ? v.name_fa : v.name_en}
-                  <span dir="ltr" className="ms-1.5 opacity-60">
-                    {String(counts.get(v.id) ?? 0).padStart(2, "0")}
-                  </span>
-                </FilterChip>
-              );
-            })}
+      {/* Search the full article text; facets remain URL-shareable. */}
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 px-4 py-5 sm:px-6 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-20 lg:row-start-1">
+          <button
+            type="button"
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="article-filter-panel"
+            onClick={() => setMobileFiltersOpen((open) => !open)}
+            className="flex min-h-12 w-full items-center justify-between border-2 border-ink bg-surface px-4 text-start font-mono text-xs font-bold text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
+          >
+            <span className="inline-flex items-center gap-2"><SlidersHorizontal className="size-4" aria-hidden />{isFa ? "فیلتر مقاله‌ها" : "Article filters"}</span>
+            <span className="font-mono text-[10px] text-ink-soft">{activeFilterCount ? `${activeFilterCount} ${isFa ? "فعال" : "active"}` : (isFa ? "همه" : "All")}</span>
+          </button>
+          <div id="article-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block`}>
+        <div className="space-y-3 border-2 border-ink bg-surface-dim p-3 shadow-hard-sm sm:p-4">
+          <div className="flex flex-col gap-2">
+            <form key={queryParam} onSubmit={submitQuery} role="search" className="flex min-w-0 flex-1 gap-2">
+              <label htmlFor="article-query" className="sr-only">{isFa ? "جست‌وجو در عنوان، متن، نویسنده و موضوع مقاله‌ها" : "Search article titles, body, authors, and topics"}</label>
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+                <input id="article-query" name="q" type="search" defaultValue={queryParam} placeholder={isFa ? "عنوان، متن مقاله، نویسنده یا موضوع را جست‌وجو کن" : "Search article text, author, or topic"} className="h-12 w-full border-2 border-ink bg-surface ps-10 pe-3 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft" />
+              </div>
+              <button type="submit" className="inline-flex min-h-12 shrink-0 items-center gap-2 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase text-ink-on-accent shadow-hard-sm hover:bg-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                <Search className="size-4" aria-hidden />{isFa ? "جست‌وجو" : "Search"}
+              </button>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+                <BookOpenText className="size-4" aria-hidden />{isFa ? "زمان مطالعه" : "Reading time"}
+                <Select value={readTime || "all"} onValueChange={(value) => setParam("reading", value === "all" ? "" : value)}>
+                  <SelectTrigger aria-label={isFa ? "زمان مطالعه" : "Reading time"} className="h-12 w-32 surface-raised-sm px-2 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim"><SelectValue /></SelectTrigger>
+                  <SelectContent className="border-2 border-ink font-mono text-[10px]">
+                    <SelectItem value="all">{isFa ? "همه" : "Any"}</SelectItem>
+                    <SelectItem value="short">{isFa ? "تا ۵ دقیقه" : "Up to 5m"}</SelectItem>
+                    <SelectItem value="medium">{isFa ? "۶ تا ۱۰ دقیقه" : "6–10m"}</SelectItem>
+                    <SelectItem value="long">{isFa ? "بیش از ۱۰ دقیقه" : "Over 10m"}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+              <label className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+                <CalendarDays className="size-4" aria-hidden />{isFa ? "ترتیب" : "Sort"}
+                <Select value={sort} onValueChange={(value) => setParam("sort", value === "newest" ? "" : value)}>
+                  <SelectTrigger aria-label={isFa ? "ترتیب نمایش مقاله‌ها" : "Article order"} className="h-12 w-32 surface-raised-sm px-2 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim"><SelectValue /></SelectTrigger>
+                  <SelectContent className="border-2 border-ink font-mono text-[10px]">
+                    <SelectItem value="newest">{isFa ? "تازه‌تر" : "Newest"}</SelectItem>
+                    <SelectItem value="oldest">{isFa ? "قدیمی‌تر" : "Oldest"}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </label>
+            </div>
           </div>
 
-          {tags.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="me-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
-                {t(ui, "filter_tag")}:
-              </span>
-              {tags.map(({ tag, count }) => (
-                <FilterChip
-                  key={tag}
-                  active={tagParam === tag}
-                  onClick={() => pickTag(tagParam === tag ? "" : tag)}
-                >
-                  <span dir="ltr">#{tag}</span>
-                  <span dir="ltr" className="ms-1.5 opacity-60">
-                    {String(count).padStart(2, "0")}
-                  </span>
-                </FilterChip>
-              ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="me-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">{t(UI.recipes as Record<string, string>, "filter_world")}:</span>
+            <div className="grid w-full gap-1.5" role="radiogroup" aria-label={t(UI.recipes as Record<string, string>, "filter_world")}>
+              <FacetOption type="radio" name="article-vertical" checked={!verticalParam} onChange={() => pickWorld("")} label={t(UI.recipes as Record<string, string>, "filter_all")} />
+              {populated.map((vertical) => <FacetOption key={vertical.id} type="radio" name="article-vertical" checked={verticalParam === vertical.id} onChange={() => pickWorld(vertical.id)} label={isFa ? vertical.name_fa : vertical.name_en} count={counts.get(vertical.id) ?? 0} />)}
             </div>
-          )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+            <label htmlFor="article-author" className="font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">{isFa ? "نویسنده" : "Author"}</label>
+            <Select value={authorSlug || "all"} onValueChange={(value) => setParam("author", value === "all" ? "" : value)}>
+              <SelectTrigger id="article-author" className="h-10 w-48 surface-raised-sm px-2 font-mono text-[10px] font-bold text-ink hover:bg-surface"><SelectValue /></SelectTrigger>
+              <SelectContent className="border-2 border-ink">
+                <SelectItem value="all">{isFa ? "همهٔ نویسنده‌ها" : "All authors"}</SelectItem>
+                {authors.map((author) => <SelectItem key={author.slug} value={author.slug}>{author.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {hasFilters && <button type="button" onClick={clearFilters} className="ms-auto inline-flex min-h-10 items-center gap-1.5 border-2 border-ink bg-surface px-3 font-mono text-[9px] font-bold uppercase text-ink hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><X className="size-3.5" aria-hidden />{isFa ? "پاک‌کردن فیلترها" : "Clear filters"}</button>}
+          </div>
+
+          <details className="border-t-2 border-line pt-2">
+            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <SlidersHorizontal className="size-4 text-brand-deep" aria-hidden />{isFa ? "فیلتر موضوع‌ها" : "Filter by topics"}<span className="text-ink-soft">{selectedTagSlugs.length}</span>
+            </summary>
+            <div className="space-y-3 border-t border-line py-3">
+              <label htmlFor="article-topic" className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft"><Hash className="size-4 text-brand-deep" aria-hidden />{isFa ? "موضوع؛ نتایج باید همهٔ انتخاب‌ها را داشته باشند" : "Topics; results must include all selections"}</label>
+              <input id="article-topic" type="search" value={topicQuery} onChange={(event) => setTopicQuery(event.target.value)} placeholder={isFa ? "موضوعی مثل نان، سلامت…" : "Search topics like bread or health…"} className="h-11 w-full max-w-xl border-2 border-ink bg-surface px-3 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft" />
+              {topicQuery.trim() && <div className="grid gap-1.5" role="group" aria-label={isFa ? "نتایج موضوع‌ها" : "Topic matches"}>
+                {topicOptions.map(({ slug, count, tag }) => <FacetOption key={slug} checked={selectedTagSlugs.includes(slug)} onChange={() => toggleTag(slug)} label={isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug} count={count} />)}
+                {topicOptions.length === 0 && <span className="text-xs text-ink-soft">{isFa ? "موضوعی با این نام پیدا نشد." : "No matching topics."}</span>}
+              </div>}
+              {selectedTagSlugs.length > 0 && <div className="flex flex-wrap gap-1.5">{selectedTagSlugs.map((slug) => {
+                const tag = tagsBySlug.get(slug);
+                return <button key={slug} type="button" onClick={() => toggleTag(slug)} className="inline-flex min-h-9 items-center gap-1 border-2 border-brand-deep bg-brand/10 px-2 font-mono text-[9px] font-bold text-ink hover:bg-brand/20" aria-label={`${isFa ? "حذف موضوع انتخاب‌شده" : "Remove selected topic"}: ${isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug}`}>
+                  {isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug}<X className="size-3" aria-hidden />
+                </button>;
+              })}</div>}
+            </div>
+          </details>
         </div>
-      </div>
+          </div>
+        </aside>
 
       {/* ---------------- results ---------------- */}
-      <section className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-8 sm:px-6 md:py-10">
-          <p className="mb-6 font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
+      <section className="order-2 min-w-0 bg-cream lg:order-1 lg:col-start-1 lg:row-start-1">
+        <div className="w-full py-3 md:py-5">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <p role="status" aria-live="polite" aria-atomic="true" className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
             <span dir="ltr" className="text-brand-deep">
               {String(filtered.length).padStart(2, "0")}
             </span>{" "}
             {t(ui, "results")}
           </p>
+          {hasFilters && <button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center gap-1 border-b-2 border-ink px-1 font-mono text-[9px] font-bold uppercase tracking-wider text-brand-deep hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><X className="size-3.5" aria-hidden />{isFa ? "پاک‌کردن همه" : "Clear all"}</button>}
+          </div>
 
           {filtered.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">
               {filtered.map((article) => (
                 <ArticleCard key={article.slug} article={article} />
               ))}
@@ -190,6 +293,7 @@ export function LogScreen() {
           )}
         </div>
       </section>
+      </div>
     </div>
   );
 }

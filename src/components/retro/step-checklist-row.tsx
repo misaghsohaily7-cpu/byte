@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Check, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +10,7 @@ export interface StepChecklistRowProps {
   text: string;
   checked: boolean;
   onToggle: () => void;
-  /** hides the dashed connector that leads to the next row */
+  /** leaves no trailing space after the final row */
   isLast?: boolean;
   /** optional duration in whole minutes — mono TIMER chip */
   timerMin?: number;
@@ -46,35 +47,35 @@ export function StepChecklistRow({
   checkLabel,
   endSlot,
 }: StepChecklistRowProps) {
-  return (
-    <li className="print-avoid-break relative">
-      {/* dashed connector to the next row (timeline rail) */}
-      {!isLast && (
-        <span
-          aria-hidden
-          className="absolute start-[13px] top-10 h-[calc(100%-2.5rem)] border-s-2 border-dashed border-line"
-        />
-      )}
+  const [bounceOnCheck, setBounceOnCheck] = useState(false);
 
+  return (
+    <li className={cn("print-avoid-break", !isLast && "pb-5")}>
       <button
         type="button"
-        onClick={onToggle}
+        onClick={() => {
+          setBounceOnCheck(!checked);
+          onToggle();
+        }}
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
-        className="group flex w-full items-start gap-3 pb-7 text-start last:pb-0 sm:gap-4"
+        className={cn(
+          "group flex min-h-11 w-full items-start gap-2.5 text-start sm:gap-3",
+          checked && bounceOnCheck && "step-row-bounce",
+        )}
       >
-        {/* pixel checkbox — square, 2px ink border, leaf fill + tick when done */}
+        {/* compact checkbox — the full row remains the touch target */}
         <span
           aria-hidden
           className={cn(
-            "mt-1 flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)]",
-            checked ? "bg-leaf text-surface" : "bg-cream group-hover:bg-surface-dim",
+            "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)]",
+            checked ? "bg-leaf-deep text-surface" : "bg-cream group-hover:bg-surface-dim",
           )}
         >
           <Check
             strokeWidth={3.5}
             className={cn(
-              "h-5 w-5 transition-opacity duration-[var(--dur-key)]",
+              "h-4 w-4 transition-opacity duration-[var(--dur-key)]",
               checked ? "opacity-100" : "opacity-0",
             )}
           />
@@ -84,7 +85,7 @@ export function StepChecklistRow({
         <span
           dir="ltr"
           className={cn(
-            "mt-1.5 w-7 shrink-0 font-mono text-xs font-bold transition-colors",
+            "mt-1 w-7 shrink-0 font-mono text-xs font-bold transition-colors",
             checked ? "text-line" : "text-ink-soft",
           )}
         >
@@ -113,7 +114,7 @@ export function StepChecklistRow({
           ) : null}
 
           {(typeof timerMin === "number" || proTip) && (
-            <span className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="mt-1 flex flex-wrap items-center gap-1.5">
               {typeof timerMin === "number" && (
                 <span
                   dir="ltr"
@@ -124,7 +125,7 @@ export function StepChecklistRow({
                 </span>
               )}
               {proTip && (
-                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
+                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
                   PRO
                 </span>
               )}

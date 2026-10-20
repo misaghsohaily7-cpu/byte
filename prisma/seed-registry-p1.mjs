@@ -38,6 +38,7 @@ import { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
+import { resolveDatabaseUrl } from "./seed-env.mjs";
 
 /* the data part is a CLI argument (default = part 1); every part runs the
  * SAME rules below. `process.argv[2]` is only meaningful under main. */
@@ -278,7 +279,7 @@ export async function loadRegistry(db, records) {
 
 async function main() {
   const env = readFileSync(new URL("../.env", import.meta.url), "utf8");
-  const url = (env.match(/DATABASE_URL\s*=\s*"?([^"\r\n]+)"?/) || [])[1];
+  const url = resolveDatabaseUrl(process.env.DATABASE_URL, env);
   if (!url) {
     console.error("FATAL: no DATABASE_URL in .env");
     process.exit(1);

@@ -76,7 +76,7 @@ export function ApprovalsClient({
         ))}
       </div>
 
-      <div className="border-2 border-ink bg-surface shadow-hard">
+      <div className="surface-raised">
         {list.length === 0 ? (
           <p className="px-4 py-10 text-center font-mono text-xs text-ink-soft">queue empty — nothing pending</p>
         ) : (

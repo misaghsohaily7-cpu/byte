@@ -63,7 +63,7 @@ export function AddToCart({
         className={cn(
           BTN,
           "pressable-sm flex min-h-[var(--sp-10)] items-center justify-center gap-1.5 px-3 py-1.5",
-          product.in_stock ? "bg-mustard text-ink" : "cursor-not-allowed bg-surface-dim text-ink-soft",
+          product.in_stock ? "bg-mustard text-ink-on-accent" : "cursor-not-allowed bg-surface-dim text-ink-soft",
           className,
         )}
       >
@@ -93,7 +93,7 @@ export function AddToCart({
       <span
         dir="ltr"
         aria-label={`${isFa ? ui.qty_aria_fa : ui.qty_aria_en}: ${qty}`}
-        className="flex min-w-9 items-center justify-center border-x-2 border-ink bg-mustard px-1 font-mono text-xs font-bold text-ink"
+        className="flex min-w-9 items-center justify-center border-x-2 border-ink bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent"
       >
         {qty}
       </span>

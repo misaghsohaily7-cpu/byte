@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, KeyRound, LoaderCircle } from "lucide-react";
-import { useSession } from "next-auth/react";
+import { signOut } from "next-auth/react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,11 +13,10 @@ import { cn } from "@/lib/utils";
 /**
  * ChangePasswordCard (R5a) — shared by /me and /admin/settings.
  * current + new + confirm → POST /api/auth/change-password → re-hash +
- * sessionVersion bump (OTHER sessions bounce; this one survives via the
- * jwt update() refresh — update() is called on success).
+ * sessionVersion bump (all existing sessions expire, so the user signs in
+ * again with the new password).
  */
 export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" }) {
-  const { update } = useSession();
   const { toast } = useToast();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -48,15 +47,16 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       });
       const data = (await res.json()) as { error?: string; message_fa?: string };
       if (res.ok) {
-        await update(); // jwt callback refreshes this session's sver
+        toast({
+          title: "رمز عوض شد",
+          description: "برای امنیت، دوباره با رمز جدید وارد شوید.",
+        });
         setCurrent("");
         setNext("");
         setConfirm("");
         setOpen(false);
-        toast({
-          title: "رمز عوض شد",
-          description: "نشست‌های دیگر روی بخش‌های حساس بسته شد.",
-        });
+        await signOut({ redirect: false }).catch(() => undefined);
+        router.replace("/login");
       } else if (res.status === 403) {
         setError(data.message_fa ?? "رمز فعلی درست نیست.");
       } else if (res.status === 401) {
@@ -87,7 +87,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-[40px] w-full items-center gap-2 border-2 border-ink bg-surface px-3 py-2 text-sm shadow-hard-sm transition-colors hover:bg-surface-dim"
+        className="flex min-h-[40px] w-full items-center gap-2 surface-raised-sm px-3 py-2 text-sm transition-colors hover:bg-surface-dim"
       >
         <KeyRound className="h-4 w-4 text-brand" aria-hidden />
         تغییر رمز عبور
@@ -98,7 +98,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
   return (
     <form
       onSubmit={onSubmit}
-      className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard-sm"
+      className="space-y-3 surface-raised-sm p-4"
       aria-label="تغییر رمز عبور"
     >
       <div className="flex items-center justify-between">
@@ -177,7 +177,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       <Button
         type="submit"
         disabled={busy}
-        className="h-10 w-full border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+        className="h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
       >
         {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "ذخیرهٔ رمز جدید"}
       </Button>

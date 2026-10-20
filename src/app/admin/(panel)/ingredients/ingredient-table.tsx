@@ -40,7 +40,7 @@ export function IngredientTable({
   onClearFilters: () => void;
 }) {
   return (
-    <div className="border-2 border-ink bg-surface shadow-hard">
+    <div className="surface-raised">
       <div className="max-h-[34rem] overflow-y-auto">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Ingredient registry</caption>

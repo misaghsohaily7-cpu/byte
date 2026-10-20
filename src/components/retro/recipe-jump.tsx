@@ -34,7 +34,7 @@ export function RecipeJump({ slug, href, titleFa, titleEn, image, note, classNam
       href={href ?? `/recipes/${slug}`}
       aria-label={isFa ? `رفتن به دستور ${titleFa}` : `Open recipe: ${titleEn}`}
       className={cn(
-        "no-print group flex w-full items-center gap-3 border-2 border-ink bg-mustard px-4 py-3 text-ink shadow-hard",
+        "no-print group flex w-full items-center gap-3 border-2 border-ink bg-mustard px-4 py-3 text-ink-on-accent shadow-hard",
         /* D1 — full card PHYSICS (rest 4 · hover −2,−2,6 · press 2,2,2,
            edge pinned) via the shared .hover-lift, token durations;
            focus = the unified brand ring. Text on mustard stays ink. */

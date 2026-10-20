@@ -11,6 +11,7 @@ import { TagChip } from "@/components/retro/tag-chip";
 import { KcalBadge } from "@/components/recipe/recipe-nutrition";
 import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { Surface } from "@/components/ui/surface";
 
 /**
  * Shared recipe FAMILY card — used on the /recipes listing grid,
@@ -36,27 +37,30 @@ export function RecipeCard({
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   return (
-    <Link
-      href={`/recipes/${recipe.slug}`}
-      className="group flex flex-col border-2 border-ink bg-surface shadow-hard hover-lift card-hover"
-    >
+    <Surface variant="raised" interactive className="group flex flex-col">
       {/* D1 — never a placeholder/"Z" logo on public: a vertical-tinted panel */}
-      {isPlaceholderImage(recipe.image) ? (
-        <div
-          {...color.data}
-          className="flex aspect-[16/10] w-full items-center justify-center border-b-2 border-ink bg-[var(--vertical-muted)]"
-        >
-          <Utensils aria-hidden className="h-12 w-12 text-[var(--vertical-primary)] transition-transform group-hover:scale-110" />
-        </div>
-      ) : (
-        <ImageFrame
-          src={recipe.image}
-          alt={isFa ? recipe.title_fa : recipe.title_en}
-          aspect="aspect-[16/10]"
-          className="border-0 border-b-2"
-        />
-      )}
+      <Link href={`/recipes/${recipe.slug}`} aria-label={isFa ? recipe.title_fa : recipe.title_en}>
+        {isPlaceholderImage(recipe.image) ? (
+          <div
+            {...color.data}
+            className="flex aspect-[16/10] w-full items-center justify-center border-b-2 border-ink bg-[var(--vertical-muted)]"
+          >
+            <Utensils aria-hidden className="h-12 w-12 text-[var(--vertical-primary)] transition-transform group-hover:scale-110" />
+          </div>
+        ) : (
+          <ImageFrame
+            src={recipe.image}
+            alt={isFa ? recipe.title_fa : recipe.title_en}
+            aspect="aspect-[16/10]"
+            className="border-0 border-b-2"
+          />
+        )}
+      </Link>
       <div className="flex flex-1 flex-col p-4">
+        <Link
+          href={`/recipes/${recipe.slug}`}
+          className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+        >
         {/* world + category rail */}
         <div className="flex items-center justify-between gap-2">
           <span
@@ -89,21 +93,8 @@ export function RecipeCard({
           />
         </div>
 
-        {/* tag chips (visual only — the whole card is one <Link>; max 3 so the
-            grid stays even; full list lives on the family page) */}
-        {recipe.tags.length > 0 && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {recipe.tags.slice(0, 3).map((tag) => (
-              <TagChip key={tag} slug={tag} interactive={false} />
-            ))}
-          </div>
-        )}
-
-        {/* PHASE 3A — partner attribution badge (mustard; absent for
-            BYTE-owned recipes). Nested links are invalid, so the badge is
-            plain text here; the family page links to /partners/:slug. */}
         {recipe.partner && (
-          <span className="mt-3 inline-block w-fit border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink">
+          <span className="mt-3 inline-block w-fit border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-on-accent">
             {isFa ? `اثر ${recipe.partner.name}` : `By ${recipe.partner.name}`}
           </span>
         )}
@@ -115,7 +106,17 @@ export function RecipeCard({
             aria-hidden
           />
         </span>
+
+        {/* Keep tags outside the recipe link so each can open its own registry page. */}
+        </Link>
+        {recipe.tags.length > 0 && (
+          <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap justify-start gap-1.5">
+            {recipe.tags.slice(0, 3).map((tag) => (
+              <TagChip key={tag} slug={tag} />
+            ))}
+          </div>
+        )}
       </div>
-    </Link>
+    </Surface>
   );
 }

@@ -95,7 +95,7 @@ export default async function JoinPage({
           "Join a community of food creators",
         ].map((b) => (
           <li key={b} className="flex items-center gap-2 text-sm">
-            <span className="flex h-5 w-5 items-center justify-center border-2 border-ink bg-leaf text-surface">
+            <span className="flex h-5 w-5 items-center justify-center border-2 border-ink bg-leaf-deep text-surface">
               <Check className="h-3 w-3" aria-hidden />
             </span>
             {b}

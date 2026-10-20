@@ -60,7 +60,7 @@ export function StepIngredients({
         </div>
 
         {results.length > 0 && (
-          <ul className="divide-y-2 divide-line border-2 border-ink bg-surface shadow-hard-sm">
+          <ul className="divide-y-2 divide-line surface-raised-sm">
             {results.map((r) => (
               <li key={r.ingredient.id}>
                 <button
@@ -98,7 +98,7 @@ export function StepIngredients({
               return (
                 <li
                   key={`${ing.ingredientId}-${i}`}
-                  className="flex flex-wrap items-center gap-2 border-2 border-ink bg-surface p-2 shadow-hard-sm"
+                  className="flex flex-wrap items-center gap-2 surface-raised-sm p-2"
                 >
                   <span dir="rtl" className="min-w-0 flex-1 truncate text-sm font-semibold">
                     {info?.nameFa ?? info?.nameEn ?? ing.ingredientId}

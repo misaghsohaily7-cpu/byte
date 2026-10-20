@@ -68,16 +68,16 @@ type TierFilter = "all" | "bronze" | "silver" | "gold" | "platinum";
 const TIER_CHIP: Record<string, string> = {
   bronze: "border-ink bg-bronze/20 text-ink",
   silver: "border-ink bg-line text-ink",
-  gold: "border-ink bg-mustard text-ink",
-  platinum: "border-ink bg-brand text-surface",
+  gold: "border-ink bg-mustard text-ink-on-accent",
+  platinum: "border-ink bg-brand-deep text-surface",
 };
 const TIER_FILTERS: TierFilter[] = ["all", "bronze", "silver", "gold", "platinum"];
 
 const ROLE_BADGE: Record<string, string> = {
-  admin: "border-ink bg-brand text-surface",
-  editor: "border-ink bg-leaf text-ink",
+  admin: "border-ink bg-brand-deep text-surface",
+  editor: "border-ink bg-leaf-deep text-surface",
   influencer: "border-ink bg-crust text-cream",
-  staff: "border-ink bg-mustard text-ink",
+  staff: "border-ink bg-mustard text-ink-on-accent",
   user: "border-ink bg-surface-dim text-ink-soft",
 };
 
@@ -318,7 +318,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         </div>
         <Button
           onClick={() => setCreateOpen(true)}
-          className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
+          className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           <UserPlus className="h-4 w-4" aria-hidden /> Add user
         </Button>
@@ -334,7 +334,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search email or name…"
             aria-label="Search users"
-            className="h-10 border-2 border-ink bg-surface pl-9 font-mono text-sm shadow-hard-sm"
+            className="h-10 surface-raised-sm pl-9 font-mono text-sm"
           />
           {loading && (
             <LoaderCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-soft" aria-hidden />
@@ -366,7 +366,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
       </div>
 
       {/* table */}
-      <div className="border-2 border-ink bg-surface shadow-hard">
+      <div className="surface-raised">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">User accounts with role and active management</caption>
@@ -433,7 +433,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                           {(u.referralCount ?? 0) > 0 && (
                             <span
                               title="successful referrals"
-                              className="border border-ink bg-mustard px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-ink"
+                              className="border border-ink bg-mustard px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-ink-on-accent"
                             >
                               🎁 {u.referralCount}
                             </span>
@@ -540,7 +540,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
 
       {/* role/active CONFIRM MODAL */}
       <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard">
+        <AlertDialogContent className="max-w-sm surface-raised">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               Confirm change?
@@ -564,7 +564,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim">
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs font-bold uppercase tracking-wider hover:bg-surface-dim">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
@@ -583,7 +583,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
 
       {/* DELETE (soft) CONFIRM MODAL */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard">
+        <AlertDialogContent className="max-w-sm surface-raised">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               Soft-delete account?
@@ -595,7 +595,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim">
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs font-bold uppercase tracking-wider hover:bg-surface-dim">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
@@ -614,7 +614,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
 
       {/* GENERATED-PASSWORD REVEAL */}
       <Dialog open={!!revealPw} onOpenChange={(o) => !o && setRevealPw(null)}>
-        <DialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <DialogContent className="max-w-sm surface-raised" dir="ltr">
           <DialogHeader>
             <DialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               New password
@@ -643,7 +643,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
 
       {/* CREATE-ACCOUNT DIALOG */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <DialogContent className="max-w-sm surface-raised" dir="ltr">
           <DialogHeader>
             <DialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               New account
@@ -695,7 +695,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             )}
             <DialogFooter>
               <Button type="submit" disabled={createBusy}
-                className="h-9 w-full border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
+                className="h-9 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
                 {createBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create account"}
               </Button>
             </DialogFooter>

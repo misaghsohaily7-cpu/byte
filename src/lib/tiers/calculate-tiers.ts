@@ -109,7 +109,9 @@ export async function calculateAllTiers(now: Date = new Date()): Promise<{
     const current: ActivityTier = isActivityTier(u.activityTier) ? u.activityTier : "bronze";
     const plan = planTierChange({ current, computed, graceUntil: u.tierGraceUntil, now });
 
-    if (plan.action === "none" || plan.action === "hold") {
+    const sameGraceDeadline =
+      (u.tierGraceUntil?.getTime() ?? null) === (plan.graceUntil?.getTime() ?? null);
+    if ((plan.action === "none" || plan.action === "hold") && sameGraceDeadline) {
       unchanged += 1;
       continue;
     }
@@ -117,7 +119,10 @@ export async function calculateAllTiers(now: Date = new Date()): Promise<{
     try {
       await db.user.update({
         where: { id: u.id },
-        data: { activityTier: plan.tier, tierUpdatedAt: now, tierGraceUntil: plan.graceUntil },
+        data: {
+          ...(plan.tier !== current ? { activityTier: plan.tier, tierUpdatedAt: now } : {}),
+          tierGraceUntil: plan.graceUntil,
+        },
       });
     } catch {
       /* the row vanished between read + write (or a transient error) — skip */

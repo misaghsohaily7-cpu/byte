@@ -20,8 +20,8 @@ export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: 
   const common = UI.common as Record<string, string>;
 
   return (
-    <nav aria-label="Breadcrumb" className={cn("h-9 border-b-2 border-ink bg-ink-soft text-cream/70", className)}>
-      <ol className="mx-auto flex h-9 w-full max-w-6xl 2xl:max-w-[1280px] flex-wrap items-center gap-1.5 px-4 font-mono text-xs uppercase tracking-widest sm:px-6">
+    <nav aria-label="Breadcrumb" className={cn("min-h-9 border-b-2 border-ink bg-ink-soft text-cream/70", className)}>
+      <ol className="mx-auto flex min-h-9 w-full max-w-6xl 2xl:max-w-[1280px] flex-wrap items-center gap-x-1.5 gap-y-1 px-4 py-1 font-mono text-xs uppercase tracking-widest sm:px-6">
         <li>
           <Link
             href="/"

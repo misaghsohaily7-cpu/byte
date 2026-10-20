@@ -38,7 +38,7 @@ export function ConstructionScreen() {
       </span>
       <h1 className="font-display text-3xl font-bold sm:text-5xl">{t(c, "title")}</h1>
       <p className="max-w-[55ch] leading-7 text-ink-soft">{t(c, "text")}</p>
-      <p className="border-2 border-ink bg-surface px-3 py-2 font-mono text-xs shadow-hard" dir="ltr">
+      <p className="surface-raised px-3 py-2 font-mono text-xs" dir="ltr">
         <span className="text-ink-soft">{t(c, "route").toUpperCase()}:</span> {pathname}
       </p>
       <div className="flex flex-wrap items-center justify-center gap-4">

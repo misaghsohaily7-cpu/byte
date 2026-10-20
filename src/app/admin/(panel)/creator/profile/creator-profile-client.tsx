@@ -97,7 +97,7 @@ export function CreatorProfileClient({
         </p>
       </div>
 
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Instagram handle" hint="no @ · letters, numbers, dot, underscore · lowercase, unique">
             <div className="flex items-center gap-1">
@@ -176,7 +176,7 @@ export function CreatorProfileClient({
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="min-h-[44px] border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+          className="min-h-[44px] border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
           {saving ? "Saving…" : "Save profile"}

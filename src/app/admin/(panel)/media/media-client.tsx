@@ -164,7 +164,7 @@ export function MediaClient() {
           <Button
             onClick={() => fileRef.current?.click()}
             disabled={uploading}
-            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
+            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
           >
             {uploading ? (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
@@ -192,7 +192,7 @@ export function MediaClient() {
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((m) => (
-            <div key={m.id} className="border-2 border-ink bg-surface shadow-hard">
+            <div key={m.id} className="surface-raised">
               { }
               <img
                 src={m.url}
@@ -256,7 +256,7 @@ export function MediaClient() {
             variant="outline"
             disabled={page <= 1}
             onClick={() => setPage((p) => p - 1)}
-            className="min-h-[36px] border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm"
+            className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase"
           >
             ← prev
           </Button>
@@ -267,7 +267,7 @@ export function MediaClient() {
             variant="outline"
             disabled={page >= pages}
             onClick={() => setPage((p) => p + 1)}
-            className="min-h-[36px] border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm"
+            className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase"
           >
             next →
           </Button>
@@ -276,7 +276,7 @@ export function MediaClient() {
 
       {/* alt editor */}
       <AlertDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               Alt texts
@@ -322,7 +322,7 @@ export function MediaClient() {
 
       {/* delete confirm */}
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               Delete media?
@@ -333,7 +333,7 @@ export function MediaClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction

@@ -169,6 +169,15 @@ export async function PUT(
      malformed rows are rejected by the registry schemas below. */
   if (body && typeof body === "object" && !Array.isArray(body)) {
     const b = body as Record<string, unknown>;
+    // Legacy editor payloads may include these fields. Publication is owned
+    // by the publish endpoints; creator-controlled values are replaced with
+    // the server copy before schema parsing.
+    delete b.published;
+    if (guard.role === "influencer") {
+      b.authorId = recipe.authorId;
+      b.featured = recipe.featured;
+      b.isPro = recipe.isPro;
+    }
     for (const key of ["nutritionJson", "equipmentJson", "tipsJson", "scheduleJson", "faqJson", "troubleshootingJson", "tempGuideJson", "substitutionsJson"]) {
       if (Array.isArray(b[key])) b[key] = pruneEmptyRows(b[key]);
     }
@@ -201,7 +210,7 @@ export async function PUT(
     const d = parsed.data;
 
     // C1 — validate the author linkage against authorable users
-    if (d.authorId) {
+    if (guard.role !== "influencer" && d.authorId) {
       const authors = await listAuthors();
       if (!authors.some((a) => a.id === d.authorId)) {
         return NextResponse.json({ error: "invalid_input" }, { status: 400 });
@@ -220,10 +229,9 @@ export async function PUT(
         difficulty: d.difficulty,
         prepMin: d.prepMin,
         cookMin: d.cookMin,
-        featured: d.featured,
-        published: d.published,
-        isPro: d.isPro,
-        authorId: d.authorId,
+        featured: guard.role === "influencer" ? recipe.featured : d.featured,
+        isPro: guard.role === "influencer" ? recipe.isPro : d.isPro,
+        authorId: guard.role === "influencer" ? recipe.authorId : d.authorId,
         verticalId: d.verticalId,
         category: d.category,
         tagSlugs: d.tagSlugs,
@@ -252,6 +260,7 @@ export async function PUT(
         metaDescriptionFa: d.metaDescriptionFa,
         metaDescriptionEn: d.metaDescriptionEn,
       },
+      reapproveOnEdit: guard.role === "influencer",
     });
     revalidateContent({ tags: d.tagSlugs });
 
@@ -259,7 +268,7 @@ export async function PUT(
       recipe: {
         id: recipe.id,
         slug: recipe.slug,
-        published: d.published,
+        published: guard.role === "influencer" && recipe.published ? false : recipe.published,
       },
     });
   } catch (error) {

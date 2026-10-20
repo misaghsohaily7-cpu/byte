@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const read = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
-const COOK = "src/app/(site)/recipes/[slug]/cook/cook-screen.tsx";
+const COOK = "src/app/(cook)/recipes/[slug]/cook/cook-screen.tsx";
 
 describe("CM1 — step screen", () => {
   const src = read(COOK);
@@ -31,7 +31,8 @@ describe("CM1 — exit + completion", () => {
   const src = read(COOK);
   it("12. renders the exit confirm dialog", () => {
     expect(src).toContain("AlertDialog");
-    expect(src).toContain("از حالت آشپزی خارج می‌شوید؟");
+    expect(src).toContain("از حالت آشپزی خارج می‌شوی؟");
+    expect(src).toContain("variationHref(recipe.slug, variation.slug)");
   });
   it("13. completion shows نوش جان + share + author", () => {
     expect(src).toContain("نوش جان!");
@@ -41,7 +42,7 @@ describe("CM1 — exit + completion", () => {
 });
 
 describe("CM1 — route + theming + utility + seed", () => {
-  const route = read("src/app/(site)/recipes/[slug]/cook/page.tsx");
+  const route = read("src/app/(cook)/recipes/[slug]/cook/page.tsx");
   it("14. unknown/unpublished slug → notFound (public data layer)", () => {
     expect(route).toContain("notFound()");
     expect(route).toContain("getRecipeBySlug");
@@ -50,10 +51,32 @@ describe("CM1 — route + theming + utility + seed", () => {
     expect(route).toContain("dataVertical(token)");
     expect(route).toContain("?.color");
   });
+  it("has a visible Cook Mode link on recipe and variation cards", () => {
+    const family = read("src/screens/recipe-family-screen.tsx");
+    const variation = read("src/screens/variation-screen.tsx");
+    expect(family).toContain("cookModeHref(recipe.slug, variation.slug)");
+    expect(variation).toContain("cookModeHref(recipe.slug, variation.slug)");
+    expect(family).toContain('"حالت آشپزی" : "Cook Mode"');
+    expect(variation).toContain('"حالت آشپزی" : "Cook Mode"');
+  });
   it("the .cook-text utility exists in globals.css", () => {
     const css = read("src/app/globals.css");
     expect(css).toContain("@utility cook-text");
     expect(css).toContain("1.25rem");
+  });
+  it("Cook Mode is isolated from the public shell and does not use invisible tap zones", () => {
+    const src = read(COOK);
+    const layout = read("src/app/(cook)/layout.tsx");
+    expect(layout).toContain("ContentProvider");
+    expect(layout).not.toContain("PublicShell");
+    expect(src).toContain("data-cook-mode");
+    expect(src).not.toContain("pointer-events-none absolute inset-0");
+    expect(src).toContain('dir={dir}');
+  });
+  it("shows the destination language in the Cook Mode language switch", () => {
+    const src = read(COOK);
+    expect(src).toContain('{isFa ? "EN" : "FA"}');
+    expect(src).toContain('aria-label={isFa ? "Switch language to English" : "تغییر زبان به فارسی"}');
   });
   it("seed enrichment adds a cooking + a drinks recipe", () => {
     const seed = read("prisma/seed-cook-demo.mjs");

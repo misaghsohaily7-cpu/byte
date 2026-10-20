@@ -67,6 +67,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ id: result.id, published: result.published });
   } catch (error) {
+    if (error instanceof Error && error.message === "publish_incomplete") {
+      return NextResponse.json({ error: "publish_incomplete" }, { status: 409 });
+    }
     console.error("[api/admin/content/publish]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }

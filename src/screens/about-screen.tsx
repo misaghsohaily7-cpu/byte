@@ -163,8 +163,8 @@ export function AboutScreen() {
                     className={cn(
                       "border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest",
                       step.done
-                        ? "border-leaf-deep bg-leaf text-surface"
-                        : "border-ink bg-mustard text-ink",
+                        ? "border-leaf-deep bg-leaf-deep text-surface"
+                        : "border-ink bg-mustard text-ink-on-accent",
                     )}
                   >
                     {step.done ? t(ui, "step_done") : t(ui, "step_active")}
@@ -190,7 +190,7 @@ export function AboutScreen() {
             <li className="flex items-center gap-4 border-2 border-ink bg-cream p-4">
               <kbd
                 dir="ltr"
-                className="btn-key inline-flex h-11 min-w-11 select-none items-center justify-center border-2 border-ink bg-surface px-2 font-mono text-sm font-bold shadow-hard-sm"
+                className="inline-flex h-11 min-w-11 select-none items-center justify-center surface-raised-sm px-2 font-mono text-sm font-bold"
                 aria-label="/"
               >
                 /
@@ -200,7 +200,7 @@ export function AboutScreen() {
             <li className="flex items-center gap-4 border-2 border-ink bg-cream p-4">
               <kbd
                 dir="ltr"
-                className="btn-key inline-flex h-11 select-none items-center justify-center border-2 border-ink bg-surface px-2 font-mono text-[10px] font-bold shadow-hard-sm"
+                className="inline-flex h-11 select-none items-center justify-center surface-raised-sm px-2 font-mono text-[10px] font-bold"
                 aria-label="Ctrl+P"
               >
                 CTRL+P
@@ -210,7 +210,7 @@ export function AboutScreen() {
             <li className="flex items-center gap-4 border-2 border-ink bg-cream p-4">
               <kbd
                 dir="ltr"
-                className="btn-key inline-flex h-11 min-w-11 select-none items-center justify-center border-2 border-ink bg-surface px-2 font-mono text-sm font-bold shadow-hard-sm"
+                className="inline-flex h-11 min-w-11 select-none items-center justify-center surface-raised-sm px-2 font-mono text-sm font-bold"
                 aria-label="R"
               >
                 R

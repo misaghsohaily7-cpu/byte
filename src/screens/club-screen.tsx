@@ -121,7 +121,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
               <PixelCrumb variant="chef" size={128} title={isFa ? "کرامب سرآشپز" : "CRUMB the chef"} />
               <span
                 aria-hidden
-                className="absolute -bottom-2 -start-3 -rotate-6 border-2 border-ink bg-mustard px-2 py-0.5 font-pixel text-[10px] leading-none text-ink shadow-hard-sm"
+                className="absolute -bottom-2 -start-3 -rotate-6 border-2 border-ink bg-mustard px-2 py-0.5 font-pixel text-[10px] leading-none text-ink-on-accent shadow-hard-sm"
               >
                 {isFa ? "سرآشپز" : "CHEF"}
               </span>
@@ -143,7 +143,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
             {(["ben1", "ben2", "ben3", "ben4"] as const).map((key, i) => (
               <li
                 key={key}
-                className="flex items-start gap-3 border-2 border-ink bg-surface p-4 shadow-hard-sm"
+                className="flex items-start gap-3 surface-raised-sm p-4"
               >
                 <span
                   dir="ltr"
@@ -190,7 +190,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
                   {best && (
                     <span
                       aria-hidden
-                      className="absolute -top-3 end-4 rotate-2 border-2 border-ink bg-mustard px-2 py-0.5 font-pixel text-[10px] leading-none text-ink shadow-hard-sm"
+                      className="absolute -top-3 end-4 rotate-2 border-2 border-ink bg-mustard px-2 py-0.5 font-pixel text-[10px] leading-none text-ink-on-accent shadow-hard-sm"
                     >
                       {isFa ? ui.badge_best_fa : ui.badge_best_en}
                     </span>
@@ -339,8 +339,8 @@ export function MembershipStatusChip({ status, isFa }: { status: MembershipView[
       dir="ltr"
       className={cn(
         "border border-ink px-1.5 py-0.5 font-pixel text-[8px] leading-none",
-        status === "active" && "bg-leaf text-ink",
-        status === "expired" && "bg-mustard text-ink",
+        status === "active" && "bg-leaf-deep text-surface",
+        status === "expired" && "bg-mustard text-ink-on-accent",
         status === "cancelled" && "bg-surface-dim text-ink-soft",
       )}
     >

@@ -104,7 +104,7 @@ export function CreatorHero({
             )}
             {/* I7 — referral tier badge */}
             {tier && tier !== "none" && (
-              <span className="ms-2 mt-2 inline-flex items-center gap-1 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink">
+              <span className="ms-2 mt-2 inline-flex items-center gap-1 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent">
                 🏆 {TIER_LABEL[tier]}
               </span>
             )}
@@ -146,7 +146,7 @@ export function CreatorHero({
           <a
             href="#recipes"
             dir="ltr"
-            className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-surface px-5 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm transition-colors hover:bg-surface-dim"
+            className="flex min-h-[48px] items-center justify-center gap-2 surface-raised-sm px-5 font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:bg-surface-dim"
           >
             <Utensils className="h-4 w-4" aria-hidden />
             View all {toLatinDigits(recipeCount)} recipe{recipeCount === 1 ? "" : "s"}

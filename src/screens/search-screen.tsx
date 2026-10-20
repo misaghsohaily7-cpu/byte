@@ -21,9 +21,9 @@ import { cn } from "@/lib/utils";
 
 /** terminal type badge per hit kind (EN in both languages — console style) */
 const TYPE_STYLES: Record<SearchHit["type"], { label: string; className: string }> = {
-  recipe: { label: "RECIPE", className: "bg-mustard text-ink" },
-  variation: { label: "VAR", className: "bg-brand text-surface" },
-  article: { label: "LOG", className: "bg-leaf text-surface" },
+  recipe: { label: "RECIPE", className: "bg-mustard text-ink-on-accent" },
+  variation: { label: "VAR", className: "bg-brand-deep text-surface" },
+  article: { label: "LOG", className: "bg-leaf-deep text-surface" },
 };
 
 function ResultRow({ hit }: { hit: SearchHit }) {
@@ -40,7 +40,7 @@ function ResultRow({ hit }: { hit: SearchHit }) {
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 border-2 border-ink bg-surface p-4 shadow-hard hover-lift"
+      className="group flex items-center gap-4 surface-raised p-4 hover-lift"
     >
       <span
         dir="ltr"
@@ -137,7 +137,7 @@ export function SearchScreen() {
             <div className="flex items-stretch border-2 border-ink bg-cream shadow-hard">
               <span
                 aria-hidden
-                className="flex items-center border-e-2 border-ink bg-mustard px-3 text-ink"
+                className="flex items-center border-e-2 border-ink bg-mustard px-3 text-ink-on-accent"
               >
                 <Search className="h-4 w-4" />
               </span>
@@ -191,7 +191,7 @@ export function SearchScreen() {
                     type="button"
                     onClick={() => remove(term)}
                     aria-label={`${t(ui, "clear")}: ${term}`}
-                    className="h-full border-s border-cream/30 px-1.5 py-1 text-cream/60 hover:bg-brand hover:text-surface"
+                    className="h-full border-s border-cream/30 px-1.5 py-1 text-cream/60 hover:bg-brand-deep hover:text-cream"
                   >
                     <X className="h-3 w-3" aria-hidden />
                   </button>
@@ -212,7 +212,7 @@ export function SearchScreen() {
               <p className="mt-6 max-w-[45ch] font-display text-xl font-bold leading-relaxed">
                 {isFa ? ui.no_query_fa : ui.no_query_en}
               </p>
-              <p className="mt-2 border-2 border-ink bg-mustard px-2 py-1 font-pixel text-[9px] tracking-widest text-ink">
+              <p className="mt-2 border-2 border-ink bg-mustard px-2 py-1 font-pixel text-[9px] tracking-widest text-ink-on-accent">
                 {ui.no_query_badge}
               </p>
             </div>

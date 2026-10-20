@@ -216,9 +216,9 @@ async function ensureRecipe(slug, data, withVariation) {
     });
     // 3 formula rows — idempotent through the variation+ingredient unique
     const rows = [
-      { ingredientId: "bread-flour", bakersPct: 300, isFlour: true, isWater: false },
-      { ingredientId: "water", bakersPct: 180, isFlour: false, isWater: true },
-      { ingredientId: "sea-salt", bakersPct: 6, isFlour: false, isWater: false },
+      { ingredientId: "flour-sangak", bakersPct: 300, isFlour: true, isWater: false },
+      { ingredientId: "water-drinking", bakersPct: 180, isFlour: false, isWater: true },
+      { ingredientId: "salt-table", bakersPct: 6, isFlour: false, isWater: false },
     ];
     for (const [i, r] of rows.entries()) {
       await db.formulaItem.upsert({

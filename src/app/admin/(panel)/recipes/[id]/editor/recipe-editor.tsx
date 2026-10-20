@@ -255,7 +255,7 @@ export function RecipeEditor({
      the step wizard and every builder are covered by construction — no
      per-widget push calls (documented deviation from the sketch). */
   const undoStackRef = useRef(new UndoStack(UNDO_STACK_MAX));
-  const redoCacheRef = useRef<string | null>(null);
+  const redoCacheRef = useRef<string[]>([]);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
   const historyCbRef = useRef(onHistoryChange);
@@ -295,16 +295,15 @@ export function RecipeEditor({
   function historyUndo() {
     const entry = undoStackRef.current.undo();
     if (!entry) return;
-    redoCacheRef.current = snapshotRef.current; // the state we are leaving
+    redoCacheRef.current.push(snapshotRef.current); // retain every forward step
     restoreFromSnapshot(entry.snapshot);
     historyCbRef.current?.();
   }
 
   function historyRedo() {
-    const forward = redoCacheRef.current;
+    const forward = redoCacheRef.current.pop();
     if (!forward) return;
     undoStackRef.current.redo();
-    redoCacheRef.current = null;
     restoreFromSnapshot(forward);
     historyCbRef.current?.();
   }
@@ -316,7 +315,7 @@ export function RecipeEditor({
       undo: historyUndo,
       redo: historyRedo,
       canUndo: () => undoStackRef.current.canUndo(),
-      canRedo: () => redoCacheRef.current !== null,
+      canRedo: () => redoCacheRef.current.length > 0,
       lastLabel: () => undoStackRef.current.lastLabel(),
     });
     return () => bridgeCbRef.current?.(null);
@@ -332,7 +331,15 @@ export function RecipeEditor({
   /* ── payload builders ───────────────────────────────────── */
   const buildAutosavePayload = useCallback(
     () => ({
-      base: {
+      // In the unified editor, Family owns shared recipe fields. The builder
+      // writes only its independent slug/relationship fields plus variations,
+      // so a stale hidden island can never overwrite Family's newer edits.
+      base: embedded ? {
+        slug: base.slug,
+        relatedRecipeIds: base.relatedRecipeIds,
+        relatedArticleIds: base.relatedArticleIds,
+        relatedProductIds: base.relatedProductIds,
+      } : {
         titleFa: base.titleFa.trim(),
         titleEn: base.titleEn.trim(),
         slug: base.slug,
@@ -353,12 +360,12 @@ export function RecipeEditor({
         relatedArticleIds: base.relatedArticleIds,
         relatedProductIds: base.relatedProductIds,
       },
-      seo: {
+      ...(!embedded ? { seo: {
         metaTitleFa: seo.metaTitleFa || null,
         metaTitleEn: seo.metaTitleEn || null,
         metaDescriptionFa: seo.metaDescriptionFa || null,
         metaDescriptionEn: seo.metaDescriptionEn || null,
-      },
+      } } : {}),
       variations: variations.map((v) => ({
         id: v.id,
         slug: v.slug,
@@ -384,7 +391,7 @@ export function RecipeEditor({
         steps: v.steps,
       })),
     }),
-    [base, seo, variations],
+    [base, embedded, seo, variations],
   );
 
   const saveNow = useCallback(
@@ -412,7 +419,7 @@ export function RecipeEditor({
             cleanRef.current,
             checkpointLabel(cleanRef.current, snapshotRef.current),
           );
-          redoCacheRef.current = null;
+          redoCacheRef.current = [];
           historyCbRef.current?.();
         }
         const res = await fetch(`/api/admin/recipes/${initialRecipe.id}`, {
@@ -432,7 +439,9 @@ export function RecipeEditor({
         }
         if (!res.ok) throw new Error(String(res.status));
         cleanRef.current = snapshot;
-        setAutosaveDirty(false);
+        // A newer snapshot may have been edited while this request was in
+        // flight. Only the captured snapshot is now clean.
+        setAutosaveDirty(snapshotRef.current !== snapshot);
         dispatchSave({ type: "SAVE_OK", at: Date.now() });
         if (mode === "explicit") {
           toast({ title: "Saved", description: "Draft stored in PostgreSQL." });
@@ -605,6 +614,7 @@ export function RecipeEditor({
   const gateBlockers = calculatePublishBlockers({
     titleFa: base.titleFa,
     titleEn: base.titleEn,
+    servings: initialRecipe.servings,
     variation: selectedVariation ?? null,
   });
   const blockers = blockerLabels(gateBlockers);
@@ -631,7 +641,7 @@ export function RecipeEditor({
           (Save + status + blockers); titles, tabs and PUBLISH live
           in the shared EditorShell. */}
       {embedded ? (
-        <div className="flex flex-wrap items-center gap-2 border-2 border-ink bg-surface p-3 shadow-hard">
+        <div className="flex flex-wrap items-center gap-2 surface-raised p-3">
           <Button
             onClick={() => void saveNow("explicit")}
             disabled={saving}
@@ -660,7 +670,7 @@ export function RecipeEditor({
           </span>
         </div>
       ) : (
-      <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="space-y-3 surface-raised p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">
@@ -696,7 +706,7 @@ export function RecipeEditor({
             disabled={!!publishing || (pub.statusFa !== "published" && blockers.length > 0)}
             className={cn(
               "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
-              pub.statusFa === "published" ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
+              pub.statusFa === "published" ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
             )}
           >
             {pub.statusFa === "published" ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
@@ -707,7 +717,7 @@ export function RecipeEditor({
             disabled={!!publishing || (pub.statusEn !== "published" && blockers.length > 0)}
             className={cn(
               "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
-              pub.statusEn === "published" ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
+              pub.statusEn === "published" ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
             )}
           >
             {pub.statusEn === "published" ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
@@ -718,7 +728,7 @@ export function RecipeEditor({
             disabled={!!publishing || (!pub.published && blockers.length > 0)}
             className={cn(
               "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
-              pub.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
+              pub.published ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
             )}
           >
             <Globe className="mr-1 inline h-3.5 w-3.5" />
@@ -775,10 +785,68 @@ export function RecipeEditor({
       </div>
       )}
 
+      {/* Embedded shell exposes the builder-owned links separately, while
+          shared family fields stay in the Family editor. */}
+      {tab === "BASE" && embedded && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-3 surface-raised p-4">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Identity</h2>
+            <div className="space-y-1.5">
+              <Label className={labelCls} htmlFor="ed-slug">Slug</Label>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs text-ink-soft">/recipes/</span>
+                <Input id="ed-slug" value={base.slug} onChange={(e) => setBase((b) => ({ ...b, slug: e.target.value }))} className={cn(inputCls, "flex-1 font-mono")} />
+              </div>
+              <SlugChip kind="recipes" slug={base.slug} excludeId={initialRecipe.id} />
+            </div>
+            <p className="text-xs leading-5 text-ink-soft">عنوان، شرح، دسته‌بندی و تصویر در برگهٔ FAMILY ویرایش می‌شوند.</p>
+          </div>
+          <div className="space-y-3 surface-raised p-4">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Related content</h2>
+            {([
+              ["recipes", "Related recipes", "recipesLight", "relatedRecipeIds", (x: { id: string; slug: string; titleFa: string }) => x.titleFa],
+              ["articles", "Related articles", "articlesLight", "relatedArticleIds", (x: { id: string; slug: string; titleFa: string }) => x.titleFa],
+              ["products", "Related products", "productsLight", "relatedProductIds", (x: { id: string; slug: string; nameFa: string }) => x.nameFa],
+            ] as const).map(([key, label, lightKey, field, titleOf]) => {
+              const selectedIds = base[field];
+              const setSelected = (ids: string[]) => setBase((b) => ({ ...b, [field]: ids }));
+              return (
+                <div key={key} className="space-y-1.5">
+                  <Label className={labelCls}>{label}</Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedIds.map((rid) => {
+                      const item = (registries?.[lightKey] ?? []).find((x) => x.id === rid);
+                      return (
+                        <span key={rid} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+                          <span dir="rtl">{item ? titleOf(item as never) : rid}</span>
+                          <button type="button" aria-label={`remove ${key} ${rid}`} onClick={() => setSelected(selectedIds.filter((x) => x !== rid))} className="font-mono text-[10px] text-brand-deep hover:text-brand">✕</button>
+                        </span>
+                      );
+                    })}
+                    {selectedIds.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
+                  </div>
+                  <Select
+                    onValueChange={(rid) => { if (rid && !selectedIds.includes(rid)) setSelected([...selectedIds, rid]); }}
+                    value=""
+                  >
+                    <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs"><SelectValue placeholder="+ add…" /></SelectTrigger>
+                    <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
+                      {(registries?.[lightKey] ?? []).filter((x) => x.id !== initialRecipe.id && !selectedIds.includes(x.id)).map((x) => (
+                        <SelectItem key={x.id} value={x.id}>{titleOf(x as never)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* ── BASE ──────────────────────────────────────────────── */}
-      {tab === "BASE" && (
+      {tab === "BASE" && !embedded && (
         <div role="tabpanel" id="editor-panel-base" aria-labelledby="editor-tab-base" className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Identity</h2>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-fa">عنوان فارسی <RequiredMark /></Label>
@@ -847,7 +915,7 @@ export function RecipeEditor({
             </div>
           </div>
 
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Description + story</h2>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-desc-fa">توضیح کوتاه (FA)</Label>
@@ -874,7 +942,7 @@ export function RecipeEditor({
             </div>
           </div>
 
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Tags</h2>
             <div className="flex flex-wrap gap-1.5">
               {base.tagSlugs.map((slug) => {
@@ -918,7 +986,7 @@ export function RecipeEditor({
             </div>
           </div>
 
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Related content</h2>
             {([
               ["recipes", "Related recipes", "recipesLight", base.relatedRecipeIds, (x: { id: string; slug: string; titleFa: string }) => x.titleFa],
@@ -1112,7 +1180,7 @@ export function RecipeEditor({
       {/* ── SEO ───────────────────────────────────────────────── */}
       {tab === "SEO" && (
         <div role="tabpanel" id="editor-panel-seo" aria-labelledby="editor-tab-seo" className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">SEO fields</h2>
             {([
               ["metaTitleFa", "Meta title (FA)", true],
@@ -1140,7 +1208,7 @@ export function RecipeEditor({
               </div>
             ))}
           </div>
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Google preview</h2>
             {(["fa", "en"] as const).map((loc) => (
               <div key={loc} className="space-y-1 rounded border-2 border-line bg-white p-3" dir={loc === "fa" ? "rtl" : "ltr"}>
@@ -1164,7 +1232,7 @@ export function RecipeEditor({
 
       {/* ── mode-switch confirm (Rail F2 — replaces window.confirm) ── */}
       <AlertDialog open={!!pendingModeSync} onOpenChange={(o) => !o && setPendingModeSync(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               World changed — switch measure mode? <span dir="rtl">تغییر جهانی</span>
@@ -1176,7 +1244,7 @@ export function RecipeEditor({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase shadow-hard-sm">
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs font-bold uppercase">
               Keep current modes
             </AlertDialogCancel>
             <AlertDialogAction
@@ -1194,7 +1262,7 @@ export function RecipeEditor({
 
       {/* ── delete confirm ───────────────────────────────────── */}
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Delete recipe?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
@@ -1203,7 +1271,7 @@ export function RecipeEditor({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase shadow-hard-sm">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs font-bold uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();

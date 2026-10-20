@@ -24,7 +24,7 @@ function StatCard({
   accent?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+    <div className="flex items-center gap-3 surface-raised p-4">
       <span
         className={
           accent

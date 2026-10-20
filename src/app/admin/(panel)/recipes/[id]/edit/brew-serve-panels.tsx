@@ -29,7 +29,7 @@ export function BrewParamsSection({
   onChange: (patch: Partial<BrewShape>) => void;
 }) {
   return (
-    <section hidden={!visible} className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <section hidden={!visible} className="surface-raised p-4">
       <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         BREW.PARAMS
       </p>
@@ -77,7 +77,7 @@ export function ServeParamsSection({
   onChange: (patch: Partial<ServeShape>) => void;
 }) {
   return (
-    <section hidden={!visible} className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <section hidden={!visible} className="surface-raised p-4">
       <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         SERVE.PARAMS
       </p>

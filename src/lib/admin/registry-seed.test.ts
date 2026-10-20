@@ -23,6 +23,7 @@ import {
   pruneGroups,
   selectTags,
 } from "../../../prisma/seed-registry-p1.mjs";
+import { resolveDatabaseUrl } from "../../../prisma/seed-env.mjs";
 
 const SEED_SRC = readFileSync(
   path.join(process.cwd(), "prisma", "seed-registry-p1.mjs"),
@@ -39,6 +40,23 @@ const DIETARY_SLAGS = [
   "dairy-free", "gluten-free", "ketogenic", "low-fodmap", "low-glycemic",
   "renal-safe", "vegan", "vegetarian",
 ];
+
+describe("registry seed database target", () => {
+  it("uses an explicit runtime URL before the local .env URL", () => {
+    expect(
+      resolveDatabaseUrl(
+        " postgresql://isolated-test/byte ",
+        "DATABASE_URL=postgresql://local/byte",
+      ),
+    ).toBe("postgresql://isolated-test/byte");
+  });
+
+  it("falls back to .env for direct local CLI use", () => {
+    expect(
+      resolveDatabaseUrl(undefined, "DATABASE_URL=postgresql://local/byte\n"),
+    ).toBe("postgresql://local/byte");
+  });
+});
 /* the registry `type` column is open; this is the editable vocabulary the
  * ingredients manager offers (src/app/admin/(panel)/ingredients/
  * ingredients-client.tsx TYPES) — the seed may not write a type the form

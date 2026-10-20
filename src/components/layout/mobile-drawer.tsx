@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, LayoutGrid, LogOut, Search, UserRound } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useCart } from "@/context/cart-context";
@@ -26,6 +25,8 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { PRIMARY_NAV, adminHref, isNavActive, showAdminLink } from "@/lib/header-nav";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
 
 interface MobileDrawerProps {
   open: boolean;
@@ -35,15 +36,20 @@ interface MobileDrawerProps {
 }
 
 const ROW =
-  "flex min-h-12 w-full items-center justify-between border-e-[4px] border-transparent px-4 py-3 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)]";
+  "flex min-h-12 w-full items-center gap-3 border-2 border-ink bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-hard-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 const ICON_SQUARE =
-  "inline-flex size-11 items-center justify-center border-2 border-cream/70 bg-transparent text-cream shadow-[3px_3px_0_0_var(--vertical-primary)] pressable-sm transition-colors hover:bg-cream hover:text-ink";
+  "inline-flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-surface px-3 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard hover:text-ink-on-accent";
 
+const NAV_ICONS: Record<string, ByteIconName> = {
+  recipes: "recipes",
+  products: "shop",
+  articles: "articles",
+  club: "club",
+  tools: "tools",
+};
 /**
- * D4 — responsive navigation drawer: a DARK retro panel that speaks the same
- * language as the admin sidebar (filled/squared rows, mustard active state,
- * 2px borders, hard offsets). Radix Sheet supplies focus trapping, Escape +
+ * Responsive BYTE navigation drawer. Radix Sheet supplies focus trapping, Escape +
  * outside close, scroll locking and aria-modal.
  */
 export function MobileDrawer({ open, onClose, currentPath, account }: MobileDrawerProps) {
@@ -83,6 +89,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
   }
 
   const admin = showAdminLink(account) ? account : null;
+  const adminIsCreatorOnly = !!admin?.isCreator && !["admin", "editor", "staff"].includes(admin.role);
 
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
@@ -90,12 +97,13 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
         side="right"
         dir={isFa ? "rtl" : "ltr"}
         aria-label={t(ui, "menu_open")}
-        className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 border-2 border-ink bg-ink p-0 text-cream shadow-hard"
+        className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 border-2 border-ink bg-cream p-0 text-ink shadow-hard"
       >
         {/* brand + account summary */}
-        <SheetHeader className="border-b-2 border-cream/20 p-4 pe-16 text-start">
-          <SheetTitle className="flex items-center gap-2 text-cream">
-            <Link href="/" onClick={onClose} aria-label="BYTE home" className="inline-flex items-center">
+        <SheetHeader className="border-b-2 border-ink bg-surface p-4 pe-16 text-start">
+          <SheetTitle className="flex items-center gap-2 text-ink">
+            <Link href="/" onClick={onClose} aria-label="BYTE home" className="inline-flex items-center gap-2">
+              <PixelCrumb decorative size={28} />
               <span className="font-display text-2xl font-bold tracking-tight">
                 BYTE<span className="text-brand">.</span>
               </span>
@@ -103,22 +111,22 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
           </SheetTitle>
           {account ? (
             <SheetDescription asChild>
-              <div className="mt-3 flex items-center gap-3 border-2 border-cream/20 bg-ink-soft/40 p-3">
-                <span className="flex size-10 items-center justify-center border-2 border-cream/40 text-[var(--vertical-primary)]">
-                  <UserRound size={19} aria-hidden />
+              <div className="mt-3 flex items-center gap-3 border-2 border-ink bg-cream p-3">
+                <span className="flex size-10 items-center justify-center border-2 border-ink bg-surface text-ink">
+                  <ByteIcon name="account" className="h-6 w-6" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold text-cream">
+                  <span className="block truncate font-semibold text-ink">
                     {accountDestinations(account).triggerLabel}
                   </span>
-                  <span dir="ltr" className="block truncate text-xs text-cream/60">
+                  <span dir="ltr" className="block truncate text-xs text-ink-soft">
                     {account.email}
                   </span>
                 </span>
               </div>
             </SheetDescription>
           ) : (
-            <SheetDescription className="mt-1 text-cream/60">
+            <SheetDescription className="mt-1 text-ink-soft">
               {isFa ? "دستورها، فروشگاه و نوشته‌های بایت" : "Recipes, shop and stories from BYTE"}
             </SheetDescription>
           )}
@@ -130,8 +138,8 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
             <label htmlFor="mobile-site-search" className="sr-only">
               {t(searchUi, "input_aria")}
             </label>
-            <div className="flex h-12 items-center gap-2 border-2 border-cream/70 bg-ink px-3 shadow-[3px_3px_0_0_var(--vertical-primary)]">
-              <Search size={18} className="shrink-0 text-cream/60" aria-hidden />
+            <div className="flex h-12 items-center gap-2 surface-raised-sm px-3">
+              <ByteIcon name="search" className="h-6 w-6" />
               <Input
                 id="mobile-site-search"
                 type="search"
@@ -139,7 +147,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
                 autoComplete="off"
-                className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-sm text-cream shadow-none placeholder:text-cream/50 focus-visible:border-0 focus-visible:ring-0"
+                className="h-auto min-w-0 flex-1 border-0 bg-transparent px-0 py-2 text-sm text-ink shadow-none placeholder:text-ink-soft/70 focus-visible:border-0 focus-visible:ring-0"
               />
             </div>
           </form>
@@ -156,11 +164,10 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     ROW,
-                    active
-                      ? "border-[var(--vertical-primary)] bg-cream text-ink"
-                      : "text-cream hover:bg-cream/10",
+                    active && "translate-x-0.5 translate-y-0.5 bg-mustard shadow-none",
                   )}
                 >
+                  <ByteIcon name={NAV_ICONS[item.key]} className="h-6 w-6" />
                   {navLabel[item.key]}
                 </Link>
               );
@@ -169,7 +176,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
 
           {/* worlds */}
           <section aria-labelledby="mobile-world-heading">
-            <h2 id="mobile-world-heading" className="mb-2 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-cream/50">
+            <h2 id="mobile-world-heading" className="mb-2 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
               {t(recipesUi, "filter_world")}
             </h2>
             <div className="flex flex-wrap gap-2">
@@ -181,7 +188,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     href={`/recipes?vertical=${encodeURIComponent(vertical.id)}`}
                     onClick={onClose}
                     {...color.data}
-                    className="inline-flex min-h-11 items-center gap-2 border-2 border-cream/70 px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-cream hover:text-ink"
+                    className="inline-flex min-h-11 items-center gap-2 surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent"
                   >
                     <span aria-hidden className="size-2 border border-current bg-[var(--vertical-primary)]" />
                     {isFa ? vertical.name_fa : vertical.name_en}
@@ -192,15 +199,15 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
           </section>
 
           {/* account + secondary */}
-          <section className="border-t-2 border-cream/20 pt-4">
+          <section className="border-t-2 border-ink/30 pt-4">
             {account ? (
-              <div className="overflow-hidden border-2 border-cream/20">
+              <div className="overflow-hidden border-2 border-ink">
                 {accountDestinations(account).items.map((item) => (
                   <AccountRow
                     key={item.key}
                     item={item}
                     onAction={onClose}
-                    className="min-h-12 border-b border-cream/10 px-3 py-2 text-cream hover:bg-cream/10 last:border-0"
+                    className="min-h-12 border-b border-ink/10 px-3 py-2 text-ink hover:bg-mustard last:border-0 hover:text-ink-on-accent"
                   />
                 ))}
                 <button
@@ -210,9 +217,9 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     void signOut({ redirect: false }).then(() => router.push("/"));
                   }}
                   aria-label={t(auth, "signout_aria")}
-                  className="flex min-h-12 w-full items-center gap-3 border-t-2 border-cream/20 px-3 py-2 text-start font-mono text-xs font-bold uppercase tracking-widest text-cream/60 transition-colors hover:bg-cream/10 hover:text-cream"
+                  className="flex min-h-12 w-full items-center gap-3 border-t-2 border-ink/20 px-3 py-2 text-start font-mono text-xs font-bold uppercase tracking-widest text-ink-soft transition-colors hover:bg-mustard hover:text-ink-on-accent"
                 >
-                  <LogOut size={17} aria-hidden />
+                  <ByteIcon name="account" className="h-6 w-6" />
                   {isFa ? "خروج از حساب" : "Sign out"}
                 </button>
               </div>
@@ -220,9 +227,9 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
               <Link
                 href="/login"
                 onClick={onClose}
-                className="flex min-h-12 items-center gap-3 border-2 border-cream/70 px-3 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-cream hover:text-ink"
+                className="flex min-h-12 items-center gap-3 surface-raised-sm px-3 font-mono text-xs font-bold uppercase tracking-widest text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent"
               >
-                <UserRound size={18} aria-hidden />
+                <ByteIcon name="account" className="h-6 w-6" />
                 {t(auth, "signin_short")}
               </Link>
             )}
@@ -232,7 +239,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                   key={item.key}
                   href={item.to}
                   onClick={onClose}
-                  className="px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream/60 underline-offset-4 transition-colors hover:text-[var(--vertical-primary)] hover:underline"
+                  className="px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft underline-offset-4 transition-colors hover:text-brand hover:underline"
                 >
                   {item.label}
                 </Link>
@@ -242,18 +249,19 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
         </div>
 
         {/* bottom rail — icon row + EN + admin + theme */}
-        <SheetFooter className="flex flex-wrap items-center gap-2 border-t-2 border-cream/20 bg-ink p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Link href="/favorites" onClick={onClose} aria-label={`${t(favs, "label")} (${favCount})`} className={ICON_SQUARE}>
+        <SheetFooter className="flex flex-wrap items-center gap-2 border-t-2 border-ink bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <Link href="/favorites" onClick={onClose} aria-label={`${t(favs, "label")} (${favCount})`} className={cn(ICON_SQUARE, "h-11 !w-auto gap-2 px-3")}>
             <span className="relative">
-              <Heart size={18} aria-hidden />
+              <ByteIcon name="favorites" className="h-6 w-6 text-brand" />
               {favCount > 0 && (
-                <span dir="ltr" className="absolute -end-3 -top-3 min-w-4 border-2 border-ink bg-mustard px-0.5 text-center font-mono text-[9px] font-bold leading-4 text-ink">
+                <span dir="ltr" className="absolute -end-3 -top-3 min-w-4 border-2 border-ink bg-mustard px-0.5 text-center font-mono text-[9px] font-bold leading-4 text-ink-on-accent">
                   {favCount}
                 </span>
               )}
             </span>
+            <span className="text-xs font-semibold">{t(favs, "label")}</span>
           </Link>
-          <CartLink className="!size-11 !shrink-0 !rounded-none !border-2 !border-cream/70 !bg-transparent !text-cream !shadow-[3px_3px_0_0_var(--vertical-primary)] pressable-sm hover:!bg-cream hover:!text-ink" />
+          <CartLink showLabel className="!h-11 !w-auto !shrink-0 !gap-2 !rounded-none !border-2 !border-ink !bg-surface !px-3 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard hover:!text-ink-on-accent hover:[&>svg]:!text-ink-on-accent" />
           <span className="sr-only">{cartCount} {isFa ? "کالا در سبد" : "items in cart"}</span>
           <Button
             type="button"
@@ -261,22 +269,32 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
             size="sm"
             onClick={toggle}
             aria-label={t(ui, "switch_lang")}
-            className="h-11 min-w-11 rounded-none border-2 border-cream/70 bg-transparent px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-[3px_3px_0_0_var(--vertical-primary)] hover:bg-cream hover:text-ink"
+            className="h-11 min-w-11 rounded-none surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink hover:bg-mustard hover:text-ink-on-accent"
           >
-            {isFa ? "FA" : "EN"}
+            <ByteIcon name="language" className="h-6 w-6" />
+            {isFa ? "EN" : "FA"}
+            <span className="ms-1">{isFa ? "زبان" : "LANG"}</span>
           </Button>
           {admin && (
             <Link
               href={adminHref(admin)}
               onClick={onClose}
-              aria-label={isFa ? "پنل مدیریت" : "Admin panel"}
-              className="inline-flex size-11 items-center justify-center border-2 border-ink bg-mustard text-ink shadow-[3px_3px_0_0_var(--vertical-primary)] transition-colors hover:bg-brand hover:text-cream"
+              aria-label={isFa
+                ? adminIsCreatorOnly ? "استودیوی سازنده" : "پنل مدیریت"
+                : adminIsCreatorOnly ? "Creator studio" : "Admin panel"}
+              className="inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-mustard px-3 text-ink-on-accent shadow-hard-sm transition-colors hover:bg-brand-deep hover:text-cream"
             >
-              <LayoutGrid size={18} aria-hidden />
+              <ByteIcon name="admin" className="h-6 w-6" />
+              <span className="text-xs font-semibold">
+                {isFa
+                  ? adminIsCreatorOnly ? "استودیوی سازنده" : "پنل مدیریت"
+                  : adminIsCreatorOnly ? "Creator studio" : "Admin panel"}
+              </span>
             </Link>
           )}
-          <span className="ms-auto">
-            <ThemeSwitch className="!h-11 !w-14 !rounded-none !border-2 !border-cream/70" />
+          <span className="ms-auto inline-flex items-center gap-2 text-xs font-semibold text-ink-soft">
+            <span>{isFa ? "حالت شب" : "Night mode"}</span>
+            <ThemeSwitch className="!h-9 !w-12 !rounded-none !border-2 !border-ink" />
           </span>
         </SheetFooter>
       </SheetContent>

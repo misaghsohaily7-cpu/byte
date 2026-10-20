@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { UI, type Bilingual } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
+import { RetroButton } from "@/components/retro/retro-button";
 
 const ui = UI.payments as Bilingual & Record<string, string>;
 
@@ -60,7 +61,7 @@ export function LockedBlock({ text, variant = "step" }: LockedBlockProps) {
             {text}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink">
+            <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
               PRO
             </span>
             <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
@@ -71,13 +72,12 @@ export function LockedBlock({ text, variant = "step" }: LockedBlockProps) {
       </div>
 
       {/* CTA — retro BUTTON floor ≥48 (D1), leads to /club */}
-      <Link
-        href="/club"
-        className="btn-key mt-3 flex min-h-12 items-center justify-center gap-2 border-2 border-ink bg-brand px-4 py-2 text-center font-display text-sm font-bold text-surface transition-colors duration-[var(--dur-key)] hover:bg-brand-deep"
-      >
-        <Lock className="h-3.5 w-3.5" aria-hidden />
-        {isFa ? "با BYTE CLUB بازش کن" : "Unlock with BYTE CLUB"}
-      </Link>
+      <RetroButton asChild tone="primary" className="mt-3 w-full">
+        <Link href="/club">
+          <Lock className="h-3.5 w-3.5" aria-hidden />
+          {isFa ? "با BYTE CLUB بازش کن" : "Unlock with BYTE CLUB"}
+        </Link>
+      </RetroButton>
       <span className="sr-only">{cta}</span>
     </div>
   );

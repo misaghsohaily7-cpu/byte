@@ -376,7 +376,7 @@ export function CookingBuilder({
   return (
     <div className="space-y-4" dir="ltr">
       <AlertDialog open={addOpen} onOpenChange={setAddOpen}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New variation</AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -399,7 +399,7 @@ export function CookingBuilder({
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Delete variation?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
@@ -468,9 +468,9 @@ export function CookingBuilder({
       </div>
 
       {!selected ? (
-        <div className="border-2 border-ink bg-surface p-6 text-center shadow-hard">
+        <div className="surface-raised p-6 text-center">
           <p className="mb-3 font-mono text-xs text-ink-soft">No variations yet.</p>
-          <Button onClick={() => setAddOpen(true)} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface shadow-hard-sm">
+          <Button onClick={() => setAddOpen(true)} className="border-2 border-ink bg-brand-deep font-mono text-xs uppercase text-surface shadow-hard-sm">
             <Plus className="mr-1 inline h-3.5 w-3.5" /> Add first variation
           </Button>
         </div>
@@ -478,7 +478,7 @@ export function CookingBuilder({
         <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
           <div className="space-y-4">
             {/* identity — name/slug/source only (no dough target fields here) */}
-            <div className="grid gap-3 border-2 border-ink bg-surface p-4 shadow-hard sm:grid-cols-2">
+            <div className="grid gap-3 surface-raised p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className={labelCls}>نام واریاسیون (FA)</Label>
                 <Input dir="rtl" value={selected.nameFa} onChange={(e) => onPatch(selected.id, { nameFa: e.target.value })} className="h-9 border-2 border-ink bg-cream text-right text-sm" />
@@ -544,7 +544,7 @@ export function CookingBuilder({
                 })}
               </div>
 
-              <div className="border-2 border-ink bg-surface shadow-hard overflow-x-auto">
+              <div className="surface-raised overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
                   <caption className="sr-only">Kitchen recipe rows</caption>
                   <thead>
@@ -686,7 +686,7 @@ export function CookingBuilder({
             </div>
 
             {/* pro notes (premium) — the only free-text block on this surface */}
-            <div className="grid gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+            <div className="grid gap-3 surface-raised p-4">
               <div className="space-y-1.5">
                 <Label className={labelCls}>PRO NOTES (FA) — premium</Label>
                 <Textarea dir="rtl" value={selected.proNotesFa ?? ""} onChange={(e) => onPatch(selected.id, { proNotesFa: e.target.value || null })} className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm" />
@@ -699,7 +699,7 @@ export function CookingBuilder({
                 disabled={busy === "formula" || !selected._formulaDirty}
                 className={cn(
                   "min-h-[40px] border-2 border-ink px-4 font-mono text-[11px] font-bold uppercase tracking-widest shadow-hard-sm",
-                  selected._formulaDirty ? "bg-brand text-surface hover:bg-brand-deep" : "bg-ink text-cream",
+                  selected._formulaDirty ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-ink text-cream",
                 )}
               >
                 {busy === "formula" ? <LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1 inline h-3.5 w-3.5" />}

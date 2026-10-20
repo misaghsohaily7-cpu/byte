@@ -8,10 +8,8 @@ import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals"
 /**
  * POST /api/auth/register — BYTE.ID account creation (C5-1).
  *
- * Staff policy (R1-2):
- *   - "staff" is granted ONLY to emails on the ADMIN_EMAILS allow-list
- *     (comma separated env var). There is NO positional bootstrap —
- *     registration order must never decide privilege.
+ * Public registration always creates a regular user. Privileged roles are
+ * assigned through authenticated administration after identity verification.
  * Everything else is a plain "user".
  *
  * H2 — rate limit: 5 registrations / 10 min / IP (signup-spam hardening).
@@ -31,13 +29,6 @@ const registerSchema = z.object({
 /** first forwarded hop → best-effort client IP (dev: "local") */
 function clientKey(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-}
-
-function adminEmails(): string[] {
-  return (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
 }
 
 export async function POST(request: Request) {
@@ -67,8 +58,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "email_taken" }, { status: 409 });
     }
 
-    // R1-2: allow-list ONLY — registration order never grants privilege.
-    const role = adminEmails().includes(email) ? "staff" : "user";
+    const role = "user";
 
     /* I7 — attach a referrer ONLY when the code resolves to a VERIFIED
        influencer who is under today's referral cap. Invalid/unverified codes

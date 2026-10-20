@@ -100,7 +100,7 @@ export function MediaPicker({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" role="dialog" aria-modal="true" aria-label="Media picker">
-      <div className="flex max-h-[85vh] w-full max-w-3xl flex-col border-2 border-ink bg-surface shadow-hard-xl" dir="ltr">
+      <div className="flex max-h-[85vh] w-full max-w-3xl flex-col surface-raised-xl" dir="ltr">
         <div className="flex items-center justify-between border-b-2 border-ink px-4 py-3">
           <p className="font-mono text-xs font-bold uppercase tracking-widest">Media library — pick an image</p>
           <div className="flex items-center gap-2">

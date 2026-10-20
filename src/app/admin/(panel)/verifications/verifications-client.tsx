@@ -65,7 +65,7 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
   return (
     <ul className="space-y-3">
       {rows.map((r) => (
-        <li key={r.id} className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <li key={r.id} className="surface-raised p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-mono text-sm font-bold" dir="ltr">
@@ -104,7 +104,7 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
                 type="button"
                 disabled={busyId === r.id}
                 onClick={() => void act(r.id, "verify")}
-                className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-leaf px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink hover:bg-leaf/80 disabled:opacity-50"
+                className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-leaf-deep px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink hover:bg-leaf/80 disabled:opacity-50"
               >
                 {busyId === r.id ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Check className="h-3.5 w-3.5" aria-hidden />} Verify
               </button>
@@ -133,7 +133,7 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
                 type="button"
                 disabled={busyId === r.id}
                 onClick={() => void act(r.id, "reject", note)}
-                className="min-h-[40px] border-2 border-ink bg-brand px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-surface disabled:opacity-50"
+                className="min-h-[40px] border-2 border-ink bg-brand-deep px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-surface disabled:opacity-50"
               >
                 Confirm rejection
               </button>

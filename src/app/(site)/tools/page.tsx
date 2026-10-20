@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { UI } from "@/data";
 import { ToolsScreen } from "@/screens/tools-screen";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 
 /**
  * /tools — BYTE LAB hub, real server route (R2 Batch C). Static shell
@@ -24,5 +25,18 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ToolsPage() {
-  return <ToolsScreen />;
+  const ui = UI.tools as Record<string, string>;
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: ui.title_fa, url: "/tools" },
+    ],
+    "https://byte.food",
+  );
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
+      <ToolsScreen />
+    </>
+  );
 }

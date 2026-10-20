@@ -97,6 +97,28 @@ export async function requireRecipeAuthor(recipeRef: string): Promise<
   return { ok: true, userId: viewer.userId, role: viewer.role };
 }
 
+/** Author scope for APIs addressed by a variation id rather than a recipe ref. */
+export async function requireVariationAuthor(variationId: string): Promise<
+  { ok: true; userId: string; role: string } | { ok: false; res: NextResponse }
+> {
+  const viewer = await liveRole();
+  if (!viewer) {
+    return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
+  }
+  if (isPanelRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role };
+  if (!isInfluencerRole(viewer.role)) {
+    return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
+  }
+  const variation = await db.recipeVariation.findFirst({
+    where: { id: variationId, recipe: { authorId: viewer.userId } },
+    select: { id: true },
+  });
+  if (!variation) {
+    return { ok: false, res: NextResponse.json({ error: "not_found" }, { status: 404 }) };
+  }
+  return { ok: true, userId: viewer.userId, role: viewer.role };
+}
+
 export async function requireAdmin(): Promise<
   { ok: true; userId: string } | { ok: false; res: NextResponse }
 > {

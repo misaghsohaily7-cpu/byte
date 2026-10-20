@@ -45,7 +45,7 @@ const verticals = [
 const snapshotContent = {
   verticals,
   ingredients: [],
-  tags: [],
+  tags: [{ id: "pizza", slug: "pizza", name_fa: "پیتزا", name_en: "Pizza" }],
   recipes: [],
   articles: [],
   products: [],
@@ -60,7 +60,7 @@ const family = {
   vertical: "cooking",
   category: "نان",
   image: "/x.svg",
-  tags: [],
+  tags: ["pizza"],
   variations: [],
 } as never as RecipeFamily;
 
@@ -75,7 +75,7 @@ const product = {
   price_en: "100",
   in_stock: true,
   sku: "S1",
-  tags: [],
+  tags: ["pizza"],
 } as never as Product;
 
 const article = {
@@ -89,7 +89,7 @@ const article = {
   cover: "/c.svg",
   vertical: "cooking",
   publish_date: "2026-09-20",
-  tags: [],
+  tags: ["pizza"],
 } as never as Article;
 
 describe("Rail F4-FIX — key surfaces consume the vertical variables", () => {
@@ -106,6 +106,7 @@ describe("Rail F4-FIX — key surfaces consume the vertical variables", () => {
     );
     expect(html).toContain("card-hover");
     expect(html).toContain("data-vertical=\"cooking\""); // at-a-glance item chip
+    expect(html).toContain('href="/tags/pizza"');
   });
 
   it("ProductCard carries the card-hover marker + var placeholder panel", () => {
@@ -116,6 +117,7 @@ describe("Rail F4-FIX — key surfaces consume the vertical variables", () => {
     );
     expect(html).toContain("card-hover");
     expect(html).toContain("bg-[var(--vertical-muted)]");
+    expect(html).toContain('href="/tags/pizza"');
   });
 
   it("ArticleCard carries the card-hover marker + localized vertical name", () => {
@@ -126,6 +128,7 @@ describe("Rail F4-FIX — key surfaces consume the vertical variables", () => {
     );
     expect(html).toContain("card-hover");
     expect(html).not.toContain(">COOKING<");
+    expect(html).toContain('href="/tags/pizza"');
   });
 
   it("FilterChip default states consume the tokens (page-scope driven)", () => {

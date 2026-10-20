@@ -6,12 +6,13 @@
  * light overview across Recipe/Article/Product (admin sees drafts too —
  * the PUBLIC data layer in src/data filters `published`, this does NOT).
  *
- * Write side: setContentPublished flips ONLY the `published` master flag
- * (B1 scope — per-locale statuses stay owned by the R4b publish engine).
- * The row's tagSlugs are returned so the caller can scope the revalidate
- * sweep to the affected /tags/<slug> pages, mirroring setRecipePublish.
+ * Write side: recipe publication is delegated to the shared recipe publish
+ * engine so locale status, master visibility, and the publication gate stay
+ * consistent. Article and product publication continue to use their own
+ * master flag. The row's tagSlugs scope the revalidation sweep.
  */
 import { db } from "@/lib/db";
+import { setRecipePublish } from "@/lib/repositories/recipes";
 
 export type ContentKind = "recipe" | "article" | "product";
 
@@ -113,8 +114,9 @@ export type PublishResult = {
 };
 
 /**
- * Flip the master `published` flag on exactly one row. Only this field is
- * written. Null when the row does not exist (P2025) — never a throw.
+ * Update visibility on exactly one row. Recipes go through the shared
+ * locale-aware publication gate; articles/products use their master flag.
+ * Null when the row does not exist (P2025) — never a throw.
  */
 export async function setContentPublished(
   kind: ContentKind,
@@ -123,15 +125,15 @@ export async function setContentPublished(
 ): Promise<PublishResult | null> {
   try {
     if (kind === "recipe") {
-      const row = await db.recipe.update({
-        where: { id },
-        data: { published },
-        select: { id: true, published: true, tagSlugs: true },
-      });
+      // Keep locale intent and master visibility consistent, and reuse the
+      // stored-content completeness gate used by the recipe publish route.
+      const outcome = await setRecipePublish(id, "all", published ? "publish" : "unpublish");
+      if (!outcome) return null;
       return {
-        id: row.id,
-        published: row.published,
-        tagSlugs: (row.tagSlugs as string[] | null) ?? [],
+        id,
+        published: outcome.published,
+        // The recipe repository already invalidated the scoped tag pages.
+        tagSlugs: [],
       };
     }
     if (kind === "article") {
@@ -156,8 +158,10 @@ export async function setContentPublished(
       published: row.published,
       tagSlugs: (row.tagSlugs as string[] | null) ?? [],
     };
-  } catch {
-    // P2025 — record not found
-    return null;
+  } catch (error) {
+    if (error instanceof Error && error.message === "publish_incomplete") throw error;
+    // Prisma P2025 — record not found. Other failures must stay visible.
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2025") return null;
+    throw error;
   }
 }

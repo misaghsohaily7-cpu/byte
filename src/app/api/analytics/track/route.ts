@@ -56,8 +56,13 @@ export async function POST(request: Request) {
 
   const now = new Date();
   const { date, hour, day } = utcDayParts(now);
-  const salt = process.env.ANALYTICS_SALT ?? "byte-analytics";
-  const sessionHash = dailySessionHash(ip, day, salt);
+  const salt = process.env.ANALYTICS_SALT;
+  if (!salt && process.env.NODE_ENV === "production") {
+    // Never persist low-entropy IP hashes with a public fallback salt.
+    console.error("[analytics] tracking skipped: ANALYTICS_SALT is missing");
+    return noContent();
+  }
+  const sessionHash = dailySessionHash(ip, day, salt ?? "development-only-no-production-tracking");
   const selfHost = request.headers.get("host")?.split(":")[0];
   const referrer = parseReferrerDomain(parsed.data.referrer ?? null, selfHost);
 

@@ -67,18 +67,28 @@ describe("D4 — drawer static contract", () => {
     path.join(process.cwd(), "src/components/layout/breadcrumbs.tsx"),
     "utf8",
   );
+  const sheet = fs.readFileSync(
+    path.join(process.cwd(), "src/components/ui/sheet.tsx"),
+    "utf8",
+  );
 
-  it("3. the drawer is a Radix Sheet (aria-modal) on the dark retro panel", () => {
+  it("3. the drawer is a Radix Sheet with the warm BYTE panel and line icons", () => {
     expect(drawer).toContain("SheetContent");
-    expect(drawer).toContain("border-2 border-ink bg-ink");
+    expect(drawer).toContain("border-2 border-ink bg-cream");
     expect(drawer).toContain("aria-label");
-    // active rows read as a mustard-filled block (admin-sidebar language)
-    expect(drawer).toContain("border-[var(--vertical-primary)] bg-cream text-ink");
+    expect(drawer).toContain("bg-mustard shadow-none");
+    expect(drawer).toContain("<ByteIcon name={NAV_ICONS[item.key]}");
   });
 
   it("9. the breadcrumb strip is the dark band with a mustard current page", () => {
     expect(breadcrumbs).toContain("bg-ink-soft");
     expect(breadcrumbs).toContain("text-mustard");
     expect(breadcrumbs).toContain("font-bold text-mustard");
+  });
+
+  it("positions the sheet close key at the logical end, away from the RTL brand", () => {
+    expect(sheet).toContain("absolute top-4 end-4");
+    expect(sheet).not.toContain("absolute top-4 right-4");
+    expect(sheet).toContain("hover:bg-mustard hover:text-ink-on-accent");
   });
 });

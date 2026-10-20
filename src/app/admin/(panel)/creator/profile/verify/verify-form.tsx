@@ -91,7 +91,7 @@ export function VerifyForm({ currentProof }: { currentProof: string | null }) {
         type="button"
         onClick={() => void submit()}
         disabled={busy || !proof}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 border-2 border-ink bg-brand px-5 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
+        className="flex min-h-[48px] w-full items-center justify-center gap-2 border-2 border-ink bg-brand-deep px-5 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
       >
         {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "🔍"} Submit for verification
       </button>

@@ -17,6 +17,7 @@ import {
   Handshake,
   LayoutDashboard,
   LayoutList,
+  ListVideo,
   LogOut,
   FileJson,
   MessageSquare,
@@ -67,6 +68,7 @@ const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
       { href: "/admin/content", label: "Content", icon: LayoutList, enabled: true },
       { href: "/admin/recipes", label: "Recipes", icon: ChefHat, enabled: true, draftKey: "recipes" },
       { href: "/admin/articles", label: "Articles", icon: Newspaper, enabled: true, draftKey: "articles" },
+      { href: "/admin/playlists", label: "Playlists", icon: ListVideo, enabled: true },
       { href: "/admin/products", label: "Products", icon: Package, enabled: true, draftKey: "products" },
     ],
   },
@@ -237,7 +239,7 @@ function NavLinkItem({
       {draftN > 0 && (
         <span
           aria-label={`${draftN} drafts`}
-          className="ml-auto shrink-0 bg-mustard px-1.5 py-px font-mono text-[9px] font-bold leading-4 text-ink"
+          className="ml-auto shrink-0 bg-mustard px-1.5 py-px font-mono text-[9px] font-bold leading-4 text-ink-on-accent"
         >
           {draftN}
         </span>

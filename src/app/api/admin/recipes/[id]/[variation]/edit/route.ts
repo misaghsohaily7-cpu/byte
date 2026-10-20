@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireRecipeAuthor } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import {
+  deleteVariation,
   getAdminVariationForEdit,
   updateAdminVariationFull,
 } from "@/lib/repositories/recipes";
@@ -76,7 +77,13 @@ export async function PUT(
   }
 
   try {
-    await updateAdminVariationFull(found.variation.id, parsed.data);
+    const update = {
+      ...parsed.data,
+      published: guard.role === "influencer" ? found.variation.published : parsed.data.published,
+      isPro: guard.role === "influencer" ? found.variation.isPro : parsed.data.isPro,
+      reapproveOnEdit: guard.role === "influencer",
+    };
+    await updateAdminVariationFull(found.variation.id, update);
     revalidateContent({ tags: [] });
 
     return NextResponse.json({
@@ -84,11 +91,17 @@ export async function PUT(
         id: found.variation.id,
         slug: found.variation.slug,
         recipeSlug: found.recipe.slug,
-        published: parsed.data.published,
+        published: update.published,
       },
     });
   } catch (error) {
     console.error("[api/admin/recipes/[id]/[variation]/edit PUT]", error);
+    if (error instanceof Error && error.message === "publish_incomplete") {
+      return NextResponse.json({ error: "publish_incomplete" }, { status: 409 });
+    }
+    if ((error as { code?: string }).code === "P2025") {
+      return NextResponse.json({ error: "not_found" }, { status: 404 });
+    }
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }
@@ -134,9 +147,8 @@ export async function DELETE(
     );
   }
 
-  await db.recipeVariation.delete({
-    where: { id: variation.id },
-  });
+  const deleted = await deleteVariation(variation.id, guard.role === "influencer");
+  if (!deleted) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const tagSlugs = recipe.tags.map((t) => t.slug);
   await revalidateContent({ tags: tagSlugs });

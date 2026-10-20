@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getPartnerByUserId } from "@/lib/repositories/partners";
+import { requireApprovedPartnerPage } from "@/lib/partner-guard";
 import { PartnerRecipeForm } from "../../new/partner-recipe-form";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +18,9 @@ export default async function PartnerRecipeEditPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const session = await getServerSession(authOptions).catch(() => null);
-  const userId = session?.user?.id;
-  if (!userId) redirect("/partner/apply");
-  const partner = await getPartnerByUserId(userId);
-  if (!partner || partner.status !== "approved") redirect("/partner");
+  const { partner } = await requireApprovedPartnerPage(
+    `/partner/recipes/${encodeURIComponent(id)}/edit`,
+  );
 
   const recipe = await db.recipe.findFirst({
     where: { id, partnerId: partner.id },

@@ -60,17 +60,22 @@ export type RecipeNutritionInput = {
 
 export type MacroTotals = {
   kcal: number;
-  proteinG: number;
-  carbsG: number;
-  fatG: number;
-  fiberG: number;
+  proteinG: number | null;
+  carbsG: number | null;
+  fatG: number | null;
+  fiberG: number | null;
 };
+
+export type MacroCoverage = Record<"kcal" | "proteinG" | "carbsG" | "fatG" | "fiberG", { covered: number; total: number }>;
+type MacroCounts = Record<"kcal" | "proteinG" | "carbsG" | "fatG" | "fiberG", number>;
 
 export type RecipeNutrition = MacroTotals & {
   /** per-serving macros; null when servings is unknown/zero (G1) */
   perServing: MacroTotals | null;
   /** rows that CONTRIBUTED (had grams + calorie data) vs all rows */
   coverage: { covered: number; total: number };
+  /** independent coverage prevents a missing macro becoming a false zero */
+  macroCoverage: MacroCoverage;
   /** disclosed non-contributing rows: "<id> (reason)" */
   skipped: string[];
 };
@@ -139,6 +144,8 @@ type AccFacts = {
 
 type AccRow = { key: string; amount: number; unit?: string | null };
 
+type MacroAccTotals = { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number };
+
 /**
  * THE shared row→macros loop (Rail EER — G2 single source). Both
  * computeRecipeNutrition (public UI5) and computeFormulaKcal (live builder
@@ -153,14 +160,14 @@ function accumulateMacros(
   sumPct: number,
   scaleGperPart: number,
   skipOf: (row: AccRow, reason: string) => string,
-): { totals: MacroTotals; covered: number; skipped: string[] } {
-  const totals: MacroTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
+): { totals: MacroAccTotals; coverage: MacroCounts; skipped: string[] } {
+  const sums: MacroAccTotals = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
+  const coverage = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 };
   const skipped: string[] = [];
-  let covered = 0;
 
   for (const row of rows) {
     const ing = factsOf(row.key);
-    if (!ing || ing.caloriesPer100g === null) {
+    if (!ing) {
       skipped.push(skipOf(row, "no nutrition data"));
       continue;
     }
@@ -177,15 +184,22 @@ function accumulateMacros(
       grams *= volumeDensityFactor(row.unit, ing.densityGperMl);
     }
     const scale = grams / 100;
-    totals.kcal += ing.caloriesPer100g * scale;
-    totals.proteinG += (ing.proteinPer100g ?? 0) * scale;
-    totals.carbsG += (ing.carbsPer100g ?? 0) * scale;
-    totals.fatG += (ing.fatPer100g ?? 0) * scale;
-    totals.fiberG += (ing.fiberPer100g ?? 0) * scale;
-    covered += 1;
+    let hasAnyValue = false;
+    const add = (key: keyof MacroAccTotals, value: number | null | undefined) => {
+      if (typeof value !== "number" || !Number.isFinite(value)) return;
+      sums[key] += value * scale;
+      coverage[key] += 1;
+      hasAnyValue = true;
+    };
+    add("kcal", ing.caloriesPer100g);
+    add("proteinG", ing.proteinPer100g);
+    add("carbsG", ing.carbsPer100g);
+    add("fatG", ing.fatPer100g);
+    add("fiberG", ing.fiberPer100g);
+    if (!hasAnyValue) skipped.push(skipOf(row, "no nutrition data"));
   }
 
-  return { totals, covered, skipped };
+  return { totals: sums, coverage, skipped };
 }
 
 export function computeRecipeNutrition(input: RecipeNutritionInput): RecipeNutrition {
@@ -196,7 +210,7 @@ export function computeRecipeNutrition(input: RecipeNutritionInput): RecipeNutri
   const sumPct = rows.reduce((s, r) => s + (Number.isFinite(r.amount) ? r.amount : 0), 0);
   const scaleGperPart = targetWeightPerPieceG > 0 ? targetWeightPerPieceG : 100;
 
-  const { totals, covered, skipped } = accumulateMacros(
+  const { totals: sums, coverage: macroCoverage, skipped } = accumulateMacros(
     rows.map((r) => ({ key: r.ingredientId, amount: r.amount, unit: r.unit })),
     (key) => byId.get(key),
     measureMode,
@@ -206,25 +220,40 @@ export function computeRecipeNutrition(input: RecipeNutritionInput): RecipeNutri
     (row, reason) => `${row.key} (${reason})`,
   );
 
+  const total = rows.length;
+  const fullyKnown = (key: keyof MacroAccTotals) =>
+    total > 0 && macroCoverage[key] === total;
+  const totals: MacroTotals = {
+    kcal: round1(sums.kcal),
+    proteinG: fullyKnown("proteinG") ? round1(sums.proteinG) : null,
+    carbsG: fullyKnown("carbsG") ? round1(sums.carbsG) : null,
+    fatG: fullyKnown("fatG") ? round1(sums.fatG) : null,
+    fiberG: fullyKnown("fiberG") ? round1(sums.fiberG) : null,
+  };
+  const coverage: MacroCoverage = {
+    kcal: { covered: macroCoverage.kcal, total },
+    proteinG: { covered: macroCoverage.proteinG, total },
+    carbsG: { covered: macroCoverage.carbsG, total },
+    fatG: { covered: macroCoverage.fatG, total },
+    fiberG: { covered: macroCoverage.fiberG, total },
+  };
+
   const safeServings = typeof servings === "number" && servings > 0 ? servings : null;
   const perServing: MacroTotals | null = safeServings
     ? {
         kcal: round1(totals.kcal / safeServings),
-        proteinG: round1(totals.proteinG / safeServings),
-        carbsG: round1(totals.carbsG / safeServings),
-        fatG: round1(totals.fatG / safeServings),
-        fiberG: round1(totals.fiberG / safeServings),
+        proteinG: totals.proteinG === null ? null : round1(totals.proteinG / safeServings),
+        carbsG: totals.carbsG === null ? null : round1(totals.carbsG / safeServings),
+        fatG: totals.fatG === null ? null : round1(totals.fatG / safeServings),
+        fiberG: totals.fiberG === null ? null : round1(totals.fiberG / safeServings),
       }
     : null;
 
   return {
-    kcal: round1(totals.kcal),
-    proteinG: round1(totals.proteinG),
-    carbsG: round1(totals.carbsG),
-    fatG: round1(totals.fatG),
-    fiberG: round1(totals.fiberG),
+    ...totals,
     perServing,
-    coverage: { covered, total: rows.length },
+    coverage: { covered: macroCoverage.kcal, total },
+    macroCoverage: coverage,
     skipped,
   };
 }
@@ -236,7 +265,7 @@ export function toCalorieSummary(
 ): RecipeCalorieSummary {
   return {
     kcal: nutrition.kcal,
-    perServingKcal: nutrition.perServing?.kcal ?? null,
+    perServingKcal: nutrition.coverage.covered > 0 ? nutrition.perServing?.kcal ?? null : null,
     partial: nutrition.coverage.covered < nutrition.coverage.total,
     coverage: nutrition.coverage,
     timeMin,
@@ -286,7 +315,7 @@ export function computeFormulaKcal(input: FormulaKcalInput): {
     input.scaleGperPart ??
     ((input.targetWeightPerPieceG ?? 0) > 0 ? (input.targetWeightPerPieceG as number) : 100);
 
-  const { totals, covered } = accumulateMacros(
+  const { totals, coverage } = accumulateMacros(
     rows.map((r, i) => ({ key: `row-${i}`, amount: r.amount, unit: r.unit })),
     (key) => {
       const ing = rows[Number(key.slice(4))]?.ingredient;
@@ -304,7 +333,7 @@ export function computeFormulaKcal(input: FormulaKcalInput): {
   );
 
   return {
-    kcal: covered > 0 ? round1(totals.kcal) : null,
-    coverage: { covered, total: rows.length },
+    kcal: coverage.kcal > 0 ? round1(totals.kcal) : null,
+    coverage: { covered: coverage.kcal, total: rows.length },
   };
 }

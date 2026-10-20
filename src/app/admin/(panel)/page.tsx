@@ -36,7 +36,7 @@ function StatCard({
   draft: number;
 }) {
   return (
-    <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <div className="surface-raised p-4">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
         {label}
       </p>
@@ -125,7 +125,7 @@ export default async function AdminDashboardPage() {
         </div>
         {/* D3 — the USERS/TAGS card lives HERE (its only home now; the
             duplicate "stat cards" row below was removed) */}
-        <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="surface-raised p-4">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
             USERS / TAGS
           </p>
@@ -155,18 +155,18 @@ export default async function AdminDashboardPage() {
             <Link
               key={href}
               href={href}
-              className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-surface px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider shadow-hard-sm transition-colors hover:bg-mustard"
+              className="flex min-h-[40px] items-center gap-2 surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors hover:bg-mustard hover:text-ink-on-accent"
             >
               <Icon className="h-4 w-4" aria-hidden />
               {label}
             </Link>
           ))}
-          <span className="self-center bg-leaf text-ink font-mono text-[10px] px-2 py-1 rounded border-2 border-ink">System Status: Online</span>
+          <span className="self-center bg-leaf-deep text-surface font-mono text-[10px] px-2 py-1 rounded border-2 border-ink">System Status: Online</span>
         </div>
       </div>
 
       {/* quick stats — published content counts */}
-      <section aria-label="Quick stats" className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section aria-label="Quick stats" className="surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
           QUICK.STATS
         </p>
@@ -200,7 +200,7 @@ export default async function AdminDashboardPage() {
 
       {/* recently edited */}
       <section aria-label="Recently edited content">
-        <div className="border-2 border-ink bg-surface shadow-hard">
+        <div className="surface-raised">
           <div className="flex items-center justify-between border-b-2 border-ink px-4 py-3">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">
               Recently edited

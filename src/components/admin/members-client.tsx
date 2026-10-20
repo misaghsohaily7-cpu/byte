@@ -48,8 +48,8 @@ const DURATIONS = [
 ] as const;
 
 function statusChipClass(status: AdminMemberRow["status"]): string {
-  if (status === "active") return "bg-leaf text-ink";
-  if (status === "expired") return "bg-mustard text-ink";
+  if (status === "active") return "bg-leaf-deep text-surface";
+  if (status === "expired") return "bg-mustard text-ink-on-accent";
   return "bg-surface-dim text-ink-soft";
 }
 
@@ -186,14 +186,14 @@ export function MembersClient() {
 
   if (loadFailed && !data) {
     return (
-      <div className="flex items-center gap-2 border-2 border-ink bg-surface p-4 font-mono text-xs font-bold text-brand shadow-hard">
+      <div className="flex items-center gap-2 surface-raised p-4 font-mono text-xs font-bold text-brand">
         <ShieldAlert className="h-4 w-4" aria-hidden /> Members API unreachable — refresh.
       </div>
     );
   }
   if (!data) {
     return (
-      <div aria-busy="true" className="border-2 border-ink bg-surface p-4 font-mono text-xs text-ink-soft shadow-hard">
+      <div aria-busy="true" className="surface-raised p-4 font-mono text-xs text-ink-soft">
         <span className="inline-block h-2 w-2 animate-blink bg-brand" aria-hidden /> LOADING…
       </div>
     );
@@ -215,7 +215,7 @@ export function MembersClient() {
             { label: "TOTAL", value: data.stats.total, cls: "bg-cream" },
           ] as const
         ).map((s) => (
-          <div key={s.label} className="border-2 border-ink bg-surface p-3 shadow-hard-sm">
+          <div key={s.label} className="surface-raised-sm p-3">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
               {s.label}
             </p>
@@ -247,7 +247,7 @@ export function MembersClient() {
       )}
 
       {/* ---------- grant form ---------- */}
-      <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="surface-raised p-4">
         <h2 className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em]">
           <Crown className="h-3.5 w-3.5" aria-hidden /> Grant membership
           <span className="ml-auto border border-ink px-1.5 py-px font-mono text-[9px] font-normal text-ink-soft">
@@ -272,7 +272,7 @@ export function MembersClient() {
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
-                  className="border border-ink bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold hover:bg-mustard"
+                  className="border border-ink bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold hover:bg-mustard hover:text-ink-on-accent"
                 >
                   change
                 </button>
@@ -293,7 +293,7 @@ export function MembersClient() {
                   />
                 </div>
                 {pickerFocused && results.length > 0 && (
-                  <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto border-2 border-ink bg-surface shadow-hard scrollbar-thin scrollbar-thumb-ink/30">
+                  <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto surface-raised scrollbar-thin scrollbar-thumb-ink/30">
                     {results.map((u) => (
                       <li key={u.id}>
                         <button
@@ -380,7 +380,7 @@ export function MembersClient() {
       </div>
 
       {/* ---------- members table ---------- */}
-      <div className="border-2 border-ink bg-surface shadow-hard">
+      <div className="surface-raised">
         <div className="max-h-[32rem] overflow-y-auto scrollbar-thin scrollbar-thumb-ink/30">
           <table className="w-full border-collapse font-mono text-xs">
             <thead className="sticky top-0 bg-ink text-cream">
@@ -444,7 +444,7 @@ export function MembersClient() {
                               type="button"
                               disabled={busyId === r.id}
                               onClick={() => void patch(r.id, { action: "extend", days: 30 }, `Extended +30d — ${r.userEmail}`)}
-                              className="border border-ink bg-cream px-1.5 py-0.5 text-[10px] font-bold uppercase hover:bg-mustard disabled:opacity-40"
+                              className="border border-ink bg-cream px-1.5 py-0.5 text-[10px] font-bold uppercase hover:bg-mustard hover:text-ink-on-accent disabled:opacity-40"
                             >
                               +30d
                             </button>
@@ -452,7 +452,7 @@ export function MembersClient() {
                               type="button"
                               disabled={busyId === r.id}
                               onClick={() => void patch(r.id, { action: "extend", days: 365 }, `Extended +1y — ${r.userEmail}`)}
-                              className="border border-ink bg-cream px-1.5 py-0.5 text-[10px] font-bold uppercase hover:bg-mustard disabled:opacity-40"
+                              className="border border-ink bg-cream px-1.5 py-0.5 text-[10px] font-bold uppercase hover:bg-mustard hover:text-ink-on-accent disabled:opacity-40"
                             >
                               +1y
                             </button>
@@ -463,7 +463,7 @@ export function MembersClient() {
                             type="button"
                             disabled={busyId === r.id}
                             onClick={() => setRevokeTarget(r)}
-                            className="border border-ink bg-surface-dim px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand hover:bg-brand hover:text-ink disabled:opacity-40"
+                            className="border border-ink bg-surface-dim px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand hover:bg-brand-deep hover:text-cream disabled:opacity-40"
                           >
                             revoke
                           </button>
@@ -481,7 +481,7 @@ export function MembersClient() {
 
       {/* ---------- revoke confirm ---------- */}
       <AlertDialog open={revokeTarget !== null} onOpenChange={(open) => !open && setRevokeTarget(null)}>
-        <AlertDialogContent className="rounded-none border-2 border-ink bg-surface shadow-hard">
+        <AlertDialogContent className="rounded-none surface-raised">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono uppercase tracking-widest">
               Revoke membership?
@@ -497,7 +497,7 @@ export function MembersClient() {
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              className="rounded-none border-2 border-ink bg-brand font-mono text-xs font-bold uppercase text-ink hover:bg-brand/80"
+              className="rounded-none border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase text-cream hover:brightness-110"
               onClick={() => {
                 const target = revokeTarget;
                 setRevokeTarget(null);

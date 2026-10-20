@@ -57,7 +57,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
 
       {/* ---- why it works ---- */}
       {why && (
-        <section aria-label="why it works" className="border-2 border-ink bg-surface p-[var(--sp-5)] shadow-hard">
+        <section aria-label="why it works" className="surface-raised p-[var(--sp-5)]">
           <p className="font-pixel text-[9px] leading-relaxed text-ink">WHY.IT.WORKS</p>
           <h3 className="mt-1 font-display text-lg font-bold">
             {isFa ? "چرا این دستور جواب می‌دهد" : "Why it works"}
@@ -125,7 +125,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
               <li key={i} className="relative pb-6 last:pb-0">
                 <span
                   aria-hidden
-                  className="absolute -start-[31px] top-0 flex h-5 w-5 items-center justify-center border-2 border-ink bg-mustard font-mono text-[9px] font-bold text-ink"
+                  className="absolute -start-[31px] top-0 flex h-5 w-5 items-center justify-center border-2 border-ink bg-mustard font-mono text-[9px] font-bold text-ink-on-accent"
                 >
                   {i + 1}
                 </span>
@@ -159,7 +159,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
               return (
                 <details
                   key={i}
-                  className="group border-2 border-ink bg-surface shadow-hard-sm open:bg-cream"
+                  className="group surface-raised-sm open:bg-cream"
                 >
                   <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider">
                     <span dir={isFa ? "rtl" : "ltr"} className="min-w-0 flex-1">{q}</span>
@@ -192,7 +192,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
               const cause = (isFa ? row.cause_fa : row.cause_en) || row.cause_en || row.cause_fa;
               const fix = (isFa ? row.fix_fa : row.fix_en) || row.fix_en || row.fix_fa;
               return (
-                <div key={i} className="border-2 border-ink bg-surface shadow-hard-sm break-inside-avoid">
+                <div key={i} className="surface-raised-sm break-inside-avoid">
                   <p dir={isFa ? "rtl" : "ltr"} className="border-b-2 border-ink bg-cream px-4 py-2 font-display text-sm font-bold">
                     <span className="me-2 font-mono text-[10px] uppercase tracking-widest text-brand-deep">
                       {isFa ? "مشکل" : "PROBLEM"}
@@ -242,7 +242,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
               const stage = (isFa ? row.stage_fa : row.stage_en) || row.stage_en || row.stage_fa;
               const note = (isFa ? row.note_fa : row.note_en) || row.note_en || row.note_fa;
               return (
-                <li key={i} className="border-2 border-ink bg-surface px-3 py-1.5 shadow-hard-sm break-inside-avoid">
+                <li key={i} className="surface-raised-sm px-3 py-1.5 break-inside-avoid">
                   <span dir={isFa ? "rtl" : "ltr"} className="font-mono text-[11px] font-bold uppercase tracking-wider">
                     {stage}
                   </span>
@@ -272,7 +272,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
           <h3 className="mt-1 font-display text-xl font-bold">
             {isFa ? "جایگزین‌ها" : "Substitutions"}
           </h3>
-          <ul className="mt-4 divide-y-2 divide-dashed divide-line border-2 border-ink bg-surface shadow-hard-sm">
+          <ul className="mt-4 divide-y-2 divide-dashed divide-line surface-raised-sm">
             {recipe.substitutions.map((row, i) => {
               const ing = (isFa ? row.ingredient_fa : row.ingredient_en) || row.ingredient_en || row.ingredient_fa;
               const sub = (isFa ? row.substitute_fa : row.substitute_en) || row.substitute_en || row.substitute_fa;

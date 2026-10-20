@@ -145,17 +145,23 @@ export function computeBreadTotals(
   const totalHydrationPct =
     flourPct > 0 ? ((allLiquid + preWaterPts) / totalFlourPct) * 100 : 0;
 
-  // grams against TOTAL flour
-  const totalFlourG =
+  // `totalDoughPct` already includes the row flour (normally 100%). Divide
+  // by that total percentage directly; adding another 100% here counts the
+  // flour twice and makes the ingredient receipt smaller than its target.
+  const requestedDoughG =
     target && target.mode === "pieces" && target.pieces > 0 && target.weightPerPieceG > 0
-      ? (target.pieces * target.weightPerPieceG) / (1 + totalDoughPct / 100)
+      ? target.pieces * target.weightPerPieceG
       : target && target.mode === "total" && target.totalG > 0
-        ? target.totalG / (1 + totalDoughPct / 100)
-        : totalFlourPct > 0
-          ? 1000 // anchor preview at 1kg flour when no target yet
-          : 0;
+        ? target.totalG
+        : 0;
+  const doughFraction = totalDoughPct / 100;
+  const totalFlourG = requestedDoughG > 0 && doughFraction > 0
+    ? requestedDoughG / doughFraction
+    : totalFlourPct > 0
+      ? 1000 // anchor preview at 1kg flour when no valid target exists
+      : 0;
 
-  const totalDoughG = totalFlourG * (1 + totalDoughPct / 100);
+  const totalDoughG = totalFlourG * doughFraction;
   const perPieceG =
     target && target.mode === "pieces" && target.pieces > 0
       ? totalDoughG / target.pieces

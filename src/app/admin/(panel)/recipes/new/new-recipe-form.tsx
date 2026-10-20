@@ -102,7 +102,7 @@ export function NewRecipeForm({
           starts as a private draft — publish happens inside the editor
         </p>
       </div>
-      <form onSubmit={onSubmit} className="kb-aware space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create recipe">
+      <form onSubmit={onSubmit} className="kb-aware space-y-4 surface-raised p-6" aria-label="Create recipe">
         <div className="space-y-1.5">
           <Label htmlFor="nr-fa" className="font-mono text-xs uppercase tracking-wider">
             عنوان فارسی <span className="text-brand">*</span>
@@ -151,11 +151,11 @@ export function NewRecipeForm({
         </div>
         <div className="flex gap-2 pt-2">
           <Button type="submit" disabled={!canCreate || busy}
-            className="h-10 flex-1 border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
+            className="h-10 flex-1 border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create draft → open editor"}
           </Button>
           <Button asChild variant="outline"
-            className="h-10 border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">
+            className="h-10 surface-raised-sm font-mono text-xs uppercase">
             <Link href="/admin/recipes">Cancel</Link>
           </Button>
         </div>

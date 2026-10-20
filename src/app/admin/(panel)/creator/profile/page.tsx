@@ -32,7 +32,7 @@ export default async function CreatorProfilePage() {
     <div className="space-y-4">
       <Link
         href="/admin/creator/profile/verify"
-        className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink bg-mustard px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-brand"
+        className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink bg-mustard px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm hover:bg-brand-deep hover:text-cream"
       >
         🔍 Get verified
       </Link>

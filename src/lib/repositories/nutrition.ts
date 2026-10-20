@@ -34,6 +34,7 @@ const FACT_SELECT = {
 } as const;
 
 const FIRST_VARIATION_SELECT = {
+  where: { published: true },
   orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
   take: 1,
   select: {

@@ -19,6 +19,11 @@ const full: RecipeNutrition = {
   fiberG: 4,
   perServing: { kcal: 62.5, proteinG: 3.8, carbsG: 7.5, fatG: 2.5, fiberG: 1 },
   coverage: { covered: 5, total: 5 },
+  macroCoverage: {
+    kcal: { covered: 5, total: 5 }, proteinG: { covered: 5, total: 5 },
+    carbsG: { covered: 5, total: 5 }, fatG: { covered: 5, total: 5 },
+    fiberG: { covered: 5, total: 5 },
+  },
   skipped: [],
 };
 
@@ -69,8 +74,27 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
     expect(html).not.toContain("Based on");
   });
 
+  it("renders an unknown macro as a dash, never a zero", () => {
+    const html = render({
+      ...full,
+      proteinG: null,
+      perServing: { ...full.perServing!, proteinG: null },
+      macroCoverage: { ...full.macroCoverage, proteinG: { covered: 2, total: 5 } },
+    });
+    expect(html).toContain("—g protein");
+    expect(html).toContain("Incomplete macro data: protein 2/5");
+  });
+
   it("D1 — zero coverage renders a neutral note (no zeros, no red)", () => {
-    const html = render({ ...full, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, perServing: null, coverage: { covered: 0, total: 4 }, skipped: [] });
+    const html = render({
+      ...full, kcal: 0, proteinG: null, carbsG: null, fatG: null, fiberG: null,
+      perServing: null, coverage: { covered: 0, total: 4 }, skipped: [],
+      macroCoverage: {
+        kcal: { covered: 0, total: 4 }, proteinG: { covered: 0, total: 4 },
+        carbsG: { covered: 0, total: 4 }, fatG: { covered: 0, total: 4 },
+        fiberG: { covered: 0, total: 4 },
+      },
+    });
     expect(html).toContain("اطلاعات تغذیه‌ای");
     expect(html).not.toContain("0 kcal");
     expect(html).not.toContain("text-brand-deep"); // no red alarm
@@ -100,6 +124,12 @@ describe("UI5 — KcalBadge (SSR)", () => {
     );
     expect(html).toContain("250 kcal*");
     expect(html).toContain("partial: 3/5");
+  });
+
+  it("does not display zero calories when no ingredient calories are known", () => {
+    const html = renderToString(<KcalBadge summary={summary({ partial: true, coverage: { covered: 0, total: 4 } })} />);
+    expect(html).toContain("— kcal*");
+    expect(html).not.toContain("0 kcal");
   });
 
   it("omits the time when it is zero", () => {

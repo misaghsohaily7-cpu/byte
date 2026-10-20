@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { getPartnerPageUser } from "@/lib/partner-guard";
 import { PartnerNav } from "./partner-nav";
 
 /**
@@ -12,13 +11,12 @@ import { PartnerNav } from "./partner-nav";
  * requirePartner-equivalent gate, so no auth decisions move here.
  */
 export default async function PartnerDashLayout({ children }: { children: ReactNode }) {
-  const session = await getServerSession(authOptions).catch(() => null);
-  const userId = session?.user?.id;
+  const viewer = await getPartnerPageUser();
   let slug: string | null = null;
   let status: string | null = null;
-  if (userId) {
+  if (viewer) {
     const partner = await db.partner.findUnique({
-      where: { userId },
+      where: { userId: viewer.userId },
       select: { slug: true, status: true },
     });
     slug = partner?.slug ?? null;

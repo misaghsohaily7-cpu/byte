@@ -39,6 +39,31 @@ export type {
 export type Bilingual = Record<string, unknown>;
 export type Lang = "fa" | "en";
 
+/** Canonical display names keep the product's built-in worlds bilingual even
+ * when an older database row is missing one localized label. */
+export const CANONICAL_VERTICAL_NAMES: Record<string, { fa: string; en: string }> = {
+  bakery: { fa: "نان", en: "Bakery" },
+  cooking: { fa: "آشپزی", en: "Cooking" },
+  coffee: { fa: "قهوه", en: "Coffee" },
+  drinks: { fa: "نوشیدنی", en: "Drinks" },
+  health: { fa: "سلامتی", en: "Health" },
+  pastry: { fa: "شیرینی", en: "Pastry" },
+};
+
+export function resolveVerticalName(
+  id: string,
+  nameFa: string | null | undefined,
+  nameEn: string | null | undefined,
+  lang: Lang,
+): string {
+  const localized = lang === "fa" ? nameFa : nameEn;
+  if (localized?.trim()) return localized;
+  const canonical = CANONICAL_VERTICAL_NAMES[id]?.[lang];
+  if (canonical) return canonical;
+  const otherLocale = lang === "fa" ? nameEn : nameFa;
+  return otherLocale?.trim() || id;
+}
+
 export const UI = ui as unknown as Record<string, Record<string, unknown>>;
 
 /* ------------------------------------------------------------------ */
@@ -94,7 +119,11 @@ export function normalizeFa(input: string): string {
  */
 export function getReadingMinutes(article: Article, lang: Lang): number {
   const body = lang === "fa" ? article.body_fa : article.body_en;
-  const words = body.join(" ").split(/\s+/).filter(Boolean).length;
+  const text = body.flatMap((block) => {
+    if (block.type === "paragraph") return [block.text];
+    return [lang === "fa" ? block.alt_fa ?? "" : block.alt_en ?? ""];
+  }).join(" ");
+  const words = text.split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 200));
 }
 

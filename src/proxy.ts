@@ -35,6 +35,18 @@ function newId(): string {
   return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
 }
 
+function applySecurityHeaders(response: NextResponse, request: NextRequest): NextResponse {
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+  if (forwardedProto === "https" || request.nextUrl.protocol === "https:") {
+    response.headers.set("Strict-Transport-Security", "max-age=31536000");
+  }
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const id = sanitize(request.headers.get("x-request-id")) ?? newId();
 
@@ -57,7 +69,7 @@ export async function proxy(request: NextRequest) {
       url.pathname = dest;
       const redirect = NextResponse.redirect(url);
       redirect.headers.set("x-request-id", id);
-      return redirect;
+      return applySecurityHeaders(redirect, request);
     }
   }
 
@@ -71,7 +83,7 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "no-store, private");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
-  return response;
+  return applySecurityHeaders(response, request);
 }
 
 export const config = {

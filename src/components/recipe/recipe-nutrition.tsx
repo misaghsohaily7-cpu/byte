@@ -12,18 +12,31 @@
  */
 
 import type { RecipeCalorieSummary, RecipeNutrition } from "@/lib/recipe-nutrition";
+import { Badge } from "@/components/ui/badge";
 
 const fmt = (n: number): string =>
   Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+const fmtKnown = (n: number | null): string => n === null ? "—" : fmt(n);
 
 /** Detail-page card — total macros, per-serving line, and the honesty note. */
 export function RecipeNutritionCard({ nutrition }: { nutrition: RecipeNutrition }) {
   const { coverage, perServing, skipped } = nutrition;
   const partial = coverage.covered < coverage.total;
+  const macroLabels = [
+    ["proteinG", "protein"],
+    ["carbsG", "carbohydrate"],
+    ["fatG", "fat"],
+    ["fiberG", "fiber"],
+  ] as const;
+  const incompleteMacros = macroLabels.filter(([key]) =>
+    nutrition.macroCoverage[key].total > 0 &&
+    nutrition.macroCoverage[key].covered < nutrition.macroCoverage[key].total,
+  );
+  const anyNutrition = Object.values(nutrition.macroCoverage).some((x) => x.covered > 0);
 
   /* D1 — ZERO coverage: no zeros, no red. A neutral "not yet filled" note
      (the honest zeros stay in ADMIN/editor views, not here). */
-  if (coverage.covered === 0) {
+  if (!anyNutrition) {
     return (
       <div className="mt-5 border-2 border-line bg-surface-dim p-3" aria-label="Nutrition">
         <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
@@ -37,19 +50,19 @@ export function RecipeNutritionCard({ nutrition }: { nutrition: RecipeNutrition 
   }
 
   return (
-    <div className="mt-5 border-2 border-ink bg-surface p-3 shadow-hard-sm" aria-label="Nutrition">
+    <div className="mt-5 surface-raised-sm p-3" aria-label="Nutrition">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
         NUTRITION · <span dir="rtl">تغذیه</span>
       </p>
 
       <p dir="ltr" className="mt-2 font-mono text-sm font-bold text-ink">
-        {fmt(nutrition.kcal)} kcal · {fmt(nutrition.proteinG)}g protein ·{" "}
-        {fmt(nutrition.carbsG)}g carbs · {fmt(nutrition.fatG)}g fat
+        {fmtKnown(coverage.covered > 0 ? nutrition.kcal : null)} kcal · {fmtKnown(nutrition.proteinG)}g protein ·{" "}
+        {fmtKnown(nutrition.carbsG)}g carbs · {fmtKnown(nutrition.fatG)}g fat
       </p>
 
       {perServing && (
         <p dir="ltr" className="mt-1 font-mono text-[11px] text-ink-soft">
-          {fmt(perServing.kcal)} kcal / serving · per serving {fmt(perServing.proteinG)}g
+          {fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal / serving · per serving {fmtKnown(perServing.proteinG)}g
           protein
         </p>
       )}
@@ -60,6 +73,14 @@ export function RecipeNutritionCard({ nutrition }: { nutrition: RecipeNutrition 
           <span dir="rtl">
             بر اساس {coverage.covered} از {coverage.total} ماده
           </span>
+        </p>
+      )}
+
+      {incompleteMacros.length > 0 && (
+        <p className="mt-1 font-mono text-[10px] leading-5 text-brand-deep">
+          Incomplete macro data: {incompleteMacros.map(([key, label]) =>
+            `${label} ${nutrition.macroCoverage[key].covered}/${nutrition.macroCoverage[key].total}`,
+          ).join(" · ")}
         </p>
       )}
 
@@ -77,14 +98,15 @@ export function RecipeNutritionCard({ nutrition }: { nutrition: RecipeNutrition 
  * (the detail card carries the honest breakdown).
  */
 export function KcalBadge({ summary }: { summary: RecipeCalorieSummary }) {
-  const label = `${fmt(summary.kcal)} kcal${summary.partial ? "*" : ""}${
+  const label = `${fmtKnown(summary.coverage.covered > 0 ? summary.kcal : null)} kcal${summary.partial ? "*" : ""}${
     summary.timeMin > 0 ? ` · ${summary.timeMin}m` : ""
   }`;
   return (
-    <span
+    <Badge
+      variant="vertical"
       dir="ltr"
       data-vertical="leaf" /* Rail F4 — the badge consumes the vertical var palette */
-      className="inline-flex items-center gap-1 border-2 border-ink bg-[var(--vertical-primary)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)]"
+      className="gap-1"
       title={
         summary.partial
           ? `partial: ${summary.coverage.covered}/${summary.coverage.total} ingredients have nutrition data`
@@ -92,6 +114,6 @@ export function KcalBadge({ summary }: { summary: RecipeCalorieSummary }) {
       }
     >
       {label}
-    </span>
+    </Badge>
   );
 }

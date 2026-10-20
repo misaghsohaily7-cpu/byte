@@ -270,7 +270,7 @@ export function VariationEditClient({
   return (
     <div className="space-y-6">
       {/* ---- meta ---- */}
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
         </p>
@@ -326,7 +326,7 @@ export function VariationEditClient({
       </section>
 
       {/* ---- preferment + pro notes ---- */}
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           PREFERMENT + PRO NOTES
         </p>
@@ -358,7 +358,7 @@ export function VariationEditClient({
       </section>
 
       {/* ---- formula ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           FORMULA.SYS ({formula.length} rows · baker's %)
         </p>
@@ -456,7 +456,7 @@ export function VariationEditClient({
       </section>
 
       {/* ---- steps ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STEPS.SYS ({steps.length} blocks)
         </p>
@@ -533,7 +533,7 @@ export function VariationEditClient({
       </section>
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="flex items-center gap-3 surface-raised p-4">
         <Button
           type="button"
           onClick={onSave}
@@ -547,7 +547,7 @@ export function VariationEditClient({
           type="button"
           variant="outline"
           onClick={() => router.push(`/admin/recipes/${encodeURIComponent(recipeSlug)}/edit`)}
-          className="min-h-[40px] border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm"
+          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Cancel
         </Button>

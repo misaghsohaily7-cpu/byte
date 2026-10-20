@@ -216,7 +216,7 @@ export function RepeaterRow({
             size="sm"
             onClick={onRemove}
             aria-label={`Remove ${label}`}
-            className="min-h-[24px] border-2 border-brand bg-brand px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
+            className="min-h-[24px] border-2 border-brand bg-brand-deep px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
           >
             <Trash2 className="h-3 w-3" aria-hidden /> X
           </Button>

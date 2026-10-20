@@ -161,7 +161,7 @@ export function CreatorScreen({
             <button
               type="button"
               onClick={() => setPage((p) => p + 1)}
-              className="flex min-h-[48px] items-center border-2 border-ink bg-surface px-6 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm hover:bg-surface-dim"
+              className="flex min-h-[48px] items-center surface-raised-sm px-6 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim"
             >
               {isFa ? "موارد بیشتر" : "Load more"}
             </button>

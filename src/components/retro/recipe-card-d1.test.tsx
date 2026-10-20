@@ -18,7 +18,7 @@ import { RecipeCard } from "./recipe-card";
 const content = {
   verticals: [{ id: "cooking", color: "cooking", name_fa: "آشپزی", name_en: "Cooking" }],
   ingredients: [],
-  tags: [],
+  tags: [{ id: "pizza", slug: "pizza", name_fa: "پیتزا", name_en: "Pizza" }],
   recipes: [],
   articles: [],
   products: [],
@@ -37,7 +37,7 @@ const family = (image: string): RecipeFamily =>
     prep_min: 10,
     cook_min: 20,
     image,
-    tags: [],
+    tags: ["pizza"],
     variations: [],
   }) as never as RecipeFamily;
 
@@ -77,5 +77,15 @@ describe("D1 — RecipeCard public cleanup", () => {
 
   it("full coverage → kcal chip present", () => {
     expect(render("/img/barbari.svg", 4)).toContain("250 kcal");
+  });
+
+  it("recipe tag chips align with Persian UI and link to the registry page", () => {
+    const html = render("/img/barbari.svg", 0);
+    expect(html).toContain('dir="rtl" class="mt-3 flex flex-wrap justify-start gap-1.5"');
+    expect(html).toContain('href="/tags/pizza"');
+    expect(html).toContain("#پیتزا");
+
+    const tagLink = html.indexOf('href="/tags/pizza"');
+    expect(html.lastIndexOf("</a>", tagLink)).toBeGreaterThan(html.indexOf('href="/recipes/barbari-bread"'));
   });
 });

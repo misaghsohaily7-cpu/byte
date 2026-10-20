@@ -5,27 +5,31 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-[var(--vertical-primary)] focus-visible:ring-[var(--vertical-accent)]/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex min-h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-none border-2 border-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-center outline-none transition-colors disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-55 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-[var(--vertical-primary)] text-[var(--vertical-text)] shadow-xs hover:bg-[var(--vertical-accent)]",
+          "pressable bg-brand-deep text-surface hover:bg-brand-deep",
+        success:
+          "pressable bg-leaf-deep text-surface hover:bg-leaf-deep",
+        mustard:
+          "pressable bg-mustard text-ink-on-accent hover:bg-amber hover:text-ink-on-accent",
         destructive:
-          "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
+          "pressable bg-surface text-brand-deep hover:bg-brand-deep hover:text-surface",
         outline:
-          "border-[var(--vertical-primary)] bg-transparent text-[var(--vertical-primary)] shadow-xs hover:bg-[var(--vertical-muted)] hover:text-[var(--vertical-text)] dark:bg-input/30 dark:hover:bg-input/50",
+          "pressable bg-surface text-ink hover:bg-surface-dim",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80",
+          "pressable bg-surface text-ink hover:bg-surface-dim",
         ghost:
-          "hover:bg-[var(--vertical-muted)] hover:text-[var(--vertical-text)] dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
+          "pressable bg-transparent text-ink hover:bg-surface-dim",
+        link: "min-h-0 border-transparent bg-transparent px-0 py-0 text-ink shadow-none transition-colors hover:text-brand-deep hover:underline hover:shadow-none",
       },
       size: {
-        default: "h-12 px-4 py-2 has-[>svg]:px-3",
-        sm: "h-10 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
-        lg: "h-12 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-12",
+        default: "h-12 has-[>svg]:px-3",
+        sm: "pressable-sm h-10 min-h-[38px] gap-1.5 px-3 text-[10px] tracking-wider has-[>svg]:px-2.5",
+        lg: "h-12 px-6 has-[>svg]:px-4",
+        icon: "pressable-sm size-12 min-h-12 p-0",
       },
     },
     defaultVariants: {

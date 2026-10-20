@@ -175,7 +175,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
             {/* series badge + sibling links (only when seriesName is set) */}
             {article.series_name && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm">
+                <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm">
                   {isFa ? "مجموعه" : "SERIES"}: {article.series_name}
                   {article.series_position != null ? ` · ${isFa ? "قسمت" : "PART"} ${article.series_position}` : ""}
                 </span>
@@ -196,7 +196,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
             {article.takeaways && article.takeaways.length > 0 && (
               <aside
                 aria-label={isFa ? "نکات کلیدی" : "key takeaways"}
-                className="border-2 border-ink border-s-4 border-s-mustard bg-surface p-5 shadow-hard"
+                className="surface-raised border-s-4 border-s-mustard p-5"
               >
                 <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
                   {isFa ? "نکات کلیدی" : "KEY TAKEAWAYS"}
@@ -246,7 +246,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
                   return (
                     <figure
                       key={i}
-                      className="border-2 border-ink bg-surface shadow-hard"
+                      className="surface-raised"
                     >
                       { }
                       <img
@@ -325,7 +325,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
               <Link
                 key={`${label}-${note.slug}`}
                 href={`/log/${note.slug}`}
-                className="group flex items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard hover-lift"
+                className="group flex items-center justify-between gap-4 surface-raised p-5 hover-lift"
               >
                 <div className="min-w-0">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">

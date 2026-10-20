@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { getPartnerByUserId } from "@/lib/repositories/partners";
+import { requireApprovedPartnerPage } from "@/lib/partner-guard";
 import { RecipesClient } from "./recipes-client";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +11,7 @@ export const metadata: Metadata = {
 
 /** /partner/recipes (PHASE 3A-UX) — dedicated list of the partner's recipes. */
 export default async function PartnerRecipesPage() {
-  const session = await getServerSession(authOptions).catch(() => null);
-  const userId = session?.user?.id;
-  if (!userId) redirect("/partner/apply");
-  const partner = await getPartnerByUserId(userId);
-  if (!partner || partner.status !== "approved") redirect("/partner");
+  await requireApprovedPartnerPage("/partner/recipes");
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6" dir="ltr">

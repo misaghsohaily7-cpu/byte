@@ -16,13 +16,14 @@ import {
   revalidateContent,
   revalidateRecipeSelf,
 } from "@/lib/revalidate-content";
+import { requireRecipeAuthor } from "@/lib/admin-guard";
 import { updateAdminRecipe } from "@/lib/repositories/recipes";
 import { PATCH } from "@/app/api/admin/recipes/[id]/route";
 
 vi.mock("@/lib/admin-guard", () => ({
-  requirePanel: async () => ({ ok: true, userId: "rail-f1b-id" }),
+  requirePanel: vi.fn(async () => ({ ok: true, userId: "rail-f1b-id" })),
   // I2 — the [id] route now gates on recipe authorship; a panel viewer passes.
-  requireRecipeAuthor: async () => ({ ok: true, userId: "rail-f1b-id", role: "editor" }),
+  requireRecipeAuthor: vi.fn(async () => ({ ok: true, userId: "rail-f1b-id", role: "editor" })),
 }));
 
 vi.mock("@/lib/revalidate-content", () => ({
@@ -52,6 +53,7 @@ const patched = (
 const base = { titleFa: "عنوان", titleEn: "Title", slug: "naan-e-barbari" };
 
 beforeEach(() => {
+  vi.mocked(requireRecipeAuthor).mockResolvedValue({ ok: true, userId: "rail-f1b-id", role: "editor" });
   vi.mocked(revalidateContent).mockClear();
   vi.mocked(revalidateRecipeSelf).mockClear();
   vi.mocked(updateAdminRecipe).mockClear();
@@ -95,6 +97,29 @@ describe("Rail F1b — PATCH /api/admin/recipes/[id] revalidation scoping", () =
     expect(res.status).toBe(200);
     expect(revalidateContent).toHaveBeenCalledTimes(1);
     expect(revalidateRecipeSelf).not.toHaveBeenCalled();
+  });
+
+  it("influencers cannot set authorship or moderation fields; accepted edits request reapproval", async () => {
+    vi.mocked(requireRecipeAuthor).mockResolvedValue({ ok: true, userId: "creator-1", role: "influencer" });
+    const res = await patched({
+      base: { titleFa: "عنوان", titleEn: "Title", authorId: "victim", featured: true, isPro: true },
+      variations: [{ id: "v1", published: true, isPro: true, steps: [{ text_fa: "روش", text_en: "Method" }] }],
+    });
+    expect(res.status).toBe(200);
+    const [, update] = vi.mocked(updateAdminRecipe).mock.calls[0];
+    expect(update.reapproveOnEdit).toBe(true);
+    expect(update.base).not.toHaveProperty("authorId");
+    expect(update.base).not.toHaveProperty("featured");
+    expect(update.base).not.toHaveProperty("isPro");
+    expect(update.variations?.[0]).not.toHaveProperty("published");
+    expect(update.variations?.[0]).not.toHaveProperty("isPro");
+  });
+
+  it("an unrelated variation id fails the whole PATCH with 404", async () => {
+    vi.mocked(updateAdminRecipe).mockRejectedValueOnce(new Error("foreign_variation"));
+    const res = await patched({ variations: [{ id: "owned-by-another-recipe", nameEn: "changed" }] });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not_found" });
   });
 
   it("an unknown scope value is rejected like any other bad input (400)", async () => {

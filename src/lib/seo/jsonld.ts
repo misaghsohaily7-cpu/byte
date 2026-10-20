@@ -131,6 +131,7 @@ const IngredientItemLdSchema = z.object({
   name_fa: z.string(),
   name_en: z.string(),
   bakers_pct: z.number().finite(),
+  unit: z.string().nullish(),
 });
 
 export const RecipeLdFamilySchema = z.object({
@@ -159,6 +160,7 @@ export const RecipeLdVariationSchema = z.object({
   slug: z.string().min(1),
   name_fa: z.string().min(1),
   name_en: z.string().min(1),
+  measure_mode: z.enum(["bakers", "standard", "ratio"]).optional(),
   formula: z.object({
     target: z.object({
       pieces: z.number().finite().nonnegative(),
@@ -228,11 +230,14 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
     .join(", ");
 
   const recipeIngredient = v.formula.items.map((it) => {
+    const name = lang === "fa" ? it.name_fa : it.name_en;
+    if (v.measure_mode === "standard") return `${it.bakers_pct} ${it.unit ?? "g"} ${name}`;
+    if (v.measure_mode === "ratio") return `${it.bakers_pct} ${it.unit ?? t(lang, "قسمت", "parts")} ${name}`;
     const grams = itemGrams(
       { target: v.formula.target, items: v.formula.items.map((i) => ({ ingredient: "", bakers_pct: i.bakers_pct })) },
       it.bakers_pct,
     );
-    return `${grams.toFixed(0)} g ${lang === "fa" ? it.name_fa : it.name_en}`;
+    return `${grams.toFixed(0)} g ${name}`;
   });
 
   const steps = v.steps.filter((s) => !s.locked);
@@ -254,7 +259,7 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
   const nutrition = f.nutrition
     ? {
         "@type": "NutritionInformation",
-        ...(f.nutrition.calories != null ? { calorie: `${f.nutrition.calories} kcal` } : {}),
+        ...(f.servings != null && f.nutrition.calories != null ? { calories: `${f.nutrition.calories} kcal` } : {}),
         ...(f.nutrition.carbs_g != null ? { carbohydrateContent: `${f.nutrition.carbs_g} g` } : {}),
         ...(f.nutrition.protein_g != null ? { proteinContent: `${f.nutrition.protein_g} g` } : {}),
         ...(f.nutrition.fat_g != null ? { fatContent: `${f.nutrition.fat_g} g` } : {}),

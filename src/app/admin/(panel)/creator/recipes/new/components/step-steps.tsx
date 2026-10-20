@@ -20,7 +20,7 @@ export function StepSteps({
   return (
     <div className="space-y-4">
       {state.steps.map((step, i) => (
-        <div key={i} className="space-y-2 border-2 border-ink bg-surface p-3 shadow-hard-sm">
+        <div key={i} className="space-y-2 surface-raised-sm p-3">
           <div className="flex items-center gap-2">
             <span className="flex h-8 w-8 items-center justify-center border-2 border-ink bg-ink font-mono text-sm font-bold text-cream">
               {i + 1}

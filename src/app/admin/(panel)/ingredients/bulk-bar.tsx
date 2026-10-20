@@ -116,7 +116,7 @@ export function BulkBar({
                   title={`${t.group ?? ""} — ${t.nameFa}`}
                   className={cn(
                     "pressable-sm min-h-[24px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
-                    on ? "border-brand-deep bg-brand text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                    on ? "border-brand-deep bg-brand-deep text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
                   )}
                 >
                   {t.slug}
@@ -140,7 +140,7 @@ export function BulkBar({
             type="button"
             onClick={onApply}
             disabled={empty || busy}
-            className="min-h-[32px] border-2 border-ink bg-brand font-mono text-[10px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
+            className="min-h-[32px] border-2 border-ink bg-brand-deep font-mono text-[10px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
           >
             Apply to {count}
           </Button>

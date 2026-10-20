@@ -11,7 +11,7 @@ export function AuthorBadge({ author }: { author: PublicAuthor }) {
   return (
     <Link
       href={`/writers/${encodeURIComponent(author.slug)}`}
-      className="group mt-4 inline-flex items-center gap-3 border-2 border-ink bg-surface px-3 py-2 shadow-hard-sm transition-colors hover:bg-surface-dim"
+      className="group mt-4 inline-flex items-center gap-3 surface-raised-sm px-3 py-2 transition-colors hover:bg-surface-dim"
     >
       {author.avatar ? (
         <img

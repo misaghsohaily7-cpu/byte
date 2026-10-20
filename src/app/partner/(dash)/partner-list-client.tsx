@@ -111,7 +111,7 @@ export function PartnerListClient({ kind }: { kind: "products" | "recipes" }) {
         return (
           <li
             key={item.id}
-            className="flex min-h-[52px] flex-wrap items-center gap-2 border-2 border-ink bg-surface px-3 py-2 shadow-hard-sm"
+            className="flex min-h-[52px] flex-wrap items-center gap-2 surface-raised-sm px-3 py-2"
           >
             <span dir="rtl" className="min-w-0 flex-1 truncate text-sm font-semibold">{nameFa}</span>
             <span dir="ltr" className="hidden font-mono text-[10px] text-ink-soft sm:block">{nameEn}</span>

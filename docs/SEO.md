@@ -68,7 +68,7 @@ the repo choke point".
 
 ## Testing procedure
 
-1. **Unit** (CI gate): `npx vitest run src/lib/seo` — builder pins +
+1. **Unit** (CI gate): `bunx vitest run src/lib/seo` — builder pins +
    validator round-trips.
 2. **Live extraction** (any env): fetch a page, parse every
    `<script type="application/ld+json">` and feed each to its validator,

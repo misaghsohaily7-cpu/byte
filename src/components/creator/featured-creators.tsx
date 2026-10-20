@@ -24,7 +24,7 @@ export async function FeaturedCreators() {
             <li key={c.id}>
               <Link
                 href={`/creators/${c.instagramHandle}`}
-                className="flex flex-col items-center gap-2 border-2 border-ink bg-surface p-3 text-center shadow-hard-sm card-hover hover-lift"
+                className="flex flex-col items-center gap-2 surface-raised-sm p-3 text-center card-hover hover-lift"
               >
                 {c.avatar ? (
                   <img

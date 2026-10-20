@@ -270,7 +270,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
   return (
     <div className="kb-aware space-y-4" dir="ltr">
       {/* header */}
-      <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="space-y-3 surface-raised p-4">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-ink-soft">article editor · /log/{base.slug}</p>
@@ -294,13 +294,13 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
                 key={loc}
                 onClick={() => void doPublish(loc, on ? "unpublish" : "publish")}
                 disabled={!!publishing}
-                className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", on ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim")}
+                className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", on ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim")}
               >
                 {on ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}{loc.toUpperCase()}
               </Button>
             );
           })}
-          <Button onClick={() => void doPublish("all", pub.published ? "unpublish" : "publish")} disabled={!!publishing} className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", pub.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim")}>
+          <Button onClick={() => void doPublish("all", pub.published ? "unpublish" : "publish")} disabled={!!publishing} className={cn("min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm", pub.published ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim")}>
             <Globe className="mr-1 inline h-3.5 w-3.5" />{pub.published ? "PUBLIC" : "HIDDEN"}
           </Button>
         </div>
@@ -318,7 +318,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
 
       {tab === "CONTENT" && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Identity</h2>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ae-fa">عنوان فارسی</Label>
@@ -356,7 +356,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
             </div>
           </div>
 
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Excerpt</h2>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ae-ex-fa">خلاصه (FA)</Label>
@@ -369,7 +369,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
           </div>
 
           {/* BODY BLOCKS — one locale at a time */}
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard lg:col-span-2">
+          <div className="space-y-3 surface-raised p-4 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Body — paragraph blocks</h2>
               <div className="flex items-center gap-1">
@@ -453,7 +453,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
 
       {tab === "LINKS" && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Tags</h2>
             <div className="flex flex-wrap gap-1.5">
               {base.tagSlugs.map((slug) => {
@@ -483,7 +483,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
             </datalist>
           </div>
 
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Related recipes</h2>
             <p className="font-mono text-[10px] leading-relaxed text-ink-soft">
               linking a recipe ALSO adds this article to the recipe page's «مقالات مرتبط» — bidirectional, maintained automatically.
@@ -522,7 +522,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
 
       {tab === "SEO" && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">SEO fields</h2>
             {([
               ["metaTitleFa", "Meta title (FA)", true, false],
@@ -540,7 +540,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
               </div>
             ))}
           </div>
-          <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+          <div className="space-y-3 surface-raised p-4">
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Google preview</h2>
             {(["fa", "en"] as const).map((loc) => {
               const title = (loc === "fa" ? seo.metaTitleFa || base.titleFa : seo.metaTitleEn || base.titleEn);
@@ -558,7 +558,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
       )}
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Delete article?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
@@ -566,7 +566,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(); }} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

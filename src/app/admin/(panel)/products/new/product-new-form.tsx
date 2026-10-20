@@ -66,7 +66,7 @@ export function NewProductForm() {
         <h1 className="font-mono text-xl font-bold uppercase tracking-widest">New product</h1>
         <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">starts as a private draft</p>
       </div>
-      <form onSubmit={onSubmit} className="kb-aware space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="Create product">
+      <form onSubmit={onSubmit} className="kb-aware space-y-4 surface-raised p-6" aria-label="Create product">
         <div className="space-y-1.5">
           <Label htmlFor="np-fa" className="font-mono text-xs uppercase tracking-wider">نام فارسی *</Label>
           <Input id="np-fa" dir="rtl" value={nameFa} onChange={(e) => setNameFa(e.target.value)} required minLength={2} className={cn(inputCls, "text-right")} />
@@ -86,10 +86,10 @@ export function NewProductForm() {
           )}
         </div>
         <div className="flex gap-2 pt-2">
-          <Button type="submit" disabled={!can || busy} className="h-10 flex-1 border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
+          <Button type="submit" disabled={!can || busy} className="h-10 flex-1 border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create draft → open editor"}
           </Button>
-          <Button asChild variant="outline" className="h-10 border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">
+          <Button asChild variant="outline" className="h-10 surface-raised-sm font-mono text-xs uppercase">
             <Link href="/admin/products">Cancel</Link>
           </Button>
         </div>

@@ -59,7 +59,7 @@ export function PartnerStatusView({
 
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-16" dir="ltr">
-      <div className="border-2 border-ink bg-surface p-8 text-center shadow-hard">
+      <div className="surface-raised p-8 text-center">
         <span className={`inline-flex h-12 w-12 items-center justify-center border-2 border-ink ${meta.accent}`}>
           <Icon className="h-6 w-6 text-ink" aria-hidden />
         </span>

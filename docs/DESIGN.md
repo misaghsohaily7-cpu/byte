@@ -1,13 +1,15 @@
 # BYTE — DESIGN LANGUAGE (SOURCE OF TRUTH)
 
 > Version **R1-P4** (supersedes DESIGN.LS v2.0 notes; keeps its numbering).
-> This file is THE contract. If code and this document disagree, one of them
-> is a bug — fix it in the same change. ARCHITECTURE.md §7 points here.
+> This file is the implementation contract for UI components. Brand voice and
+> image-generation rules live in [BRAND-IDENTITY.md](./BRAND-IDENTITY.md).
+> If code and this document disagree, fix them in the same change. ARCHITECTURE.md §7 points here.
 
-The soul: **a retro digital kitchen** — 2px ink borders, hard offset
-shadows (no blur, ever), mono machine labels, and physical keys that
-**press**. Bilingual first (FA RTL / EN LTR), warm cream by day, warm
-night by switch.
+The soul: **a warm, precise digital kitchen** — 2px ink borders, hard offset
+shadows (no blur, ever), a consistent family of Lucide line icons, mono
+machine labels, and physical keys that **press**. Pixel art is reserved for
+the BYTE wordmark/CRUMB brand signature. Bilingual first (FA RTL / EN LTR),
+warm cream by day, warm night by switch.
 
 ---
 
@@ -21,15 +23,16 @@ night by switch.
 | `--color-surface`| `#fffdf6` | cards / raised fill                             |
 | `--color-surface-dim` | `#ede4cd` | hover / dim fill                           |
 | `--color-ink`    | `#211a12` | text · borders · ALL hard shadows               |
+| `--color-ink-on-accent` | `#211a12` | fixed text on bright fills in both themes |
 | `--color-ink-soft` | `#5c5344` | secondary text                                  |
 | `--color-line`   | `#d9cdb2` | dashed rules, dividers                          |
-| `--color-brand`  | `#e8432d` | the red — CTAs, focus ring, wordmark dot        |
-| `--color-brand-deep` | `#c2321f` | brand hover / pressed                         |
+| `--color-brand`  | `#e8432d` | bright red accent, focus ring, wordmark dot     |
+| `--color-brand-deep` | `#c2321f` | accessible red key fill / pressed state          |
 | `--color-mustard`| `#f2b72e` | highlights, schedule pips, key caps             |
 | `--color-leaf`   | `#2e9c5c` | success / vegan / checked / drinks vertical     |
 | `--color-leaf-deep` | `#1e7a45` | leaf hover                                    |
 | `--color-crust`  | `#7a4a2b` | CRUMB art brown                                 |
-| `--color-olive`  | `#7e7c3f` | CRUMB art green-brown                           |
+| `--color-olive`  | `#7e7c3f` | chart series                                    |
 | `--color-bread`  | `#fffdf6` | CRUMB art interior (fixed bright, both themes)  |
 | `--color-amber` / `--color-amber-dim` | `#e8b04b` / `#8a6a34` | dark-theme switch/night accents |
 
@@ -43,9 +46,15 @@ Key deltas: page `#1a1612`, surface `#241e18`, ink → `#efe6d8` (so borders
 
 ### CRUMB — the six colors
 
-Sprite art uses exactly six: **ink · crust · bread · mustard · leaf ·
-brand** (`src/components/pixel/pixel-crumb.tsx`). No seventh color, no
-anti-aliasing (`.pixelated`), sizes are integer multiples of the pixel grid.
+CRUMB is BYTE's curious toast character: rounded top, browned crust, square
+shoulders, flat heel, clear ink eyes, and a small red smile. Its chef form
+keeps the toast face under a toque; its theme-switch forms keep the same
+silhouette with sleepy/awake eyes.
+Sprite art uses only the approved BYTE palette colors, as needed: **ink ·
+crust · bread · mustard · leaf · brand** (`src/components/pixel/pixel-crumb.tsx`).
+No unapproved color; SVG pixels use `shape-rendering: crispEdges`.
+This pixel treatment applies to CRUMB only; action and navigation icons use
+the shared Lucide line-icon mapping in `src/components/brand/byte-icon.tsx`.
 
 ## 2. Typography (CLOSED LIST — no other faces may be loaded)
 
@@ -70,7 +79,7 @@ Page shell caps at `--shell-page`.
 
 ## 4. Touch floors
 
-- **48px** — primary keys (`.btn-key`, header rail `h-12`).
+- **48px** — primary keys (`.pressable`, header rail `h-12`).
 - **44px** — tap targets (drawer nav rows `min-h-14`, FAQ `summary`).
 - **38px** — small chips/steppers minimum (`min-h-[38px]`, checklist boxes
   28px are hit-padded by the full-width row button).
@@ -127,22 +136,51 @@ KEYS PRESS · LINKS UNDERLINE · LINKED CARDS LIFT ONLY
 - Focus: global `:focus-visible { outline: 2px solid var(--color-brand);
   outline-offset: 2px }` — components do not invent their own rings.
 - Utilities are **unlayered on purpose** (Tailwind v4 cascade: utilities
-  layer would beat them); `RetroButton` carries the physics internally
-  (`pressable` ≥ h-12 keys, `pressable-sm` for `size="sm"`) so consumers
-  never hand-wire it.
+  layer would beat them); `Button` and its `RetroButton` compatibility
+  wrapper carry the physics internally (`pressable` for regular keys,
+  `pressable-sm` for compact keys) so consumers never hand-wire it.
 
 Adopted surfaces: header rail (cart/account/search/favorites/sign-in/lang/
-CRUMB-key), RetroButton, ScaleMultiplier ×N chips, builder group-filter
-chips, calculator unit toggle + chips, editor tab/publish buttons,
-account-menu trigger+rows, add-to-cart, cart/me screens, drawer close key.
+theme), mobile drawer, bottom navigation, RetroButton, ScaleMultiplier ×N
+chips, builder group-filter chips, calculator unit toggle + chips, editor
+tab/publish buttons, account-menu trigger+rows, add-to-cart, cart/me screens,
+drawer close key.
 
 ## 8. Components
 
-### RetroButton — five tones (the ONLY button tones)
+### Shared component parents
 
-`primary` brand red · `secondary` surface · `success` leaf · `mustard`
-highlight · `ghost` transparent. Always: 2px ink border, rounded-none,
-mono uppercase, internal press physics.
+- `Button` in `src/components/ui/button.tsx` is the single visual parent for
+  action keys. Its tones use the BYTE palette, square 2px ink frame, mono
+  label, hard press physics, and shared focus treatment. `RetroButton` is a
+  compatibility wrapper that maps the product-facing tone names onto the
+  same variants; do not add a second button style family.
+- `Surface` in `src/components/ui/surface.tsx` is the shared parent for
+  cards and content boxes. Use `raised`, `raised-sm`, `raised-lg`,
+  `raised-xl`, `flat`, `inset`, `muted`, or `dashed`; keep padding and layout
+  on the consumer.
+  The matching `.surface-*` CSS classes are defined once in `globals.css`.
+- `Badge` in `src/components/ui/badge.tsx` is the shared parent for compact
+  metadata and state labels. Choose a semantic variant (`neutral`, `brand`,
+  `success`, `mustard`, `solidBrand`, `solidLeaf`, `vertical`,
+  `verticalMuted`, or `outline`)
+  instead of rebuilding a border, fill, and type treatment at each use site.
+- Inputs, textareas, selects and checkboxes inherit the same square frame,
+  warm surfaces, ink borders, visible global focus, and token-based states.
+  Keep validation and layout classes local; do not restyle these controls
+  with a competing rounded/shadow system.
+- Native `button`, `input`, `textarea`, and `select` elements also receive a
+  low-specificity baseline in `globals.css`; shared component variants and
+  local utility classes can still set their size and semantic state.
+  Bright mustard uses `--color-ink-on-accent` so its text stays readable in
+  both themes while the main ink token inverts for dark mode.
+
+### RetroButton — five canonical action tones
+
+`primary` accessible deep red · `secondary` surface · `success` deep leaf ·
+`mustard` highlight · `ghost` transparent. Always: 2px ink border,
+rounded-none, mono uppercase, internal press physics. Use the brighter brand
+red for small accents; its contrast is too low for small button text.
 
 ### Wordmark locks
 
@@ -154,8 +192,8 @@ lock.
 
 ### Theme switch — THE SWITCH
 
-48px track, CRUMB asleep/awake knob, integer-scaled 2× sprite, CSS-driven
-off `[data-theme]` (no flash pre-hydration), bounce on `--dur-bounce`.
+48px track, CRUMB asleep/awake mascot knob, crisp 16×16 sprite,
+CSS-driven off `[data-theme]` (no flash pre-hydration), bounce on `--dur-bounce`.
 
 ## 9. Exceptions ledger (audited)
 
@@ -164,9 +202,6 @@ off `[data-theme]` (no flash pre-hydration), bounce on `--dur-bounce`.
   color kept.
 - `components/ui/sidebar.tsx` — vendored shadcn primitive, **0 importers**
   (dead code; delete with the next ui/ prune).
-- `.btn-key` legacy (bottom-nav, filter-chip, locked-block, about-screen,
-  drawer five-pack): press-only physics from D1, no hover step; migrate
-  opportunistically — never extend.
 
 ## 10. Copy-paste token block (canonical values — mirrors `@theme` in globals.css)
 
@@ -177,6 +212,7 @@ off `[data-theme]` (no flash pre-hydration), bounce on `--dur-bounce`.
   --color-surface: #fffdf6;
   --color-surface-dim: #ede4cd;
   --color-ink: #211a12;
+  --color-ink-on-accent: #211a12; /* fixed dark text on mustard/accent fills */
   --color-ink-soft: #5c5344;
   --color-line: #d9cdb2;
   --color-brand: #e8432d;

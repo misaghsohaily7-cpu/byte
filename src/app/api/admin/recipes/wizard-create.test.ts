@@ -52,8 +52,8 @@ describe("I5 — wizard recipe create", () => {
         descriptionFa: "توضیح",
         image: "/logo.svg",
         ingredients: [
-          { ingredientId: "bread-flour", amount: 250, unit: "g" },
-          { ingredientId: "water", amount: 160, unit: "ml" },
+          { ingredientId: "flour-sangak", amount: 250, unit: "g" },
+          { ingredientId: "water-drinking", amount: 160, unit: "ml" },
         ],
         steps: [
           { text_fa: "خمیر را ورز دهید", text_en: "Knead the dough" },
@@ -78,7 +78,7 @@ describe("I5 — wizard recipe create", () => {
     expect(variation.steps).toHaveLength(2);
     expect(variation.items).toHaveLength(2);
     // amount + unit survive (no baker's %)
-    const flour = variation.items.find((i) => i.ingredientId === "bread-flour");
+    const flour = variation.items.find((i) => i.ingredientId === "flour-sangak");
     expect(flour?.bakersPct).toBe(250);
     expect(flour?.unit).toBe("g");
     expect(flour?.isFlour).toBe(true);

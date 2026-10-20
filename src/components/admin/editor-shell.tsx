@@ -227,7 +227,7 @@ export function EditorShell({
   return (
     <div className="space-y-4" dir="ltr">
       {/* ── header ─────────────────────────────────────────────── */}
-      <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="surface-raised p-4">
         <div className="flex flex-wrap items-center gap-2">
           <nav aria-label="Breadcrumb" className="font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft">
             <Link href="/admin" className="hover:text-ink">ADMIN</Link>
@@ -284,7 +284,7 @@ export function EditorShell({
                 target="_blank"
                 rel="noopener noreferrer"
                 title="Preview this recipe (current draft) in a new tab"
-                className="pressable-sm flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink"
+                className="pressable-sm flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden />
                 Preview
@@ -346,7 +346,7 @@ export function EditorShell({
                   title={blocked ? blockerLabels(publishBlockers ?? []).join(" · ") : undefined}
                   className={cn(
                     "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
-                    on ? "bg-leaf text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
+                    on ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
                   )}
                 >
                   {on ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
@@ -367,7 +367,7 @@ export function EditorShell({
                   title={blocked ? blockerLabels(publishBlockers ?? []).join(" · ") : undefined}
                   className={cn(
                     "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
-                    publish.published ? "bg-brand text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
+                    publish.published ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
                   )}
                 >
                   {publishing ? <LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" /> : <Globe className="mr-1 inline h-3.5 w-3.5" />}

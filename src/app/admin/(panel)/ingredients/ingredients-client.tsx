@@ -415,11 +415,11 @@ export function IngredientsClient() {
               )
             }
             disabled={visibleRows.length === 0}
-            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-surface font-mono text-[11px] font-bold uppercase tracking-wider shadow-hard-sm hover:bg-surface-dim disabled:opacity-50"
+            className="flex min-h-[40px] items-center gap-2 surface-raised-sm font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-surface-dim disabled:opacity-50"
           >
             <Download className="h-4 w-4" aria-hidden /> CSV
           </Button>
-          <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
+          <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
             <Plus className="h-4 w-4" aria-hidden /> New ingredient
           </Button>
         </div>
@@ -469,7 +469,7 @@ export function IngredientsClient() {
                     title={`${t.nameEn} — ${t.nameFa}`}
                     className={cn(
                       "pressable-sm min-h-[24px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
-                      tagFilter === t.slug ? "border-brand-deep bg-brand text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                      tagFilter === t.slug ? "border-brand-deep bg-brand-deep text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
                     )}
                   >
                     {t.slug} · <span dir="rtl">{t.nameFa}</span>
@@ -530,7 +530,7 @@ export function IngredientsClient() {
 
       {/* UI4 — bulk confirm (the conservative policy is stated before it runs) */}
       <AlertDialog open={bulkConfirmOpen} onOpenChange={(o) => !o && setBulkConfirmOpen(false)}>
-        <AlertDialogContent className="max-w-md border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-md surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               Apply bulk edit? <span className="text-ink-soft">· {selected.size} rows</span>
@@ -594,7 +594,7 @@ export function IngredientsClient() {
       {/* delete confirm — UI2: an unused sandbox row deletes cleanly; a used
           row is blocked server-side (the button still explains why) */}
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Delete ingredient?</AlertDialogTitle>
             <AlertDialogDescription className="font-mono text-xs leading-relaxed text-ink-soft">
@@ -615,7 +615,7 @@ export function IngredientsClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(); }} disabled={busy === "delete"} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">Delete · <span dir="rtl">حذف</span></AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -640,7 +640,7 @@ export function IngredientsClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); void saveEdit(true); }}
               disabled={busy === "edit"}

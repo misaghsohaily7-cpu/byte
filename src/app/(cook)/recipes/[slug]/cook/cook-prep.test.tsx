@@ -41,25 +41,25 @@ const render = (props: Partial<React.ComponentProps<typeof PrepPanel>>) =>
 describe("CM1 — prep scaler is mode-aware", () => {
   it("9a. bakers → pieces + weight-per-piece controls", () => {
     const html = render({ mode: "bakers", target: { pieces: 2, weightPerPieceG: 500 } });
-    expect(html).toContain('aria-label="increase pieces"');
-    expect(html).toContain('aria-label="increase weight"');
+    expect(html).toContain('aria-label="Increase pieces"');
+    expect(html).toContain('aria-label="Increase weight"');
   });
 
   it("9b. standard → servings stepper", () => {
     const html = render({ mode: "standard", target: { servings: 4 } });
-    expect(html).toContain('aria-label="increase servings"');
+    expect(html).toContain('aria-label="Increase servings"');
   });
 
   it("9c. ratio → cups stepper", () => {
     const html = render({ mode: "ratio", target: { cups: 1 } });
-    expect(html).toContain('aria-label="increase cups"');
+    expect(html).toContain('aria-label="Increase cups"');
   });
 
   it("4. no formula → scaler hidden, neutral note, names-only checklist", () => {
     const html = render({ hasRows: false, scaled: [] });
-    expect(html).not.toContain('aria-label="increase servings"');
-    expect(html).toContain("No numeric formula");
-    expect(html).toContain("No ingredients to show");
+    expect(html).not.toContain('aria-label="Increase servings"');
+    expect(html).toContain("no numeric formula");
+    expect(html).toContain("No ingredients are available");
   });
 
   it("checklist shows the scaled amount + unit live", () => {
@@ -67,5 +67,11 @@ describe("CM1 — prep scaler is mode-aware", () => {
     expect(html).toContain("500");
     expect(html).toContain("g");
     expect(html).toContain("Flour");
+  });
+
+  it("does not allow starting an empty recipe", () => {
+    const html = render({ stepsAvailable: false });
+    expect(html).toContain("disabled");
+    expect(html).toContain("This recipe has no cooking steps yet.");
   });
 });

@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { requireLiveMe } from "@/lib/me-guard";
 import { changeUserPassword } from "@/lib/repositories/users";
 
 /**
  * POST /api/auth/change-password (R5a) — session required.
  * Body: { currentPassword, newPassword (8..72, trimmed server-side) }.
- * On success: re-hashed + sessionVersion bumps — OTHER sessions bounce off
- * admin//me; the current session survives via the jwt update() refresh.
+ * On success: re-hashed + sessionVersion bumps — every existing session,
+ * including the current one, must sign in again with the new password.
  * H2 — rate limit: 5 attempts / 15 min / user (current-password brute force).
  */
 const schema = z.object({
@@ -18,11 +17,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions).catch(() => null);
-  const userId = session?.user?.id;
-  if (!userId) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const gate = await requireLiveMe();
+  if (!gate.ok) return gate.res;
+  const userId = gate.userId;
 
   if (!rateLimit(`change-pw:${userId}`, 5, 15 * 60_000)) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });

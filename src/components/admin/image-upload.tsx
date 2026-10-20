@@ -118,7 +118,7 @@ export function ImageUpload({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex min-h-[40px] w-full items-center justify-center gap-2 border-2 border-dashed border-ink bg-surface px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft shadow-hard-sm transition-colors hover:bg-surface-dim disabled:opacity-60"
+          className="flex min-h-[40px] w-full items-center justify-center gap-2 surface-raised-sm border-dashed px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft transition-colors hover:bg-surface-dim disabled:opacity-60"
         >
           {uploading ? (
             <>

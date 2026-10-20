@@ -3,11 +3,11 @@
 /**
  * BYTE MOTION (R6 STEP B) — the lazy GSAP gateway.
  *
- * The initial JS bundle never carries gsap: every consumer awaits
- * loadMotion(), which dynamically imports gsap + ScrollTrigger exactly
- * once and registers the plugin. If the import fails the helpers resolve
- * to null and every call-site becomes a no-op — content is never lost
- * to a failed animation library.
+ * The initial JS bundle never carries gsap: consumers await loadMotion(),
+ * which imports the core only when an animation is needed. ScrollTrigger
+ * is a separate lazy chunk for scroll reveals. If an import fails, helpers
+ * resolve to null and every call-site becomes a no-op — content is never
+ * lost to a failed animation library.
  *
  * Division of labor (owner rule): hover states and simple transitions
  * stay CSS; GSAP only does entrances, scroll reveals, the favorite
@@ -21,19 +21,34 @@ type Motion = typeof gsap;
 type GsapContext = ReturnType<Motion["context"]>;
 
 let loader: Promise<Motion | null> | null = null;
+let scrollTriggerLoader: Promise<boolean> | null = null;
 
 export function loadMotion(): Promise<Motion | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
   if (!loader) {
-    loader = Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
-      .then(([g, st]) => {
+    loader = import("gsap")
+      .then((g) => {
         const inst = g.gsap ?? (g as unknown as { default: Motion }).default;
-        inst.registerPlugin(st.ScrollTrigger);
         return inst;
       })
       .catch(() => null);
   }
   return loader;
+}
+
+/** Load the scroll plugin only on routes that contain scroll-reveal targets. */
+export function loadScrollTrigger(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (!scrollTriggerLoader) {
+    scrollTriggerLoader = Promise.all([loadMotion(), import("gsap/ScrollTrigger")])
+      .then(([gsap, plugin]) => {
+        if (!gsap) return false;
+        gsap.registerPlugin(plugin.ScrollTrigger);
+        return true;
+      })
+      .catch(() => false);
+  }
+  return scrollTriggerLoader;
 }
 
 export function prefersReducedMotion(): boolean {

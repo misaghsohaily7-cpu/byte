@@ -46,7 +46,7 @@ export function scaleIngredients(f: CookFormula, target: ScaleTarget): ScaledRow
   if (f.rows.length === 0) return [];
 
   if (f.measureMode === "standard") {
-    const base = f.servings && f.servings > 0 ? f.servings : 1;
+    const base = f.servings && f.servings > 0 ? f.servings : 4;
     const desired = target.servings && target.servings > 0 ? target.servings : base;
     const factor = desired / base;
     return f.rows.map((r) => ({ ...r, scaled: r.amount * factor, displayUnit: r.unit ?? "" }));

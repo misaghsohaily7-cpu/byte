@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { getRecipeBySlug, getVerticals } from "@/data";
+import { getRecipeBySlug, getVerticals, lockRecipeFamilyForFree } from "@/data";
+import { isGatingEnabled } from "@/lib/settings";
+import { resolveViewer } from "@/lib/membership";
 import { dataVertical } from "@/lib/vertical-colors";
 import { CookScreen } from "./cook-screen";
 
@@ -39,7 +41,11 @@ export default async function CookPage({
   const { slug } = await params;
   const sp = await searchParams;
 
-  const recipe = await getRecipeBySlug(slug);
+  let recipe = await getRecipeBySlug(slug);
+  if (recipe && (await isGatingEnabled())) {
+    const viewer = await resolveViewer();
+    if (!viewer.unlocked) recipe = lockRecipeFamilyForFree(recipe);
+  }
   if (!recipe || recipe.variations.length === 0) notFound();
 
   const vp = Array.isArray(sp.variation) ? sp.variation[0] : sp.variation;

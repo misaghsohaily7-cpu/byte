@@ -81,7 +81,9 @@ describe("I4 — getCreatorAnalytics (live DB)", () => {
   it("13/14/15/16. merges daily + raw into totals, series, recipes, referrers", async () => {
     const report = await getCreatorAnalytics(creatorId, 30);
     expect(report.totalViews).toBe(14); // 10 daily + 4 raw
-    expect(report.uniqueVisitors).toBe(7); // 4 daily + 3 raw (session hashes disjoint)
+    // Daily unique counts are per content entity, so the same session on the
+    // creator page and a recipe is counted once in each entity's daily row.
+    expect(report.uniqueVisitors).toBe(8); // 4 daily + 4 entity-day uniques
     expect(report.viewsByDay).toHaveLength(30);
     expect(report.viewsByDay.at(-1)?.views).toBe(4); // today
     const nan = report.topRecipes.find((r) => r.recipeId === r1);

@@ -134,7 +134,7 @@ export function PartnerApplyForm({ userName }: { userName: string }) {
         {userName ? `signed in as ${userName} — ` : ""}submit → admin review → approved partners sell on BYTE
       </p>
 
-      <form onSubmit={onSubmit} className="mt-6 space-y-5 border-2 border-ink bg-surface p-6 shadow-hard">
+      <form onSubmit={onSubmit} className="mt-6 space-y-5 surface-raised p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="pa-name" className="font-mono text-xs uppercase tracking-wider">
@@ -288,7 +288,7 @@ export function PartnerApplyForm({ userName }: { userName: string }) {
         <Button
           type="submit"
           disabled={!canSubmit}
-          className="min-h-[42px] w-full border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+          className="min-h-[42px] w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "ارسال درخواست · Submit application"}
         </Button>

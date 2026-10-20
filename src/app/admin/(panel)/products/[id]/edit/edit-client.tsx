@@ -276,7 +276,7 @@ export function ProductEditClient({
     <div className="space-y-6">
       {/* ---- basics ---- */}
       {show("BASE") && (
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
         </p>
@@ -366,7 +366,7 @@ export function ProductEditClient({
 
       {/* ---- pricing ---- */}
       {show("COMMERCE") && (
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           PRICING.SYS
         </p>
@@ -399,7 +399,7 @@ export function ProductEditClient({
 
       {/* ---- state ---- */}
       {show("COMMERCE") && (
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
@@ -421,7 +421,7 @@ export function ProductEditClient({
 
       {/* ---- tags ---- */}
       {show("BASE") && (
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TAGS.REG ({selectedTags.size} selected)
         </p>
@@ -455,7 +455,7 @@ export function ProductEditClient({
 
       {/* ---- gallery ---- */}
       {show("MEDIA") && (
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           GALLERY.SYS
         </p>
@@ -477,7 +477,7 @@ export function ProductEditClient({
 
       {/* ---- seo meta ---- */}
       {show("SEO") && (
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SEO.DAT
         </p>
@@ -527,7 +527,7 @@ export function ProductEditClient({
       )}
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="flex items-center gap-3 surface-raised p-4">
         <Button
           type="button"
           onClick={onSave}
@@ -541,7 +541,7 @@ export function ProductEditClient({
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/content")}
-          className="min-h-[40px] border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm"
+          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Cancel
         </Button>

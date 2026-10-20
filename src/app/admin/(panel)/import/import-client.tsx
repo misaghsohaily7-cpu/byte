@@ -142,7 +142,7 @@ export function ImportClient() {
       </div>
 
       {/* drop zone */}
-      <div className="border-2 border-dashed border-ink bg-surface p-6 text-center shadow-hard">
+      <div className="surface-raised border-dashed p-6 text-center">
         <FileJson className="mx-auto mb-2 h-7 w-7 text-ink-soft" aria-hidden />
         <p className="font-mono text-xs text-ink-soft">
           {ZONES.find((z) => z.type === type)?.hint} · max 200 rows
@@ -176,7 +176,7 @@ export function ImportClient() {
         <Button
           onClick={() => void dryRun()}
           disabled={busy === "dry"}
-          className="min-h-[40px] w-full border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
+          className="min-h-[40px] w-full border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
         >
           {busy === "dry" ? <LoaderCircle className="mr-1 inline h-4 w-4 animate-spin" aria-hidden /> : <CheckCircle2 className="mr-1 inline h-4 w-4" aria-hidden />}
           Validate (dry-run)
@@ -185,7 +185,7 @@ export function ImportClient() {
 
       {/* preview with per-entity summary header */}
       {results && (
-        <div className="space-y-3 border-2 border-ink bg-surface shadow-hard">
+        <div className="space-y-3 surface-raised">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink px-4 py-3">
             <p dir="rtl" className="font-mono text-sm font-bold">
               <span className="text-leaf-deep">{readyFa} آماده</span>
@@ -215,12 +215,12 @@ export function ImportClient() {
             <Button
               onClick={() => void commit()}
               disabled={busy === "commit" || ready === 0}
-              className="min-h-[40px] flex-1 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="min-h-[40px] flex-1 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
             >
               {busy === "commit" ? <LoaderCircle className="mr-1 inline h-4 w-4 animate-spin" aria-hidden /> : <Upload className="mr-1 inline h-4 w-4" aria-hidden />}
               Confirm import ({ready} ready)
             </Button>
-            <Button variant="outline" onClick={() => { setResults(null); setRows(null); setFilename(""); }} className="min-h-[40px] border-2 border-ink bg-surface font-mono text-[11px] uppercase shadow-hard-sm">
+            <Button variant="outline" onClick={() => { setResults(null); setRows(null); setFilename(""); }} className="min-h-[40px] surface-raised-sm font-mono text-[11px] uppercase">
               Cancel
             </Button>
           </div>

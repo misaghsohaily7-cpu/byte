@@ -71,7 +71,7 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
             {String(total).padStart(2, "0")} items · pantry
           </p>
         </div>
-        <Button asChild className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
+        <Button asChild className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
           <Link href="/admin/products/new"><Plus className="h-4 w-4" aria-hidden /> New product</Link>
         </Button>
       </div>
@@ -79,10 +79,10 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
         <Input type="search" value={query} onChange={(e) => { setPage(1); setQuery(e.target.value); }} placeholder="Search name fa/en or slug…" aria-label="Search products"
-          className="h-10 border-2 border-ink bg-surface pl-9 font-mono text-sm shadow-hard-sm" />
+          className="h-10 surface-raised-sm pl-9 font-mono text-sm" />
       </div>
 
-      <div className="border-2 border-ink bg-surface shadow-hard">
+      <div className="surface-raised">
         <div className="max-h-[32rem] overflow-y-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Products</caption>
@@ -135,9 +135,9 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
 
       {pages > 1 && (
         <div className="flex items-center justify-center gap-2" dir="ltr">
-          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="min-h-[36px] border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">← prev</Button>
+          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase">← prev</Button>
           <span className="font-mono text-xs text-ink-soft">{String(page).padStart(2, "0")} / {String(pages).padStart(2, "0")}</span>
-          <Button variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="min-h-[36px] border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">next →</Button>
+          <Button variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase">next →</Button>
         </div>
       )}
     </div>

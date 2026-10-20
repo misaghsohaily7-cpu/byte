@@ -107,7 +107,7 @@ export function PartnersClient({ initial }: { initial: PartnerRow[] }) {
         ))}
       </div>
 
-      <div className="border-2 border-ink bg-surface shadow-hard">
+      <div className="surface-raised">
         <table className="w-full min-w-[860px] border-collapse">
           <thead>
             <tr className="border-b-2 border-ink bg-ink font-mono text-[10px] uppercase tracking-widest text-cream">

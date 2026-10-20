@@ -1,6 +1,8 @@
 import { db } from "@/lib/db";
 import { projectVerticalSubtitle } from "@/lib/schemas/ingredient";
 import { isGatingEnabled } from "@/lib/settings";
+import { resolveViewer } from "@/lib/membership";
+import { lockVariationForViewer, lockRecipeFamilyForFree, projectRecipeForViewer } from "@/lib/recipe-visibility";
 import { toNumber } from "@/lib/bread-math";
 import type { ArticleLd, RecipeLdFamily, RecipeLdVariation } from "@/lib/seo/jsonld";
 import type { Prisma } from "@prisma/client";
@@ -48,6 +50,8 @@ import type {
   BrewParams,
   CareBlocks,
   ColorToken,
+  ContentPlaylist,
+  ContentPlaylistEntry,
   Difficulty,
   EquipmentRow,
   FaqRow,
@@ -70,7 +74,8 @@ import type {
   Variation,
   Vertical,
 } from "./types";
-import { normalizeFa } from "./shared";
+import { normalizeFa, resolveVerticalName } from "./shared";
+import { isPlaylistSchemaMissing, visiblePlaylistEntries } from "@/lib/playlists";
 
 /**
  * BYTE data layer - SERVER half (R3-M Step 3: CONTENT -> POSTGRESQL).
@@ -120,6 +125,8 @@ const PUBLIC_APPROVAL = {
   approvalStatus: "approved" as string,
   OR: [{ partnerId: null }, { partner: { status: "approved" } } as const],
 };
+
+const PUBLIC_RECIPE_HAS_VARIATION = { variations: { some: { published: true } } };
 
 /** Full product include (ordered tags + partner projection) — one shape. */
 const FULL_PRODUCT_INCLUDE = {
@@ -186,8 +193,8 @@ function mapVertical(v: {
 }): Vertical {
   return {
     id: v.id,
-    name_fa: v.nameFa,
-    name_en: v.nameEn,
+    name_fa: resolveVerticalName(v.id, v.nameFa, v.nameEn, "fa"),
+    name_en: resolveVerticalName(v.id, v.nameFa, v.nameEn, "en"),
     color: v.color as ColorToken,
     tagline_fa: v.taglineFa,
     tagline_en: v.taglineEn,
@@ -213,12 +220,9 @@ function mapItem(it: {
   isWater: boolean;
   unit: string;
 }): FormulaItem {
-  const out: FormulaItem = { ingredient: it.ingredientId, bakers_pct: it.bakersPct };
+  const out: FormulaItem = { ingredient: it.ingredientId, bakers_pct: it.bakersPct, unit: it.unit || "g" };
   if (it.isFlour) out.is_flour = true;
   if (it.isWater) out.is_water = true;
-  // UNIFIED QUANTITY MODEL — unit leaves the payload only when it carries
-  // information (baker's rows and legacy "g" rows keep today's exact shape).
-  if (it.unit && it.unit !== "g") out.unit = it.unit;
   return out;
 }
 
@@ -248,12 +252,11 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
   if (includeProNotes) {
     out.pro_notes = { fa: v.proNotesFa ?? null, en: v.proNotesEn ?? null };
   }
-  // UNIFIED QUANTITY MODEL — mode leaves the payload only for the NEW
-  // modes; baker's-mode variations keep today's byte-identical shape.
-  if (v.measureMode === "standard" || v.measureMode === "ratio") {
-    out.measure_mode = v.measureMode;
-    if (v.measureMode === "ratio") out.ratio_label = v.ratioLabel ?? null;
-  }
+  // The public contract always carries the mode, including legacy bakers
+  // rows, so consumers never infer standard mode from a missing field.
+  out.measure_mode =
+    v.measureMode === "standard" || v.measureMode === "ratio" ? v.measureMode : "bakers";
+  if (out.measure_mode === "ratio") out.ratio_label = v.ratioLabel ?? null;
   return out;
 }
 
@@ -416,7 +419,7 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     featured: row.featured ? true : undefined,
     author: mapAuthor(row.author),
     // PHASE 1.3 — extended fields (absent when the recipe has none)
-    ...(row.servings && row.servings !== 4 ? { servings: row.servings } : {}),
+    servings: row.servings > 0 ? row.servings : 4,
     nutrition: sanitizeNutrition(row.nutritionJson),
     equipment: sanitizeEquipment(row.equipmentJson),
     tips: sanitizeTips(row.tipsJson),
@@ -571,6 +574,17 @@ export async function getIngredient(id: string): Promise<Ingredient | undefined>
 
 const FULL_RECIPE_INCLUDE = {
   variations: {
+    where: { published: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    include: { items: { orderBy: { order: "asc" } } },
+  },
+  tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  author: { select: { name: true, title: true, avatar: true, slug: true, email: true } },
+  ...PARTNER_PUBLIC_INCLUDE,
+} satisfies Prisma.RecipeInclude;
+
+const PREVIEW_RECIPE_INCLUDE = {
+  variations: {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: { items: { orderBy: { order: "asc" } } },
   },
@@ -584,20 +598,21 @@ export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
     where: {
       published: true,  // ← این خط اضافه شد
       ...PUBLIC_APPROVAL, // PHASE 3A — moderation + partner-status gate
+      ...PUBLIC_RECIPE_HAS_VARIATION,
       ...(vertical ? { verticalId: vertical } : {}),
     },
     include: FULL_RECIPE_INCLUDE,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  return rows.map((row) => mapRecipe(row));
+  return mapPublicRecipeRows(rows);
 }
 
 export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | undefined> {
   const row = await db.recipe.findFirst({
-    where: { slug, published: true, ...PUBLIC_APPROVAL },  // ← PHASE 3A gate
+    where: { slug, published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
     include: FULL_RECIPE_INCLUDE,
   });
-  return row ? mapRecipe(row) : undefined;
+  return row ? (await mapPublicRecipeRows([row]))[0] : undefined;
 }
 
 /**
@@ -612,7 +627,7 @@ export async function getRecipeBySlug(slug: string): Promise<RecipeFamily | unde
 export async function getRecipePreviewBySlug(slug: string): Promise<RecipeFamily | undefined> {
   const row = await db.recipe.findFirst({
     where: { slug },
-    include: FULL_RECIPE_INCLUDE,
+    include: PREVIEW_RECIPE_INCLUDE,
   });
   return row ? mapRecipe(row, true) : undefined;
 }
@@ -889,7 +904,7 @@ export async function getPartnerBySlug(
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
       recipes: {
-        where: { published: true, approvalStatus: "approved" },
+        where: { published: true, approvalStatus: "approved", ...PUBLIC_RECIPE_HAS_VARIATION },
         include: FULL_RECIPE_INCLUDE,
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       },
@@ -901,7 +916,7 @@ export async function getPartnerBySlug(
     story_fa: row.storyFa,
     story_en: row.storyEn,
     products: row.products.map(mapProduct),
-    recipes: row.recipes.map((r) => mapRecipe(r)),
+    recipes: await mapPublicRecipeRows(row.recipes),
   };
 }
 
@@ -992,7 +1007,7 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
         },
       },
       recipes: {
-        where: { published: true, ...PUBLIC_APPROVAL },
+        where: { published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         include: FULL_RECIPE_INCLUDE,
       },
@@ -1009,7 +1024,7 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
     bio_fa: user.bioFa,
     bio_en: user.bioEn,
     articles: user.articles.map(mapArticle),
-    recipes: user.recipes.map((row) => mapRecipe(row)),
+    recipes: await mapPublicRecipeRows(user.recipes),
   };
 }
 
@@ -1024,47 +1039,27 @@ export interface ContentSnapshot {
   recipes: RecipeFamily[];
   articles: Article[];
   products: Product[];
+  /** absent only in older unit fixtures; public builds always provide it */
+  playlists?: ContentPlaylist[];
 }
 
 /* ------------------- BYTE CLUB gating (R5b Phase 3) ------------------ */
 
-/** Honest locked placeholder — the REAL text never leaves the server. */
-export const LOCKED_STEP_TEXT = {
-  fa: "این نکتهٔ حرفه‌ای برای اعضای بایت کلاب قفل شده است — با عضویت بازش کن.",
-  en: "This pro tip is locked — BYTE CLUB members open it with a membership.",
-} as const;
+export { LOCKED_STEP_TEXT, lockRecipeFamilyForFree, lockVariationForViewer } from "@/lib/recipe-visibility";
 
-/**
- * SERVER-SIDE AUTHORIZATION (the architecture-review rule): locked
- * viewers get the step NUMBER/TIMER and the PRO chip, but the body is
- * replaced by the locked placeholder + `locked: true` marker BEFORE the
- * payload leaves the server. Pure — also used by the JSON-LD path so
- * structured data describes only the FREE portion.
- */
-export function lockVariationForViewer(v: Variation, lockProNotes: boolean): Variation {
-  const out: Variation = {
-    ...v,
-    steps: v.steps.map((block) =>
-      block.is_pro_tip
-        ? { ...block, text_fa: LOCKED_STEP_TEXT.fa, text_en: LOCKED_STEP_TEXT.en, locked: true }
-        : block,
-    ),
-  };
-  if (lockProNotes) {
-    // the row HAS pro notes; this viewer may not see them
-    delete out.pro_notes;
-    out.pro_notes_locked = true;
-  }
-  return out;
-}
-
-/**
- * SERVER-SIDE AUTHORIZATION — recipe-level wrapper for the JSON-LD path:
- * when gating is ON, structured data (HowToStep texts) must describe
- * only the FREE portion for EVERYONE (crawlers see the anonymous view).
- */
-export function lockRecipeFamilyForFree(r: RecipeFamily): RecipeFamily {
-  return { ...r, variations: r.variations.map((v) => lockVariationForViewer(v, false)) };
+/** Apply Club filtering to every public recipe projection, including direct
+ * writer/partner queries that do not flow through the root content snapshot. */
+async function mapPublicRecipeRows(rows: FullRecipe[]): Promise<RecipeFamily[]> {
+  const gating = await isGatingEnabled();
+  const viewer = gating ? await resolveViewer() : null;
+  return rows.map((row) => {
+    const mapped = mapRecipe(row, Boolean(gating && viewer?.unlocked));
+    return projectRecipeForViewer(
+      mapped,
+      Boolean(gating && viewer?.unlocked),
+      row.variations.map((variation) => Boolean(variation.proNotesFa || variation.proNotesEn)),
+    );
+  });
 }
 
 /**
@@ -1084,14 +1079,47 @@ export async function buildContentSnapshot(
 ): Promise<ContentSnapshot> {
   const gating = viewer !== undefined && viewer !== null;
   const includeProNotes = gating && viewer!.unlocked;
+  // Keep the public site available during a code-first rollout when the
+  // generated Prisma client predates playlists. A missing table is handled
+  // below as well; neither condition should take every public route offline.
+  const playlistDelegate = db.contentPlaylist;
+  const playlistRowsPromise = (async () => {
+    if (!playlistDelegate || typeof playlistDelegate.findMany !== "function") return [];
+    try {
+      return await playlistDelegate.findMany({
+        where: { published: true },
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        select: {
+          id: true,
+          slug: true,
+          titleFa: true,
+          titleEn: true,
+          descriptionFa: true,
+          descriptionEn: true,
+          items: {
+            orderBy: [{ position: "asc" }, { id: "asc" }],
+            select: {
+              id: true,
+              position: true,
+              recipe: { select: { slug: true } },
+              article: { select: { slug: true } },
+            },
+          },
+        },
+      });
+    } catch (error: unknown) {
+      if (isPlaylistSchemaMissing(error)) return [];
+      throw error;
+    }
+  })();
 
-  const [verticalRows, ingredientRows, tagRows, recipeRows, articleRows, productRows] =
+  const [verticalRows, ingredientRows, tagRows, recipeRows, articleRows, productRows, playlistRows] =
     await Promise.all([
       db.vertical.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.ingredient.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.tag.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.recipe.findMany({
-        where: { published: true, ...PUBLIC_APPROVAL },  // ← PHASE 3A gate
+        where: { published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
         include: FULL_RECIPE_INCLUDE,
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
@@ -1105,6 +1133,7 @@ export async function buildContentSnapshot(
         include: FULL_PRODUCT_INCLUDE,
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
+      playlistRowsPromise,
     ]);
   const recipes = recipeRows.map((row) => {
     const mapped = mapRecipe(row, includeProNotes);
@@ -1123,6 +1152,32 @@ export async function buildContentSnapshot(
     };
   });
 
+  const publicRecipeSlugs = new Set(recipes.map((recipe) => recipe.slug));
+  const publicArticleSlugs = new Set(articleRows.map((article) => article.slug));
+  const playlists: ContentPlaylist[] = playlistRows
+    .map((playlist) => {
+      const entries: ContentPlaylistEntry[] = [];
+      for (const item of playlist.items) {
+        if (item.recipe?.slug) {
+          entries.push({ id: item.id, position: item.position, kind: "recipe", slug: item.recipe.slug });
+          continue;
+        }
+        if (item.article?.slug) {
+          entries.push({ id: item.id, position: item.position, kind: "article", slug: item.article.slug });
+        }
+      }
+      return {
+        id: playlist.id,
+        slug: playlist.slug,
+        title_fa: playlist.titleFa,
+        title_en: playlist.titleEn,
+        description_fa: playlist.descriptionFa,
+        description_en: playlist.descriptionEn,
+        items: visiblePlaylistEntries(entries, publicRecipeSlugs, publicArticleSlugs),
+      };
+    })
+    .filter((playlist) => playlist.items.length > 0);
+
   return {
     verticals: verticalRows.map(mapVertical),
     ingredients: ingredientRows.map(mapIngredient),
@@ -1130,6 +1185,7 @@ export async function buildContentSnapshot(
     recipes,
     articles: articleRows.map(mapArticle),
     products: productRows.map(mapProduct),
+    playlists,
   };
 }
 
@@ -1156,23 +1212,23 @@ export async function buildPreviewSnapshot(
 /** Homepage "Featured Recipes" — published + featured, seed order, capped. */
 export async function getFeaturedRecipes(limit = 6): Promise<RecipeFamily[]> {
   const rows = await db.recipe.findMany({
-    where: { published: true, featured: true, ...PUBLIC_APPROVAL },
+    where: { published: true, featured: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit,
     include: FULL_RECIPE_INCLUDE,
   });
-  return rows.map((row) => mapRecipe(row));
+  return mapPublicRecipeRows(rows);
 }
 
 /** Homepage "Recently Added" — latest published, newest first. */
 export async function getRecentRecipes(limit = 6): Promise<RecipeFamily[]> {
   const rows = await db.recipe.findMany({
-    where: { published: true, ...PUBLIC_APPROVAL },
+    where: { published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit,
     include: FULL_RECIPE_INCLUDE,
   });
-  return rows.map((row) => mapRecipe(row));
+  return mapPublicRecipeRows(rows);
 }
 
 /** Homepage "Explore Categories" — up to `perVertical` newest recipes per vertical id. */
@@ -1181,17 +1237,19 @@ export async function getRecipesByVerticals(
   perVertical = 3,
 ): Promise<Record<string, RecipeFamily[]>> {
   const rows = await db.recipe.findMany({
-    where: { published: true, verticalId: { in: verticalIds }, ...PUBLIC_APPROVAL },
+    where: { published: true, verticalId: { in: verticalIds }, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: FULL_RECIPE_INCLUDE,
   });
-  const out: Record<string, RecipeFamily[]> = {};
+  const out: Record<string, FullRecipe[]> = {};
   for (const id of verticalIds) out[id] = [];
   for (const row of rows) {
     const bucket = out[row.verticalId];
-    if (bucket && bucket.length < perVertical) bucket.push(mapRecipe(row));
+    if (bucket && bucket.length < perVertical) bucket.push(row);
   }
-  return out;
+  const mapped: Record<string, RecipeFamily[]> = {};
+  for (const [id, bucket] of Object.entries(out)) mapped[id] = await mapPublicRecipeRows(bucket);
+  return mapped;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1290,12 +1348,14 @@ export async function getRecipeSeoContext(
       slug: vView.slug,
       name_fa: vView.name_fa,
       name_en: vView.name_en,
+        measure_mode: vView.measure_mode ?? "bakers",
       formula: {
         target: vView.formula.target,
         items: vView.formula.items.map((it) => ({
           name_fa: ingById.get(it.ingredient)?.nameFa ?? it.ingredient,
           name_en: ingById.get(it.ingredient)?.nameEn ?? it.ingredient,
           bakers_pct: it.bakers_pct,
+          unit: it.unit ?? "g",
         })),
       },
       steps: vView.steps.map((s) => ({ text_fa: s.text_fa, text_en: s.text_en, locked: s.locked })),

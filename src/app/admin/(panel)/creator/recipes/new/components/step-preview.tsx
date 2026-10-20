@@ -16,7 +16,7 @@ export function StepPreview({
   const { basics } = state;
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden border-2 border-ink bg-surface shadow-hard">
+      <div className="overflow-hidden surface-raised">
         {basics.photo ? (
           <img src={basics.photo} alt="" className="h-48 w-full border-b-2 border-ink object-cover" />
         ) : (

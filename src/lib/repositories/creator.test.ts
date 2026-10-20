@@ -72,6 +72,38 @@ const makeRecipe = (slug: string, authorId: string | null) =>
     select: { id: true },
   });
 
+const addPublishableVariation = async (recipeId: string) => {
+  const variation = await db.recipeVariation.create({
+    data: {
+      recipeId,
+      slug: "classic",
+      nameFa: "کلاسیک",
+      nameEn: "Classic",
+      source: "acceptance-test",
+      targetPieces: 1,
+      targetWeightPerPieceG: 100,
+      fermentType: "room",
+      fermentHours: 0,
+      fermentTempC: 22,
+      measureMode: "standard",
+      steps: [{ text_fa: "مواد را مخلوط کنید", text_en: "Mix the ingredients" }],
+      published: true,
+    },
+    select: { id: true },
+  });
+  await db.formulaItem.create({
+    data: {
+      variationId: variation.id,
+      ingredientId: "flour-sangak",
+      bakersPct: 100,
+      unit: "g",
+      isFlour: true,
+      isWater: false,
+      order: 0,
+    },
+  });
+};
+
 beforeAll(async () => {
   await db.user.deleteMany({ where: { email: { startsWith: "rail-i2-" } } });
   await db.recipe.deleteMany({ where: { slug: { startsWith: "rail-i2-" } } });
@@ -196,7 +228,9 @@ describe("I2 — approval flow", () => {
     expect(row?.approvalStatus).toBe("pending");
   });
 
-  it("18. admin approval publishes the recipe", async () => {
+  it("18. admin approval is blocked until the persisted recipe is complete", async () => {
+    await expect(setApprovalStatus("recipes", flowRecipeId, "approved")).rejects.toThrow("publish_incomplete");
+    await addPublishableVariation(flowRecipeId);
     expect(await setApprovalStatus("recipes", flowRecipeId, "approved")).toBe(true);
     const row = await db.recipe.findUnique({
       where: { id: flowRecipeId },

@@ -117,6 +117,8 @@ async function main() {
   const candidatesPath = argValue(args, "--candidates", "prisma/data/ingredient-import-candidates.json");
 
   const env = loadEnv();
+  if (process.env.DATABASE_URL?.trim()) env.DATABASE_URL = process.env.DATABASE_URL.trim();
+  if (process.env.USDA_FDC_KEY?.trim()) env.USDA_FDC_KEY = process.env.USDA_FDC_KEY.trim();
   if (!env.DATABASE_URL) {
     console.error("FATAL: no DATABASE_URL in .env");
     process.exit(1);

@@ -1,34 +1,10 @@
 "use client";
 
-/**
- * BYTE public header — Rail D4 (dark retro rebuild).
- *
- * ── DESIGN LANGUAGE EXTRACTED FROM THE SITE (Rail D4 STEP 1) ────────────
- *   RecipeCard    : `border-2 border-ink bg-surface shadow-hard` where
- *                   --shadow-hard = 4px 4px 0 0 var(--color-ink); squared
- *                   (no radius); mono micro-labels; hover-lift press physics.
- *   Buttons       : `.pressable-sm` utility — hover −2px / active +2px inside
- *                   a fixed `shadow-hard-sm` (2px 2px 0 0 ink); never rounded.
- *   Admin sidebar : dark `bg-ink` surface; the ACTIVE row is a solid block
- *                   (`bg-cream text-ink`) with a 2px border — state reads by
- *                   FILL, not by a subtle tint.
- *   Filter chips  : active `bg-[var(--vertical-primary)] text-[var(--vertical-text)]`
- *                   + `border-2 border-ink`; idle `border-line bg-surface`.
- *   → Rules applied here: 2px borders everywhere, squared corners, hard
- *     (zero-blur) offset shadows, mono/micro labels, mustard (vertical)
- *     accent for state. On the DARK bar the ink offset would vanish, so the
- *     icon-square offset uses `var(--vertical-primary)` (mustard by default)
- *     — the same vertical hook the cards/chips consume.
- * ───────────────────────────────────────────────────────────────────────
- *
- * Desktop: wordmark · centered nav · action rail [?][♥][bag n][account] |
- * [EN][▤ admin]. Mobile: wordmark + [search][menu] → dark retro drawer.
- */
+/** Warm BYTE navigation shared by the desktop header and compact menu. */
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Heart, LayoutGrid, Menu, Search, UserRound, X } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -39,51 +15,54 @@ import { AccountMenu } from "@/components/layout/account-menu";
 import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Input } from "@/components/ui/input";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
 import { cn } from "@/lib/utils";
 import {
   PRIMARY_NAV,
-  adminHref,
   isNavActive,
-  showAdminLink,
   type PrimaryNavKey,
 } from "@/lib/header-nav";
 import type { AccountRole, AccountView } from "@/lib/account-nav";
 
 const JWT_ROLES: ReadonlySet<string> = new Set(["admin", "editor", "staff", "user"]);
 
-/** 40×40 action square — cream-bordered, mustard hard offset, pressable. */
-const ICON_SQUARE =
-  "relative inline-flex size-10 shrink-0 items-center justify-center border-2 border-cream/70 bg-transparent text-cream " +
-  "shadow-[3px_3px_0_0_var(--vertical-primary)] pressable-sm transition-colors " +
-  "hover:bg-cream hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
+const HEADER_KEY =
+  "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border-2 border-ink bg-surface px-2 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand hover:text-ink-on-accent";
 
-function NavSquare({
+function HeaderKey({
   href,
   label,
+  icon,
   active,
-  children,
   badge,
+  iconOnly = false,
+  iconClassName,
   className,
 }: {
   href: string;
   label: string;
+  icon: ByteIconName;
   active?: boolean;
-  children: React.ReactNode;
   badge?: number;
+  iconOnly?: boolean;
+  iconClassName?: string;
   className?: string;
 }) {
   return (
     <Link
       href={href}
-      aria-label={label}
+      aria-label={typeof badge === "number" && badge > 0 ? `${label} (${badge})` : label}
+      title={label}
       aria-current={active ? "page" : undefined}
-      className={cn(ICON_SQUARE, active && "bg-cream text-ink", className)}
+      className={cn(HEADER_KEY, active && "translate-x-0.5 translate-y-0.5 bg-mustard shadow-none", className)}
     >
-      {children}
+      <ByteIcon name={icon} className={cn("h-5 w-5", iconClassName)} />
+      {!iconOnly && <span className="text-[11px] font-semibold">{label}</span>}
       {typeof badge === "number" && badge > 0 && (
         <span
           dir="ltr"
-          className="absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center border-2 border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink shadow-hard-sm"
+          className="absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center border-2 border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink-on-accent shadow-hard-sm"
         >
           {badge}
         </span>
@@ -128,14 +107,21 @@ export function Header({ account }: { account?: AccountView | null }) {
     club: isFa ? clubUi.title_fa : clubUi.title_en,
     tools: t(ui, "tools"),
   };
-
+  const navIcon: Record<PrimaryNavKey, ByteIconName> = {
+    recipes: "recipes",
+    products: "shop",
+    articles: "articles",
+    club: "club",
+    tools: "tools",
+  };
   function openSearch() {
-    if (window.matchMedia("(max-width: 1023px)").matches) {
-      setSearchOpen(false);
-      setDrawerOpen(true);
-    } else {
-      setSearchOpen(true);
-    }
+    setDrawerOpen(false);
+    setSearchOpen(true);
+  }
+
+  function closeSearch() {
+    setSearchOpen(false);
+    setSearchQuery("");
   }
 
   useEffect(() => {
@@ -154,8 +140,7 @@ export function Header({ account }: { account?: AccountView | null }) {
         event.preventDefault();
         openSearch();
       } else if (event.key === "Escape" && searchOpen) {
-        setSearchOpen(false);
-        setSearchQuery("");
+        closeSearch();
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -166,53 +151,79 @@ export function Header({ account }: { account?: AccountView | null }) {
     event.preventDefault();
     const query = searchQuery.trim();
     router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
-    setSearchOpen(false);
+    closeSearch();
   }
-
-  const admin = showAdminLink(effective) ? effective : null;
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b-2 border-ink bg-ink text-cream shadow-[0_3px_0_0_var(--color-ink)]">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-3 px-4 sm:px-6 2xl:max-w-[1280px]">
+      <header className="sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-[0_3px_0_0_var(--color-ink)]">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-1 px-3 sm:gap-3 sm:px-6 2xl:max-w-[1280px]">
           {/* brand anchor */}
           <Link
             href="/"
             aria-label="BYTE home"
-            className="flex h-10 shrink-0 items-center px-1 text-cream transition-opacity hover:opacity-85"
+            className="flex h-11 shrink-0 items-center gap-2 border-2 border-transparent px-1 text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
+            <PixelCrumb decorative size={28} />
             <ByteWordmark size={24} className="font-display text-xl font-bold sm:text-2xl" />
           </Link>
 
           {/* center nav */}
-          <nav aria-label={t(ui, "menu_open")} className="mx-auto hidden min-w-0 items-center gap-6 lg:flex">
+          <nav aria-label={t(ui, "menu_open")} className="mx-auto hidden min-w-0 items-center gap-1 xl:flex 2xl:gap-2">
             {PRIMARY_NAV.map((item) => {
               const active = isNavActive(item.key, pathname);
               return (
-                <Link
+                <HeaderKey
                   key={item.key}
                   href={item.to}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "border-b-[3px] py-2 text-sm font-semibold transition-colors",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-ink",
-                    active
-                      ? "border-[var(--vertical-primary)] text-[var(--vertical-on-dark)]"
-                      : "border-transparent text-cream hover:text-[var(--vertical-on-dark)]",
-                  )}
-                >
-                  {navLabel[item.key]}
-                </Link>
+                  label={navLabel[item.key]}
+                  icon={navIcon[item.key]}
+                  active={active}
+                  className="px-2 text-[11px] xl:px-2 2xl:px-3"
+                />
               );
             })}
           </nav>
 
           {/* action rail */}
-          <div className="ms-auto flex shrink-0 items-center gap-2">
-            {searchOpen ? (
-              <form id="header-search" onSubmit={submitSearch} role="search" className="hidden items-center lg:flex">
-                <div className="flex h-10 w-[min(15rem,22vw)] items-center gap-2 border-2 border-cream/70 bg-ink px-2 shadow-[3px_3px_0_0_var(--vertical-primary)] focus-within:border-[var(--vertical-primary)]">
-                  <Search size={16} className="shrink-0 text-cream/70" aria-hidden />
+          <div className="ms-auto shrink-0">
+            <div dir="ltr" className="flex items-center gap-1 sm:gap-2">
+              <ThemeSwitch className="!h-9 !w-12 !border-2 !border-ink" />
+
+              <button
+                type="button"
+                onClick={toggle}
+                aria-label={t(ui, "switch_lang")}
+                title={t(ui, "switch_lang")}
+                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0")}
+              >
+                <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-wider">
+                  {isFa ? "EN" : "FA"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => (searchOpen ? closeSearch() : openSearch())}
+                aria-label={t(ui, "search")}
+                aria-expanded={searchOpen}
+                aria-controls="header-search"
+                title={t(ui, "search")}
+                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0")}
+              >
+                <ByteIcon name="search" className="h-5 w-5" />
+              </button>
+
+              <form
+                id="header-search"
+                onSubmit={submitSearch}
+                role="search"
+                hidden={!searchOpen}
+                dir={isFa ? "rtl" : "ltr"}
+                className="absolute inset-x-0 top-full border-b-2 border-ink bg-cream px-3 py-3 shadow-hard sm:px-6"
+              >
+                <div className="mx-auto flex h-12 w-full max-w-6xl items-center gap-2 surface-raised-sm px-3 2xl:max-w-[1280px]">
+                  <ByteIcon name="search" className="h-6 w-6" />
                   <Input
                     ref={searchRef}
                     type="search"
@@ -220,88 +231,65 @@ export function Header({ account }: { account?: AccountView | null }) {
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
                     aria-label={t(searchUi, "input_aria")}
-                    className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 text-sm text-cream shadow-none placeholder:text-cream/50 focus-visible:border-0 focus-visible:ring-0"
+                    className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 text-sm text-ink shadow-none placeholder:text-ink-soft/70 focus-visible:border-0 focus-visible:ring-0"
                   />
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearchOpen(false);
-                      setSearchQuery("");
-                    }}
+                    onClick={closeSearch}
                     aria-label={t(searchUi, "clear")}
-                    className="shrink-0 text-cream/70 hover:text-cream"
+                    className="shrink-0 text-ink-soft hover:text-brand"
                   >
-                    <X size={15} aria-hidden />
+                    <ByteIcon name="close" className="h-6 w-6" />
                   </button>
                 </div>
               </form>
-            ) : null}
 
-            <button
-              type="button"
-              onClick={() => (searchOpen ? setSearchOpen(false) : openSearch())}
-              aria-label={t(ui, "search")}
-              aria-expanded={searchOpen || drawerOpen}
-              aria-controls={searchOpen ? "header-search" : "mobile-site-search"}
-              className={ICON_SQUARE}
-            >
-              <Search size={18} aria-hidden />
-            </button>
+              {effective ? (
+                <AccountMenu
+                  account={effective}
+                  iconOnly
+                  className="hidden !h-10 !w-10 !rounded-none !border-2 !border-ink !bg-surface !px-0 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard xl:flex"
+                />
+              ) : (
+                <HeaderKey
+                  href="/login"
+                  label={t(auth, "signin_short")}
+                  icon="account"
+                  active={pathname === "/login" || pathname === "/register"}
+                  iconOnly
+                  className="hidden !h-10 !min-h-10 !w-10 !px-0 xl:inline-flex"
+                />
+              )}
 
-            <NavSquare
-              href="/favorites"
-              label={`${t(favs, "label")} (${favCount})`}
-              active={pathname === "/favorites"}
-              badge={favCount}
-              className="hidden md:inline-flex"
-            >
-              <Heart size={18} aria-hidden />
-            </NavSquare>
+              <CartLink
+                className="!h-10 !w-10 !shrink-0 !rounded-none !border-2 !border-ink !bg-surface !p-0 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard hover:!text-ink-on-accent hover:[&>svg]:!text-ink-on-accent hidden xl:inline-flex"
+              />
 
-            <CartLink className="!size-10 !shrink-0 !rounded-none !border-2 !border-cream/70 !bg-transparent !text-cream !shadow-[3px_3px_0_0_var(--vertical-primary)] pressable-sm hover:!bg-cream hover:!text-ink" />
+              <HeaderKey
+                href="/favorites"
+                label={t(favs, "label")}
+                icon="favorites"
+                active={pathname === "/favorites"}
+                badge={favCount}
+                iconOnly
+                iconClassName="text-brand"
+                className="!h-10 !min-h-10 !w-10 !px-0 hidden xl:inline-flex"
+              />
 
-            {effective ? (
-              <AccountMenu account={effective} className="hidden !h-10 !rounded-none !border-2 !border-cream/70 !bg-transparent !text-cream !shadow-[3px_3px_0_0_var(--vertical-primary)] pressable-sm hover:!bg-cream hover:!text-ink md:flex" />
-            ) : (
-              <NavSquare href="/login" label={t(auth, "signin_aria")} active={pathname === "/login" || pathname === "/register"} className="hidden md:inline-flex">
-                <UserRound size={18} aria-hidden />
-              </NavSquare>
-            )}
-
-            <span aria-hidden className="mx-1 hidden h-8 border-s-2 border-cream/30 lg:block" />
-
-            <button
-              type="button"
-              onClick={toggle}
-              aria-label={t(ui, "switch_lang")}
-              className={cn(ICON_SQUARE, "hidden font-mono text-xs font-bold sm:inline-flex")}
-            >
-              {isFa ? "FA" : "EN"}
-            </button>
-
-            {admin && (
-              <Link
-                href={adminHref(admin)}
-                aria-label={isFa ? "پنل مدیریت" : "Admin panel"}
-                className="hidden size-10 shrink-0 items-center justify-center border-2 border-ink bg-mustard text-ink shadow-[3px_3px_0_0_var(--vertical-primary)] pressable-sm transition-colors hover:bg-brand hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-ink sm:inline-flex"
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                aria-label={t(ui, "menu_open")}
+                title={t(ui, "menu_open")}
+                aria-expanded={drawerOpen}
+                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 xl:hidden")}
               >
-                <LayoutGrid size={18} aria-hidden />
-              </Link>
-            )}
-
-            <div className="hidden lg:block">
-              <ThemeSwitch className="!h-10 !w-14 !rounded-none !border-2 !border-cream/70" />
+                <ByteIcon name="menu" className="h-5 w-5" />
+                <span className="hidden text-[11px] font-semibold sm:inline">
+                  {isFa ? ui.menu_fa : ui.menu_en}
+                </span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              aria-label={t(ui, "menu_open")}
-              aria-expanded={drawerOpen}
-              className={cn(ICON_SQUARE, "lg:hidden")}
-            >
-              {drawerOpen ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
-            </button>
           </div>
         </div>
       </header>

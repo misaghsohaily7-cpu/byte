@@ -86,7 +86,7 @@ function ResetForm() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="space-y-4 border-2 border-ink bg-surface p-6 shadow-hard" aria-label="تعیین رمز جدید">
+          <form onSubmit={onSubmit} className="space-y-4 surface-raised p-6" aria-label="تعیین رمز جدید">
             <h1 className="font-mono text-sm font-bold uppercase tracking-widest" dir="ltr">
               SET NEW PASSWORD
             </h1>
@@ -145,7 +145,7 @@ function ResetForm() {
             <Button
               type="submit"
               disabled={busy || !token}
-              className="h-10 w-full border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
             >
               {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "ذخیرهٔ رمز جدید"}
             </Button>

@@ -37,13 +37,17 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const page = Math.max(1, Number(url.searchParams.get("page") ?? 1) || 1);
     const pageSize = 24;
+    // Influencers can use their own uploads while authoring, but the API is
+    // also callable directly; never expose the staff-wide media library.
+    const where = guard.role === "influencer" ? { createdBy: guard.userId } : undefined;
     const [rows, total] = await Promise.all([
       db.media.findMany({
+        where,
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * pageSize,
         take: pageSize,
       }),
-      db.media.count(),
+      db.media.count({ where }),
     ]);
     return NextResponse.json({
       items: rows.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() })),

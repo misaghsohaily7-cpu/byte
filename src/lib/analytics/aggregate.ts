@@ -71,17 +71,16 @@ export function buildCreatorAnalytics(
   },
 ): CreatorAnalytics {
   const topN = opts.topN ?? 5;
-  const sessions = new Set<string>();
-  const perDay = new Map<string, { views: number; sessions: Set<string> }>();
+  const entityDays = new Map<string, { day: string; views: number; sessions: Set<string> }>();
   const perRecipe = new Map<string, number>();
   const perReferrer = new Map<string, number>();
 
   for (const r of rows) {
-    sessions.add(r.sessionHash);
-    const d = perDay.get(r.day) ?? { views: 0, sessions: new Set<string>() };
+    const entityDayKey = `${r.entityType}|${r.entityId}|${r.day}`;
+    const d = entityDays.get(entityDayKey) ?? { day: r.day, views: 0, sessions: new Set<string>() };
     d.views += 1;
     d.sessions.add(r.sessionHash);
-    perDay.set(r.day, d);
+    entityDays.set(entityDayKey, d);
 
     if (r.entityType === "recipe") {
       perRecipe.set(r.entityId, (perRecipe.get(r.entityId) ?? 0) + 1);
@@ -90,9 +89,24 @@ export function buildCreatorAnalytics(
     perReferrer.set(domain, (perReferrer.get(domain) ?? 0) + 1);
   }
 
+  // The rollup stores unique visitors per entity and UTC day. Keep the raw
+  // report on the same contract instead of deduplicating across entities.
+  // Consequently this dashboard metric is a sum of content-day uniques, not
+  // a count of distinct people across the creator's whole catalogue.
+  const perDay = new Map<string, { views: number; unique: number }>();
+  let uniqueVisitors = 0;
+  for (const entityDay of entityDays.values()) {
+    const unique = entityDay.sessions.size;
+    uniqueVisitors += unique;
+    const day = perDay.get(entityDay.day) ?? { views: 0, unique: 0 };
+    day.views += entityDay.views;
+    day.unique += unique;
+    perDay.set(entityDay.day, day);
+  }
+
   const viewsByDay = dateKeysRange(opts.today, opts.days).map((date) => {
     const d = perDay.get(date);
-    return { date, views: d?.views ?? 0, unique: d?.sessions.size ?? 0 };
+    return { date, views: d?.views ?? 0, unique: d?.unique ?? 0 };
   });
 
   const topRecipes = [...perRecipe.entries()]
@@ -107,7 +121,7 @@ export function buildCreatorAnalytics(
 
   return {
     totalViews: rows.length,
-    uniqueVisitors: sessions.size,
+    uniqueVisitors,
     viewsByDay,
     topRecipes,
     topReferrers,

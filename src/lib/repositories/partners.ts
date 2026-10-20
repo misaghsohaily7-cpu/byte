@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
+import { assertRecipePublishable } from "@/lib/repositories/recipes";
 import { markReferralSuccess } from "@/lib/repositories/referrals";
 
 /**
@@ -8,9 +9,9 @@ import { markReferralSuccess } from "@/lib/repositories/referrals";
  *
  * Moderation model (documented decision):
  *  - Partner-owned products/recipes are created with published=true and
- *    approvalStatus="pending" — PUBLIC VISIBILITY is governed solely by
- *    approvalStatus + the partner's own status (see PUBLIC_APPROVAL in
- *    src/data/index.ts). The legacy published flag stays admin-owned.
+ *    approvalStatus="pending" — public visibility also requires approval,
+ *    the partner's approved status, and (for recipes) a published variation
+ *    (see the public projection gates in src/data/index.ts).
  *  - Editing an approved item reverts it to "pending" (consistent rule).
  *  - BYTE-owned rows (partnerId = null) default approvalStatus="approved"
  *    → zero behavior change for the editorial catalog.
@@ -431,16 +432,18 @@ export async function setApprovalStatus(
     if (type === "products") {
       await db.product.update({ where: { id }, data: { approvalStatus } });
     } else {
-      /* I2 — approving a RECIPE publishes it: influencer drafts are created
-         unpublished (published=false), so an approval must flip the public
-         flags too. Partner recipes already carry published=true → idempotent. */
-      const updated = await db.recipe.update({
-        where: { id },
-        data:
-          approvalStatus === "approved"
-            ? { approvalStatus, published: true, statusFa: "published", statusEn: "published" }
-            : { approvalStatus },
-        select: { authorId: true },
+      /* Approval and public visibility change together, after checking the
+         persisted recipe and its published variations in the same transaction. */
+      const updated = await db.$transaction(async (tx) => {
+        if (approvalStatus === "approved") await assertRecipePublishable(tx, id);
+        return tx.recipe.update({
+          where: { id },
+          data:
+            approvalStatus === "approved"
+              ? { approvalStatus, published: true, statusFa: "published", statusEn: "published" }
+              : { approvalStatus, published: false, statusFa: "draft", statusEn: "draft" },
+          select: { authorId: true },
+        });
       });
       /* I7 — a referred creator's FIRST approved recipe marks the referral
          successful (idempotent; no-op when they were not referred). */
@@ -448,7 +451,8 @@ export async function setApprovalStatus(
         await markReferralSuccess(updated.authorId).catch(() => undefined);
       }
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "publish_incomplete") throw error;
     return false;
   }
   revalidateContent();

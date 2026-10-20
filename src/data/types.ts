@@ -1,7 +1,7 @@
 /**
  * BYTE content model — bilingual by contract.
  * Every displayable text field exists as `xxx_fa` / `xxx_en` pairs.
- * Verticals are open-ended: add a new entry to verticals.json and every
+ * Verticals are open-ended: add a new database vertical and every
  * filter/world-card UI picks it up automatically.
  */
 
@@ -41,7 +41,7 @@ export interface FormulaTarget {
 }
 
 export interface FormulaItem {
-  /** id from ingredients.json */
+  /** id from the PostgreSQL ingredient registry */
   ingredient: string;
   /** baker's percentage (flour = 100) */
   bakers_pct: number;
@@ -115,11 +115,7 @@ export interface Variation {
    * block. Never present together with pro_notes.
    */
   pro_notes_locked?: true;
-  /**
-   * UNIFIED QUANTITY MODEL — how the formula is measured:
-   * bakers (default, absent for legacy rows) | standard | ratio.
-   * ratio_label carries the "1:15"-style badge in ratio mode.
-   */
+  /** How the formula is measured. Public projections always include this. */
   measure_mode?: "bakers" | "standard" | "ratio";
   ratio_label?: string | null;
 }
@@ -238,13 +234,13 @@ export interface RecipeFamily {
   story_fa: string[];
   story_en: string[];
   image: string;
-  /** tag slugs referencing the tags.json registry */
+  /** tag slugs referencing the PostgreSQL tag registry */
   tags: string[];
   /** home page hero pick (optional) */
   featured?: boolean;
   /** C1 author — absent when unattributed or author has no public slug */
   author?: PublicAuthor;
-  /** PHASE 1.3 — extended fields; absent/empty when the recipe has none */
+  /** PHASE 1.3 — extended fields; servings defaults to four in public data. */
   servings?: number;
   nutrition?: NutritionRow[];
   equipment?: EquipmentRow[];
@@ -252,9 +248,9 @@ export interface RecipeFamily {
   variations: Variation[];
   /** related_content triple — sibling recipe family slugs */
   related_recipe_ids: string[];
-  /** article slugs from articles.json */
+  /** article slugs from the database article collection */
   related_article_ids: string[];
-  /** product slugs from products.json */
+  /** product slugs from the database product collection */
   related_product_ids: string[];
   /** PHASE 3A — partner attribution (absent for BYTE-owned editorial) */
   partner?: PartnerRef;
@@ -299,13 +295,13 @@ export interface Article {
   body_en: ArticleBlock[];
   cover: string;
   vertical: VerticalId;
-  /** tag slugs referencing the tags.json registry */
+  /** tag slugs referencing the PostgreSQL tag registry */
   tags: string[];
   /** related_content triple — recipe family slugs */
   related_recipe_ids: string[];
   /** sibling note slugs */
   related_article_ids: string[];
-  /** product slugs from products.json */
+  /** product slugs from the database product collection */
   related_product_ids: string[];
   /** C1 author — absent when unattributed or author has no public slug */
   author?: PublicAuthor;
@@ -314,6 +310,26 @@ export interface Article {
   takeaways?: TakeawayRow[];
   series_name?: string;
   series_position?: number;
+}
+
+/** A mixed editorial playlist, ordered by its stable database position. */
+export type ContentPlaylistKind = "recipe" | "article";
+
+export interface ContentPlaylistEntry {
+  id: string;
+  position: number;
+  kind: ContentPlaylistKind;
+  slug: string;
+}
+
+export interface ContentPlaylist {
+  id: string;
+  slug: string;
+  title_fa: string;
+  title_en: string;
+  description_fa: string | null;
+  description_en: string | null;
+  items: ContentPlaylistEntry[];
 }
 
 /**
@@ -332,7 +348,7 @@ export interface Product {
   image?: string;
   vertical?: VerticalId;
   published: boolean;
-  /** tag slugs referencing the tags.json registry */
+  /** tag slugs referencing the PostgreSQL tag registry */
   tags: string[];
   /** related_content triple */
   related_recipe_ids: string[];

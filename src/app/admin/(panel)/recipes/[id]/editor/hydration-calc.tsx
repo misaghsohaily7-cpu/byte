@@ -74,7 +74,7 @@ export function ReceiptPreview({
   totals: BreadTotals;
 }) {
   return (
-    <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <div className="surface-raised p-4">
       <h3 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">receipt preview (grams)</h3>
       <ul className="max-h-64 space-y-1 overflow-y-auto font-mono text-xs">
         {totals.receipt.map((r) => (
@@ -118,7 +118,7 @@ export function AddDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+      <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
         <AlertDialogHeader>
           <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New variation</AlertDialogTitle>
           <AlertDialogDescription asChild>

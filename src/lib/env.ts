@@ -15,6 +15,7 @@ const envSchema = z.object({
     .string()
     .min(32, "NEXTAUTH_SECRET must be at least 32 characters"),
   NEXTAUTH_URL: z.string().url("NEXTAUTH_URL must be a valid URL"),
+  ANALYTICS_SALT: z.string().min(32, "ANALYTICS_SALT must be at least 32 characters").optional(),
 
   // Payment
   PAYMENT_PROVIDER: z.enum(["mock", "zarinpal"]).default("mock"),
@@ -55,6 +56,10 @@ function validateEnv(): Env {
         "NEXT_PUBLIC_GOOGLE_ENABLED=true but GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET are missing"
       );
     }
+  }
+
+  if (parsed.data.NODE_ENV === "production" && !parsed.data.ANALYTICS_SALT) {
+    throw new Error("ANALYTICS_SALT is required in production");
   }
 
   return parsed.data;

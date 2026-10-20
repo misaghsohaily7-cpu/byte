@@ -99,7 +99,7 @@ export function VariationSection({
   }
 
   return (
-    <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+    <section className="surface-raised p-4">
       <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         VARIATIONS.SYS ({recipe.variations.length})
       </p>
@@ -122,7 +122,7 @@ export function VariationSection({
               <span
                 className={cn(
                   "shrink-0 border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
-                  v.published ? "bg-leaf text-ink" : "bg-mustard text-ink",
+                  v.published ? "bg-leaf-deep text-surface" : "bg-mustard text-ink-on-accent",
                 )}
               >
                 {v.published ? "Published" : "Draft"}
@@ -147,7 +147,7 @@ export function VariationSection({
                 size="sm"
                 onClick={() => handleDeleteVariation(v.slug, v.nameFa)}
                 disabled={recipe.variations.length <= 1}
-                className="min-h-[32px] shrink-0 border-2 border-brand bg-brand font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[32px] shrink-0 border-2 border-brand bg-brand-deep font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep disabled:opacity-50 disabled:cursor-not-allowed"
                 title={recipe.variations.length <= 1 ? "Cannot delete the last variation" : "Delete variation"}
               >
                 <Trash2 className="mr-1 h-3 w-3" aria-hidden /> Del

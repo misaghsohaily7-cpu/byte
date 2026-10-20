@@ -62,23 +62,48 @@ describe("Rail E1 — calculatePublishBlockers", () => {
     expect(blockerLabels(calculatePublishBlockers({ titleFa: "x", titleEn: "y", variation: singlePiece }))).not.toContain("target (pieces×weight or total)");
   });
 
-  it("no FA-text step blocks", () => {
+  it("no FA or EN text step blocks", () => {
     const b = blockerLabels(calculatePublishBlockers({
       titleFa: "x",
       titleEn: "y",
       variation: { ...completeVariation, steps: [{ text_fa: "" }, { text_fa: null }] },
     }));
-    expect(b).toContain("≥1 step with FA text");
+    expect(b).toContain("≥1 step with text");
   });
 
   it("no variation selected → every variation-level blocker (null-safe)", () => {
     const b = blockerLabels(calculatePublishBlockers({ titleFa: "", titleEn: "", variation: null }));
-    expect(b).toEqual(["FA title", "EN title", "≥1 flour in formula", "target (pieces×weight or total)", "≥1 step with FA text"]);
+    expect(b).toEqual(["FA title", "EN title", "≥1 flour in formula", "target (pieces×weight or total)", "≥1 step with text"]);
   });
 
   it("multiple problems accumulate in the documented order", () => {
     const b = blockerLabels(calculatePublishBlockers({ titleFa: "", titleEn: "y", variation: { ...completeVariation, targetWeightPerPieceG: 0 } }));
     expect(b).toEqual(["FA title", "target (pieces×weight or total)"]);
+  });
+
+  it("uses servings and quantities for standard mode, not bakery targets", () => {
+    const standard = {
+      ...completeVariation,
+      measureMode: "standard",
+      targetPieces: 0,
+      targetWeightPerPieceG: 0,
+      formula: [{ bakersPct: 250, unit: "ml" }],
+    };
+    expect(calculatePublishBlockers({ titleFa: "سوپ", titleEn: "Soup", servings: 4, variation: standard })).toEqual([]);
+    expect(blockerLabels(calculatePublishBlockers({ titleFa: "سوپ", titleEn: "Soup", servings: 0, variation: standard }))).toContain("servings");
+  });
+
+  it("ratio mode needs a positive scale and at least one quantity", () => {
+    const ratio = { ...completeVariation, measureMode: "ratio", formula: [{ bakersPct: 2 }] };
+    expect(calculatePublishBlockers({ titleFa: "x", titleEn: "y", variation: ratio })).toEqual([]);
+    expect(blockerLabels(calculatePublishBlockers({ titleFa: "x", titleEn: "y", variation: { ...ratio, targetWeightPerPieceG: 0 } }))).toContain("ratio scale weight");
+  });
+
+  it("accepts an English-only instruction, matching the server gate", () => {
+    expect(calculatePublishBlockers({
+      titleFa: "x", titleEn: "y",
+      variation: { ...completeVariation, steps: [{ text_en: "Bake until done" }] },
+    })).toEqual([]);
   });
 });
 

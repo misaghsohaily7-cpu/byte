@@ -136,7 +136,7 @@ export function PartnerRecipeForm({
         save → approvalStatus: pending → admin review
       </p>
 
-      <form onSubmit={onSubmit} className="mt-6 space-y-4 border-2 border-ink bg-surface p-6 shadow-hard">
+      <form onSubmit={onSubmit} className="mt-6 space-y-4 surface-raised p-6">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="pr-fa" className="font-mono text-xs uppercase tracking-wider">عنوان (FA) <span className="text-brand">*</span></Label>
@@ -242,7 +242,7 @@ export function PartnerRecipeForm({
         <Button
           type="submit"
           disabled={busy || titleFa.trim().length < 2 || titleEn.trim().length < 2 || !verticalId}
-          className="min-h-[42px] w-full border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+          className="min-h-[42px] w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : recipe ? "ذخیره و ارسال برای بررسی · Save & resubmit" : "ثبت برای بررسی · Submit for review"}
         </Button>

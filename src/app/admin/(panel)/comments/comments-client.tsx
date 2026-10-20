@@ -203,7 +203,7 @@ export function CommentsClient() {
                       size="sm"
                       disabled={busy === c.id}
                       onClick={() => flip(c, "published")}
-                      className="gap-1.5 rounded-none border-2 border-ink bg-leaf text-cream hover:bg-leaf-deep"
+                      className="gap-1.5 rounded-none border-2 border-ink bg-leaf-deep text-cream hover:bg-leaf-deep"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden /> Approve
                     </Button>
@@ -213,7 +213,7 @@ export function CommentsClient() {
                       size="sm"
                       disabled={busy === c.id}
                       onClick={() => flip(c, "hidden")}
-                      className="gap-1.5 rounded-none border-2 border-ink bg-mustard text-ink hover:bg-mustard/80"
+                      className="gap-1.5 rounded-none border-2 border-ink bg-mustard text-ink-on-accent hover:bg-mustard/80"
                     >
                       <EyeOff className="h-3.5 w-3.5" aria-hidden /> Hide
                     </Button>
@@ -223,7 +223,7 @@ export function CommentsClient() {
                     size="sm"
                     disabled={busy === c.id}
                     onClick={() => setPendingDelete(c)}
-                    className="gap-1.5 rounded-none border-2 border-ink bg-cream text-brand hover:bg-brand hover:text-cream"
+                    className="gap-1.5 rounded-none border-2 border-ink bg-cream text-brand hover:bg-brand-deep hover:text-cream"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
                   </Button>

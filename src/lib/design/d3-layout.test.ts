@@ -39,7 +39,7 @@ describe("D3 — admin recipes mobile stacked cards", () => {
   it("4. a md:hidden card list + a hidden md:block table are present", () => {
     expect(src).toContain("data-mobile-recipe-cards");
     expect(src).toContain("md:hidden");
-    expect(src).toMatch(/className="hidden border-2[^"]*md:block"/);
+    expect(src).toMatch(/className="hidden (?:border-2|surface-raised)[^"]*md:block"/);
   });
 });
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI, getProducts } from "@/data";
 import { ShopScreen } from "@/screens/shop-screen";
-import { serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 
 /**
  * /shop — THE PANTRY shelf, real server route (R2 Batch C).
@@ -55,12 +55,23 @@ export default async function ShopPage() {
       })),
     },
   };
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: ui.title_fa, url: "/shop" },
+    ],
+    "https://byte.food",
+  );
 
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
       />
       {/* ?vertical= filter is read via useSearchParams — Suspense boundary
           for static prerendering (same pattern as /recipes, /tools/dough) */}

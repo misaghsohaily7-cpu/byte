@@ -113,7 +113,7 @@ export function WizardClient({
               setState(EMPTY_WIZARD);
               setSubmitted(null);
             }}
-            className="flex min-h-[48px] items-center justify-center border-2 border-ink bg-surface px-5 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm hover:bg-surface-dim"
+            className="flex min-h-[48px] items-center justify-center surface-raised-sm px-5 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim"
           >
             Add another recipe
           </button>
@@ -136,7 +136,7 @@ export function WizardClient({
 
       <WizardProgress current={step} />
 
-      <div className="border-2 border-ink bg-surface p-4 shadow-hard sm:p-5">
+      <div className="surface-raised p-4 sm:p-5">
         {step === 1 && (
           <StepBasics
             basics={state.basics}
@@ -162,7 +162,7 @@ export function WizardClient({
           <button
             type="button"
             onClick={() => setState((s) => ({ ...s, currentStep: clampStep(s.currentStep - 1) }))}
-            className="flex min-h-[48px] items-center justify-center border-2 border-ink bg-surface px-5 font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm hover:bg-surface-dim sm:w-40"
+            className="flex min-h-[48px] items-center justify-center surface-raised-sm px-5 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim sm:w-40"
           >
             ← Back
           </button>
@@ -181,7 +181,7 @@ export function WizardClient({
             type="button"
             disabled={submitting || !ready}
             onClick={() => void submit()}
-            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 border-2 border-ink bg-brand px-5 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
+            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 border-2 border-ink bg-brand-deep px-5 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
           >
             {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "✨"} Submit for review
           </button>

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { requirePartnerPageUser } from "@/lib/partner-guard";
 import { PartnerDashboard } from "./partner-dashboard";
 import { PartnerStatusView } from "./partner-status-view";
 
@@ -22,12 +21,10 @@ export const metadata: Metadata = {
  *                          quick actions — full lists live on the subpages)
  */
 export default async function PartnerHomePage() {
-  const session = await getServerSession(authOptions).catch(() => null);
-  const userId = session?.user?.id;
-  if (!userId) redirect("/partner/apply");
+  const viewer = await requirePartnerPageUser("/partner");
 
   const partner = await db.partner.findUnique({
-    where: { userId },
+    where: { userId: viewer.userId },
     include: {
       verticals: { select: { id: true, nameFa: true, nameEn: true } },
       _count: { select: { products: true, recipes: true } },

@@ -52,7 +52,7 @@ export default async function CreatorVerifyPage() {
           🎉 Your account is now verified!
         </p>
       ) : (
-        <div className="space-y-2 border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="space-y-2 surface-raised p-4">
           <p className="font-mono text-xs">
             Current handle:{" "}
             <strong dir="ltr">{profile.instagramHandle ? `@${profile.instagramHandle}` : "— none —"}</strong>

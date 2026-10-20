@@ -41,6 +41,7 @@ import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { RetroButton } from "@/components/retro/retro-button";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { cn } from "@/lib/utils";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -316,6 +317,7 @@ export function CalculatorEngine({
 
   return (
     <div className="tool-page flex flex-1 flex-col">
+      <Breadcrumbs items={[{ label: isFa ? ui.title_fa : ui.title_en, to: "/tools" }, { label: isFa ? def.nameFa : def.nameEn }]} />
       <ToolPrintStyle />
 
       {/* ---------------- header ---------------- */}
@@ -335,7 +337,7 @@ export function CalculatorEngine({
       <section className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[340px_1fr] md:py-14">
           {/* inputs */}
-          <div className="h-fit space-y-5 border-2 border-ink bg-surface p-5 shadow-hard md:sticky md:top-24">
+          <div className="h-fit space-y-5 surface-raised p-5 md:sticky md:top-24">
             <p className="font-pixel text-[9px] leading-relaxed text-ink">INPUT.SYS</p>
 
             {/* family / recipe select */}
@@ -573,7 +575,7 @@ export function CalculatorEngine({
                   type="button"
                   onClick={toggleUnit}
                   aria-pressed={unit === "oz"}
-                  className={cn(CHIP_BTN, unit === "oz" ? "bg-mustard text-ink" : "bg-cream text-ink")}
+                  className={cn(CHIP_BTN, unit === "oz" ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink")}
                 >
                   {unit === "g" ? "g → oz" : "oz → g"}
                 </button>
@@ -583,7 +585,7 @@ export function CalculatorEngine({
                   type="button"
                   onClick={() => setShowPct((v) => !v)}
                   aria-pressed={showPct}
-                  className={cn(CHIP_BTN, showPct ? "bg-mustard text-ink" : "bg-cream text-ink")}
+                  className={cn(CHIP_BTN, showPct ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink")}
                 >
                   {isFa ? "درصد نانوا" : "BAKER'S %"}
                 </button>
@@ -593,7 +595,7 @@ export function CalculatorEngine({
                   type="button"
                   onClick={() => setShowPct((v) => !v)}
                   aria-pressed={showPct}
-                  className={cn(CHIP_BTN, showPct ? "bg-mustard text-ink" : "bg-cream text-ink")}
+                  className={cn(CHIP_BTN, showPct ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink")}
                 >
                   {isFa ? "نسبت" : "RATIO"}
                 </button>
@@ -685,7 +687,7 @@ export function CalculatorEngine({
                       </p>
                     </div>
                   </div>
-                  <p dir="ltr" className="mt-3 inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink shadow-hard-sm">
+                  <p dir="ltr" className="mt-3 inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
                     {ratioLabel(outcome.ratio)}
                   </p>
                 </div>
@@ -697,7 +699,7 @@ export function CalculatorEngine({
                 )}
 
                 {brewMethod && (
-                  <div className="tool-card border-2 border-ink bg-surface p-5 shadow-hard">
+                  <div className="tool-card surface-raised p-5">
                     <p className="font-pixel text-[9px] leading-relaxed text-ink">METHOD.SYS</p>
                     <h2 className="mt-1 font-display text-xl font-bold">
                       {isFa ? brewMethod.name.fa : brewMethod.name.en}
@@ -739,7 +741,7 @@ export function CalculatorEngine({
                   </div>
                 )}
 
-                <div className="tool-card border-2 border-ink bg-surface p-5 shadow-hard">
+                <div className="tool-card surface-raised p-5">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "دستورهای مرتبط" : "RELATED RECIPES"}
                   </p>
@@ -791,7 +793,7 @@ export function CalculatorEngine({
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {outcome.hydration !== undefined && (
-                      <span dir="ltr" className="inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink shadow-hard-sm">
+                      <span dir="ltr" className="inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
                         {isFa ? "هیدراتاسیون" : "HYDRATION"} {outcome.hydration}%
                       </span>
                     )}

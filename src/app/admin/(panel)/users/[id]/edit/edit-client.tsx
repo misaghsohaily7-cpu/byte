@@ -138,7 +138,7 @@ export function UserProfileEditClient({
   return (
     <div className="space-y-6">
       {/* ---- identity (read-only) ---- */}
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           IDENTITY.SYS (read-only)
         </p>
@@ -151,7 +151,7 @@ export function UserProfileEditClient({
       </section>
 
       {/* ---- public profile ---- */}
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           AUTHOR.SYS
         </p>
@@ -196,7 +196,7 @@ export function UserProfileEditClient({
       </section>
 
       {/* ---- influencer profile (I1) ---- */}
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           CREATOR.SYS (influencer)
         </p>
@@ -252,7 +252,7 @@ export function UserProfileEditClient({
       </section>
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="flex items-center gap-3 surface-raised p-4">
         <Button
           type="button"
           onClick={onSave}
@@ -266,7 +266,7 @@ export function UserProfileEditClient({
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/users")}
-          className="min-h-[40px] border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm"
+          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Back to users
         </Button>

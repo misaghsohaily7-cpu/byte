@@ -335,7 +335,7 @@ export function ArticleEditClient({
     <div className="space-y-6">
       {/* ---- basics ---- */}
       {show("BASE") && (
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
         </p>
@@ -422,7 +422,7 @@ export function ArticleEditClient({
 
       {/* ---- content (body group moved from BASICS) ---- */}
       {show("CONTENT") && (
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           CONTENT.SYS
         </p>
@@ -455,7 +455,7 @@ export function ArticleEditClient({
 
       {/* ---- state ---- */}
       {show("BASE") && (
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
@@ -475,7 +475,7 @@ export function ArticleEditClient({
 
       {/* ---- tags ---- */}
       {show("BASE") && (
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TAGS.REG ({selectedTags.size} selected)
         </p>
@@ -509,7 +509,7 @@ export function ArticleEditClient({
 
       {/* ---- author ---- */}
       {show("BASE") && (
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           AUTHOR.SYS
         </p>
@@ -541,7 +541,7 @@ export function ArticleEditClient({
 
       {/* ---- takeaways + series (T1) ---- */}
       {show("CONTENT") && (
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           TAKEAWAYS.SYS ({takeaways.length})
         </p>
@@ -564,7 +564,7 @@ export function ArticleEditClient({
                       size="sm"
                       onClick={() => removeTakeawayRow(i)}
                       aria-label={`Remove takeaway ${i + 1}`}
-                      className="min-h-[24px] border-2 border-brand bg-brand px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
+                      className="min-h-[24px] border-2 border-brand bg-brand-deep px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
                     >
                       <Trash2 className="h-3 w-3" aria-hidden /> X
                     </Button>
@@ -606,7 +606,7 @@ export function ArticleEditClient({
       )}
 
       {show("CONTENT") && (
-      <section className="border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="surface-raised p-4">
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SERIES.SYS
         </p>
@@ -635,7 +635,7 @@ export function ArticleEditClient({
 
       {/* ---- SEO ---- */}
       {show("SEO") && (
-      <section className="space-y-4 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-4 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SEO.DAT
         </p>
@@ -685,7 +685,7 @@ export function ArticleEditClient({
       )}
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <div className="flex items-center gap-3 surface-raised p-4">
         <Button
           type="button"
           onClick={onSave}
@@ -699,7 +699,7 @@ export function ArticleEditClient({
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/content")}
-          className="min-h-[40px] border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm"
+          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Cancel
         </Button>

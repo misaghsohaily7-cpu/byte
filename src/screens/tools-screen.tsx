@@ -17,6 +17,7 @@ import { UI, getVertical } from "@/data/client";
 import { CALCULATORS, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
+import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 
 /** icon key → lucide component (keys come from the registry) */
 const ICONS = {
@@ -36,6 +37,7 @@ export function ToolsScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
+      <Breadcrumbs items={[{ label: t(ui, "title") }]} />
       {/* ---------------- header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
@@ -70,7 +72,7 @@ export function ToolsScreen() {
                 <span
                   className={cn(
                     "border border-cream/40 px-1.5 py-0.5 font-pixel text-[8px] leading-none",
-                    active ? "bg-mustard text-ink" : "text-cream/70",
+                    active ? "bg-mustard text-ink-on-accent" : "text-cream/70",
                   )}
                 >
                   {active ? t(ui, "status_active") : t(ui, "status_soon")}
@@ -84,7 +86,7 @@ export function ToolsScreen() {
                   <span
                     className={cn(
                       "flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink",
-                      active ? "bg-mustard text-ink" : "bg-cream text-ink-soft",
+                      active ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink-soft",
                     )}
                   >
                     <Icon className="h-5 w-5" aria-hidden />
@@ -117,7 +119,7 @@ export function ToolsScreen() {
               <Link
                 key={m.id}
                 href={`/tools/${m.slug}`}
-                className="group block border-2 border-ink bg-surface shadow-hard hover-lift"
+                className="group block surface-raised hover-lift"
               >
                 {titleBar}
                 {body}
@@ -126,7 +128,7 @@ export function ToolsScreen() {
               <div
                 key={m.id}
                 aria-disabled="true"
-                className="border-2 border-ink bg-surface shadow-hard hover-lift opacity-80"
+                className="surface-raised hover-lift opacity-80"
               >
                 {titleBar}
                 {body}

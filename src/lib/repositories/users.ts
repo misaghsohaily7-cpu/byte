@@ -19,8 +19,9 @@ import { checkInstagramHandle } from "@/lib/instagram/check-handle";
  *   "admin"  — full panel + user management (created via /admin/setup
  *              first-run bootstrap or by another admin)
  *   "editor" — panel access, content editors (R4b)
- *   "staff"  — LEGACY pre-R4a value (register allow-list still grants it);
- *              treated as editor for panel access. NOT admin.
+ *   "staff"  — LEGACY pre-R4a value; public registration no longer grants it
+ *              and user management cannot newly assign it. Treated as editor
+ *              for panel access. NOT admin.
  *   "user"   — plain reader account
  *
  * AUTH SCOPE NOTE (Task 32 freeze lifted for R4a by owner instruction):
@@ -29,7 +30,6 @@ import { checkInstagramHandle } from "@/lib/instagram/check-handle";
  * existing generic string session field.
  */
 
-export const STAFF_ROLES = ["admin", "editor"] as const;
 /** Panel access = admin | editor | legacy staff (≡ editor). */
 export const PANEL_ROLES = ["admin", "editor", "staff"] as const;
 /** Roles an admin may assign in user management. */

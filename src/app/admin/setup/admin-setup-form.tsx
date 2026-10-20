@@ -95,7 +95,7 @@ export function AdminSetupForm() {
         </div>
         <form
           onSubmit={onSubmit}
-          className="space-y-4 border-2 border-ink bg-surface p-6 shadow-hard"
+          className="space-y-4 surface-raised p-6"
           aria-label="First admin setup"
         >
           <h1 className="font-mono text-lg font-bold uppercase tracking-widest">
@@ -210,7 +210,7 @@ export function AdminSetupForm() {
           <Button
             type="submit"
             disabled={busy}
-            className="h-10 w-full border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+            className="h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
           >
             {busy ? (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />

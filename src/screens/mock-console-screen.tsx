@@ -79,7 +79,7 @@ export function MockConsoleScreen() {
             </p>
           ) : status !== "authenticated" ? (
             /* ============ login gate ============ */
-            <div className="border-2 border-ink bg-surface p-6 shadow-hard text-center">
+            <div className="surface-raised p-6 text-center">
               <LogIn className="mx-auto h-8 w-8 text-ink-soft" aria-hidden />
               <p className="mt-4 font-display text-lg font-bold leading-relaxed">
                 {t(ui, "need_login")}
@@ -92,7 +92,7 @@ export function MockConsoleScreen() {
             /* ============ amount form ============ */
             <form
               onSubmit={createPayment}
-              className="border-2 border-ink bg-surface p-6 shadow-hard"
+              className="surface-raised p-6"
               aria-label={t(ui, "console_title")}
             >
               <div className="flex items-center gap-2 border-b border-dashed border-line pb-4">

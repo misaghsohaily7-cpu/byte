@@ -50,6 +50,38 @@ const mkRecipe = (slug: string, authorId: string) =>
     select: { id: true },
   });
 
+const addPublishableVariation = async (recipeId: string) => {
+  const variation = await db.recipeVariation.create({
+    data: {
+      recipeId,
+      slug: "classic",
+      nameFa: "کلاسیک",
+      nameEn: "Classic",
+      source: "acceptance-test",
+      targetPieces: 1,
+      targetWeightPerPieceG: 100,
+      fermentType: "room",
+      fermentHours: 0,
+      fermentTempC: 22,
+      measureMode: "standard",
+      steps: [{ text_fa: "مواد را مخلوط کنید", text_en: "Mix the ingredients" }],
+      published: true,
+    },
+    select: { id: true },
+  });
+  await db.formulaItem.create({
+    data: {
+      variationId: variation.id,
+      ingredientId: "flour-sangak",
+      bakersPct: 100,
+      unit: "g",
+      isFlour: true,
+      isWater: false,
+      order: 0,
+    },
+  });
+};
+
 let referrerId = "";
 let unverifiedId = "";
 let invitedId = "";
@@ -97,6 +129,8 @@ describe("I7 — referral success trigger", () => {
     const r1 = await mkRecipe("recipe-1", invitedId);
     const r2 = await mkRecipe("recipe-2", invitedId);
 
+    await addPublishableVariation(r1.id);
+    await addPublishableVariation(r2.id);
     await setApprovalStatus("recipes", r1.id, "approved");
     const afterFirst = await db.user.findUnique({ where: { id: invitedId }, select: { firstRecipeApprovedAt: true } });
     expect(afterFirst?.firstRecipeApprovedAt).toBeTruthy();
@@ -109,6 +143,7 @@ describe("I7 — referral success trigger", () => {
   it("14. a user with no referrer has no action on approval", async () => {
     const r = await mkRecipe("recipe-noref", noRefId);
     expect(await markReferralSuccess(noRefId)).toBe(false);
+    await addPublishableVariation(r.id);
     await setApprovalStatus("recipes", r.id, "approved");
     expect(await markReferralSuccess(noRefId)).toBe(false);
   });

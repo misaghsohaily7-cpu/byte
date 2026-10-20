@@ -48,7 +48,7 @@ export default async function AdminSettingsPage() {
           {/* BYTE CLUB gating — the owner's runtime switch (R5b Phase 3) */}
           <GatingToggleCard initialEnabled={await isGatingEnabled()} />
         </div>
-        <div className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="space-y-3 surface-raised p-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Account</h2>
           <dl className="space-y-2 font-mono text-xs">
             <div className="flex justify-between gap-2">
@@ -65,8 +65,8 @@ export default async function AdminSettingsPage() {
             </div>
           </dl>
           <p className="border-t-2 border-line pt-2 font-mono text-[10px] leading-relaxed text-ink-soft">
-            password change bumps the session version — every OTHER admin//me
-            session bounces back to login. Public pages don't check (documented).
+            password change bumps the session version — every existing
+            admin//me session must sign in again with the new password.
           </p>
           <Link href="/admin/users" className="inline-block border-2 border-ink bg-cream px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-sm">
             user management →

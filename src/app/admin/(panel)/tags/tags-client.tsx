@@ -134,12 +134,12 @@ export function TagsClient() {
             {String(tags.length).padStart(2, "0")} in registry · slug = identity, names = labels
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
+        <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
           <Plus className="h-4 w-4" aria-hidden /> New tag
         </Button>
       </div>
 
-      <div className="border-2 border-ink bg-surface shadow-hard">
+      <div className="surface-raised">
         <div className="max-h-[34rem] overflow-y-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Tag registry</caption>
@@ -200,7 +200,7 @@ export function TagsClient() {
 
       {/* create dialog */}
       <AlertDialog open={createOpen} onOpenChange={setCreateOpen}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New tag</AlertDialogTitle>
             <AlertDialogDescription asChild>
@@ -225,7 +225,7 @@ export function TagsClient() {
 
       {/* delete confirm (with in-use warning) */}
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent className="max-w-sm border-2 border-ink bg-surface shadow-hard" dir="ltr">
+        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               {pendingDelete && pendingDelete.usage.total > 0 ? "Tag is IN USE — delete anyway?" : "Delete tag?"}
@@ -243,7 +243,7 @@ export function TagsClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase shadow-hard-sm">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(true); }} disabled={busy === "delete"} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">
               {busy === "delete" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : pendingDelete?.usage.total ? "Force delete" : "Delete"}
             </AlertDialogAction>

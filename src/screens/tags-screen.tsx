@@ -145,7 +145,7 @@ export function TagsScreen({ slug }: { slug: string }) {
                       return (
                         <div
                           key={p.slug}
-                          className="flex items-center justify-between gap-4 border-2 border-ink bg-surface p-4 shadow-hard hover-lift"
+                          className="flex items-center justify-between gap-4 surface-raised p-4 hover-lift"
                         >
                           <div className="min-w-0">
                             <p className="font-display text-lg font-bold leading-snug">{name}</p>

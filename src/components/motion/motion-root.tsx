@@ -18,7 +18,12 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { loadMotion, prefersReducedMotion, type GsapContext } from "@/lib/motion";
+import {
+  loadMotion,
+  loadScrollTrigger,
+  prefersReducedMotion,
+  type GsapContext,
+} from "@/lib/motion";
 
 export function MotionRoot() {
   const pathname = usePathname();
@@ -26,11 +31,21 @@ export function MotionRoot() {
   useEffect(() => {
     if (prefersReducedMotion()) return;
 
+    // The public shell mounts this conductor on every route. Most routes
+    // have no GSAP targets, so avoid downloading GSAP + ScrollTrigger there.
+    // Keep this check in the effect so it sees the freshly committed page
+    // after each client navigation.
+    const hasScrollReveals = Boolean(document.querySelector("[data-reveal]"));
+    const hasHero = Boolean(document.querySelector("[data-hero='crumb']"));
+    if (!hasScrollReveals && !hasHero) return;
+
     let cancelled = false;
     let ctx: GsapContext | undefined;
 
-    loadMotion().then((gsap) => {
+    loadMotion().then(async (gsap) => {
       if (!gsap || cancelled) return;
+      if (hasScrollReveals && !(await loadScrollTrigger())) return;
+      if (cancelled) return;
 
       ctx = gsap.context(() => {
         /* 1) hero entrance — only when the home hero markers exist */

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanel } from "@/lib/admin-guard";
+import { requireVariationAuthor } from "@/lib/admin-guard";
 import { replaceFormula } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { MEASURE_MODE_ENUM, UNIT_ENUM } from "@/lib/units";
@@ -32,9 +32,9 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ vid: string }> },
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
   const { vid } = await params;
+  const guard = await requireVariationAuthor(vid);
+  if (!guard.ok) return guard.res;
 
   let body: unknown;
   try {
@@ -51,11 +51,14 @@ export async function PUT(
     await replaceFormula(vid, parsed.data.rows, {
       measureMode: parsed.data.measureMode,
       ratioLabel: parsed.data.ratioLabel,
-    });
+    }, guard.role === "influencer");
     revalidateContent(); // recipe detail pages embed formula/grams
     return NextResponse.json({ ok: true, count: parsed.data.rows.length });
   } catch (error) {
     console.error("[api/admin/variations/[vid]/formula PUT]", error);
+    if (error instanceof Error && error.message === "publish_incomplete") {
+      return NextResponse.json({ error: "publish_incomplete" }, { status: 409 });
+    }
     if ((error as { code?: string }).code === "P2025") {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }

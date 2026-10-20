@@ -69,7 +69,7 @@ export default async function CreatorReferralsPage() {
       </div>
 
       {/* invite link */}
-      <section className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard">
+      <section className="space-y-3 surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           🎁 Your referrer link
         </p>
@@ -78,22 +78,22 @@ export default async function CreatorReferralsPage() {
 
       {/* stats */}
       <section aria-label="Referral stats" className="grid grid-cols-3 gap-3">
-        <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="surface-raised p-4">
           <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Invites</p>
           <p className="mt-1 font-mono text-3xl font-bold">{String(data.totalInvites).padStart(2, "0")}</p>
         </div>
-        <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="surface-raised p-4">
           <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Successful</p>
           <p className="mt-1 font-mono text-3xl font-bold text-leaf-deep">{String(data.successfulInvites).padStart(2, "0")}</p>
         </div>
-        <div className="border-2 border-ink bg-surface p-4 shadow-hard">
+        <div className="surface-raised p-4">
           <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Pending</p>
           <p className="mt-1 font-mono text-3xl font-bold text-crust">{String(data.pendingInvites).padStart(2, "0")}</p>
         </div>
       </section>
 
       {/* rewards */}
-      <section className="border-2 border-ink bg-surface shadow-hard">
+      <section className="surface-raised">
         <h2 className="border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
           🏆 Your rewards — {tierLabel}
         </h2>
@@ -118,7 +118,7 @@ export default async function CreatorReferralsPage() {
       </section>
 
       {/* invited people */}
-      <section className="border-2 border-ink bg-surface shadow-hard">
+      <section className="surface-raised">
         <h2 className="border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
           👥 People you&apos;ve invited
         </h2>

@@ -15,7 +15,7 @@
  *   - FA step          — ≥1 step with FA text (the step pipeline's minimum)
  */
 
-export type PublishBlockerCode = "title-fa" | "title-en" | "flour" | "target" | "steps-fa";
+export type PublishBlockerCode = "title-fa" | "title-en" | "flour" | "target" | "formula" | "servings" | "steps";
 
 export interface PublishBlocker {
   code: PublishBlockerCode;
@@ -24,15 +24,17 @@ export interface PublishBlocker {
 }
 
 export interface PublishGateVariation {
-  formula: ReadonlyArray<{ isFlour?: boolean; bakersPct: number }>;
+  measureMode?: "bakers" | "standard" | "ratio" | string | null;
+  formula: ReadonlyArray<{ isFlour?: boolean; bakersPct: number; unit?: string | null }>;
   targetPieces: number;
   targetWeightPerPieceG: number;
-  steps: ReadonlyArray<{ text_fa?: string | null }>;
+  steps: ReadonlyArray<{ text_fa?: string | null; text_en?: string | null }>;
 }
 
 export interface PublishGateInput {
   titleFa: string;
   titleEn: string;
+  servings?: number;
   /** the variation the editor has selected (publish scope); null → all change-blockers */
   variation?: PublishGateVariation | null;
 }
@@ -42,14 +44,22 @@ export function calculatePublishBlockers(input: PublishGateInput): PublishBlocke
   if (!input.titleFa?.trim()) blockers.push({ code: "title-fa", label: "FA title" });
   if (!input.titleEn?.trim()) blockers.push({ code: "title-en", label: "EN title" });
   const v = input.variation ?? null;
-  if (!v || !v.formula.some((f) => f.isFlour && f.bakersPct > 0)) {
-    blockers.push({ code: "flour", label: "≥1 flour in formula" });
+  const positiveRows = v?.formula.filter((f) => Number.isFinite(f.bakersPct) && f.bakersPct > 0) ?? [];
+  const mode = v?.measureMode ?? "bakers";
+  if (mode === "standard") {
+    if (!positiveRows.length) blockers.push({ code: "formula", label: "≥1 ingredient quantity" });
+    if (!(input.servings && input.servings > 0)) blockers.push({ code: "servings", label: "servings" });
+  } else if (mode === "ratio") {
+    if (!positiveRows.length) blockers.push({ code: "formula", label: "≥1 ingredient quantity" });
+    if (!(v && v.targetWeightPerPieceG > 0)) blockers.push({ code: "target", label: "ratio scale weight" });
+  } else {
+    if (!positiveRows.some((f) => f.isFlour)) blockers.push({ code: "flour", label: "≥1 flour in formula" });
+    if (!(v && v.targetPieces > 0 && v.targetWeightPerPieceG > 0)) {
+      blockers.push({ code: "target", label: "target (pieces×weight or total)" });
+    }
   }
-  if (!v || !(v.targetPieces > 0 && v.targetWeightPerPieceG > 0)) {
-    blockers.push({ code: "target", label: "target (pieces×weight or total)" });
-  }
-  if (!v || !v.steps.some((s) => s.text_fa?.trim())) {
-    blockers.push({ code: "steps-fa", label: "≥1 step with FA text" });
+  if (!v || !v.steps.some((s) => s.text_fa?.trim() || s.text_en?.trim())) {
+    blockers.push({ code: "steps", label: "≥1 step with text" });
   }
   return blockers;
 }

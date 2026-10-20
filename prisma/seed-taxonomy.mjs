@@ -13,11 +13,9 @@
  *   parent by slug (parentId set on both create and update, so re-running
  *   repairs broken links too).
  * - Every upsert touches create + update, so re-running is always safe.
- * - Colors are stored as the `color` string token on Vertical (open field).
- *   "cooking" reuses the existing `mustard` token (#F2B72E — exact match).
- *   "health" needs #8BC34A which has NO palette token yet, so it stores the
- *   raw hex; src/lib/vertical-colors.ts falls back to mustard until a token
- *   lands (data-only change, no migration involved).
+ * - Colors are stored as the `color` token on Vertical (open field) and
+ *   resolved by src/lib/vertical-colors.ts. Every canonical vertical uses
+ *   an existing brand token; this seed does not write raw hex values.
  */
 
 import { PrismaClient } from "@prisma/client";
@@ -28,12 +26,38 @@ const db = new PrismaClient({ log: ["error"] });
 
 const VERTICALS = [
   {
+    id: "bakery",
+    nameFa: "نان",
+    nameEn: "BAKERY",
+    color: "mustard",
+    taglineFa: "نان، خمیر و هر چه درون فر می‌رود",
+    taglineEn: "Bread, dough and everything the oven touches",
+  },
+  {
+    id: "coffee",
+    nameFa: "قهوه",
+    nameEn: "COFFEE",
+    color: "crust",
+    taglineFa: "دانه، اسپرسو و روش‌های دم‌آوری",
+    taglineEn: "Beans, espresso and brew methods",
+  },
+  {
     id: "cooking",
     nameFa: "آشپزی",
     nameEn: "COOKING",
     color: "cooking", // Phase 1.2 token → terracotta #C65D3E (vertical-colors.ts)
     taglineFa: "غذاهای روزمره، از دیگ تا دیس",
     taglineEn: "Everyday cooking, from pot to plate",
+  },
+  {
+    id: "drinks",
+    nameFa: "نوشیدنی",
+    nameEn: "Drinks",
+    color: "leaf",
+    taglineFa: "از چای گرم تا اسموتی سرد",
+    taglineEn: "Hot and cold drinks — blended, brewed, frozen",
+    subtitleFa: "بار نوشیدنی سرد و گرم",
+    subtitleEn: "The cold & warm drinks bar",
   },
   {
     // R2b-HF SCOPE RULE: vertical=health is SPECIALIZED clinical content
@@ -51,6 +75,14 @@ const VERTICALS = [
     taglineEn: "Clinical nutrition & therapeutic dietetics",
     subtitleFa: "تغذیه بالینی و رژیم‌درمانی",
     subtitleEn: "Clinical nutrition & therapeutic dietetics",
+  },
+  {
+    id: "pastry",
+    nameFa: "شیرینی",
+    nameEn: "PASTRY",
+    color: "brand",
+    taglineFa: "شیرینی‌پزی دقیق و هندسی",
+    taglineEn: "Precise, geometric pastry",
   },
 ];
 
@@ -255,7 +287,7 @@ async function main() {
     db.tag.count(),
   ]);
   console.log("--- TAXONOMY SEED SUMMARY ---");
-  console.log(`verticals        ${verticals} (2 added: cooking, health)`);
+  console.log(`verticals        ${verticals} total (${VERTICALS.length} canonical records upserted)`);
   console.log(
     `categories       ${categories} total → ${parents} parents / ${children} children`,
   );

@@ -2,7 +2,9 @@ import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { compare } from "bcryptjs";
+import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
+import { rateLimit } from "@/lib/rate-limit";
 
 /**
  * BYTE.ID — auth config (CHANGE 5 / C5-1).
@@ -12,8 +14,8 @@ import { db } from "@/lib/db";
  *   GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET exist in the environment,
  *   and the UI only shows the Google button when
  *   NEXT_PUBLIC_GOOGLE_ENABLED === "true" — honest UI, no dead buttons.
- * - Session is JWT (no server sessions table) carrying id + role so
- *   staff-only APIs (C5-4 admin) can scope on the session alone.
+ * - Session is JWT (no server sessions table) carrying identity + session
+ *   version. Sensitive APIs resolve the live role from the database.
  */
 
 function googleProvider() {
@@ -26,6 +28,20 @@ function googleProvider() {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
     }),
   ];
+}
+
+/**
+ * Google is an optional identity provider, while BYTE's authorization model
+ * is rooted in the local User table. Link by verified email and always
+ * preserve an existing local role; a new OAuth account starts as a reader.
+ */
+async function resolveGoogleUser(email: string, name: string | null, image: string | null) {
+  return db.user.upsert({
+    where: { email },
+    update: {},
+    create: { email, name, avatar: image, role: "user" },
+    select: { id: true, role: true, isActive: true, sessionVersion: true },
+  });
 }
 
 export const authOptions: NextAuthOptions = {
@@ -41,10 +57,18 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         const email = credentials?.email?.trim().toLowerCase();
         const password = credentials?.password;
         if (!email || !password) return null;
+
+        const forwarded = req.headers?.["x-forwarded-for"];
+        const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim() || "unknown";
+        const accountKey = createHash("sha256").update(email).digest("hex");
+        if (
+          !rateLimit(`login:ip:${ip}`, 30, 10 * 60_000) ||
+          !rateLimit(`login:account:${accountKey}`, 10, 10 * 60_000)
+        ) return null;
 
         const user = await db.user.findUnique({ where: { email } });
         if (!user?.passwordHash) return null;
@@ -66,21 +90,45 @@ export const authOptions: NextAuthOptions = {
     ...googleProvider(),
   ],
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
+    async signIn({ user, account, profile }) {
+      if (account?.provider !== "google") return true;
+      const verifiedProfile = profile as { email_verified?: unknown } | undefined;
+      const email = user.email?.trim().toLowerCase();
+      if (!email || verifiedProfile?.email_verified !== true) return false;
+      const local = await resolveGoogleUser(email, user.name ?? null, user.image ?? null);
+      return local.isActive;
+    },
+    async jwt({ token, user, account, trigger, session }) {
       if (user) {
-        token.id = user.id;
-        token.role = user.role ?? "user";
-        token.sver = user.sessionVersion ?? 0;
+        if (account?.provider === "google") {
+          const email = user.email?.trim().toLowerCase();
+          const local = email
+            ? await db.user.findUnique({
+                where: { email },
+                select: { id: true, role: true, isActive: true, sessionVersion: true },
+              })
+            : null;
+          token.id = local?.isActive ? local.id : "";
+          token.role = local?.isActive ? local.role : "user";
+          token.sver = local?.isActive ? local.sessionVersion : -1;
+        } else {
+          token.id = user.id;
+          token.role = user.role ?? "user";
+          token.sver = user.sessionVersion ?? 0;
+        }
       }
-      // R5a: after the CURRENT user changes their own password, update()
-      // refreshes the live sessionVersion here — this session survives,
-      // everyone else's (older sver) bounces off admin//me surfaces.
+      // Never adopt the current database version from an arbitrary session
+      // update: that would revive cookies invalidated by a password reset.
       if (trigger === "update" && token.id) {
         const live = await db.user.findUnique({
           where: { id: token.id },
           select: { sessionVersion: true },
         });
-        if (live) token.sver = live.sessionVersion;
+        if (!live || live.sessionVersion !== (token.sver ?? 0)) {
+          token.id = "";
+          token.role = "user";
+          token.sver = -1;
+        }
       }
       // C5-2: PATCH /api/me → client calls update({ name }) → the new name
       // lands in the JWT without a full re-sign-in.

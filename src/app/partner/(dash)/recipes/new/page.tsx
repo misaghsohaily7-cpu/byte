@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { getPartnerByUserId } from "@/lib/repositories/partners";
+import { requireApprovedPartnerPage } from "@/lib/partner-guard";
 import { PartnerRecipeForm } from "./partner-recipe-form";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +11,7 @@ export const metadata: Metadata = {
 
 /** /partner/recipes/new (PHASE 3A) — submit a recipe for review. */
 export default async function PartnerRecipeNewPage() {
-  const session = await getServerSession(authOptions).catch(() => null);
-  const userId = session?.user?.id;
-  if (!userId) redirect("/partner/apply");
-  const partner = await getPartnerByUserId(userId);
-  if (!partner || partner.status !== "approved") redirect("/partner");
+  const { partner } = await requireApprovedPartnerPage("/partner/recipes/new");
 
   return (
     <PartnerRecipeForm

@@ -46,6 +46,7 @@ function variation(over: Partial<RecipeLdVariation> = {}): RecipeLdVariation {
     slug: "tradizionale",
     name_fa: "سنتی",
     name_en: "Tradizionale",
+      measure_mode: "bakers",
     formula: {
       target: { pieces: 6, weight_per_piece_g: 250 },
       items: [
@@ -218,7 +219,7 @@ describe("buildRecipeJsonLd — required props", () => {
   it("nutrition present with mapped keys; ABSENT when null", () => {
     const n = ld.nutrition as Record<string, unknown>;
     expect(n["@type"]).toBe("NutritionInformation");
-    expect(n.calorie).toBe("2500 kcal");
+    expect(n.calories).toBe("2500 kcal");
     expect(n.proteinContent).toBe("90 g");
     const noNut = buildRecipeJsonLd({
       family: family({ nutrition: null }),
@@ -237,6 +238,34 @@ describe("buildRecipeJsonLd — required props", () => {
     expect(ing[2]).toBe("26 g salt");
     const fa = buildRecipeJsonLd({ family: family(), variation: variation(), lang: "fa", baseUrl: BASE });
     expect((fa.recipeIngredient as string[])[0]).toBe("921 g آرد فارینا ۰۰");
+  });
+
+  it("preserves standard quantities/units and ratio parts instead of inventing grams", () => {
+    const standard = buildRecipeJsonLd({
+      family: family(),
+      variation: variation({ measure_mode: "standard", formula: { target: { pieces: 0, weight_per_piece_g: 0 }, items: [
+        { name_fa: "شیر", name_en: "milk", bakers_pct: 250, unit: "ml" },
+      ] } }),
+      lang: "en", baseUrl: BASE,
+    });
+    expect(standard.recipeIngredient).toEqual(["250 ml milk"]);
+
+    const ratio = buildRecipeJsonLd({
+      family: family(),
+      variation: variation({ measure_mode: "ratio", formula: { target: { pieces: 1, weight_per_piece_g: 100 }, items: [
+        { name_fa: "قهوه", name_en: "coffee", bakers_pct: 2, unit: "part" },
+      ] } }),
+      lang: "en", baseUrl: BASE,
+    });
+    expect(ratio.recipeIngredient).toEqual(["2 part coffee"]);
+  });
+
+  it("omits calories when the serving count is unknown", () => {
+    const unknownServings = buildRecipeJsonLd({
+      family: family({ servings: null }), variation: variation(), lang: "en", baseUrl: BASE,
+    });
+    expect(unknownServings.nutrition).toMatchObject({ "@type": "NutritionInformation" });
+    expect((unknownServings.nutrition as Record<string, unknown>).calories).toBeUndefined();
   });
 
   it("recipeInstructions = one HowToSection of positioned HowToSteps with sanitized text", () => {

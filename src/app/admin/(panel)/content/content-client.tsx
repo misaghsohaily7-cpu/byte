@@ -44,7 +44,7 @@ function PublishBadge({ published }: { published: boolean }) {
     <span
       className={cn(
         "inline-block border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
-        published ? "bg-leaf text-ink" : "bg-mustard text-ink",
+        published ? "bg-leaf-deep text-surface" : "bg-mustard text-ink-on-accent",
       )}
     >
       {published ? "Published" : "Draft"}
@@ -90,7 +90,7 @@ function ContentTable({
   if (rows.length === 0) return <EmptyState label={meta.label.toLowerCase()} />;
 
   return (
-    <div className="border-2 border-ink bg-surface shadow-hard">
+    <div className="surface-raised">
       <Table>
         <TableHeader>
           <TableRow className="border-b-2 border-ink hover:bg-transparent">
@@ -262,12 +262,12 @@ export function ContentClient({ initial }: { initial: ContentOverview }) {
       <div className="flex justify-end">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="min-h-[36px] border-2 border-ink bg-brand px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
+            <Button className="min-h-[36px] border-2 border-ink bg-brand-deep px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
               <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
               Add Content
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="border-2 border-ink bg-surface font-mono text-[11px] uppercase tracking-wider shadow-hard">
+          <DropdownMenuContent align="end" className="surface-raised font-mono text-[11px] uppercase tracking-wider">
             <DropdownMenuItem asChild>
               <Link href="/admin/articles/new">Article</Link>
             </DropdownMenuItem>

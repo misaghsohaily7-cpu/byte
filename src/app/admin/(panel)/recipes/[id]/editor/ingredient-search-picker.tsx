@@ -197,7 +197,7 @@ export function IngredientSearchPicker({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="max-h-72 w-72 border-2 border-ink bg-surface p-0 font-mono shadow-hard"
+        className="max-h-72 w-72 surface-raised p-0 font-mono"
       >
         <input
           ref={inputRef}

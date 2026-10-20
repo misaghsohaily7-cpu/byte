@@ -39,6 +39,9 @@ export async function POST(
     if (!outcome) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json(outcome);
   } catch (error) {
+    if (error instanceof Error && error.message === "publish_incomplete") {
+      return NextResponse.json({ error: "publish_incomplete" }, { status: 409 });
+    }
     console.error("[api/admin/recipes/[id]/publish]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }

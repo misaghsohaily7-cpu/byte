@@ -95,7 +95,12 @@ export async function getCreatorAnalytics(creatorId: string, days = 30): Promise
     }),
   ]);
 
-  const raw: AnalyticsRow[] = rawRows.map((r) => ({
+  const rolledEntityDays = new Set(
+    dailyRows.map((r) => `${r.entityType}|${r.entityId}|${utcDateKey(r.date)}`),
+  );
+  const raw: AnalyticsRow[] = rawRows
+    .filter((r) => !rolledEntityDays.has(`${r.entityType}|${r.entityId}|${utcDateKey(r.date)}`))
+    .map((r) => ({
     entityType: r.entityType,
     entityId: r.entityId,
     day: utcDateKey(r.date),
@@ -111,7 +116,8 @@ export async function getCreatorAnalytics(creatorId: string, days = 30): Promise
     topReferrers: (r.topReferrers as { domain: string; count: number }[] | null) ?? [],
   }));
 
-  const opts = { today, days, recipeTitles };
+  // Merge complete source rankings before applying the final top-5 cap.
+  const opts = { today, days, recipeTitles, topN: Number.MAX_SAFE_INTEGER };
   return mergeCreatorAnalytics([
     buildCreatorAnalyticsFromDaily(daily, opts),
     buildCreatorAnalytics(raw, opts),
@@ -123,31 +129,37 @@ export async function getEntityTotalViews(
   entityType: "creator" | "recipe",
   entityId: string,
 ): Promise<number> {
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const [agg, raw] = await Promise.all([
     db.pageViewDaily.aggregate({
       where: { entityType, entityId },
       _sum: { views: true },
     }),
-    db.pageView.count({ where: { entityType, entityId } }),
+    // Closed-day raw rows have a daily replacement; only today's rows still
+    // contribute from PageView while the next rollup is pending.
+    db.pageView.count({ where: { entityType, entityId, date: { gte: today } } }),
   ]);
   return (agg._sum.views ?? 0) + raw;
 }
 
 /** All-time views across a creator's profile + all their recipes (dashboard). */
 export async function getCreatorTotalViews(creatorId: string): Promise<number> {
+  const now = new Date();
+  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const recipes = await db.recipe.findMany({ where: { authorId: creatorId }, select: { id: true } });
   const ids = recipes.map((r) => r.id);
 
   const [creatorDaily, creatorRaw] = await Promise.all([
     db.pageViewDaily.aggregate({ where: { entityType: "creator", entityId: creatorId }, _sum: { views: true } }),
-    db.pageView.count({ where: { entityType: "creator", entityId: creatorId } }),
+    db.pageView.count({ where: { entityType: "creator", entityId: creatorId, date: { gte: today } } }),
   ]);
 
   let recipeTotal = 0;
   if (ids.length) {
     const [recipeDaily, recipeRaw] = await Promise.all([
       db.pageViewDaily.aggregate({ where: { entityType: "recipe", entityId: { in: ids } }, _sum: { views: true } }),
-      db.pageView.count({ where: { entityType: "recipe", entityId: { in: ids } } }),
+      db.pageView.count({ where: { entityType: "recipe", entityId: { in: ids }, date: { gte: today } } }),
     ]);
     recipeTotal = (recipeDaily._sum.views ?? 0) + recipeRaw;
   }
