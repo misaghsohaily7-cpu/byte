@@ -169,7 +169,7 @@ export function AccountMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        align={isFa ? "start" : "end"}
         sideOffset={8}
         className="w-60 rounded-none border-2 border-ink bg-cream font-mono text-start shadow-hard"
       >

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 const cartState = vi.hoisted(() => ({ count: 2 }));
+const languageState = vi.hoisted(() => ({ isFa: false }));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: React.ComponentProps<"a">) => (
@@ -17,15 +18,15 @@ vi.mock("@/components/ui/button", () => ({
   Button: ({ children, ...props }: React.ComponentProps<"button">) => <button {...props}>{children}</button>,
 }));
 vi.mock("@/components/ui/dropdown-menu", () => ({
-  DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DropdownMenu: ({ children, dir }: { children: React.ReactNode; dir?: "rtl" | "ltr" }) => <div data-menu-dir={dir}>{children}</div>,
   DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  DropdownMenuContent: ({ children, ...props }: React.ComponentProps<"div">) => <div role="menu" {...props}>{children}</div>,
+  DropdownMenuContent: ({ children, align, ...props }: React.ComponentProps<"div"> & { align?: "start" | "center" | "end" }) => <div role="menu" data-align={align} {...props}>{children}</div>,
   DropdownMenuItem: ({ children, asChild: _asChild, onSelect: _onSelect, ...props }: React.ComponentProps<"div"> & { asChild?: boolean; onSelect?: (event: { preventDefault: () => void }) => void }) => <div role="menuitem" {...props}>{children}</div>,
   DropdownMenuSeparator: (props: React.ComponentProps<"hr">) => <hr {...props} />,
 }));
 vi.mock("@/context/language-context", () => ({
   useLanguage: () => ({
-    isFa: false,
+    isFa: languageState.isFa,
     t: (block: Record<string, string>, key: string) => block[`${key}_en`] ?? block[key] ?? key,
   }),
 }));
@@ -54,6 +55,22 @@ vi.mock("@/components/brand/byte-icon", () => ({ ByteIcon: () => <span aria-hidd
 import { AccountMenu } from "./account-menu";
 
 describe("account drawer quick links", () => {
+  it("aligns the account dropdown to the RTL start edge in Persian", () => {
+    languageState.isFa = true;
+    const markup = renderToStaticMarkup(<AccountMenu account={null} iconOnly />);
+    languageState.isFa = false;
+
+    expect(markup).toContain('data-menu-dir="rtl"');
+    expect(markup).toContain('data-align="start"');
+  });
+
+  it("keeps the account dropdown aligned to the end in English", () => {
+    const markup = renderToStaticMarkup(<AccountMenu account={null} iconOnly />);
+
+    expect(markup).toContain('data-menu-dir="ltr"');
+    expect(markup).toContain('data-align="end"');
+  });
+
   it("offers favorites, cart, and sign-in choices to guests", () => {
     const markup = renderToStaticMarkup(<AccountMenu account={null} iconOnly />);
 
