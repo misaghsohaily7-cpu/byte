@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
 import { ByteBrandLogo } from "@/components/brand/byte-brand-logo";
 import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
-import { Surface } from "@/components/ui/surface";
 import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { orderVerticals, verticalPageHref } from "@/lib/vertical-routes";
@@ -46,13 +45,12 @@ export function Footer() {
         </div>
 
         {/* worlds */}
-        <Surface variant="raised" asChild className="p-4 sm:p-5">
-          <nav aria-label={t(footer, "worlds")}>
-            <h2 className="flex items-center gap-2 border-b-2 border-line pb-3 text-ink">
-              <span className="size-2 border border-ink bg-mustard" aria-hidden />
-              <span className={sectionTitleClass}>{t(footer, "worlds")}</span>
-            </h2>
-            <ul className="mt-4 grid grid-cols-2 gap-2">
+        <nav aria-label={t(footer, "worlds")} className="p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 border-b-2 border-cream/25 pb-3 text-cream">
+            <span className="size-2 border border-ink bg-mustard" aria-hidden />
+            <span className={sectionTitleClass}>{t(footer, "worlds")}</span>
+          </h2>
+          <ul className="mt-4 grid grid-cols-2 gap-2">
             {verticals.map((v) => {
               const c = getVerticalColor(v.color);
               return (
@@ -68,34 +66,31 @@ export function Footer() {
                 </li>
               );
             })}
-            </ul>
-          </nav>
-        </Surface>
+          </ul>
+        </nav>
 
         {/* menu */}
-        <Surface variant="raised" asChild className="p-4 sm:p-5">
-          <nav aria-label={t(footer, "menu")}>
-            <h2 className="flex items-center gap-2 border-b-2 border-line pb-3 text-ink">
-              <span className="size-2 border border-ink bg-brand" aria-hidden />
-              <span className={sectionTitleClass}>{t(footer, "menu")}</span>
-            </h2>
-            <ul className="mt-4 grid grid-cols-2 gap-2">
-              {menuItems.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="footer-menu-link pressable-sm inline-flex min-h-11 w-full items-center gap-2 border-2 border-ink bg-surface px-2.5 py-2 text-sm font-semibold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                  >
-                    <ByteIcon name={item.icon} className="size-4" />
-                    <span className={isFa ? "body-fa" : "font-mono text-[10px] uppercase tracking-wider"}>
-                      {item.label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </Surface>
+        <nav aria-label={t(footer, "menu")} className="p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 border-b-2 border-cream/25 pb-3 text-cream">
+            <span className="size-2 border border-ink bg-brand" aria-hidden />
+            <span className={sectionTitleClass}>{t(footer, "menu")}</span>
+          </h2>
+          <ul className="mt-4 grid grid-cols-2 gap-2">
+            {menuItems.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="footer-menu-link pressable-sm inline-flex min-h-11 w-full items-center gap-2 border-2 border-ink bg-surface px-2.5 py-2 text-sm font-semibold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                >
+                  <ByteIcon name={item.icon} className="size-4" />
+                  <span className={isFa ? "body-fa" : "font-mono text-[10px] uppercase tracking-wider"}>
+                    {item.label}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
       <div className="border-t-2 border-cream/20 bg-ink">
