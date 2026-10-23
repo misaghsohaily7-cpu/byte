@@ -48,21 +48,10 @@ describe("header dropdown destinations", () => {
       expect(items).toHaveLength(7);
       expect(items[0].href).toBe(base);
       expect(items.slice(1).map((item) => item.href)).toEqual(
-        orderVerticals(verticals).map((vertical) => `/worlds/${vertical.id}`),
+        orderVerticals(verticals).map((vertical) => `/worlds/${vertical.id}#${key}`),
       );
       expect(items.slice(1).map((item) => item.label)).toEqual(
         orderVerticals(verticals).map((vertical) => vertical.name_fa),
-      );
-      expect(items.slice(1).map((item) => item.children?.map((child) => child.href))).toEqual(
-        orderVerticals(verticals).map((vertical) => {
-          const encoded = encodeURIComponent(vertical.id);
-          const preferred = key === "recipes"
-            ? [`/recipes?vertical=${encoded}`, `/log?vertical=${encoded}`, `/shop?vertical=${encoded}`]
-            : key === "articles"
-              ? [`/log?vertical=${encoded}`, `/recipes?vertical=${encoded}`, `/shop?vertical=${encoded}`]
-              : [`/shop?vertical=${encoded}`, `/recipes?vertical=${encoded}`, `/log?vertical=${encoded}`];
-          return preferred;
-        }),
       );
       expect(getHeaderSubmenuItems(key, false, verticals)[1].label).toBe("cooking-en");
     }

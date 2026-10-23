@@ -109,55 +109,17 @@ function HeaderDropdown({
       <div className="invisible pointer-events-none absolute start-0 top-full z-[60] w-max max-w-[calc(100vw-1rem)] pt-1.5 opacity-0 transition-[opacity,visibility] duration-150 group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100">
         <div className={HEADER_DROPDOWN} role="group" aria-label={`${label} submenu`}>
           {items.map((item, index) => item.href ? (
-            item.children?.length ? (
-              <div key={item.key} className="group/vertical-submenu relative">
-                <Link
-                  href={item.href}
-                  aria-current={pathname === item.href ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none",
-                    index === 1 && "border-t border-line",
-                  )}
-                >
-                  {itemContent(item)}
-                  <ByteIcon
-                    name="down"
-                    className={cn("size-3.5 shrink-0", isFa ? "rotate-90" : "-rotate-90")}
-                  />
-                </Link>
-                <div
-                  className={cn(
-                    "invisible pointer-events-none absolute top-0 z-[70] w-max max-w-[calc(100vw-1rem)] opacity-0 transition-[opacity,visibility] duration-150 group-hover/vertical-submenu:pointer-events-auto group-hover/vertical-submenu:visible group-hover/vertical-submenu:opacity-100 group-focus-within/vertical-submenu:pointer-events-auto group-focus-within/vertical-submenu:visible group-focus-within/vertical-submenu:opacity-100",
-                    "start-full ps-1.5",
-                  )}
-                >
-                  <div className={HEADER_DROPDOWN} role="group" aria-label={`${item.label} submenu`}>
-                    {item.children.map((child) => (
-                      <Link
-                        key={child.key}
-                        href={child.href!}
-                        aria-current={pathname === child.href ? "page" : undefined}
-                        className="flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none"
-                      >
-                        {itemContent(child)}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Link
-                key={item.key}
-                href={item.href}
-                aria-current={pathname === item.href ? "page" : undefined}
-                className={cn(
-                  "flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none",
-                  index === 1 && "border-t border-line",
-                )}
-              >
-                {itemContent(item)}
-              </Link>
-            )
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none",
+                index === 1 && "border-t border-line",
+              )}
+            >
+              {itemContent(item)}
+            </Link>
           ) : (
             <span
               key={item.key}

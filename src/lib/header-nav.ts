@@ -19,7 +19,6 @@ export interface HeaderSubmenuItem {
   icon?: "recipes" | "products" | "articles" | "club" | "tools" | "about" | "contact";
   calculatorIcon?: CalculatorDefinition["icon"];
   status?: string;
-  children?: HeaderSubmenuItem[];
 }
 
 /** The same complete, bilingual menu data feeds desktop and mobile navigation. */
@@ -29,35 +28,12 @@ export function getHeaderSubmenuItems(
   verticals: Vertical[],
 ): HeaderSubmenuItem[] {
   const verticalItems = (currentSection: "recipes" | "articles" | "products"): HeaderSubmenuItem[] =>
-    orderVerticals(verticals).map((vertical) => {
-      const name = isFa ? vertical.name_fa : vertical.name_en;
-      const sectionLinks = {
-        recipes: {
-          href: `/recipes?vertical=${encodeURIComponent(vertical.id)}`,
-          label: isFa ? `دستورهای ${name}` : `${name} recipes`,
-          icon: "recipes" as const,
-        },
-        articles: {
-          href: `/log?vertical=${encodeURIComponent(vertical.id)}`,
-          label: isFa ? `مقاله‌های ${name}` : `${name} articles`,
-          icon: "articles" as const,
-        },
-        products: {
-          href: `/shop?vertical=${encodeURIComponent(vertical.id)}`,
-          label: isFa ? `محصولات ${name}` : `${name} products`,
-          icon: "products" as const,
-        },
-      };
-      const order = [currentSection, ...(["recipes", "articles", "products"] as const).filter((section) => section !== currentSection)];
-
-      return {
-        key: vertical.id,
-        href: verticalPageHref(vertical.id),
-        label: name,
-        verticalColor: vertical.color,
-        children: order.map((section) => ({ key: `${vertical.id}-${section}`, ...sectionLinks[section] })),
-      };
-    });
+    orderVerticals(verticals).map((vertical) => ({
+      key: vertical.id,
+      href: `${verticalPageHref(vertical.id)}#${currentSection}`,
+      label: isFa ? vertical.name_fa : vertical.name_en,
+      verticalColor: vertical.color,
+    }));
 
   switch (key) {
     case "recipes":
