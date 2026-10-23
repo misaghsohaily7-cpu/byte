@@ -11,6 +11,7 @@ export type ColorToken =
   | "brand"
   | "crust"
   | "leaf"
+  | "blue"
   | "olive"
   | "cooking"
   | "health";
@@ -79,6 +80,16 @@ export interface StepBlock {
   image?: string;
   /** optional duration in whole minutes — renders a mono timer chip */
   timer_min?: number;
+  /** Optional mode-specific action for Cook/Bake/Brew/Mix guidance. */
+  mode_stage?:
+    | "prep" | "heat" | "cook" | "rest" | "serve"
+    | "mix" | "ferment" | "shape" | "proof" | "preheat" | "bake" | "cool"
+    | "bloom" | "pour" | "steep" | "finish"
+    | "build" | "shake" | "stir" | "blend" | "strain" | "garnish";
+  /** Preferred precise timer duration; legacy timer_min remains supported. */
+  duration_seconds?: number;
+  /** Brew-only amount of water added during this step, in grams. */
+  water_add_g?: number;
   /** PRO tip flag — visible with a chip for now; CHANGE 7 gates it */
   is_pro_tip?: boolean;
   /**
@@ -93,6 +104,7 @@ export interface StepBlock {
 }
 
 export interface Variation {
+  servings?: number;
   /** DB id — stable under slug renames; the comments contentId (R5a item 4) */
   id: string;
   slug: string;
@@ -102,6 +114,8 @@ export interface Variation {
   fermentation: Fermentation;
   steps: StepBlock[];
   source: string;
+  /** Optional per-variation override; absent values inherit the family difficulty. */
+  difficulty?: Difficulty;
   /**
    * PRO NOTES (R5b Phase 3) — served ONLY when gating is ON and the
    * viewer is unlocked (admin/member); the formula stays free, this is
@@ -118,6 +132,8 @@ export interface Variation {
   /** How the formula is measured. Public projections always include this. */
   measure_mode?: "bakers" | "standard" | "ratio";
   ratio_label?: string | null;
+  /** Validated per-variation oven profile, when supplied by the editor. */
+  baking_profile?: import("@/lib/schemas/content-json").BakingProfile;
 }
 
 export type Difficulty = "easy" | "medium" | "advanced" | "professional";
@@ -131,7 +147,8 @@ export interface PublicAuthor {
   name: string;
   title: string | null;
   avatar: string | null;
-  slug: string;
+  slug: string | null;
+  username: string | null;
 }
 
 /**
@@ -145,6 +162,8 @@ export interface Tag {
   slug: string;
   name_fa: string;
   name_en: string;
+  /** Registry facet group; public article listings use article-type tags as a dedicated filter. */
+  group?: string | null;
 }
 
 /**
@@ -220,6 +239,7 @@ export type {
 } from "@/lib/schemas/content-json";
 
 export interface RecipeFamily {
+  secondary_verticals?: string[];
   slug: string;
   title_fa: string;
   title_en: string;
@@ -238,6 +258,8 @@ export interface RecipeFamily {
   tags: string[];
   /** home page hero pick (optional) */
   featured?: boolean;
+  /** Latest public edit across the family and its published variations. */
+  updated_at?: string;
   /** C1 author — absent when unattributed or author has no public slug */
   author?: PublicAuthor;
   /** PHASE 1.3 — extended fields; servings defaults to four in public data. */
@@ -306,6 +328,11 @@ export interface Article {
   /** C1 author — absent when unattributed or author has no public slug */
   author?: PublicAuthor;
   publish_date: string; // ISO
+  /** Last public edit timestamp from the database row. */
+  updated_at?: string;
+  /** Server-derived estimates retained when article bodies are omitted from catalog payloads. */
+  reading_minutes_fa?: number;
+  reading_minutes_en?: number;
   /** T1 — rich content; absent/empty when the article has none */
   takeaways?: TakeawayRow[];
   series_name?: string;
@@ -348,6 +375,8 @@ export interface Product {
   image?: string;
   vertical?: VerticalId;
   published: boolean;
+  /** Last public edit timestamp from the database row. */
+  updated_at?: string;
   /** tag slugs referencing the PostgreSQL tag registry */
   tags: string[];
   /** related_content triple */

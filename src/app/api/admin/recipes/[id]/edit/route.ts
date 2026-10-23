@@ -90,10 +90,11 @@ const editSchema = z.object({
   isPro: z.boolean(),
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
+  secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
   category: z.string().max(200).nullable(),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
   /* PHASE 1.2 — extended fields. Arrays validated per-row; null clears. */
-  servings: z.number().int().min(1).max(99).default(4),
+  servings: z.number().int().min(1).max(9999).default(4),
   nutritionJson: z.array(nutritionRow).max(40).nullable(),
   equipmentJson: z.array(equipmentRow).max(40).nullable(),
   tipsJson: z.array(tipRow).max(40).nullable(),
@@ -233,6 +234,7 @@ export async function PUT(
         isPro: guard.role === "influencer" ? recipe.isPro : d.isPro,
         authorId: guard.role === "influencer" ? recipe.authorId : d.authorId,
         verticalId: d.verticalId,
+        secondaryVerticalIds: d.secondaryVerticalIds,
         category: d.category,
         tagSlugs: d.tagSlugs,
         servings: d.servings,
@@ -272,6 +274,7 @@ export async function PUT(
       },
     });
   } catch (error) {
+    if ((error as Error).message === "invalid_vertical") return NextResponse.json({ error: "invalid_input", field: "secondaryVerticalIds" }, { status: 400 });
     console.error("[api/admin/recipes/[id]/edit PUT]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }

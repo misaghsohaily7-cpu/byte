@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { LoaderCircle, MessageCircle } from "lucide-react";
 import { UI } from "@/data/client";
@@ -40,7 +41,8 @@ export function CommentsSection({
 }) {
   const { t, isFa } = useLanguage();
   const ui = UI.comments as Record<string, string>;
-  const { status } = useSession();
+  const { data: session, status } = useSession();
+  const pathname = usePathname();
 
   const [comments, setComments] = useState<CommentRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -138,7 +140,8 @@ export function CommentsSection({
     }
   }
 
-  const signedIn = status === "authenticated";
+  const usernameRequired = status === "authenticated" && session?.user.usernameRequired;
+  const signedIn = status === "authenticated" && !usernameRequired;
 
   return (
     <section
@@ -195,7 +198,13 @@ export function CommentsSection({
                 <span className="font-mono text-[10px] font-bold tracking-wider text-ink-soft">
                   #{comments.length - idx}
                 </span>
-                <span className="font-display text-sm font-bold">{c.authorName}</span>
+                {c.authorUsername && c.authorHref ? (
+                  <Link href={c.authorHref} dir="ltr" className="font-mono text-sm font-bold text-brand-deep underline decoration-dotted underline-offset-4 hover:text-brand">
+                    @{c.authorUsername}
+                  </Link>
+                ) : (
+                  <span className="font-display text-sm font-bold">{c.authorName}</span>
+                )}
                 {c.isStaff && (
                   <span className="border border-ink bg-mustard px-1.5 py-px font-mono text-[9px] font-bold uppercase tracking-wider text-ink-on-accent">
                     {t(ui, "staff_badge")}
@@ -266,9 +275,15 @@ export function CommentsSection({
         </form>
       ) : (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-2 border-dashed border-ink/40 bg-surface p-4">
-          <p className="font-mono text-xs text-ink-soft">{t(ui, "gate")}</p>
+          <p className="font-mono text-xs text-ink-soft">
+            {usernameRequired
+              ? isFa ? "برای ثبت نظر، اول نام کاربری عمومی‌ات را تکمیل کن." : "Choose your public username before posting a comment."
+              : t(ui, "gate")}
+          </p>
           <RetroButton asChild tone="primary" className="font-mono text-xs">
-            <Link href="/login">{t(ui, "gate_cta")}</Link>
+            <Link href={usernameRequired ? `/account/complete-username?next=${encodeURIComponent(pathname || "/me")}` : "/login"}>
+              {usernameRequired ? isFa ? "انتخاب نام کاربری" : "Choose username" : t(ui, "gate_cta")}
+            </Link>
           </RetroButton>
         </div>
       )}

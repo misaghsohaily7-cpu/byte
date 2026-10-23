@@ -17,8 +17,10 @@ import {
   PromotionQueue,
   needsMapping,
   patchPayloadFromDraft,
+  usesDoughWaterFactor,
   type BulkBarDraft,
 } from "./ingredients-client";
+import { IngredientTable } from "./ingredient-table";
 import type { IngredientRow } from "./ingredients-client";
 
 /* ── fixtures ──────────────────────────────────────────────────── */
@@ -48,6 +50,46 @@ const sandbox = (id: string, usage = 0): IngredientRow => ({
 });
 
 const mapped: IngredientRow = { ...sandbox("flour-1"), verticalIds: ["bakery"] };
+
+describe("ingredient registry table", () => {
+  it("shows calories per 100 g beside each ingredient and omits the dough-water column", () => {
+    const rows: IngredientRow[] = [
+      { ...sandbox("flour-1"), caloriesPer100g: 340.5 },
+      { ...sandbox("unknown-kcal"), caloriesPer100g: null },
+    ];
+    const html = renderToString(
+      <IngredientTable
+        visibleRows={rows}
+        totalRows={rows.length}
+        loading={false}
+        selected={new Set()}
+        vertical=""
+        tagFilter=""
+        allVisibleSelected={false}
+        onToggleAllVisible={() => {}}
+        onToggleSelected={() => {}}
+        onEdit={() => {}}
+        onDelete={() => {}}
+        onClearFilters={() => {}}
+      />,
+    );
+
+    expect(html).toContain("Calories / 100 g");
+    expect(html).toContain("340.5 kcal");
+    expect(html).toContain("Calories per 100 g are unknown");
+    expect(html).not.toContain("Dough water");
+  });
+});
+
+describe("dough water factor scope", () => {
+  it("is relevant only to liquid roles in bakery or pastry formulas", () => {
+    expect(usesDoughWaterFactor({ verticalIds: ["bakery"], defaultGroupJson: { bakery: "LIQUIDS" } })).toBe(true);
+    expect(usesDoughWaterFactor({ verticalIds: ["pastry"], defaultGroupJson: { pastry: "LIQUIDS" } })).toBe(true);
+    expect(usesDoughWaterFactor({ verticalIds: ["cooking"], defaultGroupJson: { cooking: "LIQUID" } })).toBe(false);
+    expect(usesDoughWaterFactor({ verticalIds: ["bakery"], defaultGroupJson: { bakery: "FATS" } })).toBe(false);
+    expect(usesDoughWaterFactor({ verticalIds: ["health"], defaultGroupJson: null })).toBe(false);
+  });
+});
 
 describe("UI2 — needsMapping (the queue rule)", () => {
   it("a row with NO world is sandbox material", () => {

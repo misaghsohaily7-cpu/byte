@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  BakingProfileSchema,
   BrewParamsSchema,
   CareBlocksSchema,
   EquipmentRowSchema,
   FaqRowSchema,
+  GuidedStepSchema,
   NutritionRowSchema,
   ScheduleRowSchema,
   ServeParamsSchema,
@@ -14,10 +16,42 @@ import {
   TroubleshootRowSchema,
   mapBrewParams,
   mapServeParams,
+  sanitizeGuidedSteps,
   pruneEmptyBlocks,
   pruneEmptyParams,
   pruneEmptyRows,
+  sanitizeBakingProfile,
 } from "./content-json";
+
+describe("guided-mode editorial data", () => {
+  it("validates typed stages, precise timers, Brew pours and legacy timers", () => {
+    const parsed = GuidedStepSchema.safeParse({ text_fa: "بلوم", text_en: "Bloom", mode_stage: "bloom", duration_seconds: 35, timer_min: 1, water_add_g: 45 });
+    expect(parsed.success).toBe(true);
+    expect(GuidedStepSchema.safeParse({ text_fa: "x", mode_stage: "unknown" }).success).toBe(false);
+    expect(GuidedStepSchema.safeParse({ text_fa: "x", duration_seconds: 86401 }).success).toBe(false);
+    expect(GuidedStepSchema.safeParse({ text_fa: "x", water_add_g: -1 }).success).toBe(false);
+  });
+
+  it("keeps an optional oven profile bounded and strips unrecognized fields", () => {
+    expect(BakingProfileSchema.safeParse({ tempC: 220, timeMin: 35, note: "stone" }).success).toBe(true);
+    expect(BakingProfileSchema.safeParse({ tempC: 501 }).success).toBe(false);
+    expect(GuidedStepSchema.parse({ text_fa: "x", locked: true })).not.toHaveProperty("locked");
+    expect(sanitizeBakingProfile({ tempC: 220, timeMin: 35, note: "stone", private: true }))
+      .toEqual({ tempC: 220, timeMin: 35, note: "stone" });
+    expect(sanitizeBakingProfile({ tempC: 501 })).toBeUndefined();
+  });
+
+  it("maps old and new step rows through the same safe public shape", () => {
+    expect(sanitizeGuidedSteps([
+      { text_fa: "قدیمی", timer_min: 3 },
+      { text_fa: "بلوم", mode_stage: "bloom", duration_seconds: 35, water_add_g: 45, private: "drop" },
+      { text_fa: 42, mode_stage: "bake" },
+    ])).toEqual([
+      { text_fa: "قدیمی", text_en: "", timer_min: 3 },
+      { text_fa: "بلوم", text_en: "", mode_stage: "bloom", duration_seconds: 35, water_add_g: 45 },
+    ]);
+  });
+});
 
 describe("FaqRowSchema", () => {
   it("accepts a half-filled row (question in one locale only)", () => {

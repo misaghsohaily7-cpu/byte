@@ -260,14 +260,14 @@ export function ContentClient({ initial }: { initial: ContentOverview }) {
     <div className="space-y-4">
       {/* unified "+ Add Content" entry point — one button for all kinds */}
       <div className="flex justify-end">
-        <DropdownMenu>
+        <DropdownMenu dir="ltr">
           <DropdownMenuTrigger asChild>
             <Button className="min-h-[36px] border-2 border-ink bg-brand-deep px-3 font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
               <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
               Add Content
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="surface-raised font-mono text-[11px] uppercase tracking-wider">
+          <DropdownMenuContent align="end" className="surface-raised font-mono text-start text-[11px] uppercase tracking-wider">
             <DropdownMenuItem asChild>
               <Link href="/admin/articles/new">Article</Link>
             </DropdownMenuItem>

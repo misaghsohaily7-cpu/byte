@@ -15,13 +15,35 @@
 import { buildContentSnapshot, type ContentSnapshot } from "@/data";
 import { isGatingEnabled } from "@/lib/settings";
 import { resolveViewer, type Viewer } from "@/lib/membership";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
+import { PUBLIC_CONTENT_SNAPSHOT_TAG } from "@/lib/cache-tags";
 
-export async function buildSiteSnapshot(): Promise<ContentSnapshot> {
+type SnapshotAccess = "public" | "locked" | "unlocked";
+
+/**
+ * Reuse the public catalog snapshot across requests. Club snapshots are keyed
+ * by access level so the unlocked payload can never be returned to a locked
+ * viewer; the snapshot itself contains no viewer-specific account data.
+ */
+const getCachedSnapshot = unstable_cache(
+  async (access: SnapshotAccess): Promise<ContentSnapshot> =>
+    buildContentSnapshot(
+      access === "public" ? undefined : { unlocked: access === "unlocked" },
+    ),
+  ["byte-public-content-snapshot-v1"],
+  { revalidate: 60, tags: [PUBLIC_CONTENT_SNAPSHOT_TAG] },
+);
+
+async function buildSiteSnapshotForRender(): Promise<ContentSnapshot> {
   if (!(await isGatingEnabled())) {
-    return buildContentSnapshot(); // OFF: exactly the pre-gating call
+    return getCachedSnapshot("public");
   }
   const viewer = await resolveViewer();
-  return buildContentSnapshot(viewer);
+  return getCachedSnapshot(viewer.unlocked ? "unlocked" : "locked");
 }
+
+/** Share the same access-resolved snapshot between layout and page in a render. */
+export const buildSiteSnapshot = cache(buildSiteSnapshotForRender);
 
 export type { Viewer };

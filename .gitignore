@@ -86,3 +86,5 @@ download/
 # user-generated media (preserve a directory marker if one is added)
 /public/uploads/*
 !/public/uploads/.gitkeep
+
+/.next-performance/

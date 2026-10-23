@@ -5,10 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
-import { useCart } from "@/context/cart-context";
 import { useFavorites } from "@/context/favorites-context";
-import { UI, getVerticals } from "@/data/client";
-import { getVerticalColor } from "@/lib/vertical-colors";
+import { UI, useContent } from "@/data/client";
 import { AccountRow } from "@/components/layout/account-menu";
 import { accountDestinations, type AccountView } from "@/lib/account-nav";
 import { CartLink } from "@/components/layout/cart-link";
@@ -24,9 +22,10 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
-import { PRIMARY_NAV, adminHref, isNavActive, showAdminLink } from "@/lib/header-nav";
-import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { PRIMARY_NAV, adminHref, getHeaderSubmenuItems, isNavActive, showAdminLink, type HeaderSubmenuItem } from "@/lib/header-nav";
 import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
+import { ByteBrandLogo } from "@/components/brand/byte-brand-logo";
+import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
 
 interface MobileDrawerProps {
   open: boolean;
@@ -36,10 +35,7 @@ interface MobileDrawerProps {
 }
 
 const ROW =
-  "flex min-h-12 w-full items-center gap-3 border-2 border-ink bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-hard-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
-
-const ICON_SQUARE =
-  "inline-flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-surface px-3 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard hover:text-ink-on-accent";
+  "flex min-h-12 w-full items-center gap-3 border-2 border-ink bg-surface px-3 py-2 text-sm font-semibold text-ink shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 const NAV_ICONS: Record<string, ByteIconName> = {
   recipes: "recipes",
@@ -48,24 +44,34 @@ const NAV_ICONS: Record<string, ByteIconName> = {
   club: "club",
   tools: "tools",
 };
+
+const SUBMENU_ICONS: Record<NonNullable<HeaderSubmenuItem["icon"]>, ByteIconName> = {
+  recipes: "recipes",
+  products: "shop",
+  articles: "articles",
+  club: "club",
+  tools: "tools",
+  about: "about",
+  contact: "contact",
+};
 /**
  * Responsive BYTE navigation drawer. Radix Sheet supplies focus trapping, Escape +
  * outside close, scroll locking and aria-modal.
  */
 export function MobileDrawer({ open, onClose, currentPath, account }: MobileDrawerProps) {
+  const { getVerticals } = useContent();
   const { t, isFa, toggle } = useLanguage();
   const router = useRouter();
   const ui = UI.header as Record<string, string>;
   const footerUi = UI.footer as Record<string, string>;
-  const recipesUi = UI.recipes as Record<string, string>;
   const searchUi = UI.search as Record<string, string>;
   const favs = UI.favorites as Record<string, string>;
   const auth = UI.auth as Record<string, string>;
   const clubUi = UI.club as Record<string, string>;
-  const { count: cartCount } = useCart();
   const { count: favCount } = useFavorites();
   const verticals = getVerticals();
   const [query, setQuery] = useState("");
+  const [expandedNav, setExpandedNav] = useState<string | null>(null);
 
   const navLabel: Record<string, string> = {
     recipes: t(ui, "recipes"),
@@ -74,10 +80,9 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
     club: isFa ? clubUi.title_fa : clubUi.title_en,
     tools: t(ui, "tools"),
   };
-  const secondary = [
-    { key: "home", to: "/", label: t(ui, "home") },
-    { key: "about", to: "/about", label: t(footerUi, "about") },
-    { key: "contact", to: "/contact", label: t(footerUi, "contact") },
+  const informationalNav: { key: string; to: string; label: string; icon: ByteIconName }[] = [
+    { key: "about", to: "/about", label: t(footerUi, "about"), icon: "about" },
+    { key: "contact", to: "/contact", label: t(footerUi, "contact"), icon: "contact" },
   ];
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
@@ -103,10 +108,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
         <SheetHeader className="border-b-2 border-ink bg-surface p-4 pe-16 text-start">
           <SheetTitle className="flex items-center gap-2 text-ink">
             <Link href="/" onClick={onClose} aria-label="BYTE home" className="inline-flex items-center gap-2">
-              <PixelCrumb decorative size={28} />
-              <span className="font-display text-2xl font-bold tracking-tight">
-                BYTE<span className="text-brand">.</span>
-              </span>
+              <ByteBrandLogo />
             </Link>
           </SheetTitle>
           {account ? (
@@ -156,6 +158,69 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
           <nav aria-label={t(ui, "menu_open")} className="space-y-1.5">
             {PRIMARY_NAV.map((item) => {
               const active = isNavActive(item.key, currentPath);
+              const expanded = expandedNav === item.key;
+              const submenuId = `mobile-nav-${item.key}`;
+              const entries = getHeaderSubmenuItems(item.key, isFa, verticals);
+              return (
+                <div key={item.key}>
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={submenuId}
+                    onClick={() => setExpandedNav(expanded ? null : item.key)}
+                    className={cn(
+                      ROW,
+                      "justify-between text-start",
+                      active && "translate-x-0.5 translate-y-0.5 bg-mustard shadow-none",
+                    )}
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-3">
+                      <ByteIcon name={NAV_ICONS[item.key]} className="h-6 w-6" />
+                      <span className="truncate">{navLabel[item.key]}</span>
+                    </span>
+                    <ByteIcon name="down" className={cn("size-4 transition-transform duration-200", expanded && "rotate-180")} />
+                  </button>
+                  {expanded && (
+                    <div id={submenuId} dir={isFa ? "rtl" : "ltr"} className="ms-4 space-y-1 border-s-2 border-ink/30 py-1 ps-2">
+                      {entries.map((entry) => {
+                        const ToolIcon = entry.calculatorIcon ? CALCULATOR_ICONS[entry.calculatorIcon] : null;
+                        const content = (
+                          <>
+                            {entry.verticalColor ? (
+                              <span aria-hidden data-vertical={entry.verticalColor} className="size-2 shrink-0 border border-ink bg-[var(--vertical-primary)]" />
+                            ) : ToolIcon ? (
+                              <ToolIcon aria-hidden className="size-4 shrink-0" />
+                            ) : entry.icon ? (
+                              <ByteIcon name={SUBMENU_ICONS[entry.icon]} className="size-4 shrink-0" />
+                            ) : null}
+                            <span className="min-w-0 flex-1 text-start">{entry.label}</span>
+                            {entry.status && <span className="shrink-0 border border-ink/30 px-1.5 py-0.5 font-mono text-[9px] uppercase text-ink-soft">{entry.status}</span>}
+                          </>
+                        );
+
+                        return entry.href ? (
+                          <Link
+                            key={entry.key}
+                            href={entry.href}
+                            onClick={onClose}
+                            aria-current={currentPath === entry.href ? "page" : undefined}
+                            className="flex min-h-11 items-center gap-3 border-2 border-ink bg-cream px-3 py-2 text-sm font-semibold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                          >
+                            {content}
+                          </Link>
+                        ) : (
+                          <span key={entry.key} aria-disabled="true" className="flex min-h-11 items-center gap-3 border-2 border-ink/30 bg-cream/60 px-3 py-2 text-sm font-semibold text-ink-soft">
+                            {content}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {informationalNav.map((item) => {
+              const active = currentPath === item.to;
               return (
                 <Link
                   key={item.key}
@@ -167,42 +232,31 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     active && "translate-x-0.5 translate-y-0.5 bg-mustard shadow-none",
                   )}
                 >
-                  <ByteIcon name={NAV_ICONS[item.key]} className="h-6 w-6" />
-                  {navLabel[item.key]}
+                  <ByteIcon name={item.icon} className="h-6 w-6" />
+                  {item.label}
                 </Link>
               );
             })}
           </nav>
 
-          {/* worlds */}
-          <section aria-labelledby="mobile-world-heading">
-            <h2 id="mobile-world-heading" className="mb-2 px-1 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
-              {t(recipesUi, "filter_world")}
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {verticals.map((vertical) => {
-                const color = getVerticalColor(vertical.color);
-                return (
-                  <Link
-                    key={vertical.id}
-                    href={`/recipes?vertical=${encodeURIComponent(vertical.id)}`}
-                    onClick={onClose}
-                    {...color.data}
-                    className="inline-flex min-h-11 items-center gap-2 surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent"
-                  >
-                    <span aria-hidden className="size-2 border border-current bg-[var(--vertical-primary)]" />
-                    {isFa ? vertical.name_fa : vertical.name_en}
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-
           {/* account + secondary */}
           <section className="border-t-2 border-ink/30 pt-4">
+            <div className="mb-3 grid grid-cols-2 gap-2">
+              <Link
+                href="/favorites"
+                onClick={onClose}
+                aria-label={`${t(favs, "label")} (${favCount})`}
+                className="flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-surface px-2 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard hover:text-ink-on-accent"
+              >
+                <ByteIcon name="favorites" className="size-5 text-brand" />
+                <span className="text-xs font-semibold">{t(favs, "label")}</span>
+                {favCount > 0 && <span dir="ltr" className="border border-ink/30 px-1 font-mono text-[10px]">{favCount}</span>}
+              </Link>
+              <CartLink showLabel className="!h-11 !min-h-11 !w-full !shrink-0 !justify-center !gap-2 !rounded-none !border-2 !border-ink !bg-surface !px-2 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard hover:!text-ink-on-accent hover:[&>svg]:!text-ink-on-accent" />
+            </div>
             {account ? (
               <div className="overflow-hidden border-2 border-ink">
-                {accountDestinations(account).items.map((item) => (
+                {accountDestinations(account).items.filter((item) => item.key !== "favorites").map((item) => (
                   <AccountRow
                     key={item.key}
                     item={item}
@@ -233,43 +287,18 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                 {t(auth, "signin_short")}
               </Link>
             )}
-            <div className="mt-3 grid grid-cols-2 gap-1">
-              {secondary.map((item) => (
-                <Link
-                  key={item.key}
-                  href={item.to}
-                  onClick={onClose}
-                  className="px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft underline-offset-4 transition-colors hover:text-brand hover:underline"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
           </section>
         </div>
 
-        {/* bottom rail — icon row + EN + admin + theme */}
-        <SheetFooter className="flex flex-wrap items-center gap-2 border-t-2 border-ink bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Link href="/favorites" onClick={onClose} aria-label={`${t(favs, "label")} (${favCount})`} className={cn(ICON_SQUARE, "h-11 !w-auto gap-2 px-3")}>
-            <span className="relative">
-              <ByteIcon name="favorites" className="h-6 w-6 text-brand" />
-              {favCount > 0 && (
-                <span dir="ltr" className="absolute -end-3 -top-3 min-w-4 border-2 border-ink bg-mustard px-0.5 text-center font-mono text-[9px] font-bold leading-4 text-ink-on-accent">
-                  {favCount}
-                </span>
-              )}
-            </span>
-            <span className="text-xs font-semibold">{t(favs, "label")}</span>
-          </Link>
-          <CartLink showLabel className="!h-11 !w-auto !shrink-0 !gap-2 !rounded-none !border-2 !border-ink !bg-surface !px-3 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard hover:!text-ink-on-accent hover:[&>svg]:!text-ink-on-accent" />
-          <span className="sr-only">{cartCount} {isFa ? "کالا در سبد" : "items in cart"}</span>
+        {/* bottom rail — language, admin and theme */}
+        <SheetFooter className="grid w-full grid-cols-2 items-center gap-2 border-t-2 border-ink bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={toggle}
             aria-label={t(ui, "switch_lang")}
-            className="h-11 min-w-11 rounded-none surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink hover:bg-mustard hover:text-ink-on-accent"
+            className={cn("h-11 min-w-11 w-full justify-center rounded-none surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink hover:bg-mustard hover:text-ink-on-accent", !admin && "col-span-2")}
           >
             <ByteIcon name="language" className="h-6 w-6" />
             {isFa ? "EN" : "FA"}
@@ -282,7 +311,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
               aria-label={isFa
                 ? adminIsCreatorOnly ? "استودیوی سازنده" : "پنل مدیریت"
                 : adminIsCreatorOnly ? "Creator studio" : "Admin panel"}
-              className="inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-mustard px-3 text-ink-on-accent shadow-hard-sm transition-colors hover:bg-brand-deep hover:text-cream"
+              className="inline-flex h-11 min-h-11 w-full items-center justify-center gap-2 border-2 border-ink bg-mustard px-3 text-ink-on-accent shadow-hard-sm transition-colors hover:bg-brand-deep hover:text-cream"
             >
               <ByteIcon name="admin" className="h-6 w-6" />
               <span className="text-xs font-semibold">
@@ -292,7 +321,7 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
               </span>
             </Link>
           )}
-          <span className="ms-auto inline-flex items-center gap-2 text-xs font-semibold text-ink-soft">
+          <span className="col-span-2 inline-flex w-full items-center justify-between border-2 border-ink px-3 py-2 text-xs font-semibold text-ink-soft">
             <span>{isFa ? "حالت شب" : "Night mode"}</span>
             <ThemeSwitch className="!h-9 !w-12 !rounded-none !border-2 !border-ink" />
           </span>

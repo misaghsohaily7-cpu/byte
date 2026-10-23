@@ -5,6 +5,7 @@ import { defaultMeasureMode } from "@/lib/units";
 import { pruneDefaultGroups } from "@/lib/schemas/ingredient";
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 import { isRecipePublished, recipePublishBlockers } from "@/lib/recipe-publish-gate";
+import { sanitizeGuidedSteps } from "@/lib/schemas/content-json";
 
 /**
  * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
@@ -81,14 +82,23 @@ export type AdminStepBlock = {
   text_en: string;
   image?: string;
   timer_min?: number;
+  mode_stage?:
+    | "prep" | "heat" | "cook" | "rest" | "serve"
+    | "mix" | "ferment" | "shape" | "proof" | "preheat" | "bake" | "cool"
+    | "bloom" | "pour" | "steep" | "finish"
+    | "build" | "shake" | "stir" | "blend" | "strain" | "garnish";
+  duration_seconds?: number;
+  water_add_g?: number;
   is_pro_tip?: boolean;
 };
 
 export type AdminVariation = {
+  servings?: number | null;
   id: string;
   slug: string;
   nameFa: string;
   nameEn: string;
+  difficulty?: "easy" | "medium" | "advanced" | "professional" | null;
   source: string;
   targetPieces: number;
   targetWeightPerPieceG: number;
@@ -117,6 +127,7 @@ export type AdminVariation = {
 };
 
 export type AdminRecipeFull = {
+  secondaryVerticalIds?: string[];
   id: string;
   slug: string;
   titleFa: string;
@@ -503,17 +514,14 @@ function readStoredCalories(json: unknown): number | null {
 /* ------------------------------------------------------------------ */
 
 function readSteps(raw: unknown): AdminStepBlock[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (s): s is AdminStepBlock =>
-      !!s && typeof s === "object" && typeof (s as AdminStepBlock).text_fa === "string",
-  );
+  return sanitizeGuidedSteps(raw) as AdminStepBlock[];
 }
 
 export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null> {
   const r = await db.recipe.findUnique({
     where: { id },
     include: {
+      secondaryVerticals: { select: { id: true } },
       variations: {
         orderBy: { createdAt: "asc" },
         include: {
@@ -565,6 +573,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     storyEn: (r.storyEn as string[]) ?? [],
     image: r.image,
     verticalId: r.verticalId,
+    secondaryVerticalIds: r.secondaryVerticals.map((vertical) => vertical.id),
     category: r.category,
     difficulty: r.difficulty,
     prepMin: r.prepMin,
@@ -606,6 +615,10 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
       slug: v.slug,
       nameFa: v.nameFa,
       nameEn: v.nameEn,
+      difficulty: ["easy", "medium", "advanced", "professional"].includes(v.difficulty ?? "")
+        ? v.difficulty as AdminVariation["difficulty"]
+        : null,
+      servings: v.servings,
       source: v.source,
       targetPieces: v.targetPieces,
       targetWeightPerPieceG: v.targetWeightPerPieceG,
@@ -673,6 +686,8 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
 /* ------------------------------------------------------------------ */
 
 export async function createAdminRecipe(input: {
+  servings?: number;
+  secondaryVerticalIds?: string[];
   titleFa: string;
   titleEn: string;
   verticalId: string;
@@ -701,6 +716,8 @@ export async function createAdminRecipe(input: {
       storyEn: [],
       image: "",
       verticalId: input.verticalId,
+      servings: input.servings ?? 4,
+      secondaryVerticals: { connect: [...new Set(input.secondaryVerticalIds ?? [])].filter((id) => id !== input.verticalId).map((id) => ({ id })) },
       difficulty: "easy",
       prepMin: 0,
       cookMin: 0,
@@ -722,6 +739,8 @@ export async function createAdminRecipe(input: {
 /* ------------------------------------------------------------------ */
 
 export type CreatorRecipeInput = {
+  servings?: number;
+  secondaryVerticalIds?: string[];
   titleFa: string;
   titleEn: string;
   verticalId: string;
@@ -774,6 +793,8 @@ export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ 
         storyEn: [],
         image: input.image ?? "",
         verticalId: input.verticalId,
+        servings: input.servings ?? 4,
+        secondaryVerticals: { connect: [...new Set(input.secondaryVerticalIds ?? [])].filter((id) => id !== input.verticalId).map((id) => ({ id })) },
         difficulty: "easy",
         prepMin: 0,
         cookMin: 0,
@@ -792,6 +813,7 @@ export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ 
     const variation = await tx.recipeVariation.create({
       data: {
         recipeId: recipe.id,
+        servings: input.servings ?? 4,
         slug: "classic",
         nameFa: "اصلی",
         nameEn: "Classic",
@@ -829,6 +851,7 @@ export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ 
 }
 
 export type RecipeUpdateBase = {
+  secondaryVerticalIds?: string[];
   titleFa?: string;
   titleEn?: string;
   descriptionFa?: string;
@@ -888,6 +911,7 @@ export type RecipeSeoFields = {
 };
 
 export type VariationMetaUpdate = {
+  servings?: number | null;
   id: string;
   slug?: string;
   nameFa?: string;
@@ -924,6 +948,7 @@ export async function updateAdminRecipe(
   const patch: Record<string, unknown> = {};
   if (data.base) {
     Object.assign(patch, data.base);
+    delete patch.secondaryVerticalIds;
     // PHASE 1.2 — nullable Json columns: route sends arrays or null
     // (null = "clear the field"). Plain null is NOT a valid update value
     // for Json? — map to the DbNull sentinel; undefined = not sent.
@@ -956,6 +981,14 @@ export async function updateAdminRecipe(
 
   await db.$transaction(
     async (tx) => {
+      if (data.base?.secondaryVerticalIds !== undefined || data.base?.verticalId !== undefined) {
+        const current = await tx.recipe.findUniqueOrThrow({ where: { id }, select: { verticalId: true, secondaryVerticals: { select: { id: true } } } });
+        const primary = data.base.verticalId ?? current.verticalId;
+        const ids = [...new Set(data.base.secondaryVerticalIds ?? current.secondaryVerticals.map((vertical) => vertical.id))].filter((value) => value !== primary);
+        const valid = await tx.vertical.count({ where: { id: { in: ids } } });
+        if (valid !== ids.length) throw new Error("invalid_vertical");
+        await tx.recipe.update({ where: { id }, data: { secondaryVerticals: { set: ids.map((value) => ({ id: value })) } } });
+      }
       const variationIds = [...new Set((data.variations ?? []).map((v) => v.id))];
       if (variationIds.length > 0) {
         const owned = await tx.recipeVariation.findMany({
@@ -1096,8 +1129,10 @@ export async function getAdminVariationForEdit(
 }
 
 export type VariationFullUpdate = {
+  servings?: number | null;
   nameFa: string;
   nameEn: string;
+  difficulty?: "easy" | "medium" | "advanced" | "professional" | null;
   source: string;
   targetPieces: number;
   targetWeightPerPieceG: number;
@@ -1273,6 +1308,8 @@ export async function cloneVariation(vid: string): Promise<{ id: string; slug: s
           nameFa: `${v.nameFa} (کپی)`,
           nameEn: `${v.nameEn} (copy)`,
           source: v.source,
+          difficulty: v.difficulty,
+          servings: v.servings,
           targetPieces: v.targetPieces,
           targetWeightPerPieceG: v.targetWeightPerPieceG,
           fermentType: v.fermentType,

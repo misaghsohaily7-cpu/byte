@@ -41,6 +41,15 @@ export interface PaymentView {
   createdAt: string;
 }
 
+/** Narrow, owner-scoped payment history for the account dashboard. */
+export interface MyPaymentHistoryRow {
+  orderRef: string;
+  amount: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+}
+
 function toView(row: {
   orderRef: string;
   userId: string;
@@ -89,6 +98,37 @@ export async function getPaymentByOrderRef(
 ): Promise<PaymentView | null> {
   const row = await db.payment.findUnique({ where: { orderRef } });
   return row ? toView(row) : null;
+}
+
+/**
+ * The signed-in user's payment attempts, newest first. The dashboard gets
+ * only receipt-safe fields; provider references and internal user IDs stay
+ * out of the response. This is payment history, not a shop order ledger.
+ */
+export async function listMyPayments(
+  userId: string,
+  take = 50,
+): Promise<MyPaymentHistoryRow[]> {
+  const rows = await db.payment.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take: Math.min(Math.max(Math.trunc(take), 1), 100),
+    select: {
+      orderRef: true,
+      amount: true,
+      currency: true,
+      status: true,
+      createdAt: true,
+    },
+  });
+
+  return rows.map((row) => ({
+    orderRef: row.orderRef,
+    amount: row.amount,
+    currency: row.currency,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+  }));
 }
 
 /**

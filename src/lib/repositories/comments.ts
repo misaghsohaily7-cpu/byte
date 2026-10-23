@@ -37,6 +37,8 @@ export type PublicCommentRow = {
   text: string;
   createdAt: string;
   authorName: string;
+  authorUsername: string | null;
+  authorHref: string | null;
   isStaff: boolean;
 };
 
@@ -46,6 +48,7 @@ export type AdminCommentRow = {
   status: CommentStatus;
   createdAt: string;
   authorName: string;
+  authorUsername: string | null;
   authorEmail: string;
   authorRole: string;
   contentType: CommentTarget;
@@ -57,7 +60,8 @@ export type AdminCommentRow = {
 
 export type CommentCounts = { all: number; published: number; hidden: number };
 
-const AUTHOR_SELECT = { name: true, email: true, role: true } as const;
+const PUBLIC_AUTHOR_SELECT = { name: true, username: true, role: true } as const;
+const ADMIN_AUTHOR_SELECT = { name: true, username: true, email: true, role: true } as const;
 
 /** Published comments for one piece of content — newest first, 1 query. */
 export async function listPublicComments(
@@ -68,13 +72,15 @@ export async function listPublicComments(
     where: { contentType, contentId, status: "published" },
     orderBy: { createdAt: "desc" },
     take: 100,
-    select: { id: true, text: true, createdAt: true, user: { select: AUTHOR_SELECT } },
+    select: { id: true, text: true, createdAt: true, user: { select: PUBLIC_AUTHOR_SELECT } },
   });
   return rows.map((c) => ({
     id: c.id,
     text: c.text,
     createdAt: c.createdAt.toISOString(),
     authorName: c.user?.name?.trim() || "BYTE",
+    authorUsername: c.user?.username ?? null,
+    authorHref: c.user?.username ? `/members/${encodeURIComponent(c.user.username)}` : null,
     isStaff: isPanelRole(c.user?.role),
   }));
 }
@@ -150,7 +156,7 @@ export async function listAdminComments(options: {
         createdAt: true,
         contentType: true,
         contentId: true,
-        user: { select: AUTHOR_SELECT },
+        user: { select: ADMIN_AUTHOR_SELECT },
       },
     }),
     getCommentCounts(),
@@ -200,6 +206,7 @@ export async function listAdminComments(options: {
         status: (isCommentStatus(c.status) ? c.status : "hidden") as CommentStatus,
         createdAt: c.createdAt.toISOString(),
         authorName: c.user?.name?.trim() || "—",
+        authorUsername: c.user?.username ?? null,
         authorEmail: c.user?.email ?? "—",
         authorRole: c.user?.role ?? "—",
         contentType: (isCommentTarget(c.contentType) ? c.contentType : "article") as CommentTarget,

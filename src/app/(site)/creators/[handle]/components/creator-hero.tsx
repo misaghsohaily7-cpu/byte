@@ -1,9 +1,10 @@
 "use client";
 
 import { BadgeCheck, Instagram, Utensils } from "lucide-react";
+import Link from "next/link";
 
 import { useLanguage } from "@/context/language-context";
-import { getVertical } from "@/data/client";
+import { useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatFollowers } from "@/lib/creator-format";
 import { toLatinDigits } from "@/lib/design/numbers";
@@ -11,6 +12,7 @@ import { showVerifiedBadge } from "@/lib/instagram/verification";
 import { TIER_LABEL, type ReferralTier } from "@/lib/referral/referral-tiers";
 import { isActivityTier, TIER_CONFIG } from "@/lib/tiers/tier-types";
 import type { CreatorPublic } from "../creator-types";
+import { memberProfileHref } from "@/lib/username";
 
 /**
  * CREATOR HERO (I3) — the page's first impression, tuned for the Instagram
@@ -28,6 +30,7 @@ export function CreatorHero({
   /** I7 — referral tier badge (none = no badge) */
   tier?: ReferralTier;
 }) {
+  const { getVertical } = useContent();
   const { isFa } = useLanguage();
   const vertical = creator.specialty ? getVertical(creator.specialty) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
@@ -38,9 +41,7 @@ export function CreatorHero({
   return (
     <section className="border-b-2 border-ink bg-cream">
       <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 md:py-14">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-          {"// CREATOR.PROFILE"}
-        </p>
+        
 
         <div className="mt-5 flex flex-col items-center gap-5 text-center sm:flex-row sm:items-end sm:text-start">
           {/* avatar + verified */}
@@ -73,6 +74,12 @@ export function CreatorHero({
               </h1>
             )}
             <p className="mt-1 flex flex-wrap items-center justify-center gap-2 font-mono text-xs text-ink-soft sm:justify-start">
+              {creator.username && (
+                <Link href={memberProfileHref(creator.username)} dir="ltr" className="inline-flex min-h-[32px] items-center font-bold text-brand-deep underline decoration-dotted underline-offset-4 hover:text-brand">
+                  @{creator.username}
+                </Link>
+              )}
+              {creator.username && <span aria-hidden>·</span>}
               <a
                 href={instagramUrl}
                 target="_blank"

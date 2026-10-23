@@ -1,6 +1,8 @@
+import { RecipeContentProvider } from "@/data/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRecipeBySlug, getRecipeSeoContext, getRecipes } from "@/data";
+import { getRecipeSeoContext, getRecipes } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { getRecipeNutrition } from "@/lib/repositories/nutrition";
 import {
   getEntityTotalViews,
@@ -15,7 +17,6 @@ import { buildBreadcrumbJsonLd,
 
 /** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
-
 /**
  * /recipes/:slug — RECIPE FAMILY, real server route (R2 Batch A).
  * generateStaticParams + ISR (revalidate: 60). Per-recipe metadata and
@@ -35,7 +36,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const recipe = await getRecipeBySlug(slug);
+  const snapshot = await buildSiteSnapshot();
+  const recipe = snapshot.recipes.find((item) => item.slug === slug);
   if (!recipe) {
     return { title: "دستور پیدا نشد" };
   }
@@ -58,25 +60,27 @@ export default async function RecipeFamilyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const recipe = await getRecipeBySlug(slug);
+  const snapshot = await buildSiteSnapshot();
+  const recipe = snapshot.recipes.find((item) => item.slug === slug);
   if (!recipe) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
 
-  /* I4 — analytics: only influencer-authored recipes are tracked, and the
-     public view count is shown only for them (never for BYTE/editor recipes). */
-  const analyticsCtx = await getRecipeAnalyticsContext(slug);
+  /* I4 — analytics, nutrition and JSON-LD data do not depend on one another;
+     resolve them together instead of waiting through three DB round-trips. */
+  const [analyticsCtx, computedNutrition, seo] = await Promise.all([
+    getRecipeAnalyticsContext(slug),
+    getRecipeNutrition(slug, recipe.variations[0]?.slug),
+    getRecipeSeoContext(slug, undefined, recipe, snapshot),
+  ]);
   const trackable = !!analyticsCtx?.authorIsInfluencer;
   const viewCount = trackable ? await getEntityTotalViews("recipe", analyticsCtx!.recipeId) : null;
 
   /* UI5 — calories are SERVER-computed (SSR HTML: SEO, print, no-JS) from
      the registry nutrition + the default variation's formula. Null when the
      recipe/variation is unknown — the screen simply omits the card. */
-  const computedNutrition = await getRecipeNutrition(slug);
-
   /* SEO1b — Recipe JSON-LD for the DEFAULT (first) variation the family
      screen actually renders (full ingredients/steps are honest here), a
      3-item BreadcrumbList and the optional FAQPage — all through the single
      @/lib/seo/jsonld source (ARCHITECTURE §11). Never emits ratings. */
-  const seo = await getRecipeSeoContext(slug);
   const recipeLd: JsonObject | null = seo
     ? buildRecipeJsonLd({ family: seo.family, variation: seo.variation, lang: "fa", baseUrl: SITE_URL })
     : null;
@@ -104,11 +108,12 @@ export default async function RecipeFamilyPage({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />
       )}
       {trackable && <ViewTracker entityType="recipe" entityId={analyticsCtx!.recipeId} />}
-      <RecipeFamilyScreen
+      <RecipeContentProvider recipe={recipe}><RecipeFamilyScreen
         slug={slug}
         computedNutrition={computedNutrition ?? undefined}
         viewCount={viewCount}
-      />
+      /></RecipeContentProvider>
     </>
   );
 }
+

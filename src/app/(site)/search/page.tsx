@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
 import { SearchScreen } from "@/screens/search-screen";
+import { buildSiteSnapshot } from "@/lib/site-content";
+import { createContentReader } from "@/data/content-reader";
+import type { SearchHit } from "@/data/shared";
 
 /**
  * /search — GREP.BYTE, real server route shell (R2 Batch D).
@@ -22,7 +25,17 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function SearchPage() {
+export default async function SearchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const query = Array.isArray(params.q) ? params.q[0] ?? "" : params.q ?? "";
+  let hits: SearchHit[] = [];
+  if (query.trim()) {
+    hits = createContentReader(await buildSiteSnapshot()).searchByte(query);
+  }
   return (
     <Suspense
       fallback={
@@ -33,7 +46,7 @@ export default function SearchPage() {
         </div>
       }
     >
-      <SearchScreen />
+      <SearchScreen hits={hits} searchedQuery={query} />
     </Suspense>
   );
 }

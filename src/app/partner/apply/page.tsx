@@ -1,3 +1,4 @@
+import { getVerticals } from "@/data";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requirePartnerPageUser } from "@/lib/partner-guard";
@@ -23,5 +24,5 @@ export default async function PartnerApplyPage() {
   if (existing) {
     redirect("/partner");
   }
-  return <PartnerApplyForm userName={viewer.name ?? ""} />;
+  return <PartnerApplyForm userName={viewer.name ?? ""} verticals={await getVerticals()} />;
 }

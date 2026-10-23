@@ -37,6 +37,7 @@ describe("Rail 8 — createUserAdmin (live DB)", () => {
   it("role=admin → success (no passwordHash in the flight row)", async () => {
     const user = await createUserAdmin({
       email: FIXTURE_EMAIL,
+      username: "rail8_admin",
       name: "Rail8 Admin",
       password: FIXTURE_PASSWORD,
       role: "admin",
@@ -51,6 +52,7 @@ describe("Rail 8 — createUserAdmin (live DB)", () => {
   it("role=editor → success", async () => {
     const user = await createUserAdmin({
       email: FIXTURE_EMAIL_ALT,
+      username: "rail8_admin_alt",
       name: "Rail8 Admin Alt",
       password: FIXTURE_PASSWORD,
       role: "editor",

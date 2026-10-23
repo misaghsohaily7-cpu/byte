@@ -1,56 +1,42 @@
+import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
+
 /**
- * BYTE WORDMARK — "BYTE" + the brand-red dot GLUED to the E (zero gap:
- * the dot is the final letterform's period, not trailing decoration).
+ * BYTE WORDMARK — BYTE plus the compact six-vertical pixel mark.
  *
  * LOCKS (D1 brand micro):
- *  - the dot is BRAND RED (#e8432d) in BOTH themes — identity, not
- *    palette, so it never follows --color-* flips;
- *  - clear space = one dot-height of side padding (em-based, follows the
- *    font size — consumers set size via className text-* utilities);
- *  - minimum size 20px — the `size` prop is the LOGICAL px height used
- *    for that threshold: under 20 the wordmark collapses to the dot
- *    mark alone (favicon-scale legibility rule);
- *  - the blinking cursor belongs ONLY to the footer lock (`cursor`),
+ *  - the six-pixel mark follows BYTE on the physical right (the Latin
+ *    wordmark is always LTR, even inside Persian layouts);
+ *  - the pixel signature is vertically centered beside the type;
+ *  - an optional blinking caret belongs ONLY to a footer lock (`cursor`),
  *    header and print stay static;
  *  - dir="ltr" always (Latin wordmark).
  */
 
 export interface ByteWordmarkProps {
-  /** logical font-size in px — decides the <20px mark-only collapse */
-  size?: number;
   /** type classes (font-display, text-*, font-bold, color of WORD part) */
   className?: string;
-  /** blinking caret AFTER the dot — footer lock only */
+  /** optional blinking caret after the pixel mark — footer lock only */
   cursor?: boolean;
+  /** optional contrast treatment for the pixel mark on non-surface backgrounds */
+  pixelClassName?: string;
+  /** scale the pixel signature with a larger wordmark */
+  pixelSize?: "tiny" | "small" | "large";
 }
 
-export function ByteWordmark({ size = 24, className = "font-display text-xl font-bold", cursor = false }: ByteWordmarkProps) {
-  const markOnly = size < 20;
-  const dot = (
-    <span
-      aria-hidden
-      className="inline-block self-center bg-brand"
-      style={{ width: "0.24em", height: "0.24em", marginInlineStart: markOnly ? 0 : "0.06em" }}
-    />
-  );
-
-  if (markOnly) {
-    return (
-      <span dir="ltr" role="img" aria-label="BYTE" className={`inline-flex leading-none ${className}`}>
-        {dot}
-      </span>
-    );
-  }
-
+export function ByteWordmark({
+  className = "font-display text-xl font-bold",
+  cursor = false,
+  pixelClassName,
+  pixelSize = "tiny",
+}: ByteWordmarkProps) {
   return (
     <span
       dir="ltr"
-      className={`inline-flex items-baseline leading-none tracking-tight ${className}`}
-      /* clear space = dot height split per side (0.24em square → 0.12em) */
+      className={`inline-flex items-center leading-none tracking-tight ${className}`}
       style={{ paddingInline: "0.12em" }}
     >
       BYTE
-      {dot}
+      <VerticalPixelMark size={pixelSize} className={`ms-2 shrink-0 self-center ${pixelClassName ?? ""}`} />
       {cursor && (
         <span
           aria-hidden

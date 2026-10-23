@@ -30,6 +30,9 @@ vi.mock("@/context/language-context", () => ({
         products: "Shop",
         articles: "Log",
         tools: "Tools",
+        us: "US",
+        about_us: "About us",
+        contact_us: "Contact us",
         search: "Search",
         switch_lang: "Change language",
         signin_short: "Sign in",
@@ -40,6 +43,16 @@ vi.mock("@/context/language-context", () => ({
 }));
 vi.mock("@/context/favorites-context", () => ({ useFavorites: () => ({ count: 3 }) }));
 vi.mock("@/data/client", () => ({
+  useContent: () => ({
+    getVerticals: () => ["cooking", "health", "bakery", "pastry", "coffee", "drinks"].map((id) => ({
+      id,
+      name_fa: id,
+      name_en: id,
+      color: "mustard",
+      tagline_fa: "",
+      tagline_en: "",
+    })),
+  }),
   UI: {
     header: {
       menu_open: "Open menu",
@@ -49,6 +62,9 @@ vi.mock("@/data/client", () => ({
       products: "Shop",
       articles: "Log",
       tools: "Tools",
+      us: "US",
+      about_us: "About us",
+      contact_us: "Contact us",
       search: "Search",
       switch_lang: "Change language",
       signin_short: "Sign in",
@@ -68,7 +84,9 @@ vi.mock("@/components/layout/cart-link", () => ({
     </a>
   ),
 }));
-vi.mock("@/components/layout/account-menu", () => ({ AccountMenu: () => null }));
+vi.mock("@/components/layout/account-menu", () => ({
+  AccountMenu: ({ className }: { className?: string }) => <div data-account-menu="" className={className} />,
+}));
 vi.mock("@/components/brand/byte-wordmark", () => ({ ByteWordmark: () => <span>BYTE.</span> }));
 vi.mock("@/components/system/theme-provider", () => ({
   useTheme: () => ({ theme: "light", toggle: vi.fn() }),
@@ -76,8 +94,8 @@ vi.mock("@/components/system/theme-provider", () => ({
 
 import { Header } from "./header";
 
-const html = (account: Parameters<typeof Header>[0]["account"] = null) =>
-  renderToString(<Header account={account} />).replace(/<!-- -->/g, "");
+const html = () =>
+  renderToString(<Header />).replace(/<!-- -->/g, "");
 
 describe("warm line-icon header SSR", () => {
   it("keeps a sticky warm shell with the centered page width", () => {
@@ -100,17 +118,34 @@ describe("warm line-icon header SSR", () => {
     expect(output).toContain('aria-current="page"');
     expect(output).toContain("bg-mustard shadow-none");
     expect(output).toContain('stroke-width="1.8"');
+    expect(output).toContain('aria-label="US"');
+    expect(output).toContain('aria-label="Recipes"');
+    expect(output).toContain("lucide-wheat");
+    expect(output).toContain("lucide-droplets");
+    for (const href of ["/recipes", "/log", "/shop", "/club", "/tools", "/about", "/contact"]) {
+      expect(output).toContain(`href="${href}"`);
+    }
+    expect(output).toContain('href="/recipes" aria-label="Recipes"');
+    expect(output).toContain('href="/log" aria-label="Log"');
+    expect(output).toContain('group-hover/header-dropdown:visible');
+    expect(output).toContain('group-focus-within/header-dropdown:visible');
+    expect(output).not.toContain('data-slot="dropdown-menu-trigger"');
+    expect(output).toContain('dir="ltr"');
+    languageState.isFa = true;
+    expect(html()).toContain('dir="rtl"');
+    languageState.isFa = false;
   });
 
-  it("renders icon-only actions, promotes favorites, and removes the more menu", () => {
+  it("keeps account actions inside the user menu and leaves utilities at the far edge", () => {
     const output = html();
     expect(output).toContain('aria-label="Search"');
     expect(output).toContain('id="header-search"');
     expect(output).toContain('class="absolute inset-x-0 top-full border-b-2 border-ink bg-cream px-3 py-3 shadow-hard sm:px-6"');
     expect(output).toContain('aria-controls="header-search"');
-    expect(output).toContain('aria-label="Cart (2)"');
-    expect(output).toContain('href="/login" aria-label="Sign in" title="Sign in"');
-    expect(output).toContain('href="/favorites" aria-label="Favorites (3)" title="Favorites"');
+    expect(output).toContain('data-account-menu=""');
+    expect(output).not.toContain('href="/cart"');
+    expect(output).not.toContain('href="/favorites"');
+    expect(output).not.toContain('href="/login"');
     expect(output).not.toContain("MORE");
     expect(output).not.toContain("Search</span></button>");
     expect(output).not.toContain("Cart</span>");
@@ -119,9 +154,7 @@ describe("warm line-icon header SSR", () => {
       output.indexOf('title="حالت شب و روز / Day and night mode"'),
       output.indexOf('aria-label="Change language"'),
       output.indexOf('aria-label="Search"'),
-      output.indexOf('href="/login"'),
-      output.indexOf('href="/cart"'),
-      output.indexOf('href="/favorites"'),
+      output.indexOf('data-account-menu=""'),
     ];
     expect(order.every((index) => index >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -150,7 +183,7 @@ describe("warm line-icon header SSR", () => {
   });
 
   it("does not use rounded or glass styling", () => {
-    const output = html({ role: "editor", isPartner: false, email: "e@test.byte" });
+    const output = html();
     expect(output).not.toContain("backdrop-blur");
     expect(output).not.toContain("rounded-2xl");
     expect(output).not.toContain("rounded-lg");

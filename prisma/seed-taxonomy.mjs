@@ -14,8 +14,8 @@
  *   repairs broken links too).
  * - Every upsert touches create + update, so re-running is always safe.
  * - Colors are stored as the `color` token on Vertical (open field) and
- *   resolved by src/lib/vertical-colors.ts. Every canonical vertical uses
- *   an existing brand token; this seed does not write raw hex values.
+ *   resolved by src/lib/vertical-colors.ts. Canonical verticals use the
+ *   BYTE palette; this seed does not write raw hex values.
  */
 
 import { PrismaClient } from "@prisma/client";
@@ -53,7 +53,7 @@ const VERTICALS = [
     id: "drinks",
     nameFa: "نوشیدنی",
     nameEn: "Drinks",
-    color: "leaf",
+    color: "blue",
     taglineFa: "از چای گرم تا اسموتی سرد",
     taglineEn: "Hot and cold drinks — blended, brewed, frozen",
     subtitleFa: "بار نوشیدنی سرد و گرم",
@@ -158,33 +158,32 @@ const CATEGORIES = {
 };
 
 /* --------------------------- tags --------------------------- */
-/* Grouped by editorial kind; merged into one flat Tag table     */
-/* (Tag has no group column in Phase 1.1 — the group lives in    */
-/* this seed source until the admin phase needs a column).       */
+/* Stable slugs with a real semantic group; the canonical content-tag
+   registry and expanded facets are kept in seed-tag-groups.mjs. */
 
 const TAGS = {
-  Dietary: [
+  dietary: [
     ["gluten-free", "بدون گلوتن", "Gluten-Free"],
-    ["vegan", "گیاهی", "Vegan"],
-    ["vegetarian", "گیاه‌خواری", "Vegetarian"],
+    ["vegan", "وگان", "Vegan"],
+    ["vegetarian", "گیاه‌خوار", "Vegetarian"],
     ["keto", "کتوژنیک", "Keto"],
     ["dairy-free", "بدون لبنیات", "Dairy-Free"],
     ["sugar-free", "بدون شکر", "Sugar-Free"],
     ["high-protein", "پرپروتئین", "High-Protein"],
   ],
-  Techniques: [
+  technique: [
     ["fermented", "تخمیرشده", "Fermented"],
-    ["sous-vide", "سو-وید", "Sous-Vide"],
-    ["no-knead", "بدون ورز دادن", "No-Knead"],
+    ["sous-vide", "سووید", "Sous-vide"],
+    ["no-knead", "بدون ورز", "No-knead"],
     ["laminated", "لایه‌ای", "Laminated"],
-    ["cold-ferment", "تخمیر سرد", "Cold Ferment"],
+    ["cold-ferment", "تخمیر سرد", "Cold ferment"],
   ],
-  Time: [
-    ["under-30", "کمتر از ۳۰ دقیقه", "Under 30 Min"],
-    ["under-60", "کمتر از ۶۰ دقیقه", "Under 60 Min"],
-    ["meal-prep", "آماده‌سازی وعده", "Meal-Prep"],
-    ["make-ahead", "از قبل آماده", "Make-Ahead"],
-    ["one-bowl", "یک‌کاسه‌ای", "One-Bowl"],
+  time: [
+    ["under-30", "کمتر از ۳۰ دقیقه", "Under 30 min"],
+    ["under-60", "کمتر از ۶۰ دقیقه", "Under 60 min"],
+    ["meal-prep", "آماده‌سازی وعده", "Meal prep"],
+    ["make-ahead", "آماده‌سازی از قبل", "Make ahead"],
+    ["one-bowl", "یک‌کاسه‌ای", "One bowl"],
   ],
 };
 
@@ -271,8 +270,8 @@ async function main() {
     for (const [slug, nameFa, nameEn] of list) {
       const row = await db.tag.upsert({
         where: { slug },
-        create: { slug, nameFa, nameEn },
-        update: { nameFa, nameEn },
+        create: { slug, nameFa, nameEn, group },
+        update: { nameFa, nameEn, group },
       });
       console.log(`tag       ${row.slug.padEnd(13)} [${group}] ${row.nameEn}`);
     }

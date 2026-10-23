@@ -1,4 +1,8 @@
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
 import { db } from "@/lib/db";
+import { effectiveServings } from "@/lib/recipe-portions";
+import { PUBLIC_CONTENT_SNAPSHOT_TAG } from "@/lib/cache-tags";
 import {
   computeRecipeNutrition,
   toCalorieSummary,
@@ -7,12 +11,13 @@ import {
   type RecipeCalorieSummary,
   type RecipeNutrition,
 } from "@/lib/recipe-nutrition";
+const PUBLIC_RECIPE_WHERE = { published: true, approvalStatus: "approved", OR: [{ partnerId: null }, { partner: { status: "approved" } }] };
 
 /**
  * Public nutrition repository (UI5) — the ONLY place the server reads
  * ingredient nutrition/density for the PUBLIC recipe surfaces. Ingredient
  * nutrition is deliberately NOT on the public content mapper, so the pages
- * call these functions (server components; ISR-baked by revalidate: 60).
+ * use these server-only functions; the directory index is cached separately.
  *
  * Semantics mirrors the public family view: the DEFAULT variation is the
  * first by (createdAt, id) — the same one the JSON-LD/metadata describe.
@@ -39,6 +44,7 @@ const FIRST_VARIATION_SELECT = {
   take: 1,
   select: {
     measureMode: true,
+    servings: true,
     targetPieces: true,
     targetWeightPerPieceG: true,
     items: {
@@ -48,7 +54,29 @@ const FIRST_VARIATION_SELECT = {
   },
 };
 
+const FIRST_VARIATION_WITH_FACTS_SELECT = {
+  where: { published: true },
+  orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
+  take: 1,
+  select: {
+    measureMode: true,
+    servings: true,
+    targetPieces: true,
+    targetWeightPerPieceG: true,
+    items: {
+      orderBy: { order: "asc" as const },
+      select: {
+        ingredientId: true,
+        bakersPct: true,
+        unit: true,
+        ingredient: { select: FACT_SELECT },
+      },
+    },
+  },
+};
+
 type FirstVariation = {
+  servings?: number | null;
   measureMode: string;
   targetPieces: number;
   targetWeightPerPieceG: number;
@@ -61,7 +89,21 @@ async function factsFor(ids: string[]): Promise<NutritionFacts[]> {
     where: { id: { in: [...new Set(ids)] } },
     select: FACT_SELECT,
   });
-  return rows.map((r) => ({
+  return rows.map(mapNutritionFact);
+}
+
+function mapNutritionFact(r: {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  caloriesPer100g: number | null;
+  proteinPer100g: number | null;
+  carbsPer100g: number | null;
+  fatPer100g: number | null;
+  fiberPer100g: number | null;
+  densityGperMl: number | null;
+}): NutritionFacts {
+  return {
     id: r.id,
     nameFa: r.nameFa,
     nameEn: r.nameEn,
@@ -71,7 +113,7 @@ async function factsFor(ids: string[]): Promise<NutritionFacts[]> {
     fatPer100g: r.fatPer100g,
     fiberPer100g: r.fiberPer100g,
     densityGperMl: r.densityGperMl,
-  }));
+  };
 }
 
 function computeFor(
@@ -81,7 +123,7 @@ function computeFor(
 ): RecipeNutrition {
   return computeRecipeNutrition({
     measureMode: variation.measureMode as CalcMode,
-    servings,
+    servings: effectiveServings(variation, { servings }),
     targetPieces: variation.targetPieces,
     targetWeightPerPieceG: variation.targetWeightPerPieceG,
     rows: variation.items.map((it) => ({
@@ -94,16 +136,16 @@ function computeFor(
 }
 
 /** One recipe (detail page) — null when the slug is unpublished/unknown. */
-export async function getRecipeNutrition(slug: string): Promise<RecipeNutrition | null> {
+export const getRecipeNutrition = cache(async (slug: string, variationSlug?: string): Promise<RecipeNutrition | null> => {
   const recipe = await db.recipe.findFirst({
-    where: { slug, published: true },
-    select: { servings: true, variations: FIRST_VARIATION_SELECT },
+    where: { slug, ...PUBLIC_RECIPE_WHERE },
+    select: { servings: true, variations: { ...FIRST_VARIATION_WITH_FACTS_SELECT, where: { published: true, ...(variationSlug ? { slug: variationSlug } : {}) } } },
   });
   const variation = recipe?.variations[0];
   if (!recipe || !variation) return null;
-  const facts = await factsFor(variation.items.map((i) => i.ingredientId));
+  const facts = variation.items.map((item) => mapNutritionFact(item.ingredient));
   return computeFor(variation, recipe.servings, facts);
-}
+});
 
 /**
  * Rail E8 — draft-tolerant sibling for the editor PREVIEW route: identical
@@ -123,11 +165,11 @@ export async function getRecipePreviewNutrition(slug: string): Promise<RecipeNut
 }
 
 /**
- * Every published recipe → a compact badge summary. THREE queries total
- * (recipes, one batched facts read, then pure math per recipe) — the list
- * page stays within the SSR budget at any registry size.
+ * Every published recipe → a compact badge summary. A cold index uses THREE
+ * queries total (recipes, one batched facts read, then pure math per recipe);
+ * subsequent requests reuse the content-tagged Data Cache entry.
  */
-export async function getRecipeNutritionIndex(): Promise<
+async function buildRecipeNutritionIndex(): Promise<
   Record<string, RecipeCalorieSummary>
 > {
   const recipes = await db.recipe.findMany({
@@ -156,3 +198,13 @@ export async function getRecipeNutritionIndex(): Promise<
   }
   return index;
 }
+/**
+ * The badge index is public content derived from recipes and ingredients.
+ * Reuse it across requests and invalidate it with the public content snapshot
+ * whenever either side changes; the short TTL is a fallback for missed hooks.
+ */
+export const getRecipeNutritionIndex = unstable_cache(
+  buildRecipeNutritionIndex,
+  ["byte-recipe-nutrition-index-v1"],
+  { revalidate: 60, tags: [PUBLIC_CONTENT_SNAPSHOT_TAG] },
+);

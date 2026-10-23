@@ -118,6 +118,10 @@ export function normalizeFa(input: string): string {
  * never undercuts the actual read.
  */
 export function getReadingMinutes(article: Article, lang: Lang): number {
+  const storedEstimate = lang === "fa" ? article.reading_minutes_fa : article.reading_minutes_en;
+  if (article.body_fa.length === 0 && article.body_en.length === 0 && typeof storedEstimate === "number") {
+    return Math.max(1, storedEstimate);
+  }
   const body = lang === "fa" ? article.body_fa : article.body_en;
   const text = body.flatMap((block) => {
     if (block.type === "paragraph") return [block.text];
@@ -175,8 +179,7 @@ export function flourFromTotal(formula: Formula, totalG: number): number {
 }
 
 /* ------------------------------------------------------------------ */
-/* Search hit shape (search stays client-side for now;                 */
-/* R4 plan: server-built /api/search-index)                            */
+/* Shared serializable search hit shape for server results and UI rows. */
 /* ------------------------------------------------------------------ */
 
 export interface SearchHit {

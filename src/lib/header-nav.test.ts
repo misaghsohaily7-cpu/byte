@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-import { PRIMARY_NAV, adminHref, drawerEscapeIntent, isNavActive, showAdminLink } from "./header-nav";
+import { PRIMARY_NAV, adminHref, drawerEscapeIntent, getHeaderSubmenuItems, isNavActive, showAdminLink } from "./header-nav";
+import { orderVerticals } from "./vertical-routes";
 
 describe("D4 — isNavActive", () => {
   it("marks the primary routes (and their subsections)", () => {
@@ -28,6 +29,48 @@ describe("D4 — isNavActive", () => {
 
   it("covers every primary nav key", () => {
     for (const item of PRIMARY_NAV) expect(isNavActive(item.key, item.to)).toBe(true);
+  });
+});
+
+describe("header dropdown destinations", () => {
+  const verticals = ["cooking", "health", "bakery", "pastry", "coffee", "drinks"].map((id) => ({
+    id,
+    name_fa: `${id}-fa`,
+    name_en: `${id}-en`,
+    color: "mustard" as const,
+    tagline_fa: "",
+    tagline_en: "",
+  }));
+
+  it("shows all six verticals under recipes, articles, and products in both locales", () => {
+    for (const [key, base] of [["recipes", "/recipes"], ["articles", "/log"], ["products", "/shop"]] as const) {
+      const items = getHeaderSubmenuItems(key, true, verticals);
+      expect(items).toHaveLength(7);
+      expect(items[0].href).toBe(base);
+      expect(items.slice(1).map((item) => item.href)).toEqual(
+        orderVerticals(verticals).map((vertical) => `/worlds/${vertical.id}`),
+      );
+      expect(items.slice(1).map((item) => item.label)).toEqual(
+        orderVerticals(verticals).map((vertical) => vertical.name_fa),
+      );
+      expect(getHeaderSubmenuItems(key, false, verticals)[1].label).toBe("cooking-en");
+    }
+  });
+
+  it("routes BYTE Club to the overview and membership section", () => {
+    expect(getHeaderSubmenuItems("club", true, verticals).map((item) => item.href)).toEqual([
+      "/club",
+      "/club#membership",
+    ]);
+  });
+
+  it("lists every calculator and marks unavailable tools without a dead route", () => {
+    const items = getHeaderSubmenuItems("tools", true, verticals);
+    expect(items).toHaveLength(7);
+    expect(items.find((item) => item.key === "starter-feed")).toMatchObject({ href: null, status: "به‌زودی" });
+    expect(items.find((item) => item.key === "pizza-dough")?.href).toBe("/tools/pizza-dough");
+    expect(items.find((item) => item.key === "pasta-dough")?.calculatorIcon).toBe("wheat");
+    expect(items.find((item) => item.key === "coffee-ratio")?.calculatorIcon).toBe("droplets");
   });
 });
 

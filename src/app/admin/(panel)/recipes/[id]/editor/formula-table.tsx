@@ -106,9 +106,6 @@ export function GroupBlock({
             {i + 1}
           </span>
           <span dir="rtl" className="min-w-0 flex-1 truncate text-xs font-semibold">{f.ingredient?.nameFa}</span>
-          <span className="hidden font-mono text-[10px] text-ink-soft sm:block">
-            {f.ingredient?.type === "water" ? `×${f.ingredient?.waterFactor.toFixed(2)}` : ""}
-          </span>
           {measureMode === "bakers" ? (
             <>
               <Input

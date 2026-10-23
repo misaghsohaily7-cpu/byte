@@ -105,7 +105,7 @@ export function IngredientEditDialog({
                   <Input value={editing?.nameEn ?? ""} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono" />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className={labelCls}>type</Label>
                   <Select value={editing?.type ?? "flour"} onValueChange={(v) => set({ type: v })}>
@@ -115,10 +115,16 @@ export function IngredientEditDialog({
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1">
-                  <Label className={labelCls}>water factor</Label>
-                  <Input inputMode="decimal" value={String(editing?.waterFactor ?? 1)} onChange={(e) => set({ waterFactor: toNumber(e.target.value) })} className={cn(inputCls, "text-right")} />
-                </div>
+                {editing?.verticalIds.some((vertical) =>
+                  (vertical === "bakery" && editing.defaultGroups.bakery === "LIQUIDS") ||
+                  (vertical === "pastry" && editing.defaultGroups.pastry === "LIQUIDS")
+                ) && (
+                  <div className="space-y-1">
+                    <Label className={labelCls}>dough water factor</Label>
+                    <Input inputMode="decimal" value={String(editing.waterFactor)} onChange={(e) => set({ waterFactor: toNumber(e.target.value) })} className={cn(inputCls, "text-right")} />
+                    <p className="font-mono text-[8px] text-ink-soft">Approximate water content; only used for bakery/pastry dough hydration, never calories.</p>
+                  </div>
+                )}
                 <div className="space-y-1">
                   <Label className={labelCls}>unit</Label>
                   <Input value={editing?.unit ?? ""} onChange={(e) => set({ unit: e.target.value || null })} className={cn(inputCls)} />
@@ -324,7 +330,7 @@ export function IngredientCreateDialog({
                   <Input value={draft.nameEn} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono" />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className={labelCls}>type</Label>
                   <Select value={draft.type} onValueChange={(v) => set({ type: v })}>
@@ -333,10 +339,6 @@ export function IngredientCreateDialog({
                       {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="space-y-1">
-                  <Label className={labelCls}>water factor</Label>
-                  <Input inputMode="decimal" value={draft.waterFactor} onChange={(e) => set({ waterFactor: e.target.value })} className={cn(inputCls, "text-right")} />
                 </div>
                 <div className="space-y-1">
                   <Label className={labelCls}>unit</Label>

@@ -3,7 +3,7 @@
  *
  * The query param carries a VERTICAL ID (bakery/pastry/coffee/drinks/cooking/
  * health); the `[data-vertical="<token>"]` CSS blocks are keyed by COLOR TOKEN
- * (mustard/brand/crust/leaf/olive/cooking/health). The old sync set the raw id,
+ * (mustard/brand/crust/leaf/blue/olive/cooking/health). The old sync set the raw id,
  * so nothing matched — this is the bug behind the owner's complaint.
  */
 import { isVerticalThemeToken } from "@/lib/vertical-colors";

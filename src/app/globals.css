@@ -3,6 +3,161 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Self-hosted, subsetted brand fonts. Keeps builds and page loads independent
+   from Google Fonts while preserving the previous next/font typography. */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space-grotesk-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/fonts/space-grotesk-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Space Grotesk Fallback";
+  src: local("Arial");
+  size-adjust: 109.69%;
+  ascent-override: 89.71%;
+  descent-override: 26.62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-400-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-500-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-500-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-600-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-600-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-700-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/ibm-plex-mono-700-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono Fallback";
+  src: local("Arial");
+  size-adjust: 134.59%;
+  ascent-override: 76.16%;
+  descent-override: 20.43%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/vazirmatn-arabic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/vazirmatn-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/vazirmatn-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Vazirmatn Fallback";
+  src: local("Arial");
+  size-adjust: 100.66%;
+  ascent-override: 101.87%;
+  descent-override: 53.36%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/fonts/press-start-2p-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/fonts/press-start-2p-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Press Start 2P Fallback";
+  src: local("Arial");
+  size-adjust: 224.32%;
+  ascent-override: 44.58%;
+  descent-override: 0%;
+  line-gap-override: 0%;
+}
+
 /* ------------------------------------------------------------------ */
 /* BYTE DESIGN TOKENS — retro digital soul, modern food culture        */
 /* ------------------------------------------------------------------ */
@@ -28,6 +183,11 @@
   /* D2 — muted text ON DARK surfaces: AA (>=4.5:1) against --color-ink,
      unlike --color-ink-soft which is a LIGHT-surface muted. Never use on cream. */
   --color-muted-on-dark: #b8a99a;
+  /* Fixed warm-ink surfaces for account/auth panels that must keep the same
+     strong foreground pairing in both light and warm-night themes. */
+  --color-panel-dark: #211a12;
+  --color-panel-text: #fffdf6;
+  --color-panel-muted: #c8b9a5;
   /* CRUMB art (D1 six-color palette): ink · crust · bread · mustard ·
      leaf · brand. "bread" is the sprite interior — fixed bright, named
      for the art so PixelCrumb documents all six. */
@@ -83,6 +243,10 @@
    right in RTL, left in LTR. The shared Tailwind shadow utilities inherit
    these tokens, so buttons, cards and panels stay consistent together. */
 :root {
+  --font-grotesk: "Space Grotesk", "Space Grotesk Fallback", sans-serif;
+  --font-plex-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", monospace;
+  --font-vazir: "Vazirmatn", "Vazirmatn Fallback", sans-serif;
+  --font-pixel-face: "Press Start 2P", "Press Start 2P Fallback", monospace;
   --byte-lift-x: -2px;
   --byte-lift-sm-x: -1px;
   --byte-press-x: 2px;
@@ -417,6 +581,12 @@ html[lang="fa"] {
   --vertical-accent: #5cc284;
   --vertical-muted: #e3f6ec;
 }
+[data-vertical="blue"] {
+  --vertical-primary: #2d718f;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #74bdd7;
+  --vertical-muted: #e5f2f7;
+}
 [data-vertical="olive"] {
   --vertical-primary: #7e7c3f;
   --vertical-text: #fffdf6;
@@ -446,6 +616,7 @@ html[lang="fa"] {
 [data-vertical="brand"]   { --vertical-on-dark: #ff7a5c; }
 [data-vertical="crust"]   { --vertical-on-dark: #c99a6e; }
 [data-vertical="leaf"]    { --vertical-on-dark: #5cc284; }
+[data-vertical="blue"]    { --vertical-on-dark: #74bdd7; }
 [data-vertical="olive"]   { --vertical-on-dark: #b7b56a; }
 [data-vertical="cooking"] { --vertical-on-dark: #e08a6b; }
 [data-vertical="health"]  { --vertical-on-dark: #b5d984; }
@@ -460,6 +631,13 @@ html[lang="fa"] {
 }
 [data-theme="dark"] [data-vertical="mustard"] {
   --vertical-muted: #332a17;
+}
+[data-theme="dark"] [data-vertical="blue"] {
+  --vertical-primary: #74bdd7;
+  --vertical-text: #1a1612;
+  --vertical-accent: #9ad9ed;
+  --vertical-muted: #20313a;
+  --vertical-on-dark: #74bdd7;
 }
 
 /* the page-wide accent surfaces (set data-vertical on <html> via the
@@ -486,6 +664,21 @@ html[lang="fa"] {
 [data-vertical]:not([data-vertical="none"]) .card-hover:hover {
   border-color: var(--vertical-primary);
 }
+.recipe-card[data-vertical].card-hover:hover,
+.recipe-card[data-vertical].card-hover:focus-within,
+.article-card[data-vertical].card-hover:hover,
+.article-card[data-vertical].card-hover:focus-within,
+.product-card[data-vertical].card-hover:hover,
+.product-card[data-vertical].card-hover:focus-within {
+  border-color: var(--vertical-primary);
+  background-color: color-mix(in srgb, var(--vertical-primary) 12%, var(--color-surface));
+}
+.tag-chip-link:hover,
+.tag-chip-link:focus-visible {
+  border-color: var(--vertical-primary);
+  background-color: color-mix(in srgb, var(--vertical-primary) 18%, var(--color-surface));
+  color: var(--color-ink);
+}
 [data-vertical]:not([data-vertical="none"]) a {
   text-decoration-color: var(--vertical-primary);
 }
@@ -495,6 +688,141 @@ html[lang="fa"] {
 }
 [data-vertical]:not([data-vertical="none"]) .animate-spin {
   color: var(--vertical-primary);
+}
+
+/* Route transitions use BYTE's six-color pixel mark as a temporary pointer. */
+html[data-byte-page-loading="true"],
+html[data-byte-page-loading="true"] *,
+html[data-byte-page-loading="true"] *::before,
+html[data-byte-page-loading="true"] *::after {
+  cursor: none !important;
+}
+
+.byte-page-loading-cursor {
+  --byte-pixel-cooking: #c65d3e;
+  --byte-pixel-health: #8bc34a;
+  --byte-pixel-mustard: #f2b72e;
+  --byte-pixel-brand: #e8432d;
+  --byte-pixel-crust: #7a4a2b;
+  --byte-pixel-blue: #2d718f;
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 10000;
+  display: grid;
+  width: max-content;
+  grid-template-columns: repeat(3, 8px);
+  grid-template-rows: repeat(2, 8px);
+  gap: 2px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-surface);
+  padding: 3px;
+  box-shadow: 3px 3px 0 var(--color-ink);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 90ms ease, visibility 90ms ease;
+  will-change: transform;
+}
+
+.byte-page-loading-cursor[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+}
+
+.byte-page-loading-cursor > span {
+  display: block;
+  width: 8px;
+  height: 8px;
+  animation-duration: 1.2s;
+  animation-iteration-count: infinite;
+  animation-timing-function: steps(1, end);
+}
+
+.byte-page-loading-cursor > [data-pixel-index="0"] {
+  background: var(--byte-pixel-cooking);
+  animation-name: byte-pixel-cycle-cooking;
+}
+.byte-page-loading-cursor > [data-pixel-index="1"] {
+  background: var(--byte-pixel-health);
+  animation-name: byte-pixel-cycle-health;
+  animation-delay: 70ms;
+}
+.byte-page-loading-cursor > [data-pixel-index="2"] {
+  background: var(--byte-pixel-mustard);
+  animation-name: byte-pixel-cycle-mustard;
+  animation-delay: 140ms;
+}
+.byte-page-loading-cursor > [data-pixel-index="3"] {
+  background: var(--byte-pixel-brand);
+  animation-name: byte-pixel-cycle-brand;
+  animation-delay: 210ms;
+}
+.byte-page-loading-cursor > [data-pixel-index="4"] {
+  background: var(--byte-pixel-crust);
+  animation-name: byte-pixel-cycle-crust;
+  animation-delay: 280ms;
+}
+.byte-page-loading-cursor > [data-pixel-index="5"] {
+  background: var(--byte-pixel-blue);
+  animation-name: byte-pixel-cycle-blue;
+  animation-delay: 350ms;
+}
+
+@keyframes byte-pixel-cycle-cooking {
+  0%, 16.66% { background: var(--byte-pixel-cooking); }
+  16.67%, 33.32% { background: var(--byte-pixel-health); }
+  33.33%, 49.98% { background: var(--byte-pixel-mustard); }
+  49.99%, 66.64% { background: var(--byte-pixel-brand); }
+  66.65%, 83.3% { background: var(--byte-pixel-crust); }
+  83.31%, 100% { background: var(--byte-pixel-blue); }
+}
+@keyframes byte-pixel-cycle-health {
+  0%, 16.66% { background: var(--byte-pixel-health); }
+  16.67%, 33.32% { background: var(--byte-pixel-mustard); }
+  33.33%, 49.98% { background: var(--byte-pixel-brand); }
+  49.99%, 66.64% { background: var(--byte-pixel-crust); }
+  66.65%, 83.3% { background: var(--byte-pixel-blue); }
+  83.31%, 100% { background: var(--byte-pixel-cooking); }
+}
+@keyframes byte-pixel-cycle-mustard {
+  0%, 16.66% { background: var(--byte-pixel-mustard); }
+  16.67%, 33.32% { background: var(--byte-pixel-brand); }
+  33.33%, 49.98% { background: var(--byte-pixel-crust); }
+  49.99%, 66.64% { background: var(--byte-pixel-blue); }
+  66.65%, 83.3% { background: var(--byte-pixel-cooking); }
+  83.31%, 100% { background: var(--byte-pixel-health); }
+}
+@keyframes byte-pixel-cycle-brand {
+  0%, 16.66% { background: var(--byte-pixel-brand); }
+  16.67%, 33.32% { background: var(--byte-pixel-crust); }
+  33.33%, 49.98% { background: var(--byte-pixel-blue); }
+  49.99%, 66.64% { background: var(--byte-pixel-cooking); }
+  66.65%, 83.3% { background: var(--byte-pixel-health); }
+  83.31%, 100% { background: var(--byte-pixel-mustard); }
+}
+@keyframes byte-pixel-cycle-crust {
+  0%, 16.66% { background: var(--byte-pixel-crust); }
+  16.67%, 33.32% { background: var(--byte-pixel-blue); }
+  33.33%, 49.98% { background: var(--byte-pixel-cooking); }
+  49.99%, 66.64% { background: var(--byte-pixel-health); }
+  66.65%, 83.3% { background: var(--byte-pixel-mustard); }
+  83.31%, 100% { background: var(--byte-pixel-brand); }
+}
+@keyframes byte-pixel-cycle-blue {
+  0%, 16.66% { background: var(--byte-pixel-blue); }
+  16.67%, 33.32% { background: var(--byte-pixel-cooking); }
+  33.33%, 49.98% { background: var(--byte-pixel-health); }
+  49.99%, 66.64% { background: var(--byte-pixel-mustard); }
+  66.65%, 83.3% { background: var(--byte-pixel-brand); }
+  83.31%, 100% { background: var(--byte-pixel-crust); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .byte-page-loading-cursor,
+  .byte-page-loading-cursor > span {
+    animation: none !important;
+    transition: none;
+  }
 }
 
 
@@ -851,6 +1179,15 @@ html[lang="fa"] {
     border-color var(--dur-key) var(--ease-key),
     color var(--dur-key) var(--ease-key);
 }
+.pressable.back-to-top-key {
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key),
+    background-color var(--dur-key) var(--ease-key),
+    border-color var(--dur-key) var(--ease-key),
+    color var(--dur-key) var(--ease-key),
+    opacity 180ms ease;
+}
 .pressable:hover:not(:disabled) {
   transform: translate(var(--byte-lift-x), -2px);
   box-shadow: var(--shadow-hard-lg);
@@ -1037,8 +1374,55 @@ samp {
   line-height: 1.9;
   font-weight: 400;
 }
+
+/* Coffee ratio control: the recommended method window is supplied as a
+   mustard band; the square thumb follows BYTE's tactile control language. */
+.coffee-ratio-slider {
+  appearance: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.coffee-ratio-slider:active {
+  cursor: grabbing;
+}
+.coffee-ratio-slider:focus-visible {
+  outline: 3px solid var(--color-brand-deep);
+  outline-offset: 4px;
+}
+.coffee-ratio-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  background: transparent;
+}
+.coffee-ratio-slider::-moz-range-track {
+  height: 8px;
+  border: 0;
+  background: transparent;
+}
+.coffee-ratio-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-mustard);
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+.coffee-ratio-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-ink);
+  border-radius: 0;
+  background: var(--color-mustard);
+  box-shadow: 2px 2px 0 var(--color-ink);
+}
+
 @media (min-width: 768px) {
   .cook-text {
     font-size: 1.5rem;
   }
+}
+
+/* Empty kicker slots are hidden when a section has no eyebrow label. */
+p:empty {
+  display: none;
 }

@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { useLanguage } from "@/context/language-context";
-import { getVertical, type RecipeFamily } from "@/data/client";
+import { type RecipeFamily, useContent } from "@/data/client";
 import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
 import { sortRecipes, type RecipeSort } from "@/lib/recipes-sort";
 import {
@@ -38,6 +38,7 @@ export function CreatorScreen({
   /** I7 — referral tier badge (optional) */
   tier?: ReferralTier;
 }) {
+  const { getVertical } = useContent();
   const { isFa } = useLanguage();
   const [vertical, setVertical] = useState<string>("all");
   const [sort, setSort] = useState<ScreenSort>("newest");

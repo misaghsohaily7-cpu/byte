@@ -27,6 +27,13 @@ import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 
 type Variation = AdminRecipeFull["variations"][number];
 
+const MODE_STAGE_OPTIONS = [
+  ["prep", "Cook · آماده‌سازی"], ["heat", "Cook · حرارت"], ["cook", "Cook · پخت"], ["rest", "Cook · استراحت"], ["serve", "Cook · سرو"],
+  ["mix", "Bake · مخلوط‌کردن"], ["ferment", "Bake · تخمیر"], ["shape", "Bake · شکل‌دهی"], ["proof", "Bake · استراحت نهایی"], ["preheat", "Bake · پیش‌گرم‌کردن"], ["bake", "Bake · پخت"], ["cool", "Bake · خنک‌کردن"],
+  ["bloom", "Brew · بلوم"], ["pour", "Brew · ریزش"], ["steep", "Brew · خیساندن"], ["finish", "Brew · پایان"],
+  ["build", "Mix · ساخت"], ["shake", "Mix · شیک"], ["stir", "Mix · هم‌زدن"], ["blend", "Mix · مخلوط‌کردن"], ["strain", "Mix · صاف‌کردن"], ["garnish", "Mix · تزئین"],
+] as const;
+
 /**
  * STEPS WIZARD (R4b-1) — number-first: «این دستور چند مرحله دارد؟» → N
  * numbered cards (01…0N), bilingual text, optional timer_min, PRO TIP
@@ -221,7 +228,46 @@ export function StepsWizard({
                 <CharMeter value={s.text_en} max={STEP_TEXT_MAX} />
               </div>
             </div>
-            <div className="mt-2 flex flex-wrap items-start gap-4">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+                Guided mode stage
+                <select
+                  aria-label={`guided mode stage for step ${i + 1}`}
+                  value={s.mode_stage ?? ""}
+                  onChange={(e) => patchStep(i, { mode_stage: (e.target.value || undefined) as typeof s.mode_stage })}
+                  className={cn(numCls, "w-full px-2 text-xs")}
+                >
+                  <option value="">No specialized stage</option>
+                  {MODE_STAGE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+                Precise timer (seconds)
+                <Input
+                  inputMode="numeric"
+                  min={1}
+                  max={86400}
+                  aria-label={`duration seconds for step ${i + 1}`}
+                  value={String(s.duration_seconds ?? "")}
+                  onChange={(e) => {
+                    const value = e.target.value.trim() ? Math.floor(toNumber(e.target.value)) : undefined;
+                    patchStep(i, { duration_seconds: value && value > 0 ? value : undefined });
+                  }}
+                  className={cn(numCls, "w-full px-2 text-right")}
+                />
+              </label>
+              <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+                Brew water added (g)
+                <Input
+                  inputMode="decimal"
+                  min={0}
+                  max={200000}
+                  aria-label={`water added grams for step ${i + 1}`}
+                  value={String(s.water_add_g ?? "")}
+                  onChange={(e) => patchStep(i, { water_add_g: e.target.value.trim() ? toNumber(e.target.value) : undefined })}
+                  className={cn(numCls, "w-full px-2 text-right")}
+                />
+              </label>
               <div className="flex flex-wrap items-center gap-4">
                 <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
                   <Timer className="h-3.5 w-3.5" aria-hidden /> timer (min)
@@ -238,6 +284,8 @@ export function StepsWizard({
                   <Switch checked={!!s.is_pro_tip} onCheckedChange={(c) => patchStep(i, { is_pro_tip: c })} />
                 </label>
               </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-start gap-4">
               {/* Rail E9 Win 4 — optional per-step photo (existing media library) */}
               <div className="ms-auto">
                 <StepImagePicker

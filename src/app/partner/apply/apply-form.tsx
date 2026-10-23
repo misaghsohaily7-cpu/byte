@@ -5,10 +5,10 @@
  * Login is enforced server-side; slug auto-suggests from the business
  * name (editable + live-taken feedback via the POST 409), verticals are
  * multi-select chips (article-tags pattern), logo uploads through
- * /api/partner/upload into public/partners/.
+ * /api/partner/upload through the configured media storage adapter.
  */
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -17,18 +17,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { getVerticals } from "@/data/client";
+import type { Vertical } from "@/data/types";
 
-export function PartnerApplyForm({ userName }: { userName: string }) {
+export function PartnerApplyForm({ userName, verticals }: { userName: string; verticals: Vertical[] }) {
   const router = useRouter();
   const { toast } = useToast();
-  const verticals = useMemo(() => {
-    try {
-      return getVerticals();
-    } catch {
-      return [];
-    }
-  }, []);
+
 
   const [businessName, setBusinessName] = useState("");
   const [slug, setSlug] = useState("");
@@ -124,9 +118,7 @@ export function PartnerApplyForm({ userName }: { userName: string }) {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10" dir="ltr">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-        {"// PARTNER.APPLY"}
-      </p>
+      
       <h1 className="mt-1 font-display text-3xl font-bold">
         همکاری با بایت <span className="font-mono text-sm uppercase tracking-widest text-ink-soft">· partner application</span>
       </h1>

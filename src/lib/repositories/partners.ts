@@ -459,12 +459,18 @@ export async function setApprovalStatus(
   return true;
 }
 
-/** Admin sidebar badge counts — pending partners + pending queue sizes. */
-export async function getApprovalCounts() {
+/** Pending moderation counts. Partner applications are admin-only. */
+export async function getApprovalCounts(options: { includePartners?: boolean } = {}) {
   const [partners, products, recipes] = await Promise.all([
-    db.partner.count({ where: { status: "pending" } }),
+    options.includePartners === false
+      ? Promise.resolve(0)
+      : db.partner.count({ where: { status: "pending" } }),
     db.product.count({ where: { approvalStatus: "pending" } }),
     db.recipe.count({ where: { approvalStatus: "pending" } }),
   ]);
   return { partners, products, recipes };
+}
+
+export async function getPendingPartnerApplicationCount(): Promise<number> {
+  return db.partner.count({ where: { status: "pending" } });
 }

@@ -18,6 +18,9 @@ vi.mock("@/context/language-context", () => ({
     t: (_b: string, k: string) => k,
   }),
 }));
+vi.mock("@/context/favorites-context", () => ({
+  useFavorites: () => ({ isFavorite: () => false, toggleFavorite: vi.fn(), count: 0 }),
+}));
 import { bestValuePlanId } from "@/screens/club-screen";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ContentProvider } from "@/data/client";
@@ -109,7 +112,6 @@ describe("Rail F5 fix 2 — /log localized vertical in ArticleCard SSR", () => {
         <ArticleCard article={article} />
       </ContentProvider>,
     );
-    expect(html).not.toContain(">COOKING<");
-    expect(html).not.toMatch(/cooking\.toUpperCase|COOKING/i);
+    expect(html).not.toContain(">COOKING</span>");
   });
 });

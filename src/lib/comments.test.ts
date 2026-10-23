@@ -6,6 +6,8 @@ const validComment = {
   text: "Good recipe",
   createdAt: "2026-10-20T08:00:00.000Z",
   authorName: "Reader",
+  authorUsername: null,
+  authorHref: null,
   isStaff: false,
 };
 

@@ -41,9 +41,7 @@ export default async function JoinPage({
     <div className="mx-auto w-full max-w-2xl px-4 py-12 sm:px-6" dir="ltr">
       <JoinRefStore code={code} />
 
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-        {"// YOU'RE INVITED"}
-      </p>
+      
       <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
         🎁 {referrer.name ?? `@${referrer.instagramHandle}`} invited you to BYTE
       </h1>

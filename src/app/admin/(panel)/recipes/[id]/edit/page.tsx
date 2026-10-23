@@ -53,6 +53,7 @@ export default async function RecipeEditPage({
       canPublish={!isCreator}
       family={{
         id: recipe.id,
+        secondaryVerticalIds: recipe.secondaryVerticalIds,
         slug: recipe.slug,
         titleFa: recipe.titleFa,
         titleEn: recipe.titleEn,
@@ -106,6 +107,10 @@ export default async function RecipeEditPage({
         metaDescriptionFa: recipe.metaDescriptionFa,
         metaDescriptionEn: recipe.metaDescriptionEn,
         variations: recipe.variations.map((v) => ({
+          servings: v.servings,
+          measureMode: v.measureMode,
+          targetPieces: v.targetPieces,
+          targetWeightPerPieceG: v.targetWeightPerPieceG,
           id: v.id,
           slug: v.slug,
           nameFa: v.nameFa,

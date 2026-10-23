@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getArticles, getProducts, getRecipes, getTags } from "@/data";
+import { getArticles, getProducts, getRecipes, getTags, getVerticals } from "@/data";
 import { listPublicPlaylists } from "@/lib/repositories/playlists";
 
 /**
@@ -27,12 +27,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/contact", priority: 0.5, changeFrequency: "monthly" },
   ];
 
-  const [recipes, articles, tags, products, playlists] = await Promise.all([
+  const [recipes, articles, tags, products, playlists, verticals] = await Promise.all([
     getRecipes(),
     getArticles(),
     getTags(),
     getProducts(),
     listPublicPlaylists(),
+    getVerticals(),
   ]);
 
   return [
@@ -41,6 +42,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: entry.changeFrequency,
       priority: entry.priority,
+    })),
+    ...verticals.map((vertical) => ({
+      url: `${BASE}/worlds/${encodeURIComponent(vertical.id)}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
     })),
     ...recipes.map((recipe) => ({
       url: `${BASE}/recipes/${recipe.slug}`,

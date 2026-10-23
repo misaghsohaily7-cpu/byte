@@ -16,6 +16,10 @@ import type { AuthorOption } from "@/lib/repositories/users";
 import type { CalculatorFormulaItem, CalculatorIngredient } from "@/hooks/use-nutrition-calculator";
 
 export type VariationLite = {
+  servings?: number | null;
+  measureMode?: "bakers" | "standard" | "ratio";
+  targetPieces?: number;
+  targetWeightPerPieceG?: number;
   id: string;
   slug: string;
   nameFa: string;

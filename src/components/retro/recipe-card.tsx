@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Utensils } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVertical, type RecipeFamily } from "@/data/client";
+import { UI, type RecipeFamily, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
@@ -12,6 +12,7 @@ import { KcalBadge } from "@/components/recipe/recipe-nutrition";
 import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
 import { Surface } from "@/components/ui/surface";
+import { FavoriteButton } from "@/components/retro/favorite-button";
 
 /**
  * Shared recipe FAMILY card — used on the /recipes listing grid,
@@ -29,6 +30,7 @@ export function RecipeCard({
   /** UI5 — absent on surfaces that don't provide the SSR index (e.g. home) */
   nutrition?: RecipeCalorieSummary;
 }) {
+  const { getVertical } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
   const difficulty = UI.difficulty as Record<string, string>;
@@ -37,7 +39,12 @@ export function RecipeCard({
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   return (
-    <Surface variant="raised" interactive className="group flex flex-col">
+    <Surface
+      {...color.data}
+      variant="raised"
+      interactive
+      className="recipe-card group relative flex flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors"
+    >
       {/* D1 — never a placeholder/"Z" logo on public: a vertical-tinted panel */}
       <Link href={`/recipes/${recipe.slug}`} aria-label={isFa ? recipe.title_fa : recipe.title_en}>
         {isPlaceholderImage(recipe.image) ? (
@@ -56,6 +63,7 @@ export function RecipeCard({
           />
         )}
       </Link>
+      <FavoriteButton slug={recipe.slug} type="recipe" />
       <div className="flex flex-1 flex-col p-4">
         <Link
           href={`/recipes/${recipe.slug}`}
@@ -112,7 +120,7 @@ export function RecipeCard({
         {recipe.tags.length > 0 && (
           <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap justify-start gap-1.5">
             {recipe.tags.slice(0, 3).map((tag) => (
-              <TagChip key={tag} slug={tag} />
+              <TagChip key={tag} slug={tag} className="recipe-card-tag" />
             ))}
           </div>
         )}

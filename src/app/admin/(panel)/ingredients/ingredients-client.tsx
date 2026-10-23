@@ -17,9 +17,8 @@
  * is_flour, type === "water" → is_water. One source of truth — the registry
  * type — shared by this manager AND the Bread Builder; they cannot drift.
  *
- * CANONICAL FACTOR REFERENCE (display-only, per owner spec): water 1.00 ·
- * milk 0.87 · yogurt 0.85 · egg 0.75. The REAL values are the rows below —
- * this is where milk gets its 0.87. No logic reads the reference line.
+ * A water factor is an approximate water-content adjustment used only in
+ * bakery dough hydration for ingredients assigned to the LIQUIDS group.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -70,7 +69,7 @@ import {
 
 /* back-compat surface (Rail 10 split): tests and rail-9 integration tests
  * import these names from ./ingredients-client — keep them resolvable here. */
-export { needsMapping, patchPayloadFromDraft } from "./ingredient-shared";
+export { needsMapping, patchPayloadFromDraft, usesDoughWaterFactor } from "./ingredient-shared";
 export { PromotionQueue } from "./promotion-queue";
 export { BulkBar } from "./bulk-bar";
 export type { IngredientRow, EditDraft, BulkBarDraft } from "./ingredient-shared";
@@ -79,6 +78,15 @@ import type { BulkBarDraft, CreateFormState, EditDraft, IngredientRow, TagOpt, V
 
 const bulkEmptyDraftLocal = (): BulkBarDraft => ({ verticalIds: [], groups: {}, tagSlugs: [], overwrite: false });
 const bulkEmptyCreateLocal = (): CreateFormState => ({ ...EMPTY_CREATE });
+
+function normalizeIngredientSearch(value: string): string {
+  return value
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/\u064a/g, "ی")
+    .replace(/\u0643/g, "ک")
+    .trim();
+}
 
 export function IngredientsClient() {
   const { toast } = useToast();
@@ -119,12 +127,20 @@ export function IngredientsClient() {
   const searchParams = useSearchParams();
   const vertical = searchParams.get("vertical") ?? "all";
   const tagFilter = searchParams.get("tag") ?? "";
-  function setFilter(key: "vertical" | "tag", value: string) {
+  const typeFilter = searchParams.get("type") ?? "all";
+  const query = searchParams.get("q") ?? "";
+  const missingUnitOnly = searchParams.get("unit") === "missing";
+  function setFilter(key: "vertical" | "tag" | "type" | "q" | "unit", value: string) {
     const next = new URLSearchParams(searchParams.toString());
-    if (!value || value === "all") next.delete(key);
+    if (!value || value === "all" || (key === "unit" && value !== "missing")) next.delete(key);
     else next.set(key, value);
     // switching worlds resets the tag narrowing (relevant tags differ)
     if (key === "vertical") next.delete("tag");
+    router.replace(next.toString() ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
+  }
+  function clearFilters() {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const key of ["vertical", "tag", "type", "q", "unit"]) next.delete(key);
     router.replace(next.toString() ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
   }
 
@@ -238,21 +254,31 @@ export function IngredientsClient() {
   /* R2a — the honest visible set: ONE world's ingredients (+shared), then an
      optional facet-tag narrowing. Vertical relevance lives in the SAME pure
      filter the builder picker uses (single source of the rule). */
+  const typeOptions = useMemo(
+    () => [...new Set(rows.map((r) => r.type.trim().toLowerCase()).filter(Boolean))].sort(),
+    [rows],
+  );
+  const missingUnitCount = useMemo(() => rows.filter((r) => !r.unit?.trim()).length, [rows]);
   const visibleRows = useMemo(() => {
     const mapped = rows.map((r) => ({ ...r, verticals: r.verticalIds }));
-    if (vertical === "all") {
-      return tagFilter ? mapped.filter((r) => r.tagSlugs.includes(tagFilter)) : mapped;
-    }
-    // the vertical universe for the SHARED interpretation: registry rows,
-    // falling back to every connected id while they load
-    const allVids = verticals.length ? verticals.map((v) => v.id) : [...new Set(rows.flatMap((r) => r.verticalIds))];
-    let list =
-      vertical === "shared"
+    let list = mapped;
+    if (vertical !== "all") {
+      // the vertical universe for the SHARED interpretation: registry rows,
+      // falling back to every connected id while they load
+      const allVids = verticals.length ? verticals.map((v) => v.id) : [...new Set(rows.flatMap((r) => r.verticalIds))];
+      list = vertical === "shared"
         ? mapped.filter((r) => isSharedAcrossWorlds(r, allVids))
         : sortByRelevance(filterIngredientsForVertical(mapped, vertical), vertical);
+    }
     if (tagFilter) list = list.filter((r) => r.tagSlugs.includes(tagFilter));
+    if (typeFilter !== "all") list = list.filter((r) => r.type.trim().toLowerCase() === typeFilter);
+    if (missingUnitOnly) list = list.filter((r) => !r.unit?.trim());
+    const needle = normalizeIngredientSearch(query);
+    if (needle) {
+      list = list.filter((r) => normalizeIngredientSearch(`${r.id} ${r.nameFa} ${r.nameEn}`).includes(needle));
+    }
     return list;
-  }, [rows, vertical, tagFilter, verticals]);
+  }, [rows, vertical, tagFilter, typeFilter, query, missingUnitOnly, verticals]);
 
   /* data-driven tag chips: only slugs actually present on the VISIBLE rows,
      grouped with the task's preferred groups first — no dead chips (honesty,
@@ -425,8 +451,8 @@ export function IngredientsClient() {
         </div>
       </div>
 
-      <div className="border-2 border-line bg-surface-dim p-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-        canonical water-factor reference (display only): water 1.00 · milk 0.87 · yogurt 0.85 · egg 0.75 — real values live in the rows below
+      <div className="border-2 border-line bg-surface-dim p-2 font-mono text-[10px] tracking-wide text-ink-soft">
+        Dough-water factors only affect bakery or pastry formulas when the ingredient&apos;s group is LIQUIDS. They approximate water content; they do not change calories or other recipe calculations.
       </div>
 
       {tab === "registry" && (
@@ -453,6 +479,36 @@ export function IngredientsClient() {
               {label}
             </button>
           ))}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_minmax(10rem,14rem)_auto] sm:items-center">
+          <label className="sr-only" htmlFor="ingredient-search">Search ingredients by Persian name, English name, or ID</label>
+          <input
+            id="ingredient-search"
+            type="search"
+            value={query}
+            onChange={(e) => setFilter("q", e.target.value)}
+            placeholder="Search name or ID · جست‌وجوی ماده"
+            className="h-9 min-w-0 border-2 border-ink bg-surface px-3 font-mono text-xs text-ink placeholder:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"
+          />
+          <label className="sr-only" htmlFor="ingredient-type-filter">Filter ingredients by category</label>
+          <select
+            id="ingredient-type-filter"
+            value={typeFilter}
+            onChange={(e) => setFilter("type", e.target.value)}
+            className="h-9 min-w-0 border-2 border-ink bg-surface px-2 font-mono text-xs font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"
+          >
+            <option value="all">All categories · همه دسته‌ها</option>
+            {typeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
+          </select>
+          <label className="flex min-h-9 items-center gap-2 border-2 border-line bg-surface px-2 font-mono text-[10px] font-bold uppercase tracking-wide text-ink">
+            <input
+              type="checkbox"
+              checked={missingUnitOnly}
+              onChange={(e) => setFilter("unit", e.target.checked ? "missing" : "")}
+              className="h-4 w-4 accent-[var(--color-brand)]"
+            />
+            Missing unit · {missingUnitCount}
+          </label>
         </div>
         {tagChips.length > 0 && (
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter ingredients by facet tag">
@@ -514,7 +570,7 @@ export function IngredientsClient() {
         onToggleSelected={toggleSelected}
         onEdit={(g) => { setPromoting(false); setEditing(toDraft(g, dietarySlugs)); }}
         onDelete={(g) => setPendingDelete(g)}
-        onClearFilters={() => setFilter("vertical", "all")}
+        onClearFilters={clearFilters}
       />
       </>
       )}
@@ -606,7 +662,7 @@ export function IngredientsClient() {
               )}
               {pendingDelete && pendingDelete.usageCount > 0 && (
                 <>
-                  {pendingDelete.nameEn} ({pendingDelete.type}, factor {pendingDelete.waterFactor.toFixed(2)}) — used in{" "}
+                  {pendingDelete.nameEn} ({pendingDelete.type}) — used in{" "}
                   <strong className="text-ink">{pendingDelete.usageCount} formula rows</strong>. Deletion is blocked while in use.
                   {/* Rail E7 — show WHICH recipes, not just how many */}
                   <UsagePreview items={usage.items} loading={usage.loading} />

@@ -10,6 +10,9 @@ declare module "next-auth" {
     user: {
       id: string;
       role: string;
+      username: string | null;
+      /** Google sessions must choose a public handle before using account features. */
+      usernameRequired: boolean;
       /** session version — bumped on password change/reset (R5a) */
       sver: number;
     } & DefaultSession["user"];
@@ -18,6 +21,7 @@ declare module "next-auth" {
   interface User {
     role?: string;
     sessionVersion?: number;
+    username?: string | null;
   }
 }
 
@@ -26,5 +30,8 @@ declare module "next-auth/jwt" {
     id?: string;
     role?: string;
     sver?: number;
+    username?: string | null;
+    usernameRequired?: boolean;
+    identityProvider?: "credentials" | "google";
   }
 }

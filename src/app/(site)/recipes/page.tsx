@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { UI, getRecipes, getVertical } from "@/data";
+import { UI } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { RecipesScreen } from "@/screens/recipes-screen";
 import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import { matchesRecipeFilters } from "@/lib/public-content-filters";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -19,7 +21,7 @@ export const revalidate = 60;
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ vertical?: string | string[] }>;
+  searchParams: Promise<{ vertical?: string | string[]; q?: string | string[] }>;
 }): Promise<Metadata> {
   const ui = UI.recipes as Record<string, string>;
   const { vertical: vp } = await searchParams;
@@ -27,7 +29,8 @@ export async function generateMetadata({
   // ONT1 — a filtered world swaps in its bilingual hero subtitle (FA default)
   let description = ui.sub_fa ?? ui.sub_en;
   if (verticalParam) {
-    const v = await getVertical(verticalParam);
+    const snapshot = await buildSiteSnapshot();
+    const v = snapshot.verticals.find((item) => item.id === verticalParam);
     if (v?.subtitle_fa) description = v.subtitle_fa;
     else if (v?.subtitle_en) description = v.subtitle_en;
   }
@@ -41,14 +44,23 @@ export async function generateMetadata({
 export default async function RecipesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vertical?: string | string[] }>;
+  searchParams: Promise<{ vertical?: string | string[]; q?: string | string[] }>;
 }) {
   /* SEO1c — ItemList describes the canonical directory. Search and facet
      query strings are shareable UI state, not separate indexable collections. */
-  const { vertical: vp } = await searchParams;
+  const { vertical: vp, q: qp } = await searchParams;
   const verticalParam = Array.isArray(vp) ? vp[0] : vp;
-  const all = await getRecipes();
-  const vertical = verticalParam ? await getVertical(verticalParam) : undefined;
+  const queryParam = Array.isArray(qp) ? qp[0] ?? "" : qp ?? "";
+  const snapshot = await buildSiteSnapshot();
+  const all = snapshot.recipes;
+  const ingredientsById = new Map(snapshot.ingredients.map((ingredient) => [ingredient.id, ingredient]));
+  const tagsBySlug = new Map(snapshot.tags.map((tag) => [tag.slug, tag]));
+  const recipeSearchMatches = queryParam.trim()
+    ? all.filter((recipe) => matchesRecipeFilters(recipe, { query: queryParam }, ingredientsById, tagsBySlug)).map((recipe) => recipe.slug)
+    : undefined;
+  const vertical = verticalParam
+    ? snapshot.verticals.find((item) => item.id === verticalParam)
+    : undefined;
   const jsonLd = buildItemListJsonLd(
     all.map((recipe) => ({
       name: recipe.title_fa,
@@ -83,7 +95,7 @@ export default async function RecipesPage({
           </div>
         }
       >
-        <RecipesScreen nutritionIndex={nutritionIndex} verticalToken={vertical?.color ?? "mustard"} />
+        <RecipesScreen nutritionIndex={nutritionIndex} verticalToken={vertical?.color ?? "mustard"} recipeSearchMatches={recipeSearchMatches} />
       </Suspense>
     </>
   );

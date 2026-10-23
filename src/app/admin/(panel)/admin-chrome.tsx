@@ -31,7 +31,9 @@ import {
   Wand2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { navModeFor, type NavMode } from "@/lib/influencer-access";
+import { approvalBadgeCount, type AdminApprovalCounts } from "@/lib/admin-approval-badges";
 
 /**
  * AdminChrome (R4a) — utilitarian shell: DARK INK sidebar + CREAM content
@@ -168,41 +170,22 @@ function PendingBadge() {
   );
 }
 
-/**
- * PartnerPendingBadge (PHASE 3A) — pending partner applications +
- * pending partner submissions, next to the Approvals nav item. Same
- * best-effort contract as PendingBadge: nothing renders at zero.
- */
-function PartnerPendingBadge() {
-  const [n, setN] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/admin/approvals?scope=counts", { cache: "no-store" });
-        if (res.ok) {
-          const data = (await res.json()) as { counts?: { partners?: number; products?: number; recipes?: number } };
-          const total = (data.counts?.partners ?? 0) + (data.counts?.products ?? 0) + (data.counts?.recipes ?? 0);
-          if (alive) setN(total);
-        }
-      } catch {
-        /* badge is best-effort */
-      }
-    };
-    void load();
-    // PHASE 3A-UX — light "new submission" notification: the badge refreshes
-    // every 60s while an admin sits on any panel page (no toast, by design —
-    // the number appearing IS the notification).
-    const interval = window.setInterval(() => void load(), 60_000);
-    return () => {
-      alive = false;
-      window.clearInterval(interval);
-    };
-  }, []);
-  if (n === null || n <= 0) return null;
+function ApprovalBadges({
+  href,
+  counts,
+}: {
+  href: string;
+  counts: AdminApprovalCounts | null;
+}) {
+  const destination = href === "/admin/partners" ? "partners" : "approvals";
+  const n = approvalBadgeCount(destination, counts);
+  if (n <= 0) return null;
+  const label = href === "/admin/partners"
+    ? `${n} partner applications pending review`
+    : `${n} recipes or products pending approval`;
   return (
     <span
-      aria-label={`${n} partner items pending review`}
+      aria-label={label}
       className="ml-auto shrink-0 bg-brand px-1.5 py-px font-mono text-[9px] font-bold leading-4 text-ink"
     >
       {n}
@@ -210,14 +193,44 @@ function PartnerPendingBadge() {
   );
 }
 
+function useApprovalCounts(enabled: boolean) {
+  const [counts, setCounts] = useState<AdminApprovalCounts | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/admin/approvals?scope=counts", { cache: "no-store" });
+        if (res.ok) {
+          const data = (await res.json()) as { counts?: AdminApprovalCounts };
+          if (alive) setCounts(data.counts ?? {});
+        }
+      } catch {
+        /* best-effort badge refresh */
+      }
+    };
+    void load();
+    const interval = window.setInterval(() => void load(), 60_000);
+    window.addEventListener("byte:approvals-updated", load);
+    return () => {
+      alive = false;
+      window.clearInterval(interval);
+      window.removeEventListener("byte:approvals-updated", load);
+    };
+  }, [enabled]);
+  return counts;
+}
+
 function NavLinkItem({
   item,
   compact,
   drafts,
+  approvalCounts,
 }: {
   item: NavItem;
   compact: boolean;
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
+  approvalCounts: AdminApprovalCounts | null;
 }) {
   const pathname = usePathname();
   const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
@@ -245,7 +258,9 @@ function NavLinkItem({
         </span>
       )}
       {item.href === "/admin/comments" && <PendingBadge />}
-      {item.href === "/admin/approvals" && <PartnerPendingBadge />}
+      {(item.href === "/admin/approvals" || item.href === "/admin/partners") && (
+        <ApprovalBadges href={item.href} counts={approvalCounts} />
+      )}
     </>
   );
   const base = cn(
@@ -274,10 +289,12 @@ function NavLinks({
   compact = false,
   mode,
   drafts,
+  approvalCounts,
 }: {
   compact?: boolean;
   mode: NavMode;
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
+  approvalCounts: AdminApprovalCounts | null;
 }) {
   /* I2 — influencers get ONLY the creator deck. Editors/admins keep the
      WORKSPACE/MODERATION/REGISTRIES/OWNERS groups (editors trimmed to the
@@ -295,7 +312,7 @@ function NavLinks({
     return (
       <nav aria-label="Admin sections" className="flex items-center gap-1 overflow-x-auto">
         {groups.flatMap((g) => g.items).map((item) => (
-          <NavLinkItem key={item.href} item={item} compact drafts={drafts} />
+          <NavLinkItem key={item.href} item={item} compact drafts={drafts} approvalCounts={approvalCounts} />
         ))}
       </nav>
     );
@@ -309,7 +326,7 @@ function NavLinks({
           </p>
           <div className="flex flex-col gap-1">
             {g.items.map((item) => (
-              <NavLinkItem key={item.href} item={item} compact={false} drafts={drafts} />
+              <NavLinkItem key={item.href} item={item} compact={false} drafts={drafts} approvalCounts={approvalCounts} />
             ))}
           </div>
         </div>
@@ -340,6 +357,7 @@ export function AdminChrome({
      I2 — influencers get the creator deck, everyone else the staff deck. */
   const mode = navModeFor(role);
   const isCreator = mode === "influencer";
+  const approvalCounts = useApprovalCounts(!isCreator);
   return (
     <div
       dir="ltr"
@@ -348,14 +366,14 @@ export function AdminChrome({
       {/* ── dark ink sidebar (≥lg) ─────────────────────────────── */}
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r-2 border-ink bg-ink p-4 text-cream lg:flex">
         <div className="mb-6">
-          <p className="font-mono text-sm font-bold tracking-widest">
-            BYTE<span className="text-brand">{"//"}</span>{isCreator ? "CREATOR" : "ADMIN"}
+          <p className="flex items-center font-mono text-sm font-bold tracking-widest">
+            <ByteWordmark className="font-mono text-sm font-bold tracking-widest text-cream" />
           </p>
           <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-cream/50">
             {isCreator ? "creator studio" : "content control room"}
           </p>
         </div>
-        <NavLinks mode={mode} drafts={isCreator ? undefined : drafts} />
+        <NavLinks mode={mode} drafts={isCreator ? undefined : drafts} approvalCounts={approvalCounts} />
         <div className="mt-auto space-y-3 pt-4">
           <div className="border border-cream/25 p-2">
             <p className="truncate font-mono text-[11px] font-bold">{userName || "staff"}</p>
@@ -385,7 +403,7 @@ export function AdminChrome({
         <div className="mb-2 flex items-center justify-between">
           <p className="flex items-center gap-1.5 font-mono text-xs font-bold tracking-widest">
             <Cookie className="h-4 w-4 text-brand" aria-hidden />
-            BYTE<span className="text-brand">{"//"}</span>{isCreator ? "CREATOR" : "ADMIN"}
+            <ByteWordmark className="font-mono text-xs font-bold tracking-widest text-cream" />
           </p>
           <div className="flex items-center gap-2">
             <a href="/" aria-label="View site" className="p-1.5 text-cream/80 hover:text-cream">
@@ -401,7 +419,7 @@ export function AdminChrome({
             </button>
           </div>
         </div>
-        <NavLinks compact mode={mode} drafts={isCreator ? undefined : drafts} />
+        <NavLinks compact mode={mode} drafts={isCreator ? undefined : drafts} approvalCounts={approvalCounts} />
       </div>
 
       {/* ── cream content area + footer strip (D2) ───────────────── */}

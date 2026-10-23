@@ -1,0 +1,1663 @@
+[
+  {
+    "slug": "herb-basil-fresh",
+    "nameFa": "ریحان تازه",
+    "nameEn": "Fresh Basil",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "drinks": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "herb-mint-fresh",
+    "nameFa": "نعناع تازه",
+    "nameEn": "Fresh Mint",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "drinks": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "herb-tarragon-fresh",
+    "nameFa": "ترخون تازه",
+    "nameEn": "Fresh Tarragon",
+    "type": "herb",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "herb-chives-fresh",
+    "nameFa": "پیازچه کوهی (چایوز)",
+    "nameEn": "Fresh Chives",
+    "type": "herb",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "herb-oregano-fresh",
+    "nameFa": "ارگانو تازه",
+    "nameEn": "Fresh Oregano",
+    "type": "herb",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "herb-sage-fresh",
+    "nameFa": "مریم‌گلی تازه",
+    "nameEn": "Fresh Sage",
+    "type": "herb",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "herb-bay-leaf-dried",
+    "nameFa": "برگ بو خشک",
+    "nameEn": "Dried Bay Leaves",
+    "type": "herb",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "herb-fenugreek-fresh",
+    "nameFa": "شنبلیله تازه",
+    "nameEn": "Fresh Fenugreek Leaves",
+    "type": "herb",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "HERBS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "spice-coriander-seed",
+    "nameFa": "تخم گشنیز",
+    "nameEn": "Coriander Seeds",
+    "type": "spice",
+    "verticals": [
+      "cooking",
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "SEASONING",
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "spice-fennel-seed",
+    "nameFa": "تخم رازیانه",
+    "nameEn": "Fennel Seeds",
+    "type": "spice",
+    "verticals": [
+      "cooking",
+      "bakery",
+      "pastry",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "SEASONING",
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS",
+      "drinks": "SPICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "spice-mustard-seed",
+    "nameFa": "دانه خردل",
+    "nameEn": "Mustard Seeds",
+    "type": "spice",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SEASONING"
+    },
+    "tags": {
+      "allergen": [
+        "mustard"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "spice-fenugreek-seed",
+    "nameFa": "تخم شنبلیله",
+    "nameEn": "Fenugreek Seeds",
+    "type": "spice",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SEASONING"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "nigella-seeds",
+    "nameFa": "سیاهدانه",
+    "nameEn": "Nigella Seeds (Black Seeds)",
+    "type": "seed",
+    "verticals": [
+      "cooking",
+      "bakery"
+    ],
+    "groups": {
+      "cooking": "GARNISH",
+      "bakery": "NUTS_SEEDS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "star-anise",
+    "nameFa": "انیسون ستاره‌ای",
+    "nameEn": "Star Anise",
+    "type": "spice",
+    "verticals": [
+      "cooking",
+      "bakery",
+      "pastry",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "SEASONING",
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS",
+      "drinks": "SPICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "allspice",
+    "nameFa": "فلفل جامائیکایی",
+    "nameEn": "Allspice",
+    "type": "spice",
+    "verticals": [
+      "cooking",
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "SEASONING",
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "ginger-powder",
+    "nameFa": "پودر زنجبیل",
+    "nameEn": "Ground Ginger",
+    "type": "spice",
+    "verticals": [
+      "cooking",
+      "bakery",
+      "pastry",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "SEASONING",
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS",
+      "drinks": "SPICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "garlic-powder",
+    "nameFa": "پودر سیر",
+    "nameEn": "Garlic Powder",
+    "type": "spice",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SEASONING"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "onion-powder",
+    "nameFa": "پودر پیاز",
+    "nameEn": "Onion Powder",
+    "type": "spice",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SEASONING"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "oregano-dried",
+    "nameFa": "ارگانو خشک",
+    "nameEn": "Dried Oregano",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "basil-dried",
+    "nameFa": "ریحان خشک",
+    "nameEn": "Dried Basil",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "ginger-root",
+    "nameFa": "زنجبیل تازه",
+    "nameEn": "Fresh Ginger Root",
+    "type": "produce",
+    "verticals": [
+      "cooking",
+      "drinks",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "VEGETABLES",
+      "drinks": "GARNISH",
+      "pastry": "FILLINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "green-onion",
+    "nameFa": "پیازچه",
+    "nameEn": "Green Onion (Scallion)",
+    "type": "produce",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "VEGETABLES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "lemon",
+    "nameFa": "لیموترش زرد",
+    "nameEn": "Lemon",
+    "type": "fruit",
+    "verticals": [
+      "cooking",
+      "drinks",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "GARNISH",
+      "drinks": "JUICES",
+      "pastry": "FILLINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "lime",
+    "nameFa": "لایم (لیموترش سبز)",
+    "nameEn": "Lime",
+    "type": "fruit",
+    "verticals": [
+      "cooking",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "GARNISH",
+      "drinks": "JUICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "avocado",
+    "nameFa": "آووکادو",
+    "nameEn": "Avocado",
+    "type": "fruit",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "GARNISH"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "pineapple",
+    "nameFa": "آناناس",
+    "nameEn": "Pineapple",
+    "type": "fruit",
+    "verticals": [
+      "cooking",
+      "drinks",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "GARNISH",
+      "drinks": "JUICES",
+      "pastry": "FILLINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "rice-flour",
+    "nameFa": "آرد برنج",
+    "nameEn": "Rice Flour",
+    "type": "flour",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "FLOURS",
+      "pastry": "FLOURS",
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "chickpea-flour",
+    "nameFa": "آرد نخودچی",
+    "nameEn": "Chickpea Flour",
+    "type": "flour",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "FLOURS",
+      "pastry": "FLOURS",
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "rye-flour",
+    "nameFa": "آرد چاودار",
+    "nameEn": "Rye Flour",
+    "type": "flour",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "FLOURS",
+      "pastry": "FLOURS"
+    },
+    "tags": {
+      "allergen": [
+        "gluten"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "oat-flour",
+    "nameFa": "آرد جو دوسر",
+    "nameEn": "Oat Flour",
+    "type": "flour",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "FLOURS",
+      "pastry": "FLOURS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "almond-flour",
+    "nameFa": "آرد بادام",
+    "nameEn": "Almond Flour",
+    "type": "flour",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "FLOURS",
+      "pastry": "FLOURS"
+    },
+    "tags": {
+      "allergen": [
+        "tree-nut"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "cornmeal",
+    "nameFa": "آرد ذرت زبر (پولنتا)",
+    "nameEn": "Cornmeal (Polenta)",
+    "type": "grain",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FLOURS",
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "semolina-flour",
+    "nameFa": "آرد سمولینا",
+    "nameEn": "Semolina Flour",
+    "type": "flour",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "FLOURS",
+      "pastry": "FLOURS",
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [
+        "gluten"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "tapioca-starch",
+    "nameFa": "نشاسته تاپیوکا",
+    "nameEn": "Tapioca Starch",
+    "type": "additive",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "OTHER",
+      "cooking": "OTHER"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "potato-starch",
+    "nameFa": "نشاسته سیب‌زمینی",
+    "nameEn": "Potato Starch",
+    "type": "additive",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "OTHER",
+      "cooking": "OTHER"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "vital-wheat-gluten",
+    "nameFa": "گلوتن گندم حیاتی",
+    "nameEn": "Vital Wheat Gluten",
+    "type": "additive",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "OTHER"
+    },
+    "tags": {
+      "allergen": [
+        "gluten"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "cream-cheese",
+    "nameFa": "پنیر خامه‌ای",
+    "nameEn": "Cream Cheese",
+    "type": "dairy",
+    "verticals": [
+      "cooking",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "OTHER",
+      "pastry": "DAIRY"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "sour-cream",
+    "nameFa": "خامه ترش",
+    "nameEn": "Sour Cream",
+    "type": "dairy",
+    "verticals": [
+      "cooking",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "OTHER",
+      "pastry": "DAIRY"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "buttermilk",
+    "nameFa": "باترمیلک",
+    "nameEn": "Buttermilk",
+    "type": "dairy",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "DAIRY",
+      "cooking": "OTHER"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "parmesan-cheese",
+    "nameFa": "پنیر پارمزان",
+    "nameEn": "Parmesan Cheese",
+    "type": "dairy",
+    "verticals": [
+      "bakery",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "cooking": "OTHER"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "paneer",
+    "nameFa": "پنیر هندی (پنیر تازه)",
+    "nameEn": "Paneer (Indian Fresh Cheese)",
+    "type": "dairy",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "OTHER"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "condensed-milk",
+    "nameFa": "شیر عسلی (شیر تغلیظ‌شده شیرین)",
+    "nameEn": "Sweetened Condensed Milk",
+    "type": "dairy",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "coffee",
+      "drinks"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "DAIRY",
+      "coffee": "MILK",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "evaporated-milk",
+    "nameFa": "شیر تبخیرشده بدون شکر",
+    "nameEn": "Evaporated Milk",
+    "type": "dairy",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "coffee",
+      "drinks"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "DAIRY",
+      "coffee": "MILK",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "greek-yogurt",
+    "nameFa": "ماست یونانی",
+    "nameEn": "Greek Yogurt",
+    "type": "dairy",
+    "verticals": [
+      "cooking",
+      "pastry"
+    ],
+    "groups": {
+      "cooking": "OTHER",
+      "pastry": "DAIRY"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "black-beans",
+    "nameFa": "لوبیا سیاه",
+    "nameEn": "Black Beans",
+    "type": "legume",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "cannellini-beans",
+    "nameFa": "لوبیا کانلینی سفید",
+    "nameEn": "Cannellini Beans",
+    "type": "legume",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "black-eyed-peas",
+    "nameFa": "لوبیا چشم‌بلبلی",
+    "nameEn": "Black-Eyed Peas",
+    "type": "legume",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "soybeans",
+    "nameFa": "دانه سویا",
+    "nameEn": "Soybeans",
+    "type": "legume",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "BASE"
+    },
+    "tags": {
+      "allergen": [
+        "soy"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "tofu",
+    "nameFa": "توفو",
+    "nameEn": "Tofu",
+    "type": "protein",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [
+        "soy"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "tempeh",
+    "nameFa": "تمپه",
+    "nameEn": "Tempeh",
+    "type": "protein",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [
+        "soy"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "peanuts",
+    "nameFa": "بادام‌زمینی",
+    "nameEn": "Peanuts",
+    "type": "nut",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "pastry": "NUTS_SEEDS",
+      "cooking": "GARNISH"
+    },
+    "tags": {
+      "allergen": [
+        "peanut"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "pine-nuts",
+    "nameFa": "دانه کاج (چلغوزه)",
+    "nameEn": "Pine Nuts",
+    "type": "nut",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "pastry": "NUTS_SEEDS",
+      "cooking": "GARNISH"
+    },
+    "tags": {
+      "allergen": [
+        "tree-nut"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "pecans",
+    "nameFa": "پکان",
+    "nameEn": "Pecans",
+    "type": "nut",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "pastry": "NUTS_SEEDS",
+      "cooking": "GARNISH"
+    },
+    "tags": {
+      "allergen": [
+        "tree-nut"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "chicken-stock",
+    "nameFa": "آب مرغ (استاک مرغ)",
+    "nameEn": "Chicken Stock",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "vegetable-stock",
+    "nameFa": "آب سبزیجات (استاک سبزیجات)",
+    "nameEn": "Vegetable Stock",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "beef-stock",
+    "nameFa": "آب گوشت (استاک گوشت گاو)",
+    "nameEn": "Beef Stock",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "tomato-paste",
+    "nameFa": "رب گوجه‌فرنگی",
+    "nameEn": "Tomato Paste",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "tomato-passata",
+    "nameFa": "پوره گوجه‌فرنگی (پاساتا)",
+    "nameEn": "Tomato Passata",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "miso-paste",
+    "nameFa": "خمیر میسو",
+    "nameEn": "Miso Paste",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [
+        "soy"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "mayonnaise",
+    "nameFa": "سس مایونز",
+    "nameEn": "Mayonnaise",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [
+        "egg"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "ketchup",
+    "nameFa": "سس کچاپ",
+    "nameEn": "Ketchup",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "rice-vinegar",
+    "nameFa": "سرکه برنج",
+    "nameEn": "Rice Vinegar",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "red-wine-vinegar",
+    "nameFa": "سرکه انگور قرمز",
+    "nameEn": "Red Wine Vinegar",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "hoisin-sauce",
+    "nameFa": "سس هویسین",
+    "nameEn": "Hoisin Sauce",
+    "type": "liquid",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "SAUCE"
+    },
+    "tags": {
+      "allergen": [
+        "soy",
+        "gluten"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "tamarind-paste",
+    "nameFa": "خمیر تمرهندی",
+    "nameEn": "Tamarind Paste",
+    "type": "liquid",
+    "verticals": [
+      "cooking",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "SAUCE",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "orange-blossom-water",
+    "nameFa": "عرق بهارنارنج",
+    "nameEn": "Orange Blossom Water",
+    "type": "liquid",
+    "verticals": [
+      "pastry",
+      "drinks"
+    ],
+    "groups": {
+      "pastry": "LIQUIDS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "instant-yeast",
+    "nameFa": "خمیرمایه فوری",
+    "nameEn": "Instant Yeast",
+    "type": "leaven",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "LEAVENING",
+      "pastry": "LEAVENERS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "powdered-sugar",
+    "nameFa": "پودر قند",
+    "nameEn": "Powdered Sugar",
+    "type": "sweetener",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "coffee"
+    ],
+    "groups": {
+      "bakery": "SWEETENERS",
+      "pastry": "SUGARS",
+      "coffee": "SWEETENERS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "vanilla-bean",
+    "nameFa": "غلاف وانیل",
+    "nameEn": "Vanilla Bean",
+    "type": "spice",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "coffee",
+      "drinks"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "FLAVORINGS",
+      "coffee": "SPICES",
+      "drinks": "SPICES"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "chocolate-chips",
+    "nameFa": "چیپس شکلات تلخ",
+    "nameEn": "Dark Chocolate Chips",
+    "type": "additive",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "TOPPINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "white-chocolate",
+    "nameFa": "شکلات سفید",
+    "nameEn": "White Chocolate",
+    "type": "additive",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "TOPPINGS"
+    },
+    "tags": {
+      "allergen": [
+        "milk"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "egg-white",
+    "nameFa": "سفیده تخم‌مرغ",
+    "nameEn": "Egg White",
+    "type": "egg",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "EGGS",
+      "cooking": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [
+        "egg"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "egg-yolk",
+    "nameFa": "زرده تخم‌مرغ",
+    "nameEn": "Egg Yolk",
+    "type": "egg",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "ADD-INS",
+      "pastry": "EGGS",
+      "cooking": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [
+        "egg"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "sweet-basil-seeds",
+    "nameFa": "تخم شربتی (دانه ریحان)",
+    "nameEn": "Sweet Basil Seeds (Tukhm-e Sharbati)",
+    "type": "seed",
+    "verticals": [
+      "drinks"
+    ],
+    "groups": {
+      "drinks": "GARNISH"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "matcha-powder",
+    "nameFa": "پودر ماچا",
+    "nameEn": "Matcha Powder",
+    "type": "spice",
+    "verticals": [
+      "coffee",
+      "drinks",
+      "pastry"
+    ],
+    "groups": {
+      "coffee": "SPICES",
+      "drinks": "SPICES",
+      "pastry": "FLAVORINGS"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "ground-coffee",
+    "nameFa": "قهوه آسیاب‌شده",
+    "nameEn": "Ground Coffee",
+    "type": "other",
+    "verticals": [
+      "coffee",
+      "drinks"
+    ],
+    "groups": {
+      "coffee": "BEANS",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "coconut-cream",
+    "nameFa": "کرم نارگیل",
+    "nameEn": "Coconut Cream",
+    "type": "liquid",
+    "verticals": [
+      "cooking",
+      "pastry",
+      "coffee",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "SAUCE",
+      "pastry": "LIQUIDS",
+      "coffee": "OTHER",
+      "drinks": "BASE"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "anchovies-canned",
+    "nameFa": "آنچوی کنسروی",
+    "nameEn": "Canned Anchovies",
+    "type": "protein",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "PROTEIN"
+    },
+    "tags": {
+      "allergen": [
+        "fish"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "black-sesame-seeds",
+    "nameFa": "کنجد سیاه",
+    "nameEn": "Black Sesame Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "pastry": "NUTS_SEEDS",
+      "cooking": "GARNISH"
+    },
+    "tags": {
+      "allergen": [
+        "sesame"
+      ],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  },
+  {
+    "slug": "avocado-oil",
+    "nameFa": "روغن آووکادو",
+    "nameEn": "Avocado Oil",
+    "type": "fat",
+    "verticals": [
+      "cooking"
+    ],
+    "groups": {
+      "cooking": "FAT"
+    },
+    "tags": {
+      "allergen": [],
+      "dietary": []
+    },
+    "unit": "g",
+    "densityGperMl": null
+  }
+]

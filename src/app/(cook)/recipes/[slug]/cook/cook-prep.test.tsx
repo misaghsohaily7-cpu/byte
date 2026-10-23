@@ -6,7 +6,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/data/client", () => ({
-  getIngredient: (id: string) => ({ id, name_fa: "آرد", name_en: "Flour" }),
+  useContent: () => ({ getIngredient: (id: string) => ({ id, name_fa: "آرد", name_en: "Flour" }) }),
 }));
 
 import { PrepPanel } from "./cook-screen";
@@ -19,6 +19,17 @@ const rows: ScaledRow[] = [
   { ingredient: "bread-flour", amount: 100, scaled: 500, displayUnit: "g" },
   { ingredient: "water", amount: 65, scaled: 325, displayUnit: "g" },
 ];
+const guideVariation = {
+  id: "v1", slug: "classic", name_fa: "اصلی", name_en: "Classic", source: "",
+  formula: { target: { pieces: 1, weight_per_piece_g: 500 }, items: [] },
+  fermentation: { time_h: 12, temp_c: 8, type: "cold" },
+  steps: [], measure_mode: "standard" as const,
+};
+const guideRecipe = {
+  slug: "drink", title_fa: "نوشیدنی", title_en: "Drink", vertical: "drinks", category: "", difficulty: "easy" as const,
+  prep_min: 0, cook_min: 0, description_fa: "", description_en: "", story_fa: [], story_en: [], image: "", tags: [],
+  variations: [guideVariation], related_recipe_ids: [], related_article_ids: [], related_product_ids: [], servings: 4,
+};
 
 const render = (props: Partial<React.ComponentProps<typeof PrepPanel>>) =>
   clean(
@@ -72,6 +83,47 @@ describe("CM1 — prep scaler is mode-aware", () => {
   it("does not allow starting an empty recipe", () => {
     const html = render({ stepsAvailable: false });
     expect(html).toContain("disabled");
-    expect(html).toContain("This recipe has no cooking steps yet.");
+    expect(html).toContain("This guide has no steps yet.");
+  });
+
+  it("shows oven data and mode choices in Bake mode", () => {
+    const html = render({
+      recipe: guideRecipe,
+      variation: { ...guideVariation, baking_profile: { tempC: 220, timeMin: 35, note: "Fan off" } },
+      guidedMode: "bake",
+      availableModes: ["cook", "bake"],
+    });
+    expect(html).toContain("BAKE PROFILE");
+    expect(html).toContain("220°C");
+    expect(html).toContain("Fan off");
+    expect(html).toContain("Start baking");
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  it("shows Brew parameters and scaled pour totals without inventing values", () => {
+    const recipe = { ...guideRecipe, brew_params: { temp_c: 93, grind_en: "medium", ratio_label: "1:16" } };
+    const variation = {
+      ...guideVariation,
+      measure_mode: "ratio" as const,
+      ratio_label: "1:16",
+      formula: { target: { pieces: 1, weight_per_piece_g: 500 }, items: [] },
+      steps: [{ text_fa: "بلوم", text_en: "Bloom", mode_stage: "bloom" as const, duration_seconds: 35, water_add_g: 45 }],
+    };
+    const html = render({ recipe, variation, guidedMode: "brew", availableModes: ["cook", "brew"] });
+    expect(html).toContain("BREW PARAMETERS");
+    expect(html).toContain("1:16");
+    expect(html).toContain("medium");
+    expect(html).toContain("45 g");
+    expect(html).toContain("Start brewing");
+  });
+
+  it("shows Mix glass, ice and serving temperature", () => {
+    const recipe = { ...guideRecipe, serve_params: { glass_en: "Highball", ice: true as const, serve_temp: "cold" as const } };
+    const html = render({ recipe, variation: guideVariation, guidedMode: "mix", availableModes: ["cook", "mix"] });
+    expect(html).toContain("SERVING DETAILS");
+    expect(html).toContain("Highball");
+    expect(html).toContain("Ice");
+    expect(html).toContain("Cold");
+    expect(html).toContain("Start mixing");
   });
 });

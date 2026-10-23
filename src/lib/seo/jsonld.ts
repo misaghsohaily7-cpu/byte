@@ -143,6 +143,7 @@ export const RecipeLdFamilySchema = z.object({
   /** storage path ("/img/x.svg") or absolute URL */
   image: z.string().min(1),
   authorName: z.string().nullish(),
+  authorUsername: z.string().nullish(),
   /** ISO strings — caller maps row.createdAt / row.updatedAt */
   datePublished: z.string().nullish(),
   dateModified: z.string().nullish(),
@@ -278,7 +279,11 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
     inLanguage: lang,
     image: recipeImageUrls(f.image, base),
     author: f.authorName?.trim()
-      ? { "@type": "Person", name: f.authorName.trim() }
+      ? {
+          "@type": "Person",
+          name: f.authorUsername ? `@${f.authorUsername}` : f.authorName.trim(),
+          ...(f.authorUsername ? { url: `${base}/members/${encodeURIComponent(f.authorUsername)}` } : {}),
+        }
       : { "@type": "Organization", name: "BYTE", url: base },
     datePublished: f.datePublished ?? undefined,
     dateModified: f.dateModified ?? undefined,
@@ -334,7 +339,7 @@ export const ArticleLdSchema = z.object({
   dateModified: z.string().nullish(),
   /** public author projection (name always present, title/slug optional) */
   author: z
-    .object({ name: z.string().min(1), title: z.string().nullish(), slug: z.string().min(1) })
+    .object({ name: z.string().min(1), title: z.string().nullish(), slug: z.string().min(1).nullish(), username: z.string().nullish() })
     .nullish(),
   tags: z.array(z.object({ name_fa: z.string(), name_en: z.string() })).max(60).default([]),
 });
@@ -370,9 +375,11 @@ export function buildArticleJsonLd({ article, lang, baseUrl }: ArticleJsonLdInpu
     author: a.author
       ? {
           "@type": "Person",
-          name: a.author.name,
+          name: a.author.username ? `@${a.author.username}` : a.author.name,
           ...(a.author.title?.trim() ? { jobTitle: a.author.title.trim() } : {}),
-          url: `${base}/writers/${a.author.slug}`,
+          ...(a.author.username
+            ? { url: `${base}/members/${encodeURIComponent(a.author.username)}` }
+            : a.author.slug ? { url: `${base}/writers/${a.author.slug}` } : {}),
         }
       : { "@type": "Organization", name: "BYTE" },
     publisher: { "@type": "Organization", name: "BYTE", url: base },

@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { VERTICAL_THEME_TOKENS, getVerticalColor, verticalVar, dataVertical } from "@/lib/vertical-colors";
+import { VERTICAL_THEME_TOKENS, canonicalVerticalColor, getVerticalColor, verticalVar, dataVertical } from "@/lib/vertical-colors";
 
 async function css(): Promise<string> {
   return readFile(path.join(process.cwd(), "src/app/globals.css"), "utf8");
@@ -32,6 +32,7 @@ describe("Rail F4 — vertical theming", () => {
     expect(src).toContain('[data-theme="dark"] [data-vertical="mustard"]');
     expect(src).toContain('[data-theme="dark"] [data-vertical="cooking"],');
     expect(src).toContain('[data-theme="dark"] [data-vertical="health"] {');
+    expect(src).toContain('[data-theme="dark"] [data-vertical="blue"] {');
   });
 
   it("the page-wide focus ring consumes the active world palette", async () => {
@@ -51,6 +52,11 @@ describe("Rail F4 — vertical theming", () => {
   it("unknown tokens fall back to mustard (legacy honesty rule)", () => {
     const c = getVerticalColor("brand-new-unknown");
     expect(c.data).toEqual({ "data-vertical": "mustard" });
+  });
+
+  it("normalizes legacy drinks rows to the new blue palette", () => {
+    expect(canonicalVerticalColor("drinks", "leaf")).toBe("blue");
+    expect(canonicalVerticalColor("bakery", "mustard")).toBe("mustard");
   });
 
   it("verticalVar + dataVertical helpers hit the documented shapes", () => {

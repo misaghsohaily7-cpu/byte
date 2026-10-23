@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { rateLimit } from "./rate-limit";
+import { createRateLimiter, rateLimit } from "./rate-limit";
 
 /* Pure in-memory limiter over Date.now() — fake timers make the window
    deterministic. Unique keys per test keep the module-level buckets isolated. */
@@ -46,5 +46,16 @@ describe("rateLimit", () => {
     expect(rateLimit("iso:a", 1, 60_000)).toBe(true);
     expect(rateLimit("iso:a", 1, 60_000)).toBe(false);
     expect(rateLimit("iso:b", 1, 60_000)).toBe(true);
+  });
+
+  it("caps distinct keys and recovers when their windows expire", () => {
+    let now = T0;
+    const limited = createRateLimiter({ maxKeys: 2, now: () => now });
+    expect(limited("a", 2, 1000)).toBe(true);
+    expect(limited("b", 2, 1000)).toBe(true);
+    expect(limited("c", 2, 1000)).toBe(false);
+    expect(limited("a", 2, 1000)).toBe(true);
+    now += 1001;
+    expect(limited("c", 2, 1000)).toBe(true);
   });
 });

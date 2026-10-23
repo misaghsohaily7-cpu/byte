@@ -10,7 +10,6 @@
  */
 import { Shapes } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 import type { IngredientRow } from "./ingredient-shared";
 
@@ -85,11 +84,16 @@ export function PromotionQueue({
                     <Button
                       variant="outline"
                       onClick={() => onDelete(g)}
-                      disabled={busy === "delete"}
-                      className={cn(
-                        "min-h-[30px] border-2 px-2 font-mono text-[10px] font-bold uppercase",
-                        g.usageCount > 0 ? "border-brand-deep text-brand-deep" : "border-ink text-ink-soft",
-                      )}
+                      disabled={busy === "delete" || g.usageCount > 0}
+                      aria-label={g.usageCount > 0
+                        ? `Cannot delete ${g.nameEn || g.nameFa}: used in ${g.usageCount} recipe row${g.usageCount === 1 ? "" : "s"}`
+                        : `Delete ${g.nameEn || g.nameFa}`}
+                      title={g.usageCount > 0
+                        ? `Used in ${g.usageCount} recipe row${g.usageCount === 1 ? "" : "s"}; remove it from those recipes first`
+                        : "Delete ingredient"}
+                      className={`min-h-[30px] border-2 px-2 font-mono text-[10px] font-bold uppercase ${g.usageCount > 0
+                        ? "cursor-not-allowed border-ink-soft bg-cream text-ink-soft opacity-60 shadow-none hover:bg-cream hover:text-ink-soft"
+                        : "border-brand-deep bg-surface text-brand-deep hover:bg-brand-deep hover:text-surface"}`}
                     >
                       Delete · <span dir="rtl">حذف</span>
                     </Button>

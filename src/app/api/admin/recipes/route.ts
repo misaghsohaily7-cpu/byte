@@ -45,6 +45,8 @@ export async function GET(request: Request) {
 }
 
 const createSchema = z.object({
+  servings: z.number().int().min(1).max(9999).optional(),
+  secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
   titleFa: z.string().trim().min(2).max(120),
   titleEn: z.string().trim().min(2).max(120),
   verticalId: z.string().min(1),
@@ -96,6 +98,8 @@ export async function POST(request: Request) {
     const isWizard = Array.isArray(parsed.data.ingredients) || Array.isArray(parsed.data.steps);
     if (isWizard) {
       const created = await createCreatorRecipe({
+        servings: parsed.data.servings,
+        secondaryVerticalIds: parsed.data.secondaryVerticalIds,
         titleFa: parsed.data.titleFa,
         titleEn: parsed.data.titleEn,
         verticalId: parsed.data.verticalId,
@@ -114,6 +118,8 @@ export async function POST(request: Request) {
     /* I2 — legacy quick-create: an influencer's recipe is ALWAYS attributed
        to them; editors/admins leave the author unset (assigned in the editor). */
     const created = await createAdminRecipe({
+      servings: parsed.data.servings,
+      secondaryVerticalIds: parsed.data.secondaryVerticalIds,
       titleFa: parsed.data.titleFa,
       titleEn: parsed.data.titleEn,
       verticalId: parsed.data.verticalId,

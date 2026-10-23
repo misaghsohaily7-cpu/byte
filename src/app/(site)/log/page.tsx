@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { UI, getArticles } from "@/data";
+import { UI } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
+import { articleSearchText, matchesSearchTerms } from "@/lib/public-content-filters";
 import { LogScreen } from "@/screens/log-screen";
 import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
 
@@ -27,10 +29,21 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function LogPage() {
-  /* SEO1c — ItemList of the PUBLISHED notes (getArticles already gates),
+export default async function LogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  /* SEO1c — ItemList of published notes from the shared public snapshot,
      newest first, through the single @/lib/seo/jsonld source. */
-  const articles = await getArticles();
+  const snapshot = await buildSiteSnapshot();
+  const { articles } = snapshot;
+  const params = await searchParams;
+  const query = Array.isArray(params.q) ? params.q[0] ?? "" : params.q ?? "";
+  const tagsBySlug = new Map(snapshot.tags.map((tag) => [tag.slug, tag]));
+  const articleSearchMatches = query.trim()
+    ? articles.filter((article) => matchesSearchTerms(articleSearchText(article, tagsBySlug), query)).map((article) => article.slug)
+    : undefined;
   const jsonLd = buildItemListJsonLd(
     articles.map((a) => ({ name: a.title_fa, url: `/log/${a.slug}`, image: a.cover })),
     SITE_URL,
@@ -53,7 +66,7 @@ export default async function LogPage() {
           </div>
         }
       >
-        <LogScreen />
+        <LogScreen articleSearchMatches={articleSearchMatches} />
       </Suspense>
     </>
   );

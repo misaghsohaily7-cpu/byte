@@ -35,11 +35,17 @@ export function dataVertical(token: string): Record<string, string> {
 
 /** the token list vertical-colors + globals.css agree on. */
 export const VERTICAL_THEME_TOKENS = [
-  "mustard", "brand", "crust", "leaf", "olive", "cooking", "health",
+  "mustard", "brand", "crust", "leaf", "blue", "olive", "cooking", "health",
 ] as const;
 
 export function isVerticalThemeToken(token: string): token is ColorToken {
   return (VERTICAL_THEME_TOKENS as readonly string[]).includes(token);
+}
+
+/** Canonical palette for a vertical; the id override also repairs old DB rows. */
+export function canonicalVerticalColor(verticalId: string, storedColor?: string | null): ColorToken {
+  if (verticalId === "drinks") return "blue";
+  return storedColor && isVerticalThemeToken(storedColor) ? storedColor : "mustard";
 }
 
 const VAR_CHIP =
@@ -50,6 +56,7 @@ const VERTICAL_COLORS: Record<string, VerticalColorTheme> = {
   brand: { data: dataVertical("brand"), bg: VAR_CHIP, text: "text-[var(--vertical-text)]", chip: VAR_CHIP },
   crust: { data: dataVertical("crust"), bg: VAR_CHIP, text: "text-[var(--vertical-text)]", chip: VAR_CHIP },
   leaf: { data: dataVertical("leaf"), bg: VAR_CHIP, text: "text-[var(--vertical-text)]", chip: VAR_CHIP },
+  blue: { data: dataVertical("blue"), bg: VAR_CHIP, text: "text-[var(--vertical-text)]", chip: VAR_CHIP },
   olive: { data: dataVertical("olive"), bg: VAR_CHIP, text: "text-[var(--vertical-text)]", chip: VAR_CHIP },
   cooking: { data: dataVertical("cooking"), bg: VAR_CHIP, text: "text-[var(--vertical-text)]", chip: VAR_CHIP },
   health: { data: dataVertical("health"), bg: VAR_CHIP, text: "text-[var(--vertical-text)]", chip: VAR_CHIP },

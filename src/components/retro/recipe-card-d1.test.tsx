@@ -9,6 +9,9 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/context/language-context", () => ({
   useLanguage: () => ({ lang: "fa" as const, isFa: true, dir: "rtl" as const, t: (_b: string, k: string) => k }),
 }));
+vi.mock("@/context/favorites-context", () => ({
+  useFavorites: () => ({ isFavorite: () => false, toggleFavorite: vi.fn(), count: 0 }),
+}));
 
 import { ContentProvider } from "@/data/client";
 import type { RecipeFamily } from "@/data/client";
@@ -69,6 +72,13 @@ describe("D1 — RecipeCard public cleanup", () => {
 
   it("real image still renders an <img>", () => {
     expect(render("/img/barbari.svg", 4)).toContain("/img/barbari.svg");
+  });
+
+  it("shows an accessible empty heart for the recipe family", () => {
+    const html = render("/img/barbari.svg", 0);
+    expect(html).toContain('aria-label="افزودن به علاقه‌مندی‌ها"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html).toContain('data-favorite-active="false"');
   });
 
   it("zero nutrition coverage → no kcal chip", () => {

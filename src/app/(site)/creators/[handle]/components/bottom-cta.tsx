@@ -15,9 +15,7 @@ export function BottomCta({ creator }: { creator: CreatorPublic }) {
   return (
     <section className="border-t-2 border-ink bg-cream">
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-12 text-center sm:px-6">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-          {"// KEEP.COOKING"}
-        </p>
+        
         <h2 dir="ltr" className="font-display text-2xl font-bold sm:text-3xl">Love these recipes?</h2>
         <p dir="ltr" className="max-w-[50ch] text-ink-soft">
           Follow{" "}

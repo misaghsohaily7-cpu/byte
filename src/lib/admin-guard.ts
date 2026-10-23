@@ -23,6 +23,7 @@ async function liveRole(): Promise<
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
   if (!userId) return null;
+  if (session.user.usernameRequired) return null;
   const live = await getLiveUser(userId);
   if (!live) return null;
   if (!sessionVersionMatches(session?.user?.sver, live)) return null;
@@ -39,6 +40,9 @@ export async function requirePanel(): Promise<
       ok: false,
       res: NextResponse.json({ error: "unauthorized" }, { status: 401 }),
     };
+  }
+  if (session?.user?.usernameRequired) {
+    return { ok: false, res: NextResponse.json({ error: "username_required" }, { status: 428 }) };
   }
   const live = await getLiveUser(userId);
   // R5a: session-version gate — a password change/reset elsewhere kills
@@ -129,6 +133,9 @@ export async function requireAdmin(): Promise<
       ok: false,
       res: NextResponse.json({ error: "unauthorized" }, { status: 401 }),
     };
+  }
+  if (session?.user?.usernameRequired) {
+    return { ok: false, res: NextResponse.json({ error: "username_required" }, { status: 428 }) };
   }
   const live = await getLiveUser(userId);
   if (!live || !isAdminRole(live.role) || !sessionVersionMatches(session?.user?.sver, live)) {

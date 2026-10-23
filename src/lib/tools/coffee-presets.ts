@@ -1,7 +1,8 @@
 /**
  * A.1 — coffee brew presets for the ratio calculator (pure data, no DB).
- * Each method carries its own ratio window; the ratio control is bound to
- * that window and defaults to its middle.
+ * Each method carries its own recommended ratio window. The interactive
+ * control has a wider range so the recommendation guides without trapping
+ * the user.
  */
 
 export interface BilingualText {
@@ -111,6 +112,42 @@ export const BREW_METHODS: BrewMethod[] = [
 export function defaultRatio(method: BrewMethod): number {
   const [min, max] = method.ratioRange;
   return Math.round(((min + max) / 2) * 10) / 10;
+}
+
+export interface RatioControlRange {
+  min: number;
+  max: number;
+  step: number;
+}
+
+/**
+ * Practical free-adjustment range for each brew family. Espresso ratios are
+ * intentionally finer because small changes are meaningful there; other
+ * methods share a broad range and half-step magnetic snapping.
+ */
+export function ratioControlRange(method: BrewMethod): RatioControlRange {
+  return method.key === "espresso"
+    ? { min: 1, max: 4, step: 0.1 }
+    : { min: 1, max: 30, step: 0.5 };
+}
+
+/** Percent offsets for painting the recommended range on the slider track. */
+export function recommendedRatioTrackRange(
+  method: BrewMethod,
+  control = ratioControlRange(method),
+): [number, number] {
+  const [recommendedMin, recommendedMax] = method.ratioRange;
+  const span = control.max - control.min;
+  const toPercent = (value: number) =>
+    Math.max(0, Math.min(100, ((value - control.min) / span) * 100));
+  return [toPercent(recommendedMin), toPercent(recommendedMax)];
+}
+
+/** Snap an arbitrary value to the control's magnetic increment. */
+export function snapRatioToStep(value: number, step: number): number {
+  const decimals = step < 1 ? Math.max(0, `${step}`.split(".")[1]?.length ?? 0) : 0;
+  const snapped = Math.round(value / step) * step;
+  return Number(snapped.toFixed(decimals));
 }
 
 /** Mono ratio chip, e.g. ratio 15 → "1:15", ratio 2.5 → "1:2.5". */

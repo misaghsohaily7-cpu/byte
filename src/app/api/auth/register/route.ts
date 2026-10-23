@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals";
+import { usernameSchema } from "@/lib/username";
 
 /**
  * POST /api/auth/register — BYTE.ID account creation (C5-1).
@@ -20,6 +21,7 @@ import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals"
 
 const registerSchema = z.object({
   email: z.string().email(),
+  username: usernameSchema,
   name: z.string().trim().min(2).max(40),
   password: z.string().min(8).max(72),
   /* I7 — optional referral code (attaches the first verified referrer only) */
@@ -49,6 +51,7 @@ export async function POST(request: Request) {
   }
 
   const email = parsed.data.email.trim().toLowerCase();
+  const username = parsed.data.username;
   const name = parsed.data.name.trim();
   const password = parsed.data.password;
 
@@ -56,6 +59,9 @@ export async function POST(request: Request) {
     const existing = await db.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json({ error: "email_taken" }, { status: 409 });
+    }
+    if (await db.user.findUnique({ where: { username }, select: { id: true } })) {
+      return NextResponse.json({ error: "username_taken" }, { status: 409 });
     }
 
     const role = "user";
@@ -76,12 +82,17 @@ export async function POST(request: Request) {
 
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await db.user.create({
-      data: { email, name, passwordHash, role, referredBy, referredAt },
-      select: { id: true, email: true, name: true, role: true },
+      data: { email, username, name, passwordHash, role, referredBy, referredAt },
+      select: { id: true, email: true, username: true, name: true, role: true },
     });
 
     return NextResponse.json(user, { status: 201 });
   } catch (error) {
+    if ((error as { code?: string }).code === "P2002") {
+      const target = (error as { meta?: { target?: unknown } }).meta?.target;
+      const field = Array.isArray(target) && target.includes("username") ? "username_taken" : "email_taken";
+      return NextResponse.json({ error: field }, { status: 409 });
+    }
     console.error("[api/auth/register]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }

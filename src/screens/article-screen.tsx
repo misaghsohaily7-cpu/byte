@@ -15,14 +15,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Link2 } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
-import {
-  UI,
-  getArticleBySlug,
-  getArticles,
-  getReadingMinutes,
-  getRelatedRecipes,
-  getVertical,
-} from "@/data/client";
+import { UI, getReadingMinutes, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
@@ -37,6 +30,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 export function ArticleScreen({ slug }: { slug: string }) {
+  const { getArticleBySlug, getArticles, getRelatedRecipes, getVertical } = useContent();
   const { t, lang, isFa } = useLanguage();
   const ui = UI.log as Record<string, string>;
   const { toast } = useToast();
@@ -58,7 +52,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
     const a = getArticleBySlug(slug);
     setLiveTabTitle(a ? { fa: a.title_fa, en: a.title_en } : null);
     return () => setLiveTabTitle(null);
-  }, [slug]);
+  }, [slug, getArticleBySlug]);
 
 
   /* ---------------- not found: CRUMB state ---------------- */

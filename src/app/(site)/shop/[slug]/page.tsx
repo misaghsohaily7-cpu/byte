@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { getProducts, getPublicProductBySlug, normalizeFa } from "@/data";
 import { ProductScreen } from "@/screens/product-screen";
+import { ProductContentProvider } from "@/data/client";
 import { serializeJsonLd } from "@/lib/seo/jsonld";
 
 /**
@@ -122,7 +123,9 @@ export default async function ShopProductPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
-      <ProductScreen slug={slug} />
+      <ProductContentProvider product={product}>
+        <ProductScreen slug={slug} />
+      </ProductContentProvider>
     </>
   );
 }

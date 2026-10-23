@@ -1,4 +1,5 @@
 "use client";
+import { SecondaryVerticalPicker } from "@/components/recipe/secondary-vertical-picker";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,6 +36,8 @@ export function NewRecipeForm({
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugState, setSlugState] = useState<{ taken: boolean; suggestion: string } | null>(null);
   const [verticalId, setVerticalId] = useState(verticals[0]?.id ?? "");
+  const [servings, setServings] = useState("4");
+  const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   // slug auto-gen from EN title until the owner edits it
@@ -78,7 +81,7 @@ export function NewRecipeForm({
       const res = await fetch("/api/admin/recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titleFa, titleEn, verticalId, slug }),
+        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, servings: Number(servings), secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId) }),
       });
       const data = (await res.json()) as { id?: string; error?: string };
       if (res.status === 201 && data.id) {
@@ -148,6 +151,12 @@ export function NewRecipeForm({
               ))}
             </SelectContent>
           </Select>
+        </div>
+        <SecondaryVerticalPicker verticals={verticals} primary={verticalId} value={secondaryVerticalIds} onChange={setSecondaryVerticalIds} />
+        <div className="space-y-1.5">
+          <Label htmlFor="nr-servings">تعداد سروینگ پیش‌فرض / Default servings</Label>
+          <Input id="nr-servings" type="number" min={1} max={9999} step={1} required value={servings} onChange={(e) => setServings(e.target.value)} />
+          <p className="text-xs leading-6 text-ink-soft" dir="rtl">در ویرایش هر روایت می‌توان تعداد سروینگ مستقل تعیین کرد.</p>
         </div>
         <div className="flex gap-2 pt-2">
           <Button type="submit" disabled={!canCreate || busy}

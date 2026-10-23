@@ -61,6 +61,7 @@ describe("Rail F3 — family snapshot builder", () => {
     for (const patch of [
       { titleEn: "Renamed" },
       { servings: "6" },
+      { secondaryVerticalIds: ["cooking"] },
       { featured: true },
       { selectedTags: new Set(["vegan"]) },
       { nutrition: [{ label: "kcal" }] },

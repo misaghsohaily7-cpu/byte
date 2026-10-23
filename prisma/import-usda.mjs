@@ -2,7 +2,8 @@
  * import-usda.mjs — ONT3a: USDA FoodData Central fetch & STAGE (no DB writes).
  *
  * Reads the live registry's Ingredient rows (nameEn only — read-only), queries
- * the FoodData Central v1 API for the SR Legacy best match of each, extracts
+ * the FoodData Central v1 API across Foundation, SR Legacy, and Experimental
+ * data for each, extracts
  * the per-100g macronutrient panel, and stages everything to
  * data/ingredient-import-candidates.json for ONT3b (review + approve). The
  * registry DB is NEVER written: the script only reads, and it asserts the
@@ -10,14 +11,14 @@
  *
  * API (https://fdc.nal.usda.gov/api-guide.html — the documented endpoints are
  * /fdc/v1/, and /foods/search is a GET there):
- *   GET /fdc/v1/foods/search?api_key=K&query=Q&dataType=SR%20Legacy&pageSize=N
+ *   GET /fdc/v1/foods/search?api_key=K&query=Q&dataType=Foundation,SR%20Legacy,Experimental&pageSize=N
  *   GET /fdc/v1/food/{fdcId}?api_key=K
  * The search payload carries FLAT nutrient rows ({nutrientId,value,unitName});
  * the details payload NESTS them ({nutrient:{id,unitName}, amount}).
  * parseNutrients accepts BOTH shapes, so a failed details fetch can fall back
  * to the search payload without changing the parser.
  *
- * SR Legacy values are per 100 g by USDA convention — no portion math here,
+ * FDC reference values are per 100 g — no portion math here,
  * and no invented conversions: a nutrient in a unit we don't handle (e.g.
  * energy in kJ) is staged as null, not guessed (G1).
  *
@@ -44,6 +45,7 @@ const PANEL_KEYS = ["kcal", "protein", "carbs", "fat", "fiber"];
 /** unit → grams; energy is kept only in kcal (kJ is NOT converted — G1) */
 const UNIT_TO_GRAMS = { G: 1, MG: 1 / 1000 };
 const ENERGY_UNIT = "KCAL";
+const ENERGY_IDS_IN_PRIORITY = [1008, 2048, 2047]; // Legacy kcal, Atwater specific, Atwater general
 
 /* ── pure rules (exported; pinned by src/lib/importers/usda.test.ts) ── */
 
@@ -55,11 +57,19 @@ const ENERGY_UNIT = "KCAL";
  */
 export function parseNutrients(foodJson) {
   const out = { kcal: null, protein: null, carbs: null, fat: null, fiber: null };
+  const energyById = new Map();
   const rows = foodJson?.foodNutrients ?? [];
   for (const row of rows) {
     const id = row?.nutrient?.id ?? row?.nutrientId;
     const unit = String(row?.nutrient?.unitName ?? row?.unitName ?? "").toUpperCase();
     const raw = row?.amount ?? row?.value; // undefined on proximate header rows
+    if (ENERGY_IDS_IN_PRIORITY.includes(id)) {
+      energyById.set(
+        id,
+        typeof raw === "number" && Number.isFinite(raw) && unit === ENERGY_UNIT ? raw : null,
+      );
+      continue;
+    }
     const key = NUTRIENT_MAP[id];
     if (!key) continue; // not one of our five
     if (typeof raw !== "number" || !Number.isFinite(raw)) continue; // absent → null
@@ -69,6 +79,7 @@ export function parseNutrients(foodJson) {
         ? raw * UNIT_TO_GRAMS[unit]
         : null;
   }
+  out.kcal = ENERGY_IDS_IN_PRIORITY.map((id) => energyById.get(id)).find((value) => value != null) ?? null;
   return out;
 }
 
@@ -162,7 +173,7 @@ async function searchFoods(key, query, slug, { refresh }) {
   }
   const url = `${BASE}/foods/search?api_key=${encodeURIComponent(
     key,
-  )}&query=${encodeURIComponent(query)}&dataType=SR%20Legacy&pageSize=5`;
+  )}&query=${encodeURIComponent(query)}&dataType=Foundation%2CSR%20Legacy%2CExperimental&pageSize=5`;
   const json = await getJson(url);
   writeCache(searchCacheFileFor(slug), json);
   return json;
@@ -192,6 +203,11 @@ async function main() {
   const limit = Number(argValue(args, "--limit", 0)) || 0;
   const delay = Number(argValue(args, "--delay", 300)) || 300;
   const outPath = argValue(args, "--out", "prisma/data/ingredient-import-candidates.json");
+  const previousOutPath = path.join(process.cwd(), outPath);
+  const previousStage = existsSync(previousOutPath)
+    ? JSON.parse(readFileSync(previousOutPath, "utf8"))
+    : null;
+  const previousBySlug = new Map((previousStage?.candidates ?? []).map((c) => [c.slug, c]));
 
   const env = loadEnv();
   if (process.env.DATABASE_URL?.trim()) env.DATABASE_URL = process.env.DATABASE_URL.trim();
@@ -227,6 +243,7 @@ async function main() {
     for (let i = 0; i < rows.length; i++) {
       const { id: slug, nameEn } = rows[i];
       let fdcId = null;
+      let selectedFood = null;
       let matchQuality = "none";
       let nutrients = { kcal: null, protein: null, carbs: null, fat: null, fiber: null };
       try {
@@ -235,6 +252,7 @@ async function main() {
         matchQuality = matchQualityOf(foods, nameEn);
         const best = pickBestMatch(foods, nameEn);
         if (best) {
+          selectedFood = best;
           fdcId = best.fdcId;
           let food = null;
           try {
@@ -256,7 +274,20 @@ async function main() {
       else if (matchQuality === "close") closeN++;
       else noneN++;
 
-      candidates.push({ slug, nameEn, fdcId, matchQuality, nutrientsPer100: nutrients });
+      const previous = previousBySlug.get(slug);
+      const candidate = {
+        slug,
+        nameEn,
+        fdcId,
+        dataType: selectedFood?.dataType ?? null,
+        matchQuality,
+        nutrientsPer100: nutrients,
+      };
+      if (previous?.reviewed === true && previous.fdcId === fdcId) {
+        candidate.reviewed = true;
+        if (typeof previous.reviewNote === "string") candidate.reviewNote = previous.reviewNote;
+      }
+      candidates.push(candidate);
       const filled = PANEL_KEYS.filter((k) => nutrients[k] != null).length;
       console.log(
         `${matchQuality.toUpperCase().padEnd(6)} ${slug.padEnd(26)} fdc=${String(fdcId).padEnd(9)} ${filled}/5 nutrients`,
@@ -272,7 +303,8 @@ async function main() {
     const output = {
       meta: {
         fetchedAt: new Date().toISOString(),
-        source: "usda-sr-legacy",
+        source: "usda-fooddata-central",
+        dataTypes: ["Foundation", "SR Legacy", "Experimental"],
         license: "public-domain",
       },
       candidates,

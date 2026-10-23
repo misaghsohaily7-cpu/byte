@@ -30,6 +30,8 @@ const formulaRow = z.object({
 const editSchema = z.object({
   nameFa: z.string().trim().min(1).max(120),
   nameEn: z.string().trim().min(1).max(120),
+  difficulty: z.enum(["easy", "medium", "advanced", "professional"]).nullable().optional(),
+  servings: z.number().int().min(1).max(9999).nullable().optional(),
   source: z.string().max(200),
   targetPieces: z.number().int().min(1).max(1000),
   targetWeightPerPieceG: z.number().min(1).max(10_000),

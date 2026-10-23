@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import { createTagFull, listTagsWithUsage } from "@/lib/repositories/taxonomy";
+import { TAG_GROUP_VALUES } from "@/lib/tag-groups";
 
 /**
  * /api/admin/tags (R4b-2) — GET list with usage counts / POST create
@@ -23,6 +24,7 @@ const createSchema = z.object({
   nameFa: z.string().trim().min(1).max(60),
   nameEn: z.string().trim().max(60).optional(),
   slug: z.string().trim().max(60).optional(),
+  group: z.enum(TAG_GROUP_VALUES).nullable().optional(),
 });
 
 export async function POST(request: Request) {

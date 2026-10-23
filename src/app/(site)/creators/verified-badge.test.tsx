@@ -25,6 +25,7 @@ const content = {
 const creator = (isVerified: boolean, activityTier = "bronze"): CreatorPublic => ({
   id: "u1",
   name: "Chef Test",
+  username: "chef_test",
   instagramHandle: "chef_test",
   instagramFollowers: 50000,
   bioFa: "سرآشپز",

@@ -37,6 +37,8 @@ datasource db {
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
+  /// Public handle and alternate login identifier; nullable for legacy users.
+  username     String?  @unique
   name         String?
   passwordHash String?
   role         String   @default("user") // "user" | "staff" (legacy ≡ editor) | "editor" | "influencer" (I1) | "admin" (R4a)
@@ -174,6 +176,7 @@ model Vertical {
   updatedAt  DateTime @updatedAt
 
   recipes  Recipe[]
+  secondaryRecipes Recipe[] @relation("RecipeSecondaryVerticals")
   articles Article[]
   products Product[]
   /// PHASE 3A — partners operating in this world
@@ -190,9 +193,9 @@ model Ingredient {
   nameFa      String
   nameEn      String
   type        String // "flour" | "water" | "salt" | "leaven" | "fat" | "additive" (open)
-  /// Water-contribution factor for HYDRATION math (R4b-1 Bread Builder):
-  /// water=1.0, milk=0.87, yogurt=0.85, egg=0.75 — registry DATA, never
-  /// hardcoded in components (owner rule: no hardcoded formulas).
+    /// Approximate water-content factor used only by bakery dough hydration
+    /// for ingredients whose bakery group is LIQUIDS. It does not affect
+    /// nutrition or other recipe/tool calculations. Neutral default = 1.0.
   waterFactor Float    @default(1.0)
   /// measurement unit (R4b-2) — e.g. "g"; registry data, admin-managed
   unit        String?
@@ -204,7 +207,7 @@ model Ingredient {
   fatPer100g      Float?
   fiberPer100g    Float?
   /// ONT3b — provenance for the panel above: which source filled it
-  /// ("usda-sr-legacy" | "manual" | …) and when. Additive and NULL until a
+  /// ("usda-sr-legacy" | "usda-foundation" | "manual" | …) and when. Additive and NULL until a
   /// row is touched by an import or a curator — the panel itself stays the
   /// source of truth for "known vs unknown" (G1: NULL ≠ 0).
   nutritionSource    String?
@@ -260,6 +263,7 @@ model Recipe {
   slug        String   @unique
   verticalId  String
   vertical    Vertical @relation(fields: [verticalId], references: [id])
+  secondaryVerticals Vertical[] @relation("RecipeSecondaryVerticals")
   category    String? // raw JSON category — hierarchical Category links later
   titleFa     String
   titleEn     String
@@ -364,6 +368,10 @@ model RecipeVariation {
   fermentType  String
   fermentHours Float
   fermentTempC Float
+  /// Optional override for the family-level difficulty; null inherits Recipe.difficulty.
+  difficulty String?
+  /// Optional per-variation serving count; null inherits the recipe default.
+  servings Int?
   // method — bilingual StepBlock[] (CHANGE 3 shape) as JSON
   steps     Json
   published Boolean @default(true)
@@ -820,8 +828,9 @@ model PageView {
   @@index([date])
 }
 
-/// Durable per-day rollup written by the aggregation job (raw rows for the
-/// day are removed once rolled up — no double counting).
+/// Durable per-day rollup written by the aggregation job. Raw rows stay for a
+/// 90-day correction window, so consumers must not add those rows to daily
+/// totals except for today, which has not been rolled up yet.
 model PageViewDaily {
   id             String   @id @default(cuid())
   entityType     String

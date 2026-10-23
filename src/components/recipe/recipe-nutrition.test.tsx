@@ -40,10 +40,9 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
   const clean = (html: string) => html.replace(/<!--\s*-->/g, "");
   const render = (nutrition: RecipeNutrition) => clean(renderToString(<RecipeNutritionCard nutrition={nutrition} />));
 
-  it("renders the total macros + the bilingual heading", () => {
+  it("renders the total macros and English heading", () => {
     const html = render(full);
-    expect(html).toContain("NUTRITION ·");
-    expect(html).toContain("تغذیه");
+    expect(html).toContain("Nutrition");
     expect(html).toContain("250 kcal · 15g protein · 30g carbs · 10g fat");
   });
 
@@ -57,10 +56,9 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
     expect(html).not.toContain("/ serving");
   });
 
-  it("discloses partial coverage in both languages", () => {
+  it("discloses partial coverage in English", () => {
     const html = render(partial);
     expect(html).toContain("Based on 3/5 ingredients");
-    expect(html).toContain("بر اساس");
   });
 
   it("lists the excluded rows (honest skip disclosure)", () => {
@@ -95,10 +93,34 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
         fiberG: { covered: 0, total: 4 },
       },
     });
-    expect(html).toContain("اطلاعات تغذیه‌ای");
+    expect(html).toContain("Nutrition information for this recipe is not yet available.");
     expect(html).not.toContain("0 kcal");
     expect(html).not.toContain("text-brand-deep"); // no red alarm
     expect(html).not.toContain("Based on");
+  });
+
+  it("renders Persian copy, units, digits and RTL without English macro labels", () => {
+    const html = clean(renderToString(<RecipeNutritionCard nutrition={full} lang="fa" />));
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain("اطلاعات تغذیه‌ای");
+    expect(html).toContain("کل دستور: ۲۵۰ کیلوکالری");
+    expect(html).toContain("۱۵ گرم پروتئین");
+    expect(html).toContain("۳۰ گرم کربوهیدرات");
+    expect(html).toContain("۱۰ گرم چربی");
+    expect(html).toContain("هر سروینگ: ۶۲٫۵ کیلوکالری");
+    expect(html).not.toMatch(/kcal|protein|carbs|Nutrition/);
+  });
+
+  it("localizes incomplete data warnings without exposing technical ingredient identifiers", () => {
+    const html = clean(renderToString(<RecipeNutritionCard nutrition={{
+      ...partial, proteinG: null,
+      macroCoverage: { ...partial.macroCoverage, proteinG: { covered: 2, total: 5 } },
+    }} lang="fa" />));
+    expect(html).toContain("بر اساس اطلاعات ۳ از ۵ ماده");
+    expect(html).toContain("اطلاعات ناقص مواد مغذی: پروتئین ۲/۵");
+    expect(html).toContain("تعداد موارد لحاظ‌نشده در محاسبه: ۲");
+    expect(html).not.toContain("mystery");
+    expect(html).toContain("— گرم پروتئین");
   });
 });
 

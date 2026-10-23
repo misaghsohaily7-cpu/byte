@@ -1,21 +1,17 @@
 /**
- * N1 — SERVER-SIDE ACCOUNT RESOLUTION for the public header.
+ * Resolve the live account view used by private account/navigation surfaces.
  *
  * THE live-user path (same contract as me-guard/admin-guard): the JWT is
- * only a pointer — the LIVE row decides. Renders the account trigger WITH
- * role server-side (SSR truth, no hydration mismatch — the client only
- * handles open/close and the sign-out transition).
+ * only a pointer — the LIVE row decides. The public header requests this
+ * view from a private no-store endpoint after authentication; it is never
+ * part of the cacheable public content snapshot.
  *
  *   session → getLiveUser (inactive user ⇒ null) → sessionVersionMatches
  *   (stale token ⇒ null, header shows the login link) → + Partner row
  *   status when present.
  *
  * The result is MINIMAL + SERIALIZABLE (AccountView in
- * src/lib/account-nav.ts) — safe to hand to client components.
- *
- * Cost note (deliberate trade, owner spec N1 §1): reading the session in
- * the public shell makes public pages render per-request (the cookie read
- * opts them out of ISR) — the same trade R5b gating ON already takes.
+ * src/lib/account-nav.ts); the endpoint adds private/no-store headers.
  */
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";

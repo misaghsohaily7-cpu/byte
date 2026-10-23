@@ -3,7 +3,7 @@
 import { Tags, Users, Utensils } from "lucide-react";
 
 import { useLanguage } from "@/context/language-context";
-import { getVertical } from "@/data/client";
+import { useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatFollowers } from "@/lib/creator-format";
 import type { CreatorPublic } from "../creator-types";
@@ -49,6 +49,7 @@ export function CreatorStats({
   creator: CreatorPublic;
   recipeCount: number;
 }) {
+  const { getVertical } = useContent();
   const { isFa } = useLanguage();
   const vertical = creator.specialty ? getVertical(creator.specialty) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");

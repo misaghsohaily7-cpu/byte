@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-import { getVertical } from "@/data/client";
+import { useContent } from "@/data/client";
 import { verticalTokenFromQuery, worldParamFrom } from "@/lib/vertical-context";
 
 /**
@@ -18,6 +18,7 @@ import { verticalTokenFromQuery, worldParamFrom } from "@/lib/vertical-context";
  * item's own vertical color is never overridden by the page default.
  */
 export function VerticalThemeSync() {
+  const { getVertical } = useContent();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -26,7 +27,7 @@ export function VerticalThemeSync() {
     const param = worldParamFrom(searchParams);
     const token = verticalTokenFromQuery(param, (id) => getVertical(id)?.color);
     html.setAttribute("data-vertical", token);
-  }, [pathname, searchParams]);
+  }, [pathname, searchParams, getVertical]);
 
   return null;
 }

@@ -1,4 +1,7 @@
 "use client";
+import { RecipeNutritionCard } from "@/components/recipe/recipe-nutrition";
+import type { RecipeNutrition } from "@/lib/recipe-nutrition";
+import { effectiveServings } from "@/lib/recipe-portions";
 
 /**
  * /recipes/:slug/:variation — VARIATION page.
@@ -18,16 +21,7 @@ import { ArrowLeft, ArrowRight, Calculator, CookingPot, Copy, Heart, Printer, Ro
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
-import {
-  UI,
-  formulaHydration,
-  formulaSalt,
-  formulaTotalG,
-  getIngredient,
-  getVertical,
-  getVariation,
-  itemGrams,
-} from "@/data/client";
+import { UI, formulaHydration, formulaTotalG, itemGrams, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
@@ -42,7 +36,7 @@ import { CalcResultGrid } from "@/components/retro/calc-result-grid";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { useStepProgress } from "@/hooks/use-step-progress";
 import { pixelBurst } from "@/lib/motion";
-import { cookModeHref } from "@/lib/cook/links";
+import { defaultGuidedMode, guidedModeHref, guidedModeLabel } from "@/lib/cook/guided-mode";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import type { Formula } from "@/data/types";
@@ -119,10 +113,13 @@ function ProgressMeter({ done, total, complete }: { done: number; total: number;
 export function VariationScreen({
   slug,
   variation: variationSlug,
+  computedNutrition,
 }: {
   slug: string;
   variation: string;
+  computedNutrition?: RecipeNutrition;
 }) {
+  const { formulaSalt, getIngredient, getVertical, getVariation } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.variation as Record<string, string>;
   const familyUi = UI.family as Record<string, string>;
@@ -161,7 +158,7 @@ export function VariationScreen({
         : null,
     );
     return () => setLiveTabTitle(null);
-  }, [slug, variationSlug]);
+  }, [slug, variationSlug, getVariation]);
 
   /* step ticks — recipe-scope key so a variation shares progress across languages.
      R5b Phase 3: locked steps stay visible in the timeline but are NOT
@@ -186,6 +183,7 @@ export function VariationScreen({
   }
 
   const formula = variation.formula;
+  const servingCount = effectiveServings(variation, recipe);
   /* UNIFIED QUANTITY MODEL — the formula section renders per measure mode */
   const measureMode = variation.measure_mode ?? "bakers";
   const standardWeightG = measureMode === "standard" ? modeWeightG(formula) : 0;
@@ -253,7 +251,7 @@ export function VariationScreen({
       ? `${recipe!.title_fa} — ${variation!.name_fa}`
       : `${recipe!.title_en} — ${variation!.name_en}`;
     const lines: string[] = [];
-    lines.push(`BYTE // ${title}`);
+    lines.push(`BYTE · ${title}`);
     lines.push(
       `${piecesFmt} × ${formula.target.weight_per_piece_g}G = ${scaledTotal.toFixed(0)}G` +
         (scale !== 1 ? ` (×${scale} BATCH)` : ""),
@@ -290,7 +288,7 @@ export function VariationScreen({
       {/* print-only masthead — branded paper recipes */}
       <div className="hidden border-b-2 border-ink px-6 py-4 print:block">
         <div className="flex items-baseline justify-between gap-4">
-          <ByteWordmark size={20} className="font-display text-xl font-black tracking-tight" />
+          <ByteWordmark className="font-display text-xl font-black tracking-tight" />
           <p dir="ltr" className="font-mono text-[9pt] text-neutral-500">
             byte.food/recipes/{recipe.slug}/{variation.slug}
           </p>
@@ -349,6 +347,11 @@ export function VariationScreen({
               </Link>
             </p>
 
+            {servingCount && <p className="mt-4 text-sm leading-7" dir={isFa ? "rtl" : "ltr"}>
+              {isFa ? `خروجی: ${(servingCount * scale).toLocaleString("fa-IR")} سروینگ` : `Yield: ${servingCount * scale} servings`}
+              {(variation.measure_mode ?? "bakers") === "bakers" && (isFa ? ` · هر سروینگ ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} گرم از مواد خمیر` : ` · ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toFixed(1)} g dough ingredients per serving`)}
+            </p>}
+            {computedNutrition && <RecipeNutritionCard lang={isFa ? "fa" : "en"} nutrition={{ ...computedNutrition, kcal: computedNutrition.kcal * scale, proteinG: computedNutrition.proteinG == null ? null : computedNutrition.proteinG * scale, carbsG: computedNutrition.carbsG == null ? null : computedNutrition.carbsG * scale, fatG: computedNutrition.fatG == null ? null : computedNutrition.fatG * scale, fiberG: computedNutrition.fiberG == null ? null : computedNutrition.fiberG * scale }} />}
             <div className="mt-6 flex flex-wrap gap-2">
               <SpecBadge
                 label={t(familyUi, "spec_target")}
@@ -364,9 +367,9 @@ export function VariationScreen({
 
             <div className="no-print mt-7 flex flex-wrap items-center gap-4">
               <RetroButton asChild tone="primary" className="font-mono text-xs">
-                <Link href={cookModeHref(recipe.slug, variation.slug)}>
+                <Link href={guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))}>
                   <CookingPot className="h-4 w-4" aria-hidden />
-                  {isFa ? "حالت آشپزی" : "Cook Mode"}
+                  {guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)}
                 </Link>
               </RetroButton>
               <RetroButton
@@ -427,8 +430,8 @@ export function VariationScreen({
               </div>
             </div>
 
-            <p className="mt-3 border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
-              {t(familyUi, "source_label")}: {variation.source}
+            <p dir={isFa ? "rtl" : "ltr"} className="mt-3 break-words border-t-2 border-line pt-3 text-start text-xs leading-6 text-ink-soft">
+              {t(familyUi, "source_label")}: <bdi dir="auto">{variation.source}</bdi>
             </p>
           </aside>
         </div>
@@ -439,9 +442,7 @@ export function VariationScreen({
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-                {"// METHOD.RUN"}
-              </p>
+              
               <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
                 {t(ui, "method_title")}
               </h2>
@@ -576,9 +577,7 @@ export function VariationScreen({
       <section aria-label={t(ui, "formula_title")} className="border-b-2 border-ink bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_280px] md:py-14">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-              {"// FORMULA.CAT"}
-            </p>
+            
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
               {t(ui, "formula_title")}
             </h2>

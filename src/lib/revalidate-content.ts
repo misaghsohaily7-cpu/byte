@@ -1,4 +1,5 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { PUBLIC_CONTENT_SNAPSHOT_TAG } from "@/lib/cache-tags";
 
 /**
  * REVALIDATE-ON-PUBLISH ENGINE (R4a) — replaces the R3-M placeholder.
@@ -38,6 +39,9 @@ export type RevalidateScope = {
 /** Purge the full content surface. Returns the touched paths (for audit). */
 export function revalidateContent(scope: RevalidateScope = {}): string[] {
   const touched: string[] = [];
+
+  // Published content changes must expire the shared layout snapshot too.
+  revalidateTag(PUBLIC_CONTENT_SNAPSHOT_TAG, { expire: 0 });
 
   const purge = (path: string) => {
     revalidatePath(path);

@@ -1,6 +1,7 @@
 "use client";
 
 import { PickMediaButton } from "@/components/admin/media-picker";
+import { SecondaryVerticalPicker } from "@/components/recipe/secondary-vertical-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { WizardState } from "@/lib/creator-wizard";
@@ -49,6 +50,11 @@ export function StepBasics({
         )}
       </div>
 
+      <SecondaryVerticalPicker verticals={verticals} primary={basics.vertical} value={basics.secondaryVerticalIds ?? []} onChange={(value) => onChange({ secondaryVerticalIds: value })} />
+      <label className="block space-y-1.5">
+        <span className="text-sm font-bold">تعداد سروینگ / Servings</span>
+        <Input type="number" min={1} max={9999} step={1} required value={basics.servings ?? 4} onChange={(event) => onChange({ servings: Number(event.target.value) })} />
+      </label>
       <label className="block space-y-1.5">
         <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           Recipe name (English) *

@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { countAdmins, createUserAdmin } from "@/lib/repositories/users";
+import { usernameSchema } from "@/lib/username";
 
 /**
  * POST /api/admin/setup — FIRST-RUN BOOTSTRAP (R4a).
@@ -29,6 +30,7 @@ import { countAdmins, createUserAdmin } from "@/lib/repositories/users";
 const setupSchema = z.object({
   name: z.string().trim().min(2).max(40),
   email: z.string().email(),
+  username: usernameSchema,
   password: z.string().min(8).max(72),
   setupToken: z.string().min(16),
 });
@@ -71,6 +73,7 @@ export async function POST(request: Request) {
   try {
     const user = await createUserAdmin({
       email: parsed.data.email.trim().toLowerCase(),
+      username: parsed.data.username,
       name: parsed.data.name.trim(),
       password,
       role: "admin",
@@ -78,7 +81,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, user }, { status: 201 });
   } catch (error) {
     if ((error as { code?: string }).code === "P2002") {
-      return NextResponse.json({ error: "email_taken" }, { status: 409 });
+      const target = (error as { meta?: { target?: unknown } }).meta?.target;
+      const field = Array.isArray(target) && target.includes("username") ? "username_taken" : "email_taken";
+      return NextResponse.json({ error: field }, { status: 409 });
     }
     console.error("[api/admin/setup]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });

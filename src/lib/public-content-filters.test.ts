@@ -79,6 +79,13 @@ describe("public content filters", () => {
     expect(matchesRecipeFilters(recipe, { ingredientIds: [chicken.id, rice.id], tagSlugs: ["dinner"] }, ingredients, tags)).toBe(true);
     expect(matchesRecipeFilters(recipe, { ingredientIds: [chicken.id, "onion"] }, ingredients, tags)).toBe(false);
   });
+  it("discovers a recipe in its primary and related verticals without bypassing other facets", () => {
+    const multi = { ...recipe, secondary_verticals: ["bakery"] };
+    expect(matchesRecipeFilters(multi, { vertical: "cooking" }, ingredients, tags)).toBe(true);
+    expect(matchesRecipeFilters(multi, { vertical: "bakery" }, ingredients, tags)).toBe(true);
+    expect(matchesRecipeFilters(multi, { vertical: "coffee" }, ingredients, tags)).toBe(false);
+    expect(matchesRecipeFilters(multi, { vertical: "bakery", ingredientIds: ["onion"] }, ingredients, tags)).toBe(false);
+  });
 
   it("keeps active cooking time distinct from total time with resting", () => {
     const restedRecipe = { ...recipe, rest_min: 120 } as RecipeFamily;
@@ -91,6 +98,13 @@ describe("public content filters", () => {
     expect(articleBodyText(article)).toContain("چطور برنج را بپزیم");
     expect(matchesArticleFilters(article, { query: "برنج شام" }, tags, 4)).toBe(true);
     expect(matchesArticleFilters(article, { minReadingMinutes: 5 }, tags, 4)).toBe(false);
+  });
+
+  it("filters articles by a type tag without changing ordinary topic matching", () => {
+    const guide = { ...article, tags: ["dinner", "guide"] } as Article;
+    expect(matchesArticleFilters(guide, { articleType: "guide" }, tags, 4)).toBe(true);
+    expect(matchesArticleFilters(guide, { articleType: "review" }, tags, 4)).toBe(false);
+    expect(matchesArticleFilters(guide, { articleType: "guide", tagSlugs: ["dinner"] }, tags, 4)).toBe(true);
   });
 
   it("finds article authors and series metadata", () => {

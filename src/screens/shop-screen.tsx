@@ -11,14 +11,17 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/language-context";
-import { UI, getProducts, getVerticals, type Product } from "@/data/client";
+import { UI, type Product, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { FilterChip } from "@/components/retro/filter-chip";
 import { ProductCard } from "@/components/retro/product-card";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { CatalogStatusStrip } from "@/components/layout/catalog-status-strip";
+import { latestContentUpdate } from "@/lib/catalog-last-updated";
 
 export function ShopScreen() {
+  const { getProducts, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.shop as Record<string, string>;
   const router = useRouter();
@@ -27,6 +30,7 @@ export function ShopScreen() {
   const verticalParam = searchParams.get("vertical") ?? "";
 
   const all = getProducts();
+  const lastUpdated = latestContentUpdate(all.map((product) => product.updated_at));
   const products: Product[] = verticalParam
     ? all.filter((p) => p.vertical === verticalParam)
     : all;
@@ -81,6 +85,8 @@ export function ShopScreen() {
           </div>
         </div>
       </section>
+
+      <CatalogStatusStrip kind="products" count={all.length} lastUpdated={lastUpdated} />
 
       {/* ---------------- shelf ---------------- */}
       <section aria-label={t(ui, "title")} data-reveal className="bg-surface-dim">

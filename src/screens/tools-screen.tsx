@@ -11,25 +11,18 @@
  */
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Calculator, Droplets, Layers, Pizza, Scale, Wheat } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVertical } from "@/data/client";
+import { UI, useContent } from "@/data/client";
 import { CALCULATORS, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
+import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
-
-/** icon key → lucide component (keys come from the registry) */
-const ICONS = {
-  calculator: Calculator,
-  scale: Scale,
-  layers: Layers,
-  droplets: Droplets,
-  pizza: Pizza,
-  wheat: Wheat,
-} as const;
+import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 
 export function ToolsScreen() {
+  const { getVertical } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
 
@@ -53,7 +46,7 @@ export function ToolsScreen() {
       <section aria-label={t(ui, "title")} className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 md:py-14">
           {CALCULATORS.map((m: CalculatorDefinition) => {
-            const Icon = ICONS[m.icon] ?? Calculator;
+            const Icon = CALCULATOR_ICONS[m.icon];
             const active = m.status === "live";
             const vertical = getVertical(m.vertical);
             const color = getVerticalColor(vertical?.color ?? "mustard");
@@ -61,11 +54,7 @@ export function ToolsScreen() {
             const titleBar = (
               <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
                 {/* window chrome dots */}
-                <span aria-hidden className="flex gap-1">
-                  <span className="h-2 w-2 bg-brand" />
-                  <span className="h-2 w-2 bg-mustard" />
-                  <span className="h-2 w-2 bg-leaf" />
-                </span>
+                <VerticalPixelMark />
                 <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
                   {m.id}
                 </span>

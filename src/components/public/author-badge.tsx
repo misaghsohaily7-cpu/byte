@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { PublicAuthor } from "@/data/types";
+import { memberProfileHref } from "@/lib/username";
 
 /**
  * AUTHOR.BAT (C1) — attribution badge under article/recipe titles.
@@ -8,9 +9,12 @@ import type { PublicAuthor } from "@/data/types";
  * Bilingual-safe: layout follows the page's dir; text flows inline.
  */
 export function AuthorBadge({ author }: { author: PublicAuthor }) {
+  const href = author.username
+    ? memberProfileHref(author.username)
+    : `/writers/${encodeURIComponent(author.slug ?? "")}`;
   return (
     <Link
-      href={`/writers/${encodeURIComponent(author.slug)}`}
+      href={href}
       className="group mt-4 inline-flex items-center gap-3 surface-raised-sm px-3 py-2 transition-colors hover:bg-surface-dim"
     >
       {author.avatar ? (
@@ -33,10 +37,21 @@ export function AuthorBadge({ author }: { author: PublicAuthor }) {
         <span className="font-mono text-[9px] font-bold uppercase tracking-[0.25em] text-ink-soft">
           WRITTEN BY
         </span>
-        <span className="truncate font-display text-sm font-bold text-ink group-hover:text-brand-deep">
-          {author.name}
-          {author.title ? <span className="ms-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">{author.title}</span> : null}
-        </span>
+        {author.username ? (
+          <span dir="ltr" className="truncate font-mono text-sm font-bold text-brand-deep group-hover:text-brand">
+            @{author.username}
+          </span>
+        ) : (
+          <span className="truncate font-display text-sm font-bold text-ink group-hover:text-brand-deep">
+            {author.name}
+          </span>
+        )}
+        {author.username && (
+          <span className="truncate font-display text-[11px] font-semibold text-ink-soft">
+            {author.name}
+            {author.title ? <span className="ms-2 font-mono text-[9px] font-bold uppercase tracking-wider">{author.title}</span> : null}
+          </span>
+        )}
       </span>
     </Link>
   );

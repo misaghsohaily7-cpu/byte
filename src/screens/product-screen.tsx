@@ -16,13 +16,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Package, ShoppingBag } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
-import {
-  UI,
-  getProductBySlug,
-  getProductRelatedRecipes,
-  getRelatedProducts,
-  getVertical,
-} from "@/data/client";
+import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
@@ -32,6 +26,7 @@ import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { AddToCart } from "@/components/retro/add-to-cart";
+import { pixelBurst } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** one mono row of the order box (same chrome as the recipe SPEC.SYS rail) */
@@ -47,6 +42,7 @@ function SpecRow({ label, value }: { label: string; value: string }) {
 }
 
 export function ProductScreen({ slug }: { slug: string }) {
+  const { getProductBySlug, getProductRelatedRecipes, getRelatedProducts, getVertical } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.product as Record<string, string>;
   const shopUi = UI.shop as Record<string, string>;
@@ -77,7 +73,7 @@ export function ProductScreen({ slug }: { slug: string }) {
     const p = getProductBySlug(slug);
     setLiveTabTitle(p ? { fa: p.name_fa, en: p.name_en } : null);
     return () => setLiveTabTitle(null);
-  }, [slug]);
+  }, [slug, getProductBySlug]);
 
   /* ---------------- not found: CRUMB state ---------------- */
   /* The server route already 404s unknown/unpublished slugs; this guard
@@ -280,7 +276,10 @@ export function ProductScreen({ slug }: { slug: string }) {
               {/* P1 — cart add ⇄ stepper (inquire CTA below stays) */}
               <AddToCart product={product} className="mt-5 w-full" />
               <RetroButton asChild tone="primary" className="mt-3 w-full font-mono text-xs">
-                <Link href={`/contact?product=${encodeURIComponent(product.slug)}`}>
+                <Link
+                  href={`/contact?product=${encodeURIComponent(product.slug)}`}
+                  onClick={(event) => void pixelBurst(event.currentTarget)}
+                >
                   <ShoppingBag className="h-4 w-4" aria-hidden />
                   {t(ui, "order_cta")}
                 </Link>

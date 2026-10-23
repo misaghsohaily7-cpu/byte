@@ -9,11 +9,12 @@
  */
 
 import { useLanguage } from "@/context/language-context";
-import { UI, getTags, getTaggables } from "@/data/client";
+import { UI, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { TagChip } from "@/components/retro/tag-chip";
 
 export function TagsIndexScreen() {
+  const { getTags, getTaggables } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.tags as Record<string, string>;
   const header = UI.header as Record<string, string>;

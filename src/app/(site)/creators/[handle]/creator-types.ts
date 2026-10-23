@@ -6,6 +6,7 @@
 export type CreatorPublic = {
   id: string;
   name: string | null;
+  username: string | null;
   instagramHandle: string;
   instagramFollowers: number | null;
   bioFa: string | null;

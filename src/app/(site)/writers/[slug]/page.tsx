@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PenLine, ChefHat } from "lucide-react";
 import { getAuthorProfileBySlug } from "@/data";
 import { serializeJsonLd } from "@/lib/seo/jsonld";
+import { memberProfileHref } from "@/lib/username";
 
 /**
  * /writers/:slug (C1) — PUBLIC AUTHOR PROFILE. ISR (revalidate: 60).
@@ -48,9 +49,10 @@ export default async function WriterPage({
     "@context": "https://schema.org",
     "@type": "Person",
     name: author.name,
+    ...(author.username ? { alternateName: `@${author.username}` } : {}),
     ...(author.title ? { jobTitle: author.title } : {}),
     ...(author.avatar ? { image: author.avatar.startsWith("http") ? author.avatar : `https://byte.food${author.avatar}` } : {}),
-    url: `https://byte.food/writers/${author.slug}`,
+    url: author.username ? `https://byte.food${memberProfileHref(author.username)}` : `https://byte.food/writers/${author.slug}`,
     worksFor: { "@type": "Organization", name: "BYTE — Digital Food Culture" },
   };
 
@@ -64,9 +66,7 @@ export default async function WriterPage({
       {/* ---------------- profile hero ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {"// WRITER.PROFILE"}
-          </p>
+          
 
           <div className="mt-5 flex flex-wrap items-center gap-4">
             {author.avatar ? (
@@ -91,6 +91,11 @@ export default async function WriterPage({
               </h1>
               {/* R1 — role badge from user.role (staff editorial vs writer) */}
               <p className="mt-2 flex flex-wrap items-center gap-2">
+                {author.username && (
+                  <Link href={memberProfileHref(author.username)} dir="ltr" className="inline-flex items-center border-2 border-ink bg-surface px-2 py-1 font-mono text-xs font-bold text-brand-deep shadow-hard-sm hover:bg-surface-dim">
+                    @{author.username}
+                  </Link>
+                )}
                 <span
                   dir="rtl"
                   className="inline-flex items-center border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm"

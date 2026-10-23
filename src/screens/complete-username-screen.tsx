@@ -1,0 +1,141 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { signOut, useSession } from "next-auth/react";
+import { LoaderCircle, LogOut, UserRound } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
+import { usernameSchema } from "@/lib/username";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RetroButton } from "@/components/retro/retro-button";
+import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
+
+type ErrorCode = "invalid_input" | "username_taken" | "network" | null;
+
+export function CompleteUsernameScreen() {
+  const { isFa } = useLanguage();
+  const { data: session, status, update } = useSession();
+  const router = useRouter();
+  const search = useSearchParams();
+  const [username, setUsername] = useState(session?.user?.username ?? "");
+  const [error, setError] = useState<ErrorCode>(null);
+  const [busy, setBusy] = useState(false);
+
+  const rawNext = search.get("next") ?? "/me";
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") && !rawNext.startsWith("/api/")
+    ? rawNext
+    : "/me";
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.replace("/login?next=%2Faccount%2Fcomplete-username");
+  }, [status, router]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const parsed = usernameSchema.safeParse(username);
+    if (!parsed.success) {
+      setError("invalid_input");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const response = await fetch("/api/me/username", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: parsed.data }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { username?: string; error?: string };
+      if (!response.ok || !payload.username) {
+        setError(payload.error === "username_taken" ? "username_taken" : "invalid_input");
+        return;
+      }
+      await update({ username: payload.username });
+      router.replace(next);
+      router.refresh();
+    } catch {
+      setError("network");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const copy = isFa
+    ? {
+        title: "نام کاربری BYTE را انتخاب کن",
+        subtitle: "این شناسه عمومی است و کنار نظرها و مشارکت‌هایت نمایش داده می‌شود.",
+        label: "نام کاربری",
+        help: "۳ تا ۳۰ نویسه؛ فقط حروف انگلیسی کوچک، عدد و زیرخط.",
+        save: "ذخیره و ادامه",
+        saving: "در حال ذخیره…",
+        invalid: "نام کاربری باید ۳ تا ۳۰ نویسه و شامل حروف انگلیسی کوچک، عدد یا زیرخط باشد.",
+        taken: "این نام کاربری قبلاً انتخاب شده است.",
+        network: "ذخیره انجام نشد. اتصال را بررسی و دوباره تلاش کن.",
+        logout: "خروج از حساب",
+      }
+    : {
+        title: "Choose your BYTE username",
+        subtitle: "This public handle appears beside your comments and contributions.",
+        label: "Username",
+        help: "3–30 characters; lowercase English letters, numbers, and underscores only.",
+        save: "Save and continue",
+        saving: "Saving…",
+        invalid: "Use 3–30 lowercase English letters, numbers, or underscores.",
+        taken: "That username is already taken.",
+        network: "Could not save. Check your connection and try again.",
+        logout: "Sign out",
+      };
+
+  if (status === "loading") {
+    return <main className="flex min-h-[70vh] items-center justify-center"><LoaderCircle className="h-5 w-5 animate-spin" aria-label="Loading" /></main>;
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-12 sm:px-6">
+      <section className="w-full max-w-lg border-2 border-ink bg-cream shadow-hard-lg">
+        <div className="flex items-center justify-between border-b-2 border-ink bg-ink px-4 py-3 text-cream">
+          <VerticalPixelMark />
+          <span dir="ltr" className="font-mono text-[10px] font-bold tracking-widest">BYTE.ID · PUBLIC HANDLE</span>
+          <UserRound className="h-4 w-4 text-mustard" aria-hidden />
+        </div>
+        <form onSubmit={submit} className="space-y-5 p-5 sm:p-7">
+          <div>
+            <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
+            <p className="mt-2 text-sm leading-7 text-ink-soft">{copy.subtitle}</p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="complete-username" className="font-mono text-xs font-bold uppercase tracking-wider">{copy.label}</Label>
+            <div className="flex items-center border-2 border-ink bg-surface">
+              <span dir="ltr" className="px-3 font-mono text-sm text-ink-soft">@</span>
+              <Input
+                id="complete-username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value.toLowerCase())}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                dir="ltr"
+                minLength={3}
+                maxLength={30}
+                required
+                className="h-12 rounded-none border-0 bg-transparent font-mono text-sm focus-visible:ring-0"
+              />
+            </div>
+            <p className="font-mono text-[10px] leading-relaxed text-ink-soft">{copy.help}</p>
+          </div>
+          {error && <p role="alert" className="border-2 border-brand bg-brand/10 p-3 font-mono text-xs text-brand-deep">{error === "username_taken" ? copy.taken : error === "network" ? copy.network : copy.invalid}</p>}
+          <div className="flex flex-wrap gap-3">
+            <RetroButton type="submit" tone="primary" disabled={busy} className="font-mono text-xs">
+              {busy ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />{copy.saving}</> : copy.save}
+            </RetroButton>
+            <RetroButton type="button" tone="ghost" onClick={() => void signOut({ callbackUrl: "/" })} className="font-mono text-xs">
+              <LogOut className="h-4 w-4" aria-hidden />{copy.logout}
+            </RetroButton>
+          </div>
+        </form>
+      </section>
+    </main>
+  );
+}

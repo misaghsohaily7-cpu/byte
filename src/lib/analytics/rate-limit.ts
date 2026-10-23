@@ -19,18 +19,24 @@ export function createRateLimiter({
   maxKeys?: number;
 }): RateLimiter {
   const hits = new Map<string, number[]>();
+  let lastSweepAt = Number.NEGATIVE_INFINITY;
 
   return function allow(key: string): boolean {
     const t = now();
     const cutoff = t - windowMs;
 
-    // opportunistic sweep keeps the map from leaking (cheap, O(keys))
-    if (hits.size > maxKeys) {
-      for (const [k, times] of hits) {
-        const kept = times.filter((x) => x > cutoff);
-        if (kept.length === 0) hits.delete(k);
-        else hits.set(k, kept);
+    // Under a high-cardinality flood, sweep at most once per window. If all
+    // keys remain active, reject unseen keys instead of growing memory.
+    if (!hits.has(key) && hits.size >= maxKeys) {
+      if (t - lastSweepAt >= windowMs) {
+        for (const [k, times] of hits) {
+          const kept = times.filter((x) => x > cutoff);
+          if (kept.length === 0) hits.delete(k);
+          else hits.set(k, kept);
+        }
+        lastSweepAt = t;
       }
+      if (hits.size >= maxKeys) return false;
     }
 
     const recent = (hits.get(key) ?? []).filter((x) => x > cutoff);

@@ -1,4 +1,5 @@
 import { normalizeFa } from "@/data/shared";
+import { recipeMatchesVertical } from "@/lib/recipe-portions";
 import type { Article, Ingredient, RecipeFamily, Tag } from "@/data/types";
 
 export type RecipeFilterCriteria = {
@@ -17,6 +18,7 @@ export type RecipeFilterCriteria = {
 export type ArticleFilterCriteria = {
   query?: string;
   tagSlugs?: readonly string[];
+  articleType?: string;
   vertical?: string;
   authorSlug?: string;
   minReadingMinutes?: number;
@@ -73,6 +75,7 @@ export function recipeSearchText(
     ...authorText,
     recipe.category,
     recipe.vertical,
+    ...(recipe.secondary_verticals ?? []),
     String(recipe.servings ?? ""),
     recipe.why_works_fa ?? "",
     recipe.why_works_en ?? "",
@@ -109,7 +112,7 @@ export function matchesRecipeFilters(
   ingredientsById: ReadonlyMap<string, Ingredient>,
   tagsBySlug: ReadonlyMap<string, Tag>,
 ): boolean {
-  if (criteria.vertical && recipe.vertical !== criteria.vertical) return false;
+  if (criteria.vertical && !recipeMatchesVertical(recipe, criteria.vertical)) return false;
   if (criteria.category && recipe.category !== criteria.category) return false;
   if (criteria.difficulty && recipe.difficulty !== criteria.difficulty) return false;
 
@@ -169,6 +172,7 @@ export function matchesArticleFilters(
   readingMinutes: number,
 ): boolean {
   if (criteria.vertical && article.vertical !== criteria.vertical) return false;
+  if (criteria.articleType && !article.tags.includes(criteria.articleType)) return false;
   if (criteria.authorSlug && article.author?.slug !== criteria.authorSlug) return false;
   if ((criteria.tagSlugs ?? []).some((slug) => !article.tags.includes(slug))) return false;
   if (typeof criteria.minReadingMinutes === "number" && readingMinutes < criteria.minReadingMinutes) return false;

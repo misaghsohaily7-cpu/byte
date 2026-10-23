@@ -4,30 +4,34 @@
  * /me — MY.ACCOUNT (C5-2; R2: real server route — metadata lives in the page).
  * Protected BYTE.ID file: profile card (name edit via PATCH /api/me +
  * session update()), then a tab strip — FAVORITES (typed shelf: recipes /
- * products / articles) · FORMULAS (MY_FORMULAS.DAT, opens straight into
- * DOUGH.CALC) · COMMENTS (honest SOON — lands with C5-3).
+ * products / articles) · FORMULAS · COMMENTS · PAYMENT HISTORY.
  *
- * Tabs live in the URL (?tab=favorites|formulas|comments) like every other
+ * Tabs live in the URL (?tab=favorites|formulas|comments|payments) like every other
  * BYTE screen state. Signed-out visitors are bounced to /login.
  */
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Pencil, Plus, Trash2, Crown } from "lucide-react";
-import { useSession } from "next-auth/react";
+import {
+  ArrowUpRight,
+  Calculator,
+  CreditCard,
+  Heart,
+  MessageCircle,
+  Pencil,
+  Plus,
+  ReceiptText,
+  Trash2,
+  Crown,
+  LoaderCircle,
+  LogOut,
+} from "lucide-react";
+import { signOut, useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites, type FavType } from "@/context/favorites-context";
 import { useMyFormulas } from "@/hooks/use-my-formulas";
-import {
-  UI,
-  getVariation,
-  formulaHydration,
-  getRecipeBySlug,
-  getProductBySlug,
-  getArticleBySlug,
-  type RecipeFamily,
-} from "@/data/client";
+import { UI, formulaHydration, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -37,13 +41,16 @@ import { ArticleCard } from "@/components/retro/article-card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { usernameSchema, memberProfileHref } from "@/lib/username";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
 import { MembershipStatusChip } from "@/screens/club-screen";
+import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 import type { MembershipView } from "@/lib/repositories/members";
 
 type MeUser = {
   id: string;
   email: string;
+  username: string | null;
   name: string | null;
   role: string;
   createdAt: string;
@@ -51,14 +58,28 @@ type MeUser = {
 
 type MePayload = {
   user: MeUser;
-  counts: { favorites: number; formulas: number; comments: number };
+  counts: { favorites: number; formulas: number; comments: number; payments: number };
 };
 
-type MeTab = "favorites" | "formulas" | "comments";
-const TABS: MeTab[] = ["favorites", "formulas", "comments"];
-const TAB_KEY: Record<MeTab, string> = { favorites: "tab_favorites", formulas: "tab_formulas", comments: "tab_comments" };
+type MeTab = "favorites" | "formulas" | "comments" | "payments";
+const TABS: MeTab[] = ["favorites", "formulas", "comments", "payments"];
+const TAB_KEY: Record<MeTab, string> = {
+  favorites: "tab_favorites",
+  formulas: "tab_formulas",
+  comments: "tab_comments",
+  payments: "tab_payments",
+};
+
+type MyPayment = {
+  orderRef: string;
+  amount: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+};
 
 export function MeScreen() {
+  const { getVariation, getRecipeBySlug, getProductBySlug, getArticleBySlug } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.me as Record<string, string>;
   const { data: session, status, update } = useSession();
@@ -139,66 +160,165 @@ export function MeScreen() {
       {/* ---------------- body ---------------- */}
       <section className="bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
-            {/* ============ profile card ============ */}
-            <ProfileCard
-              me={me}
-              meFailed={meFailed}
-              sessionName={session?.user?.name ?? null}
-              sessionEmail={session?.user?.email ?? null}
-              role={session?.user?.role ?? "user"}
-              onUpdateName={async (name) => {
-                // 1) persist to the DB (source of truth), 2) refresh the JWT
-                // session name — order matters, session refresh re-pulls /api/me
-                const res = await fetch("/api/me", {
-                  method: "PATCH",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ name }),
-                });
-                if (!res.ok) throw new Error(`rename_${res.status}`);
-                await update({ name });
-              }}
-              onRenamed={(name) => {
-                setMe((prev) => (prev ? { ...prev, user: { ...prev.user, name } } : prev));
-              }}
-            />
+          <div className="mb-6 overflow-hidden border-2 border-ink bg-panel-dark text-panel-text shadow-hard-lg">
+            <div className="flex items-center justify-between gap-5 border-b-2 border-panel-text/15 px-5 py-5 sm:px-7 sm:py-6">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">
+                  {isFa ? ui.welcome_fa : ui.welcome_en} · BYTE.ID
+                </p>
+                <h2 className="mt-2 truncate font-display text-2xl font-bold sm:text-3xl">
+                  {isFa ? "سلام، " : "Hello, "}
+                  {me?.user.name || session?.user?.name || (me?.user.username ? `@${me.user.username}` : (isFa ? "دوست بایت" : "BYTE friend"))}
+                </h2>
+                <p className="mt-2 max-w-[62ch] text-sm leading-6 text-panel-muted">
+                  {isFa ? ui.welcome_sub_fa : ui.welcome_sub_en}
+                </p>
+              </div>
+              <span aria-hidden className="hidden shrink-0 border-2 border-panel-text/20 bg-panel-text p-2 sm:block">
+                <PixelCrumb size={64} />
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-7">
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-panel-muted">
+                {me?.user.username ? `@${me.user.username}` : (isFa ? "پروندهٔ شخصی" : "PERSONAL ACCOUNT")}
+              </span>
+              <Link
+                href="/recipes"
+                className="inline-flex min-h-10 items-center gap-2 border-2 border-panel-text/40 px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text transition-colors hover:bg-mustard hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mustard"
+              >
+                {isFa ? "کشف دستورها" : "EXPLORE RECIPES"}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </div>
+          </div>
 
-            {/* ============ BYTE CLUB membership card (R5b Phase 4) ============ */}
-            <MembershipCard />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
+            <aside className="order-1 space-y-4 lg:order-2">
+              <ProfileCard
+                me={me}
+                meFailed={meFailed}
+                sessionName={session?.user?.name ?? null}
+                sessionEmail={session?.user?.email ?? null}
+                onUpdateUsername={async (username) => {
+                  const res = await fetch("/api/me/username", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username }),
+                  });
+                  const payload = (await res.json().catch(() => ({}))) as { error?: string; username?: string };
+                  if (!res.ok || !payload.username) throw new Error(payload.error ?? `username_${res.status}`);
+                  await update({ username: payload.username });
+                  return payload.username;
+                }}
+                role={session?.user?.role ?? "user"}
+                onUpdateName={async (name) => {
+                  const res = await fetch("/api/me", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name }),
+                  });
+                  if (!res.ok) throw new Error(`rename_${res.status}`);
+                  await update({ name });
+                }}
+                onRenamed={(name) => {
+                  setMe((prev) => (prev ? { ...prev, user: { ...prev.user, name } } : prev));
+                }}
+                onUsernameChanged={(username) => {
+                  setMe((prev) => (prev ? { ...prev, user: { ...prev.user, username } } : prev));
+                }}
+              />
+              <MembershipCard />
+              <ChangePasswordCard />
+              <button
+                type="button"
+                onClick={() => void signOut({ callbackUrl: "/login" })}
+                className="flex min-h-11 w-full items-center justify-center gap-2 border-2 border-brand-deep bg-surface px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep shadow-hard-sm transition-colors hover:bg-brand hover:text-ink-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                <LogOut className="h-4 w-4" aria-hidden />
+                {isFa ? ui.signout_fa : ui.signout_en}
+              </button>
+            </aside>
 
-            {/* ============ tabs column ============ */}
-            <div className="min-w-0">
-              {/* tab strip */}
-              <div role="tablist" aria-label={isFa ? ui.title_fa : ui.title_en} className="flex flex-wrap gap-2">
+            <div className="order-2 min-w-0 lg:order-1">
+              <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {([
+                  { key: "favorites", icon: Heart, count: me?.counts.favorites ?? favorites.recipes.length + favorites.products.length + favorites.articles.length, color: "text-brand-deep" },
+                  { key: "formulas", icon: Calculator, count: me?.counts.formulas ?? formulas.length, color: "text-crust" },
+                  { key: "comments", icon: MessageCircle, count: me?.counts.comments ?? 0, color: "text-leaf-deep" },
+                  { key: "payments", icon: ReceiptText, count: me?.counts.payments ?? 0, color: "text-ink" },
+                ] as const).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setTab(item.key)}
+                      aria-label={`${t(ui, TAB_KEY[item.key])}: ${item.count}`}
+                      className={cn(
+                        "min-h-24 border-2 border-ink bg-surface p-3 text-start shadow-hard-sm transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-cream hover:shadow-hard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                        tab === item.key && "bg-mustard",
+                      )}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <Icon className={cn("h-4 w-4", item.color)} aria-hidden />
+                        <span dir="ltr" className="font-mono text-lg font-bold text-ink">
+                          {String(item.count).padStart(2, "0")}
+                        </span>
+                      </span>
+                      <span className="mt-2 block font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+                        {t(ui, `summary_${item.key === "favorites" ? "saved" : item.key}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div role="tablist" aria-label={isFa ? ui.title_fa : ui.title_en} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {TABS.map((key) => (
                   <button
                     key={key}
+                    id={`me-tab-${key}`}
                     type="button"
                     role="tab"
                     aria-selected={tab === key}
+                    aria-controls="me-tab-panel"
+                    tabIndex={tab === key ? 0 : -1}
                     onClick={() => setTab(key)}
+                    onKeyDown={(event) => {
+                      const current = TABS.indexOf(key);
+                      const step = isFa ? -1 : 1;
+                      const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : event.key === "ArrowRight" ? (current + step + TABS.length) % TABS.length : event.key === "ArrowLeft" ? (current - step + TABS.length) % TABS.length : -1;
+                      if (nextIndex >= 0) {
+                        event.preventDefault();
+                        document.getElementById(`me-tab-${TABS[nextIndex]}`)?.focus();
+                        setTab(TABS[nextIndex]);
+                      }
+                    }}
                     className={cn(
-                      "pressable-sm border-2 border-ink px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest",
-                      tab === key ? "bg-ink text-cream" : "bg-surface text-ink hover:bg-surface-dim",
+                      "pressable-sm flex min-h-12 items-center justify-between gap-2 border-2 border-ink px-3 py-2 text-start font-mono text-[10px] font-bold uppercase tracking-wider",
+                      tab === key ? "bg-ink text-cream" : "bg-surface text-ink hover:bg-cream",
                     )}
                   >
-                    {t(ui, TAB_KEY[key])}
-                    <span dir="ltr" className="ms-2 text-brand-deep">
+                    <span className="truncate">{t(ui, TAB_KEY[key])}</span>
+                    <span dir="ltr" className={tab === key ? "text-mustard" : "text-brand-deep"}>
                       {key === "favorites"
                         ? String(me?.counts.favorites ?? favorites.recipes.length + favorites.products.length + favorites.articles.length).padStart(2, "0")
                         : key === "formulas"
                           ? String(me?.counts.formulas ?? formulas.length).padStart(2, "0")
-                          : String(me?.counts.comments ?? 0).padStart(2, "0")}
+                          : key === "comments"
+                            ? String(me?.counts.comments ?? 0).padStart(2, "0")
+                            : String(me?.counts.payments ?? 0).padStart(2, "0")}
                     </span>
                   </button>
                 ))}
               </div>
 
-              <div className="mt-6">
+              <section id="me-tab-panel" role="tabpanel" aria-labelledby={`me-tab-${tab}`} tabIndex={0} className="mt-5 min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
                 {tab === "favorites" && <FavoritesTab />}
                 {tab === "formulas" && <FormulasTab />}
                 {tab === "comments" && <CommentsTab />}
-              </div>
+                {tab === "payments" && <PaymentsTab />}
+              </section>
             </div>
           </div>
         </div>
@@ -209,7 +329,7 @@ export function MeScreen() {
   /* =================== FAVORITES =================== */
 
   function FavoritesTab() {
-    const [type, setType] = useState<FavType>("recipe");
+    const [type, setType] = useState<FavType | "all">("all");
     /* resolve slugs through the content data — deleted/renamed entries drop
        silently so counts stay honest against what actually renders */
     const resolved: Record<FavType, string[]> = {
@@ -217,7 +337,15 @@ export function MeScreen() {
       product: favorites.products.filter((s) => Boolean(getProductBySlug(s))),
       article: favorites.articles.filter((s) => Boolean(getArticleBySlug(s))),
     };
-    const types: Array<{ key: FavType; label: string; list: string[]; empty: string; browse: string; browseTo: string }> = [
+    const types: Array<{ key: FavType | "all"; label: string; list: string[]; empty: string; browse: string; browseTo: string }> = [
+      {
+        key: "all",
+        label: isFa ? ui.type_all_fa : ui.type_all_en,
+        list: [...resolved.recipe, ...resolved.article, ...resolved.product],
+        empty: isFa ? ui.empty_favorites_fa : ui.empty_favorites_en,
+        browse: isFa ? ui.browse_recipes_fa : ui.browse_recipes_en,
+        browseTo: "/recipes",
+      },
       {
         key: "recipe",
         label: t(ui, "type_recipes"),
@@ -278,6 +406,13 @@ export function MeScreen() {
               {isFa ? ui.count_fa : ui.count_en}
             </p>
             <div className="grid gap-6 md:grid-cols-2">
+              {type === "all" && (
+                <>
+                  {favorites.recipes.map((slug) => <FavoriteRecipeCell key={`recipe:${slug}`} slug={slug} />)}
+                  {favorites.products.map((slug) => <FavoriteProductCell key={`product:${slug}`} slug={slug} />)}
+                  {favorites.articles.map((slug) => <FavoriteArticleCell key={`article:${slug}`} slug={slug} />)}
+                </>
+              )}
               {type === "recipe" &&
                 favorites.recipes.map((slug) => <FavoriteRecipeCell key={slug} slug={slug} />)}
               {type === "product" &&
@@ -525,6 +660,125 @@ export function MeScreen() {
       </div>
     );
   }
+
+  function PaymentsTab() {
+    const [payments, setPayments] = useState<MyPayment[] | null>(null);
+    const [failed, setFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    useEffect(() => {
+      let alive = true;
+      setPayments(null);
+      setFailed(false);
+      void (async () => {
+        try {
+          const res = await fetch("/api/me/payments", { cache: "no-store" });
+          if (!res.ok) throw new Error(`my_payments_${res.status}`);
+          const data = (await res.json()) as { payments: MyPayment[] };
+          if (alive) setPayments(data.payments);
+        } catch {
+          if (alive) setFailed(true);
+        }
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [attempt]);
+
+    const statusKey = (value: string) => {
+      if (value === "paid") return { label: isFa ? ui.payment_paid_fa : ui.payment_paid_en, cls: "bg-leaf text-ink-on-accent" };
+      if (value === "pending") return { label: isFa ? ui.payment_pending_fa : ui.payment_pending_en, cls: "bg-mustard text-ink-on-accent" };
+      if (value === "cancelled") return { label: isFa ? ui.payment_cancelled_fa : ui.payment_cancelled_en, cls: "bg-surface-dim text-ink-soft" };
+      if (value === "failed") return { label: isFa ? ui.payment_failed_fa : ui.payment_failed_en, cls: "bg-brand text-ink-on-accent" };
+      return { label: isFa ? ui.payment_unknown_fa : ui.payment_unknown_en, cls: "bg-surface-dim text-ink-soft" };
+    };
+
+    if (payments === null && !failed) {
+      return <AccountMessage>{isFa ? ui.payments_loading_fa : ui.payments_loading_en}</AccountMessage>;
+    }
+    if (failed) {
+      return (
+        <AccountMessage tone="error">
+          <p>{isFa ? ui.payments_error_fa : ui.payments_error_en}</p>
+          <RetroButton tone="secondary" onClick={() => setAttempt((value) => value + 1)} className="mt-4 font-mono text-[10px]">
+            {isFa ? ui.payments_retry_fa : ui.payments_retry_en}
+          </RetroButton>
+        </AccountMessage>
+      );
+    }
+    if (!payments?.length) {
+      return (
+        <AccountMessage icon={<CreditCard className="h-8 w-8 text-brand-deep" aria-hidden />}>
+          <p className="font-display text-lg font-bold">{isFa ? ui.payments_empty_fa : ui.payments_empty_en}</p>
+          <p className="mt-2 max-w-[58ch] text-sm leading-6 text-ink-soft">{isFa ? ui.payments_scope_fa : ui.payments_scope_en}</p>
+          <RetroButton asChild tone="primary" className="mt-5 font-mono text-[10px]">
+            <Link href="/club">{isFa ? ui.club_cta_fa : ui.club_cta_en}</Link>
+          </RetroButton>
+        </AccountMessage>
+      );
+    }
+
+    return (
+      <div>
+        <div className="mb-4 flex items-start gap-2 border-s-4 border-mustard bg-surface px-4 py-3 text-sm leading-6 text-ink-soft">
+          <CreditCard className="mt-1 h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
+          <p>{isFa ? ui.payments_scope_fa : ui.payments_scope_en}</p>
+        </div>
+        <ol className="space-y-3">
+          {payments.map((payment) => {
+            const status = statusKey(payment.status);
+            return (
+              <li key={payment.orderRef} className="border-2 border-ink bg-surface p-4 shadow-hard-sm sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? ui.payment_ref_fa : ui.payment_ref_en}
+                    </p>
+                    <p dir="ltr" className="mt-1 break-all font-mono text-xs font-bold text-ink">{payment.orderRef}</p>
+                  </div>
+                  <span className={cn("shrink-0 border-2 border-ink px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider", status.cls)}>
+                    {status.label}
+                  </span>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 sm:grid-cols-3">
+                  <div>
+                    <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? ui.payment_amount_fa : ui.payment_amount_en}</p>
+                    <p dir="ltr" className="mt-1 font-mono text-xs font-bold">
+                      {payment.amount.toLocaleString(isFa ? "fa-IR" : "en-US")} {payment.currency === "IRR" ? (isFa ? ui.payment_currency_irr_fa : ui.payment_currency_irr_en) : payment.currency}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? ui.payment_date_fa : ui.payment_date_en}</p>
+                    <p dir="ltr" className="mt-1 font-mono text-xs font-bold">{new Date(payment.createdAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}</p>
+                  </div>
+                  <Link href={`/payments/result?ref=${encodeURIComponent(payment.orderRef)}`} className="inline-flex min-h-10 items-center gap-1 self-end font-mono text-[9px] font-bold uppercase tracking-wider text-brand-deep underline underline-offset-4 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                    {isFa ? "نمایش رسید" : "VIEW RECEIPT"}
+                    <ArrowUpRight className="h-3 w-3" aria-hidden />
+                  </Link>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    );
+  }
+}
+
+function AccountMessage({
+  children,
+  icon,
+  tone = "normal",
+}: {
+  children: React.ReactNode;
+  icon?: React.ReactNode;
+  tone?: "normal" | "error";
+}) {
+  return (
+    <div role={tone === "error" ? "alert" : "status"} aria-live="polite" className={cn("flex min-h-56 flex-col items-center justify-center border-2 border-dashed border-line bg-surface px-6 py-10 text-center", tone === "error" && "border-brand/50")}>
+      {icon && <span className="mb-3 flex h-14 w-14 items-center justify-center border-2 border-ink bg-mustard/20">{icon}</span>}
+      {children}
+    </div>
+  );
 }
 
 /* =================== BYTE CLUB membership card =================== */
@@ -577,13 +831,9 @@ function MembershipCard() {
   return (
     <div className="surface-raised">
       {/* ink title bar */}
-      <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
-        <span aria-hidden className="flex gap-1">
-          <span className="h-2 w-2 bg-brand" />
-          <span className="h-2 w-2 bg-mustard" />
-          <span className="h-2 w-2 bg-leaf" />
-        </span>
-        <span dir="ltr" className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
+      <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-panel-dark px-3 py-2">
+        <VerticalPixelMark />
+        <span dir="ltr" className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text">
           <Crown className="h-3 w-3 text-mustard" aria-hidden />
           BYTE.CLUB.SYS
         </span>
@@ -600,7 +850,7 @@ function MembershipCard() {
           <p className="font-mono text-xs font-bold text-brand">
             {isFa ? ui.club_err_fa : ui.club_err_en}
           </p>
-        ) : isMember && membership ? (
+        ) : membership ? (
           <>
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-lg font-bold">
@@ -638,11 +888,21 @@ function MembershipCard() {
                 </div>
               )}
             </dl>
+            {!isMember && (
+              <p className="mt-3 text-sm leading-6 text-ink-soft">
+                {membership.status === "expired"
+                  ? (isFa ? ui.club_expired_fa : ui.club_expired_en)
+                  : (isFa ? ui.club_cancelled_fa : ui.club_cancelled_en)}
+              </p>
+            )}
             {daysLeft !== null && daysLeft <= 7 && (
               <p className="mt-3 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[11px] font-bold leading-relaxed text-ink-on-accent">
                 {isFa ? ui.club_soon_fa : ui.club_soon_en}
               </p>
             )}
+            <RetroButton asChild tone={isMember ? "secondary" : "primary"} className="mt-4 font-mono text-[10px]">
+              <Link href="/club">{isMember ? (isFa ? ui.club_manage_fa : ui.club_manage_en) : (isFa ? ui.club_cta_fa : ui.club_cta_en)}</Link>
+            </RetroButton>
           </>
         ) : (
           <>
@@ -667,17 +927,21 @@ function ProfileCard({
   meFailed,
   sessionName,
   sessionEmail,
+  onUpdateUsername,
   role,
   onUpdateName,
   onRenamed,
+  onUsernameChanged,
 }: {
   me: MePayload | null;
   meFailed: boolean;
   sessionName: string | null;
   sessionEmail: string | null;
+  onUpdateUsername: (username: string) => Promise<string>;
   role: string;
   onUpdateName: (name: string) => Promise<unknown>;
   onRenamed: (name: string) => void;
+  onUsernameChanged: (username: string) => void;
 }) {
   const { isFa, t } = useLanguage();
   const ui = UI.me as Record<string, string>;
@@ -686,11 +950,15 @@ function ProfileCard({
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
+  const [usernameDraft, setUsernameDraft] = useState("");
+  const [editingUsername, setEditingUsername] = useState(false);
+  const [usernameBusy, setUsernameBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const name = me?.user.name ?? sessionName;
   const email = me?.user.email ?? sessionEmail;
+  const username = me?.user.username ?? null;
   const initials = name
     ? name
         .trim()
@@ -729,20 +997,36 @@ function ProfileCard({
     }
   }
 
+  async function saveUsername() {
+    const parsed = usernameSchema.safeParse(usernameDraft);
+    if (!parsed.success) {
+      toast({ description: isFa ? "نام کاربری باید ۳ تا ۳۰ نویسه و شامل حروف انگلیسی کوچک، عدد یا زیرخط باشد." : "Use 3–30 lowercase English letters, numbers or underscores." });
+      return;
+    }
+    setUsernameBusy(true);
+    try {
+      const saved = await onUpdateUsername(parsed.data);
+      onUsernameChanged(saved);
+      setUsernameDraft(saved);
+      setEditingUsername(false);
+      toast({ description: isFa ? "نام کاربری ذخیره شد." : "Username saved." });
+    } catch (error) {
+      const code = error instanceof Error ? error.message : "";
+      toast({ description: code.includes("username_taken")
+        ? (isFa ? "این نام کاربری قبلاً انتخاب شده است." : "That username is already taken.")
+        : (isFa ? ui.err_generic_fa : ui.err_generic_en) });
+    } finally {
+      setUsernameBusy(false);
+    }
+  }
+
   return (
     <div className="surface-raised">
-      {/* ink title bar */}
-      <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
-        <span aria-hidden className="flex gap-1">
-          <span className="h-2 w-2 bg-brand" />
-          <span className="h-2 w-2 bg-mustard" />
-          <span className="h-2 w-2 bg-leaf" />
-        </span>
-        <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
+      {/* restrained account-card title bar */}
+      <div dir="ltr" className="flex min-h-10 items-center justify-center gap-2 border-b-2 border-ink bg-panel-dark px-3 py-2">
+        <VerticalPixelMark />
+        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-panel-text">
           BYTE.ID.SYS
-        </span>
-        <span className="border border-cream/40 px-1.5 py-0.5 font-pixel text-[8px] leading-none text-mustard">
-          {isFa ? ui.online_fa : ui.online_en}
         </span>
       </div>
 
@@ -817,6 +1101,42 @@ function ProfileCard({
                     <p dir="ltr" className="mt-0.5 truncate font-mono text-[11px] text-ink-soft">
                       {email}
                     </p>
+                    {editingUsername ? (
+                      <div className="mt-2 space-y-2">
+                        <label htmlFor="me-username" className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                          {isFa ? "نام کاربری عمومی" : "Public username"}
+                        </label>
+                        <div className="flex items-center border-2 border-ink bg-cream">
+                          <span dir="ltr" className="px-2 font-mono text-xs text-ink-soft">@</span>
+                          <Input id="me-username" value={usernameDraft} onChange={(e) => setUsernameDraft(e.target.value.toLowerCase())}
+                            autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" minLength={3} maxLength={30}
+                            className="h-9 rounded-none border-0 bg-transparent font-mono text-xs focus-visible:ring-0" />
+                        </div>
+                        <p className="font-mono text-[9px] text-ink-soft">{isFa ? "۳ تا ۳۰ نویسه؛ حروف انگلیسی کوچک، عدد و زیرخط." : "3–30 lowercase letters, numbers or underscores."}</p>
+                        <div className="flex gap-2">
+                          <RetroButton type="button" tone="primary" disabled={usernameBusy} onClick={() => void saveUsername()} className="h-8 px-3 font-mono text-[10px]">
+                            {usernameBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : isFa ? "ذخیره" : "Save"}
+                          </RetroButton>
+                          <RetroButton type="button" tone="ghost" disabled={usernameBusy} onClick={() => setEditingUsername(false)} className="h-8 px-3 font-mono text-[10px]">
+                            {isFa ? ui.cancel_fa : ui.cancel_en}
+                          </RetroButton>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-2 flex items-center gap-2">
+                        {username ? (
+                          <Link href={memberProfileHref(username)} dir="ltr" className="font-mono text-xs font-bold text-brand-deep underline underline-offset-4">
+                            @{username}
+                          </Link>
+                        ) : (
+                          <span className="font-mono text-[10px] text-ink-soft">{isFa ? "نام کاربری انتخاب نشده" : "No username yet"}</span>
+                        )}
+                        <button type="button" onClick={() => { setUsernameDraft(username ?? ""); setEditingUsername(true); }}
+                          className="inline-flex min-h-8 items-center gap-1 border border-ink px-2 font-mono text-[9px] font-bold uppercase tracking-wider hover:bg-mustard">
+                          <Pencil className="h-3 w-3" aria-hidden />{username ? (isFa ? "تغییر" : "Edit") : (isFa ? "انتخاب" : "Choose")}
+                        </button>
+                      </div>
+                    )}
                     {(role === "admin" || role === "editor" || role === "staff") && (
                       <span className="mt-1.5 inline-block border border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
                         {role === "admin"

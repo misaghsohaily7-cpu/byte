@@ -12,9 +12,10 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X, RotateCcw, SlidersHorizontal, ChefHat, Hash } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getRecipes, getRecipeTags, getIngredients, getTags, getVerticals, normalizeFa, type Difficulty } from "@/data/client";
+import { UI, normalizeFa, type Difficulty, useContent } from "@/data/client";
 import { dataVertical } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { CatalogStatusStrip } from "@/components/layout/catalog-status-strip";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
@@ -30,6 +31,7 @@ import {
 import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
 import { isRecipeSort, sortRecipes, type RecipeSort } from "@/lib/recipes-sort";
 import { matchesRecipeFilters, recipeIngredientIds } from "@/lib/public-content-filters";
+import { latestContentUpdate } from "@/lib/catalog-last-updated";
 
 type Sort = RecipeSort;
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "advanced", "professional"];
@@ -37,12 +39,16 @@ const DIFFICULTIES: Difficulty[] = ["easy", "medium", "advanced", "professional"
 export function RecipesScreen({
   nutritionIndex,
   verticalToken = "mustard",
+  recipeSearchMatches,
 }: {
   /** UI5 — SSR calorie badges keyed by slug (absent → no badge) */
   nutritionIndex?: Record<string, RecipeCalorieSummary>;
   /** D5 — the server-resolved world token (SSR `[data-vertical]`) */
   verticalToken?: string;
+  /** Full-text results computed from the server's complete recipe snapshot. */
+  recipeSearchMatches?: string[];
 } = {}) {
+  const { getRecipes, getRecipeTags, getIngredients, getTags, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.recipes as Record<string, string>;
   const home = UI.home as Record<string, string>;
@@ -74,11 +80,13 @@ export function RecipesScreen({
 
   const verticals = getVerticals();
   const activeVertical = verticals.find((v) => v.id === verticalParam);
-  const ingredientsById = useMemo(() => new Map(getIngredients().map((ingredient) => [ingredient.id, ingredient])), []);
-  const tags = useMemo(() => getTags(), []);
+  const ingredientsById = useMemo(() => new Map(getIngredients().map((ingredient) => [ingredient.id, ingredient])), [getIngredients]);
+  const tags = useMemo(() => getTags(), [getTags]);
   const tagsBySlug = useMemo(() => new Map(tags.map((tag) => [tag.slug, tag])), [tags]);
-  const recipeTags = useMemo(() => getRecipeTags(), []);
-  const allRecipes = useMemo(() => getRecipes(), []);
+  const serverSearchMatches = useMemo(() => recipeSearchMatches ? new Set(recipeSearchMatches) : null, [recipeSearchMatches]);
+  const recipeTags = useMemo(() => getRecipeTags(), [getRecipeTags]);
+  const allRecipes = useMemo(() => getRecipes(), [getRecipes]);
+  const lastUpdated = useMemo(() => latestContentUpdate(allRecipes.map((recipe) => recipe.updated_at)), [allRecipes]);
   const ingredientCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const recipe of allRecipes) {
@@ -102,7 +110,7 @@ export function RecipesScreen({
   }
 
   /** world-filtered set defines the category universe */
-  const worldFiltered = useMemo(() => getRecipes(verticalParam || undefined), [verticalParam]);
+  const worldFiltered = useMemo(() => getRecipes(verticalParam || undefined), [verticalParam, getRecipes]);
   const categories = useMemo(
     () => [...new Set(worldFiltered.map((r) => r.category))].sort(),
     [worldFiltered],
@@ -110,8 +118,9 @@ export function RecipesScreen({
   // a stale category (vertical changed elsewhere) must not brick the page
   const category = categories.includes(categoryParam) ? categoryParam : "";
 
-  const filtered = useMemo(() => worldFiltered.filter((recipe) => matchesRecipeFilters(recipe, {
-    query: queryParam,
+  const filtered = useMemo(() => worldFiltered.filter((recipe) => {
+    const matchesFacets = matchesRecipeFilters(recipe, {
+    query: serverSearchMatches ? "" : queryParam,
     ingredientIds: selectedIngredientIds,
     tagSlugs: selectedTagSlugs,
     vertical: verticalParam,
@@ -121,7 +130,10 @@ export function RecipesScreen({
     minActiveMinutes,
     maxTotalMinutes,
     minTotalMinutes,
-  }, ingredientsById, tagsBySlug)), [
+  }, ingredientsById, tagsBySlug);
+    const matchesQuery = !queryParam || !serverSearchMatches || serverSearchMatches.has(recipe.slug);
+    return matchesFacets && matchesQuery;
+  }), [
     worldFiltered,
     queryParam,
     selectedIngredientIds,
@@ -135,6 +147,7 @@ export function RecipesScreen({
     minTotalMinutes,
     ingredientsById,
     tagsBySlug,
+    serverSearchMatches,
   ]);
 
   const sorted = useMemo(() => sortRecipes(filtered, sort, {
@@ -229,6 +242,8 @@ export function RecipesScreen({
         </div>
       </section>
 
+      <CatalogStatusStrip kind="recipes" count={allRecipes.length} lastUpdated={lastUpdated} />
+
       <PlaylistShelf kind="recipe" />
 
       {/* Shareable filters; only the clean directory URLs are canonical. */}
@@ -265,11 +280,11 @@ export function RecipesScreen({
               </button>
             </form>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+            <div className="grid gap-2">
+              <label className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
                 {isFa ? "زمان فعال" : "Active time"}
-                <Select value={timeFilter || "all"} onValueChange={(value) => setParam("time", value === "all" ? "" : value)}>
-                  <SelectTrigger aria-label={isFa ? "زمان آماده‌سازی و پخت" : "Preparation and cooking time"} className="h-12 w-32 surface-raised-sm px-2 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
+                <Select dir={isFa ? "rtl" : "ltr"} value={timeFilter || "all"} onValueChange={(value) => setParam("time", value === "all" ? "" : value)}>
+                  <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "زمان آماده‌سازی و پخت" : "Preparation and cooking time"} className="h-12 min-w-0 w-full surface-raised-sm px-3 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-2 border-ink font-mono text-[10px]">
@@ -280,10 +295,10 @@ export function RecipesScreen({
                   </SelectContent>
                 </Select>
               </label>
-              <label className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+              <label className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
                 {isFa ? "زمان کل" : "Total time"}
-                <Select value={totalTimeFilter || "all"} onValueChange={(value) => setParam("totalTime", value === "all" ? "" : value)}>
-                  <SelectTrigger aria-label={isFa ? "زمان کل با استراحت و تخمیر" : "Total time including resting and fermentation"} className="h-12 w-36 surface-raised-sm px-2 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
+                <Select dir={isFa ? "rtl" : "ltr"} value={totalTimeFilter || "all"} onValueChange={(value) => setParam("totalTime", value === "all" ? "" : value)}>
+                  <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "زمان کل با استراحت و تخمیر" : "Total time including resting and fermentation"} className="h-12 min-w-0 w-full surface-raised-sm px-3 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-2 border-ink font-mono text-[10px]">
@@ -295,10 +310,10 @@ export function RecipesScreen({
                   </SelectContent>
                 </Select>
               </label>
-              <label className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+              <label className="grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
                 {t(ui, "sort_label")}
-                <Select value={sort || "az"} onValueChange={(value) => setParam("sort", value === "az" ? "" : value)}>
-                  <SelectTrigger aria-label={t(ui, "sort_label")} className="h-12 w-36 surface-raised-sm px-2 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
+                <Select dir={isFa ? "rtl" : "ltr"} value={sort || "az"} onValueChange={(value) => setParam("sort", value === "az" ? "" : value)}>
+                  <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={t(ui, "sort_label")} className="h-12 min-w-0 w-full surface-raised-sm px-3 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-2 border-ink font-mono text-[10px]">
@@ -399,7 +414,7 @@ export function RecipesScreen({
           </div>
 
           {sorted.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
               {sorted.map((recipe) => (
                 <RecipeCard key={recipe.slug} recipe={recipe} nutrition={nutritionIndex?.[recipe.slug]} />
               ))}

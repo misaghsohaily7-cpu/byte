@@ -1,4 +1,5 @@
 "use client";
+import { SecondaryVerticalPicker } from "@/components/recipe/secondary-vertical-picker";
 
 /**
  * /admin/recipes/[id]/edit client shell (B3 + Delete Variation; split into
@@ -36,10 +37,9 @@ import { buildEditSnapshot } from "@/lib/editor/edit-snapshot";
 import { UndoStack, UNDO_STACK_MAX, type UndoBridge } from "@/lib/editor/undo-stack";
 import { ImageUpload } from "@/components/admin/image-upload";
 import type { AuthorOption } from "@/lib/repositories/users";
-import {
-  useNutritionCalculator,
-  type CalculatorFormulaItem,
-} from "@/hooks/use-nutrition-calculator";
+import type { CalculatorFormulaItem } from "@/hooks/use-nutrition-calculator";
+import { computeRecipeNutrition } from "@/lib/recipe-nutrition";
+import { effectiveServings } from "@/lib/recipe-portions";
 import {
   CharMeter,
   overCap,
@@ -85,6 +85,7 @@ import { BrewParamsSection, ServeParamsSection } from "./brew-serve-panels";
 import { VariationSection } from "./variation-section";
 
 export type RecipeEditData = {
+  secondaryVerticalIds?: string[];
   id: string;
   slug: string;
   titleFa: string;
@@ -177,6 +178,7 @@ export function RecipeEditClient({
   // this island no longer reads or writes `published`.
   const [isPro, setIsPro] = useState(recipe.isPro);
   const [verticalId, setVerticalId] = useState(recipe.verticalId);
+  const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>(recipe.secondaryVerticalIds ?? []);
   const [category, setCategory] = useState(recipe.category ?? "");
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
     new Set(recipe.tagSlugs),
@@ -245,14 +247,25 @@ export function RecipeEditClient({
   /* ── PHASE 2 — live nutrition calculator (client-side only, no DB writes) ── */
   const [lastCalc, setLastCalc] = useState<{ kcal: string; signature: string } | null>(null);
 
-  // every formula row across the recipe's variations → calculator input
+  // Nutrition belongs to one variation, never the sum of alternative recipes.
+  const nutritionVariation = recipe.variations[0];
   const formulaItems = useMemo<CalculatorFormulaItem[]>(
-    () => recipe.variations.flatMap((v) => v.formula),
+    () => recipe.variations[0]?.formula ?? [],
     [recipe.variations],
   );
   const formulaSignature = useMemo(() => JSON.stringify(formulaItems), [formulaItems]);
-  const servingsNum = Math.max(1, Number(servings) || 4);
-  const { calculate } = useNutritionCalculator({ formulaItems, servings: servingsNum, ingredients });
+  const servingsNum = effectiveServings(nutritionVariation ?? {}, { servings: Number(servings) }) ?? 4;
+  const calculate = useMemo(() => () => {
+    const result = computeRecipeNutrition({
+      measureMode: nutritionVariation?.measureMode ?? "standard", servings: servingsNum,
+      targetPieces: nutritionVariation?.targetPieces ?? 1,
+      targetWeightPerPieceG: nutritionVariation?.targetWeightPerPieceG ?? 100,
+      rows: formulaItems, facts: ingredients,
+    });
+    const per = result.perServing;
+    const values = [["Calories", result.coverage.covered > 0 ? per?.kcal : null, "kcal"], ["Protein", per?.proteinG, "g"], ["Carbs", per?.carbsG, "g"], ["Fat", per?.fatG, "g"], ["Fiber", per?.fiberG, "g"]] as const;
+    return { rows: values.flatMap(([label, value, unit]) => value == null ? [] : [{ label, amount: String(value), unit, dailyValue: "" }]), missing: result.skipped };
+  }, [nutritionVariation, servingsNum, formulaItems, ingredients]);
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ titleFa?: string; titleEn?: string }>({});
@@ -279,6 +292,7 @@ export function RecipeEditClient({
         featured,
         isPro,
         verticalId,
+        secondaryVerticalIds,
         category,
         selectedTags,
         metaTitleFa,
@@ -319,6 +333,7 @@ export function RecipeEditClient({
       featured,
       isPro,
       verticalId,
+      secondaryVerticalIds,
       category,
       selectedTags,
       metaTitleFa,
@@ -374,6 +389,7 @@ export function RecipeEditClient({
     setFeatured(Boolean(value.featured));
     setIsPro(Boolean(value.isPro));
     setVerticalId(String(value.verticalId ?? ""));
+    setSecondaryVerticalIds(Array.isArray(value.secondaryVerticalIds) ? value.secondaryVerticalIds as string[] : []);
     setCategory(String(value.category ?? ""));
     setSelectedTags(new Set(Array.isArray(value.tags) ? value.tags.map(String) : []));
     setMetaTitleFa(String(value.metaTitleFa ?? ""));
@@ -611,6 +627,7 @@ export function RecipeEditClient({
           isPro,
           authorId: authorId || null,
           verticalId,
+          secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId),
           category: category.trim() || null,
           tagSlugs: [...selectedTags],
           metaTitleFa: metaTitleFa.trim() || null,
@@ -754,7 +771,7 @@ export function RecipeEditClient({
       }
       toast({
         title: `Calculated ${kcal} kcal per serving`,
-        description: `${formulaItems.length} formula row(s) · ${servingsNum} servings`,
+        description: `${nutritionVariation?.nameEn ?? "Default variation"} · ${formulaItems.length} formula row(s) · ${servingsNum} servings`,
       });
       // preserve manual edits — ask before overwriting filled rows
       if (nutrition.length > 0 && !confirm(`Apply to NUTRITION.SYS? This replaces the current ${nutrition.length} row(s).`)) {
@@ -764,7 +781,7 @@ export function RecipeEditClient({
       setNutrition(rows.map((r) => ({ label: r.label, amount: r.amount, unit: r.unit, dailyValue: r.dailyValue })));
       setLastCalc({ kcal, signature: formulaSignature });
     },
-    [calculate, formulaItems.length, formulaSignature, nutrition.length, servingsNum, toast],
+    [calculate, formulaItems.length, formulaSignature, nutrition.length, nutritionVariation?.nameEn, servingsNum, toast],
   );
 
   return (
@@ -875,7 +892,7 @@ export function RecipeEditClient({
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Vertical">
+          <Field label="ورتیکال اصلی / Primary vertical">
             <Select value={verticalId} onValueChange={setVerticalId}>
               <SelectTrigger dir="ltr">
                 <SelectValue placeholder="select vertical" />
@@ -889,6 +906,7 @@ export function RecipeEditClient({
               </SelectContent>
             </Select>
           </Field>
+          <SecondaryVerticalPicker verticals={verticals} primary={verticalId} value={secondaryVerticalIds} onChange={setSecondaryVerticalIds} />
           <Field label="Prep (min)">
             <Input
               type="number"
@@ -950,11 +968,11 @@ export function RecipeEditClient({
           META.SYS
         </p>
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Servings" hint="yield used by the nutrition math">
+          <Field label="سروینگ پیش‌فرض / Default servings" hint="Fallback for variations without their own serving count; set each variation in its editor.">
             <Input
               type="number"
               min={1}
-              max={99}
+              max={9999}
               value={servings}
               onChange={(e) => setServings(e.target.value)}
               dir="ltr"

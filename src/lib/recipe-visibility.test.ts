@@ -23,7 +23,7 @@ const family: RecipeFamily = {
     fermentation: { time_h: 0, temp_c: 0, type: "room" },
     steps: [
       { text_fa: "رایگان", text_en: "Free step" },
-      { text_fa: "مخفی", text_en: "Secret pro tip", is_pro_tip: true },
+      { text_fa: "مخفی", text_en: "Secret pro tip", is_pro_tip: true, mode_stage: "pour", duration_seconds: 45, water_add_g: 60, image: "/private.jpg" },
     ],
     source: "test",
     pro_notes: { fa: "یادداشت خصوصی", en: "Private notes" },
@@ -40,6 +40,10 @@ describe("public Club projection", () => {
     expect(guest.variations[0].steps[1].text_en).toContain("locked");
     expect(JSON.stringify(guest)).not.toContain("Secret pro tip");
     expect(JSON.stringify(guest)).not.toContain("Private notes");
+    expect(JSON.stringify(guest)).not.toContain("water_add_g");
+    expect(JSON.stringify(guest)).not.toContain("private.jpg");
+    expect(guest.variations[0].steps[1]).not.toHaveProperty("mode_stage");
+    expect(guest.variations[0].steps[1]).not.toHaveProperty("duration_seconds");
     expect(guest.variations[0].pro_notes_locked).toBe(true);
   });
 

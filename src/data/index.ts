@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
+import { canonicalVerticalColor } from "@/lib/vertical-colors";
 import { projectVerticalSubtitle } from "@/lib/schemas/ingredient";
 import { isGatingEnabled } from "@/lib/settings";
 import { resolveViewer } from "@/lib/membership";
 import { lockVariationForViewer, lockRecipeFamilyForFree, projectRecipeForViewer } from "@/lib/recipe-visibility";
-import { toNumber } from "@/lib/bread-math";
 import type { ArticleLd, RecipeLdFamily, RecipeLdVariation } from "@/lib/seo/jsonld";
 import type { Prisma } from "@prisma/client";
 import {
@@ -37,6 +37,8 @@ import {
   mapTroubleshootRow,
   nutritionRowUsable,
   scheduleRowUsable,
+  sanitizeGuidedSteps,
+  sanitizeBakingProfile,
   serveParamsUsable,
   substitutionRowUsable,
   takeawayRowUsable,
@@ -49,7 +51,6 @@ import type {
   ArticleBlock,
   BrewParams,
   CareBlocks,
-  ColorToken,
   ContentPlaylist,
   ContentPlaylistEntry,
   Difficulty,
@@ -64,7 +65,6 @@ import type {
   RecipeFamily,
   ScheduleRow,
   ServeParams,
-  StepBlock,
   SubstitutionRow,
   TakeawayRow,
   Tag,
@@ -76,6 +76,9 @@ import type {
 } from "./types";
 import { normalizeFa, resolveVerticalName } from "./shared";
 import { isPlaylistSchemaMissing, visiblePlaylistEntries } from "@/lib/playlists";
+import { catalogRecipe } from "./catalog-snapshot";
+import { effectiveServings } from "@/lib/recipe-portions";
+import { getRecipeNutrition } from "@/lib/repositories/nutrition";
 
 /**
  * BYTE data layer - SERVER half (R3-M Step 3: CONTENT -> POSTGRESQL).
@@ -96,9 +99,8 @@ import { isPlaylistSchemaMissing, visiblePlaylistEntries } from "@/lib/playlists
  *   formula items -> `order` column (JSON array index)
  *   recipe/article/product tag chips -> relation createdAt asc
  *
- * NOTE: server-side searchByte() is intentionally not carried over - it had
- * zero server callers (search stays client-side per R3-M; the server-built
- * /api/search-index lands with R4).
+ * Search index construction lives in the pure content reader and is used by
+ * server routes where full article text should stay out of the browser bundle.
  */
 
 export * from "./shared";
@@ -139,7 +141,7 @@ type FullVariation = Prisma.RecipeVariationGetPayload<{ include: { items: true }
 type FullArticle = Prisma.ArticleGetPayload<{
   include: {
     tags: true;
-    author: { select: { name: true; title: true; avatar: true; slug: true; email: true } };
+    author: { select: { name: true; username: true; title: true; avatar: true; slug: true } };
   };
 }>;
 type FullProduct = Prisma.ProductGetPayload<{ include: typeof FULL_PRODUCT_INCLUDE }>;
@@ -148,7 +150,7 @@ const ISO_DAY = (d: Date) => d.toISOString().slice(0, 10);
 
 /** C1 — shared author include for every article query (public-safe fields only). */
 const AUTHOR_INCLUDE = {
-  author: { select: { name: true, title: true, avatar: true, slug: true, email: true } },
+  author: { select: { name: true, username: true, title: true, avatar: true, slug: true } },
 } satisfies Prisma.ArticleInclude;
 
 /**
@@ -160,25 +162,26 @@ function mapAuthor(
   author:
     | {
         name: string | null;
+        username: string | null;
         title: string | null;
         avatar: string | null;
         slug: string | null;
-        email: string;
       }
     | null
     | undefined,
 ): PublicAuthor | undefined {
-  if (!author?.slug) return undefined;
+  if (!author || (!author.slug && !author.username)) return undefined;
   return {
-    name: author.name?.trim() || author.email.split("@")[0],
+    name: author.name?.trim() || (author.username ? `@${author.username}` : "BYTE"),
     title: author.title,
     avatar: author.avatar,
     slug: author.slug,
+    username: author.username,
   };
 }
 
-function mapTag(t: { id: string; slug: string; nameFa: string; nameEn: string }): Tag {
-  return { id: t.id, slug: t.slug, name_fa: t.nameFa, name_en: t.nameEn };
+function mapTag(t: { id: string; slug: string; nameFa: string; nameEn: string; group?: string | null }): Tag {
+  return { id: t.id, slug: t.slug, name_fa: t.nameFa, name_en: t.nameEn, group: t.group ?? null };
 }
 
 function mapVertical(v: {
@@ -195,7 +198,7 @@ function mapVertical(v: {
     id: v.id,
     name_fa: resolveVerticalName(v.id, v.nameFa, v.nameEn, "fa"),
     name_en: resolveVerticalName(v.id, v.nameFa, v.nameEn, "en"),
-    color: v.color as ColorToken,
+    color: canonicalVerticalColor(v.id, v.color),
     tagline_fa: v.taglineFa,
     tagline_en: v.taglineEn,
     // ONT1 — the ONLY new public-exposed ingredient-axis field (G9/G3):
@@ -244,9 +247,13 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
       temp_c: v.fermentTempC,
       type: v.fermentType,
     },
-    steps: v.steps as unknown as StepBlock[],
+    steps: sanitizeGuidedSteps(v.steps),
     source: v.source,
+    ...(v.servings != null ? { servings: v.servings } : {}),
   };
+  if (["easy", "medium", "advanced", "professional"].includes(v.difficulty ?? "")) {
+    out.difficulty = v.difficulty as Difficulty;
+  }
   // R5b Phase 3: pro notes leave the DB only for unlocked viewers AND
   // only while gating is ON — gating OFF reproduces today's exact shape.
   if (includeProNotes) {
@@ -257,8 +264,11 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
   out.measure_mode =
     v.measureMode === "standard" || v.measureMode === "ratio" ? v.measureMode : "bakers";
   if (out.measure_mode === "ratio") out.ratio_label = v.ratioLabel ?? null;
+  const bakingProfile = sanitizeBakingProfile(v.bakingProfileJson);
+  if (bakingProfile) out.baking_profile = bakingProfile;
   return out;
 }
+
 
 /* PHASE 1.3 — public sanitizers for the recipe JSON columns. Malformed or
    empty editorial data never reaches the browser. H2: every sanitizer now
@@ -401,11 +411,17 @@ export function sanitizeServeParams(raw: unknown): ServeParams | undefined {
 }
 
 function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
+  const lastUpdated = Math.max(
+    row.updatedAt.getTime(),
+    ...row.variations.map((variation) => variation.updatedAt.getTime()),
+  );
   return {
     slug: row.slug,
+    updated_at: new Date(lastUpdated).toISOString(),
     title_fa: row.titleFa,
     title_en: row.titleEn,
     vertical: row.verticalId,
+    secondary_verticals: row.secondaryVerticals.map((vertical) => vertical.id),
     category: row.category ?? "",
     difficulty: row.difficulty as Difficulty,
     prep_min: row.prepMin,
@@ -477,7 +493,17 @@ function normalizeBodyBlocks(raw: unknown): ArticleBlock[] {
   });
 }
 
+function readingMinutesForBlocks(blocks: ArticleBlock[], lang: "fa" | "en"): number {
+  const words = blocks.flatMap((block) => {
+    if (block.type === "paragraph") return [block.text];
+    return [lang === "fa" ? block.alt_fa ?? "" : block.alt_en ?? ""];
+  }).join(" ").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
 function mapArticle(row: FullArticle): Article {
+  const bodyFa = normalizeBodyBlocks(row.bodyFa);
+  const bodyEn = normalizeBodyBlocks(row.bodyEn);
   return {
     id: row.id,
     slug: row.slug,
@@ -485,8 +511,8 @@ function mapArticle(row: FullArticle): Article {
     title_en: row.titleEn,
     excerpt_fa: row.excerptFa,
     excerpt_en: row.excerptEn,
-    body_fa: normalizeBodyBlocks(row.bodyFa),
-    body_en: normalizeBodyBlocks(row.bodyEn),
+    body_fa: bodyFa,
+    body_en: bodyEn,
     cover: row.cover,
     vertical: row.verticalId,
     tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
@@ -495,6 +521,9 @@ function mapArticle(row: FullArticle): Article {
     related_product_ids: row.relatedProductIds as unknown as string[],
     author: mapAuthor(row.author),
     publish_date: ISO_DAY(row.publishDate),
+    updated_at: row.updatedAt.toISOString(),
+    reading_minutes_fa: readingMinutesForBlocks(bodyFa, "fa"),
+    reading_minutes_en: readingMinutesForBlocks(bodyEn, "en"),
     // T1 — rich content (absent when empty → byte-identical legacy renders)
     takeaways: sanitizeTakeaways(row.takeawaysJson),
     ...(optStr(row.seriesName) ? { series_name: optStr(row.seriesName) } : {}),
@@ -521,6 +550,7 @@ function sanitizeImageList(raw: unknown): string[] {
 function mapProduct(row: FullProduct): Product {
   return {
     slug: row.slug,
+    updated_at: row.updatedAt.toISOString(),
     name_fa: row.nameFa,
     name_en: row.nameEn,
     blurb_fa: row.blurbFa,
@@ -573,23 +603,25 @@ export async function getIngredient(id: string): Promise<Ingredient | undefined>
 /* ------------------------------------------------------------------ */
 
 const FULL_RECIPE_INCLUDE = {
+  secondaryVerticals: { select: { id: true } },
   variations: {
     where: { published: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: { items: { orderBy: { order: "asc" } } },
   },
   tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
-  author: { select: { name: true, title: true, avatar: true, slug: true, email: true } },
+  author: { select: { name: true, username: true, title: true, avatar: true, slug: true } },
   ...PARTNER_PUBLIC_INCLUDE,
 } satisfies Prisma.RecipeInclude;
 
 const PREVIEW_RECIPE_INCLUDE = {
+  secondaryVerticals: { select: { id: true } },
   variations: {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     include: { items: { orderBy: { order: "asc" } } },
   },
   tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
-  author: { select: { name: true, title: true, avatar: true, slug: true, email: true } },
+  author: { select: { name: true, username: true, title: true, avatar: true, slug: true } },
   ...PARTNER_PUBLIC_INCLUDE,
 } satisfies Prisma.RecipeInclude;
 
@@ -599,7 +631,7 @@ export async function getRecipes(vertical?: string): Promise<RecipeFamily[]> {
       published: true,  // ← این خط اضافه شد
       ...PUBLIC_APPROVAL, // PHASE 3A — moderation + partner-status gate
       ...PUBLIC_RECIPE_HAS_VARIATION,
-      ...(vertical ? { verticalId: vertical } : {}),
+      ...(vertical ? { AND: [{ OR: [{ verticalId: vertical }, { secondaryVerticals: { some: { id: vertical } } }] }] } : {}),
     },
     include: FULL_RECIPE_INCLUDE,
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -971,6 +1003,7 @@ export async function getDataStats() {
 
 export interface AuthorProfile {
   name: string;
+  username: string | null;
   title: string | null;
   /** R1 — raw role string ("admin"|"editor"|"user"|"partner") for the badge */
   role: string;
@@ -992,7 +1025,7 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
     where: { slug },
     select: {
       name: true,
-      email: true,
+      username: true,
       role: true,
       title: true,
       avatar: true,
@@ -1016,7 +1049,8 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
   if (!user) return undefined;
 
   return {
-    name: user.name?.trim() || user.email.split("@")[0],
+    name: user.name?.trim() || (user.username ? `@${user.username}` : "BYTE"),
+    username: user.username,
     title: user.title,
     role: user.role,
     avatar: user.avatar,
@@ -1217,7 +1251,7 @@ export async function getFeaturedRecipes(limit = 6): Promise<RecipeFamily[]> {
     take: limit,
     include: FULL_RECIPE_INCLUDE,
   });
-  return mapPublicRecipeRows(rows);
+  return (await mapPublicRecipeRows(rows)).map(catalogRecipe);
 }
 
 /** Homepage "Recently Added" — latest published, newest first. */
@@ -1228,7 +1262,7 @@ export async function getRecentRecipes(limit = 6): Promise<RecipeFamily[]> {
     take: limit,
     include: FULL_RECIPE_INCLUDE,
   });
-  return mapPublicRecipeRows(rows);
+  return (await mapPublicRecipeRows(rows)).map(catalogRecipe);
 }
 
 /** Homepage "Explore Categories" — up to `perVertical` newest recipes per vertical id. */
@@ -1237,18 +1271,22 @@ export async function getRecipesByVerticals(
   perVertical = 3,
 ): Promise<Record<string, RecipeFamily[]>> {
   const rows = await db.recipe.findMany({
-    where: { published: true, verticalId: { in: verticalIds }, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
+    where: { published: true, AND: [{ OR: [{ verticalId: { in: verticalIds } }, { secondaryVerticals: { some: { id: { in: verticalIds } } } }] }], ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     include: FULL_RECIPE_INCLUDE,
   });
   const out: Record<string, FullRecipe[]> = {};
   for (const id of verticalIds) out[id] = [];
   for (const row of rows) {
-    const bucket = out[row.verticalId];
-    if (bucket && bucket.length < perVertical) bucket.push(row);
+    for (const id of new Set([row.verticalId, ...row.secondaryVerticals.map((vertical) => vertical.id)])) {
+      const bucket = out[id];
+      if (bucket && bucket.length < perVertical) bucket.push(row);
+    }
   }
   const mapped: Record<string, RecipeFamily[]> = {};
-  for (const [id, bucket] of Object.entries(out)) mapped[id] = await mapPublicRecipeRows(bucket);
+  for (const [id, bucket] of Object.entries(out)) {
+    mapped[id] = (await mapPublicRecipeRows(bucket)).map(catalogRecipe);
+  }
   return mapped;
 }
 
@@ -1264,26 +1302,6 @@ export interface RecipeSeoContext {
   faq: { q_fa: string; q_en: string; a_fa: string; a_en: string }[];
 }
 
-/** Label-matched nutrition for NutritionInformation — anchored patterns, so
- *  a "saturated fat" row can never impersonate total fat. Null if none. */
-function pickNutritionLd(rows?: NutritionRow[]): RecipeLdFamily["nutrition"] {
-  if (!rows?.length) return null;
-  const num = (re: RegExp) => {
-    const row = rows.find((r) => re.test(r.label.toLowerCase()));
-    if (!row) return null;
-    const n = toNumber(row.amount);
-    return Number.isFinite(n) && n > 0 ? n : null;
-  };
-  const out = {
-    calories: num(/^(calorie|calories|kcal|انرژی|کالری)/i),
-    carbs_g: num(/^(carb|carbs|carbohydrate|کربوهیدرات)/i),
-    protein_g: num(/^(protein|پروتئین)/i),
-    fat_g: num(/^(fat|total fat|چربی)/i),
-  };
-  return out.calories == null && out.carbs_g == null && out.protein_g == null && out.fat_g == null
-    ? null
-    : out;
-}
 
 /**
  * Resolve the FULL RecipeJsonLdInput for one variation (default: first).
@@ -1295,20 +1313,20 @@ function pickNutritionLd(rows?: NutritionRow[]): RecipeLdFamily["nutrition"] {
 export async function getRecipeSeoContext(
   recipeSlug: string,
   variationSlug?: string,
+  resolvedFamily?: RecipeFamily,
+  resolvedSnapshot?: ContentSnapshot,
 ): Promise<RecipeSeoContext | null> {
-  const family = variationSlug
+  const family = resolvedFamily ?? (variationSlug
     ? (await getVariation(recipeSlug, variationSlug))?.recipe
-    : await getRecipeBySlug(recipeSlug);
+    : await getRecipeBySlug(recipeSlug));
   if (!family) return null;
   const variation =
     family.variations.find((v) => v.slug === variationSlug) ?? family.variations[0];
   if (!variation) return null;
 
-  const gated = await isGatingEnabled();
-  const view = gated ? lockRecipeFamilyForFree(family) : family;
-  const vView = view.variations.find((v) => v.slug === variation.slug) ?? variation;
-
-  const [row, tagRows, vertical, ingredientRows] = await Promise.all([
+  const ingredientIds = new Set(variation.formula.items.map((item) => item.ingredient));
+  const [gated, row, tagRows, vertical, ingredientRows] = await Promise.all([
+    isGatingEnabled(),
     db.recipe.findUnique({
       where: { slug: family.slug },
       select: { createdAt: true, updatedAt: true },
@@ -1317,13 +1335,23 @@ export async function getRecipeSeoContext(
       where: { slug: { in: family.tags } },
       select: { nameFa: true, nameEn: true, group: true },
     }),
-    getVertical(family.vertical),
-    db.ingredient.findMany({
-      where: { id: { in: vView.formula.items.map((i) => i.ingredient) } },
-      select: { id: true, nameFa: true, nameEn: true },
-    }),
+    resolvedSnapshot
+      ? resolvedSnapshot.verticals.find((item) => item.id === family.vertical)
+      : getVertical(family.vertical),
+    resolvedSnapshot
+      ? resolvedSnapshot.ingredients
+          .filter((item) => ingredientIds.has(item.id))
+          .map((item) => ({ id: item.id, nameFa: item.name_fa, nameEn: item.name_en }))
+      : db.ingredient.findMany({
+          where: { id: { in: [...ingredientIds] } },
+          select: { id: true, nameFa: true, nameEn: true },
+        }),
   ]);
+  const view = gated ? lockRecipeFamilyForFree(family) : family;
+  const vView = view.variations.find((v) => v.slug === variation.slug) ?? variation;
   const ingById = new Map(ingredientRows.map((g) => [g.id, g]));
+  const computedNutrition = await getRecipeNutrition(recipeSlug, variation.slug);
+  const perServing = computedNutrition?.perServing;
 
   return {
     family: {
@@ -1334,15 +1362,21 @@ export async function getRecipeSeoContext(
       description_en: family.description_en,
       image: family.image,
       authorName: family.author?.name ?? null,
+      authorUsername: family.author?.username ?? null,
       datePublished: row?.createdAt.toISOString() ?? null,
       dateModified: row?.updatedAt.toISOString() ?? null,
       prep_min: family.prep_min,
       cook_min: family.cook_min,
       rest_min: family.rest_min ?? null,
-      servings: family.servings ?? null,
+      servings: effectiveServings(vView, family),
       verticalNameEn: vertical?.name_en ?? null,
       tags: tagRows.map((tg) => ({ name_fa: tg.nameFa, name_en: tg.nameEn, group: tg.group })),
-      nutrition: pickNutritionLd(family.nutrition),
+      nutrition: perServing ? {
+        calories: computedNutrition!.coverage.covered === computedNutrition!.coverage.total ? perServing.kcal : null,
+        protein_g: perServing.proteinG,
+        carbs_g: perServing.carbsG,
+        fat_g: perServing.fatG,
+      } : null,
     },
     variation: {
       slug: vView.slug,
@@ -1385,7 +1419,7 @@ export async function getArticleSeoContext(slug: string): Promise<ArticleLd | nu
     datePublished: article.publish_date,
     dateModified: row?.updatedAt.toISOString() ?? null,
     author: article.author
-      ? { name: article.author.name, title: article.author.title, slug: article.author.slug }
+      ? { name: article.author.name, title: article.author.title, slug: article.author.slug, username: article.author.username }
       : null,
     tags: tagRows.map((tg) => ({ name_fa: tg.nameFa, name_en: tg.nameEn })),
   };

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomBytes } from "crypto";
+import { usernameSchema } from "@/lib/username";
 import { requireAdmin } from "@/lib/admin-guard";
 import {
   ASSIGNABLE_ROLES,
@@ -46,6 +47,7 @@ export async function GET(request: Request) {
 const createSchema = z.object({
   name: z.string().trim().min(2).max(40),
   email: z.string().email(),
+  username: usernameSchema,
   /* H2/I1 — enum instead of free string (isAssignableRole still double-checks);
      derived from the ONE role vocabulary so "influencer" can never drift. */
   role: z.enum(ASSIGNABLE_ROLES),
@@ -82,6 +84,7 @@ export async function POST(request: Request) {
 
     const user = await createUserAdmin({
       email: parsed.data.email.trim().toLowerCase(),
+      username: parsed.data.username,
       name: parsed.data.name.trim(),
       password,
       role: parsed.data.role as Parameters<typeof createUserAdmin>[0]["role"],
@@ -92,7 +95,9 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if ((error as { code?: string }).code === "P2002") {
-      return NextResponse.json({ error: "email_taken" }, { status: 409 });
+      const target = (error as { meta?: { target?: unknown } }).meta?.target;
+      const field = Array.isArray(target) && target.includes("username") ? "username_taken" : "email_taken";
+      return NextResponse.json({ error: field }, { status: 409 });
     }
     console.error("[api/admin/users POST]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });

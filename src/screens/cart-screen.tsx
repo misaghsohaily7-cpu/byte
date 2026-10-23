@@ -15,7 +15,7 @@ import { useEffect, useMemo } from "react";
 import { ArrowLeft, ArrowRight, Package, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
-import { UI, getProducts, type Product } from "@/data/client";
+import { UI, type Product, useContent } from "@/data/client";
 import { formatToman, parsePriceDigits, totalFor } from "@/lib/cart-math";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { AddToCart } from "@/components/retro/add-to-cart";
@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 export function CartScreen() {
+  const { getProducts } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.cart as Record<string, string>;
   const shopUi = UI.shop as Record<string, string>;
@@ -34,7 +35,7 @@ export function CartScreen() {
     const map = new Map<string, Product>();
     for (const p of getProducts()) map.set(p.slug, p);
     return map;
-  }, []);
+  }, [getProducts]);
 
   /* resolve = drop unpublished/unknown slugs from storage once the catalog is known */
   useEffect(() => {

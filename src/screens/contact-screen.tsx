@@ -15,7 +15,7 @@ import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Instagram, Mail, Package, Twitter, X, Youtube } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getProductBySlug, type Product } from "@/data/client";
+import { UI, type Product, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -32,6 +32,7 @@ const MESSAGE_MAX = 500;
 type Errors = { name?: string; email?: string; message?: string };
 
 export function ContactScreen() {
+  const { getProductBySlug } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.contact as Record<string, string>;
   const { toast } = useToast();
@@ -53,7 +54,7 @@ export function ContactScreen() {
     if (!productParam) return undefined;
     const p = getProductBySlug(productParam);
     return p && p.published ? p : undefined;
-  }, [productParam]);
+  }, [productParam, getProductBySlug]);
   /** typed text is never clobbered by a late prefill (render-readable) */
   const [messageDirty, setMessageDirty] = useState(false);
 

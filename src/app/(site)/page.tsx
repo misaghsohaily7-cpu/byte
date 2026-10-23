@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { HomeScreen } from "@/screens/home-screen";
 import { HomeDynamicSections, type ExploreGroup } from "@/screens/home-dynamic-sections";
-import {
-  getFeaturedRecipes,
-  getRecentRecipes,
-  getRecipesByVerticals,
-  getVerticals,
-} from "@/data";
-import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import type { RecipeFamily } from "@/data/types";
+import { catalogRecipe } from "@/data/catalog-snapshot";
+import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { FeaturedCreators } from "@/components/creator/featured-creators";
+import { pickRandomFeatured } from "@/lib/homepage-featured";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -18,13 +16,9 @@ const SITE_URL = "https://byte.food";
  * real HTML (Persian default), then hydrates and flips language if the
  * visitor has saved EN. Data still comes from src/data.
  *
- * PHASE 1.3 — three dynamic sections are APPENDED below the static
- * screen (server-fetched here, revalidate: 60; rendered by the client
- * component so the language toggle keeps working):
- *   FEATURED.DB   — recipes where featured === true (4-6 cards)
- *   RECENT.TAIL   — latest 6 published recipes
- *   EXPLORE.CAT   — up to 3 recipes each from cooking / bakery / health
- * Empty data → the section is skipped entirely (graceful fallback).
+ * Dynamic recipe data is server-fetched with ISR. One randomly selected
+ * editorial pick joins the first hero; recent and category lists follow.
+ * Empty data is skipped safely.
  */
 export const revalidate = 60;
 
@@ -32,26 +26,42 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const EXPLORE_VERTICALS = ["cooking", "bakery", "health"] as const;
+const EXPLORE_VERTICALS = ["cooking", "coffee", "bakery", "pastry", "drinks", "health"] as const;
 
 export default async function HomePage() {
-  const [featuredRecipes, recentRecipes, verticals, explore] = await Promise.all([
-    getFeaturedRecipes(6),
-    getRecentRecipes(6),
-    getVerticals(),
-    getRecipesByVerticals([...EXPLORE_VERTICALS], 3),
-  ]);
+  // The site layout already needs this public catalog. Reuse its request/data
+  // cache instead of issuing three more full-recipe queries for home cards.
+  const snapshot = await buildSiteSnapshot();
+  const recipes = snapshot.recipes;
+  const featuredRecipes = recipes.filter((recipe) => recipe.featured).slice(0, 12);
+  const recentRecipes = [...recipes].reverse().slice(0, 12);
+  const verticals = snapshot.verticals;
+  const explore: Record<string, RecipeFamily[]> = Object.fromEntries(
+    EXPLORE_VERTICALS.map((id) => [
+      id,
+      recipes.filter((recipe) => recipe.vertical === id).slice(-3).reverse(),
+    ]),
+  );
+  const featuredPool = featuredRecipes.length > 1 ? featuredRecipes : recentRecipes;
+  const pickedFeatured = pickRandomFeatured(featuredPool);
+  const featuredRecipe = pickedFeatured ? catalogRecipe(pickedFeatured) : undefined;
+  const otherRecentRecipes = recentRecipes
+    .slice(0, 6)
+    .filter((recipe) => recipe.slug !== featuredRecipe?.slug)
+    .map(catalogRecipe);
 
   const exploreVerticals = EXPLORE_VERTICALS.flatMap((id): ExploreGroup[] => {
     const vertical = verticals.find((v) => v.id === id);
-    const recipes = explore[id] ?? [];
-    return vertical && recipes.length > 0 ? [{ vertical, recipes }] : [];
+    const verticalRecipes = (explore[id] ?? [])
+      .filter((recipe) => recipe.slug !== featuredRecipe?.slug)
+      .map(catalogRecipe);
+    return vertical ? [{ vertical, recipes: verticalRecipes }] : [];
   });
 
-  /* SEO1c — ItemList of the FEATURED pick (top 6, same list the page
-     renders). WebSite + SearchAction rides the PublicShell around this page. */
+  /* SEO1c — ItemList stays aligned with the recipe spotlight rendered in
+     the first hero. WebSite + SearchAction rides the PublicShell around it. */
   const featuredLd = buildItemListJsonLd(
-    featuredRecipes.map((r) => ({ name: r.title_fa, url: `/recipes/${r.slug}`, image: r.image })),
+    featuredRecipe ? [{ name: featuredRecipe.title_fa, url: `/recipes/${featuredRecipe.slug}`, image: featuredRecipe.image }] : [],
     SITE_URL,
     { name: "BYTE — برگزیده‌ها | Featured" },
   );
@@ -64,10 +74,9 @@ export default async function HomePage() {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(featuredLd) }}
         />
       )}
-      <HomeScreen />
+      <HomeScreen featuredRecipe={featuredRecipe} />
       <HomeDynamicSections
-        featuredRecipes={featuredRecipes}
-        recentRecipes={recentRecipes}
+        recentRecipes={otherRecentRecipes}
         exploreVerticals={exploreVerticals}
       />
       {/* I8 — Platinum creators spotlight (renders nothing when none exist) */}

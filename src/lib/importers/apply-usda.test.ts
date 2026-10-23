@@ -70,15 +70,28 @@ describe("ONT3b — resolveApplication: override > candidate > review", () => {
     expect(d.source).toBe(NUTRITION_SOURCE_USDA);
     expect(d.panel!.caloriesPer100g).toBe(304);
   });
-  it("a close candidate also applies (the queue is reviewed row by row)", () => {
+  it("an unreviewed close candidate stays in the review queue", () => {
     const d = resolveApplication({ id: "bread-flour" }, {
       slug: "bread-flour",
       matchQuality: "close",
       fdcId: 168913,
       nutrientsPer100: { kcal: 361, protein: 11.98, carbs: 72.53, fat: 1.66, fiber: 2.4 },
     });
+    expect(d.apply).toBe(false);
+    expect(d.reason).toContain("close");
+  });
+  it("a curator-reviewed close candidate applies with its USDA data type", () => {
+    const d = resolveApplication({ id: "farina-00" }, {
+      slug: "farina-00",
+      matchQuality: "close",
+      reviewed: true,
+      dataType: "Foundation",
+      fdcId: 2003586,
+      nutrientsPer100: { kcal: 365.610744, protein: 11.4, carbs: 74.4462, fat: 1.52, fiber: 2.656 },
+    });
     expect(d.apply).toBe(true);
-    expect(d.source).toBe(NUTRITION_SOURCE_USDA);
+    expect(d.source).toBe("usda-foundation");
+    expect(d.panel!.caloriesPer100g).toBe(365.610744);
   });
   it("a none-quality candidate is NOT applied — it goes to manual review", () => {
     const d = resolveApplication({ id: "doogh" }, {

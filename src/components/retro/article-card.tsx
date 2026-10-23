@@ -3,28 +3,33 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import {
-  UI,
-  getReadingMinutes,
-  getVerticalDisplayName,
-  type Article,
-} from "@/data/client";
+import { UI, getReadingMinutes, type Article, useContent } from "@/data/client";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { TagChip } from "@/components/retro/tag-chip";
 import { Surface } from "@/components/ui/surface";
+import { getVerticalColor } from "@/lib/vertical-colors";
+import { FavoriteButton } from "@/components/retro/favorite-button";
 
 /**
  * Shared editorial card for the LOG — used on the home page,
  * the family page's "from the log" section and /log itself.
  */
 export function ArticleCard({ article }: { article: Article }) {
+  const { getVerticalDisplayName, getVertical, getTagBySlug } = useContent();
   const { t, lang, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
   const logUi = UI.log as Record<string, string>;
   const Arrow = isFa ? ArrowLeft : ArrowRight;
+  const vertical = getVertical(article.vertical);
+  const color = getVerticalColor(vertical?.color ?? "mustard");
+  const articleTypeTag = article.tags.find((slug) => getTagBySlug(slug)?.group === "article-type");
+  const visibleTags = [...new Set([
+    ...(articleTypeTag ? [articleTypeTag] : []),
+    ...article.tags.filter((slug) => slug !== articleTypeTag).slice(0, articleTypeTag ? 2 : 3),
+  ])];
 
   return (
-    <Surface variant="raised" interactive className="group flex flex-col">
+    <Surface {...color.data} variant="raised" interactive className="article-card group relative flex flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors">
       <Link href={`/log/${article.slug}`} aria-label={isFa ? article.title_fa : article.title_en}>
         <ImageFrame
           src={article.cover}
@@ -34,6 +39,7 @@ export function ArticleCard({ article }: { article: Article }) {
           className="border-0 border-b-2"
         />
       </Link>
+      <FavoriteButton slug={article.slug} type="article" />
       <div className="flex flex-1 flex-col p-4">
         <Link href={`/log/${article.slug}`} className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
           <p className="font-mono text-[10px] tracking-widest text-ink-soft" dir="ltr">
@@ -49,9 +55,9 @@ export function ArticleCard({ article }: { article: Article }) {
             {isFa ? article.excerpt_fa : article.excerpt_en}
           </p>
         </Link>
-        {article.tags.length > 0 && (
+        {visibleTags.length > 0 && (
           <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap justify-start gap-1.5">
-            {article.tags.map((tag) => <TagChip key={tag} slug={tag} />)}
+            {visibleTags.map((tag) => <TagChip key={tag} slug={tag} className="article-card-tag" />)}
           </div>
         )}
         <Link href={`/log/${article.slug}`} className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">

@@ -68,6 +68,7 @@ export function PartnersClient({ initial }: { initial: PartnerRow[] }) {
       });
       if (res.ok) {
         setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...body } as PartnerRow : r)));
+        window.dispatchEvent(new Event("byte:approvals-updated"));
         return true;
       }
       const data = (await res.json().catch(() => ({}))) as { error?: string };

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Download, LoaderCircle, Plus, Search, Utensils } from "lucide-react";
+import { Download, Eye, EyeOff, LoaderCircle, Pencil, Plus, Search, Trash2, Utensils } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,6 +57,54 @@ function StatusChip({ label, on }: { label: string; on: boolean }) {
   );
 }
 
+function RecipeRowActions({
+  recipe,
+  busy,
+  disabled,
+  mobile = false,
+  onVisibility,
+  onDelete,
+}: {
+  recipe: ListItem;
+  busy: boolean;
+  disabled: boolean;
+  mobile?: boolean;
+  onVisibility: (recipe: ListItem) => void;
+  onDelete: (recipe: ListItem) => void;
+}) {
+  const buttonClass = "flex h-10 min-w-0 w-full items-center justify-center gap-1 whitespace-nowrap border-2 border-ink bg-surface px-1 font-mono text-[10px] font-bold uppercase leading-none";
+  return (
+    <div className={cn("grid grid-cols-3 gap-1.5", mobile ? "w-full" : "ms-auto w-[252px]")}>
+      <Button asChild variant="outline" className={buttonClass}>
+        <Link href={`/admin/recipes/${recipe.slug}/edit`} aria-label={`Edit ${recipe.titleEn}`}>
+          <Pencil className="h-3.5 w-3.5" aria-hidden /><span>Edit</span>
+        </Link>
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => onVisibility(recipe)}
+        className={cn(buttonClass, "border-mustard text-ink")}
+        aria-label={`${recipe.published ? "Hide" : "Publish"} ${recipe.titleEn}`}
+      >
+        {busy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : recipe.published ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
+        <span>{recipe.published ? "Hide" : "Publish"}</span>
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled}
+        onClick={() => onDelete(recipe)}
+        className={cn(buttonClass, "border-brand text-brand-deep")}
+        aria-label={`Delete ${recipe.titleEn}`}
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden /><span>Delete</span>
+      </Button>
+    </div>
+  );
+}
+
 export function RecipesClient({ initial }: { initial: { items: ListItem[]; total: number } }) {
   const { toast } = useToast();
   const [items, setItems] = useState(initial.items);
@@ -66,6 +114,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
   const [vertical, setVertical] = useState<string>("all");
   const [verticals, setVerticals] = useState<VerticalOpt[]>([]);
   const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -105,6 +154,60 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
   }, [page, query, vertical, load]);
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  async function setVisibility(recipe: ListItem) {
+    setBusyId(recipe.id);
+    const action = recipe.published ? "unpublish" : "publish";
+    try {
+      const res = await fetch(`/api/admin/recipes/${encodeURIComponent(recipe.id)}/publish`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale: "all", action }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        published?: boolean;
+        statusFa?: string;
+        statusEn?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        toast({
+          title: data.error === "publish_incomplete" ? "Recipe is not ready to publish" : "Visibility update failed",
+          description: data.error === "publish_incomplete" ? "Complete the required recipe details in the editor first." : undefined,
+          variant: "destructive",
+        });
+        return;
+      }
+      setItems((current) => current.map((item) => item.id === recipe.id ? {
+        ...item,
+        published: data.published ?? action === "publish",
+        statusFa: data.statusFa ?? item.statusFa,
+        statusEn: data.statusEn ?? item.statusEn,
+      } : item));
+      toast({ title: action === "unpublish" ? "Recipe hidden" : "Recipe published" });
+    } catch {
+      toast({ title: "Visibility update failed", variant: "destructive" });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function deleteRecipe(recipe: ListItem) {
+    if (!window.confirm(`Delete “${recipe.titleFa}”? This permanently removes the recipe and its variations.`)) return;
+    setBusyId(recipe.id);
+    try {
+      const res = await fetch(`/api/admin/recipes/${encodeURIComponent(recipe.id)}`, { method: "DELETE" });
+      if (!res.ok) throw new Error(String(res.status));
+      setItems((current) => current.filter((item) => item.id !== recipe.id));
+      setTotal((current) => Math.max(0, current - 1));
+      if (items.length === 1 && page > 1) setPage((current) => current - 1);
+      toast({ title: "Recipe deleted" });
+    } catch {
+      toast({ title: "Delete failed", description: "Could not delete this recipe.", variant: "destructive" });
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <div className="space-y-4" dir="ltr">
@@ -188,11 +291,8 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
           </li>
         )}
         {items.map((r) => (
-          <li key={r.id}>
-            <Link
-              href={`/admin/recipes/${r.slug}/edit`}
-              className="block surface-raised-sm p-3"
-            >
+          <li key={r.id} className="surface-raised-sm p-3">
+            <Link href={`/admin/recipes/${r.slug}/edit`} className="block">
               <span dir="rtl" className="block text-sm font-semibold">{r.titleFa}</span>
               <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <span className="border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest">
@@ -210,6 +310,9 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
                 </span>
               </span>
             </Link>
+            <div className="mt-3 border-t border-line pt-2">
+              <RecipeRowActions recipe={r} mobile busy={busyId === r.id} disabled={busyId !== null} onVisibility={(item) => void setVisibility(item)} onDelete={(item) => void deleteRecipe(item)} />
+            </div>
           </li>
         ))}
       </ul>
@@ -225,6 +328,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Var</th>
                 <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Status</th>
                 <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest lg:table-cell">Updated</th>
+                <th scope="col" className="px-4 py-2.5 text-right font-mono text-[10px] font-bold uppercase tracking-widest">Actions</th>
               </tr>
             </thead>
           </table>
@@ -234,7 +338,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
             <tbody>
               {items.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center">
+                  <td colSpan={6} className="px-4 py-8 text-center">
                     <Utensils className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
                     <p className="font-mono text-xs text-ink-soft">
                       No recipes match. Start with + NEW RECIPE.
@@ -271,6 +375,9 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
                   </td>
                   <td className="hidden px-4 py-2.5 font-mono text-[10px] text-ink-soft lg:table-cell">
                     {r.updatedAt.slice(0, 16).replace("T", " ")}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    <RecipeRowActions recipe={r} busy={busyId === r.id} disabled={busyId !== null} onVisibility={(item) => void setVisibility(item)} onDelete={(item) => void deleteRecipe(item)} />
                   </td>
                 </tr>
               ))}

@@ -14,7 +14,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { Eye, EyeOff, Handshake, House, Loader2 } from "lucide-react";
+import { BookOpen, Eye, EyeOff, Handshake, Heart, House, LockKeyhole, Loader2 } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { useSession } from "next-auth/react";
 import { UI } from "@/data/client";
@@ -23,11 +23,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { ByteWordmark } from "@/components/brand/byte-wordmark";
+import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 
 export type AuthMode = "login" | "register";
 
-type FieldErrors = { name?: string; email?: string; password?: string };
-type ServerCode = "invalid_input" | "email_taken" | "credentials" | "generic";
+type FieldErrors = { name?: string; email?: string; identifier?: string; username?: string; password?: string };
+type ServerCode = "invalid_input" | "email_taken" | "username_taken" | "credentials" | "generic";
 
 /**
  * Errors are stored as UI-STRING KEYS (never rendered strings) so they
@@ -38,10 +41,13 @@ type ServerCode = "invalid_input" | "email_taken" | "credentials" | "generic";
 const FIELD_ERR_KEYS = {
   name: "err_name",
   email: "err_email",
+  identifier: "err_identifier",
+  username: "err_username",
   password: "err_password",
 } as const;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const USERNAME_RE = /^[a-z0-9_]{3,30}$/;
 
 /** Map a server/auth failure to the right bilingual error string key. */
 function codeToKey(code: ServerCode): string {
@@ -50,6 +56,8 @@ function codeToKey(code: ServerCode): string {
       return "err_email";
     case "email_taken":
       return "err_email_taken";
+    case "username_taken":
+      return "err_username_taken";
     case "credentials":
       return "err_credentials";
     default:
@@ -81,7 +89,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 function AuthScreenInner({ mode }: { mode: AuthMode }) {
   const { t } = useLanguage();
   const c = UI.auth as Record<string, string>;
-  const { status } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
   /* ?next= funnel target — same-origin paths only (open-redirect guard) */
@@ -95,6 +103,8 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -115,7 +125,14 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
   function validate(): FieldErrors {
     const next: FieldErrors = {};
     if (mode === "register" && name.trim().length < 2) next.name = FIELD_ERR_KEYS.name;
-    if (!EMAIL_RE.test(email.trim())) next.email = FIELD_ERR_KEYS.email;
+    if (mode === "register" && !EMAIL_RE.test(email.trim())) next.email = FIELD_ERR_KEYS.email;
+    if (mode === "register" && !USERNAME_RE.test(username.trim().toLowerCase())) next.username = FIELD_ERR_KEYS.username;
+    if (mode === "login") {
+      const value = identifier.trim().toLowerCase();
+      if (!(value.includes("@") ? EMAIL_RE.test(value) : USERNAME_RE.test(value))) {
+        next.identifier = FIELD_ERR_KEYS.identifier;
+      }
+    }
     if (password.length < 8) next.password = FIELD_ERR_KEYS.password;
     return next;
   }
@@ -144,13 +161,15 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
         const res = await fetch("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: email.trim(), name: name.trim(), password, ref: refCode ?? undefined }),
+          body: JSON.stringify({ email: email.trim(), username: username.trim(), name: name.trim(), password, ref: refCode ?? undefined }),
         });
         if (!res.ok) {
           const data = (await res.json().catch(() => null)) as { error?: string } | null;
           const code: ServerCode =
             data?.error === "email_taken"
               ? "email_taken"
+              : data?.error === "username_taken"
+                ? "username_taken"
               : data?.error === "invalid_input"
                 ? "invalid_input"
                 : "generic";
@@ -162,7 +181,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
 
       const result = await signIn("credentials", {
         redirect: false,
-        email: email.trim(),
+        identifier: mode === "register" ? email.trim() : identifier.trim(),
         password,
       });
 
@@ -174,7 +193,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
 
       toast({
         description: `${t(c, mode === "register" ? "ok_registered" : "ok_welcome")} ${
-          name.trim() || email.trim().split("@")[0]
+          name.trim() || identifier.trim() || email.trim().split("@")[0]
         }`,
       });
       router.push(partnerMode ? "/auth/partner-redirect" : safeNext);
@@ -186,16 +205,21 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
 
   /* ---------------- already signed in ---------------- */
   if (status === "authenticated") {
+    const needsUsername = session?.user.usernameRequired === true;
     return (
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-5 px-4 py-20 text-center sm:px-6">
         <AuthWindowChrome title="BYTE.ID.SYS" />
-        <h1 className="font-display text-2xl font-bold sm:text-3xl">{t(c, "account")}</h1>
-        <p className="max-w-[46ch] leading-7 text-ink-soft">{t(c, "login_sub")}</p>
+        <h1 className="font-display text-2xl font-bold sm:text-3xl">
+          {t(c, needsUsername ? "username_required_title" : "account")}
+        </h1>
+        <p className="max-w-[46ch] leading-7 text-ink-soft">
+          {t(c, needsUsername ? "username_required_sub" : "login_sub")}
+        </p>
         <RetroButton asChild tone="primary" className="font-mono text-xs">
-          <Link href="/">
+          <Link href={needsUsername ? `/account/complete-username?next=${encodeURIComponent(safeNext)}` : "/"}>
             <span className="inline-flex items-center gap-2">
               <House className="h-4 w-4" aria-hidden />
-              BYTE
+              {t(c, needsUsername ? "username_required_cta" : "account_home_cta")}
             </span>
           </Link>
         </RetroButton>
@@ -204,16 +228,37 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-14 sm:px-6 md:py-20">
-      <div className="w-full max-w-md">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-10 sm:px-6 md:py-16">
+      <div className="grid w-full max-w-5xl overflow-hidden border-2 border-ink bg-cream shadow-hard-lg md:grid-cols-[minmax(17rem,0.85fr)_minmax(22rem,1.15fr)]">
+        <aside className="relative hidden flex-col justify-between overflow-hidden bg-panel-dark p-7 text-panel-text md:flex lg:p-9">
+          <div aria-hidden className="absolute inset-y-0 end-0 w-2 bg-brand" />
+          <div>
+            <div className="flex items-center gap-3">
+              <span className="border-2 border-panel-text/25 bg-panel-text p-1.5"><PixelCrumb size={48} /></span>
+              <ByteWordmark className="font-display text-2xl font-bold tracking-tight text-ink" />
+            </div>
+            <p className="mt-8 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">{t(c, "kicker")}</p>
+            <h2 className="mt-3 font-display text-3xl font-bold leading-tight lg:text-4xl">{t(c, "panel_title")}</h2>
+            <p className="mt-4 max-w-[38ch] text-sm leading-7 text-panel-muted">{t(c, "panel_sub")}</p>
+          </div>
+          <ul className="mt-10 space-y-3 border-t border-panel-text/20 pt-5 text-sm text-panel-text">
+            <li className="flex items-center gap-3"><Heart className="h-4 w-4 text-brand" aria-hidden /><span>{t(c, "panel_saved")}</span></li>
+            <li className="flex items-center gap-3"><BookOpen className="h-4 w-4 text-mustard" aria-hidden /><span>{t(c, "panel_sync")}</span></li>
+            <li className="flex items-center gap-3"><LockKeyhole className="h-4 w-4 text-leaf" aria-hidden /><span>{t(c, "panel_private")}</span></li>
+          </ul>
+          <div className="absolute bottom-0 start-0 p-4 opacity-50">
+            <VerticalPixelMark size="large" />
+          </div>
+        </aside>
+        <div className="mx-auto w-full max-w-md">
         {/* terminal window */}
         <section aria-label={mode === "login" ? t(c, "login_title") : t(c, "register_title")}>
-          <div className="border-2 border-ink bg-cream shadow-hard-lg">
+          <div className="border-2 border-ink bg-cream md:border-0 md:shadow-none">
             <AuthWindowChrome title="BYTE.ID.SYS" />
 
             <div className="p-5 sm:p-7">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-                {c.kicker}
+                {t(c, "kicker")}
               </p>
               <h1 className="mt-2 font-display text-2xl font-bold sm:text-3xl">
                 {mode === "login" ? t(c, "login_title") : t(c, "register_title")}
@@ -248,29 +293,49 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                   </div>
                 )}
 
-                {/* email */}
-                <div className="space-y-2">
-                  <Label htmlFor="auth-email" className="font-mono text-[11px] uppercase tracking-widest">
-                    {t(c, "email")}
-                  </Label>
-                  <Input
-                    id="auth-email"
-                    type="email"
-                    dir="ltr"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t(c, "email_ph")}
-                    autoComplete="email"
-                    aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? "auth-email-err" : undefined}
-                    className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
-                  />
-                  {errors.email && (
-                    <p id="auth-email-err" className="font-mono text-[11px] font-bold text-brand">
-                      {t(c, errors.email)}
-                    </p>
-                  )}
-                </div>
+                {mode === "register" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="auth-username" className="font-mono text-[11px] uppercase tracking-widest">
+                      {t(c, "username")}
+                    </Label>
+                    <Input
+                      id="auth-username"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                      placeholder={t(c, "username_ph")}
+                      autoComplete="username"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      dir="ltr"
+                      minLength={3}
+                      maxLength={30}
+                      aria-invalid={Boolean(errors.username)}
+                      aria-describedby={errors.username ? "auth-username-err" : "auth-username-help"}
+                      className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                    />
+                    <p id="auth-username-help" className="font-mono text-[10px] text-ink-soft">{t(c, "username_help")}</p>
+                    {errors.username && <p id="auth-username-err" className="font-mono text-[11px] font-bold text-brand">{t(c, errors.username)}</p>}
+                  </div>
+                )}
+
+                {mode === "register" ? (
+                  <div className="space-y-2">
+                    <Label htmlFor="auth-email" className="font-mono text-[11px] uppercase tracking-widest">{t(c, "email")}</Label>
+                    <Input id="auth-email" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t(c, "email_ph")} autoComplete="email"
+                      aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "auth-email-err" : undefined}
+                      className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0" />
+                    {errors.email && <p id="auth-email-err" className="font-mono text-[11px] font-bold text-brand">{t(c, errors.email)}</p>}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <Label htmlFor="auth-identifier" className="font-mono text-[11px] uppercase tracking-widest">{t(c, "identifier")}</Label>
+                    <Input id="auth-identifier" type="text" dir="ltr" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t(c, "identifier_ph")}
+                      autoComplete="username" autoCapitalize="none" spellCheck={false}
+                      aria-invalid={Boolean(errors.identifier)} aria-describedby={errors.identifier ? "auth-identifier-err" : undefined}
+                      className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0" />
+                    {errors.identifier && <p id="auth-identifier-err" className="font-mono text-[11px] font-bold text-brand">{t(c, errors.identifier)}</p>}
+                  </div>
+                )}
 
                 {/* password */}
                 <div className="space-y-2">
@@ -349,7 +414,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                     type="button"
                     tone="secondary"
                     disabled={busy}
-                    onClick={() => void signIn("google")}
+                    onClick={() => void signIn("google", { callbackUrl: safeNext })}
                     className="w-full font-mono text-xs"
                   >
                     {t(c, "google")}
@@ -416,6 +481,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
             BYTE.ID · CREDENTIALS.AUTH · JWT.SESSION
           </p>
         </section>
+        </div>
       </div>
     </main>
   );
@@ -424,16 +490,12 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
 /** Shared ink title bar with window chrome dots + module id + status chip. */
 function AuthWindowChrome({ title }: { title: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
-      <span aria-hidden className="flex gap-1">
-        <span className="h-2 w-2 bg-brand" />
-        <span className="h-2 w-2 bg-mustard" />
-        <span className="h-2 w-2 bg-leaf" />
-      </span>
-      <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
+    <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-panel-dark px-3 py-2">
+      <VerticalPixelMark />
+      <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text">
         {title}
       </span>
-      <span className="border border-cream/40 px-1.5 py-0.5 font-pixel text-[8px] leading-none text-mustard">
+      <span className="border border-panel-text/40 px-1.5 py-0.5 font-pixel text-[8px] leading-none text-mustard">
         SECURE
       </span>
     </div>

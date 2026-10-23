@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getArticleBySlug, getArticleSeoContext, getArticles } from "@/data";
 import { ArticleScreen } from "@/screens/article-screen";
+import { ArticleContentProvider } from "@/data/client";
 import { buildArticleJsonLd, buildBreadcrumbJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
@@ -75,7 +76,9 @@ export default async function ArticlePage({
       {breadcrumbLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       )}
-      <ArticleScreen slug={slug} />
+      <ArticleContentProvider article={article}>
+        <ArticleScreen slug={slug} />
+      </ArticleContentProvider>
     </>
   );
 }

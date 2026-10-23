@@ -1,79 +1,106 @@
 {
   "appliedAt": "2026-09-19T18:55:55.143Z",
-  "source": "usda-sr-legacy",
+  "source": "usda-fooddata-central",
   "license": "public-domain",
   "applied": [
     {
       "slug": "bread-flour",
+      "fdcId": 168913,
+      "dataType": "SR Legacy",
       "caloriesPer100g": 361,
       "proteinPer100g": 11.98,
       "carbsPer100g": 72.53,
       "fatPer100g": 1.66,
       "fiberPer100g": 2.4,
-      "reason": "usda close match (fdc 168913)"
+      "reason": "verified-existing"
     },
     {
       "slug": "diastatic-malt",
-      "caloriesPer100g": 318,
-      "proteinPer100g": 6.2,
-      "carbsPer100g": 71.3,
-      "fatPer100g": 0,
-      "fiberPer100g": 0,
-      "reason": "usda close match (fdc 169660)"
+      "fdcId": 169740,
+      "dataType": "SR Legacy",
+      "caloriesPer100g": 361,
+      "proteinPer100g": 10.28,
+      "carbsPer100g": 78.3,
+      "fatPer100g": 1.84,
+      "fiberPer100g": 7.1,
+      "reason": "corrected-reviewed-close-match"
     },
     {
       "slug": "dry-yeast",
+      "fdcId": 175043,
+      "dataType": "SR Legacy",
       "caloriesPer100g": 325,
       "proteinPer100g": 40.44,
       "carbsPer100g": 41.22,
       "fatPer100g": 7.61,
       "fiberPer100g": 26.9,
-      "reason": "usda close match (fdc 175043)"
+      "reason": "verified-existing"
     },
     {
       "slug": "farina-00",
-      "caloriesPer100g": 357,
-      "proteinPer100g": 0.3,
-      "carbsPer100g": 88.15,
-      "fatPer100g": 0.1,
-      "fiberPer100g": 3.4,
-      "reason": "usda close match (fdc 170684)"
+      "fdcId": 2003586,
+      "dataType": "Foundation",
+      "caloriesPer100g": 365.610744,
+      "proteinPer100g": 11.4,
+      "carbsPer100g": 74.4462,
+      "fatPer100g": 1.52,
+      "fiberPer100g": 2.656,
+      "reason": "corrected-reviewed-close-match"
     },
     {
       "slug": "fresh-yeast",
-      "caloriesPer100g": 185,
-      "proteinPer100g": 23.88,
-      "carbsPer100g": 20.42,
-      "fatPer100g": 0.9,
-      "fiberPer100g": 6.5,
-      "reason": "usda close match (fdc 167717)"
+      "fdcId": 175042,
+      "dataType": "SR Legacy",
+      "caloriesPer100g": 105,
+      "proteinPer100g": 8.4,
+      "carbsPer100g": 18.1,
+      "fatPer100g": 1.9,
+      "fiberPer100g": 8.1,
+      "reason": "corrected-reviewed-close-match"
+    },
+    {
+      "slug": "milk-whole-pasteurized",
+      "fdcId": 171265,
+      "dataType": "SR Legacy",
+      "caloriesPer100g": 61,
+      "proteinPer100g": 3.15,
+      "carbsPer100g": 4.8,
+      "fatPer100g": 3.25,
+      "fiberPer100g": 0,
+      "reason": "corrected-source-match"
     },
     {
       "slug": "olive-oil",
+      "fdcId": 171413,
+      "dataType": "SR Legacy",
       "caloriesPer100g": 884,
       "proteinPer100g": 0,
       "carbsPer100g": 0,
       "fatPer100g": 100,
       "fiberPer100g": 0,
-      "reason": "usda close match (fdc 167737)"
+      "reason": "corrected-source-match"
     },
     {
       "slug": "sugar",
-      "caloriesPer100g": 399,
+      "fdcId": 169655,
+      "dataType": "SR Legacy",
+      "caloriesPer100g": 387,
       "proteinPer100g": 0,
-      "carbsPer100g": 99.8,
+      "carbsPer100g": 99.98,
       "fatPer100g": 0,
-      "fiberPer100g": null,
-      "reason": "usda close match (fdc 170674)"
+      "fiberPer100g": 0,
+      "reason": "corrected-reviewed-close-match"
     },
     {
       "slug": "whole-wheat-flour",
-      "caloriesPer100g": 332,
-      "proteinPer100g": 9.61,
-      "carbsPer100g": 74.48,
-      "fatPer100g": 1.95,
-      "fiberPer100g": 13.1,
-      "reason": "usda close match (fdc 168944)"
+      "fdcId": 168893,
+      "dataType": "SR Legacy",
+      "caloriesPer100g": 340,
+      "proteinPer100g": 13.21,
+      "carbsPer100g": 71.97,
+      "fatPer100g": 2.5,
+      "fiberPer100g": 10.7,
+      "reason": "corrected-reviewed-close-match"
     }
   ],
   "overridden": [
@@ -96,5 +123,174 @@
       "reason": "owner override (USDA match provably wrong)"
     }
   ],
-  "manualReview": []
+  "manualReview": [],
+  "originalSource": "usda-sr-legacy",
+  "correctedAt": "2026-10-21T00:00:00.000Z",
+  "corrections": [
+    {
+      "slug": "diastatic-malt",
+      "fdcId": 169740,
+      "dataType": "SR Legacy",
+      "description": "Barley malt flour",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The previous record was malt syrup. Barley malt flour is the closest USDA generic flour record; the database does not distinguish diastatic activity, so this remains a reviewed approximation.",
+      "previous": {
+        "kcal": 318,
+        "protein": 6.2,
+        "carbs": 71.3,
+        "fat": 0,
+        "fiber": 0
+      },
+      "nutritionPer100": {
+        "kcal": 361,
+        "protein": 10.28,
+        "carbs": 78.3,
+        "fat": 1.84,
+        "fiber": 7.1
+      }
+    },
+    {
+      "slug": "farina-00",
+      "fdcId": 2003586,
+      "dataType": "Foundation",
+      "description": "Flour, 00",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The prior FDC record was arrowroot flour. Foundation Foods reports Atwater specific energy (365.610744 kcal); this value is stored without label rounding.",
+      "previous": {
+        "kcal": 357,
+        "protein": 0.3,
+        "carbs": 88.15,
+        "fat": 0.1,
+        "fiber": 3.4
+      },
+      "nutritionPer100": {
+        "kcal": 365.610744,
+        "protein": 11.4,
+        "carbs": 74.4462,
+        "fat": 1.52,
+        "fiber": 2.656
+      }
+    },
+    {
+      "slug": "fresh-yeast",
+      "fdcId": 175042,
+      "dataType": "SR Legacy",
+      "description": "Leavening agents, yeast, baker's, compressed",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The prior record was yeast extract spread; this is compressed fresh baker's yeast.",
+      "previous": {
+        "kcal": 185,
+        "protein": 23.88,
+        "carbs": 20.42,
+        "fat": 0.9,
+        "fiber": 6.5
+      },
+      "nutritionPer100": {
+        "kcal": 105,
+        "protein": 8.4,
+        "carbs": 18.1,
+        "fat": 1.9,
+        "fiber": 8.1
+      }
+    },
+    {
+      "slug": "olive-oil",
+      "fdcId": 171413,
+      "dataType": "SR Legacy",
+      "description": "Oil, olive, salad or cooking",
+      "status": "corrected-source-match",
+      "reviewNote": "The previous combined corn/peanut/olive oil record had the same panel; this uses the olive-oil-specific record.",
+      "previous": {
+        "kcal": 884,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 100,
+        "fiber": 0
+      },
+      "nutritionPer100": {
+        "kcal": 884,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 100,
+        "fiber": 0
+      }
+    },
+    {
+      "slug": "sugar",
+      "fdcId": 169655,
+      "dataType": "SR Legacy",
+      "description": "Sugars, granulated",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The previous record was turbinado sugar; the generic BYTE sugar row is mapped to granulated sugar.",
+      "previous": {
+        "kcal": 399,
+        "protein": 0,
+        "carbs": 99.8,
+        "fat": 0,
+        "fiber": null
+      },
+      "nutritionPer100": {
+        "kcal": 387,
+        "protein": 0,
+        "carbs": 99.98,
+        "fat": 0,
+        "fiber": 0
+      }
+    },
+    {
+      "slug": "whole-wheat-flour",
+      "fdcId": 168893,
+      "dataType": "SR Legacy",
+      "description": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The previous record specified soft wheat; this generic whole-grain wheat flour record is closer to the BYTE ingredient name.",
+      "previous": {
+        "kcal": 332,
+        "protein": 9.61,
+        "carbs": 74.48,
+        "fat": 1.95,
+        "fiber": 13.1
+      },
+      "nutritionPer100": {
+        "kcal": 340,
+        "protein": 13.21,
+        "carbs": 71.97,
+        "fat": 2.5,
+        "fiber": 10.7
+      }
+    },
+    {
+      "slug": "milk-whole-pasteurized",
+      "fdcId": 171265,
+      "dataType": "SR Legacy",
+      "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "status": "corrected-source-match",
+      "reviewNote": "The prior staged candidate pointed to a concentrated dairy food (FDC 170893), not whole milk. Replaced with the exact whole-milk record. Nutrients are USDA values per 100 g.",
+      "previous": {
+        "kcal": 61,
+        "protein": 3.2,
+        "carbs": 4.8,
+        "fat": 3.3,
+        "fiber": 0
+      },
+      "previousImportCandidate": {
+        "fdcId": 170893,
+        "matchQuality": "close",
+        "nutrientsPer100": {
+          "kcal": 138,
+          "protein": 10.97,
+          "carbs": 0.83,
+          "fat": 10.07,
+          "fiber": 0
+        }
+      },
+      "nutritionPer100": {
+        "kcal": 61,
+        "protein": 3.15,
+        "carbs": 4.8,
+        "fat": 3.25,
+        "fiber": 0
+      }
+    }
+  ]
 }

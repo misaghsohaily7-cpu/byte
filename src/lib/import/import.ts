@@ -2,6 +2,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { mirrorProductRecipeLinks } from "@/lib/repositories/products";
+import { createIngredientFull, updateIngredient } from "@/lib/repositories/taxonomy";
+import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 import type { ArticleBlock } from "@/data/types";
 
 /**
@@ -149,14 +151,64 @@ export const tagSchema = z.object({
   name_en: s,
 });
 
-export const ingredientSchema = z.object({
-  id: s,
-  name_fa: s,
-  name_en: s,
-  type: s,
+const ingredientIdSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const ingredientImportInput = z.object({
+  id: ingredientIdSchema.optional(),
+  slug: ingredientIdSchema.optional(),
+  name_fa: s.optional(),
+  name_en: s.optional(),
+  nameFa: s.optional(),
+  nameEn: s.optional(),
+  type: s.optional(),
   water_factor: z.number().min(0).max(2).optional(),
-  unit: s.optional().nullable(),
-});
+  waterFactor: z.number().min(0).max(2).optional(),
+  unit: z.enum(["g", "ml"]).nullable().optional(),
+  densityGperMl: z.number().positive().max(50).nullable().optional(),
+  density_g_per_ml: z.number().positive().max(50).nullable().optional(),
+  verticals: z.array(s).max(12).optional(),
+  groups: z.record(z.string(), s).optional(),
+  defaultGroupJson: z.record(z.string(), s).nullable().optional(),
+  tags: z.object({
+    allergen: z.array(s).optional(),
+    dietary: z.array(s).optional(),
+  }).optional(),
+  update_existing: z.boolean().optional(),
+  updateExisting: z.boolean().optional(),
+}).superRefine((row, ctx) => {
+  if (!row.id && !row.slug) ctx.addIssue({ code: "custom", path: ["id"], message: "id or slug is required" });
+  const update = row.update_existing ?? row.updateExisting ?? false;
+  if (!update && !(row.name_fa ?? row.nameFa)?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["name_fa"], message: "required for new ingredients" });
+  }
+  if (!update && !(row.name_en ?? row.nameEn)?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["name_en"], message: "required for new ingredients" });
+  }
+  if (!update && !row.type?.trim()) {
+    ctx.addIssue({ code: "custom", path: ["type"], message: "required for new ingredients" });
+  }
+  if (update && ![
+    row.name_fa, row.nameFa, row.name_en, row.nameEn, row.type, row.water_factor,
+    row.waterFactor, row.unit, row.densityGperMl, row.density_g_per_ml,
+    row.verticals, row.groups, row.defaultGroupJson, row.tags,
+  ].some((value) => value !== undefined)) {
+    ctx.addIssue({ code: "custom", path: ["update_existing"], message: "update has no fields" });
+  }
+}).transform((row) => ({
+  id: row.id ?? row.slug!,
+  nameFa: row.name_fa ?? row.nameFa,
+  nameEn: row.name_en ?? row.nameEn,
+  type: row.type,
+  waterFactor: row.water_factor ?? row.waterFactor,
+  unit: row.unit,
+  densityGperMl: row.densityGperMl ?? row.density_g_per_ml,
+  verticalIds: row.verticals,
+  defaultGroupJson: row.defaultGroupJson ?? row.groups,
+  allergenTagSlugs: row.tags?.allergen,
+  dietaryTagSlugs: row.tags?.dietary,
+  updateExisting: row.update_existing ?? row.updateExisting ?? false,
+}));
+
+export const ingredientSchema = ingredientImportInput;
 
 /* ------------------------------------------------------------------ */
 /* Dry run                                                             */
@@ -244,18 +296,60 @@ export async function dryRunImport(
         }
       }
     }
+    if (type === "ingredients") {
+      const data = parsed.data as z.infer<typeof ingredientSchema>;
+      const verticalIds = data.verticalIds ?? [];
+      if (verticalIds.length) {
+        const found = await db.vertical.findMany({ where: { id: { in: verticalIds } }, select: { id: true } });
+        const missing = verticalIds.filter((id) => !found.some((v) => v.id === id));
+        if (missing.length) {
+          results.push({ index, key, ok: false, error: `unknown verticals: ${missing.join(", ")}` });
+          continue;
+        }
+      }
+      const groups = data.defaultGroupJson ?? {};
+      const invalidGroup = Object.entries(groups).find(([vertical, group]) =>
+        !verticalIds.includes(vertical) || !(INGREDIENT_GROUP_VOCAB[vertical] ?? []).includes(group.toUpperCase()),
+      );
+      if (invalidGroup) {
+        results.push({ index, key, ok: false, error: `invalid group: ${invalidGroup[0]}=${invalidGroup[1]}` });
+        continue;
+      }
+      const tagChecks = [
+        ...(data.allergenTagSlugs ?? []).map((slug) => ({ slug, group: "allergen" })),
+        ...(data.dietaryTagSlugs ?? []).map((slug) => ({ slug, group: "dietary" })),
+      ];
+      if (tagChecks.length) {
+        const found = await db.tag.findMany({ where: { slug: { in: tagChecks.map((t) => t.slug) } }, select: { slug: true, group: true } });
+        const missing = tagChecks.filter((want) => !found.some((tag) => tag.slug === want.slug && tag.group === want.group));
+        if (missing.length) {
+          results.push({ index, key, ok: false, error: `unknown ${missing[0].group} tag: ${missing[0].slug}` });
+          continue;
+        }
+      }
+      const exists = await db.ingredient.findUnique({ where: { id: data.id }, select: { id: true } });
+      if (data.updateExisting && !exists) {
+        results.push({ index, key, ok: false, error: "cannot update missing ingredient" });
+        continue;
+      }
+      results.push({
+        index,
+        key,
+        ok: true,
+        error: exists ? (data.updateExisting ? "will update existing ingredient" : "already exists — will be skipped") : undefined,
+      });
+      continue;
+    }
     // slug conflict → SKIP policy (still "ok" — it will be skipped, not failed)
     const slug = key;
     const exists =
-      type === "ingredients"
-        ? await db.ingredient.findUnique({ where: { id: slug }, select: { id: true } })
-        : type === "recipes"
-          ? await db.recipe.findUnique({ where: { slug }, select: { id: true } })
-          : type === "articles"
-            ? await db.article.findUnique({ where: { slug }, select: { id: true } })
-            : type === "products"
-              ? await db.product.findUnique({ where: { slug }, select: { id: true } })
-              : await db.tag.findUnique({ where: { slug }, select: { id: true } });
+      type === "recipes"
+        ? await db.recipe.findUnique({ where: { slug }, select: { id: true } })
+        : type === "articles"
+          ? await db.article.findUnique({ where: { slug }, select: { id: true } })
+          : type === "products"
+            ? await db.product.findUnique({ where: { slug }, select: { id: true } })
+            : await db.tag.findUnique({ where: { slug }, select: { id: true } });
     results.push({
       index,
       key,
@@ -270,13 +364,13 @@ export async function dryRunImport(
 /* Commit                                                              */
 /* ------------------------------------------------------------------ */
 
-export type CommitSummary = { created: number; skipped: number; failed: number };
+export type CommitSummary = { created: number; updated: number; skipped: number; failed: number };
 
 export async function commitImport(
   type: ImportType,
   rows: unknown[],
 ): Promise<CommitSummary> {
-  const summary: CommitSummary = { created: 0, skipped: 0, failed: 0 };
+  const summary: CommitSummary = { created: 0, updated: 0, skipped: 0, failed: 0 };
 
   for (const row of rows) {
     try {
@@ -444,19 +538,44 @@ export async function commitImport(
         summary.created += 1;
       } else {
         const d = data as unknown as z.infer<typeof ingredientSchema>;
-        if (await db.ingredient.findUnique({ where: { id: d.id }, select: { id: true } })) {
+        const existing = await db.ingredient.findUnique({ where: { id: d.id }, select: { id: true } });
+        if (existing && !d.updateExisting) {
           summary.skipped += 1;
           continue;
         }
-        await db.ingredient.create({
-          data: {
-            id: d.id,
-            nameFa: d.name_fa,
-            nameEn: d.name_en,
-            type: d.type,
-            waterFactor: d.water_factor ?? 1.0,
-            unit: d.unit ?? null,
-          },
+        if (d.updateExisting) {
+          if (!existing) {
+            summary.failed += 1;
+            continue;
+          }
+          const result = await updateIngredient(d.id, {
+            ...(d.nameFa !== undefined ? { nameFa: d.nameFa } : {}),
+            ...(d.nameEn !== undefined ? { nameEn: d.nameEn } : {}),
+            ...(d.type !== undefined ? { type: d.type } : {}),
+            ...(d.waterFactor !== undefined ? { waterFactor: d.waterFactor } : {}),
+            ...(d.unit !== undefined ? { unit: d.unit } : {}),
+            ...(d.densityGperMl !== undefined ? { densityGperMl: d.densityGperMl } : {}),
+            ...(d.verticalIds !== undefined ? { verticalIds: d.verticalIds } : {}),
+            ...(d.defaultGroupJson !== undefined ? { defaultGroupJson: d.defaultGroupJson } : {}),
+            ...(d.allergenTagSlugs !== undefined ? { allergenTagSlugs: d.allergenTagSlugs } : {}),
+            ...(d.dietaryTagSlugs !== undefined ? { dietaryTagSlugs: d.dietaryTagSlugs } : {}),
+          });
+          if (result.ok) summary.updated += 1;
+          else summary.failed += 1;
+          continue;
+        }
+        await createIngredientFull({
+          id: d.id,
+          nameFa: d.nameFa!,
+          nameEn: d.nameEn!,
+          type: d.type!,
+          waterFactor: d.waterFactor,
+          unit: d.unit,
+          densityGperMl: d.densityGperMl,
+          verticalIds: d.verticalIds,
+          defaultGroupJson: d.defaultGroupJson,
+          allergenTagSlugs: d.allergenTagSlugs,
+          dietaryTagSlugs: d.dietaryTagSlugs,
         });
         summary.created += 1;
       }
@@ -466,7 +585,7 @@ export async function commitImport(
     }
   }
 
-  if (summary.created > 0) {
+  if (summary.created > 0 || summary.updated > 0) {
     revalidateContent(); // listings + sitemap pick up the imports
   }
   return summary;

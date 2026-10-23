@@ -7,15 +7,11 @@ import { ArticleCard } from "@/components/retro/article-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { Surface } from "@/components/ui/surface";
 import { useLanguage } from "@/context/language-context";
-import {
-  getArticleBySlug,
-  getPlaylistBySlug,
-  getPlaylists,
-  getRecipeBySlug,
-} from "@/data/client";
+import { useContent } from "@/data/client";
 import type { ContentPlaylistEntry } from "@/data/types";
 
 export function PlaylistsScreen({ slug }: { slug?: string }) {
+  const { getArticleBySlug, getPlaylistBySlug, getPlaylists, getRecipeBySlug } = useContent();
   const { isFa } = useLanguage();
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   const playlists = getPlaylists();

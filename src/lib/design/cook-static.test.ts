@@ -31,7 +31,8 @@ describe("CM1 — exit + completion", () => {
   const src = read(COOK);
   it("12. renders the exit confirm dialog", () => {
     expect(src).toContain("AlertDialog");
-    expect(src).toContain("از حالت آشپزی خارج می‌شوی؟");
+    expect(src).toContain("از ${modeName} خارج می‌شوی؟");
+    expect(src).toContain("Leave ${guidedModeLabel(guidedMode, false)}?");
     expect(src).toContain("variationHref(recipe.slug, variation.slug)");
   });
   it("13. completion shows نوش جان + share + author", () => {
@@ -42,10 +43,11 @@ describe("CM1 — exit + completion", () => {
 });
 
 describe("CM1 — route + theming + utility + seed", () => {
-  const route = read("src/app/(cook)/recipes/[slug]/cook/page.tsx");
+  const route = read("src/app/(cook)/recipes/[slug]/guided-mode-page.tsx");
   it("14. unknown/unpublished slug → notFound (public data layer)", () => {
     expect(route).toContain("notFound()");
-    expect(route).toContain("getRecipeBySlug");
+    expect(route).toContain("buildSiteSnapshot()");
+    expect(route).toContain("snapshot.recipes.find");
   });
   it("15. the wrapper carries the recipe's vertical token", () => {
     expect(route).toContain("dataVertical(token)");
@@ -54,10 +56,10 @@ describe("CM1 — route + theming + utility + seed", () => {
   it("has a visible Cook Mode link on recipe and variation cards", () => {
     const family = read("src/screens/recipe-family-screen.tsx");
     const variation = read("src/screens/variation-screen.tsx");
-    expect(family).toContain("cookModeHref(recipe.slug, variation.slug)");
-    expect(variation).toContain("cookModeHref(recipe.slug, variation.slug)");
-    expect(family).toContain('"حالت آشپزی" : "Cook Mode"');
-    expect(variation).toContain('"حالت آشپزی" : "Cook Mode"');
+    expect(family).toContain("guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))");
+    expect(variation).toContain("guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))");
+    expect(family).toContain("guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)");
+    expect(variation).toContain("guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)");
   });
   it("the .cook-text utility exists in globals.css", () => {
     const css = read("src/app/globals.css");
@@ -67,8 +69,8 @@ describe("CM1 — route + theming + utility + seed", () => {
   it("Cook Mode is isolated from the public shell and does not use invisible tap zones", () => {
     const src = read(COOK);
     const layout = read("src/app/(cook)/layout.tsx");
-    expect(layout).toContain("ContentProvider");
     expect(layout).not.toContain("PublicShell");
+    expect(route).toContain("<ContentProvider content={content}>");
     expect(src).toContain("data-cook-mode");
     expect(src).not.toContain("pointer-events-none absolute inset-0");
     expect(src).toContain('dir={dir}');
@@ -77,6 +79,16 @@ describe("CM1 — route + theming + utility + seed", () => {
     const src = read(COOK);
     expect(src).toContain('{isFa ? "EN" : "FA"}');
     expect(src).toContain('aria-label={isFa ? "Switch language to English" : "تغییر زبان به فارسی"}');
+  });
+  it("exposes all four guide routes and supports old /cook redirects", () => {
+    for (const mode of ["cook", "bake", "brew", "mix"]) {
+      expect(read(`src/app/(cook)/recipes/[slug]/${mode}/page.tsx`)).toContain(`requestedMode: "${mode}"`);
+    }
+    expect(route).toContain("shouldRedirectLegacyCook(recipe.vertical, explicitMode)");
+    expect(route).toContain("buildSiteSnapshot()");
+    const snapshot = read("src/lib/site-content.ts");
+    expect(snapshot).toContain("resolveViewer()");
+    expect(snapshot).toContain('viewer.unlocked ? "unlocked" : "locked"');
   });
   it("seed enrichment adds a cooking + a drinks recipe", () => {
     const seed = read("prisma/seed-cook-demo.mjs");

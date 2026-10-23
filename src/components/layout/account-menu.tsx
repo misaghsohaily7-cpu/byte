@@ -16,7 +16,7 @@
  */
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   ClipboardList,
@@ -24,6 +24,7 @@ import {
   Heart,
   LogOut,
   PenLine,
+  ShoppingBag,
   ShieldCheck,
   User,
   type LucideIcon,
@@ -41,6 +42,8 @@ import { UI } from "@/data/client";
 import { accountDestinations, type AccountMenuItem, type AccountView } from "@/lib/account-nav";
 import { cn } from "@/lib/utils";
 import { ByteIcon } from "@/components/brand/byte-icon";
+import { useFavorites } from "@/context/favorites-context";
+import { useCart } from "@/context/cart-context";
 
 const ICONS: Record<AccountMenuItem["key"], LucideIcon> = {
   admin_panel: ShieldCheck,
@@ -91,40 +94,61 @@ export function AccountMenu({
   iconOnly = false,
   className,
 }: {
-  account: AccountView;
+  account: AccountView | null;
   iconOnly?: boolean;
   className?: string;
 }) {
-  const { t } = useLanguage();
+  const { t, isFa } = useLanguage();
   const router = useRouter();
+  const pathname = usePathname();
   const auth = UI.auth as Record<string, string>;
   const acct = UI.acct as Record<string, string>;
-  const dest = accountDestinations(account);
+  const favorites = UI.favorites as Record<string, string>;
+  const cart = UI.cart as Record<string, string>;
+  const { count: favoriteCount } = useFavorites();
+  const { count: cartCount } = useCart();
+  const dest = account ? accountDestinations(account) : null;
+  const favoritesLabel = isFa ? favorites.label_fa : favorites.label_en;
+  const cartLabel = isFa ? cart.title_fa : cart.title_en;
+  const localizedFavoriteCount = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US").format(favoriteCount);
+  const accountButtonLabel = dest ? `${t(acct, "menu_aria")}: ${dest.triggerLabel}` : t(auth, "signin_aria");
+  const accountButtonAriaLabel = favoriteCount > 0
+    ? `${accountButtonLabel}, ${localizedFavoriteCount} ${isFa ? "مورد علاقه‌مندی" : "favorites"}`
+    : accountButtonLabel;
 
   const doSignOut = () => {
     void signOut({ redirect: false }).then(() => router.push("/"));
   };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu dir={isFa ? "rtl" : "ltr"}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
           variant="outline"
           size="sm"
-          aria-label={`${t(acct, "menu_aria")}: ${dest.triggerLabel} — ${account.email}`}
-          title={dest.triggerLabel}
+          aria-label={accountButtonAriaLabel}
+          title={dest?.triggerLabel ?? t(auth, "signin_short")}
           className={cn(
-            "flex h-12 items-center gap-1.5 rounded-none border-2 border-ink bg-surface px-2.5 text-ink shadow-hard-sm pressable-sm",
+            "relative flex h-12 items-center gap-1.5 rounded-none border-2 border-ink bg-surface px-2.5 text-ink shadow-hard-sm pressable-sm",
             "hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]",
             className,
           )}
         >
           <ByteIcon name="account" className="h-6 w-6" />
+          {favoriteCount > 0 && (
+            <span
+              aria-hidden="true"
+              data-favorites-count-badge=""
+              className="absolute -end-2 -top-2 z-10 inline-flex min-h-5 min-w-5 items-center justify-center border-2 border-ink bg-mustard px-1 font-mono text-[10px] font-bold leading-none text-ink shadow-hard-sm"
+            >
+              {localizedFavoriteCount}
+            </span>
+          )}
           {!iconOnly && (
             <>
               <span dir="ltr" className="font-mono text-xs font-bold tracking-widest">
-                {dest.triggerLabel}
+                {dest?.triggerLabel ?? (isFa ? "حساب" : "ACCOUNT")}
               </span>
               <ByteIcon name="down" className="h-4 w-4 opacity-70" />
             </>
@@ -134,9 +158,34 @@ export function AccountMenu({
       <DropdownMenuContent
         align="end"
         sideOffset={8}
-        className="w-60 rounded-none border-2 border-ink bg-cream font-mono shadow-hard"
+        className="w-60 rounded-none border-2 border-ink bg-cream font-mono text-start shadow-hard"
       >
-        {dest.items.map((item) => (
+        <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+          <Link
+            href="/favorites"
+            aria-label={`${favoritesLabel} (${favoriteCount})`}
+            aria-current={pathname === "/favorites" ? "page" : undefined}
+            className="flex items-center gap-3"
+          >
+            <Heart className="h-4 w-4 shrink-0 text-brand" aria-hidden />
+            <span className="min-w-0 flex-1">{favoritesLabel}</span>
+            {favoriteCount > 0 && <span dir="ltr" className="min-w-5 border border-ink/30 px-1 text-center font-mono text-[10px]">{favoriteCount}</span>}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+          <Link
+            href="/cart"
+            aria-label={`${cartLabel} (${cartCount})`}
+            aria-current={pathname === "/cart" ? "page" : undefined}
+            className="flex items-center gap-3"
+          >
+            <ShoppingBag className="h-4 w-4 shrink-0 text-leaf" aria-hidden />
+            <span className="min-w-0 flex-1">{cartLabel}</span>
+            {cartCount > 0 && <span dir="ltr" className="min-w-5 border border-ink/30 px-1 text-center font-mono text-[10px]">{cartCount}</span>}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator className="bg-ink/20" />
+        {dest ? dest.items.filter((item) => item.key !== "favorites").map((item) => (
           <DropdownMenuItem
             key={item.key}
             asChild
@@ -144,18 +193,29 @@ export function AccountMenu({
           >
             <AccountRow item={item} />
           </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator className="bg-ink/20" />
-        <DropdownMenuItem
-          onSelect={(event) => {
-            event.preventDefault();
-            doSignOut();
-          }}
-          aria-label={t(auth, "signout_aria")}
-          className="rounded-none px-3 py-2 text-brand-deep focus:bg-surface-dim"
-        >
-          <AccountSignOutRow />
-        </DropdownMenuItem>
+        )) : (
+          <>
+            <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+              <Link href="/login" className="flex items-center gap-3"><User className="h-4 w-4 shrink-0" aria-hidden />{t(auth, "signin_short")}</Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+              <Link href="/register" className="flex items-center gap-3"><User className="h-4 w-4 shrink-0" aria-hidden />{t(auth, "register_btn")}</Link>
+            </DropdownMenuItem>
+          </>
+        )}
+        {dest && <>
+          <DropdownMenuSeparator className="bg-ink/20" />
+          <DropdownMenuItem
+            onSelect={(event) => {
+              event.preventDefault();
+              doSignOut();
+            }}
+            aria-label={t(auth, "signout_aria")}
+            className="rounded-none px-3 py-2 text-brand-deep focus:bg-surface-dim"
+          >
+            <AccountSignOutRow />
+          </DropdownMenuItem>
+        </>}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "low-fat-milk",
+    "update_existing": true,
+    "water_factor": 1
+  },
+  {
+    "id": "egg-whole-fresh",
+    "update_existing": true,
+    "water_factor": 1
+  },
+  {
+    "id": "butter-unsalted",
+    "update_existing": true,
+    "water_factor": 1
+  },
+  {
+    "id": "heavy-cream",
+    "update_existing": true,
+    "water_factor": 1
+  },
+  {
+    "id": "yogurt",
+    "update_existing": true,
+    "water_factor": 1
+  }
+]

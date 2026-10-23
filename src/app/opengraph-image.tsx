@@ -39,8 +39,20 @@ export default function Image() {
 
         {/* header: wordmark + pixel badge */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 36 }}>
-          <div style={{ display: "flex", fontSize: 88, fontWeight: 800, color: "#211a12", letterSpacing: -4 }}>
-            BYTE<span style={{ display: "flex", color: "#e8432d" }}>.</span>
+          <div style={{ display: "flex", alignItems: "center", fontSize: 88, fontWeight: 800, color: "#211a12", letterSpacing: -4 }}>
+            BYTE
+            <div style={{ display: "flex", flexDirection: "column", gap: 3, marginLeft: 18 }}>
+              {[
+                ["#c65d3e", "#8bc34a", "#f2b72e"],
+                ["#e8432d", "#7a4a2b", "#2d718f"],
+              ].map((row, rowIndex) => (
+                <div key={rowIndex} style={{ display: "flex", gap: 3 }}>
+                  {row.map((color, pixelIndex) => (
+                    <div key={pixelIndex} style={{ display: "flex", width: 12, height: 12, backgroundColor: color }} />
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
           <div
             style={{
@@ -94,7 +106,7 @@ export default function Image() {
             { label: "BAKERY", bg: "#f2b72e", fg: "#211a12" },
             { label: "PASTRY", bg: "#e8432d", fg: "#fffdf6" },
             { label: "COFFEE", bg: "#7a4a2b", fg: "#fffdf6" },
-            { label: "DRINKS", bg: "#2e9c5c", fg: "#fffdf6" },
+            { label: "DRINKS", bg: "#2d718f", fg: "#fffdf6" },
           ].map((c) => (
             <div
               key={c.label}

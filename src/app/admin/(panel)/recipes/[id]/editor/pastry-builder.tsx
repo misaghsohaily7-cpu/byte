@@ -836,7 +836,7 @@ export function PastryBuilder({
                 {totals.receipt.length === 0 && <li className="text-ink-soft">no rows yet</li>}
               </ul>
               <p className="mt-2 font-mono text-[9px] leading-relaxed text-ink-soft">
-                factors come from the ingredient registry (milk 0.87 · yogurt 0.85 · egg 0.75) — no hardcoded math in UI.
+                water-content factors come from the registry and apply only to LIQUIDS; they do not change calories or ingredient values.
               </p>
             </div>
           </aside>

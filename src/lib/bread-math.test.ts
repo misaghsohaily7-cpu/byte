@@ -20,4 +20,13 @@ describe("computeBreadTotals receipt mass", () => {
     expect(rowMass + prefermentMass).toBeCloseTo(targetG, 7);
     expect(result.totalDoughG).toBeCloseTo(targetG, 7);
   });
+
+  it("honors an explicit zero dough-water factor instead of treating it as missing", () => {
+    const withZeroFactor: MathRow[] = [
+      ...rows.filter((row) => row.key !== "water"),
+      { key: "liquid", ingredientId: "liquid", nameFa: "مایع", nameEn: "liquid", type: "liquid", group: "LIQUIDS", bakersPct: 20, isFlour: false, isWater: false, waterFactor: 0 },
+    ];
+    const result = computeBreadTotals(withZeroFactor, { present: false }, null);
+    expect(result.totalHydrationPct).toBe(0);
+  });
 });

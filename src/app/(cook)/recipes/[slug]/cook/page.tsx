@@ -1,11 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-
-import { getRecipeBySlug, getVerticals, lockRecipeFamilyForFree } from "@/data";
-import { isGatingEnabled } from "@/lib/settings";
-import { resolveViewer } from "@/lib/membership";
-import { dataVertical } from "@/lib/vertical-colors";
-import { CookScreen } from "./cook-screen";
+import { getRecipeBySlug } from "@/data";
+import { GuidedModePage } from "../guided-mode-page";
 
 /**
  * /recipes/[slug]/cook (CM1) — fullscreen Cook Mode. Published+approved only
@@ -25,7 +20,7 @@ export async function generateMetadata({
   const recipe = await getRecipeBySlug(slug);
   if (!recipe) return { title: "Cook Mode | BYTE" };
   return {
-    title: `${recipe.title_fa} — ${"COOK.MODE"} | BYTE`,
+    title: `${recipe.title_fa} — BYTE GUIDE.MODE`,
     robots: { index: false, follow: true },
     alternates: { canonical: `/recipes/${recipe.slug}` },
   };
@@ -36,27 +31,8 @@ export default async function CookPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ variation?: string | string[] }>;
+  searchParams: Promise<{ variation?: string | string[]; mode?: string | string[] }>;
 }) {
-  const { slug } = await params;
-  const sp = await searchParams;
-
-  let recipe = await getRecipeBySlug(slug);
-  if (recipe && (await isGatingEnabled())) {
-    const viewer = await resolveViewer();
-    if (!viewer.unlocked) recipe = lockRecipeFamilyForFree(recipe);
-  }
-  if (!recipe || recipe.variations.length === 0) notFound();
-
-  const vp = Array.isArray(sp.variation) ? sp.variation[0] : sp.variation;
-  const variation = (vp && recipe.variations.find((v) => v.slug === vp)) || recipe.variations[0];
-
-  const verticals = await getVerticals();
-  const token = verticals.find((v) => v.id === recipe.vertical)?.color ?? "mustard";
-
-  return (
-    <div {...dataVertical(token)} className="flex flex-1 flex-col">
-      <CookScreen recipe={recipe} variation={variation} />
-    </div>
-  );
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  return GuidedModePage({ slug, searchParams: sp, requestedMode: "cook" });
 }

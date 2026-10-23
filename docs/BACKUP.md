@@ -71,10 +71,14 @@ then repair content the seeds know nothing about:
    category tree, base tags (upsert-idempotent).
 3. `node prisma/seed-tag-groups.mjs` — the 6 tag groups + grouped tags;
    re-run also repairs group-field drift (upsert-idempotent).
-4. `node prisma/seed-registry-p1.mjs` — the 240-ingredient curated
-   registry (idempotent upserts; nutrition + provenance preserved on
-   overlapping ids). (The JSON-era `db:seed-content` seed was RETIRED in
-   Rail 6 — it duplicated these rows and referenced pre-registry tags.)
+4. `node prisma/seed-registry-p1.mjs prisma/data/registry-p1.json` through
+   `registry-p5.json` — run the same seeder once for each curated part
+   (320 ingredients total; idempotent upserts; nutrition + provenance
+   preserved on overlapping ids). Then apply
+   `prisma/data/ingredient-registry-repairs.json` through the admin Import
+   flow with `update_existing` enabled, after reviewing its dry-run. (The
+   JSON-era `db:seed-content` seed was RETIRED in Rail 6 — it duplicated
+   these rows and referenced pre-registry tags.)
 5. `node prisma/seed-ontology.mjs` — curated density, allergen, vertical,
    and builder-group associations for the current registry ids.
 6. `node prisma/seed-test-accounts.mjs` — test users, partner rows,

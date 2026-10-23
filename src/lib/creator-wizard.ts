@@ -16,6 +16,8 @@ export type WizardStep = { textFa: string; textEn: string; image: string | null 
 export type WizardState = {
   currentStep: 1 | 2 | 3 | 4;
   basics: {
+    servings?: number;
+    secondaryVerticalIds?: string[];
     photo: string | null;
     titleEn: string;
     titleFa: string;
@@ -28,7 +30,7 @@ export type WizardState = {
 
 export const EMPTY_WIZARD: WizardState = {
   currentStep: 1,
-  basics: { photo: null, titleEn: "", titleFa: "", vertical: "", description: "" },
+  basics: { photo: null, titleEn: "", titleFa: "", vertical: "", description: "", servings: 4, secondaryVerticalIds: [] },
   ingredients: [],
   steps: [{ textFa: "", textEn: "", image: null }, { textFa: "", textEn: "", image: null }],
 };
@@ -52,7 +54,7 @@ export function slugFromTitle(titleEn: string): string {
 export function stepComplete(state: WizardState, step: 1 | 2 | 3 | 4): boolean {
   if (step === 1) {
     const b = state.basics;
-    return !!b.photo && b.titleEn.trim().length > 0 && b.titleFa.trim().length > 0 && !!b.vertical;
+    return !!b.photo && b.titleEn.trim().length > 0 && b.titleFa.trim().length > 0 && !!b.vertical && Number.isInteger(b.servings ?? 4) && (b.servings ?? 4) > 0 && (b.servings ?? 4) <= 9999;
   }
   if (step === 2) {
     return (
@@ -132,6 +134,8 @@ export function parseWizard(raw: string | null): WizardState {
     return {
       currentStep: clampStep(typeof v.currentStep === "number" ? v.currentStep : 1),
       basics: {
+        servings: typeof v.basics?.servings === "number" ? v.basics.servings : 4,
+        secondaryVerticalIds: Array.isArray(v.basics?.secondaryVerticalIds) ? v.basics.secondaryVerticalIds.filter((id): id is string => typeof id === "string") : [],
         photo: typeof v.basics?.photo === "string" ? v.basics.photo : null,
         titleEn: typeof v.basics?.titleEn === "string" ? v.basics.titleEn : "",
         titleFa: typeof v.basics?.titleFa === "string" ? v.basics.titleFa : "",
@@ -161,6 +165,8 @@ export function parseWizard(raw: string | null): WizardState {
 /* ── submit payload ───────────────────────────────────────────────────── */
 
 export type WizardSubmitPayload = {
+  servings: number;
+  secondaryVerticalIds: string[];
   titleFa: string;
   titleEn: string;
   verticalId: string;
@@ -174,6 +180,8 @@ export type WizardSubmitPayload = {
 
 export function toSubmitPayload(state: WizardState): WizardSubmitPayload {
   return {
+    servings: state.basics.servings ?? 4,
+    secondaryVerticalIds: [...new Set(state.basics.secondaryVerticalIds ?? [])].filter((id) => id !== state.basics.vertical),
     titleFa: state.basics.titleFa.trim(),
     titleEn: state.basics.titleEn.trim(),
     verticalId: state.basics.vertical,

@@ -4,7 +4,9 @@ import {
   Crown,
   Heart,
   House,
+  Info,
   Languages,
+  Mail,
   Menu,
   Newspaper,
   Search,
@@ -25,6 +27,8 @@ export type ByteIconName =
   | "shop"
   | "me"
   | "articles"
+  | "about"
+  | "contact"
   | "club"
   | "search"
   | "account"
@@ -43,6 +47,8 @@ const ICONS: Record<ByteIconName, LucideIcon> = {
   shop: ShoppingBag,
   me: UserRound,
   articles: Newspaper,
+  about: Info,
+  contact: Mail,
   club: Crown,
   search: Search,
   account: UserRound,

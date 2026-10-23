@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
-import { UI, getDataStats } from "@/data/client";
+import { UI, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -30,6 +30,7 @@ const BUILD_STEPS = [
 const MANIFESTO = ["m1", "m2", "m3", "m4"] as const;
 
 export function AboutScreen() {
+  const { getDataStats } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.about as Record<string, string>;
   const stats = getDataStats();

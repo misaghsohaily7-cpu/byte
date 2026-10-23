@@ -17,6 +17,7 @@ import { redirect } from "next/navigation";
 
 type PartnerSessionResolution =
   | { kind: "anonymous" }
+  | { kind: "username_required" }
   | { kind: "invalid" }
   | { kind: "ok"; userId: string; name: string | null; role: string };
 
@@ -24,6 +25,7 @@ async function resolvePartnerSession(): Promise<PartnerSessionResolution> {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
   if (!userId) return { kind: "anonymous" };
+  if (session.user.usernameRequired) return { kind: "username_required" };
 
   const live = await getLiveUser(userId);
   if (!live || !sessionVersionMatches(session?.user?.sver, live)) {
@@ -55,6 +57,9 @@ export async function requirePartnerPageUser(nextPath: string): Promise<{
   role: string;
 }> {
   const result = await resolvePartnerSession();
+  if (result.kind === "username_required") {
+    redirect(`/account/complete-username?next=${encodeURIComponent(nextPath)}`);
+  }
   if (result.kind !== "ok") {
     redirect(`/login?callbackUrl=${encodeURIComponent(nextPath)}`);
   }
@@ -89,6 +94,9 @@ export async function requireSessionUser(): Promise<
       ok: false,
       res: NextResponse.json({ error: "forbidden" }, { status: 403 }),
     };
+  }
+  if (result.kind === "username_required") {
+    return { ok: false, res: NextResponse.json({ error: "username_required" }, { status: 428 }) };
   }
   return { ok: true, userId: result.userId };
 }

@@ -2,92 +2,105 @@
 
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
-import { ByteWordmark } from "@/components/brand/byte-wordmark";
-import { UI, getVerticals } from "@/data/client";
+import { ByteBrandLogo } from "@/components/brand/byte-brand-logo";
+import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
+import { Surface } from "@/components/ui/surface";
+import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
+import { orderVerticals, verticalPageHref } from "@/lib/vertical-routes";
 
 /**
  * BYTE footer — pinned to the bottom by mt-auto in the shell.
- * Ink block: worlds nav, meta links, mono sign-off with safe-area padding.
+ * Ink block: large brand mark, worlds and menu navigation, compact sign-off.
  */
 export function Footer() {
+  const { getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const footer = UI.footer as Record<string, string>;
   const header = UI.header as Record<string, string>;
-  const site = UI.site as Record<string, string>;
-  const verticals = getVerticals();
+  const verticals = orderVerticals(getVerticals());
+  const menuItems: { href: string; label: string; icon: ByteIconName }[] = [
+    { href: "/log", label: t(header, "articles"), icon: "articles" },
+    { href: "/shop", label: t(header, "products"), icon: "shop" },
+    { href: "/tools", label: t(header, "tools"), icon: "tools" },
+    { href: "/search", label: t(header, "search"), icon: "search" },
+    { href: "/about", label: t(footer, "about"), icon: "about" },
+    { href: "/contact", label: t(footer, "contact"), icon: "contact" },
+  ];
+  const sectionTitleClass = isFa
+    ? "body-fa text-sm font-bold"
+    : "font-mono text-xs font-bold uppercase tracking-widest";
 
   return (
     <footer className="mt-auto border-t-2 border-ink bg-ink text-cream">
-      <div className="mx-auto grid w-full max-w-[var(--shell-page)] gap-8 px-4 py-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:grid-cols-3 sm:px-6">
-        {/* brand — THE footer lock: wordmark + blinking cursor (the ONLY
-            surface allowed the caret; dot stays brand-red in both themes) */}
-        <div>
-          <p dir="ltr" className="flex text-2xl font-bold">
-            <ByteWordmark size={24} className="font-display font-bold" cursor />
-          </p>
-          <p className="body-fa mt-2 max-w-[30ch] text-muted-on-dark">
-            {t(site, "tagline")}
-          </p>
-          <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-mustard">
-            {t(footer, "made")}
-          </p>
+      <div className="mx-auto grid w-full max-w-[var(--shell-page)] grid-cols-1 gap-4 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
+        {/* Large typographic brand, matched to the header and readable on ink. */}
+        <div className="flex h-full items-center justify-center">
+          <Link href="/" aria-label="BYTE home" className="flex h-full w-full items-center justify-center p-4 sm:p-5">
+            <ByteBrandLogo
+              className="font-display text-7xl font-black tracking-[-0.075em] text-cream sm:text-8xl xl:text-9xl"
+              pixelClassName="border-cream bg-cream"
+              pixelSize="small"
+            />
+          </Link>
         </div>
 
         {/* worlds */}
-        <nav aria-label={t(footer, "worlds")}>
-          <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">
-            {t(footer, "worlds")}
-          </p>
-          <ul className="space-y-2">
+        <Surface variant="raised" asChild className="p-4 sm:p-5">
+          <nav aria-label={t(footer, "worlds")}>
+            <h2 className="flex items-center gap-2 border-b-2 border-line pb-3 text-ink">
+              <span className="size-2 border border-ink bg-mustard" aria-hidden />
+              <span className={sectionTitleClass}>{t(footer, "worlds")}</span>
+            </h2>
+            <ul className="mt-4 grid grid-cols-2 gap-2">
             {verticals.map((v) => {
               const c = getVerticalColor(v.color);
               return (
                 <li key={v.id}>
                   <Link
-                    href={`/recipes?vertical=${v.id}`}
-                    className="footer-link inline-flex items-center gap-2 text-sm hover:text-mustard"
+                    href={verticalPageHref(v.id)}
+                    {...c.data}
+                    className="footer-world-link pressable-sm inline-flex min-h-11 w-full items-center justify-between gap-2 border-2 border-ink bg-surface px-2.5 py-2 text-sm font-semibold text-ink shadow-hard-xs transition-colors hover:bg-[var(--vertical-primary)] hover:text-[var(--vertical-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)]"
                   >
-                    <span aria-hidden {...c.data} className={`inline-block h-2 w-2 border border-cream/40 ${c.bg}`} />
                     {isFa ? v.name_fa : v.name_en}
+                    <span aria-hidden className={`inline-block size-2.5 shrink-0 border border-ink ${c.bg}`} />
                   </Link>
                 </li>
               );
             })}
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        </Surface>
 
         {/* menu */}
-        <nav aria-label={t(footer, "menu")}>
-          <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">
-            {t(footer, "menu")}
-          </p>
-          <ul className="space-y-2 font-mono text-xs uppercase tracking-widest">
-            <li><Link href="/log" className="footer-link hover:text-mustard">{t(header, "articles")}</Link></li>
-            <li><Link href="/shop" className="footer-link hover:text-mustard">{t(header, "products")}</Link></li>
-            <li><Link href="/tools" className="footer-link hover:text-mustard">{t(header, "tools")}</Link></li>
-            <li><Link href="/search" className="footer-link hover:text-mustard">{t(header, "search")}</Link></li>
-            <li><Link href="/about" className="footer-link hover:text-mustard">{t(footer, "about")}</Link></li>
-            <li><Link href="/contact" className="footer-link hover:text-mustard">{t(footer, "contact")}</Link></li>
-          </ul>
-        </nav>
+        <Surface variant="raised" asChild className="p-4 sm:p-5">
+          <nav aria-label={t(footer, "menu")}>
+            <h2 className="flex items-center gap-2 border-b-2 border-line pb-3 text-ink">
+              <span className="size-2 border border-ink bg-brand" aria-hidden />
+              <span className={sectionTitleClass}>{t(footer, "menu")}</span>
+            </h2>
+            <ul className="mt-4 grid grid-cols-2 gap-2">
+              {menuItems.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="footer-menu-link pressable-sm inline-flex min-h-11 w-full items-center gap-2 border-2 border-ink bg-surface px-2.5 py-2 text-sm font-semibold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <ByteIcon name={item.icon} className="size-4" />
+                    <span className={isFa ? "body-fa" : "font-mono text-[10px] uppercase tracking-wider"}>
+                      {item.label}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </Surface>
       </div>
 
-      <div className="border-t border-cream/20">
-        <div className="mx-auto flex w-full max-w-[var(--shell-page)] flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="font-mono text-xs tracking-widest">{t(footer, "line")}</p>
-          <div className="flex flex-col items-start gap-1.5 sm:items-end">
-            {/* terminal shortcut hints — the real global keys, documented in place */}
-            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-muted-on-dark">
-              KEYS:{" "}
-              <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">/</kbd> SEARCH ·{" "}
-              <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">R</kbd> RANDOM ·{" "}
-              <kbd className="border border-cream/40 px-1 py-0.5 text-cream/90">CTRL+P</kbd> PRINT
-            </p>
-            <p dir="ltr" className="font-mono text-[10px] tracking-widest text-muted-on-dark">
-              BYTE.BUILD v1.0.0 · 8/8 STEPS · SSR-NATIVE · STATIC-READY
-            </p>
-          </div>
+      <div className="border-t-2 border-cream/20 bg-ink">
+        <div className="mx-auto flex w-full max-w-[var(--shell-page)] px-4 py-4 sm:px-6">
+          <p className="font-mono text-xs tracking-widest text-cream">{t(footer, "line")}</p>
         </div>
       </div>
     </footer>

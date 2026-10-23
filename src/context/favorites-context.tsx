@@ -165,8 +165,8 @@ interface FavoritesValue {
   isFavorite: (slug: string, type?: FavType) => boolean;
   toggleFavorite: (slug: string, type?: FavType) => void;
   clearAll: () => void;
-  /** merge recipe slugs into the shelf (deduped); returns how many were NEW */
-  importFavorites: (slugs: string[]) => number;
+  /** Merge legacy recipe slugs or a typed shelf into the favorites (deduped). */
+  importFavorites: (input: string[] | Partial<FavShelf>) => number;
 }
 
 const FavoritesContext = createContext<FavoritesValue | null>(null);
@@ -267,25 +267,43 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     }
   }, [userId]);
 
-  /* union-import for the EXPORT/IMPORT round-trip on /favorites —
-     recipe slugs only (that is the file format); honest "how many NEW" */
+  /* Union-import both legacy recipe-only files and the typed v2 shelf. */
   const importFavorites = useCallback(
-    (slugs: string[]) => {
+    (input: string[] | Partial<FavShelf>) => {
       const current = read();
-      const clean = slugs.filter((s) => typeof s === "string" && s.trim());
-      const merged = [...new Set([...current.recipes, ...clean])];
-      if (merged.length !== current.recipes.length) {
-        write({ ...current, recipes: merged });
+      const incoming: FavShelf = Array.isArray(input)
+        ? { recipes: input, products: [], articles: [] }
+        : {
+            recipes: asSlugs(input.recipes),
+            products: asSlugs(input.products),
+            articles: asSlugs(input.articles),
+          };
+      const clean = (items: string[]) => items.filter((s) => typeof s === "string" && s.trim());
+      const merged: FavShelf = {
+        recipes: [...new Set([...current.recipes, ...clean(incoming.recipes)])],
+        products: [...new Set([...current.products, ...clean(incoming.products)])],
+        articles: [...new Set([...current.articles, ...clean(incoming.articles)])],
+      };
+      const addedItems = {
+        recipes: merged.recipes.filter((s) => !current.recipes.includes(s)),
+        products: merged.products.filter((s) => !current.products.includes(s)),
+        articles: merged.articles.filter((s) => !current.articles.includes(s)),
+      };
+      const added = addedItems.recipes.length + addedItems.products.length + addedItems.articles.length;
+      if (added > 0) {
+        write(merged);
         if (userId) {
           void apiPost({
             mode: "merge",
-            items: merged
-              .filter((s) => !current.recipes.includes(s))
-              .map((id) => ({ type: "recipe", id })),
+            items: [
+              ...addedItems.recipes.map((id) => ({ type: "recipe", id })),
+              ...addedItems.products.map((id) => ({ type: "product", id })),
+              ...addedItems.articles.map((id) => ({ type: "article", id })),
+            ],
           }).catch(() => {});
         }
       }
-      return merged.length - current.recipes.length;
+      return added;
     },
     [userId],
   );

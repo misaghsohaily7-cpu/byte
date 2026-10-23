@@ -14,7 +14,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
-import { UI, getTagBySlug, getTaggables } from "@/data/client";
+import { UI, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
@@ -23,6 +23,7 @@ import { ArticleCard } from "@/components/retro/article-card";
 import { cn } from "@/lib/utils";
 
 export function TagsScreen({ slug }: { slug: string }) {
+  const { getTagBySlug, getTaggables } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.tags as Record<string, string>;
   const Arrow = isFa ? ArrowLeft : ArrowRight;
@@ -38,7 +39,7 @@ export function TagsScreen({ slug }: { slug: string }) {
     const tg = getTagBySlug(slug);
     setLiveTabTitle(tg ? { fa: `#${tg.name_fa}`, en: `#${tg.name_en}` } : null);
     return () => setLiveTabTitle(null);
-  }, [slug]);
+  }, [slug, getTagBySlug]);
 
 
   /* ---------------- not found: CRUMB state ---------------- */

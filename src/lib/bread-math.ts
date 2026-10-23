@@ -4,10 +4,10 @@
  * CLIENT-SAFE (no server imports) — used by the recipe editor's running
  * summary + receipt preview, and by server-side validation.
  *
- * OWNER RULE: no hardcoded formulas in components — the water-contribution
- * factors live in the Ingredient REGISTRY (Ingredient.waterFactor: water
- * 1.0, milk 0.87, yogurt 0.85, egg 0.75 …). Everything here takes rows as
- * input and only does arithmetic.
+ * OWNER RULE: no hardcoded formulas in components — the approximate
+ * water-content factors live in the Ingredient REGISTRY. They affect only
+ * bakery dough hydration and are read for rows in the LIQUIDS group;
+ * nutrition and other recipe/tools never read them.
  *
  * CONVENTIONS:
  *  - bakers_pct is relative to TOTAL FLOUR (rows with isFlour, flour=100).
@@ -31,9 +31,8 @@ export type MathRow = {
   nameEn: string;
   /** registry type: flour | water | salt | leaven | fat | additive (open) */
   type: string;
-  /** the row's resolved group in the CALLER's vertical vocabulary — the
-   * hydration gate keys on this ("LIQUIDS"), not on `type` (REG1c ruling:
-   * milk is a dairy-typed LIQUIDS row and must count at its 0.87 factor) */
+  /** the row's resolved group in the caller's vertical vocabulary — only
+   * LIQUIDS rows contribute to dough hydration, regardless of registry type */
   group?: string;
   bakersPct: number;
   isFlour: boolean;
@@ -110,7 +109,8 @@ export function computeBreadTotals(
 
   // hydration numerators (pct×factor sums, relative to row flour = flourPct)
   // REG1c — the gate is the row's resolved GROUP === "LIQUIDS" (owner
-  // ruling), weighted by waterFactor: water counts at 1.0, milk at 0.87,
+  // ruling), weighted by its source-backed waterFactor: water defaults to
+  // 1.0, whole milk is 0.88,
   // any LIQUIDS row at its registry factor. A row in any other group never
   // contributes, no matter its type or (irrelevant) default factor — butter
   // is FATS, egg is ADD-INS, flour is the denominator.
@@ -121,7 +121,7 @@ export function computeBreadTotals(
   for (const r of safeRows) {
     if (r.type === "salt") saltPct += r.bakersPct;
     if (r.group === "LIQUIDS") {
-      const contrib = r.bakersPct * (r.waterFactor || 1);
+      const contrib = r.bakersPct * (r.waterFactor ?? 1);
       waterOnly += r.isWater ? r.bakersPct : 0;
       allLiquid += contrib;
     }

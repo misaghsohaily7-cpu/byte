@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 type ImportType = "recipes" | "articles" | "products" | "tags" | "ingredients";
 
 type RowResult = { index: number; key: string; ok: boolean; error?: string };
-type CommitSummary = { created: number; skipped: number; failed: number };
+type CommitSummary = { created: number; updated?: number; skipped: number; failed: number };
 
 const ZONES: { type: ImportType; label: string; hint: string }[] = [
   { type: "recipes", label: "Recipes", hint: "JSON-era seed shape — full variations + formula" },
@@ -95,7 +95,7 @@ export function ImportClient() {
         setRows(null);
         setFilename("");
         toast({
-          title: `${toFaDigits(data.created)} ایجاد شد · ${toFaDigits(data.skipped)} رد شد${data.failed ? ` · ${toFaDigits(data.failed)} خطا` : ""}`,
+          title: `${toFaDigits(data.created)} ایجاد شد · ${toFaDigits(data.updated ?? 0)} اصلاح شد · ${toFaDigits(data.skipped)} رد شد${data.failed ? ` · ${toFaDigits(data.failed)} خطا` : ""}`,
         });
       } else {
         toast({ title: "Import failed", variant: "destructive" });
@@ -238,7 +238,7 @@ export function ImportClient() {
         <div className="flex items-center gap-3 border-2 border-leaf-deep bg-leaf/10 p-4 shadow-hard">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-leaf-deep" aria-hidden />
           <p dir="rtl" className="font-mono text-sm font-bold text-leaf-deep">
-            {toFaDigits(summary.created)} ایجاد شد · {toFaDigits(summary.skipped)} رد شد
+            {toFaDigits(summary.created)} ایجاد شد · {toFaDigits(summary.updated ?? 0)} اصلاح شد · {toFaDigits(summary.skipped)} رد شد
             {summary.failed ? ` · ${toFaDigits(summary.failed)} خطا` : ""}
           </p>
         </div>

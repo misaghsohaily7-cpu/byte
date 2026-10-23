@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
  */
 export function AdminLoginForm({ notice }: { notice?: string }) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
     setError(null);
     const res = await signIn("credentials", {
       redirect: false,
-      email: email.trim(),
+      identifier: identifier.trim(),
       password: password.trim(),
     });
     setBusy(false);
@@ -53,7 +53,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
         <div className="mb-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-brand" aria-hidden />
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">
-            BYTE // ADMIN
+            BYTE · ADMIN
           </span>
         </div>
 
@@ -73,14 +73,16 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
 
           <div className="space-y-1.5">
             <Label htmlFor="admin-email" className="font-mono text-xs uppercase tracking-wider">
-              Email
+              Email or username
             </Label>
             <Input
               id="admin-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               className="h-10 border-2 border-ink bg-cream font-mono text-sm"
               required
             />

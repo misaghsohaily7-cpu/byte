@@ -4,10 +4,12 @@ import { slugifyEn } from "@/lib/repositories/recipes";
 import { pruneDefaultGroups, projectIngredientOntology } from "@/lib/schemas/ingredient";
 import type { NutritionPer100In } from "@/lib/schemas/ingredient";
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
+import { canonicalVerticalColor } from "@/lib/vertical-colors";
+import tagGroupSeed from "@/data/tag-groups.json";
 
 /** ONT3b provenance vocabulary — "manual" = a curator/editor filled the
- *  panel (this manager, the promotion queue), "usda-sr-legacy" = the staged
- *  USDA fill (prisma/apply-usda-nutrition.mjs). Kept literal here so the
+ *  panel (this manager, the promotion queue), USDA source labels = the staged
+ *  FDC fill (prisma/apply-usda-nutrition.mjs). Kept literal here so the
  *  server bundle never imports that one-shot script. */
 export const NUTRITION_SOURCE_MANUAL = "manual";
 
@@ -20,9 +22,9 @@ export const NUTRITION_SOURCE_MANUAL = "manual";
  * read the same registry `type`, so they can never drift. Registry `type`
  * is the single source of truth.
  *
- * Canonical water factors (water 1.00 / milk 0.87 / yogurt 0.85 / egg 0.75)
- * are SUGGESTIONS in the manager UI (placeholders) — the real values live
- * in the registry rows themselves and are edited here.
+ * Dough-water factors are stored in the registry and are only used by the
+ * bakery/pastry formula when a row is assigned to its LIQUIDS group. They
+ * are unrelated to nutrition and all other recipe calculations.
  */
 
 export type TagWithUsage = {
@@ -30,6 +32,7 @@ export type TagWithUsage = {
   slug: string;
   nameFa: string;
   nameEn: string;
+  group: string | null;
   usage: { recipes: number; articles: number; products: number; total: number };
   createdAt: string;
 };
@@ -330,7 +333,7 @@ export function aggregateIngredientUsage(rows: IngredientUsageRow[]): Ingredient
           recipeTitleFa: rec.titleFa,
           recipeTitleEn: rec.titleEn,
           vertical: rec.vertical.id,
-          verticalColor: rec.vertical.color,
+          verticalColor: canonicalVerticalColor(rec.vertical.id, rec.vertical.color),
           variationCount: 0,
           isPublished: rec.published,
         },
@@ -420,6 +423,7 @@ export async function updateIngredient(
 /** Create with unit — registry editor + create-on-type share this. */
 export async function createIngredientFull(
   input: {
+    id?: string;
     nameFa: string;
     nameEn?: string;
     type: string;
@@ -427,11 +431,12 @@ export async function createIngredientFull(
     unit?: string | null;
   } & IngredientOntologyWrite,
 ): Promise<IngredientWithUsage> {
-  const idBase =
+  const idBase = input.id?.trim() ||
     slugifyEn(input.nameEn || input.nameFa) || `ing-${Date.now().toString(36)}`;
   let id = idBase;
   let n = 2;
   while (await db.ingredient.findUnique({ where: { id }, select: { id: true } })) {
+    if (input.id) throw new Error(`ingredient id already exists: ${input.id}`);
     id = `${idBase}-${n}`;
     n += 1;
   }
@@ -477,16 +482,43 @@ export async function listTagsWithUsage(): Promise<TagWithUsage[]> {
       slug: t.slug,
       nameFa: t.nameFa,
       nameEn: t.nameEn,
+      group: t.group,
       usage: await usageFor(t.slug),
       createdAt: t.createdAt.toISOString(),
     })),
   );
 }
 
+/** Apply the canonical bilingual taxonomy without touching content links. */
+export async function syncCanonicalTags(): Promise<{ created: number; total: number }> {
+  const existingSlugs = new Set(
+    (await db.tag.findMany({ select: { slug: true } })).map((tag) => tag.slug),
+  );
+  let created = 0;
+  let total = 0;
+  const groups = tagGroupSeed as unknown as Record<string, [string, string, string][]>;
+
+  for (const [group, tags] of Object.entries(groups)) {
+    for (const [slug, nameFa, nameEn] of tags) {
+      await db.tag.upsert({
+        where: { slug },
+        create: { slug, nameFa, nameEn, group },
+        update: { nameFa, nameEn, group },
+      });
+      if (!existingSlugs.has(slug)) created++;
+      total++;
+    }
+  }
+
+  revalidateContent();
+  return { created, total };
+}
+
 export async function createTagFull(input: {
   nameFa: string;
   nameEn?: string;
   slug?: string;
+  group?: string | null;
 }): Promise<TagWithUsage["id"]> {
   const base = slugifyEn(input.slug || input.nameEn || input.nameFa);
   let slug = base || `tag-${Date.now().toString(36)}`;
@@ -500,6 +532,7 @@ export async function createTagFull(input: {
       slug,
       nameFa: input.nameFa.trim(),
       nameEn: input.nameEn?.trim() || input.nameFa.trim(),
+      group: input.group ?? null,
     },
     select: { id: true },
   });
@@ -509,11 +542,12 @@ export async function createTagFull(input: {
 
 export async function updateTag(
   id: string,
-  data: { nameFa?: string; nameEn?: string; slug?: string },
+  data: { nameFa?: string; nameEn?: string; slug?: string; group?: string | null },
 ): Promise<boolean> {
   const patch: Record<string, unknown> = {};
   if (data.nameFa?.trim()) patch.nameFa = data.nameFa.trim();
   if (data.nameEn?.trim()) patch.nameEn = data.nameEn.trim();
+  if (data.group !== undefined) patch.group = data.group;
   if (data.slug?.trim()) {
     const wanted = slugifyEn(data.slug);
     if (!wanted) return false;

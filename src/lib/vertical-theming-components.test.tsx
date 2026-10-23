@@ -18,6 +18,9 @@ vi.mock("@/context/language-context", () => ({
     t: (_b: string, k: string) => k,
   }),
 }));
+vi.mock("@/context/favorites-context", () => ({
+  useFavorites: () => ({ isFavorite: () => false, toggleFavorite: vi.fn(), count: 0 }),
+}));
 
 /* ProductCard embeds AddToCart — stub the cart store (reads qty/addressed by slug) */
 vi.mock("@/context/cart-context", () => ({
@@ -45,7 +48,10 @@ const verticals = [
 const snapshotContent = {
   verticals,
   ingredients: [],
-  tags: [{ id: "pizza", slug: "pizza", name_fa: "پیتزا", name_en: "Pizza" }],
+  tags: [
+    { id: "pizza", slug: "pizza", name_fa: "پیتزا", name_en: "Pizza", group: "topic" },
+    { id: "guide", slug: "guide", name_fa: "راهنما", name_en: "Guide", group: "article-type" },
+  ],
   recipes: [],
   articles: [],
   products: [],
@@ -107,6 +113,7 @@ describe("Rail F4-FIX — key surfaces consume the vertical variables", () => {
     expect(html).toContain("card-hover");
     expect(html).toContain("data-vertical=\"cooking\""); // at-a-glance item chip
     expect(html).toContain('href="/tags/pizza"');
+    expect(html).toContain('aria-label="افزودن به علاقه‌مندی‌ها"');
   });
 
   it("ProductCard carries the card-hover marker + var placeholder panel", () => {
@@ -116,19 +123,29 @@ describe("Rail F4-FIX — key surfaces consume the vertical variables", () => {
       </ContentProvider>,
     );
     expect(html).toContain("card-hover");
+    expect(html).toContain("product-card");
+    expect(html).toContain("data-vertical=\"cooking\"");
+    expect(html).toContain("border-s-[var(--vertical-primary)]");
     expect(html).toContain("bg-[var(--vertical-muted)]");
     expect(html).toContain('href="/tags/pizza"');
+    expect(html).toContain('aria-pressed="false"');
   });
 
   it("ArticleCard carries the card-hover marker + localized vertical name", () => {
     const html = renderToString(
       <ContentProvider content={snapshotContent}>
-        <ArticleCard article={article} />
+        <ArticleCard article={{ ...article, tags: ["pizza", "guide"] }} />
       </ContentProvider>,
     );
     expect(html).toContain("card-hover");
+    expect(html).toContain("article-card");
+    expect(html).toContain("border-s-[var(--vertical-primary)]");
+    expect(html).toContain('data-vertical="cooking"');
     expect(html).not.toContain(">COOKING<");
     expect(html).toContain('href="/tags/pizza"');
+    expect(html).toContain('href="/tags/guide"');
+    expect(html).toContain('aria-pressed="false"');
+    expect(html.indexOf('href="/tags/guide"')).toBeLessThan(html.indexOf('href="/tags/pizza"'));
   });
 
   it("FilterChip default states consume the tokens (page-scope driven)", () => {

@@ -31,4 +31,15 @@ describe("I4 — createRateLimiter", () => {
     expect(allow("b")).toBe(true);
     expect(allow("a")).toBe(false);
   });
+
+  it("bounds memory and rejects unseen keys while all slots are active", () => {
+    let t = 0;
+    const allow = createRateLimiter({ limit: 2, windowMs: 1000, maxKeys: 2, now: () => t });
+    expect(allow("a")).toBe(true);
+    expect(allow("b")).toBe(true);
+    expect(allow("new")).toBe(false);
+    expect(allow("a")).toBe(true);
+    t = 1001;
+    expect(allow("new")).toBe(true);
+  });
 });

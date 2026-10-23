@@ -23,14 +23,15 @@ export async function GET() {
   const sessionUserId = gate.userId;
 
   try {
-    const [user, favCount, formulaCount, commentCount] = await Promise.all([
+    const [user, favCount, formulaCount, commentCount, paymentCount] = await Promise.all([
       db.user.findUnique({
         where: { id: sessionUserId },
-        select: { id: true, email: true, name: true, role: true, createdAt: true },
+        select: { id: true, email: true, username: true, name: true, role: true, createdAt: true },
       }),
       db.favorite.count({ where: { userId: sessionUserId } }),
       db.savedFormula.count({ where: { userId: sessionUserId } }),
       db.comment.count({ where: { authorId: sessionUserId } }),
+      db.payment.count({ where: { userId: sessionUserId } }),
     ]);
 
     if (!user) {
@@ -39,7 +40,7 @@ export async function GET() {
 
     return NextResponse.json({
       user,
-      counts: { favorites: favCount, formulas: formulaCount, comments: commentCount },
+      counts: { favorites: favCount, formulas: formulaCount, comments: commentCount, payments: paymentCount },
     });
   } catch (error) {
     console.error("[api/me GET]", error);

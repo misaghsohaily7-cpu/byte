@@ -1,0 +1,313 @@
+[
+  {
+    "id": "chia-seeds-badrang",
+    "update_existing": true,
+    "name_fa": "دانه چیا",
+    "name_en": "Chia Seeds",
+    "type": "seed",
+    "verticals": [
+      "health",
+      "drinks"
+    ],
+    "groups": {
+      "health": "FATS",
+      "drinks": "GARNISH"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "khakshir-flixweed-seeds",
+    "update_existing": true,
+    "name_fa": "خاکشیر",
+    "name_en": "Flixweed Seeds (Khakshir)",
+    "type": "seed",
+    "verticals": [
+      "health",
+      "drinks"
+    ],
+    "groups": {
+      "health": "FATS",
+      "drinks": "GARNISH"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "thyme",
+    "update_existing": true,
+    "name_fa": "آویشن خشک",
+    "name_en": "Dried Thyme",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "health"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "rosemary",
+    "update_existing": true,
+    "name_fa": "رزماری خشک",
+    "name_en": "Dried Rosemary",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "health"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "dried-parsley",
+    "update_existing": true,
+    "name_fa": "جعفری خشک",
+    "name_en": "Dried Parsley",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "health"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "dried-coriander",
+    "update_existing": true,
+    "name_fa": "گشنیز خشک",
+    "name_en": "Dried Coriander",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "health"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "dried-mint",
+    "update_existing": true,
+    "name_fa": "نعنا خشک",
+    "name_en": "Dried Mint",
+    "type": "herb",
+    "verticals": [
+      "cooking",
+      "health",
+      "drinks"
+    ],
+    "groups": {
+      "cooking": "HERBS",
+      "health": "PRODUCE",
+      "drinks": "HERBS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "sesame-seeds",
+    "update_existing": true,
+    "name_fa": "کنجد",
+    "name_en": "Sesame Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "pastry",
+      "cooking",
+      "health"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "pastry": "NUTS_SEEDS",
+      "cooking": "GARNISH",
+      "health": "FATS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "flax-seeds",
+    "update_existing": true,
+    "name_fa": "تخم کتان",
+    "name_en": "Flax Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "health"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "health": "FATS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "sunflower-seeds",
+    "update_existing": true,
+    "name_fa": "تخم آفتابگردان",
+    "name_en": "Sunflower Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "health"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "health": "FATS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "pumpkin-seeds",
+    "update_existing": true,
+    "name_fa": "تخم کدو",
+    "name_en": "Pumpkin Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "health"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "health": "FATS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "hemp-seeds",
+    "update_existing": true,
+    "name_fa": "شاهدانه",
+    "name_en": "Hemp Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "health"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "health": "FATS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "chia-seeds",
+    "update_existing": true,
+    "name_fa": "دانه چیا",
+    "name_en": "Chia Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "health"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "health": "FATS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "poppy-seeds",
+    "update_existing": true,
+    "name_fa": "دانه خشخاش",
+    "name_en": "Poppy Seeds",
+    "type": "seed",
+    "verticals": [
+      "bakery",
+      "pastry"
+    ],
+    "groups": {
+      "bakery": "NUTS_SEEDS",
+      "pastry": "NUTS_SEEDS"
+    },
+    "unit": "g"
+  },
+  {
+    "id": "diastatic-malt",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "sugar",
+    "update_existing": true,
+    "unit": "g",
+    "type": "sweetener"
+  },
+  {
+    "id": "olive-oil",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "farina-00",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "bread-flour",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "whole-wheat-flour",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "fresh-yeast",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "dry-yeast",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "sea-salt",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "id": "water",
+    "update_existing": true,
+    "unit": "g"
+  },
+  {
+    "type": "liquid",
+    "id": "coconut-milk",
+    "update_existing": true
+  },
+  {
+    "type": "liquid",
+    "id": "almond-milk",
+    "update_existing": true
+  },
+  {
+    "type": "liquid",
+    "id": "soy-milk",
+    "update_existing": true
+  },
+  {
+    "type": "liquid",
+    "id": "rice-milk",
+    "update_existing": true
+  },
+  {
+    "type": "liquid",
+    "id": "milk-oat-plant-based",
+    "update_existing": true
+  },
+  {
+    "type": "egg",
+    "id": "egg-whole-fresh",
+    "update_existing": true
+  }
+]

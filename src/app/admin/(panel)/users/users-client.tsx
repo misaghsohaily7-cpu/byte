@@ -12,6 +12,7 @@
  * from the server payload — the table always shows server truth.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Check, Copy, Eye, EyeOff, KeyRound, LoaderCircle, Pencil, Search, UserPlus, UserX } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useToast } from "@/hooks/use-toast";
@@ -48,6 +49,7 @@ import { cn } from "@/lib/utils";
 type UserRow = {
   id: string;
   email: string;
+  username: string | null;
   name: string | null;
   role: string;
   isActive: boolean;
@@ -60,9 +62,11 @@ type UserRow = {
   handleCheckResult?: string | null;
   referralCount?: number;
   activityTier?: string;
+  /** Partner is a separate business relationship, not a User.role value. */
+  partner: { businessName: string; status: string } | null;
 };
 
-type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user";
+type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user" | "partner";
 type TierFilter = "all" | "bronze" | "silver" | "gold" | "platinum";
 
 const TIER_CHIP: Record<string, string> = {
@@ -72,6 +76,12 @@ const TIER_CHIP: Record<string, string> = {
   platinum: "border-ink bg-brand-deep text-surface",
 };
 const TIER_FILTERS: TierFilter[] = ["all", "bronze", "silver", "gold", "platinum"];
+const PARTNER_STATUS_BADGE: Record<string, string> = {
+  approved: "border-leaf-deep bg-leaf/10 text-leaf-deep",
+  pending: "border-mustard bg-mustard/20 text-crust",
+  rejected: "border-brand bg-brand/10 text-brand-deep",
+  suspended: "border-brand bg-brand/10 text-brand-deep",
+};
 
 const ROLE_BADGE: Record<string, string> = {
   admin: "border-ink bg-brand-deep text-surface",
@@ -87,9 +97,155 @@ const FILTERS: { value: RoleFilter; label: string }[] = [
   { value: "admin", label: "Admins" },
   { value: "editor", label: "Editors" },
   { value: "influencer", label: "Creators" },
+  { value: "partner", label: "Partners" },
   { value: "staff", label: "Staff" },
   { value: "user", label: "Users" },
 ];
+
+function PartnerBadge({ partner }: { partner: UserRow["partner"] }) {
+  if (!partner) return null;
+  return (
+    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
+      <span
+        title={partner.businessName}
+        className="max-w-40 truncate border border-line bg-surface-dim px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-ink"
+      >
+        Partner · {partner.businessName}
+      </span>
+      <span className={cn(
+        "border px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase tracking-widest",
+        PARTNER_STATUS_BADGE[partner.status] ?? "border-line bg-surface-dim text-ink-soft",
+      )}>
+        {partner.status}
+      </span>
+    </div>
+  );
+}
+
+function UserIdentity({ user, isSelf = false }: { user: UserRow; isSelf?: boolean }) {
+  return (
+    <div className="min-w-0 space-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={cn("truncate font-semibold", !user.isActive && "text-ink-soft line-through")}>
+          {user.name ?? "—"}
+        </span>
+        {isSelf && <span className="border border-ink px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest">you</span>}
+      </div>
+      <p className="truncate font-mono text-[10px] text-ink-soft">{user.email}</p>
+      <p dir="ltr" className="truncate font-mono text-[10px] text-ink-soft">
+        {user.username ? `@${user.username}` : "no username yet"}
+      </p>
+      {(user.instagramHandle || user.role === "influencer") && (
+        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+          {user.instagramHandle && <span dir="ltr" className="font-mono text-[9px] text-ink-soft">IG @{user.instagramHandle}</span>}
+          {user.isVerified && <span className="border border-leaf-deep bg-leaf/10 px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-leaf-deep">verified</span>}
+          {user.isVerified && user.verifiedAt && <span className="font-mono text-[8px] text-ink-soft">{user.verifiedAt.slice(0, 10)}</span>}
+          {!user.isVerified && user.handleCheckResult && (
+            <span className={cn("border px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest", user.handleCheckResult === "found" ? "border-leaf-deep text-leaf-deep" : "border-line text-ink-soft")}>
+              {user.handleCheckResult}
+            </span>
+          )}
+          {(user.referralCount ?? 0) > 0 && <span className="border border-ink bg-mustard px-1 py-px font-mono text-[8px] font-bold uppercase text-ink-on-accent">referrals {user.referralCount}</span>}
+          {user.role === "influencer" && <span className={cn("border px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest", TIER_CHIP[user.activityTier ?? "bronze"] ?? TIER_CHIP.bronze)}>{user.activityTier ?? "bronze"}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UserRoleControl({
+  user,
+  isSelf,
+  selfRoleNote,
+  onChange,
+}: {
+  user: UserRow;
+  isSelf: boolean;
+  selfRoleNote: string;
+  onChange: (role: string) => void;
+}) {
+  const readOnly = isSelf || user.role === "staff";
+  return (
+    <div className="min-w-0">
+      {readOnly ? (
+        <span title={isSelf ? selfRoleNote : "Legacy staff role is read-only; assign editor for current panel access."} className={cn("inline-block border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest", ROLE_BADGE[user.role] ?? ROLE_BADGE.user)}>
+          {user.role}
+        </span>
+      ) : (
+        <Select value={user.role} onValueChange={onChange}>
+          <SelectTrigger
+            aria-label={`Role for ${user.email}`}
+            className={cn("h-8 w-28 border-2 font-mono text-[10px] font-bold uppercase tracking-widest", ROLE_BADGE[user.role] ?? ROLE_BADGE.user)}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="border-2 border-ink font-mono text-xs">
+            {ROLE_OPTIONS.map((role) => (
+              <SelectItem key={role} value={role} className="uppercase">{role}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+      <PartnerBadge partner={user.partner} />
+    </div>
+  );
+}
+
+function UserRowActions({
+  user,
+  mobile = false,
+  isSelf = false,
+  resetBusy,
+  deleteBusy,
+  onReset,
+  onDeactivate,
+}: {
+  user: UserRow;
+  mobile?: boolean;
+  isSelf?: boolean;
+  resetBusy: boolean;
+  deleteBusy: boolean;
+  onReset: (user: UserRow) => void;
+  onDeactivate: (user: UserRow) => void;
+}) {
+  const buttonClass = mobile
+    ? "min-h-10 border-2 border-line bg-surface px-2 font-mono text-[9px] font-bold uppercase"
+    : "h-8 w-8 border border-line bg-surface p-0";
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {user.role !== "user" && (
+        <Button asChild variant="outline" className={buttonClass}>
+          <Link href={`/admin/users/${encodeURIComponent(user.id)}/edit`} aria-label={`Edit profile for ${user.email}`}>
+            <Pencil className="h-3.5 w-3.5" aria-hidden />{mobile && <span>Edit</span>}
+          </Link>
+        </Button>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onReset(user)}
+        disabled={resetBusy}
+        aria-label={`Reset password for ${user.email}`}
+        title="Reset password (auto-generated + copied)"
+        className={buttonClass}
+      >
+        {resetBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <KeyRound className="h-3.5 w-3.5" aria-hidden />}
+        {mobile && <span>Password</span>}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => onDeactivate(user)}
+        disabled={deleteBusy || !user.isActive || isSelf}
+        aria-label={`Deactivate ${user.email}`}
+        title="Deactivate account"
+        className={cn(buttonClass, "border-brand text-brand-deep")}
+      >
+        <UserX className="h-3.5 w-3.5" aria-hidden />{mobile && <span>Deactivate</span>}
+      </Button>
+    </div>
+  );
+}
 
 export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const { data: session } = useSession();
@@ -119,6 +275,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const [createError, setCreateError] = useState<string | null>(null);
   const [cName, setCName] = useState("");
   const [cEmail, setCEmail] = useState("");
+  const [cUsername, setCUsername] = useState("");
   const [cPassword, setCPassword] = useState("");
   const [cRole, setCRole] = useState<string>("editor");
   const [showPw, setShowPw] = useState(false);
@@ -155,8 +312,8 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const filtered = useMemo(
     () =>
       users
-        .filter((u) => roleFilter === "all" || u.role === roleFilter)
-        .filter((u) => tierFilter === "all" || (u.activityTier ?? "bronze") === tierFilter),
+        .filter((u) => roleFilter === "all" || (roleFilter === "partner" ? !!u.partner : u.role === roleFilter))
+        .filter((u) => tierFilter === "all" || (u.role === "influencer" && (u.activityTier ?? "bronze") === tierFilter)),
     [users, roleFilter, tierFilter],
   );
 
@@ -276,6 +433,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         body: JSON.stringify({
           name: cName.trim(),
           email: cEmail.trim(),
+          username: cUsername.trim(),
           password: cPassword.trim() || undefined,
           role: cRole,
         }),
@@ -284,7 +442,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
       if (res.status === 201 && data.user) {
         setUsers((prev) => [...prev, data.user!]);
         setCreateOpen(false);
-        setCName(""); setCEmail(""); setCPassword(""); setCRole("editor");
+        setCName(""); setCEmail(""); setCUsername(""); setCPassword(""); setCRole("editor");
         if (data.generatedPassword) {
           setRevealPw({ email: data.user.email, password: data.generatedPassword });
           setCopied(false);
@@ -298,7 +456,8 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
       } else {
         const text: Record<string, string> = {
           email_taken: "That email is already registered.",
-          invalid_input: "Check fields — name ≥2, valid email, password ≥8.",
+          username_taken: "That username is already registered.",
+          invalid_input: "Check fields — username 3–30 characters (lowercase letters, numbers, underscores).",
         };
         setCreateError(text[data.error ?? ""] ?? `Error ${res.status}`);
       }
@@ -324,15 +483,15 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         </Button>
       </div>
 
-      {/* search + role filter */}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      {/* search + role filters */}
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search email or name…"
+            placeholder="Search name, email, username or partner…"
             aria-label="Search users"
             className="h-10 surface-raised-sm pl-9 font-mono text-sm"
           />
@@ -340,9 +499,9 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             <LoaderCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-soft" aria-hidden />
           )}
         </div>
-          <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
+        <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
           <SelectTrigger aria-label="Filter by role"
-            className="h-10 w-full border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest sm:w-40">
+            className="h-10 w-full border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest">
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="border-2 border-ink font-mono text-xs">
@@ -354,7 +513,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         {/* I8 — activity-tier filter */}
         <Select value={tierFilter} onValueChange={(v) => setTierFilter(v as TierFilter)}>
           <SelectTrigger aria-label="Filter by activity tier"
-            className="h-10 w-full border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest sm:w-40">
+            className="h-10 w-full border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest">
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="border-2 border-ink font-mono text-xs">
@@ -365,170 +524,110 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         </Select>
       </div>
 
-      {/* table */}
-      <div className="surface-raised">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <caption className="sr-only">User accounts with role and active management</caption>
-            <thead>
+      {filtered.length === 0 && (
+        <div className="surface-raised p-8 text-center font-mono text-xs text-ink-soft" role="status">
+          No accounts match “{query}”.
+        </div>
+      )}
+
+      <ul className="space-y-3 md:hidden" aria-label="User accounts">
+        {filtered.map((user) => {
+          const isSelf = user.id === meId;
+          return (
+            <li key={user.id} className="surface-raised-sm space-y-3 p-3 sm:p-4">
+              <div className="flex items-start justify-between gap-3">
+                <UserIdentity user={user} isSelf={isSelf} />
+                <div className="flex shrink-0 flex-col items-center gap-1 border-l border-line pl-3">
+                  <span className="font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft">Active</span>
+                  <Switch
+                    checked={user.isActive}
+                    onCheckedChange={(value) => onToggleActive(user, value)}
+                    disabled={isSelf}
+                    aria-label={`Active for ${user.email}`}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 border-t border-line pt-3">
+                <div>
+                  <p className="mb-1 font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft">Account role</p>
+                  <UserRoleControl
+                    user={user}
+                    isSelf={isSelf}
+                    selfRoleNote={selfRoleNote}
+                    onChange={(role) => { if (role !== user.role) setPending({ user, role }); }}
+                  />
+                </div>
+                <p className="text-right font-mono text-[9px] text-ink-soft">Joined<br />{user.createdAt.slice(0, 10)}</p>
+              </div>
+              <div className="border-t border-line pt-3">
+                <p className="mb-2 font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft">Account actions</p>
+                <UserRowActions
+                  user={user}
+                  mobile
+                  isSelf={isSelf}
+                  resetBusy={resetBusyId !== null}
+                  deleteBusy={deleteBusy}
+                  onReset={(target) => void onResetPassword(target)}
+                  onDeactivate={setDeleteTarget}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="hidden surface-raised md:block">
+        <div className="max-h-[34rem] overflow-auto">
+          <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
+            <caption className="sr-only">User accounts, partner status and access management</caption>
+            <colgroup>
+              <col className="w-[38%]" />
+              <col className="w-[24%]" />
+              <col className="w-[9%]" />
+              <col className="w-[12%]" />
+              <col className="w-[17%]" />
+            </colgroup>
+            <thead className="sticky top-0 z-10">
               <tr className="border-b-2 border-ink bg-surface-dim text-left">
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Name</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Email</th>
-                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest lg:table-cell">Creator</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Role</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Active</th>
-                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest md:table-cell">Since</th>
+                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Account</th>
+                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Role / partner</th>
+                <th scope="col" className="px-4 py-2.5 text-center font-mono text-[10px] font-bold uppercase tracking-widest">Active</th>
+                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Joined</th>
                 <th scope="col" className="px-4 py-2.5 text-right font-mono text-[10px] font-bold uppercase tracking-widest">Actions</th>
               </tr>
             </thead>
-          </table>
-        </div>
-        <div className="max-h-[28rem] overflow-y-auto">
-          <table className="w-full border-collapse text-sm">
             <tbody>
-              {filtered.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-6 font-mono text-xs text-ink-soft">
-                    No accounts match “{query}”.
-                  </td>
-                </tr>
-              )}
-              {filtered.map((u) => {
-                const isSelf = u.id === meId;
+              {filtered.map((user) => {
+                const isSelf = user.id === meId;
                 return (
-                  <tr key={u.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
-                    <td className="px-4 py-2.5">
-                      <span className={cn("font-semibold", !u.isActive && "text-ink-soft line-through")}>{u.name ?? "—"}</span>
-                      {isSelf && (
-                        <span className="ml-2 border border-ink px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest">
-                          you
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-xs">{u.email}</td>
-                    <td className="hidden px-4 py-2.5 lg:table-cell">
-                      {u.instagramHandle ? (
-                        <span className="inline-flex flex-wrap items-center gap-1 font-mono text-[10px] text-ink-soft">
-                          <span dir="ltr">@{u.instagramHandle}</span>
-                          {u.isVerified && (
-                            <span className="border border-ink bg-leaf/20 px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-leaf-deep">
-                              verified
-                            </span>
-                          )}
-                          {u.isVerified && u.verifiedAt && (
-                            <span className="font-mono text-[8px] text-ink-soft">{u.verifiedAt.slice(0, 10)}</span>
-                          )}
-                          {!u.isVerified && u.handleCheckResult && (
-                            <span
-                              title="automated Instagram handle check"
-                              className={
-                                u.handleCheckResult === "found"
-                                  ? "border border-leaf-deep px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-leaf-deep"
-                                  : "border border-line px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft"
-                              }
-                            >
-                              {u.handleCheckResult}
-                            </span>
-                          )}
-                          {(u.referralCount ?? 0) > 0 && (
-                            <span
-                              title="successful referrals"
-                              className="border border-ink bg-mustard px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-ink-on-accent"
-                            >
-                              🎁 {u.referralCount}
-                            </span>
-                          )}
-                          {u.role === "influencer" && (
-                            <span
-                              title="activity tier"
-                              className={`border px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest ${TIER_CHIP[u.activityTier ?? "bronze"] ?? TIER_CHIP.bronze}`}
-                            >
-                              {u.activityTier ?? "bronze"}
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        <span className="font-mono text-[10px] text-ink-soft/50">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {isSelf ? (
-                        <span title={selfRoleNote}>
-                          <span className={cn("inline-block border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest", ROLE_BADGE[u.role] ?? ROLE_BADGE.user)}>
-                            {u.role}
-                          </span>
-                        </span>
-                      ) : (
-                        <Select
-                          value={u.role}
-                          onValueChange={(role) => {
-                            if (role !== u.role) setPending({ user: u, role });
-                          }}
-                        >
-                          <SelectTrigger
-                            aria-label={`Role for ${u.email}`}
-                            className={cn("h-8 w-28 border-2 font-mono text-[10px] font-bold uppercase tracking-widest", ROLE_BADGE[u.role] ?? ROLE_BADGE.user)}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent className="border-2 border-ink font-mono text-xs">
-                            {ROLE_OPTIONS.map((r) => (
-                              <SelectItem key={r} value={r} className="uppercase">
-                                {r}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <Switch
-                        checked={u.isActive}
-                        onCheckedChange={(v) => onToggleActive(u, v)}
-                        disabled={isSelf}
-                        aria-label={`Active for ${u.email}`}
-                        className={!u.isActive ? "data-[state=unchecked]:opacity-40" : undefined}
+                  <tr key={user.id} className="border-b border-line last:border-b-0 transition-colors hover:bg-surface-dim/70">
+                    <td className="px-4 py-3 align-top"><UserIdentity user={user} isSelf={isSelf} /></td>
+                    <td className="px-4 py-3 align-top">
+                      <UserRoleControl
+                        user={user}
+                        isSelf={isSelf}
+                        selfRoleNote={selfRoleNote}
+                        onChange={(role) => { if (role !== user.role) setPending({ user, role }); }}
                       />
                     </td>
-                    <td className="hidden px-4 py-2.5 font-mono text-[10px] text-ink-soft md:table-cell">
-                      {u.createdAt.slice(0, 10)}
+                    <td className="px-4 py-3 text-center align-top">
+                      <Switch
+                        checked={user.isActive}
+                        onCheckedChange={(value) => onToggleActive(user, value)}
+                        disabled={isSelf}
+                        aria-label={`Active for ${user.email}`}
+                      />
                     </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {u.role !== "user" && (
-                          <a
-                            href={`/admin/users/${encodeURIComponent(u.id)}/edit`}
-                            aria-label={`Edit author profile for ${u.email}`}
-                            className="border border-line p-1.5 text-ink-soft hover:border-ink hover:text-ink"
-                          >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden />
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => void onResetPassword(u)}
-                          disabled={resetBusyId !== null}
-                          aria-label={`Reset password for ${u.email}`}
-                          title="Reset password (auto-generated + copied)"
-                          className="border border-line p-1.5 text-ink-soft hover:border-ink hover:text-ink disabled:opacity-30"
-                        >
-                          {resetBusyId === u.id ? (
-                            <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                          ) : (
-                            <KeyRound className="h-3.5 w-3.5" aria-hidden />
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(u)}
-                          disabled={deleteBusy || u.isActive === false}
-                          aria-label={`Delete (soft-deactivate) ${u.email}`}
-                          title="Delete = soft-deactivate (isActive=false)"
-                          className="border border-line p-1.5 text-brand hover:border-brand disabled:opacity-30"
-                        >
-                          <UserX className="h-3.5 w-3.5" aria-hidden />
-                        </button>
-                      </div>
+                    <td className="px-4 py-3 align-top font-mono text-[10px] text-ink-soft">{user.createdAt.slice(0, 10)}</td>
+                    <td className="px-4 py-3 align-top">
+                      <UserRowActions
+                        user={user}
+                        isSelf={isSelf}
+                        resetBusy={resetBusyId !== null}
+                        deleteBusy={deleteBusy}
+                        onReset={(target) => void onResetPassword(target)}
+                        onDeactivate={setDeleteTarget}
+                      />
                     </td>
                   </tr>
                 );
@@ -658,6 +757,12 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             <div className="space-y-1">
               <Label htmlFor="uc-email" className="font-mono text-[10px] uppercase tracking-wider">Email</Label>
               <Input id="uc-email" type="email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} required
+                className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="uc-username" className="font-mono text-[10px] uppercase tracking-wider">Public username</Label>
+              <Input id="uc-username" value={cUsername} onChange={(e) => setCUsername(e.target.value.toLowerCase())} required minLength={3} maxLength={30}
+                autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" placeholder="byte_chef"
                 className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
             </div>
             <div className="space-y-1">

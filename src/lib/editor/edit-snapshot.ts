@@ -8,6 +8,7 @@
  * transient UI state (saving / new-variation form / calculator).
  */
 export interface FamilyEditorState {
+  secondaryVerticalIds?: string[];
   authorId: string;
   titleFa: string;
   titleEn: string;
@@ -64,6 +65,7 @@ export function buildEditSnapshot(s: FamilyEditorState): string {
     featured: s.featured,
     isPro: s.isPro,
     verticalId: s.verticalId,
+    secondaryVerticalIds: s.secondaryVerticalIds ?? [],
     category: s.category,
     tags: [...s.selectedTags],
     metaTitleFa: s.metaTitleFa,

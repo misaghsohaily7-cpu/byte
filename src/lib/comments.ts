@@ -3,6 +3,8 @@ export type PublicComment = {
   text: string;
   createdAt: string;
   authorName: string;
+  authorUsername: string | null;
+  authorHref: string | null;
   isStaff: boolean;
 };
 
@@ -27,6 +29,8 @@ export async function readCommentsResponse(
         typeof (comment as PublicComment).text !== "string" ||
         typeof (comment as PublicComment).createdAt !== "string" ||
         typeof (comment as PublicComment).authorName !== "string" ||
+        !((comment as PublicComment).authorUsername === null || typeof (comment as PublicComment).authorUsername === "string") ||
+        !((comment as PublicComment).authorHref === null || typeof (comment as PublicComment).authorHref === "string") ||
         typeof (comment as PublicComment).isStaff !== "boolean",
     )
   ) {

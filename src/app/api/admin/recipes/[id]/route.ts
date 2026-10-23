@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRecipeAuthor } from "@/lib/admin-guard";
 import {
+  BakingProfileSchema,
   BrewParamsSchema,
+  GuidedStepSchema,
   ServeParamsSchema,
   SubstitutionRowSchema,
   TempGuideRowSchema,
@@ -34,13 +36,7 @@ import {
  *  DELETE → cascade delete + revalidate sweep
  */
 
-const stepSchema = z.object({
-  text_fa: z.string().max(4000).default(""),
-  text_en: z.string().max(4000).default(""),
-  image: z.string().max(300).optional(),
-  timer_min: z.number().int().min(0).max(6000).optional(),
-  is_pro_tip: z.boolean().optional(),
-});
+const stepSchema = GuidedStepSchema;
 
 const baseSchema = z.object({
   titleFa: z.string().trim().min(2).max(120).optional(),
@@ -51,6 +47,7 @@ const baseSchema = z.object({
   storyEn: z.array(z.string().max(8000)).max(30).optional(),
   image: z.string().max(500).optional(),
   verticalId: z.string().min(1).optional(),
+  secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
   category: z.string().max(300).nullable().optional(),
   difficulty: z.string().max(20).optional(),
   /* H2 — minutes 0–600 (DB max is 45/25); related-id elements bounded */
@@ -81,6 +78,7 @@ const seoSchema = z.object({
 });
 
 const variationSchema = z.object({
+  servings: z.number().int().min(1).max(9999).nullable().optional(),
   id: z.string().min(1),
   slug: z.string().max(80).optional(),
   nameFa: z.string().max(120).optional(),
@@ -101,7 +99,7 @@ const variationSchema = z.object({
   prefermentYeastPct: z.number().min(0).max(100).nullable().optional(),
   starterHydrationPct: z.number().min(0).max(200).nullable().optional(),
   topping: z.unknown().nullable().optional(),
-  bakingProfile: z.unknown().nullable().optional(),
+  bakingProfile: BakingProfileSchema.nullable().optional(),
   steps: z.array(stepSchema).max(60).optional(),
 });
 
@@ -210,6 +208,7 @@ export async function PATCH(
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if ((error as Error).message === "invalid_vertical") return NextResponse.json({ error: "invalid_input", field: "secondaryVerticalIds" }, { status: 400 });
     if ((error as Error).message === "slug_taken") {
       return NextResponse.json({ error: "slug_taken" }, { status: 409 });
     }

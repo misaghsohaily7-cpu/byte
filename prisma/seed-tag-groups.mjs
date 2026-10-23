@@ -1,90 +1,48 @@
 /**
- * BYTE — PHASE T1: tag-group seed. Idempotent upserts by slug (same pattern
- * as seed-taxonomy.mjs), bilingual names, `group` set on BOTH create and
- * update so re-running repairs drifted rows. Existing tags with the same
- * slug (e.g. "egg" if it ever existed ungrouped) just gain their group.
+ * BYTE — canonical, idempotent tag registry seed.
+ * The bilingual names and groups are shared with the protected admin sync
+ * endpoint in src/data/tag-groups.json. This only adds/repairs Tag rows; it
+ * never deletes tags or changes recipe/article/product associations.
  *
  * Run: node prisma/seed-tag-groups.mjs
  */
-
 import { PrismaClient } from "@prisma/client";
+import { readFileSync } from "node:fs";
+import { resolveDatabaseUrl } from "./seed-env.mjs";
 
-const db = new PrismaClient({ log: ["error"] });
+const env = readFileSync(new URL("../.env", import.meta.url), "utf8");
+const url = resolveDatabaseUrl(process.env.DATABASE_URL, env);
+if (!url) {
+  console.error("FATAL: no DATABASE_URL in .env");
+  process.exit(1);
+}
 
-const GROUPS = {
-  "main-ingredient": [
-    ["chicken", "مرغ", "Chicken"],
-    ["beef", "گوشت گاو", "Beef"],
-    ["lamb", "گوشت بره", "Lamb"],
-    ["fish", "ماهی", "Fish"],
-    ["seafood", "میگو و دریایی", "Seafood"],
-    ["tomato", "گوجه", "Tomato"],
-    ["mushroom", "قارچ", "Mushroom"],
-    ["spinach", "اسفناج", "Spinach"],
-    ["egg", "تخم‌مرغ", "Egg"],
-    ["cheese", "پنیر", "Cheese"],
-    ["chocolate", "شکلات", "Chocolate"],
-    ["nuts", "آجیل", "Nuts"],
-  ],
-  season: [
-    ["spring", "بهار", "Spring"],
-    ["summer", "تابستان", "Summer"],
-    ["autumn", "پاییز", "Autumn"],
-    ["winter", "زمستان", "Winter"],
-  ],
-  "meal-time": [
-    ["breakfast", "صبحانه", "Breakfast"],
-    ["lunch", "ناهار", "Lunch"],
-    ["dinner", "شام", "Dinner"],
-    ["snack", "میان‌وعده", "Snack"],
-  ],
-  cost: [
-    ["budget", "اقتصادی", "Budget"],
-    ["mid", "متوسط", "Mid"],
-    ["premium", "لاکچری", "Premium"],
-  ],
-  "article-type": [
-    ["guide", "راهنما", "Guide"],
-    ["history", "تاریخ", "History"],
-    ["food-science", "علم غذا", "Food-Science"],
-    ["interview", "گفت‌وگو", "Interview"],
-    ["review", "بررسی", "Review"],
-  ],
-  hydration: [
-    ["hyd-under-60", "آبدهی زیر ۶۰٪", "Under 60%"],
-    ["hyd-60-64", "آبدهی ۶۰–۶۴٪", "60–64%"],
-    ["hyd-65-69", "آبدهی ۶۵–۶۹٪", "65–69%"],
-    ["hyd-70-plus", "آبدهی ۷۰٪+", "70%+"],
-  ],
-};
+const groups = JSON.parse(readFileSync(new URL("../src/data/tag-groups.json", import.meta.url), "utf8"));
+const db = new PrismaClient({ datasources: { db: { url } }, log: ["error"] });
 
 async function main() {
-  let added = 0;
-  for (const [group, list] of Object.entries(GROUPS)) {
-    for (const [slug, nameFa, nameEn] of list) {
+  let upserts = 0;
+  for (const [group, tags] of Object.entries(groups)) {
+    for (const [slug, nameFa, nameEn] of tags) {
       const row = await db.tag.upsert({
         where: { slug },
         create: { slug, nameFa, nameEn, group },
-        update: { nameFa, nameEn, group }, // repair drift on re-run
+        update: { nameFa, nameEn, group },
       });
-      added++;
-      console.log(`tag ${row.slug.padEnd(15)} [${group}] ${row.nameEn}`);
+      upserts++;
+      console.log(`tag ${row.slug.padEnd(20)} [${group}] ${row.nameEn}`);
     }
   }
-  const counts = {};
-  for (const group of Object.keys(GROUPS)) {
-    counts[group] = await db.tag.count({ where: { group } });
-  }
-  console.log("--- TAG-GROUP SEED SUMMARY ---");
-  for (const [group, n] of Object.entries(counts)) {
-    console.log(`${group.padEnd(16)} ${n}`);
-  }
-  console.log(`upserts          ${added}`);
+
+  const counts = await db.tag.groupBy({ by: ["group"], _count: { _all: true }, orderBy: { group: "asc" } });
+  console.log("--- TAG GROUP SUMMARY ---");
+  for (const row of counts) console.log(`${String(row.group ?? "unassigned").padEnd(20)} ${row._count._all}`);
+  console.log(`upserts              ${upserts}`);
 }
 
 main()
-  .catch((e) => {
-    console.error("seed-tag-groups FAILED:", e);
+  .catch((error) => {
+    console.error("seed-tag-groups FAILED:", error);
     process.exitCode = 1;
   })
   .finally(() => db.$disconnect());

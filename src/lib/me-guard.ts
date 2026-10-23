@@ -20,6 +20,12 @@ export async function requireLiveMe(): Promise<
       res: NextResponse.json({ error: "unauthorized" }, { status: 401 }),
     };
   }
+  if (session?.user?.usernameRequired) {
+    return {
+      ok: false,
+      res: NextResponse.json({ error: "username_required" }, { status: 428 }),
+    };
+  }
   const live = await getLiveUser(userId);
   if (!live || !sessionVersionMatches(session?.user?.sver, live)) {
     return {

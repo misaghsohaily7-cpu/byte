@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { requirePanel } from "@/lib/admin-guard";
 import { rateLimit } from "@/lib/rate-limit";
-import { validateUploadWithBytes } from "@/lib/upload/validate";
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
-import { randomUUID } from "crypto";
+import { validateUpload, validateUploadWithBytes } from "@/lib/upload/validate";
+import { getStorage, safeKey } from "@/lib/storage";
 
 /**
  * POST /api/admin/upload (B6) — minimal dependency-free image upload for
@@ -13,8 +11,7 @@ import { randomUUID } from "crypto";
  * Validation (pure rules in @/lib/upload/validate — Rail 7 tested):
  * MIME (jpeg/png/webp) → size ≤5MB → extension → magic-byte cross-check
  * (a .jpg full of PDF bytes is refused — the filename/MIME pair lies).
- * Filename = `${Date.now()}-${randomUUID()}${ext}` — no user input reaches
- * the path, so directory traversal is impossible.
+ * A generated storage key keeps user input out of the filesystem path.
  * H2 — rate limit: 40 uploads / 10 min / user (upload-flood hardening).
  *
  * Error contract (JSON): { error: "code" }
@@ -22,11 +19,6 @@ import { randomUUID } from "crypto";
  *   invalid_extension | empty_file | magic_mismatch | rate_limited |
  *   server_error
  */
-
-/** The stored name is generated — the only user-descended part is the ext. */
-function storedName(ext: string): string {
-  return `${Date.now()}-${randomUUID()}${ext}`;
-}
 
 export async function POST(request: Request) {
   const guard = await requirePanel();
@@ -38,9 +30,12 @@ export async function POST(request: Request) {
 
   try {
     const formData = await request.formData();
-    const file = formData.get("file") as File | null;
+    const file = formData.get("file");
 
-    if (!file) return NextResponse.json({ error: "no_file" }, { status: 400 });
+    if (!(file instanceof File)) return NextResponse.json({ error: "no_file" }, { status: 400 });
+
+    const basicCheck = validateUpload({ name: file.name, mimeType: file.type, size: file.size });
+    if (!basicCheck.ok) return NextResponse.json({ error: basicCheck.error }, { status: 400 });
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const check = validateUploadWithBytes({
@@ -50,13 +45,8 @@ export async function POST(request: Request) {
       buffer,
     });
     if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
-    const filename = `${Date.now()}-${randomUUID()}${check.ext}`;
-    const uploadDir = join(process.cwd(), "public", "uploads");
-    await mkdir(uploadDir, { recursive: true });
-
-    await writeFile(join(uploadDir, filename), buffer);
-
-    return NextResponse.json({ url: `/uploads/${filename}` });
+    const stored = await getStorage().put(safeKey(file.name, check.mime), buffer, check.mime);
+    return NextResponse.json({ url: stored.url });
   } catch (error) {
     console.error("[upload] error:", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });

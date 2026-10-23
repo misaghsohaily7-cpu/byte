@@ -1,8 +1,11 @@
+import { RecipeContentProvider } from "@/data/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { getRecipes, getRecipeSeoContext, getVariation } from "@/data";
+import { getRecipes, getRecipeSeoContext } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { VariationScreen } from "@/screens/variation-screen";
+import { getRecipeNutrition } from "@/lib/repositories/nutrition";
 import { buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildRecipeJsonLd,
@@ -10,6 +13,13 @@ import { buildBreadcrumbJsonLd,
 
 /** SEO1b — the canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
+
+async function getSnapshotVariation(slug: string, variationSlug: string) {
+  const snapshot = await buildSiteSnapshot();
+  const recipe = snapshot.recipes.find((item) => item.slug === slug);
+  const variation = recipe?.variations.find((item) => item.slug === variationSlug);
+  return recipe && variation ? { snapshot, recipe, variation } : undefined;
+}
 
 /**
  * /recipes/:slug/:variation — VARIATION, real server route (R2 Batch B).
@@ -37,7 +47,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string; variation: string }>;
 }): Promise<Metadata> {
   const { slug, variation: variationSlug } = await params;
-  const found = await getVariation(slug, variationSlug);
+  const found = await getSnapshotVariation(slug, variationSlug);
   if (!found) {
     return { title: "روایت پیدا نشد" };
   }
@@ -62,12 +72,15 @@ export default async function VariationPage({
   params: Promise<{ slug: string; variation: string }>;
 }) {
   const { slug, variation: variationSlug } = await params;
+  const found = await getSnapshotVariation(slug, variationSlug);
+  if (!found) notFound();
+  const computedNutrition = await getRecipeNutrition(slug, variationSlug);
   /* SEO1b — the JSON-LD is built from the resolved repo context through the
      SINGLE source @/lib/seo/jsonld (ARCHITECTURE §11): Recipe + 4-item
      BreadcrumbList (Home → Recipes → Family → Variation) + FAQPage. Gating
      honesty lives in getRecipeSeoContext — while gating is ON the steps
      mirror the FREE view and locked blocks are dropped by the builder. */
-  const seo = await getRecipeSeoContext(slug, variationSlug);
+  const seo = await getRecipeSeoContext(slug, variationSlug, found.recipe, found.snapshot);
   if (!seo) notFound(); // R4c-1: real 404 status
   const recipeLd: JsonObject | null = buildRecipeJsonLd({
     family: seo.family,
@@ -108,7 +121,7 @@ export default async function VariationPage({
           </div>
         }
       >
-        <VariationScreen slug={slug} variation={variationSlug} />
+        <RecipeContentProvider recipe={found.recipe}><VariationScreen slug={slug} variation={variationSlug} computedNutrition={computedNutrition ?? undefined} /></RecipeContentProvider>
       </Suspense>
     </>
   );

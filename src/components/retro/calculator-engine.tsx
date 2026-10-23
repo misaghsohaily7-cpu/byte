@@ -24,7 +24,14 @@ import { ArrowLeft, ArrowRight, Printer } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { ingredientLabel, PASTA_DOUGHS } from "@/lib/tools/dough-presets";
-import { BREW_METHODS, defaultRatio, ratioLabel } from "@/lib/tools/coffee-presets";
+import {
+  BREW_METHODS,
+  defaultRatio,
+  ratioControlRange,
+  ratioLabel,
+  recommendedRatioTrackRange,
+  snapRatioToStep,
+} from "@/lib/tools/coffee-presets";
 import type { CoffeeInputType } from "@/lib/tools/coffee-math";
 import { buildRecipeHref, type ResolvedPizzaFamily } from "@/lib/tools/dough-source";
 import { formatWeightIn, gramsToOz, ozToGrams } from "@/lib/tools/dough-math";
@@ -142,8 +149,15 @@ export function CalculatorEngine({
   const brewMethod = def.selection.shape === "flat" && def.selection.flat === "brew"
     ? BREW_METHODS.find((m) => m.key === presetKey) ?? BREW_METHODS[0]
     : undefined;
-  const [rMin, rMax] = brewMethod?.ratioRange ?? [1, 1];
-  const ratio = clamp(ratioRaw, rMin, rMax);
+  const [recommendedMin, recommendedMax] = brewMethod?.ratioRange ?? [1, 1];
+  const ratioControl = brewMethod ? ratioControlRange(brewMethod) : { min: 1, max: 1, step: 1 };
+  const ratio = clamp(ratioRaw, ratioControl.min, ratioControl.max);
+  const recommendedTrackRange = brewMethod
+    ? recommendedRatioTrackRange(brewMethod, ratioControl)
+    : [0, 100] as [number, number];
+  const ratioTrackStyle = {
+    background: `linear-gradient(to right, var(--color-surface-dim) 0%, var(--color-surface-dim) ${recommendedTrackRange[0]}%, var(--color-mustard) ${recommendedTrackRange[0]}%, var(--color-mustard) ${recommendedTrackRange[1]}%, var(--color-surface-dim) ${recommendedTrackRange[1]}%, var(--color-surface-dim) 100%)`,
+  };
 
   /* ---------------- live recompute (same 200 ms debounce) ------------- */
   useEffect(() => {
@@ -323,9 +337,6 @@ export function CalculatorEngine({
       {/* ---------------- header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {`// ${def.id}`}
-          </p>
           <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
             {isFa ? def.nameFa : def.nameEn}
           </h1>
@@ -528,41 +539,58 @@ export function CalculatorEngine({
               />
             </label>
 
-            {/* ratio slider + number (brew) */}
+            {/* magnetic ratio slider + number (brew) */}
             {def.mathKind === "brew-ratio" && brewMethod && (
               <div>
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "نسبت" : "Ratio"}
                   </span>
-                  <span dir="ltr" className="font-mono text-sm font-bold text-ink">
+                  <span dir="ltr" className="border-2 border-ink bg-mustard px-2 py-1 font-mono text-sm font-bold text-ink-on-accent shadow-hard-xs">
                     {ratioLabel(ratio)}
                   </span>
                 </div>
                 <input
                   type="range"
-                  min={rMin}
-                  max={rMax}
-                  step={rMax - rMin <= 1 ? 0.1 : 0.5}
+                  dir="ltr"
+                  min={ratioControl.min}
+                  max={ratioControl.max}
+                  step={ratioControl.step}
                   value={ratio}
-                  onChange={(e) => setRatioRaw(Number(e.target.value))}
+                  onChange={(e) => setRatioRaw(snapRatioToStep(Number(e.target.value), ratioControl.step))}
                   aria-label={isFa ? "نسبت قهوه به آب" : "Coffee to water ratio"}
-                  className="mt-2 h-2 w-full appearance-none border-2 border-ink bg-cream accent-brand"
+                  aria-valuetext={`${ratioLabel(ratio)}${ratio >= recommendedMin && ratio <= recommendedMax ? `, ${isFa ? "در بازه پیشنهادی" : "recommended range"}` : ""}`}
+                  aria-describedby="coffee-ratio-range-hint"
+                  className="coffee-ratio-slider mt-4 h-3 w-full border-2 border-ink"
+                  style={ratioTrackStyle}
                 />
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] font-bold text-ink-soft" dir="ltr">
+                  <span>{ratioLabel(ratioControl.min)}</span>
+                  <span className="flex items-center gap-1.5 text-ink" dir={isFa ? "rtl" : "ltr"}>
+                    <span aria-hidden className="h-2.5 w-2.5 border border-ink bg-mustard" />
+                    <span>{isFa ? "بازه پیشنهادی:" : "Recommended:"}</span>
+                    <bdi dir="ltr">{ratioLabel(recommendedMin)}–{ratioLabel(recommendedMax)}</bdi>
+                  </span>
+                  <span>{ratioLabel(ratioControl.max)}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <input
                     type="number"
                     inputMode="decimal"
                     dir="ltr"
-                    min={rMin}
-                    max={rMax}
-                    step="any"
+                    min={ratioControl.min}
+                    max={ratioControl.max}
+                    step={ratioControl.step}
                     value={ratio}
-                    onChange={(e) => setRatioRaw(clamp(Number(e.target.value) || rMin, rMin, rMax))}
+                    onChange={(e) => setRatioRaw(clamp(Number(e.target.value) || ratioControl.min, ratioControl.min, ratioControl.max))}
+                    onBlur={() => setRatioRaw(clamp(snapRatioToStep(ratio, ratioControl.step), ratioControl.min, ratioControl.max))}
                     className="h-10 w-24 border-2 border-ink bg-cream px-2 font-mono text-sm font-bold shadow-hard-sm"
+                    aria-label={isFa ? "وارد کردن نسبت قهوه به آب" : "Enter coffee-to-water ratio"}
                   />
-                  <span dir="ltr" className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                    {rMin}–{rMax}
+                  <span id="coffee-ratio-range-hint" className="font-mono text-[10px] leading-relaxed text-ink-soft">
+                    {isFa
+                      ? `با گام ${ratioControl.step} حرکت می‌کند؛ نوار زرد محدوده پیشنهادی این روش است.`
+                      : `Snaps by ${ratioControl.step}; the yellow band marks this method’s recommendation.`}
                   </span>
                 </div>
               </div>
@@ -726,7 +754,7 @@ export function CalculatorEngine({
                           {isFa ? "پنجره‌ی نسبت" : "RATIO WINDOW"}
                         </p>
                         <p dir="ltr" className="font-mono text-lg font-bold text-ink">
-                          {rMin}–{rMax}
+                          {recommendedMin}–{recommendedMax}
                         </p>
                       </div>
                     </div>

@@ -7,11 +7,11 @@
  * RULE   for every Ingredient whose caloriesPer100g IS NULL:
  *          1. owner OVERRIDES win (the USDA matches for water/sea-salt were
  *             provably wrong — 19 kcal "water", 81 g-fat "sea salt")
- *          2. else a staged candidate with matchQuality exact|close applies
- *             its nutrientsPer100 verbatim (nulls preserved — G1)
- *          3. else the row stays NULL and lands in the manual-review list
+ *          2. an exact candidate, or an explicitly curator-reviewed close
+ *             candidate, applies its nutrientsPer100 (nulls preserved — G1)
+ *          3. unreviewed close/none candidates stay NULL for human review
  * WRITE  only those touched rows get the panel + provenance
- *          nutritionSource: "usda-sr-legacy" (candidate) | "manual" (override)
+ *          nutritionSource: source-specific FDC label (candidate) | "manual" (override)
  *          nutritionUpdatedAt: now
  * PROOF  the script counts rows before/after and asserts no row was created
  *        and no already-filled row was touched (the ~240 seeded panels are
@@ -35,6 +35,7 @@ const PANEL_MAP = {
 
 /** provenance labels (the schema comment documents the vocabulary) */
 export const NUTRITION_SOURCE_USDA = "usda-sr-legacy";
+export const NUTRITION_SOURCE_FDC_FOUNDATION = "usda-foundation";
 export const NUTRITION_SOURCE_MANUAL = "manual";
 
 /**
@@ -60,7 +61,7 @@ export function panelOf(nutrients) {
 
 /**
  * The one decision function (pure; pinned in tests):
- * override → candidate(exact|close) → manual review.
+ * override → exact or curator-reviewed candidate → manual review.
  */
 export function resolveApplication(ingredient, candidate) {
   const slug = ingredient?.id;
@@ -72,12 +73,18 @@ export function resolveApplication(ingredient, candidate) {
       reason: "owner override (USDA match provably wrong)",
     };
   }
-  if (candidate && (candidate.matchQuality === "exact" || candidate.matchQuality === "close")) {
+  const curatorApprovedClose = candidate?.matchQuality === "close" && candidate.reviewed === true;
+  if (candidate && (candidate.matchQuality === "exact" || curatorApprovedClose)) {
+    const source = candidate.dataType === "Foundation"
+      ? NUTRITION_SOURCE_FDC_FOUNDATION
+      : candidate.dataType === "Experimental"
+        ? "usda-experimental"
+        : NUTRITION_SOURCE_USDA;
     return {
       apply: true,
-      source: NUTRITION_SOURCE_USDA,
+      source,
       panel: panelOf(candidate.nutrientsPer100),
-      reason: `usda ${candidate.matchQuality} match (fdc ${candidate.fdcId})`,
+      reason: `${candidate.reviewed ? "curator-reviewed" : "exact"} FDC match (${candidate.dataType ?? "USDA"}; ${candidate.fdcId})`,
     };
   }
   return {
@@ -180,7 +187,7 @@ async function main() {
         JSON.stringify(
           {
             appliedAt: new Date().toISOString(),
-            source: "usda-sr-legacy",
+            source: "usda-fooddata-central",
             license: "public-domain",
             applied,
             overridden,

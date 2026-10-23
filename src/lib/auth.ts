@@ -40,7 +40,7 @@ async function resolveGoogleUser(email: string, name: string | null, image: stri
     where: { email },
     update: {},
     create: { email, name, avatar: image, role: "user" },
-    select: { id: true, role: true, isActive: true, sessionVersion: true },
+    select: { id: true, role: true, isActive: true, sessionVersion: true, username: true },
   });
 }
 
@@ -54,23 +54,27 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: "BYTE.ID",
       credentials: {
+        identifier: { label: "Email or username", type: "text" },
+        // Compatibility for integrations that still submit the old key.
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials, req) {
-        const email = credentials?.email?.trim().toLowerCase();
+        const identifier = (credentials?.identifier ?? credentials?.email)?.trim().toLowerCase();
         const password = credentials?.password;
-        if (!email || !password) return null;
+        if (!identifier || !password) return null;
 
         const forwarded = req.headers?.["x-forwarded-for"];
         const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim() || "unknown";
-        const accountKey = createHash("sha256").update(email).digest("hex");
+        const accountKey = createHash("sha256").update(identifier).digest("hex");
         if (
           !rateLimit(`login:ip:${ip}`, 30, 10 * 60_000) ||
           !rateLimit(`login:account:${accountKey}`, 10, 10 * 60_000)
         ) return null;
 
-        const user = await db.user.findUnique({ where: { email } });
+        const user = identifier.includes("@")
+          ? await db.user.findUnique({ where: { email: identifier } })
+          : await db.user.findUnique({ where: { username: identifier } });
         if (!user?.passwordHash) return null;
         // soft-disabled account (isActive=false) cannot sign in
         if (!user.isActive) return null;
@@ -82,6 +86,7 @@ export const authOptions: NextAuthOptions = {
           id: user.id,
           email: user.email,
           name: user.name,
+          username: user.username,
           role: user.role,
           sessionVersion: user.sessionVersion,
         };
@@ -105,16 +110,22 @@ export const authOptions: NextAuthOptions = {
           const local = email
             ? await db.user.findUnique({
                 where: { email },
-                select: { id: true, role: true, isActive: true, sessionVersion: true },
+                select: { id: true, role: true, isActive: true, sessionVersion: true, username: true },
               })
             : null;
           token.id = local?.isActive ? local.id : "";
           token.role = local?.isActive ? local.role : "user";
           token.sver = local?.isActive ? local.sessionVersion : -1;
+          token.username = local?.isActive ? local.username : null;
+          token.usernameRequired = Boolean(local?.isActive && !local.username);
+          token.identityProvider = "google";
         } else {
           token.id = user.id;
           token.role = user.role ?? "user";
           token.sver = user.sessionVersion ?? 0;
+          token.username = user.username ?? null;
+          token.usernameRequired = false;
+          token.identityProvider = "credentials";
         }
       }
       // Never adopt the current database version from an arbitrary session
@@ -122,12 +133,17 @@ export const authOptions: NextAuthOptions = {
       if (trigger === "update" && token.id) {
         const live = await db.user.findUnique({
           where: { id: token.id },
-          select: { sessionVersion: true },
+          select: { sessionVersion: true, username: true },
         });
         if (!live || live.sessionVersion !== (token.sver ?? 0)) {
           token.id = "";
           token.role = "user";
           token.sver = -1;
+        } else {
+          token.username = live.username;
+          if (token.identityProvider === "google") {
+            token.usernameRequired = !live.username;
+          }
         }
       }
       // C5-2: PATCH /api/me → client calls update({ name }) → the new name
@@ -142,6 +158,8 @@ export const authOptions: NextAuthOptions = {
         session.user.id = (token.id as string) ?? "";
         session.user.role = (token.role as string) ?? "user";
         session.user.sver = (token.sver as number) ?? 0;
+        session.user.username = (token.username as string | null | undefined) ?? null;
+        session.user.usernameRequired = token.usernameRequired === true;
       }
       return session;
     },

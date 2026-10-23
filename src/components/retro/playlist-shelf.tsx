@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpenText, ChefHat, ListVideo } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { getPlaylists } from "@/data/client";
+import { useContent } from "@/data/client";
 import { Surface } from "@/components/ui/surface";
 
 /** Small entry point to curated, mixed recipe/article sequences. */
 export function PlaylistShelf({ kind }: { kind: "recipe" | "article" }) {
+  const { getPlaylists } = useContent();
   const { isFa } = useLanguage();
   const playlists = getPlaylists().filter((playlist) =>
     playlist.items.some((item) => item.kind === kind),

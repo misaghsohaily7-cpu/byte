@@ -19,14 +19,18 @@ const fmt = (n: number): string =>
 const fmtKnown = (n: number | null): string => n === null ? "—" : fmt(n);
 
 /** Detail-page card — total macros, per-serving line, and the honesty note. */
-export function RecipeNutritionCard({ nutrition }: { nutrition: RecipeNutrition }) {
+export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: RecipeNutrition; lang?: "fa" | "en" }) {
+  const isFa = lang === "fa";
+  const direction = isFa ? "rtl" : "ltr";
+  const number = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1, useGrouping: false }).format(value);
+  const heading = isFa ? "اطلاعات تغذیه‌ای" : "Nutrition";
   const { coverage, perServing, skipped } = nutrition;
   const partial = coverage.covered < coverage.total;
   const macroLabels = [
-    ["proteinG", "protein"],
-    ["carbsG", "carbohydrate"],
-    ["fatG", "fat"],
-    ["fiberG", "fiber"],
+    ["proteinG", isFa ? "پروتئین" : "protein"],
+    ["carbsG", isFa ? "کربوهیدرات" : "carbohydrate"],
+    ["fatG", isFa ? "چربی" : "fat"],
+    ["fiberG", isFa ? "فیبر" : "fiber"],
   ] as const;
   const incompleteMacros = macroLabels.filter(([key]) =>
     nutrition.macroCoverage[key].total > 0 &&
@@ -38,55 +42,56 @@ export function RecipeNutritionCard({ nutrition }: { nutrition: RecipeNutrition 
      (the honest zeros stay in ADMIN/editor views, not here). */
   if (!anyNutrition) {
     return (
-      <div className="mt-5 border-2 border-line bg-surface-dim p-3" aria-label="Nutrition">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
-          NUTRITION <span dir="rtl">تغذیه</span>
+      <div dir={direction} className="mt-5 border-2 border-line bg-surface-dim p-3 text-start" aria-label={heading}>
+        <p className="text-xs font-bold text-ink-soft">
+          {heading}
         </p>
-        <p dir="rtl" className="mt-2 text-sm leading-6 text-ink-soft">
-          اطلاعات تغذیه‌ای این دستور هنوز تکمیل نشده است.
+        <p className="mt-2 text-sm leading-6 text-ink-soft">
+          {isFa ? "اطلاعات تغذیه‌ای این دستور هنوز تکمیل نشده است." : "Nutrition information for this recipe is not yet available."}
         </p>
       </div>
     );
   }
 
   return (
-    <div className="mt-5 surface-raised-sm p-3" aria-label="Nutrition">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
-        NUTRITION · <span dir="rtl">تغذیه</span>
+    <div dir={direction} className="mt-5 surface-raised-sm min-w-0 p-3 text-start" aria-label={heading}>
+      <p className="text-xs font-bold text-ink-soft">
+        {heading}
       </p>
 
-      <p dir="ltr" className="mt-2 font-mono text-sm font-bold text-ink">
+      <p className="mt-2 text-sm font-bold leading-7 text-ink">
+        {isFa ? `کل دستور: ${number(coverage.covered > 0 ? nutrition.kcal : null)} کیلوکالری · ${number(nutrition.proteinG)} گرم پروتئین · ${number(nutrition.carbsG)} گرم کربوهیدرات · ${number(nutrition.fatG)} گرم چربی` : <>
         {fmtKnown(coverage.covered > 0 ? nutrition.kcal : null)} kcal · {fmtKnown(nutrition.proteinG)}g protein ·{" "}
         {fmtKnown(nutrition.carbsG)}g carbs · {fmtKnown(nutrition.fatG)}g fat
+        </>}
       </p>
 
       {perServing && (
-        <p dir="ltr" className="mt-1 font-mono text-[11px] text-ink-soft">
+        <p className="mt-1 text-xs leading-6 text-ink-soft">
+          {isFa ? `هر سروینگ: ${number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری · ${number(perServing.proteinG)} گرم پروتئین` : <>
           {fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal / serving · per serving {fmtKnown(perServing.proteinG)}g
           protein
+          </>}
         </p>
       )}
 
       {partial && (
-        <p className="mt-2 font-mono text-[10px] leading-5 text-brand-deep">
-          Based on {coverage.covered}/{coverage.total} ingredients ·{" "}
-          <span dir="rtl">
-            بر اساس {coverage.covered} از {coverage.total} ماده
-          </span>
+        <p className="mt-2 text-xs leading-6 text-brand-deep">
+          {isFa ? `محاسبه بر اساس اطلاعات ${number(coverage.covered)} از ${number(coverage.total)} ماده؛ مقادیر ممکن است ناقص باشند.` : `Based on ${coverage.covered}/${coverage.total} ingredients`}
         </p>
       )}
 
       {incompleteMacros.length > 0 && (
-        <p className="mt-1 font-mono text-[10px] leading-5 text-brand-deep">
-          Incomplete macro data: {incompleteMacros.map(([key, label]) =>
-            `${label} ${nutrition.macroCoverage[key].covered}/${nutrition.macroCoverage[key].total}`,
+        <p className="mt-1 text-xs leading-6 text-brand-deep">
+          {isFa ? "اطلاعات ناقص مواد مغذی: " : "Incomplete macro data: "}{incompleteMacros.map(([key, label]) =>
+            `${label} ${number(nutrition.macroCoverage[key].covered)}/${number(nutrition.macroCoverage[key].total)}`,
           ).join(" · ")}
         </p>
       )}
 
       {skipped.length > 0 && (
-        <p dir="ltr" className="mt-1 font-mono text-[9px] leading-5 text-ink-soft/80">
-          excluded from the sum: {skipped.join(", ")}
+        <p className="mt-1 break-words text-xs leading-6 text-ink-soft/80">
+          {isFa ? `تعداد موارد لحاظ‌نشده در محاسبه: ${number(skipped.length)}` : `excluded from the sum: ${skipped.join(", ")}`}
         </p>
       )}
     </div>

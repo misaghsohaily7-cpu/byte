@@ -1,0 +1,298 @@
+{
+  "reviewedAt": "2026-10-21",
+  "source": "USDA FoodData Central",
+  "basis": "per 100 g; kcal is the FDC kcal value, or Atwater specific kcal for Foundation records when the legacy kcal field is absent",
+  "records": [
+    {
+      "slug": "bread-flour",
+      "fdcId": 168913,
+      "dataType": "SR Legacy",
+      "description": "Wheat flours, bread, unenriched",
+      "status": "verified-existing",
+      "previous": {
+        "kcal": 361,
+        "protein": 11.98,
+        "carbs": 72.53,
+        "fat": 1.66,
+        "fiber": 2.4
+      },
+      "nutritionPer100": {
+        "kcal": 361,
+        "protein": 11.98,
+        "carbs": 72.53,
+        "fat": 1.66,
+        "fiber": 2.4
+      }
+    },
+    {
+      "slug": "diastatic-malt",
+      "fdcId": 169740,
+      "dataType": "SR Legacy",
+      "description": "Barley malt flour",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The previous record was malt syrup. Barley malt flour is the closest USDA generic flour record; the database does not distinguish diastatic activity, so this remains a reviewed approximation.",
+      "previous": {
+        "kcal": 318,
+        "protein": 6.2,
+        "carbs": 71.3,
+        "fat": 0,
+        "fiber": 0
+      },
+      "nutritionPer100": {
+        "kcal": 361,
+        "protein": 10.28,
+        "carbs": 78.3,
+        "fat": 1.84,
+        "fiber": 7.1
+      }
+    },
+    {
+      "slug": "dry-yeast",
+      "fdcId": 175043,
+      "dataType": "SR Legacy",
+      "description": "Leavening agents, yeast, baker's, active dry",
+      "status": "verified-existing",
+      "previous": {
+        "kcal": 325,
+        "protein": 40.44,
+        "carbs": 41.22,
+        "fat": 7.61,
+        "fiber": 26.9
+      },
+      "nutritionPer100": {
+        "kcal": 325,
+        "protein": 40.44,
+        "carbs": 41.22,
+        "fat": 7.61,
+        "fiber": 26.9
+      }
+    },
+    {
+      "slug": "farina-00",
+      "fdcId": 2003586,
+      "dataType": "Foundation",
+      "description": "Flour, 00",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The prior FDC record was arrowroot flour. Foundation Foods reports Atwater specific energy (365.610744 kcal); this value is stored without label rounding.",
+      "previous": {
+        "kcal": 357,
+        "protein": 0.3,
+        "carbs": 88.15,
+        "fat": 0.1,
+        "fiber": 3.4
+      },
+      "nutritionPer100": {
+        "kcal": 365.610744,
+        "protein": 11.4,
+        "carbs": 74.4462,
+        "fat": 1.52,
+        "fiber": 2.656
+      }
+    },
+    {
+      "slug": "fresh-yeast",
+      "fdcId": 175042,
+      "dataType": "SR Legacy",
+      "description": "Leavening agents, yeast, baker's, compressed",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The prior record was yeast extract spread; this is compressed fresh baker's yeast.",
+      "previous": {
+        "kcal": 185,
+        "protein": 23.88,
+        "carbs": 20.42,
+        "fat": 0.9,
+        "fiber": 6.5
+      },
+      "nutritionPer100": {
+        "kcal": 105,
+        "protein": 8.4,
+        "carbs": 18.1,
+        "fat": 1.9,
+        "fiber": 8.1
+      }
+    },
+    {
+      "slug": "olive-oil",
+      "fdcId": 171413,
+      "dataType": "SR Legacy",
+      "description": "Oil, olive, salad or cooking",
+      "status": "corrected-source-match",
+      "reviewNote": "The previous combined corn/peanut/olive oil record had the same panel; this uses the olive-oil-specific record.",
+      "previous": {
+        "kcal": 884,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 100,
+        "fiber": 0
+      },
+      "nutritionPer100": {
+        "kcal": 884,
+        "protein": 0,
+        "carbs": 0,
+        "fat": 100,
+        "fiber": 0
+      }
+    },
+    {
+      "slug": "sugar",
+      "fdcId": 169655,
+      "dataType": "SR Legacy",
+      "description": "Sugars, granulated",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The previous record was turbinado sugar; the generic BYTE sugar row is mapped to granulated sugar.",
+      "previous": {
+        "kcal": 399,
+        "protein": 0,
+        "carbs": 99.8,
+        "fat": 0,
+        "fiber": null
+      },
+      "nutritionPer100": {
+        "kcal": 387,
+        "protein": 0,
+        "carbs": 99.98,
+        "fat": 0,
+        "fiber": 0
+      }
+    },
+    {
+      "slug": "whole-wheat-flour",
+      "fdcId": 168893,
+      "dataType": "SR Legacy",
+      "description": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+      "status": "corrected-reviewed-close-match",
+      "reviewNote": "The previous record specified soft wheat; this generic whole-grain wheat flour record is closer to the BYTE ingredient name.",
+      "previous": {
+        "kcal": 332,
+        "protein": 9.61,
+        "carbs": 74.48,
+        "fat": 1.95,
+        "fiber": 13.1
+      },
+      "nutritionPer100": {
+        "kcal": 340,
+        "protein": 13.21,
+        "carbs": 71.97,
+        "fat": 2.5,
+        "fiber": 10.7
+      }
+    },
+    {
+      "slug": "milk-whole-pasteurized",
+      "fdcId": 171265,
+      "dataType": "SR Legacy",
+      "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "status": "corrected-source-match",
+      "reviewNote": "The prior staged candidate pointed to a concentrated dairy food (FDC 170893), not whole milk. Replaced with the exact whole-milk record. Nutrients are USDA values per 100 g.",
+      "previous": {
+        "kcal": 61,
+        "protein": 3.2,
+        "carbs": 4.8,
+        "fat": 3.3,
+        "fiber": 0
+      },
+      "previousImportCandidate": {
+        "fdcId": 170893,
+        "matchQuality": "close",
+        "nutrientsPer100": {
+          "kcal": 138,
+          "protein": 10.97,
+          "carbs": 0.83,
+          "fat": 10.07,
+          "fiber": 0
+        }
+      },
+      "nutritionPer100": {
+        "kcal": 61,
+        "protein": 3.15,
+        "carbs": 4.8,
+        "fat": 3.25,
+        "fiber": 0
+      }
+    },
+    {
+      "slug": "vanilla-extract",
+      "fdcId": 173471,
+      "dataType": "SR Legacy",
+      "description": "Vanilla extract",
+      "status": "corrected-source-and-label",
+      "previous": {
+        "nameFa": "عصاره وانیل (بر پایه آب)",
+        "nameEn": "Vanilla Extract (Water-Based)",
+        "fdcId": 171320,
+        "kcal": 288
+      },
+      "reviewNote": "FDC 171320 is ground cinnamon. USDA SR Legacy vanilla extract (FDC 173471 / NDB 02050) reports 288 kcal and 32.9 g ethyl alcohol per 100 g. BYTE's nutrition panel has no alcohol field, so listed protein/carbohydrate/fat alone do not reconstruct the reported energy. The ingredient label now identifies alcohol-containing extract; alcohol-free essence needs its own validated data."
+    },
+    {
+      "slug": "dark-chocolate",
+      "fdcId": 170271,
+      "dataType": "SR Legacy",
+      "description": "Chocolate, dark, 45- 59% cacao solids",
+      "status": "corrected-source-and-macros",
+      "previous": {
+        "kcal": 546,
+        "protein": 4.9,
+        "carbs": 59.4,
+        "fat": 31.3,
+        "fiber": 7.0
+      },
+      "nutritionPer100": {
+        "kcal": 546,
+        "protein": 4.88,
+        "carbs": 61.17,
+        "fat": 31.28,
+        "fiber": 7.0
+      },
+      "reviewNote": "Aligned the name and full nutrient panel to one USDA record for 45–59% cacao solids; the calorie value itself was plausible but the previous carbohydrate value was inconsistent."
+    }
+  ],
+  "references": [
+    "https://fdc.nal.usda.gov/api-guide/",
+    "https://fdc.nal.usda.gov/food-search/?query=Flour%2C%2000",
+    "https://fdc.nal.usda.gov/food-search/?query=Barley%20malt%20flour",
+    "https://fdc.nal.usda.gov/food-search/?query=yeast%20baker%27s%20compressed",
+    "https://fdc.nal.usda.gov/food-search/?query=Oil%2C%20olive%2C%20salad%20or%20cooking",
+    "https://fdc.nal.usda.gov/food-search/?query=Sugars%2C%20granulated",
+    "https://fdc.nal.usda.gov/food-search/?query=Wheat%20flour%2C%20whole-grain",
+    "https://fdc.nal.usda.gov/food-search/?query=Milk%2C%20whole%2C%203.25%25%20milkfat",
+    "https://fdc.nal.usda.gov/fdc-app.html#/food-details/173471/nutrients",
+    "https://fdc.nal.usda.gov/fdc-app.html#/food-details/170271/nutrients",
+    "https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg02.pdf",
+    "https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg19.pdf"
+  ],
+  "waterFactorNormalization": [
+    {
+      "slug": "low-fat-milk",
+      "previous": 0.91,
+      "corrected": 1
+    },
+    {
+      "slug": "egg-whole-fresh",
+      "previous": 0.74,
+      "corrected": 1
+    },
+    {
+      "slug": "butter-unsalted",
+      "previous": 0.16,
+      "corrected": 1
+    },
+    {
+      "slug": "heavy-cream",
+      "previous": 0.55,
+      "corrected": 1
+    },
+    {
+      "slug": "yogurt",
+      "previous": 0.85,
+      "corrected": 1
+    },
+    {
+      "slug": "milk-whole-pasteurized",
+      "previous": 0.87,
+      "corrected": 0.88,
+      "fdcWaterPer100g": 88.13,
+      "fdcId": 171265
+    }
+  ]
+}

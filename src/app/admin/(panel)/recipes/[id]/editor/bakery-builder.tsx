@@ -152,7 +152,7 @@ export function BakeryBuilder({
     nameEn: f.ingredient?.nameEn ?? f.ingredientId,
     type: f.ingredient?.type ?? "additive",
     // REG1c — the hydration gate keys on the row's bakery group (LIQUIDS),
-    // not its registry type, so a dairy-typed milk row counts at 0.87
+    // not its registry type, so a dairy-typed milk row contributes at 0.88
     group: groupOfIngredient(f.ingredient, verticalId),
     bakersPct: f.bakersPct,
     isFlour: isFlourRow(f),
@@ -880,7 +880,7 @@ export function BakeryBuilder({
                 {totals.receipt.length === 0 && <li className="text-ink-soft">no rows yet</li>}
               </ul>
               <p className="mt-2 font-mono text-[9px] leading-relaxed text-ink-soft">
-                factors come from the ingredient registry (milk 0.87 · yogurt 0.85 · egg 0.75) — no hardcoded math in UI.
+                water-content factors come from the registry and apply only to LIQUIDS; they do not change calories or ingredient values.
               </p>
             </div>
           </aside>

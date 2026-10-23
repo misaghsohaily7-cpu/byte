@@ -12,7 +12,7 @@ import {
  * POST /api/admin/import (R4c-2) — panel gated.
  * Body: { type, mode: "dry-run" | "commit", rows: unknown[] }
  *  dry-run → per-row { key, ok, error } preview (with skip notices)
- *  commit  → { created, skipped, failed }  (slug conflicts skipped)
+ *  commit  → { created, updated, skipped, failed }  (conflicts skip unless an ingredient explicitly requests update_existing)
  * Hard cap: 200 rows per call.
  */
 const schema = z.object({

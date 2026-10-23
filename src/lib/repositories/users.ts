@@ -66,6 +66,7 @@ export function isAssignableRole(role: string): role is AssignableRole {
 export type AdminUserRow = {
   id: string;
   email: string;
+  username: string | null;
   name: string | null;
   role: string;
   isActive: boolean;
@@ -81,11 +82,14 @@ export type AdminUserRow = {
   referralCount: number;
   /* I8 — activity tier */
   activityTier: string;
+  /* PHASE 3A — partner is an organization relationship, not a User.role. */
+  partner: { businessName: string; status: string } | null;
 };
 
 const USER_SELECT = {
   id: true,
   email: true,
+  username: true,
   name: true,
   role: true,
   isActive: true,
@@ -96,11 +100,13 @@ const USER_SELECT = {
   verifiedAt: true,
   handleCheckResult: true,
   activityTier: true,
+  partner: { select: { businessName: true, status: true } },
 } as const;
 
 function serialize(row: {
   id: string;
   email: string;
+  username: string | null;
   name: string | null;
   role: string;
   isActive: boolean;
@@ -111,10 +117,12 @@ function serialize(row: {
   verifiedAt: Date | null;
   handleCheckResult: string | null;
   activityTier: string;
+  partner: { businessName: string; status: string } | null;
 }): AdminUserRow {
   return {
     id: row.id,
     email: row.email,
+    username: row.username,
     name: row.name,
     role: row.role,
     isActive: row.isActive,
@@ -126,10 +134,11 @@ function serialize(row: {
     handleCheckResult: row.handleCheckResult,
     referralCount: 0,
     activityTier: row.activityTier,
+    partner: row.partner,
   };
 }
 
-/** Searchable list for the user-management table (q matches email OR name). */
+/** Searchable list for the user-management table (q matches email, username or name). */
 export async function listUsers(q?: string): Promise<AdminUserRow[]> {
   const term = q?.trim();
   const rows = await db.user.findMany({
@@ -137,7 +146,9 @@ export async function listUsers(q?: string): Promise<AdminUserRow[]> {
       ? {
           OR: [
             { email: { contains: term, mode: "insensitive" } },
+            { username: { contains: term, mode: "insensitive" } },
             { name: { contains: term, mode: "insensitive" } },
+            { partner: { is: { businessName: { contains: term, mode: "insensitive" } } } },
           ],
         }
       : undefined,
@@ -433,10 +444,10 @@ export async function countAdmins(): Promise<number> {
 
 export async function getUserByEmail(
   email: string,
-): Promise<{ id: string; email: string; name: string | null; role: string } | null> {
+): Promise<{ id: string; email: string; username: string | null; name: string | null; role: string } | null> {
   const row = await db.user.findUnique({
     where: { email },
-    select: { id: true, email: true, name: true, role: true },
+    select: { id: true, email: true, username: true, name: true, role: true },
   });
   return row;
 }
@@ -447,6 +458,7 @@ export async function getUserByEmail(
  */
 export async function createUserAdmin(input: {
   email: string;
+  username: string;
   name: string;
   password: string;
   role: AssignableRole;
@@ -455,6 +467,7 @@ export async function createUserAdmin(input: {
   const row = await db.user.create({
     data: {
       email: input.email,
+      username: input.username,
       name: input.name,
       passwordHash,
       role: input.role,
@@ -489,6 +502,7 @@ export async function updateUserRole(
 export type AuthorOption = {
   id: string;
   name: string | null;
+  username: string | null;
   email: string;
   slug: string;
   title: string | null;
@@ -506,11 +520,12 @@ export async function listAuthors(): Promise<AuthorOption[]> {
       slug: { not: null },
     },
     orderBy: [{ name: "asc" }, { email: "asc" }],
-    select: { id: true, name: true, email: true, slug: true, title: true },
+    select: { id: true, name: true, username: true, email: true, slug: true, title: true },
   });
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
+    username: r.username,
     email: r.email,
     slug: r.slug as string,
     title: r.title,
@@ -520,6 +535,7 @@ export async function listAuthors(): Promise<AuthorOption[]> {
 export type UserProfileRow = {
   id: string;
   email: string;
+  username: string | null;
   role: string;
   name: string | null;
   bioFa: string | null;
@@ -550,6 +566,7 @@ export type UserProfileRow = {
 const PROFILE_SELECT = {
   id: true,
   email: true,
+  username: true,
   role: true,
   name: true,
   bioFa: true,
@@ -607,6 +624,7 @@ export async function isUserSlugTaken(slug: string, excludeId?: string): Promise
 
 export type UserProfileUpdate = {
   name?: string | null;
+  username?: string | null;
   bioFa?: string | null;
   bioEn?: string | null;
   avatar?: string | null;
@@ -637,6 +655,7 @@ export async function isInstagramHandleTaken(handle: string, excludeId?: string)
 export type PublicCreator = {
   id: string;
   name: string | null;
+  username: string | null;
   instagramHandle: string;
   instagramFollowers: number | null;
   bioFa: string | null;
@@ -656,6 +675,7 @@ export async function findUserByInstagramHandle(handle: string): Promise<PublicC
     select: {
       id: true,
       name: true,
+      username: true,
       instagramHandle: true,
       instagramFollowers: true,
       bioFa: true,

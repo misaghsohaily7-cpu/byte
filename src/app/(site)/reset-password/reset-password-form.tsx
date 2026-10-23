@@ -65,7 +65,7 @@ function ResetForm() {
         <div className="mb-4 flex items-center gap-2">
           <KeyRound className="h-5 w-5 text-brand" aria-hidden />
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft" dir="ltr">
-            BYTE.ID // RESET
+            BYTE.ID · RESET
           </span>
         </div>
 

@@ -1,4 +1,5 @@
 "use client";
+import { effectiveServings } from "@/lib/recipe-portions";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -7,7 +8,9 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Coffee,
   CookingPot,
+  GlassWater,
   Languages,
   Moon,
   Minus,
@@ -19,9 +22,10 @@ import {
   Timer,
   X,
   Sun,
+  Wheat,
 } from "lucide-react";
 
-import { getIngredient, type RecipeFamily } from "@/data/client";
+import { type RecipeFamily, useContent } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
 import { useTheme } from "@/components/system/theme-provider";
 import { useToast } from "@/hooks/use-toast";
@@ -43,6 +47,17 @@ import {
 } from "@/lib/cook/cook-timer";
 import { stepKeyIntent } from "@/lib/cook/tap-zone";
 import { variationHref } from "@/lib/cook/links";
+import {
+  guidedModeHref,
+  guidedModeLabel,
+  guidedModeStartLabel,
+  guidedScaleFactor,
+  modeStageLabel,
+  scaledWaterAdd,
+  stepDurationSeconds,
+  type GuidedMode,
+} from "@/lib/cook/guided-mode";
+import { memberProfileHref } from "@/lib/username";
 import { acquireWakeLock, releaseWakeLock, wakeLockSupported, type WakeLockSentinelLike } from "@/lib/cook/wake-lock";
 import {
   AlertDialog,
@@ -65,11 +80,27 @@ const buttonBase =
   "inline-flex min-h-12 items-center justify-center gap-2 border-2 border-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider outline-none transition-[transform,background-color,color] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--vertical-primary)] active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45";
 
 export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variation: Variation }) {
+  return <GuidedModeScreen recipe={recipe} variation={variation} guidedMode="cook" availableModes={["cook"]} />;
+}
+
+export function GuidedModeScreen({
+  recipe,
+  variation,
+  guidedMode,
+  availableModes,
+}: {
+  recipe: RecipeFamily;
+  variation: Variation;
+  guidedMode: GuidedMode;
+  availableModes: GuidedMode[];
+}) {
   const { isFa, toggle: toggleLanguage } = useLanguage();
   const { theme, toggle: toggleTheme } = useTheme();
   const { toast } = useToast();
   const router = useRouter();
   const dir = isFa ? "rtl" : "ltr";
+  const modeName = guidedModeLabel(guidedMode, isFa);
+  const ModeIcon = guidedMode === "bake" ? Wheat : guidedMode === "brew" ? Coffee : guidedMode === "mix" ? GlassWater : CookingPot;
 
   const [phase, setPhase] = useState<Phase>("prep");
   const [stepIndex, setStepIndex] = useState(0);
@@ -84,7 +115,7 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
   const formula: CookFormula = useMemo(
     () => ({
       measureMode: variation.measure_mode ?? "bakers",
-      servings: recipe.servings ?? 4,
+      servings: effectiveServings(variation, { servings: recipe.servings }) ?? 4,
       targetPieces: variation.formula.target.pieces,
       targetWeightPerPieceG: variation.formula.target.weight_per_piece_g,
       rows: variation.formula.items.map((item) => ({
@@ -100,13 +131,14 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
 
   const hasRows = hasFormula(formula);
   const [target, setTarget] = useState<ScaleTarget>({
-    servings: recipe.servings && recipe.servings > 0 ? recipe.servings : 4,
+    servings: formula.servings ?? 4,
     pieces: formula.targetPieces || 1,
     weightPerPieceG: formula.targetWeightPerPieceG || 500,
     cups: 1,
   });
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const scaled = useMemo(() => scaleIngredients(formula, target), [formula, target]);
+  const scaleFactor = guidedScaleFactor(variation.formula, formula.measureMode, formula.servings ?? 4, target);
   const steps = variation.steps;
   const step = steps[stepIndex];
 
@@ -241,12 +273,12 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
     router.push(variationHref(recipe.slug, variation.slug));
   };
 
-  const toggleStepTimer = (index: number, minutes: number) => {
+  const toggleStepTimer = (index: number, durationSeconds: number) => {
     const id = "step-" + index;
     setTimers((current) => {
       const timer = current.find((item) => item.id === id);
       if (!timer) {
-        const fresh = createTimer(id, (isFa ? "مرحله " : "Step ") + (index + 1), minutes * 60);
+        const fresh = createTimer(id, (isFa ? "مرحله " : "Step ") + (index + 1), durationSeconds);
         return reduceTimers([...current, fresh], { type: "start", id });
       }
       if (isComplete(timer)) {
@@ -294,21 +326,21 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
     <main
       data-cook-mode
       dir={dir}
-      className="flex h-[100dvh] min-h-[100svh] flex-col overflow-hidden bg-cream text-ink"
+      className="flex h-[100dvh] min-h-[100svh] flex-col overflow-hidden bg-surface text-ink"
       style={{ paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
       <header className="z-10 flex shrink-0 items-center justify-between gap-3 border-b-2 border-ink bg-surface px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex size-10 shrink-0 items-center justify-center border-2 border-ink border-s-4 border-s-[var(--vertical-primary)] bg-ink text-cream">
-            <CookingPot size={20} aria-hidden />
+            <ModeIcon size={20} aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-ink-soft">BYTE / COOK.MODE</p>
+            <p className="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-ink-soft">BYTE / {guidedMode.toUpperCase()}.MODE</p>
             <h1 className="truncate font-display text-base font-bold sm:text-lg">
               {isFa ? recipe.title_fa : recipe.title_en}
             </h1>
             <p className="truncate font-body text-xs text-ink-soft">
-              {isFa ? variation.name_fa : variation.name_en}
+              {isFa ? variation.name_fa : variation.name_en} · {modeName}
             </p>
           </div>
         </div>
@@ -341,7 +373,7 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
           <button
             type="button"
             onClick={() => setExitOpen(true)}
-            aria-label={isFa ? "خروج از حالت آشپزی" : "Exit Cook Mode"}
+            aria-label={isFa ? `خروج از ${modeName}` : `Exit ${guidedModeLabel(guidedMode, false)}`}
             className={cn(buttonBase, "size-11 min-h-11 px-0 text-ink hover:bg-surface-dim")}
           >
             <X size={19} aria-hidden />
@@ -349,7 +381,7 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
         </div>
       </header>
 
-      <PhaseStrip phase={phase} isFa={isFa} />
+      <PhaseStrip phase={phase} isFa={isFa} guidedMode={guidedMode} />
 
       {phase === "prep" && (
         <PrepPanel
@@ -361,6 +393,12 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
           scaled={scaled}
           checked={checked}
           onToggle={toggleCheck}
+          recipe={recipe}
+          variation={variation}
+          guidedMode={guidedMode}
+          availableModes={availableModes}
+          onModeChange={(nextMode) => router.push(guidedModeHref(recipe.slug, variation.slug, nextMode))}
+          scaleFactor={scaleFactor}
           onStart={() => {
             if (steps.length) {
               setStepIndex(0);
@@ -374,12 +412,15 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
       {phase === "cook" && step && (
         <CookStep
           step={step}
+          guidedMode={guidedMode}
+          scaleFactor={scaleFactor}
           index={stepIndex}
           total={steps.length}
           isFa={isFa}
           timer={timers.find((item) => item.id === "step-" + stepIndex)}
           onTimer={() => {
-            if (typeof step.timer_min === "number") toggleStepTimer(stepIndex, step.timer_min);
+            const duration = stepDurationSeconds(step);
+            if (duration) toggleStepTimer(stepIndex, duration);
           }}
         />
       )}
@@ -388,7 +429,7 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
         <section className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
           <p className="font-display text-xl font-bold">{isFa ? "مرحله‌ای برای نمایش نیست" : "No cooking steps available"}</p>
           <p className="max-w-prose font-body text-sm text-ink-soft">
-            {isFa ? "این دستور هنوز مرحلهٔ پخت ندارد. می‌توانی به نسخهٔ دستور برگردی." : "This recipe has no cooking steps yet. You can return to its variation."}
+            {isFa ? `برای ${modeName} هنوز مرحله‌ای ثبت نشده است. می‌توانی به نسخهٔ دستور برگردی.` : `No steps are available for ${guidedModeLabel(guidedMode, false)} yet. Return to the variation for now.`}
           </p>
           <Link className={cn(buttonBase, "bg-ink text-cream")} href={variationHref(recipe.slug, variation.slug)}>
             {isFa ? "بازگشت به دستور" : "Back to variation"}
@@ -406,7 +447,11 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
           <p className="font-body text-lg">{isFa ? recipe.title_fa : recipe.title_en}</p>
           <p className="font-body text-sm text-ink-soft">{isFa ? variation.name_fa : variation.name_en}</p>
           {recipe.author && (
-            <p className="font-mono text-xs text-ink-soft">{isFa ? "اثر" : "By"} {recipe.author.name}</p>
+            <p className="font-mono text-xs text-ink-soft">
+              {isFa ? "اثر" : "By"} {recipe.author.username ? (
+                <Link href={memberProfileHref(recipe.author.username)} dir="ltr" className="font-bold text-brand-deep underline underline-offset-4">@{recipe.author.username}</Link>
+              ) : recipe.author.name}
+            </p>
           )}
           <div className="mt-2 flex w-full max-w-md flex-col gap-3 sm:flex-row">
             <Link
@@ -448,7 +493,7 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
         <AlertDialogContent className="surface-raised max-w-sm" dir={dir}>
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display text-lg font-bold">
-              {isFa ? "از حالت آشپزی خارج می‌شوی؟" : "Leave Cook Mode?"}
+              {isFa ? `از ${modeName} خارج می‌شوی؟` : `Leave ${guidedModeLabel(guidedMode, false)}?`}
             </AlertDialogTitle>
             <AlertDialogDescription className="font-body text-sm text-ink-soft">
               {isFa ? "زمان‌سنج‌ها با خروج متوقف می‌شوند." : "Timers stop when you leave."}
@@ -456,7 +501,7 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">
-              {isFa ? "ادامهٔ آشپزی" : "Keep cooking"}
+              {isFa ? `ادامهٔ ${modeName}` : `Keep ${guidedModeLabel(guidedMode, false)}`}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
@@ -474,15 +519,15 @@ export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variat
   );
 }
 
-function PhaseStrip({ phase, isFa }: { phase: Phase; isFa: boolean }) {
+function PhaseStrip({ phase, isFa, guidedMode }: { phase: Phase; isFa: boolean; guidedMode: GuidedMode }) {
   const phases: { key: Phase; fa: string; en: string }[] = [
     { key: "prep", fa: "آماده‌سازی", en: "Prep" },
-    { key: "cook", fa: "پخت", en: "Cook" },
+    { key: "cook", fa: guidedMode === "cook" ? "آشپزی" : guidedMode === "bake" ? "پخت" : guidedMode === "brew" ? "دم‌آوری" : "ترکیب", en: guidedMode === "cook" ? "Cook" : guidedMode === "bake" ? "Bake" : guidedMode === "brew" ? "Brew" : "Mix" },
     { key: "done", fa: "پایان", en: "Done" },
   ];
   const currentIndex = phases.findIndex((item) => item.key === phase);
   return (
-    <nav aria-label={isFa ? "پیشرفت حالت آشپزی" : "Cook Mode progress"} className="shrink-0 border-b border-line bg-cream px-4 py-2 sm:px-6">
+    <nav aria-label={isFa ? `پیشرفت ${guidedModeLabel(guidedMode, true)}` : `${guidedModeLabel(guidedMode, false)} progress`} className="shrink-0 border-b border-line bg-surface px-4 py-2 sm:px-6">
       <ol className="mx-auto flex max-w-6xl items-center gap-2">
         {phases.map((item, index) => {
           const active = index === currentIndex;
@@ -562,6 +607,12 @@ export function PrepPanel({
   checked,
   onToggle,
   onStart,
+  recipe,
+  variation,
+  guidedMode = "cook",
+  availableModes = ["cook"],
+  onModeChange,
+  scaleFactor = 1,
   stepsAvailable = true,
 }: {
   isFa: boolean;
@@ -573,8 +624,15 @@ export function PrepPanel({
   checked: Set<number>;
   onToggle: (index: number) => void;
   onStart: () => void;
+  recipe?: RecipeFamily;
+  variation?: Variation;
+  guidedMode?: GuidedMode;
+  availableModes?: GuidedMode[];
+  onModeChange?: (mode: GuidedMode) => void;
+  scaleFactor?: number;
   stepsAvailable?: boolean;
 }) {
+  const { getIngredient } = useContent();
   const countLabel = isFa ? "مواد" : "ingredients";
   return (
     <>
@@ -587,6 +645,27 @@ export function PrepPanel({
               </p>
               <h2 className="mt-1 font-display text-xl font-bold">{isFa ? "مقدارها را تنظیم کن" : "Set your amounts"}</h2>
             </div>
+
+            {availableModes.length > 1 && (
+              <div className="space-y-2">
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+                  {isFa ? "راهنمای مناسب" : "GUIDE MODE"}
+                </p>
+                <div role="group" aria-label={isFa ? "انتخاب حالت راهنمای پخت" : "Choose a preparation guide"} className="grid grid-cols-2 gap-2">
+                  {availableModes.map((availableMode) => (
+                    <button
+                      key={availableMode}
+                      type="button"
+                      aria-pressed={availableMode === guidedMode}
+                      onClick={() => onModeChange?.(availableMode)}
+                      className={cn(buttonBase, "min-h-10 px-2 text-[10px]", availableMode === guidedMode ? "bg-[var(--vertical-primary)] text-ink" : "bg-surface text-ink hover:bg-surface-dim")}
+                    >
+                      {guidedModeLabel(availableMode, isFa)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {!hasRows ? (
               <p className="border-s-4 border-[var(--vertical-primary)] bg-surface-dim p-3 font-body text-sm text-ink-soft">
@@ -614,6 +693,7 @@ export function PrepPanel({
                 <Stepper label={isFa ? "وعده" : "servings"} value={target.servings ?? 4} onChange={(value) => setTarget((current) => ({ ...current, servings: value }))} isFa={isFa} max={12} />
               </div>
             )}
+            {recipe && variation && <GuidedModeDetails recipe={recipe} variation={variation} guidedMode={guidedMode} isFa={isFa} scaleFactor={scaleFactor} />}
           </section>
 
           <section className="min-w-0">
@@ -670,7 +750,7 @@ export function PrepPanel({
         <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           {!stepsAvailable && (
             <p className="font-body text-xs text-ink-soft">
-              {isFa ? "برای این رسپی هنوز مرحلهٔ پخت ثبت نشده است." : "This recipe has no cooking steps yet."}
+              {isFa ? "برای این راهنما هنوز مرحله‌ای ثبت نشده است." : "This guide has no steps yet."}
             </p>
           )}
           <button
@@ -679,7 +759,7 @@ export function PrepPanel({
             disabled={!stepsAvailable}
             className={cn(buttonBase, "min-h-14 w-full border-s-4 border-s-[var(--vertical-primary)] bg-ink px-5 text-sm text-cream hover:bg-ink/90 disabled:shadow-none sm:ms-auto sm:w-auto sm:min-w-56")}
           >
-            <Play size={18} aria-hidden /> {isFa ? "شروع پخت" : "Start cooking"}
+            <Play size={18} aria-hidden /> {guidedModeStartLabel(guidedMode, isFa)}
           </button>
         </div>
       </footer>
@@ -687,23 +767,118 @@ export function PrepPanel({
   );
 }
 
+function GuidedModeDetails({
+  recipe,
+  variation,
+  guidedMode,
+  isFa,
+  scaleFactor,
+}: {
+  recipe: RecipeFamily;
+  variation: Variation;
+  guidedMode: GuidedMode;
+  isFa: boolean;
+  scaleFactor: number;
+}) {
+  const { getIngredient } = useContent();
+  const details: Array<[string, string]> = [];
+  let title = "";
+  if (guidedMode === "bake") {
+    title = isFa ? "پروفایل پخت" : "BAKE PROFILE";
+    const profile = variation.baking_profile;
+    if (typeof profile?.tempC === "number") details.push([isFa ? "دمای فر" : "Oven", `${numberText(profile.tempC, isFa)}°C`]);
+    if (typeof profile?.timeMin === "number") details.push([isFa ? "زمان پخت" : "Bake time", `${numberText(profile.timeMin, isFa)} ${isFa ? "دقیقه" : "min"}`]);
+    if (profile?.note) details.push([isFa ? "یادداشت فر" : "Oven note", profile.note]);
+    if (variation.fermentation.time_h > 0) details.push([isFa ? "تخمیر" : "Fermentation", `${numberText(variation.fermentation.time_h, isFa)}h · ${numberText(variation.fermentation.temp_c, isFa)}°C`]);
+  } else if (guidedMode === "brew") {
+    title = isFa ? "پارامترهای دم‌آوری" : "BREW PARAMETERS";
+    const brew = recipe.brew_params;
+    const ratio = variation.ratio_label || brew?.ratio_label;
+    if (ratio) details.push([isFa ? "نسبت" : "Ratio", ratio]);
+    if (typeof brew?.temp_c === "number") details.push([isFa ? "دمای آب" : "Water temperature", `${numberText(brew.temp_c, isFa)}°C`]);
+    if (typeof brew?.time_min === "number") details.push([isFa ? "زمان کل" : "Total time", `${numberText(brew.time_min, isFa)} ${isFa ? "دقیقه" : "min"}`]);
+    const grind = isFa ? brew?.grind_fa || brew?.grind_en : brew?.grind_en || brew?.grind_fa;
+    if (grind) details.push([isFa ? "آسیاب" : "Grind", grind]);
+    const water = variation.steps.reduce((sum, step) => sum + (scaledWaterAdd(step, scaleFactor) ?? 0), 0);
+    if (water > 0) details.push([isFa ? "آب مرحله‌ای" : "Poured water", `${numberText(formatAmount(water), isFa)} g`]);
+  } else if (guidedMode === "mix") {
+    title = isFa ? "روش سرو" : "SERVING DETAILS";
+    const serve = recipe.serve_params;
+    const glass = isFa ? serve?.glass_fa || serve?.glass_en : serve?.glass_en || serve?.glass_fa;
+    const note = isFa ? serve?.note_fa || serve?.note_en : serve?.note_en || serve?.note_fa;
+    if (glass) details.push([isFa ? "لیوان" : "Glass", glass]);
+    if (serve?.ice) details.push([isFa ? "یخ" : "Ice", isFa ? "دارد" : "Included"]);
+    if (serve?.serve_temp) {
+      const temp = { hot: isFa ? "گرم" : "Hot", cold: isFa ? "سرد" : "Cold", iced: isFa ? "با یخ" : "Iced" }[serve.serve_temp];
+      details.push([isFa ? "دمای سرو" : "Serve temperature", temp]);
+    }
+    if (note) details.push([isFa ? "یادداشت" : "Note", note]);
+  }
+
+  if (guidedMode === "cook") return null;
+  const bakePercentages = guidedMode === "bake" && variation.measure_mode === "bakers"
+    ? variation.formula.items.filter((item) => Number.isFinite(item.bakers_pct) && item.bakers_pct > 0)
+    : [];
+  if (guidedMode === "bake" && bakePercentages.length) {
+    details.push([isFa ? "فرمول" : "Formula", bakePercentages.map((item) => {
+      const ingredient = getIngredient(item.ingredient);
+      const name = ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient;
+      return `${name} ${numberText(formatAmount(item.bakers_pct), isFa)}%`;
+    }).join(" · ")]);
+  }
+  const missingMessage = guidedMode === "bake"
+    ? (isFa ? "دمای فر یا زمان پخت برای این نسخه کامل ثبت نشده؛ مقدارها را حدس نمی‌زنیم." : "Oven temperature or bake time is incomplete for this variation, so values are not guessed.")
+    : guidedMode === "brew"
+      ? (isFa ? "بعضی پارامترهای دم‌آوری ثبت نشده‌اند؛ فقط مقادیر موجود نمایش داده می‌شوند." : "Some brew parameters are missing; only recorded values are shown.")
+      : (isFa ? "اطلاعات سرو کامل نیست؛ فقط داده‌های ثبت‌شده نمایش داده می‌شوند." : "Serving details are incomplete; only recorded values are shown.");
+
+  return (
+    <section className="space-y-3 border-t border-line pt-4" aria-label={title}>
+      <h3 className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">{title}</h3>
+      {details.length ? (
+        <dl className="space-y-2">
+          {details.map(([label, value]) => (
+            <div key={label} className="flex items-start justify-between gap-3 border-b border-line/70 pb-2 text-sm last:border-0">
+              <dt className="shrink-0 font-body text-ink-soft">{label}</dt>
+              <dd dir="auto" className="text-end font-body font-semibold text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {(details.length === 0 || (guidedMode === "bake" && typeof variation.baking_profile?.tempC !== "number" && typeof variation.baking_profile?.timeMin !== "number")) && (
+        <p className="border-s-4 border-[var(--vertical-primary)] bg-surface-dim p-3 font-body text-xs leading-relaxed text-ink-soft">{missingMessage}</p>
+      )}
+      {guidedMode === "brew" && !variation.steps.some((step) => typeof step.water_add_g === "number") && (
+        <p className="font-body text-xs text-ink-soft">{isFa ? "مقدار آب هر ریزش برای این دستور ثبت نشده است." : "Water amounts for individual pours are not recorded."}</p>
+      )}
+    </section>
+  );
+}
+
 function CookStep({
   step,
+  guidedMode,
   index,
   total,
   isFa,
+  scaleFactor,
   timer,
   onTimer,
 }: {
   step: Variation["steps"][number];
+  guidedMode: GuidedMode;
   index: number;
   total: number;
   isFa: boolean;
+  scaleFactor: number;
   timer?: CookTimer;
   onTimer: () => void;
 }) {
   const text = isFa ? step.text_fa : step.text_en;
   const stepLabel = isFa ? "مرحلهٔ " + numberText(index + 1, isFa) : "Step " + numberText(index + 1, isFa);
+  const stageLabel = modeStageLabel(guidedMode, step.mode_stage, isFa);
+  const durationSeconds = stepDurationSeconds(step);
+  const waterAdded = guidedMode === "brew" ? scaledWaterAdd(step, scaleFactor) : undefined;
   const timerLabel = !timer
     ? (isFa ? "شروع زمان‌سنج" : "Start timer")
     : isComplete(timer)
@@ -719,12 +894,15 @@ function CookStep({
       <div className="shrink-0 border-b border-line bg-surface px-4 py-3 sm:px-6">
         <div className="mx-auto max-w-5xl">
           <div className="mb-2 flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-            <span>{stepLabel}</span>
+            <span className="flex items-center gap-2">
+              {stepLabel}
+              {stageLabel && <span className="border border-[var(--vertical-primary)] bg-[var(--vertical-primary)]/15 px-2 py-1 font-semibold text-ink">{stageLabel}</span>}
+            </span>
             <span dir="ltr">{numberText(index + 1, isFa)} / {numberText(total, isFa)}</span>
           </div>
           <div
             role="progressbar"
-            aria-label={isFa ? "پیشرفت مراحل پخت" : "Cooking step progress"}
+            aria-label={isFa ? `پیشرفت مراحل ${guidedModeLabel(guidedMode, true)}` : `${guidedModeLabel(guidedMode, false)} progress`}
             aria-valuemin={1}
             aria-valuemax={Math.max(1, total)}
             aria-valuenow={index + 1}
@@ -746,6 +924,11 @@ function CookStep({
           <p dir="auto" className="cook-text max-w-[68ch] font-body text-ink">
             {text || (isFa ? "برای این مرحله توضیحی ثبت نشده است." : "No instructions are available for this step.")}
           </p>
+          {waterAdded !== undefined && (
+            <p className="w-fit border-s-4 border-[var(--vertical-primary)] bg-surface-dim px-4 py-3 font-body text-sm font-semibold">
+              {isFa ? "آب این ریزش" : "Water for this pour"}: <span dir="ltr">{numberText(formatAmount(waterAdded), isFa)} g</span>
+            </p>
+          )}
           {step.image && (
             <img
               src={step.image}
@@ -753,17 +936,17 @@ function CookStep({
               className="max-h-[min(42vh,30rem)] w-full border-2 border-ink bg-surface object-contain object-center sm:object-cover"
             />
           )}
-          {typeof step.timer_min === "number" && step.timer_min > 0 && (
+          {durationSeconds !== undefined && (
             <button
               type="button"
               onClick={onTimer}
               aria-label={timerLabel}
-              className={cn(buttonBase, "min-h-14 w-full max-w-sm justify-start bg-surface px-4 text-ink hover:bg-surface-dim sm:w-auto")}
+              className={cn(buttonBase, "min-h-14 w-full max-w-sm justify-start bg-mustard px-4 text-ink-on-accent hover:bg-mustard/90 sm:w-auto")}
             >
               {timer?.running ? <Pause size={19} aria-hidden /> : <Timer size={19} aria-hidden />}
               <span className="flex-1 text-start">{timerLabel}</span>
               <span dir="ltr" className="font-mono text-sm font-bold">
-                {timer ? clockText(timer.remaining, isFa) : clockText(step.timer_min * 60, isFa)}
+                {timer ? clockText(timer.remaining, isFa) : clockText(durationSeconds, isFa)}
               </span>
             </button>
           )}
@@ -828,7 +1011,7 @@ function TimerDock({
   const completed = timers.filter(isComplete).length;
 
   return (
-    <section className="z-10 shrink-0 border-t border-line bg-cream">
+    <section className="z-10 shrink-0 border-t border-line bg-surface">
       <button
         type="button"
         aria-expanded={open}
@@ -842,7 +1025,7 @@ function TimerDock({
           <span className="border border-line px-1.5 py-0.5">{numberText(timers.length, isFa)}</span>
           {completed > 0 && <span className="border-s-2 border-s-[var(--vertical-primary)] ps-2 text-ink">{isFa ? "تمام‌شده: " : "Done: "}{numberText(completed, isFa)}</span>}
         </span>
-        <span dir="ltr" className="shrink-0 font-mono text-sm font-bold">{clockText(nearest.remaining, isFa)}</span>
+        <span dir="ltr" className="shrink-0 border-2 border-ink bg-mustard px-2 py-1 font-mono text-sm font-bold text-ink-on-accent shadow-hard-sm">{clockText(nearest.remaining, isFa)}</span>
       </button>
       {open && (
         <ul id="cook-timer-panel" className="max-h-[32dvh] divide-y divide-line overflow-y-auto border-t border-line bg-surface">
@@ -858,7 +1041,7 @@ function TimerDock({
             return (
               <li key={timer.id} className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6">
                 <span className="min-w-0 flex-1 truncate font-body text-sm font-semibold">{timer.label}</span>
-                <span dir="ltr" aria-live={complete ? "assertive" : "off"} className={cn("font-mono text-base font-bold tabular-nums", complete && "border-s-2 border-s-[var(--vertical-primary)] ps-2 text-ink")}>
+                <span dir="ltr" aria-live={complete ? "assertive" : "off"} className="border-2 border-ink bg-mustard px-2 py-1 font-mono text-base font-bold tabular-nums text-ink-on-accent shadow-hard-sm">
                   {clockText(timer.remaining, isFa)}
                 </span>
                 <button

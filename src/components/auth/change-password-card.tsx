@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/context/language-context";
+import { UI } from "@/data/client";
 
 /**
  * ChangePasswordCard (R5a) — shared by /me and /admin/settings.
@@ -17,6 +19,8 @@ import { cn } from "@/lib/utils";
  * again with the new password).
  */
 export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" }) {
+  const { isFa } = useLanguage();
+  const ui = UI.me as Record<string, string>;
   const { toast } = useToast();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -31,11 +35,11 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
     e.preventDefault();
     setError(null);
     if (next.length < 8) {
-      setError("رمز جدید حداقل ۸ کاراکتر است.");
+      setError(isFa ? ui.password_min_error_fa : ui.password_min_error_en);
       return;
     }
     if (next !== confirm) {
-      setError("تکرار رمز مطابقت ندارد.");
+      setError(isFa ? ui.password_match_error_fa : ui.password_match_error_en);
       return;
     }
     setBusy(true);
@@ -45,11 +49,11 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ currentPassword: current, newPassword: next.trim() }),
       });
-      const data = (await res.json()) as { error?: string; message_fa?: string };
+      const data = (await res.json()) as { error?: string; message_fa?: string; message_en?: string };
       if (res.ok) {
         toast({
-          title: "رمز عوض شد",
-          description: "برای امنیت، دوباره با رمز جدید وارد شوید.",
+          title: isFa ? ui.password_success_title_fa : ui.password_success_title_en,
+          description: isFa ? ui.password_success_sub_fa : ui.password_success_sub_en,
         });
         setCurrent("");
         setNext("");
@@ -58,16 +62,16 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
         await signOut({ redirect: false }).catch(() => undefined);
         router.replace("/login");
       } else if (res.status === 403) {
-        setError(data.message_fa ?? "رمز فعلی درست نیست.");
+        setError((isFa ? data.message_fa : data.message_en) ?? (isFa ? "گذرواژهٔ فعلی درست نیست." : "Current password is incorrect."));
       } else if (res.status === 401) {
-        toast({ title: "نشست منقضی شد", description: "دوباره وارد شوید.", variant: "destructive" });
+        toast({ title: isFa ? ui.password_session_expired_fa : ui.password_session_expired_en, variant: "destructive" });
         if (tone === "admin") router.push("/admin/login");
         else router.push("/login");
       } else {
-        setError(data.message_fa ?? "خطا — دوباره تلاش کنید.");
+        setError(isFa ? "خطا — دوباره تلاش کنید." : "Something went wrong. Please try again.");
       }
     } catch {
-      setError("خطای شبکه — سرور در دسترس نیست.");
+      setError(isFa ? ui.password_network_error_fa : ui.password_network_error_en);
     } finally {
       setBusy(false);
     }
@@ -87,10 +91,10 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-[40px] w-full items-center gap-2 surface-raised-sm px-3 py-2 text-sm transition-colors hover:bg-surface-dim"
+        className="flex min-h-[44px] w-full items-center gap-2 border-2 border-ink bg-surface px-3 py-2 text-sm shadow-hard-sm transition-colors hover:bg-surface-dim"
       >
         <KeyRound className="h-4 w-4 text-brand" aria-hidden />
-        تغییر رمز عبور
+        {isFa ? ui.password_change_fa : ui.password_change_en}
       </button>
     );
   }
@@ -99,20 +103,20 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
     <form
       onSubmit={onSubmit}
       className="space-y-3 surface-raised-sm p-4"
-      aria-label="تغییر رمز عبور"
+      aria-label={isFa ? ui.password_change_fa : ui.password_change_en}
     >
       <div className="flex items-center justify-between">
         <h3 className="flex items-center gap-1.5 text-sm font-bold">
           <KeyRound className="h-4 w-4 text-brand" aria-hidden />
-          تغییر رمز عبور
+          {isFa ? ui.password_change_fa : ui.password_change_en}
         </h3>
-        <button type="button" onClick={() => setOpen(false)} aria-label="بستن" className="font-mono text-xs text-ink-soft hover:text-ink">
+        <button type="button" onClick={() => setOpen(false)} aria-label={isFa ? "بستن" : "Close"} className="font-mono text-xs text-ink-soft hover:text-ink">
           ✕
         </button>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`cp-current-${tone}`} className={labelCls}>
-          رمز فعلی
+          {isFa ? ui.password_current_fa : ui.password_current_en}
         </Label>
         <Input
           id={`cp-current-${tone}`}
@@ -126,7 +130,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`cp-new-${tone}`} className={labelCls}>
-          رمز جدید (حداقل ۸)
+          {isFa ? ui.password_new_fa : ui.password_new_en}
         </Label>
         <div className="relative">
           <Input
@@ -143,7 +147,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
           <button
             type="button"
             onClick={() => setShowPw((v) => !v)}
-            aria-label={showPw ? "پنهان" : "نمایش"}
+            aria-label={showPw ? (isFa ? "پنهان‌کردن گذرواژه" : "Hide password") : (isFa ? "نمایش گذرواژه" : "Show password")}
             className={cn(
               "absolute top-1/2 -translate-y-1/2 p-3 text-ink-soft hover:text-ink",
               tone === "admin" ? "left-2" : "left-2.5",
@@ -155,7 +159,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`cp-confirm-${tone}`} className={labelCls}>
-          تکرار رمز جدید
+          {isFa ? ui.password_repeat_fa : ui.password_repeat_en}
         </Label>
         <Input
           id={`cp-confirm-${tone}`}
@@ -179,7 +183,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
         disabled={busy}
         className="h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
       >
-        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "ذخیرهٔ رمز جدید"}
+        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : isFa ? ui.password_save_fa : ui.password_save_en}
       </Button>
     </form>
   );

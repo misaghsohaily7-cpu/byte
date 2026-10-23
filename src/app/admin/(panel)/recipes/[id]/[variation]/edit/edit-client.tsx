@@ -82,6 +82,8 @@ export function VariationEditClient({
 
   const [nameFa, setNameFa] = useState(variation.nameFa);
   const [nameEn, setNameEn] = useState(variation.nameEn);
+  const [difficulty, setDifficulty] = useState(variation.difficulty ?? "inherit");
+  const [servings, setServings] = useState(variation.servings == null ? "" : String(variation.servings));
   const [source, setSource] = useState(variation.source);
   const [targetPieces, setTargetPieces] = useState(String(variation.targetPieces));
   const [targetWeightPerPieceG, setTargetWeightPerPieceG] = useState(
@@ -214,6 +216,8 @@ export function VariationEditClient({
           body: JSON.stringify({
             nameFa: nameFa.trim(),
             nameEn: nameEn.trim(),
+            difficulty: difficulty === "inherit" ? null : difficulty,
+            servings: servings.trim() === "" ? null : Number(servings),
             source,
             targetPieces: Math.max(1, Math.round(num(targetPieces))),
             targetWeightPerPieceG: Math.max(1, num(targetWeightPerPieceG)),
@@ -288,6 +292,25 @@ export function VariationEditClient({
               <CharMeter value={nameEn} max={CAPS.name} />
               {errors.nameEn && <span className="font-mono text-[9px] font-bold text-brand">{errors.nameEn}</span>}
             </>
+          </Field>
+        </div>
+        <div className="grid gap-4 md:grid-cols-4">
+          <Field label="Difficulty">
+            <Select value={difficulty} onValueChange={setDifficulty}>
+              <SelectTrigger dir="ltr"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="inherit">Use recipe default</SelectItem>
+                <SelectItem value="easy">Easy</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="advanced">Advanced</SelectItem>
+                <SelectItem value="professional">Professional</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="تعداد سروینگ این روایت / Servings">
+            <Input type="number" min={1} max={9999} step={1} value={servings} onChange={(e) => setServings(e.target.value)} dir="ltr" placeholder="Recipe default / پیش‌فرض دستور" />
+            <p className="mt-2 text-xs leading-6 text-ink-soft" dir="rtl">تعداد سهم خوراکی کل دستور؛ مثلاً ۶ چانه برای ۶ سروینگ. خالی: استفاده از پیش‌فرض دستور.</p>
+            {Number(servings) > 0 && Number(targetPieces) > 0 && Number(targetWeightPerPieceG) > 0 && variation.measureMode === "bakers" && <p className="mt-1 text-xs leading-6" dir="rtl">هر سروینگ: {(Number(targetPieces) * Number(targetWeightPerPieceG) / Number(servings)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} گرم از مواد خمیر</p>}
           </Field>
         </div>
         <div className="grid gap-4 md:grid-cols-4">

@@ -59,9 +59,7 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6" dir="ltr">
-      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-        {"// PARTNER.SYS.DASHBOARD"}
-      </p>
+      
       <h1 dir="rtl" className="mt-1 font-display text-3xl font-bold">{partner.businessName}</h1>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">

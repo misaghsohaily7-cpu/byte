@@ -68,10 +68,8 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   };
 }
 
-/* PartnerPendingBadge also counts partner submissions awaiting review —
-   mirror its shape here so the stat card and the sidebar badge agree.
-   NOTE: submissions ARE Product/Recipe rows with approvalStatus pending
-   AND a partnerId; getApprovalCounts does not split them out either. */
+/* Pending partner applications are shown on the Partners destination;
+   pending partner-owned products and recipes remain in Approvals. */
 
 /**
  * D2 SIDEBAR — draft counts per content type in ONE grouped query.

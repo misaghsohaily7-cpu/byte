@@ -1,4 +1,5 @@
 "use client";
+import { effectiveServings } from "@/lib/recipe-portions";
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -373,6 +374,7 @@ export function RecipeEditor({
         nameEn: v.nameEn,
         source: v.source,
         targetPieces: v.targetPieces,
+        servings: v.servings,
         targetWeightPerPieceG: v.targetWeightPerPieceG,
         fermentType: v.fermentType,
         fermentHours: v.fermentHours,
@@ -611,6 +613,7 @@ export function RecipeEditor({
      chip and additionally REPORTS the gate upward through
      onPublishGate so the shell's publish row is blocked in — fail-closed. */
   const selectedVariation = variations.find((v) => v.id === selectedVariationId) ?? variations[0];
+  const selectedServings = effectiveServings(selectedVariation ?? {}, initialRecipe) ?? undefined;
   const gateBlockers = calculatePublishBlockers({
     titleFa: base.titleFa,
     titleEn: base.titleEn,
@@ -1057,12 +1060,17 @@ export function RecipeEditor({
       {/* ── BUILDER ───────────────────────────────────────────── */}
       {tab === "BUILDER" && (
       <div role="tabpanel" id="editor-panel-builder" aria-labelledby="editor-tab-builder" className="contents">
+        {selectedVariation && <label className="mb-4 block space-y-2 border-2 border-line bg-surface p-4 text-sm" dir="rtl">
+          <span className="block font-bold">تعداد سروینگ این روایت / Variation servings</span>
+          <Input type="number" min={1} max={9999} step={1} value={selectedVariation.servings ?? ""} placeholder={`پیش‌فرض دستور: ${initialRecipe.servings}`} onChange={(event) => patchVariation(selectedVariation.id, { servings: event.target.value === "" ? null : Number(event.target.value) })} className="max-w-xs" dir="ltr" />
+          <span className="block text-xs text-ink-soft">کل مواد این روایت برای {selectedServings?.toLocaleString("fa-IR") ?? "—"} سروینگ است. تعداد قطعه با تعداد سروینگ یکی نیست.</span>
+        </label>}
         {(builderSurfaceForVertical(base.verticalId) === "bakery" ? (
           /* R2b-1 — dedicated bakery surface (baker's-% physics, flour lock) */
           <BakeryBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}
-            servings={initialRecipe.servings}
+            servings={selectedServings}
             variations={variations}
             selectedId={selectedVariationId}
             onSelect={setSelectedVariationId}
@@ -1076,7 +1084,7 @@ export function RecipeEditor({
           <PastryBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}
-            servings={initialRecipe.servings}
+            servings={selectedServings}
             variations={variations}
             selectedId={selectedVariationId}
             onSelect={setSelectedVariationId}
@@ -1090,7 +1098,7 @@ export function RecipeEditor({
           <CookingBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}
-            servings={initialRecipe.servings}
+            servings={selectedServings}
             prepMin={initialRecipe.prepMin}
             cookMin={initialRecipe.cookMin}
             variations={variations}
@@ -1107,7 +1115,7 @@ export function RecipeEditor({
           <HealthBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}
-            servings={initialRecipe.servings}
+            servings={selectedServings}
             recipeTagSlugs={base.tagSlugs}
             variations={variations}
             selectedId={selectedVariationId}
@@ -1153,7 +1161,7 @@ export function RecipeEditor({
           <BreadBuilder
             recipeId={initialRecipe.id}
             verticalId={base.verticalId}
-            servings={initialRecipe.servings}
+            servings={selectedServings}
             variations={variations}
             selectedId={selectedVariationId}
             onSelect={setSelectedVariationId}

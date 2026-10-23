@@ -46,6 +46,7 @@ export function ApprovalsClient({
       });
       if (res.ok) {
         setRows((prev) => ({ ...prev, [tab]: prev[tab].filter((r) => r.id !== id) }));
+        window.dispatchEvent(new Event("byte:approvals-updated"));
         toast({
           title: approvalStatus === "approved" ? "Approved — now public" : "Rejected — hidden",
         });
@@ -78,7 +79,9 @@ export function ApprovalsClient({
 
       <div className="surface-raised">
         {list.length === 0 ? (
-          <p className="px-4 py-10 text-center font-mono text-xs text-ink-soft">queue empty — nothing pending</p>
+          <p className="px-4 py-10 text-center font-mono text-xs text-ink-soft">
+            No products or recipes are waiting for approval.
+          </p>
         ) : (
           <ul className="divide-y-2 divide-line">
             {list.map((row) => (

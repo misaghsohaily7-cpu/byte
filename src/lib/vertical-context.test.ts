@@ -8,7 +8,7 @@ import { DEFAULT_VERTICAL_TOKEN, verticalTokenFromQuery, worldParamFrom } from "
 import { contrastRatio, meetsAA } from "./design/contrast";
 
 const lookup = (id: string): string | undefined =>
-  ({ bakery: "mustard", pastry: "brand", coffee: "crust", drinks: "leaf", cooking: "cooking", health: "health" })[
+  ({ bakery: "mustard", pastry: "brand", coffee: "crust", drinks: "blue", cooking: "cooking", health: "health" })[
     id
   ];
 
@@ -17,7 +17,7 @@ describe("D5 — verticalTokenFromQuery (id → color token)", () => {
     expect(verticalTokenFromQuery("bakery", lookup)).toBe("mustard");
     expect(verticalTokenFromQuery("pastry", lookup)).toBe("brand");
     expect(verticalTokenFromQuery("coffee", lookup)).toBe("crust");
-    expect(verticalTokenFromQuery("drinks", lookup)).toBe("leaf");
+    expect(verticalTokenFromQuery("drinks", lookup)).toBe("blue");
     expect(verticalTokenFromQuery("cooking", lookup)).toBe("cooking");
     expect(verticalTokenFromQuery("health", lookup)).toBe("health");
   });
@@ -48,12 +48,13 @@ describe("D5 — on-dark text passes AA against the ink bar", () => {
     brand: "#ff7a5c",
     crust: "#c99a6e",
     leaf: "#5cc284",
+    blue: "#74bdd7",
     olive: "#b7b56a",
     cooking: "#e08a6b",
     health: "#b5d984",
   };
 
-  it("12. all 7 verticals' --vertical-on-dark reach >= 4.5:1 on ink", () => {
+  it("12. every vertical accent reaches >= 4.5:1 on ink", () => {
     for (const [token, hex] of Object.entries(ON_DARK)) {
       expect(meetsAA(hex, INK), `${token} (${hex}) on ink`).toBe(true);
       expect(contrastRatio(hex, INK)).toBeGreaterThanOrEqual(4.5);
@@ -62,5 +63,10 @@ describe("D5 — on-dark text passes AA against the ink bar", () => {
 
   it("the OLD crust accent would have failed (why it was lightened)", () => {
     expect(meetsAA("#9a6a44", INK)).toBe(false);
+  });
+
+  it("the drinks blue has readable foregrounds in both themes", () => {
+    expect(meetsAA("#fffdf6", "#2d718f")).toBe(true);
+    expect(meetsAA("#1a1612", "#74bdd7")).toBe(true);
   });
 });

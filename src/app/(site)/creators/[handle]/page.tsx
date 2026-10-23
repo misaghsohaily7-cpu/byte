@@ -109,6 +109,7 @@ export default async function CreatorPage({
         creator={{
           id: creator.id,
           name: creator.name,
+          username: creator.username,
           instagramHandle: creator.instagramHandle,
           instagramFollowers: creator.instagramFollowers,
           bioFa: creator.bioFa,

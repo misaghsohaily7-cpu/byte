@@ -1,10 +1,5 @@
-import { ContentProvider } from "@/data/client";
-import { buildSiteSnapshot } from "@/lib/site-content";
-
-/** Cook Mode shares the public content snapshot without mounting public chrome. */
+/** Guided pages supply only the selected recipe's ingredient registry. */
 export const revalidate = 60;
-
-export default async function CookLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const content = await buildSiteSnapshot();
-  return <ContentProvider content={content}>{children}</ContentProvider>;
+export default function CookLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <>{children}</>;
 }

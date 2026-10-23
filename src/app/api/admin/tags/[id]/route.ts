@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePanel } from "@/lib/admin-guard";
 import { deleteTag, updateTag } from "@/lib/repositories/taxonomy";
+import { TAG_GROUP_VALUES } from "@/lib/tag-groups";
 
 /**
  * /api/admin/tags/[id] (R4b-2) — PATCH edit / DELETE with in-use policy:
@@ -12,6 +13,7 @@ const patchSchema = z.object({
   nameFa: z.string().trim().min(1).max(60).optional(),
   nameEn: z.string().trim().min(1).max(60).optional(),
   slug: z.string().trim().min(1).max(60).optional(),
+  group: z.enum(TAG_GROUP_VALUES).nullable().optional(),
 });
 
 export async function PATCH(

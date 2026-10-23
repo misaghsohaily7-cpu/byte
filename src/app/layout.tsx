@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk, IBM_Plex_Mono, Vazirmatn, Press_Start_2P } from "next/font/google";
 import "@fontsource/estedad/400.css";
 import "@fontsource/estedad/500.css";
 import "@fontsource/estedad/600.css";
@@ -10,37 +9,8 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
 import { KeyboardInsetReporter } from "@/components/system/keyboard-inset";
+import { PageLoadingCursor } from "@/components/layout/page-loading-cursor";
 import "@/lib/env";
-
-// EN display + body
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-grotesk",
-  display: "swap",
-});
-
-// ALL numbers, formulas, times, labels
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-plex-mono",
-  display: "swap",
-});
-
-// FA body
-const vazirmatn = Vazirmatn({
-  subsets: ["arabic", "latin"],
-  variable: "--font-vazir",
-  display: "swap",
-});
-
-// Tiny pixel font — badges and loading states ONLY (never nav/body/buttons)
-const pressStart2P = Press_Start_2P({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-pixel-face",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://byte.food"),
@@ -121,14 +91,15 @@ export default function RootLayout({
   return (
     // FA is the default language: lang="fa" dir="rtl" until the client says otherwise
     <html lang="fa" dir="rtl" suppressHydrationWarning>
-      <body
-        className={`${spaceGrotesk.variable} ${plexMono.variable} ${vazirmatn.variable} ${pressStart2P.variable} antialiased`}
-      >
+      <body className="antialiased">
         {/* theme boot — MUST stay the first body child (pre-paint, no flash) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* App Router shell: providers are surface-agnostic (the admin panel
             uses the same NextAuth session context); chrome is per-surface. */}
-        <Providers>{children}</Providers>
+        <Providers>
+          <PageLoadingCursor />
+          {children}
+        </Providers>
         {/* R6 STEP C — visualViewport → --byte-kb for .kb-aware forms */}
         <KeyboardInsetReporter />
         <Toaster />

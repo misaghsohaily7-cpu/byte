@@ -3,8 +3,8 @@
 /**
  * /search — GREP.BYTE (R2: real server route — metadata lives in the page).
  * The query IS the URL (?q=) — shareable, consistent with /recipes filters.
- * Live grouped results (recipes / variations / notes) from the data layer's
- * searchByte() (Persian-aware: yeh/kaf/ZWNJ/digits normalized).
+ * Grouped results (recipes / variations / notes) are computed on the server
+ * so full editorial article bodies do not need to be shipped in the shared UI catalog.
  * Recent searches persisted locally; "/" jumps here from anywhere.
  */
 
@@ -13,7 +13,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, searchByte, type SearchHit } from "@/data/client";
+import { UI, type SearchHit } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
@@ -67,18 +67,20 @@ function ResultRow({ hit }: { hit: SearchHit }) {
   );
 }
 
-export function SearchScreen() {
+export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searchedQuery: string }) {
   const { t, isFa } = useLanguage();
   const ui = UI.search as Record<string, string>;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const inputRef = useRef<HTMLInputElement>(null);
+  const debounceTimer = useRef<number | null>(null);
   const { recent, remember, remove } = useRecentSearches();
 
-  const query = searchParams.get("q") ?? "";
+  const urlQuery = searchParams.get("q") ?? "";
+  const query = urlQuery;
 
-  const hits = useMemo(() => searchByte(query), [query]);
+  const searchPending = query.trim() !== searchedQuery.trim();
   const grouped = useMemo(
     () => ({
       recipes: hits.filter((h) => h.type === "recipe"),
@@ -87,6 +89,14 @@ export function SearchScreen() {
     }),
     [hits],
   );
+
+  useEffect(() => {
+    if (inputRef.current && inputRef.current.value !== urlQuery) inputRef.current.value = urlQuery;
+  }, [urlQuery]);
+
+  useEffect(() => () => {
+    if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current);
+  }, []);
 
   /* "/" focuses the console when already on the page */
   useEffect(() => {
@@ -100,17 +110,24 @@ export function SearchScreen() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /** ?q= IS the state — replace keeps the back button on the pre-search page. */
-  function setQuery(next: string) {
-    const params = new URLSearchParams();
-    if (next.trim()) params.set("q", next);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  /** ?q= remains shareable; the short debounce avoids one server search per keystroke. */
+  function setQuery(next: string, delay = 240) {
+    if (inputRef.current) inputRef.current.value = next;
+    if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current);
+    debounceTimer.current = window.setTimeout(() => {
+      const value = next.trim();
+      const params = new URLSearchParams();
+      if (value) params.set("q", value);
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    }, delay);
   }
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    remember(query);
+    const value = inputRef.current?.value.trim() ?? "";
+    remember(value);
+    setQuery(value, 0);
   }
 
   const hasQuery = query.trim().length > 0;
@@ -144,7 +161,7 @@ export function SearchScreen() {
               <input
                 ref={inputRef}
                 type="search"
-                value={query}
+                defaultValue={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={isFa ? ui.placeholder_fa : ui.placeholder_en}
                 aria-label={t(ui, "input_aria")}
@@ -215,6 +232,10 @@ export function SearchScreen() {
               <p className="mt-2 border-2 border-ink bg-mustard px-2 py-1 font-pixel text-[9px] tracking-widest text-ink-on-accent">
                 {ui.no_query_badge}
               </p>
+            </div>
+          ) : searchPending ? (
+            <div role="status" aria-live="polite" className="py-12 text-center font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
+              SEARCHING…
             </div>
           ) : hits.length === 0 ? (
             /* CRUMB ate the word */

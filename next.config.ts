@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Bound prerender workers: each worker owns a database pool.
+  experimental: { cpus: 2 },
+  // Keep performance builds isolated from the running development server.
+  distDir: process.env.BYTE_BUILD_DIR || ".next",
   /* H1 — hygiene flip: type errors fail the build; StrictMode ON in dev. */
   typescript: {
     ignoreBuildErrors: false,
@@ -16,3 +20,5 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+

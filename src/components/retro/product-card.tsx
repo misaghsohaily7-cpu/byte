@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Package } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, getVertical, getVerticalDisplayName, type Product } from "@/data/client";
+import { UI, type Product, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { TagChip } from "@/components/retro/tag-chip";
 import { AddToCart } from "@/components/retro/add-to-cart";
 import { Surface } from "@/components/ui/surface";
+import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
+import { FavoriteButton } from "@/components/retro/favorite-button";
 
 /**
  * PANTRY product card — links to /shop/:slug (R5a item 2: the detail page
@@ -19,6 +21,7 @@ import { Surface } from "@/components/ui/surface";
  * shouting IN STOCK.
  */
 export function ProductCard({ product }: { product: Product }) {
+  const { getVertical, getVerticalDisplayName } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.shop as Record<string, string>;
   const pUi = UI.product as Record<string, string>;
@@ -29,17 +32,18 @@ export function ProductCard({ product }: { product: Product }) {
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   return (
-    <Surface variant="raised" interactive className="group flex flex-col focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+    <Surface
+      {...color.data}
+      variant="raised"
+      interactive
+      className="product-card group relative flex flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
       <Link href={`/shop/${product.slug}`} aria-label={isFa ? product.name_fa : product.name_en}>
         <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
           <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
             {(product.sku ?? product.slug).toUpperCase()}.SKU
           </span>
-          <span aria-hidden className="flex gap-1">
-            <span className="h-2 w-2 bg-brand" />
-            <span className="h-2 w-2 bg-mustard" />
-            <span className="h-2 w-2 bg-leaf" />
-          </span>
+          <VerticalPixelMark />
         </div>
         <div
           {...color.data}
@@ -54,6 +58,7 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
         </div>
       </Link>
+      <FavoriteButton slug={product.slug} type="product" className="top-12" />
 
       <div className="flex flex-1 flex-col p-4">
         <Link href={`/shop/${product.slug}`} className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">

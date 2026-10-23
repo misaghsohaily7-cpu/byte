@@ -6,6 +6,8 @@ import { ThemeProvider } from "@/components/system/theme-provider";
 import { LanguageProvider } from "@/context/language-context";
 import { FavoritesProvider } from "@/context/favorites-context";
 import { CartProvider } from "@/context/cart-context";
+import { UsernameCompletionGate } from "@/components/auth/username-completion-gate";
+import { LocaleDigitLocalizer } from "@/components/system/locale-digit-localizer";
 
 /**
  * Global client providers (R2 migration — formerly wrapped inside
@@ -18,8 +20,11 @@ export function Providers({ children }: { children: ReactNode }) {
     <SessionProvider>
       <ThemeProvider>
         <LanguageProvider>
+          <LocaleDigitLocalizer />
           <FavoritesProvider>
-            <CartProvider>{children}</CartProvider>
+            <CartProvider>
+              <UsernameCompletionGate>{children}</UsernameCompletionGate>
+            </CartProvider>
           </FavoritesProvider>
         </LanguageProvider>
       </ThemeProvider>

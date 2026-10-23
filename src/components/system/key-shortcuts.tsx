@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getRandomVariation } from "@/data/client";
+import { useContent } from "@/data/client";
 
 /**
  * Global terminal reflexes (R2 — moved out of the old HashRouter shell):
@@ -12,6 +12,7 @@ import { getRandomVariation } from "@/data/client";
  * contenteditables or with modifiers held (no Cmd+R ambush).
  */
 export function KeyShortcuts() {
+  const { getRandomVariation } = useContent();
   const router = useRouter();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -33,6 +34,6 @@ export function KeyShortcuts() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [router]);
+  }, [router, getRandomVariation]);
   return null;
 }

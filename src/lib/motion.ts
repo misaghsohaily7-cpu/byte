@@ -81,12 +81,15 @@ const BURST_COLORS = [
  */
 export async function pixelBurst(anchor: HTMLElement | null): Promise<void> {
   if (!anchor || prefersReducedMotion()) return;
-  const gsap = await loadMotion();
-  if (!gsap || !anchor.isConnected) return;
-
+  // Capture the click point before awaiting the lazy GSAP chunk. Some callers
+  // replace their trigger immediately (e.g. ADD TO CART becomes a stepper),
+  // but the burst should still launch from the original button position.
   const rect = anchor.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
+
+  const gsap = await loadMotion();
+  if (!gsap) return;
 
   const layer = document.createElement("div");
   layer.setAttribute("aria-hidden", "true");

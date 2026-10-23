@@ -7,98 +7,171 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
-import { useFavorites } from "@/context/favorites-context";
-import { UI } from "@/data/client";
+import { UI, useContent } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
-import { CartLink } from "@/components/layout/cart-link";
 import { AccountMenu } from "@/components/layout/account-menu";
-import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Input } from "@/components/ui/input";
-import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { ByteBrandLogo } from "@/components/brand/byte-brand-logo";
 import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
 import { cn } from "@/lib/utils";
+import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
 import {
   PRIMARY_NAV,
+  getHeaderSubmenuItems,
   isNavActive,
+  type HeaderSubmenuItem,
   type PrimaryNavKey,
 } from "@/lib/header-nav";
-import type { AccountRole, AccountView } from "@/lib/account-nav";
-
-const JWT_ROLES: ReadonlySet<string> = new Set(["admin", "editor", "staff", "user"]);
+import type { AccountView } from "@/lib/account-nav";
 
 const HEADER_KEY =
   "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border-2 border-ink bg-surface px-2 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand hover:text-ink-on-accent";
+const HEADER_DROPDOWN = "min-w-52 max-w-[calc(100vw-1rem)] border-2 border-ink bg-cream p-1 font-mono text-start shadow-hard";
 
-function HeaderKey({
-  href,
+const NAV_ITEM_ICONS: Record<NonNullable<HeaderSubmenuItem["icon"]>, ByteIconName> = {
+  recipes: "recipes",
+  products: "shop",
+  articles: "articles",
+  club: "club",
+  tools: "tools",
+  about: "about",
+  contact: "contact",
+};
+
+function HeaderDropdown({
   label,
+  href,
   icon,
   active,
-  badge,
-  iconOnly = false,
-  iconClassName,
+  items,
+  isFa,
+  pathname,
   className,
 }: {
-  href: string;
   label: string;
-  icon: ByteIconName;
-  active?: boolean;
-  badge?: number;
-  iconOnly?: boolean;
-  iconClassName?: string;
+  href: string;
+  icon: ByteIconName | null;
+  active: boolean;
+  items: HeaderSubmenuItem[];
+  isFa: boolean;
+  pathname: string;
   className?: string;
 }) {
+  const dir = isFa ? "rtl" : "ltr";
+
+  function itemContent(item: HeaderSubmenuItem) {
+    const ToolIcon = item.calculatorIcon ? CALCULATOR_ICONS[item.calculatorIcon] : null;
+    return (
+      <>
+        {item.verticalColor ? (
+          <span
+            aria-hidden
+            data-vertical={item.verticalColor}
+            className="size-2 shrink-0 border border-ink bg-[var(--vertical-primary)]"
+          />
+        ) : ToolIcon ? (
+          <ToolIcon aria-hidden className="size-4 shrink-0" />
+        ) : item.icon ? (
+          <ByteIcon name={NAV_ITEM_ICONS[item.icon]} className="size-4 shrink-0" />
+        ) : null}
+        <span className="min-w-0 flex-1 text-start">{item.label}</span>
+        {item.status && (
+          <span className="shrink-0 border border-ink/30 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-ink-soft">
+            {item.status}
+          </span>
+        )}
+      </>
+    );
+  }
+
   return (
-    <Link
-      href={href}
-      aria-label={typeof badge === "number" && badge > 0 ? `${label} (${badge})` : label}
-      title={label}
-      aria-current={active ? "page" : undefined}
-      className={cn(HEADER_KEY, active && "translate-x-0.5 translate-y-0.5 bg-mustard shadow-none", className)}
-    >
-      <ByteIcon name={icon} className={cn("h-5 w-5", iconClassName)} />
-      {!iconOnly && <span className="text-[11px] font-semibold">{label}</span>}
-      {typeof badge === "number" && badge > 0 && (
-        <span
-          dir="ltr"
-          className="absolute -end-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center border-2 border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink-on-accent shadow-hard-sm"
-        >
-          {badge}
-        </span>
-      )}
-    </Link>
+    <div dir={dir} className="group/header-dropdown relative">
+      <Link
+        href={href}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        title={label}
+        className={cn(
+          HEADER_KEY,
+          "group/trigger px-2 text-[11px] xl:px-2 2xl:px-3",
+          active && "translate-x-0.5 translate-y-0.5 bg-mustard shadow-none",
+          className,
+        )}
+      >
+        {icon && <ByteIcon name={icon} className="size-5" />}
+        <span className="text-[11px] font-semibold">{label}</span>
+        <ByteIcon
+          name="down"
+          className="size-3.5 transition-transform duration-200 group-hover/header-dropdown:rotate-180 group-focus-within/header-dropdown:rotate-180"
+        />
+      </Link>
+      <div className="invisible pointer-events-none absolute start-0 top-full z-[60] w-max max-w-[calc(100vw-1rem)] pt-1.5 opacity-0 transition-[opacity,visibility] duration-150 group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100">
+        <div className={HEADER_DROPDOWN} role="group" aria-label={`${label} submenu`}>
+          {items.map((item, index) => item.href ? (
+            <Link
+              key={item.key}
+              href={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none",
+                index === 1 && "border-t border-line",
+              )}
+            >
+              {itemContent(item)}
+            </Link>
+          ) : (
+            <span
+              key={item.key}
+              aria-disabled="true"
+              className="flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink-soft opacity-60"
+            >
+              {itemContent(item)}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
-export function Header({ account }: { account?: AccountView | null }) {
+export function Header() {
   const { t, isFa, toggle } = useLanguage();
+  const { getVerticals } = useContent();
+  const verticals = getVerticals();
   const ui = UI.header as Record<string, string>;
   const clubUi = UI.club as Record<string, string>;
   const searchUi = UI.search as Record<string, string>;
-  const favs = UI.favorites as Record<string, string>;
-  const auth = UI.auth as Record<string, string>;
   const pathname = usePathname();
   const router = useRouter();
-  const { count: favCount } = useFavorites();
   const { status, data: session } = useSession();
+  const [resolvedAccount, setResolvedAccount] = useState<{
+    sessionId: string;
+    account: AccountView;
+  } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const effective: AccountView | null =
-    status === "unauthenticated"
-      ? null
-      : account ??
-        (status === "authenticated" && session?.user
-          ? {
-              role: (JWT_ROLES.has(session.user.role) ? session.user.role : "user") as AccountRole,
-              isPartner: false,
-              email: session.user.email ?? "",
-              isCreator: session.user.role === "influencer",
-            }
-          : null);
+  useEffect(() => {
+    let cancelled = false;
+    const sessionId = session?.user?.id;
+    if (status === "authenticated" && sessionId) {
+      void fetch("/api/me/navigation", { cache: "no-store" })
+        .then(async (response) => response.ok ? response.json() as Promise<AccountView> : null)
+        .then((value) => {
+          if (!cancelled) setResolvedAccount(value ? { sessionId, account: value } : null);
+        })
+        .catch(() => { if (!cancelled) setResolvedAccount(null); });
+    }
+    return () => { cancelled = true; };
+  }, [status, session?.user?.id]);
+
+  const sessionId = session?.user?.id;
+  const effective = status === "authenticated" && resolvedAccount && sessionId === resolvedAccount.sessionId
+    ? resolvedAccount.account
+    : null;
 
   const navLabel: Record<PrimaryNavKey, string> = {
     recipes: t(ui, "recipes"),
@@ -162,10 +235,9 @@ export function Header({ account }: { account?: AccountView | null }) {
           <Link
             href="/"
             aria-label="BYTE home"
-            className="flex h-11 shrink-0 items-center gap-2 border-2 border-transparent px-1 text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="flex h-14 shrink-0 items-center gap-2 border-2 border-transparent px-1 text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <PixelCrumb decorative size={28} />
-            <ByteWordmark size={24} className="font-display text-xl font-bold sm:text-2xl" />
+            <ByteBrandLogo />
           </Link>
 
           {/* center nav */}
@@ -173,16 +245,32 @@ export function Header({ account }: { account?: AccountView | null }) {
             {PRIMARY_NAV.map((item) => {
               const active = isNavActive(item.key, pathname);
               return (
-                <HeaderKey
+                <HeaderDropdown
                   key={item.key}
-                  href={item.to}
                   label={navLabel[item.key]}
+                  href={item.to}
                   icon={navIcon[item.key]}
                   active={active}
+                  items={getHeaderSubmenuItems(item.key, isFa, verticals)}
+                  isFa={isFa}
+                  pathname={pathname}
                   className="px-2 text-[11px] xl:px-2 2xl:px-3"
                 />
               );
             })}
+            <HeaderDropdown
+              label={t(ui, "us")}
+              href="/about"
+              icon={null}
+              active={pathname === "/about" || pathname.startsWith("/about/") || pathname === "/contact" || pathname.startsWith("/contact/")}
+              items={[
+                { key: "about", href: "/about", label: t(ui, "about_us"), icon: "about" },
+                { key: "contact", href: "/contact", label: t(ui, "contact_us"), icon: "contact" },
+              ]}
+              isFa={isFa}
+              pathname={pathname}
+              className="px-2 text-[11px] xl:px-2 2xl:px-3"
+            />
           </nav>
 
           {/* action rail */}
@@ -244,36 +332,10 @@ export function Header({ account }: { account?: AccountView | null }) {
                 </div>
               </form>
 
-              {effective ? (
-                <AccountMenu
-                  account={effective}
-                  iconOnly
-                  className="hidden !h-10 !w-10 !rounded-none !border-2 !border-ink !bg-surface !px-0 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard xl:flex"
-                />
-              ) : (
-                <HeaderKey
-                  href="/login"
-                  label={t(auth, "signin_short")}
-                  icon="account"
-                  active={pathname === "/login" || pathname === "/register"}
-                  iconOnly
-                  className="hidden !h-10 !min-h-10 !w-10 !px-0 xl:inline-flex"
-                />
-              )}
-
-              <CartLink
-                className="!h-10 !w-10 !shrink-0 !rounded-none !border-2 !border-ink !bg-surface !p-0 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard hover:!text-ink-on-accent hover:[&>svg]:!text-ink-on-accent hidden xl:inline-flex"
-              />
-
-              <HeaderKey
-                href="/favorites"
-                label={t(favs, "label")}
-                icon="favorites"
-                active={pathname === "/favorites"}
-                badge={favCount}
+              <AccountMenu
+                account={effective}
                 iconOnly
-                iconClassName="text-brand"
-                className="!h-10 !min-h-10 !w-10 !px-0 hidden xl:inline-flex"
+                className="hidden !h-10 !w-10 !rounded-none !border-2 !border-ink !bg-surface !px-0 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard xl:flex"
               />
 
               <button

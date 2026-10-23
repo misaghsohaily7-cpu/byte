@@ -37,6 +37,12 @@ export type IngredientRow = {
   nutritionUpdatedAt: string | null;
 };
 
+/** Water factors matter only for bakery/pastry formula rows classified as LIQUIDS. */
+export function usesDoughWaterFactor(row: Pick<IngredientRow, "verticalIds" | "defaultGroupJson">): boolean {
+  return (row.verticalIds.includes("bakery") && row.defaultGroupJson?.bakery === "LIQUIDS") ||
+    (row.verticalIds.includes("pastry") && row.defaultGroupJson?.pastry === "LIQUIDS");
+}
+
 export type VerticalOpt = { id: string; nameFa: string; nameEn: string };
 export type TagOpt = { id: string; slug: string; nameFa: string; nameEn: string; group: string | null };
 
@@ -47,7 +53,7 @@ export type TagOpt = { id: string; slug: string; nameFa: string; nameEn: string;
  * string); this list is the editable set. */
 export const TYPES = [
   "flour", "water", "salt", "leaven", "fat", "additive",
-  "dairy", "egg", "fruit", "grain", "herb", "legume", "liquid",
+  "dairy", "egg", "fruit", "grain", "herb", "seed", "legume", "liquid",
   "nut", "produce", "protein", "spice", "sweetener", "other",
 ];
 

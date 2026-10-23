@@ -16,6 +16,7 @@ export function AdminSetupForm() {
   const [setupToken, setSetupToken] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showToken, setShowToken] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -27,7 +28,8 @@ export function AdminSetupForm() {
     setup_token_invalid: "Setup token rejected — paste it again (trim happens server-side).",
     setup_locked: "Setup is locked — an admin already exists.",
     email_taken: "That email is already registered.",
-    invalid_input: "Check the fields — name ≥2 chars, valid email, password ≥8 chars.",
+    username_taken: "That username is already registered.",
+    invalid_input: "Check all fields, including a username of 3–30 lowercase letters, numbers, or underscores.",
     server_error: "Server error — check dev.log and retry.",
   };
 
@@ -42,6 +44,7 @@ export function AdminSetupForm() {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim(),
+          username: username.trim(),
           password: password,
           setupToken: setupToken.trim(),
         }),
@@ -90,7 +93,7 @@ export function AdminSetupForm() {
       <div className="w-full max-w-sm">
         <div className="mb-4">
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-ink-soft">
-            BYTE // ADMIN // FIRST-RUN
+            BYTE · ADMIN · FIRST-RUN
           </span>
         </div>
         <form
@@ -158,6 +161,27 @@ export function AdminSetupForm() {
               onChange={(e) => setEmail(e.target.value)}
               className="h-10 border-2 border-ink bg-cream font-mono text-sm"
               required
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="setup-username" className="font-mono text-xs uppercase tracking-wider">
+              Public username
+            </Label>
+            <Input
+              id="setup-username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              dir="ltr"
+              placeholder="byte_admin"
+              className="h-10 border-2 border-ink bg-cream font-mono text-sm"
+              required
+              minLength={3}
+              maxLength={30}
             />
           </div>
 

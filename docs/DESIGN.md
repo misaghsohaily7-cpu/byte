@@ -29,7 +29,8 @@ warm cream by day, warm night by switch.
 | `--color-brand`  | `#e8432d` | bright red accent, focus ring, wordmark dot     |
 | `--color-brand-deep` | `#c2321f` | accessible red key fill / pressed state          |
 | `--color-mustard`| `#f2b72e` | highlights, schedule pips, key caps             |
-| `--color-leaf`   | `#2e9c5c` | success / vegan / checked / drinks vertical     |
+| `--color-leaf`   | `#2e9c5c` | success / vegan / checked                       |
+| drinks vertical  | `#2d718f` | dark theme `#74bdd7`; light text on primary      |
 | `--color-leaf-deep` | `#1e7a45` | leaf hover                                    |
 | `--color-crust`  | `#7a4a2b` | CRUMB art brown                                 |
 | `--color-olive`  | `#7e7c3f` | chart series                                    |

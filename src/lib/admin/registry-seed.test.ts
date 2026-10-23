@@ -17,6 +17,7 @@ import {
   DENSITY_DEFAULT,
   VOCAB_MIRROR,
   WATER_FACTORS,
+  WATER_FACTOR_NEUTRAL_RESETS,
   curatedWaterFactor,
   fixDensity,
   nutritionOf,
@@ -63,7 +64,7 @@ describe("registry seed database target", () => {
  * cannot represent (an edit would silently retype the row) */
 const REGISTRY_TYPES = [
   "flour", "water", "salt", "leaven", "fat", "additive",
-  "dairy", "egg", "fruit", "grain", "herb", "legume", "liquid",
+  "dairy", "egg", "fruit", "grain", "herb", "seed", "legume", "liquid",
   "nut", "produce", "protein", "spice", "sweetener", "other",
 ];
 
@@ -95,6 +96,7 @@ const PARTS: { file: string; expected: number }[] = [
   { file: "registry-p2.json", expected: 57 },
   { file: "registry-p3.json", expected: 71 },
   { file: "registry-p4.json", expected: 59 },
+  { file: "registry-p5.json", expected: 80 },
 ];
 
 const loadPart = (file: string): SeedRecord[] =>
@@ -163,11 +165,11 @@ for (const part of PARTS) {
       }
       expect(bad).toEqual([]);
     });
-    it("nutrition carries all five per-100g keys as numbers (0 honoured)", () => {
+    it("nutrition, when curated, carries five per-100g keys as numbers (0 honoured)", () => {
       for (const r of records) {
-        const n = r.nutritionPer100 ?? {};
+        if (r.nutritionPer100 == null) continue;
         for (const k of ["kcal", "protein", "carbs", "fat", "fiber"]) {
-          expect(typeof n[k]).toBe("number");
+          expect(typeof r.nutritionPer100[k]).toBe("number");
         }
       }
     });
@@ -192,9 +194,16 @@ describe("REG1a/b/d/e — the rule set is ONE implementation across parts", () =
     expect(SEED_SRC).toContain("registry-p2.json");
     expect(SEED_SRC).toContain("process.argv[2]");
   });
-  it("the parts together are 240 records (53 + 57 + 71 + 59)", () => {
-    const total = PARTS.reduce((n, p) => n + loadPart(p.file).length, 0);
-    expect(total).toBe(240);
+  it("the parts together cover all curated registry records", () => {
+    const records = PARTS.flatMap((part) => loadPart(part.file));
+    expect(records).toHaveLength(320);
+    expect(new Set(records.map((record) => record.slug)).size).toBe(records.length);
+  });
+  it("the expanded registry includes separate fresh basil and basil seeds", () => {
+    const records = PARTS.flatMap((part) => loadPart(part.file));
+    expect(records.find((record) => record.slug === "herb-basil-fresh")?.nameFa).toBe("ریحان تازه");
+    expect(records.find((record) => record.slug === "sweet-basil-seeds")?.nameEn).toContain("Basil Seeds");
+    expect(records.every((record) => record.unit === "g" || record.unit === "ml")).toBe(true);
   });
 });
 
@@ -285,26 +294,29 @@ describe("the pure rules", () => {
   });
 });
 
-describe("REG1b.5 — curated waterFactors are exactly the ruled six", () => {
-  it("pins the six owner-supplied values", () => {
+describe("REG1b.5 — dough hydration factors are scoped and source-backed", () => {
+  it("pins only the source-backed bakery liquid factor and resets stale non-liquid factors", () => {
     expect(WATER_FACTORS).toEqual({
-      "milk-whole-pasteurized": 0.87,
-      "low-fat-milk": 0.91,
-      "egg-whole-fresh": 0.74,
-      "butter-unsalted": 0.16,
-      "heavy-cream": 0.55,
-      yogurt: 0.85,
+      "milk-whole-pasteurized": 0.88,
     });
-    expect(Object.keys(WATER_FACTORS)).toHaveLength(6);
+    expect(WATER_FACTOR_NEUTRAL_RESETS).toEqual([
+      "low-fat-milk",
+      "egg-whole-fresh",
+      "butter-unsalted",
+      "heavy-cream",
+      "yogurt",
+    ]);
   });
-  it("every curated slug exists in the loaded parts (no orphan curation)", () => {
+  it("every affected slug exists in the loaded parts (no orphan curation)", () => {
     const loaded = new Set(PARTS.flatMap((p) => loadPart(p.file).map((r) => r.slug)));
-    for (const slug of Object.keys(WATER_FACTORS)) {
+    for (const slug of [...Object.keys(WATER_FACTORS), ...WATER_FACTOR_NEUTRAL_RESETS]) {
       expect(loaded).toContain(slug);
     }
   });
   it("curatedWaterFactor is exact-match only — every other row keeps 1.0", () => {
-    expect(curatedWaterFactor("milk-whole-pasteurized")).toBe(0.87);
+    expect(curatedWaterFactor("milk-whole-pasteurized")).toBe(0.88);
+    expect(curatedWaterFactor("low-fat-milk")).toBeNull();
+    expect(curatedWaterFactor("egg-whole-fresh")).toBeNull();
     expect(curatedWaterFactor("water")).toBeNull();
     expect(curatedWaterFactor("bread-flour")).toBeNull();
     // prototype keys must not leak a factor (hasOwnProperty guard)

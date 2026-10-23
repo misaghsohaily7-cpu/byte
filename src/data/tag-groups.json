@@ -1,0 +1,151 @@
+{
+  "dietary": [
+    ["gluten-free", "بدون گلوتن", "Gluten-Free"],
+    ["vegan", "وگان", "Vegan"],
+    ["vegetarian", "گیاه‌خوار", "Vegetarian"],
+    ["dairy-free", "بدون لبنیات", "Dairy-Free"],
+    ["sugar-free", "بدون شکر", "Sugar-Free"],
+    ["high-protein", "پرپروتئین", "High-Protein"],
+    ["ketogenic", "کتوژنیک", "Ketogenic"],
+    ["low-fodmap", "کم FODMAP", "Low-FODMAP"],
+    ["renal-safe", "مناسب سلامت کلیه", "Renal-Safe"],
+    ["low-glycemic", "شاخص گلیسمی پایین", "Low-Glycemic"],
+    ["keto", "کتوژنیک", "Keto"]
+  ],
+  "allergen": [
+    ["gluten", "گلوتن", "Gluten"],
+    ["crustacean", "سخت‌پوستان", "Crustacean"],
+    ["egg", "تخم‌مرغ", "Egg"],
+    ["fish", "ماهی", "Fish"],
+    ["peanut", "بادام‌زمینی", "Peanut"],
+    ["soy", "سویا", "Soy"],
+    ["milk", "شیر", "Milk"],
+    ["tree-nut", "مغزهای درختی", "Tree Nut"],
+    ["celery", "کرفس", "Celery"],
+    ["mustard", "خردل", "Mustard"],
+    ["sesame", "کنجد", "Sesame"],
+    ["sulfite", "سولفیت‌ها", "Sulfites"],
+    ["lupin", "لوپین", "Lupin"],
+    ["mollusk", "نرم‌تنان", "Mollusk"]
+  ],
+  "heritage": [
+    ["neapolitan", "ناپلی", "Neapolitan"],
+    ["italian", "ایتالیایی", "Italian"],
+    ["iranian", "ایرانی", "Iranian"],
+    ["levantine", "شامی", "Levantine"],
+    ["mexican", "مکزیکی", "Mexican"],
+    ["japanese", "ژاپنی", "Japanese"],
+    ["french", "فرانسوی", "French"],
+    ["indian", "هندی", "Indian"],
+    ["chinese", "چینی", "Chinese"],
+    ["korean", "کره‌ای", "Korean"],
+    ["thai", "تایلندی", "Thai"],
+    ["turkish", "ترکی", "Turkish"],
+    ["greek", "یونانی", "Greek"],
+    ["american", "آمریکایی", "American"],
+    ["mediterranean", "مدیترانه‌ای", "Mediterranean"],
+    ["middle-eastern", "خاورمیانه‌ای", "Middle Eastern"],
+    ["spanish", "اسپانیایی", "Spanish"]
+  ],
+  "occasion": [
+    ["weeknight", "شام روزهای هفته", "Weeknight"],
+    ["banquet", "مهمانی", "Banquet"],
+    ["picnic", "پیک‌نیک", "Picnic"],
+    ["post-workout", "پس از تمرین", "Post-Workout"]
+  ],
+  "main-ingredient": [
+    ["chicken", "مرغ", "Chicken"],
+    ["beef", "گوشت گاو", "Beef"],
+    ["lamb", "گوشت بره", "Lamb"],
+    ["fish-main", "ماهی", "Fish"],
+    ["seafood", "میگو و دریایی", "Seafood"],
+    ["tomato", "گوجه‌فرنگی", "Tomato"],
+    ["mushroom", "قارچ", "Mushroom"],
+    ["spinach", "اسفناج", "Spinach"],
+    ["egg-main", "تخم‌مرغ", "Egg"],
+    ["cheese", "پنیر", "Cheese"],
+    ["chocolate", "شکلات", "Chocolate"],
+    ["nuts", "آجیل", "Nuts"],
+    ["potato", "سیب‌زمینی", "Potato"],
+    ["rice", "برنج", "Rice"],
+    ["pasta", "پاستا", "Pasta"],
+    ["beans", "لوبیا", "Beans"],
+    ["lentils", "عدس", "Lentils"],
+    ["tofu", "توفو", "Tofu"]
+  ],
+  "season": [
+    ["spring", "بهار", "Spring"],
+    ["summer", "تابستان", "Summer"],
+    ["autumn", "پاییز", "Autumn"],
+    ["winter", "زمستان", "Winter"]
+  ],
+  "meal-time": [
+    ["breakfast", "صبحانه", "Breakfast"],
+    ["lunch", "ناهار", "Lunch"],
+    ["dinner", "شام", "Dinner"],
+    ["snack", "میان‌وعده", "Snack"]
+  ],
+  "cost": [
+    ["budget", "اقتصادی", "Budget"],
+    ["mid", "متوسط", "Mid"],
+    ["premium", "ویژه", "Premium"]
+  ],
+  "article-type": [
+    ["guide", "راهنما", "Guide"],
+    ["history", "تاریخ", "History"],
+    ["food-science", "علم غذا", "Food Science"],
+    ["interview", "گفت‌وگو", "Interview"],
+    ["review", "بررسی", "Review"]
+  ],
+  "hydration": [
+    ["hyd-under-60", "آب‌دهی کمتر از ۶۰٪", "Under 60%"],
+    ["hyd-60-64", "آب‌دهی ۶۰ تا ۶۴٪", "60–64%"],
+    ["hyd-65-69", "آب‌دهی ۶۵ تا ۶۹٪", "65–69%"],
+    ["hyd-70-plus", "آب‌دهی ۷۰٪ و بیشتر", "70%+"],
+    ["hydration", "آب‌دهی", "Hydration"]
+  ],
+  "technique": [
+    ["fermented", "تخمیرشده", "Fermented"],
+    ["fermentation", "تخمیر", "Fermentation"],
+    ["sous-vide", "سووید", "Sous-vide"],
+    ["no-knead", "بدون ورز", "No-knead"],
+    ["laminated", "لایه‌ای", "Laminated"],
+    ["cold-ferment", "تخمیر سرد", "Cold ferment"],
+    ["wood-oven", "تنور هیزمی", "Wood oven"],
+    ["grilled", "کبابی", "Grilled"],
+    ["roasted", "برشته و تنوری", "Roasted"],
+    ["fried", "سرخ‌شده", "Fried"],
+    ["steamed", "بخارپز", "Steamed"],
+    ["braised", "آرام‌پز در مایع", "Braised"],
+    ["poached", "پخته در مایع", "Poached"],
+    ["slow-cooked", "پخت آرام", "Slow-cooked"],
+    ["air-fryer", "سرخ‌کن بدون روغن", "Air fryer"]
+  ],
+  "time": [
+    ["under-15", "کمتر از ۱۵ دقیقه", "Under 15 min"],
+    ["under-30", "کمتر از ۳۰ دقیقه", "Under 30 min"],
+    ["under-60", "کمتر از ۶۰ دقیقه", "Under 60 min"],
+    ["meal-prep", "آماده‌سازی وعده", "Meal prep"],
+    ["make-ahead", "آماده‌سازی از قبل", "Make ahead"],
+    ["one-bowl", "یک‌کاسه‌ای", "One bowl"],
+    ["overnight", "یک‌شبه", "Overnight"]
+  ],
+  "difficulty": [
+    ["beginner", "مبتدی", "Beginner"],
+    ["intermediate", "متوسط", "Intermediate"],
+    ["advanced", "پیشرفته", "Advanced"],
+    ["professional", "حرفه‌ای", "Professional"]
+  ],
+  "topic": [
+    ["bread", "نان", "Bread"],
+    ["coffee", "قهوه", "Coffee"],
+    ["dough", "خمیر", "Dough"],
+    ["flatbread", "نان تخت", "Flatbread"],
+    ["flour", "آرد", "Flour"],
+    ["ingredients", "مواد اولیه", "Ingredients"],
+    ["olive-oil", "روغن زیتون", "Olive oil"],
+    ["pizza", "پیتزا", "Pizza"],
+    ["planning", "برنامه‌ریزی", "Planning"],
+    ["theory", "تئوری", "Theory"]
+  ]
+}

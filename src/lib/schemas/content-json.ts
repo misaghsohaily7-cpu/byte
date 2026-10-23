@@ -226,6 +226,59 @@ export const ServeParamsSchema = z.object({
   note_en: cell(ROW_CAPS.swapNote),
 });
 
+/** Optional oven guidance stored in RecipeVariation.bakingProfileJson. */
+export const BakingProfileSchema = z.object({
+  tempC: z.number().min(0).max(500).optional().nullable(),
+  timeMin: z.number().min(0).max(600).optional().nullable(),
+  note: z.string().max(1000).optional().nullable(),
+});
+
+export type BakingProfile = {
+  tempC?: number;
+  timeMin?: number;
+  note?: string;
+};
+
+/** Public-safe mapper for the existing variation baking-profile JSON column. */
+export function sanitizeBakingProfile(raw: unknown): BakingProfile | undefined {
+  const parsed = BakingProfileSchema.safeParse(raw);
+  if (!parsed.success) return undefined;
+  const profile: BakingProfile = {};
+  if (typeof parsed.data.tempC === "number") profile.tempC = parsed.data.tempC;
+  if (typeof parsed.data.timeMin === "number") profile.timeMin = parsed.data.timeMin;
+  if (typeof parsed.data.note === "string" && parsed.data.note.trim()) profile.note = parsed.data.note.trim();
+  return Object.keys(profile).length ? profile : undefined;
+}
+
+export const MODE_STAGE_VALUES = [
+  "prep", "heat", "cook", "rest", "serve", "mix", "ferment", "shape", "proof",
+  "preheat", "bake", "cool", "bloom", "pour", "steep", "finish", "build", "shake",
+  "stir", "blend", "strain", "garnish",
+] as const;
+
+/** Shared write/read contract for legacy and guided-mode recipe steps. */
+export const GuidedStepSchema = z.object({
+  text_fa: z.string().max(4000).default(""),
+  text_en: z.string().max(4000).default(""),
+  image: z.string().max(300).optional(),
+  timer_min: z.number().int().min(0).max(6000).optional(),
+  mode_stage: z.enum(MODE_STAGE_VALUES).optional(),
+  duration_seconds: z.number().int().min(1).max(86400).optional(),
+  water_add_g: z.number().min(0).max(200000).optional(),
+  is_pro_tip: z.boolean().optional(),
+});
+
+export type GuidedStep = z.infer<typeof GuidedStepSchema>;
+
+/** Read-side whitelist; invalid rows are ignored while legacy minute timers survive. */
+export function sanitizeGuidedSteps(raw: unknown): GuidedStep[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((row): GuidedStep[] => {
+    const parsed = GuidedStepSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* read-side output shapes (what the public payload carries)           */
 /* ------------------------------------------------------------------ */

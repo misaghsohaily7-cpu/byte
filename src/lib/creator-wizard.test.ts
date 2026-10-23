@@ -25,7 +25,7 @@ import {
 
 const complete: WizardState = {
   currentStep: 3,
-  basics: { photo: "/x.jpg", titleEn: "Nan", titleFa: "نان", vertical: "bakery", description: "" },
+  basics: { photo: "/x.jpg", titleEn: "Nan", titleFa: "نان", vertical: "bakery", description: "", servings: 4, secondaryVerticalIds: [] },
   ingredients: [
     { ingredientId: "flour", amount: 250, unit: "g" },
     { ingredientId: "water", amount: 160, unit: "ml" },
@@ -112,9 +112,17 @@ describe("I5 — step 3 steps", () => {
 });
 
 describe("I5 — submit payload", () => {
+  it("keeps the selected serving count and deduplicates secondary worlds", () => {
+    const state = { ...complete, basics: { ...complete.basics, servings: 6, secondaryVerticalIds: ["cooking", "cooking", "bakery"] } };
+    expect(toSubmitPayload(state).servings).toBe(6);
+    expect(toSubmitPayload(state).secondaryVerticalIds).toEqual(["cooking"]);
+    expect(stepComplete({ ...state, basics: { ...state.basics, servings: 0 } }, 1)).toBe(false);
+  });
   it("21/24. builds the payload (slug, image, step images; no client approvalStatus)", () => {
     const p = toSubmitPayload(complete);
     expect(p).toEqual({
+      servings: 4,
+      secondaryVerticalIds: [],
       titleFa: "نان",
       titleEn: "Nan",
       verticalId: "bakery",

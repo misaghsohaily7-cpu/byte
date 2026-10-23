@@ -83,6 +83,17 @@ describe("ONT3a — parseNutrients handles both payload shapes", () => {
       fiber: null,
     });
   });
+  it("Foundation energy prefers Atwater specific, then general; it does not guess from kJ", () => {
+    expect(parseNutrients({
+      foodNutrients: [
+        { nutrient: { id: 2047, unitName: "kcal" }, amount: 357.0648 },
+        { nutrient: { id: 2048, unitName: "kcal" }, amount: 365.610744 },
+      ],
+    }).kcal).toBe(365.610744);
+    expect(parseNutrients({
+      foodNutrients: [{ nutrient: { id: 2047, unitName: "kcal" }, amount: 357.0648 }],
+    }).kcal).toBe(357.0648);
+  });
   it("empty foodNutrients → every panel key null", () => {
     expect(parseNutrients({ fdcId: 1, foodNutrients: [] })).toEqual({
       kcal: null,

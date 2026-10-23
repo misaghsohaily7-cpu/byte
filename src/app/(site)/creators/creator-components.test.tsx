@@ -35,6 +35,7 @@ const content = {
 const creator: CreatorPublic = {
   id: "u1",
   name: "Chef Test",
+  username: "chef_test",
   instagramHandle: "chef_test",
   instagramFollowers: 50000,
   bioFa: "سرآشپز و تولیدکننده محتوای غذایی",

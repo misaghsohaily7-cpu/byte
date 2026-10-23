@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { requirePanelOrInfluencer } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { getStorage, safeKey } from "@/lib/storage";
+import { validateUploadWithBytes } from "@/lib/upload/validate";
 
 /**
  * /api/admin/media (R4c-1) — media library API. Panel gated.
@@ -15,20 +16,6 @@ import { getStorage, safeKey } from "@/lib/storage";
  */
 
 const MAX_SIZE = 5 * 1024 * 1024;
-
-/** Magic-byte sniffing — trust the bytes, never the filename. */
-function sniffImage(buf: Buffer): "image/jpeg" | "image/png" | "image/webp" | null {
-  if (buf.length < 12) return null;
-  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image/jpeg";
-  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return "image/png";
-  if (
-    buf.subarray(0, 4).toString("ascii") === "RIFF" &&
-    buf.subarray(8, 12).toString("ascii") === "WEBP"
-  ) {
-    return "image/webp";
-  }
-  return null;
-}
 
 export async function GET(request: Request) {
   const guard = await requirePanelOrInfluencer();
@@ -65,6 +52,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const guard = await requirePanelOrInfluencer();
   if (!guard.ok) return guard.res;
+  let orphanedUpload: { storage: ReturnType<typeof getStorage>; key: string } | undefined;
   try {
     const form = await request.formData();
     const file = form.get("file");
@@ -75,32 +63,48 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "too_large", max: MAX_SIZE }, { status: 413 });
     }
     const buf = Buffer.from(await file.arrayBuffer());
-    const mime = sniffImage(buf);
-    if (!mime) {
-      return NextResponse.json({ error: "unsupported_type" }, { status: 415 });
+    const validation = validateUploadWithBytes({
+      name: file.name,
+      mimeType: file.type,
+      size: file.size,
+      buffer: buf,
+    });
+    if (!validation.ok) {
+      const error = validation.error === "invalid_type" || validation.error === "magic_mismatch"
+        ? "unsupported_type"
+        : validation.error;
+      const status = error === "unsupported_type" ? 415 : error === "too_large" ? 413 : 400;
+      return NextResponse.json({ error }, { status });
     }
     // sharp double-validates the decode + gives dimensions for the grid
     const meta = await sharp(buf).metadata();
-    const key = safeKey(file.name || "upload");
+    const key = safeKey(file.name || "upload", validation.mime);
     const storage = getStorage();
-    const stored = await storage.put(key, buf, mime);
+    const stored = await storage.put(key, buf, validation.mime);
+    orphanedUpload = { storage, key: stored.key };
     const row = await db.media.create({
       data: {
         key: stored.key,
         url: stored.url,
         filename: (file.name || "upload").slice(0, 200),
-        mime,
+        mime: validation.mime,
         size: buf.length,
         width: meta.width ?? null,
         height: meta.height ?? null,
         createdBy: guard.userId,
       },
     });
+    orphanedUpload = undefined;
     return NextResponse.json(
       { ...row, createdAt: row.createdAt.toISOString() },
       { status: 201 },
     );
   } catch (error) {
+    if (orphanedUpload) {
+      await orphanedUpload.storage.delete(orphanedUpload.key).catch((cleanupError) => {
+        console.error("[api/admin/media POST cleanup]", cleanupError);
+      });
+    }
     console.error("[api/admin/media POST]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }

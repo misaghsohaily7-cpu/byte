@@ -31,14 +31,14 @@ const yeast: PickerIngredient = {
   id: "fresh-yeast", nameFa: "مخمر تازه", nameEn: "Fresh yeast", type: "leaven",
   waterFactor: 1, verticalIds: ["bakery"], defaultGroups: { bakery: "LEAVENING" },
 };
-/* REG1b.5/REG1c — three seeded rows with curated waterFactors. The gate is
+/* REG1b.5/REG1c — registry water factors. The gate is
  * the row's bakery GROUP (LIQUIDS counts, weighted by factor), so the
- * dairy-typed milk row now counts at 0.87; butter (FATS) and egg (ADD-INS)
- * carry their factors but never enter the Σ. Registry types: milk "dairy",
+ * dairy-typed milk row counts at 0.88; butter (FATS) and egg (ADD-INS)
+ * never enter the Σ. Registry types: milk "dairy",
  * butter "fat", egg "protein". */
 const milk: PickerIngredient = {
   id: "milk-whole-pasteurized", nameFa: "شیر کامل", nameEn: "Whole milk", type: "dairy",
-  waterFactor: 0.87, verticalIds: ["bakery"], defaultGroups: { bakery: "LIQUIDS" },
+  waterFactor: 0.88, verticalIds: ["bakery"], defaultGroups: { bakery: "LIQUIDS" },
 };
 const butter: PickerIngredient = {
   id: "butter-unsalted", nameFa: "کره", nameEn: "Butter", type: "fat",
@@ -46,7 +46,7 @@ const butter: PickerIngredient = {
 };
 const egg: PickerIngredient = {
   id: "egg-whole-fresh", nameFa: "تخم‌مرغ", nameEn: "Whole egg", type: "protein",
-  waterFactor: 0.74, verticalIds: ["bakery"], defaultGroups: { bakery: "ADD-INS" },
+  waterFactor: 0.76, verticalIds: ["bakery"], defaultGroups: { bakery: "ADD-INS" },
 };
 
 const row = (ing: PickerIngredient, pct: number) => ({
@@ -232,9 +232,9 @@ describe("BakeryBuilder render", () => {
     const html = render([row(farina, 100), row(water, 50)]);
     expect(txt(html)).toContain("hydration (total) 50.0%");
   });
-  it("REG1c hydration — milk 50 (LIQUIDS, dairy-typed, factor 0.87) → total 43.5%", () => {
+  it("REG1c hydration — milk 50 (LIQUIDS, dairy-typed, factor 0.88) → total 44.0%", () => {
     // the REG1b.5 gap, closed: the dairy typing no longer excludes the row
-    expect(txt(render([row(farina, 100), row(milk, 50)])).toLowerCase()).toContain("hydration (total) 43.5%");
+    expect(txt(render([row(farina, 100), row(milk, 50)])).toLowerCase()).toContain("hydration (total) 44.0%");
   });
   it("REG1c hydration — butter 50 (FATS, factor 0.16) → total 0.0%", () => {
     // 50 × 0.16 would be 8.0 — the factor must NOT leak through a non-liquid group
@@ -242,10 +242,10 @@ describe("BakeryBuilder render", () => {
     expect(t).toContain("hydration (total) 0.0%");
     expect(t).not.toContain("8.0%");
   });
-  it("REG1c hydration — egg 50 (ADD-INS, factor 0.74) → total 0.0%", () => {
-    // 50 × 0.74 would be 37.0 — same: an add-in is never a hydration contributor
+  it("REG1c hydration — egg 50 (ADD-INS, factor 0.76) → total 0.0%", () => {
+    // 50 × 0.76 would be 38.0 — same: an add-in is never a hydration contributor
     const t = txt(render([row(farina, 100), row(egg, 50)])).toLowerCase();
     expect(t).toContain("hydration (total) 0.0%");
-    expect(t).not.toContain("37.0%");
+    expect(t).not.toContain("38.0%");
   });
 });

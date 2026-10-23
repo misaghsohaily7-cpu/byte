@@ -1,3 +1,4 @@
+import { catalogSnapshot } from "@/data/catalog-snapshot";
 import { ContentProvider } from "@/data/client";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { PublicShell } from "@/components/layout/public-shell";
@@ -30,7 +31,7 @@ export default async function SiteLayout({
   // viewer-resolved, server-sanitized snapshot).
   const content = await buildSiteSnapshot();
   return (
-    <ContentProvider content={content}>
+    <ContentProvider content={catalogSnapshot(content)}>
       <PublicShell>{children}</PublicShell>
     </ContentProvider>
   );

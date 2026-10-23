@@ -32,6 +32,7 @@ export default async function AdminPanelLayout({
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
   if (!userId) redirect("/admin/login");
+  if (session.user.usernameRequired) redirect("/account/complete-username?next=%2Fadmin");
 
   // R5a: live role + session-version gate (password change elsewhere bounces)
   const live = await getLiveUser(userId);

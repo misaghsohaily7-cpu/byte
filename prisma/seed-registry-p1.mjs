@@ -120,27 +120,28 @@ const isMainModule = pathToFileURL(process.argv[1]).href === import.meta.url;
 /**
  * REG1b.5 — CURATED waterFactors (owner ruling; data-entry, not fabrication).
  *
- * `Ingredient.waterFactor` is the water-contribution factor for HYDRATION
- * math (registry DATA — never hardcoded in components). These six rows were
- * loaded at the schema default 1.0; the owner supplied the real values.
- * Every OTHER row keeps the 1.0 default on purpose: a factor is written here
- * only when a human curated it (G1 — no invented numbers).
+ * `Ingredient.waterFactor` is a dough-hydration adjustment, not nutrition.
+ * It is read only by the bakery formula when a row's bakery group is
+ * `LIQUIDS`. The milk factor is rounded from USDA FDC 171265's water value
+ * (88.13 g/100 g). All other ingredients keep the neutral 1.0 default unless
+ * a source-backed bakery-liquid factor is curated.
  *
- * NOTE ON REACH: bread-math counts a row's water contribution only when its
- * registry `type` is "water" (see src/lib/bread-math.ts), so these factors
- * take effect for rows that participate as liquids. Rows typed dairy/
- * protein/fat carry the curated value in the registry (visible + editable)
- * but are currently excluded from Σ hydration by that gate — flagged to the
- * owner rather than silently retyped here.
+ * Earlier factors for low-fat milk, egg, butter, cream, and yogurt were
+ * displayed as if generally applicable. They are not part of the bakery
+ * LIQUIDS group in this registry, so this pass explicitly resets those stale
+ * values to neutral 1.0. This changes no nutrition values or non-bakery math.
  */
 export const WATER_FACTORS = {
-  "milk-whole-pasteurized": 0.87,
-  "low-fat-milk": 0.91,
-  "egg-whole-fresh": 0.74,
-  "butter-unsalted": 0.16,
-  "heavy-cream": 0.55,
-  yogurt: 0.85,
+  "milk-whole-pasteurized": 0.88,
 };
+
+export const WATER_FACTOR_NEUTRAL_RESETS = [
+  "low-fat-milk",
+  "egg-whole-fresh",
+  "butter-unsalted",
+  "heavy-cream",
+  "yogurt",
+];
 
 /** the curated factor for a slug, or null when the row keeps the default.
  *  Pure + exported so the test pins the exact six and only the six. */
@@ -163,7 +164,10 @@ export function curatedWaterFactor(slug) {
  * other row survives).
  */
 export async function applyWaterFactors(db) {
-  const wanted = Object.entries(WATER_FACTORS);
+  const wanted = [
+    ...Object.entries(WATER_FACTORS),
+    ...WATER_FACTOR_NEUTRAL_RESETS.map((id) => [id, 1.0]),
+  ];
   const rows = await db.ingredient.findMany({
     where: { id: { in: wanted.map(([id]) => id) } },
     select: { id: true },

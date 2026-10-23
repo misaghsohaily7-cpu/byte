@@ -1,27 +1,50 @@
 /**
- * In-memory sliding-window rate limiter (R5a).
- *
- * SWAP POINT (documented per owner instruction): replace this module with
- * a Redis-backed implementation (same `allow()` signature) when the app
- * outgrows a single process. Keys survive per-process only.
+ * Per-process sliding-window limiter. Replace with a shared Redis/provider
+ * implementation for multi-instance enforcement; this adapter is deliberately
+ * bounded so high-cardinality traffic cannot grow process memory forever.
  */
-const buckets = new Map<string, number[]>();
+type Bucket = { hits: number[]; windowMs: number };
 
-export function rateLimit(key: string, max: number, windowMs: number): boolean {
-  const now = Date.now();
-  const hits = (buckets.get(key) ?? []).filter((t) => now - t < windowMs);
-  if (hits.length >= max) {
-    buckets.set(key, hits);
-    return false;
-  }
-  hits.push(now);
-  buckets.set(key, hits);
+export function createRateLimiter({
+  maxKeys = 10_000,
+  now = () => Date.now(),
+}: {
+  maxKeys?: number;
+  now?: () => number;
+} = {}) {
+  const buckets = new Map<string, Bucket>();
+  let lastSweepAt = Number.NEGATIVE_INFINITY;
 
-  // lazy sweep so abandoned keys don't accumulate forever
-  if (buckets.size > 5000) {
-    for (const [k, v] of buckets) {
-      if (v.every((t) => now - t >= windowMs)) buckets.delete(k);
+  function sweepExpired(at: number) {
+    for (const [key, bucket] of buckets) {
+      const hits = bucket.hits.filter((hit) => at - hit < bucket.windowMs);
+      if (hits.length === 0) buckets.delete(key);
+      else buckets.set(key, { ...bucket, hits });
     }
+    lastSweepAt = at;
   }
-  return true;
+
+  return function rateLimit(key: string, max: number, windowMs: number): boolean {
+    const at = now();
+    let bucket = buckets.get(key);
+
+    if (!bucket && buckets.size >= maxKeys) {
+      // Sweep at most once per short window during key floods. If all buckets
+      // are still active, fail closed for new keys until capacity is available.
+      if (at - lastSweepAt >= Math.min(windowMs, 30_000)) sweepExpired(at);
+      if (buckets.size >= maxKeys) return false;
+    }
+
+    const hits = (bucket?.hits ?? []).filter((hit) => at - hit < windowMs);
+    if (hits.length >= max) {
+      buckets.set(key, { hits, windowMs });
+      return false;
+    }
+    hits.push(at);
+    buckets.set(key, { hits, windowMs });
+    return true;
+  };
 }
+
+/** Default per-process limiter used by auth and write APIs. */
+export const rateLimit = createRateLimiter();
