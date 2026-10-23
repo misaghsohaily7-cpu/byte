@@ -467,10 +467,11 @@ export function VariationScreen({
                 <button
                   type="button"
                   onClick={steps.reset}
-                  className="no-print font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 hover:text-brand-deep"
+                  aria-label={isFa ? "بازنشانی مراحل" : "Reset steps"}
+                  title={isFa ? "بازنشانی مراحل" : "Reset steps"}
+                  className="no-print inline-flex h-8 w-8 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep"
                 >
-                  <RotateCcw className="me-1 inline h-3 w-3" aria-hidden />
-                  RESET
+                  <RotateCcw className="h-4 w-4" aria-hidden />
                 </button>
               )}
             </div>
