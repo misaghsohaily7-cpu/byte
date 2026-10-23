@@ -129,6 +129,11 @@ describe("warm line-icon header SSR", () => {
     expect(output).toContain('href="/log" aria-label="Log"');
     expect(output).toContain('group-hover/header-dropdown:visible');
     expect(output).toContain('group-focus-within/header-dropdown:visible');
+    expect(output).toContain('group-hover/vertical-submenu:visible');
+    expect(output).toContain('group-focus-within/vertical-submenu:visible');
+    expect(output).toContain('href="/recipes?vertical=cooking"');
+    expect(output).toContain('href="/log?vertical=cooking"');
+    expect(output).toContain('href="/shop?vertical=cooking"');
     expect(output).not.toContain('data-slot="dropdown-menu-trigger"');
     expect(output).toContain('dir="ltr"');
     languageState.isFa = true;

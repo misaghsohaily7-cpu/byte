@@ -111,9 +111,17 @@ export function AccountMenu({
   const favoritesLabel = isFa ? favorites.label_fa : favorites.label_en;
   const cartLabel = isFa ? cart.title_fa : cart.title_en;
   const localizedFavoriteCount = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US").format(favoriteCount);
+  const localizedCartCount = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US").format(cartCount);
   const accountButtonLabel = dest ? `${t(acct, "menu_aria")}: ${dest.triggerLabel}` : t(auth, "signin_aria");
-  const accountButtonAriaLabel = favoriteCount > 0
-    ? `${accountButtonLabel}, ${localizedFavoriteCount} ${isFa ? "مورد علاقه‌مندی" : "favorites"}`
+  const hasHeaderCounts = favoriteCount > 0 || cartCount > 0;
+  const countAnnouncements = hasHeaderCounts
+    ? [
+        `${localizedFavoriteCount} ${isFa ? "مورد علاقه‌مندی" : "favorites"}`,
+        `${localizedCartCount} ${isFa ? "مورد در سبد خرید" : "items in cart"}`,
+      ]
+    : [];
+  const accountButtonAriaLabel = countAnnouncements.length
+    ? `${accountButtonLabel}${isFa ? "، " : ", "}${countAnnouncements.join(isFa ? "، " : ", ")}`
     : accountButtonLabel;
 
   const doSignOut = () => {
@@ -136,13 +144,18 @@ export function AccountMenu({
           )}
         >
           <ByteIcon name="account" className="h-6 w-6" />
-          {favoriteCount > 0 && (
+          {hasHeaderCounts && (
             <span
               aria-hidden="true"
-              data-favorites-count-badge=""
-              className="absolute -end-2 -top-2 z-10 inline-flex min-h-5 min-w-5 items-center justify-center border-2 border-ink bg-mustard px-1 font-mono text-[10px] font-bold leading-none text-ink shadow-hard-sm"
+              className="absolute left-1/2 -top-2.5 z-10 inline-flex min-h-5 -translate-x-1/2 items-center justify-center gap-1 border-2 border-ink bg-mustard px-1 font-mono text-[9px] font-bold leading-none text-ink shadow-hard-sm"
             >
-              {localizedFavoriteCount}
+              <span data-favorites-count-badge="" className="inline-flex items-center gap-0.5">
+                <Heart className="size-2.5" aria-hidden />{localizedFavoriteCount}
+              </span>
+              <span aria-hidden className="opacity-60">·</span>
+              <span data-cart-count-badge="" className="inline-flex items-center gap-0.5">
+                <ShoppingBag className="size-2.5" aria-hidden />{localizedCartCount}
+              </span>
             </span>
           )}
           {!iconOnly && (

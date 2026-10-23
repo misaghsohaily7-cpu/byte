@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+const cartState = vi.hoisted(() => ({ count: 2 }));
+
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: React.ComponentProps<"a">) => (
     <a href={String(href)} {...props}>{children}</a>
@@ -28,7 +30,7 @@ vi.mock("@/context/language-context", () => ({
   }),
 }));
 vi.mock("@/context/favorites-context", () => ({ useFavorites: () => ({ count: 3 }) }));
-vi.mock("@/context/cart-context", () => ({ useCart: () => ({ count: 2 }) }));
+vi.mock("@/context/cart-context", () => ({ useCart: () => ({ count: cartState.count }) }));
 vi.mock("@/data/client", () => ({
   UI: {
     auth: {
@@ -56,7 +58,8 @@ describe("account drawer quick links", () => {
     const markup = renderToStaticMarkup(<AccountMenu account={null} iconOnly />);
 
     expect(markup).toContain('data-favorites-count-badge=""');
-    expect(markup).toContain('aria-label="Sign in or create an account, 3 favorites"');
+    expect(markup).toContain('data-cart-count-badge=""');
+    expect(markup).toContain('aria-label="Sign in or create an account, 3 favorites, 2 items in cart"');
     expect(markup).toContain('href="/favorites" aria-label="FAVORITES (3)"');
     expect(markup).toContain('href="/cart" aria-label="YOUR CART (2)"');
     expect(markup).toContain('href="/login"');
@@ -75,5 +78,15 @@ describe("account drawer quick links", () => {
     expect(markup).toContain('href="/me"');
     expect([...markup.matchAll(/href="\/favorites"/g)]).toHaveLength(1);
     expect(markup).not.toContain("private@example.test");
+  });
+
+  it("keeps both counters visible when the cart is empty", () => {
+    cartState.count = 0;
+    const markup = renderToStaticMarkup(<AccountMenu account={null} iconOnly />);
+    cartState.count = 2;
+
+    expect(markup).toContain('data-favorites-count-badge=""');
+    expect(markup).toContain('data-cart-count-badge=""');
+    expect(markup).toContain('aria-label="Sign in or create an account, 3 favorites, 0 items in cart"');
   });
 });
