@@ -340,7 +340,7 @@ async function main() {
     false,
   );
   // suspended partner — product APPROVED but publicly HIDDEN by the gate
-  const p3Product = await ensureProduct("test-p3-hidden-yeast", {
+  await ensureProduct("test-p3-hidden-yeast", {
     nameFa: "مخمر همکار معلق (پنهان)",
     nameEn: "Suspended Partner Yeast (Hidden)",
     partnerId: p3.id,

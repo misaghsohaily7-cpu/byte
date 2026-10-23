@@ -790,7 +790,7 @@ function AccountMessage({
  * One fetch to /api/me/membership per mount (1 query server-side).
  */
 function MembershipCard() {
-  const { t, isFa } = useLanguage();
+  const { isFa } = useLanguage();
   const ui = UI.me as Record<string, string>;
   const { status } = useSession();
 

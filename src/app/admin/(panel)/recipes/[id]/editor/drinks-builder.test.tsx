@@ -12,7 +12,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DrinksBuilder } from "./drinks-builder";
 import { DRINKS_GROUPS } from "@/lib/admin/builder-formula";
-import type { PickerIngredient, RegistryBundle } from "./bread-builder";
+import type { PickerIngredient } from "./bread-builder";
 
 /* ── fixtures: a citrus soda on a 120 g/part scale ─────────────── */
 const base: PickerIngredient = {

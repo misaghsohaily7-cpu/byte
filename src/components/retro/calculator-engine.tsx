@@ -38,7 +38,6 @@ import { formatWeightIn, gramsToOz, ozToGrams } from "@/lib/tools/dough-math";
 import { runEngine, type EngineOutcome } from "@/lib/tools/engine-math";
 import type {
   CalcPayload,
-  RelatedRecipe,
   ScalerRecipePayload,
 } from "@/lib/tools/calc-payload";
 import type { CalculatorDefinition } from "@/lib/tools/calculator-registry";

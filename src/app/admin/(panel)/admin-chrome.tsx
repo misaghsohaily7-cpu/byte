@@ -9,9 +9,7 @@ import {
   BadgeCheck,
   BarChart3,
   ChefHat,
-  Cookie,
   Crown,
-  Database,
   ExternalLink,
   Gift,
   Handshake,
@@ -36,13 +34,12 @@ import { navModeFor, type NavMode } from "@/lib/influencer-access";
 import { approvalBadgeCount, type AdminApprovalCounts } from "@/lib/admin-approval-badges";
 
 /**
- * AdminChrome (R4a) — utilitarian shell: DARK INK sidebar + CREAM content
- * area, same design tokens as the public site (cream/ink/brand, hard
- * shadows, mono type) but ZERO retro decoration. dir=ltr regardless of the
- * html-level FA default.
+ * AdminChrome (R4a) — the shared BYTE shell: DARK INK sidebar + CREAM content
+ * area, with the public site's square frames, six-color mark, mustard state,
+ * and hard-shadow key motion. dir=ltr regardless of the html-level FA default.
  *
  * Responsive: fixed sidebar ≥lg; on small screens a horizontal scrollable
- * nav strip replaces it (44px+ touch targets). R4b/R4c destinations are
+ * nav strip replaces it (40px+ touch targets). R4b/R4c destinations are
  * visible but disabled with a phase chip — honest roadmap, no dead links.
  */
 
@@ -264,12 +261,12 @@ function NavLinkItem({
     </>
   );
   const base = cn(
-    "flex min-h-[36px] items-center gap-2 border-2 px-2.5 py-1.5 transition-colors",
+    "admin-nav-link pressable-sm flex min-h-[40px] items-center gap-2 border-2 px-2.5 py-1.5",
     compact && "shrink-0",
     active
-      ? "border-cream bg-cream text-ink"
-      : "border-transparent text-cream/80 hover:border-cream/40 hover:text-cream",
-    !item.enabled && "cursor-not-allowed opacity-40",
+      ? "nav-item-active border-mustard bg-mustard text-ink shadow-hard-xs"
+      : "border-transparent text-cream/80 hover:border-mustard hover:bg-cream hover:text-ink",
+    !item.enabled && "pointer-events-none cursor-not-allowed opacity-40",
   );
   if (!item.enabled) {
     return (
@@ -321,8 +318,8 @@ function NavLinks({
     <nav aria-label="Admin sections" className="flex flex-col">
       {groups.map((g) => (
         <div key={g.kicker} className="mb-1">
-          <p className="px-2.5 pb-1 pt-3 font-mono text-[9px] font-bold uppercase tracking-[0.3em] text-cream/40">
-            {g.kicker}
+          <p className="flex items-center gap-2 px-2.5 pb-1 pt-3 font-mono text-[9px] font-bold uppercase tracking-[0.3em] text-muted-on-dark">
+            <span aria-hidden className="size-1.5 bg-mustard" /> {g.kicker}
           </p>
           <div className="flex flex-col gap-1">
             {g.items.map((item) => (
@@ -361,36 +358,37 @@ export function AdminChrome({
   return (
     <div
       dir="ltr"
-      className="flex min-h-screen flex-col bg-cream text-ink lg:flex-row [font-family:var(--font-grotesk),sans-serif]"
+      className="admin-shell flex min-h-screen flex-col bg-cream text-ink lg:flex-row [font-family:var(--font-grotesk),sans-serif]"
     >
       {/* ── dark ink sidebar (≥lg) ─────────────────────────────── */}
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r-2 border-ink bg-ink p-4 text-cream lg:flex">
-        <div className="mb-6">
-          <p className="flex items-center font-mono text-sm font-bold tracking-widest">
-            <ByteWordmark className="font-mono text-sm font-bold tracking-widest text-cream" />
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r-2 border-ink bg-ink p-4 text-cream lg:flex xl:w-72">
+        <div className="mb-5 border-b-2 border-cream/20 pb-4">
+          <p className="flex min-h-12 items-center font-mono text-sm font-bold tracking-widest">
+            <ByteWordmark className="font-display text-2xl font-black tracking-[-0.075em] text-cream" pixelSize="small" />
           </p>
-          <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-cream/50">
+          <p className="mt-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-on-dark">
+            <span aria-hidden className="h-px w-6 bg-brand" />
             {isCreator ? "creator studio" : "content control room"}
           </p>
         </div>
         <NavLinks mode={mode} drafts={isCreator ? undefined : drafts} approvalCounts={approvalCounts} />
         <div className="mt-auto space-y-3 pt-4">
-          <div className="border border-cream/25 p-2">
+          <div className="border-2 border-cream/25 bg-cream/5 p-2.5">
             <p className="truncate font-mono text-[11px] font-bold">{userName || "staff"}</p>
-            <p className="font-mono text-[10px] uppercase tracking-wider text-cream/50">role: {role}</p>
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-on-dark">role: {role}</p>
           </div>
-          <p className="text-[10px] text-ink-soft/50">v1.0</p>
+          <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-cream/40">BYTE · CONTROL PANEL</p>
           <div className="flex items-center gap-2">
             <a
               href="/"
-              className="flex min-h-[36px] flex-1 items-center gap-1.5 border-2 border-transparent px-2 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-cream/80 hover:border-cream/40 hover:text-cream"
+              className="admin-sidebar-key flex min-h-[38px] flex-1 items-center justify-center gap-1.5 border-2 border-cream/30 px-2 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cream/90 hover:border-mustard hover:bg-mustard hover:text-ink"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden /> View site
             </a>
             <button
               type="button"
               onClick={() => signOut({ callbackUrl: "/" })}
-              className="flex min-h-[36px] flex-1 items-center gap-1.5 border-2 border-transparent px-2 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-cream/80 hover:border-brand hover:text-brand"
+              className="admin-sidebar-key flex min-h-[38px] flex-1 items-center justify-center gap-1.5 border-2 border-cream/30 px-2 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cream/90 hover:border-brand hover:bg-brand hover:text-surface"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden /> Sign out
             </button>
@@ -399,21 +397,20 @@ export function AdminChrome({
       </aside>
 
       {/* ── mobile top bar (<lg) ───────────────────────────────── */}
-      <div className="sticky top-0 z-20 border-b-2 border-ink bg-ink p-2.5 text-cream lg:hidden">
+      <div className="sticky top-0 z-20 border-b-2 border-ink bg-ink p-2.5 text-cream shadow-hard lg:hidden">
         <div className="mb-2 flex items-center justify-between">
           <p className="flex items-center gap-1.5 font-mono text-xs font-bold tracking-widest">
-            <Cookie className="h-4 w-4 text-brand" aria-hidden />
-            <ByteWordmark className="font-mono text-xs font-bold tracking-widest text-cream" />
+            <ByteWordmark className="font-display text-xl font-black tracking-[-0.075em] text-cream" pixelSize="small" />
           </p>
           <div className="flex items-center gap-2">
-            <a href="/" aria-label="View site" className="p-1.5 text-cream/80 hover:text-cream">
+            <a href="/" aria-label="View site" className="admin-mobile-key text-cream/90 hover:text-mustard">
               <ExternalLink className="h-4 w-4" aria-hidden />
             </a>
             <button
               type="button"
               onClick={() => signOut({ callbackUrl: "/" })}
               aria-label="Sign out"
-              className="p-1.5 text-cream/80 hover:text-brand"
+              className="admin-mobile-key text-cream/90 hover:text-brand"
             >
               <LogOut className="h-4 w-4" aria-hidden />
             </button>
@@ -424,6 +421,15 @@ export function AdminChrome({
 
       {/* ── cream content area + footer strip (D2) ───────────────── */}
       <div className="flex min-w-0 flex-1 flex-col">
+        <div className="admin-system-strip border-b-2 border-ink bg-ink px-4 py-2 text-cream md:px-6">
+          <div className="mx-auto flex w-full max-w-6xl items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.2em] sm:text-[10px]">
+            <span aria-hidden className="size-2 bg-mustard" />
+            <span>ADMIN.SYS</span>
+            <span aria-hidden className="text-cream/40">·</span>
+            <span className="text-muted-on-dark">{isCreator ? "CREATOR STUDIO" : "CONTROL ROOM"}</span>
+            <span className="ms-auto hidden text-muted-on-dark sm:block">{role}</span>
+          </div>
+        </div>
         <main id="admin-main" className="min-w-0 flex-1">
           <div className="mx-auto w-full max-w-6xl p-4 md:p-6">{children}</div>
         </main>

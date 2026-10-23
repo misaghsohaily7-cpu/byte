@@ -16,7 +16,6 @@ import { useLanguage } from "@/context/language-context";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { RetroButton } from "@/components/retro/retro-button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 
 const ui = UI.payments as Bilingual & Record<string, string>;
 

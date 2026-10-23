@@ -6,21 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import { compareRecipes, isRecipeSort, sortRecipes, type SortableRecipe } from "./recipes-sort";
 
-const r = (slug: string, kcal: number | null): { recipe: SortableRecipe; kcalOf: (s: string) => number | null } => {
-  const kcalMap = new Map<string, number | null>([[slug, kcal]]);
-  return {
-    recipe: {
-      slug,
-      title_fa: slug,
-      title_en: slug,
-      prep_min: 0,
-      cook_min: 0,
-      variations: [],
-    },
-    kcalOf: (s) => kcalMap.get(s) ?? null,
-  };
-};
-
 const KCAL: Record<string, number | null> = { a: 300, b: 100, c: 200, d: null };
 const kcalOf = (slug: string) => KCAL[slug] ?? null;
 

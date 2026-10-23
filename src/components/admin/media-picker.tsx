@@ -66,7 +66,6 @@ export function MediaPicker({
   const [page, setPage] = useState(1);
   const { items, pages, loading, reload } = useMediaGrid(page);
   const [uploading, setUploading] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {

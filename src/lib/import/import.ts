@@ -229,7 +229,7 @@ const SCHEMAS: Record<ImportType, z.ZodType> = {
   ingredients: ingredientSchema,
 };
 
-const keyOf = (type: ImportType, row: Record<string, unknown>): string =>
+const keyOf = (row: Record<string, unknown>): string =>
   String(row.slug ?? row.id ?? `row`);
 
 export async function dryRunImport(
@@ -243,7 +243,7 @@ export async function dryRunImport(
       results.push({ index, key: String(index + 1), ok: false, error: "not an object" });
       continue;
     }
-    const key = keyOf(type, row as Record<string, unknown>);
+    const key = keyOf(row as Record<string, unknown>);
     const parsed = schema.safeParse(row);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -380,8 +380,6 @@ export async function commitImport(
         continue;
       }
       const data = parsed.data as Record<string, unknown>;
-      const key = keyOf(type, data);
-
       if (type === "recipes") {
         const d = data as unknown as z.infer<typeof recipeSchema>;
         if (await db.recipe.findUnique({ where: { slug: d.slug }, select: { id: true } })) {

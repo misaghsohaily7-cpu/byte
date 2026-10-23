@@ -12,7 +12,6 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product, useContent } from "@/data/client";
-import { getVerticalColor } from "@/lib/vertical-colors";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { FilterChip } from "@/components/retro/filter-chip";
 import { ProductCard } from "@/components/retro/product-card";
@@ -65,7 +64,6 @@ export function ShopScreen() {
                 {t(ui, "filter_all")}
               </FilterChip>
               {getVerticals().map((v) => {
-                const c = getVerticalColor(v.color);
                 return (
                   <FilterChip
                     key={v.id}

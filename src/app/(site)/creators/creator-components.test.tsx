@@ -4,6 +4,7 @@
  */
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { SessionProvider } from "next-auth/react";
 
 vi.mock("@/context/language-context", () => ({
   useLanguage: () => ({
@@ -15,6 +16,7 @@ vi.mock("@/context/language-context", () => ({
 }));
 
 import { ContentProvider } from "@/data/client";
+import { FavoritesProvider } from "@/context/favorites-context";
 import type { RecipeFamily } from "@/data/client";
 import { dataVertical } from "@/lib/vertical-colors";
 import { CreatorHero } from "./[handle]/components/creator-hero";
@@ -65,7 +67,13 @@ const recipe = (slug: string, titleFa: string): RecipeFamily =>
 
 /** SSR inside the ContentProvider + strip React's <!-- --> text splits. */
 const render = (node: React.ReactNode): string =>
-  renderToString(<ContentProvider content={content}>{node}</ContentProvider>).replace(/<!-- -->/g, "");
+  renderToString(
+    <SessionProvider session={null}>
+      <ContentProvider content={content}>
+        <FavoritesProvider>{node}</FavoritesProvider>
+      </ContentProvider>
+    </SessionProvider>,
+  ).replace(/<!-- -->/g, "");
 
 describe("I3 — CreatorHero (SSR)", () => {
   it("1. renders avatar, name, handle and the verified badge", () => {

@@ -37,8 +37,6 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeFamily }
   const { getDataStats, getLatestArticles, getRecipes, getVertical, getRandomVariation, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
-  const difficulty = UI.difficulty as Record<string, string>;
-  const header = UI.header as Record<string, string>;
   const about = UI.about as Record<string, string>;
   const { toast } = useToast();
   const router = useRouter();

@@ -21,7 +21,7 @@ import { CONTAINER, dbInfo, docker, dockerCp, newest, stamp } from "./db-lib";
 const BACKUP_DIR = join(process.cwd(), "backups");
 
 function main() {
-  const info = dbInfo();
+  dbInfo();
   const dumpPath = process.argv[2] ?? newest(BACKUP_DIR, "byte-", ".dump");
   if (!dumpPath) {
     console.error("VERIFY FAIL: no backups/byte-*.dump found — run db:backup first");

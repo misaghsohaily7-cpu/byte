@@ -626,7 +626,6 @@ export function RecipeEditor({
     onPublishGate?.(gateBlockers);
   }, [onBlockersKey]);
 
-  const selected = variations.find((v) => v.id === selectedVariationId) ?? null;
   const patchVariation = useCallback(
     (vid: string, patch: Partial<AdminRecipeFull["variations"][number]>) => {
       setVariations((prev) => prev.map((v) => (v.id === vid ? { ...v, ...patch } : v)));

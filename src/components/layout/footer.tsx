@@ -100,7 +100,7 @@ export function Footer() {
 
       <div className="border-t-2 border-cream/20 bg-ink">
         <div className="mx-auto flex w-full max-w-[var(--shell-page)] px-4 py-4 sm:px-6">
-          <p className="font-mono text-xs tracking-widest text-cream">{t(footer, "line")}</p>
+          <p className="font-mono text-xs tracking-widest text-muted-on-dark">{t(footer, "line")}</p>
         </div>
       </div>
     </footer>

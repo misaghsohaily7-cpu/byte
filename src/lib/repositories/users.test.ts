@@ -11,11 +11,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { assertUserEdit } from "@/lib/users/rules";
 import {
-  countActiveAdmins,
   createUserAdmin,
-  requestPasswordReset,
-  resetPassword,
-  setUserPassword,
 } from "@/lib/repositories/users";
 
 const FIXTURE_EMAIL = "rail8-admin@test.byte";

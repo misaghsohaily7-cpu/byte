@@ -105,8 +105,6 @@ export function ImportClient() {
     }
   }
 
-  const inputCls = "h-10 border-2 border-ink bg-surface font-mono text-xs";
-
   return (
     <div className="space-y-4" dir="ltr">
       <div>

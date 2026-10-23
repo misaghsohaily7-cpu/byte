@@ -64,7 +64,6 @@ describe("ingredient registry table", () => {
         loading={false}
         selected={new Set()}
         vertical=""
-        tagFilter=""
         allVisibleSelected={false}
         onToggleAllVisible={() => {}}
         onToggleSelected={() => {}}

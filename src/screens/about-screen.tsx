@@ -31,7 +31,7 @@ const MANIFESTO = ["m1", "m2", "m3", "m4"] as const;
 
 export function AboutScreen() {
   const { getDataStats } = useContent();
-  const { t, isFa } = useLanguage();
+  const { t } = useLanguage();
   const ui = UI.about as Record<string, string>;
   const stats = getDataStats();
 

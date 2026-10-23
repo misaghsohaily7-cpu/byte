@@ -49,7 +49,6 @@ import {
   applyBulkOntology,
   bulkGroupsForSelectedVerticals,
   bulkPayloadFromResult,
-  type BulkOntologyOp,
 } from "@/lib/admin/bulk-edit";
 
 import { IngredientTable } from "./ingredient-table";
@@ -564,7 +563,6 @@ export function IngredientsClient() {
         loading={loading}
         selected={selected}
         vertical={vertical}
-        tagFilter={tagFilter}
         allVisibleSelected={allVisibleSelected}
         onToggleAllVisible={toggleAllVisible}
         onToggleSelected={toggleSelected}

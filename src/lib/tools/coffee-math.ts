@@ -19,7 +19,7 @@ export interface CoffeeResult {
  * doubles coffee AND water); the ratio itself stays invariant.
  */
 export function calcCoffee(
-  method: BrewMethod,
+  _method: BrewMethod,
   ratio: number,
   inputType: CoffeeInputType,
   inputGrams: number,

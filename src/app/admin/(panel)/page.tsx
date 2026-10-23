@@ -143,8 +143,9 @@ export default async function AdminDashboardPage() {
       {/* header + quick actions */}
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-mono text-xl font-bold uppercase tracking-widest">
-            🍞 Control room
+          <h1 className="flex items-center gap-3 font-mono text-xl font-bold uppercase tracking-widest">
+            <span aria-hidden className="size-3 border-2 border-ink bg-brand shadow-hard-xs" />
+            Control room
           </h1>
           <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
             BYTE content state — live from PostgreSQL
@@ -155,13 +156,15 @@ export default async function AdminDashboardPage() {
             <Link
               key={href}
               href={href}
-              className="flex min-h-[40px] items-center gap-2 surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors hover:bg-mustard hover:text-ink-on-accent"
+              className="pressable-sm flex min-h-[40px] items-center gap-2 surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-mustard hover:text-ink-on-accent"
             >
               <Icon className="h-4 w-4" aria-hidden />
               {label}
             </Link>
           ))}
-          <span className="self-center bg-leaf-deep text-surface font-mono text-[10px] px-2 py-1 rounded border-2 border-ink">System Status: Online</span>
+          <span className="flex min-h-10 items-center gap-2 border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-sm">
+            <span aria-hidden className="size-2 border border-ink bg-leaf" /> System status: online
+          </span>
         </div>
       </div>
 

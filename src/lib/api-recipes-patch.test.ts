@@ -50,8 +50,6 @@ const patched = (
     { params: Promise.resolve({ id }) },
   );
 
-const base = { titleFa: "عنوان", titleEn: "Title", slug: "naan-e-barbari" };
-
 beforeEach(() => {
   vi.mocked(requireRecipeAuthor).mockResolvedValue({ ok: true, userId: "rail-f1b-id", role: "editor" });
   vi.mocked(revalidateContent).mockClear();

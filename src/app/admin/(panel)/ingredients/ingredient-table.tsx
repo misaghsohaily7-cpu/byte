@@ -17,7 +17,6 @@ export function IngredientTable({
   loading,
   selected,
   vertical,
-  tagFilter,
   allVisibleSelected,
   onToggleAllVisible,
   onToggleSelected,
@@ -31,7 +30,6 @@ export function IngredientTable({
   selected: Set<string>;
   /** active vertical filter (highlights the row's world chips) */
   vertical: string;
-  tagFilter: string;
   allVisibleSelected: boolean;
   onToggleAllVisible: () => void;
   onToggleSelected: (id: string) => void;

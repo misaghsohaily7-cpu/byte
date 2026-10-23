@@ -1222,6 +1222,59 @@ html[data-byte-page-loading="true"] *::after {
 .pressable-sm:disabled {
   box-shadow: var(--shadow-hard-xs);
 }
+.admin-sidebar-key {
+  box-shadow: 2px 2px 0 0 var(--color-muted-on-dark);
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key),
+    background-color var(--dur-key) var(--ease-key),
+    border-color var(--dur-key) var(--ease-key),
+    color var(--dur-key) var(--ease-key);
+}
+.admin-nav-link:hover:not([aria-disabled="true"]) {
+  box-shadow: 3px 3px 0 0 var(--color-muted-on-dark);
+}
+.admin-shell .admin-nav-link[aria-current="page"],
+.admin-shell .admin-nav-link[aria-current="page"]:hover {
+  box-shadow: 1px 1px 0 0 var(--color-muted-on-dark);
+}
+.admin-sidebar-key:hover {
+  transform: translate(var(--byte-lift-sm-x), -1px);
+  box-shadow: 3px 3px 0 0 var(--color-muted-on-dark);
+}
+.admin-sidebar-key:active {
+  transform: translate(var(--byte-press-sm-x), 1px);
+  box-shadow: 1px 1px 0 0 var(--color-muted-on-dark);
+  transition-duration: var(--dur-press);
+}
+.admin-sidebar-key:focus-visible,
+.admin-mobile-key:focus-visible,
+.admin-nav-link:focus-visible {
+  outline: 2px solid var(--color-mustard);
+  outline-offset: 3px;
+}
+.admin-mobile-key {
+  display: grid;
+  min-width: 36px;
+  min-height: 36px;
+  place-items: center;
+  border: 2px solid var(--color-muted-on-dark);
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    background-color var(--dur-key) var(--ease-key),
+    border-color var(--dur-key) var(--ease-key),
+    color var(--dur-key) var(--ease-key);
+}
+.admin-mobile-key:hover {
+  transform: translate(var(--byte-lift-sm-x), -1px);
+  border-color: var(--color-mustard);
+  background-color: var(--color-mustard);
+  color: var(--color-ink);
+}
+.admin-mobile-key:active {
+  transform: translate(var(--byte-press-sm-x), 1px);
+  transition-duration: var(--dur-press);
+}
 .nav-item-active[aria-current="page"],
 .nav-item-active[aria-current="page"]:hover:not(:disabled) {
   transform: translate(var(--byte-nav-press-x), 1px);
@@ -1292,6 +1345,10 @@ samp {
   .pressable:active:not(:disabled),
   .pressable-sm:hover:not(:disabled),
   .pressable-sm:active:not(:disabled),
+  .admin-sidebar-key:hover,
+  .admin-sidebar-key:active,
+  .admin-mobile-key:hover,
+  .admin-mobile-key:active,
   .nav-item-active[aria-current="page"],
   .hover-lift:hover,
   .hover-lift-lg:hover {

@@ -8,7 +8,6 @@ import { RecipeCard } from "@/components/retro/recipe-card";
 import { Surface } from "@/components/ui/surface";
 import { useLanguage } from "@/context/language-context";
 import { useContent } from "@/data/client";
-import type { ContentPlaylistEntry } from "@/data/types";
 
 export function PlaylistsScreen({ slug }: { slug?: string }) {
   const { getArticleBySlug, getPlaylistBySlug, getPlaylists, getRecipeBySlug } = useContent();

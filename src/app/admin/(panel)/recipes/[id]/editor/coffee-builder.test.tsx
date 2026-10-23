@@ -12,7 +12,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CoffeeBuilder } from "./coffee-builder";
 import { COFFEE_GROUPS } from "@/lib/admin/builder-formula";
-import type { PickerIngredient, RegistryBundle } from "./bread-builder";
+import type { PickerIngredient } from "./bread-builder";
 
 /* ── fixtures: an espresso cup on a 90 g/part scale ────────────── */
 const beans: PickerIngredient = {

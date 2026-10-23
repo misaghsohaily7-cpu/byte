@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "@/lib/auth";
 import { requireLiveMe } from "@/lib/me-guard";
 import { db } from "@/lib/db";
 
