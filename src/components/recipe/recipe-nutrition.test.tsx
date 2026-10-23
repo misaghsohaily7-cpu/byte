@@ -40,15 +40,24 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
   const clean = (html: string) => html.replace(/<!--\s*-->/g, "");
   const render = (nutrition: RecipeNutrition) => clean(renderToString(<RecipeNutritionCard nutrition={nutrition} />));
 
-  it("renders the total macros and English heading", () => {
+  it("separates the whole-recipe calories from readable macro values", () => {
     const html = render(full);
     expect(html).toContain("Nutrition");
-    expect(html).toContain("250 kcal · 15g protein · 30g carbs · 10g fat");
+    expect(html).toContain("Whole recipe");
+    expect(html).toContain("250");
+    expect(html).toContain("Protein");
+    expect(html).toContain("Carbohydrates");
+    expect(html).toContain("Fat");
+    expect(html).toContain("Fiber");
+    expect(html).toContain("15");
+    expect(html).toContain("30");
+    expect(html).toContain("10");
   });
 
   it("renders the per-serving line when servings are known", () => {
     const html = render(full);
-    expect(html).toContain("62.5 kcal / serving");
+    expect(html).toContain("Per serving:");
+    expect(html).toContain("62.5");
   });
 
   it("omits the per-serving line when perServing is null (G1)", () => {
@@ -79,7 +88,8 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
       perServing: { ...full.perServing!, proteinG: null },
       macroCoverage: { ...full.macroCoverage, proteinG: { covered: 2, total: 5 } },
     });
-    expect(html).toContain("—g protein");
+    expect(html).toContain("Protein");
+    expect(html).toContain("—");
     expect(html).toContain("Incomplete macro data: protein 2/5");
   });
 
@@ -103,11 +113,13 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
     const html = clean(renderToString(<RecipeNutritionCard nutrition={full} lang="fa" />));
     expect(html).toContain('dir="rtl"');
     expect(html).toContain("اطلاعات تغذیه‌ای");
-    expect(html).toContain("کل دستور: ۲۵۰ کیلوکالری");
-    expect(html).toContain("۱۵ گرم پروتئین");
-    expect(html).toContain("۳۰ گرم کربوهیدرات");
-    expect(html).toContain("۱۰ گرم چربی");
-    expect(html).toContain("هر سروینگ: ۶۲٫۵ کیلوکالری");
+    expect(html).toContain("کل دستور");
+    expect(html).toContain("۲۵۰");
+    expect(html).toContain("پروتئین");
+    expect(html).toContain("کربوهیدرات");
+    expect(html).toContain("چربی");
+    expect(html).toContain("هر سروینگ:");
+    expect(html).toContain("۶۲٫۵");
     expect(html).not.toMatch(/kcal|protein|carbs|Nutrition/);
   });
 
@@ -120,7 +132,8 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
     expect(html).toContain("اطلاعات ناقص مواد مغذی: پروتئین ۲/۵");
     expect(html).toContain("تعداد موارد لحاظ‌نشده در محاسبه: ۲");
     expect(html).not.toContain("mystery");
-    expect(html).toContain("— گرم پروتئین");
+    expect(html).toContain("پروتئین");
+    expect(html).toContain("—");
   });
 });
 

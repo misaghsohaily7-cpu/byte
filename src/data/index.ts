@@ -431,7 +431,9 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     story_fa: row.storyFa as unknown as string[],
     story_en: row.storyEn as unknown as string[],
     image: row.image,
-    tags: (row.tagSlugs as unknown as string[] | null) ?? row.tags.map((t) => t.slug),
+    // The ordered many-to-many relation is the canonical backend source;
+    // tagSlugs is only a legacy cache and can contain stale, unlinked slugs.
+    tags: row.tags.map((tag) => tag.slug),
     featured: row.featured ? true : undefined,
     author: mapAuthor(row.author),
     // PHASE 1.3 — extended fields (absent when the recipe has none)

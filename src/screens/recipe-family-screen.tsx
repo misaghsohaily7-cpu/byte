@@ -216,9 +216,6 @@ export function RecipeFamilyScreen({
                 <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
                 {saved ? t(ui, "saved") : t(ui, "save")}
               </RetroButton>
-              <span dir="ltr" className="font-mono text-[11px] uppercase tracking-widest text-ink-soft">
-                {recipe.tags.map((tag) => `#${tag}`).join(" ")}
-              </span>
             </div>
           </div>
 

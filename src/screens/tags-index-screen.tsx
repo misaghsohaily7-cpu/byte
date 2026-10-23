@@ -52,7 +52,7 @@ export function TagsIndexScreen() {
             const count = g.recipes.length + g.articles.length + g.products.length;
             return (
               <li key={tag.slug} className="flex items-center gap-1.5">
-                <TagChip slug={tag.slug} interactive className="!text-xs" />
+                <TagChip slug={tag.slug} className="!text-xs" />
                 <span
                   dir="ltr"
                   className="border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold leading-5 text-ink-soft"

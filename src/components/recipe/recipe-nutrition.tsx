@@ -22,7 +22,7 @@ const fmtKnown = (n: number | null): string => n === null ? "—" : fmt(n);
 export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: RecipeNutrition; lang?: "fa" | "en" }) {
   const isFa = lang === "fa";
   const direction = isFa ? "rtl" : "ltr";
-  const number = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1, useGrouping: false }).format(value);
+  const number = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 }).format(value);
   const heading = isFa ? "اطلاعات تغذیه‌ای" : "Nutrition";
   const { coverage, perServing, skipped } = nutrition;
   const partial = coverage.covered < coverage.total;
@@ -53,25 +53,46 @@ export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: Rec
     );
   }
 
-  return (
-    <div dir={direction} className="mt-5 surface-raised-sm min-w-0 p-3 text-start" aria-label={heading}>
-      <p className="text-xs font-bold text-ink-soft">
-        {heading}
-      </p>
+  const macroValues = [
+    { key: "protein", label: isFa ? "پروتئین" : "Protein", value: number(nutrition.proteinG), unit: isFa ? "گرم" : "g" },
+    { key: "carbs", label: isFa ? "کربوهیدرات" : "Carbohydrates", value: number(nutrition.carbsG), unit: isFa ? "گرم" : "g" },
+    { key: "fat", label: isFa ? "چربی" : "Fat", value: number(nutrition.fatG), unit: isFa ? "گرم" : "g" },
+    ...(nutrition.fiberG !== null ? [{ key: "fiber", label: isFa ? "فیبر" : "Fiber", value: number(nutrition.fiberG), unit: isFa ? "گرم" : "g" }] : []),
+  ];
 
-      <p className="mt-2 text-sm font-bold leading-7 text-ink">
-        {isFa ? `کل دستور: ${number(coverage.covered > 0 ? nutrition.kcal : null)} کیلوکالری · ${number(nutrition.proteinG)} گرم پروتئین · ${number(nutrition.carbsG)} گرم کربوهیدرات · ${number(nutrition.fatG)} گرم چربی` : <>
-        {fmtKnown(coverage.covered > 0 ? nutrition.kcal : null)} kcal · {fmtKnown(nutrition.proteinG)}g protein ·{" "}
-        {fmtKnown(nutrition.carbsG)}g carbs · {fmtKnown(nutrition.fatG)}g fat
-        </>}
-      </p>
+  return (
+    <section dir={direction} className="mt-5 min-w-0 border-2 border-ink bg-surface p-4 text-start shadow-hard-sm sm:p-5" aria-label={heading}>
+      <header className="flex items-center gap-2 border-b-2 border-line pb-3">
+        <span aria-hidden className="size-2 shrink-0 border border-ink bg-mustard" />
+        <h2 className="text-sm font-bold text-ink">{heading}</h2>
+      </header>
+
+      <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col justify-center border-2 border-line bg-surface-dim p-3 sm:p-4">
+          <p className="text-xs font-semibold text-ink-soft">{isFa ? "کل دستور" : "Whole recipe"}</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-black leading-8 text-ink sm:text-2xl">
+            <span>{number(coverage.covered > 0 ? nutrition.kcal : null)}</span>
+            <span className="text-sm font-bold">{isFa ? "کیلوکالری" : "kcal"}</span>
+          </p>
+        </div>
+
+        <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {macroValues.map((item) => (
+            <div key={item.key} className="min-w-0 border border-line bg-surface p-3">
+              <dt className="truncate text-xs font-semibold text-ink-soft">{item.label}</dt>
+              <dd className="mt-1 flex flex-wrap items-baseline gap-x-1 text-base font-bold text-ink">
+                <span>{item.value}</span><span className="text-xs font-medium text-ink-soft">{item.unit}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       {perServing && (
-        <p className="mt-1 text-xs leading-6 text-ink-soft">
-          {isFa ? `هر سروینگ: ${number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری · ${number(perServing.proteinG)} گرم پروتئین` : <>
-          {fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal / serving · per serving {fmtKnown(perServing.proteinG)}g
-          protein
-          </>}
+        <p className="mt-3 border-s-4 border-mustard bg-surface-dim px-3 py-2 text-xs leading-6 text-ink-soft">
+          {isFa
+            ? <>هر سروینگ: <strong className="text-ink">{number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری</strong><span aria-hidden> · </span>{number(perServing.proteinG)} گرم پروتئین</>
+            : <>Per serving: <strong className="text-ink">{fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal</strong><span aria-hidden> · </span>{fmtKnown(perServing.proteinG)}g protein</>}
         </p>
       )}
 
@@ -94,7 +115,7 @@ export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: Rec
           {isFa ? `تعداد موارد لحاظ‌نشده در محاسبه: ${number(skipped.length)}` : `excluded from the sum: ${skipped.join(", ")}`}
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
