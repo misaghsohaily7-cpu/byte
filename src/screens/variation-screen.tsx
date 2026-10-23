@@ -136,12 +136,13 @@ export function VariationScreen({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const rawX = Number(searchParams.get("x"));
-  const scale =
-    Number.isFinite(rawX) && rawX >= SCALE_MIN && rawX <= SCALE_MAX ? rawX : 1;
 
   const found = getVariation(slug, variationSlug);
   const recipe = found?.recipe;
   const variation = found?.variation;
+  const showFormulaCalculator = recipe?.show_formula_calculator !== false;
+  // Ignore any stale ?x= query when this recipe has scaling disabled.
+  const scale = showFormulaCalculator && Number.isFinite(rawX) && rawX >= SCALE_MIN && rawX <= SCALE_MAX ? rawX : 1;
   const vertical = recipe ? getVertical(recipe.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
@@ -349,10 +350,10 @@ export function VariationScreen({
 
             {servingCount && <p className="mt-4 text-sm leading-7" dir={isFa ? "rtl" : "ltr"}>
               {isFa ? `خروجی: ${(servingCount * scale).toLocaleString("fa-IR")} سروینگ` : `Yield: ${servingCount * scale} servings`}
-              {(variation.measure_mode ?? "bakers") === "bakers" && (isFa ? ` · هر سروینگ ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} گرم از مواد خمیر` : ` · ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toFixed(1)} g dough ingredients per serving`)}
+              {showFormulaCalculator && (variation.measure_mode ?? "bakers") === "bakers" && (isFa ? ` · هر سروینگ ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} گرم از مواد خمیر` : ` · ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toFixed(1)} g dough ingredients per serving`)}
             </p>}
             {computedNutrition && <RecipeNutritionCard lang={isFa ? "fa" : "en"} nutrition={{ ...computedNutrition, kcal: computedNutrition.kcal * scale, proteinG: computedNutrition.proteinG == null ? null : computedNutrition.proteinG * scale, carbsG: computedNutrition.carbsG == null ? null : computedNutrition.carbsG * scale, fatG: computedNutrition.fatG == null ? null : computedNutrition.fatG * scale, fiberG: computedNutrition.fiberG == null ? null : computedNutrition.fiberG * scale }} />}
-            <div className="mt-6 flex flex-wrap gap-2">
+            {showFormulaCalculator && <div className="mt-6 flex flex-wrap gap-2">
               <SpecBadge
                 label={t(familyUi, "spec_target")}
                 value={`${formula.target.pieces}×${formula.target.weight_per_piece_g}G`}
@@ -363,7 +364,7 @@ export function VariationScreen({
                 label={t(familyUi, "spec_ferment")}
                 value={`${variation.fermentation.time_h}H @ ${variation.fermentation.temp_c}°C`}
               />
-            </div>
+            </div>}
 
             <div className="no-print mt-7 flex flex-wrap items-center gap-4">
               <RetroButton asChild tone="primary" className="font-mono text-xs">
@@ -401,14 +402,14 @@ export function VariationScreen({
               <SpecRow label="TIME" value={`${variation.fermentation.time_h}H`} />
               <SpecRow label="TEMP" value={`${variation.fermentation.temp_c}°C`} />
               <SpecRow label="TYPE" value={fermentLabel} />
-              <SpecRow
+              {showFormulaCalculator && <SpecRow
                 label={t(familyUi, "spec_target")}
                 value={`${formula.target.pieces}×${formula.target.weight_per_piece_g}G`}
-              />
+              />}
             </div>
 
             {/* hydration meter — ASCII cells, the BYTE way */}
-            <div className="mt-4 border-t-2 border-line pt-3">
+            {showFormulaCalculator && <div className="mt-4 border-t-2 border-line pt-3">
               <div className="flex items-baseline justify-between">
                 <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                   {t(familyUi, "spec_hyd")}
@@ -428,7 +429,7 @@ export function VariationScreen({
                   />
                 ))}
               </div>
-            </div>
+            </div>}
 
             <p dir={isFa ? "rtl" : "ltr"} className="mt-3 break-words border-t-2 border-line pt-3 text-start text-xs leading-6 text-ink-soft">
               {t(familyUi, "source_label")}: <bdi dir="auto">{variation.source}</bdi>
@@ -574,7 +575,7 @@ export function VariationScreen({
       )}
 
       {/* ---------------- FULL FORMULA ---------------- */}
-      <section aria-label={t(ui, "formula_title")} className="border-b-2 border-ink bg-surface-dim">
+      {showFormulaCalculator ? <section aria-label={t(ui, "formula_title")} className="border-b-2 border-ink bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_280px] md:py-14">
           <div className="min-w-0">
             
@@ -788,7 +789,30 @@ export function VariationScreen({
             </RetroButton>
           </aside>
         </div>
-      </section>
+      </section> : formula.items.length > 0 ? (
+        <section aria-label={isFa ? "مواد لازم" : "Ingredients"} className="border-b-2 border-ink bg-surface-dim">
+          <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 md:py-14">
+            <h2 className="font-display text-2xl font-bold sm:text-3xl">
+              {isFa ? "مواد لازم" : "Ingredients"}
+            </h2>
+            <ul className="mt-6 divide-y-2 divide-line border-y-2 border-ink bg-surface">
+              {formula.items.map((item) => {
+                const ingredient = getIngredient(item.ingredient);
+                const name = ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient;
+                const quantity = measureMode === "bakers"
+                  ? `${itemGrams(formula, item.bakers_pct).toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} ${isFa ? "گرم" : "g"}`
+                  : `${item.bakers_pct.toLocaleString(isFa ? "fa-IR" : "en-US")} ${measureMode === "ratio" && !item.unit ? (isFa ? "قسمت" : "parts") : unitLabel(item.unit, isFa)}`;
+                return (
+                  <li key={item.ingredient} className="flex items-center justify-between gap-4 px-4 py-3">
+                    <span className="min-w-0 font-medium">{name}</span>
+                    <span dir="ltr" className="shrink-0 font-mono text-sm font-bold">{quantity}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
       {/* ---------------- prev / next variation ---------------- */}
       {hasNav && (

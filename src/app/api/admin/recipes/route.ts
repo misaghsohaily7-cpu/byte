@@ -46,6 +46,7 @@ export async function GET(request: Request) {
 
 const createSchema = z.object({
   servings: z.number().int().min(1).max(9999).optional(),
+  showFormulaCalculator: z.boolean().optional(),
   secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
   titleFa: z.string().trim().min(2).max(120),
   titleEn: z.string().trim().min(2).max(120),
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
     if (isWizard) {
       const created = await createCreatorRecipe({
         servings: parsed.data.servings,
+        showFormulaCalculator: parsed.data.showFormulaCalculator,
         secondaryVerticalIds: parsed.data.secondaryVerticalIds,
         titleFa: parsed.data.titleFa,
         titleEn: parsed.data.titleEn,
@@ -119,6 +121,7 @@ export async function POST(request: Request) {
        to them; editors/admins leave the author unset (assigned in the editor). */
     const created = await createAdminRecipe({
       servings: parsed.data.servings,
+      showFormulaCalculator: parsed.data.showFormulaCalculator,
       secondaryVerticalIds: parsed.data.secondaryVerticalIds,
       titleFa: parsed.data.titleFa,
       titleEn: parsed.data.titleEn,

@@ -287,6 +287,8 @@ model Recipe {
   tipsJson      Json?
   /// Servings yield for the nutrition/serving math (owner spec: default 4)
   servings      Int @default(4)
+  /// Public recipe pages show the formula/scaling controls only when enabled.
+  showFormulaCalculator Boolean @default(true)
   /// T1 — rich content port (all nullable: existing rows render byte-identical)
   /// NOTE: `cookMin Int` ALREADY exists above (required); the spec's
   /// `cookMin Int?` is covered by it — only restMin is added.

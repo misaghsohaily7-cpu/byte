@@ -21,6 +21,7 @@ export interface FamilyEditorState {
   prepMin: string;
   cookMin: string;
   featured: boolean;
+  showFormulaCalculator: boolean;
   isPro: boolean;
   verticalId: string;
   category: string;
@@ -63,6 +64,7 @@ export function buildEditSnapshot(s: FamilyEditorState): string {
     prepMin: s.prepMin,
     cookMin: s.cookMin,
     featured: s.featured,
+    showFormulaCalculator: s.showFormulaCalculator,
     isPro: s.isPro,
     verticalId: s.verticalId,
     secondaryVerticalIds: s.secondaryVerticalIds ?? [],

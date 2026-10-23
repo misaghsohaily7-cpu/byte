@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -37,6 +38,7 @@ export function NewRecipeForm({
   const [slugState, setSlugState] = useState<{ taken: boolean; suggestion: string } | null>(null);
   const [verticalId, setVerticalId] = useState(verticals[0]?.id ?? "");
   const [servings, setServings] = useState("4");
+  const [showFormulaCalculator, setShowFormulaCalculator] = useState(true);
   const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
@@ -81,7 +83,7 @@ export function NewRecipeForm({
       const res = await fetch("/api/admin/recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, servings: Number(servings), secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId) }),
+        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, servings: Number(servings), showFormulaCalculator, secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId) }),
       });
       const data = (await res.json()) as { id?: string; error?: string };
       if (res.status === 201 && data.id) {
@@ -157,6 +159,13 @@ export function NewRecipeForm({
           <Label htmlFor="nr-servings">تعداد سروینگ پیش‌فرض / Default servings</Label>
           <Input id="nr-servings" type="number" min={1} max={9999} step={1} required value={servings} onChange={(e) => setServings(e.target.value)} />
           <p className="text-xs leading-6 text-ink-soft" dir="rtl">در ویرایش هر روایت می‌توان تعداد سروینگ مستقل تعیین کرد.</p>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-2 border-ink bg-surface-dim p-3">
+          <div>
+            <p className="text-sm font-bold">نمایش فرمول و ماشین‌حساب / Show formula & calculator</p>
+            <p className="mt-1 text-xs leading-5 text-ink-soft">برای دستورهایی مثل سوپ خاموشش کنید؛ فهرست مواد حفظ می‌شود.</p>
+          </div>
+          <Switch checked={showFormulaCalculator} onCheckedChange={setShowFormulaCalculator} aria-label="Show formula and calculator" />
         </div>
         <div className="flex gap-2 pt-2">
           <Button type="submit" disabled={!canCreate || busy}

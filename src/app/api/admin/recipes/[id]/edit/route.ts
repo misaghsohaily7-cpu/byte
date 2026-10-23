@@ -95,6 +95,7 @@ const editSchema = z.object({
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
   /* PHASE 1.2 — extended fields. Arrays validated per-row; null clears. */
   servings: z.number().int().min(1).max(9999).default(4),
+  showFormulaCalculator: z.boolean().optional(),
   nutritionJson: z.array(nutritionRow).max(40).nullable(),
   equipmentJson: z.array(equipmentRow).max(40).nullable(),
   tipsJson: z.array(tipRow).max(40).nullable(),
@@ -238,6 +239,7 @@ export async function PUT(
         category: d.category,
         tagSlugs: d.tagSlugs,
         servings: d.servings,
+        ...(d.showFormulaCalculator === undefined ? {} : { showFormulaCalculator: d.showFormulaCalculator }),
         nutritionJson: d.nutritionJson,
         equipmentJson: d.equipmentJson,
         tipsJson: d.tipsJson,

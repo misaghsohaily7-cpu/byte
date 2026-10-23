@@ -434,6 +434,7 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     // The ordered many-to-many relation is the canonical backend source;
     // tagSlugs is only a legacy cache and can contain stale, unlinked slugs.
     tags: row.tags.map((tag) => tag.slug),
+    show_formula_calculator: row.showFormulaCalculator,
     featured: row.featured ? true : undefined,
     author: mapAuthor(row.author),
     // PHASE 1.3 — extended fields (absent when the recipe has none)

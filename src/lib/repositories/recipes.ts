@@ -145,6 +145,7 @@ export type AdminRecipeFull = {
   /// PHASE 1.2 — extended recipe fields (nutritionJson/equipmentJson/tipsJson
   /// arrive as raw Json; the editor client parses defensively)
   servings: number;
+  showFormulaCalculator: boolean;
   nutritionJson: unknown;
   equipmentJson: unknown;
   tipsJson: unknown;
@@ -579,6 +580,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     prepMin: r.prepMin,
     cookMin: r.cookMin,
     servings: r.servings,
+    showFormulaCalculator: r.showFormulaCalculator,
     nutritionJson: r.nutritionJson ?? null,
     equipmentJson: r.equipmentJson ?? null,
     tipsJson: r.tipsJson ?? null,
@@ -687,6 +689,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
 
 export async function createAdminRecipe(input: {
   servings?: number;
+  showFormulaCalculator?: boolean;
   secondaryVerticalIds?: string[];
   titleFa: string;
   titleEn: string;
@@ -717,6 +720,7 @@ export async function createAdminRecipe(input: {
       image: "",
       verticalId: input.verticalId,
       servings: input.servings ?? 4,
+      showFormulaCalculator: input.showFormulaCalculator ?? true,
       secondaryVerticals: { connect: [...new Set(input.secondaryVerticalIds ?? [])].filter((id) => id !== input.verticalId).map((id) => ({ id })) },
       difficulty: "easy",
       prepMin: 0,
@@ -740,6 +744,7 @@ export async function createAdminRecipe(input: {
 
 export type CreatorRecipeInput = {
   servings?: number;
+  showFormulaCalculator?: boolean;
   secondaryVerticalIds?: string[];
   titleFa: string;
   titleEn: string;
@@ -794,6 +799,7 @@ export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ 
         image: input.image ?? "",
         verticalId: input.verticalId,
         servings: input.servings ?? 4,
+        showFormulaCalculator: input.showFormulaCalculator ?? true,
         secondaryVerticals: { connect: [...new Set(input.secondaryVerticalIds ?? [])].filter((id) => id !== input.verticalId).map((id) => ({ id })) },
         difficulty: "easy",
         prepMin: 0,
@@ -868,6 +874,7 @@ export type RecipeUpdateBase = {
   /// the route layer; updateAdminRecipe maps null → Prisma.DbNull (plain
   /// null is rejected at runtime for nullable Json columns).
   servings?: number;
+  showFormulaCalculator?: boolean;
   nutritionJson?: unknown;
   equipmentJson?: unknown;
   tipsJson?: unknown;

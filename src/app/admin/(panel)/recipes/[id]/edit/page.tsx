@@ -68,6 +68,7 @@ export default async function RecipeEditPage({
         // PHASE 1.2 — repeater fields ship as raw JSON strings; the client
         // parses defensively (null/empty → empty repeater).
         servings: recipe.servings,
+        showFormulaCalculator: recipe.showFormulaCalculator,
         nutritionJson:
           recipe.nutritionJson == null ? null : JSON.stringify(recipe.nutritionJson),
         equipmentJson:

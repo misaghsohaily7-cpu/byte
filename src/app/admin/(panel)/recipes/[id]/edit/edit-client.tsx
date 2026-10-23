@@ -100,6 +100,7 @@ export type RecipeEditData = {
   cookMin: number;
   // PHASE 1.2 — extended fields (JSON arrives as a raw string or null)
   servings: number;
+  showFormulaCalculator: boolean;
   nutritionJson: string | null;
   equipmentJson: string | null;
   tipsJson: string | null;
@@ -174,6 +175,7 @@ export function RecipeEditClient({
   const [prepMin, setPrepMin] = useState(String(recipe.prepMin));
   const [cookMin, setCookMin] = useState(String(recipe.cookMin));
   const [featured, setFeatured] = useState(recipe.featured);
+  const [showFormulaCalculator, setShowFormulaCalculator] = useState(recipe.showFormulaCalculator ?? true);
   // U — publish state lives in the shared EditorShell (publish API owns it);
   // this island no longer reads or writes `published`.
   const [isPro, setIsPro] = useState(recipe.isPro);
@@ -290,6 +292,7 @@ export function RecipeEditClient({
         prepMin,
         cookMin,
         featured,
+        showFormulaCalculator,
         isPro,
         verticalId,
         secondaryVerticalIds,
@@ -331,6 +334,7 @@ export function RecipeEditClient({
       prepMin,
       cookMin,
       featured,
+      showFormulaCalculator,
       isPro,
       verticalId,
       secondaryVerticalIds,
@@ -387,6 +391,7 @@ export function RecipeEditClient({
     setPrepMin(String(value.prepMin ?? "0"));
     setCookMin(String(value.cookMin ?? "0"));
     setFeatured(Boolean(value.featured));
+    setShowFormulaCalculator(value.showFormulaCalculator !== false);
     setIsPro(Boolean(value.isPro));
     setVerticalId(String(value.verticalId ?? ""));
     setSecondaryVerticalIds(Array.isArray(value.secondaryVerticalIds) ? value.secondaryVerticalIds as string[] : []);
@@ -533,6 +538,7 @@ export function RecipeEditClient({
           // PHASE 1.2 — extended fields. Empty optionals → null; arrays are
           // sent in full (the API validates per-row shapes).
           servings: Math.max(1, Number(servings) || 4),
+          showFormulaCalculator,
           nutritionJson: nutrition.map((r) => ({
             label: r.label.trim(),
             amount: r.amount.trim(),
@@ -919,6 +925,20 @@ export function RecipeEditClient({
           <Field label="Category" hint="raw taxonomy string — hierarchical links later">
             <Input value={category} onChange={(e) => setCategory(e.target.value)} dir="ltr" />
           </Field>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-2 border-line bg-surface-dim p-4">
+          <div className="min-w-0">
+            <p id="formula-calculator-label" className="text-sm font-bold">نمایش فرمول و ماشین‌حساب / Show formula & calculator</p>
+            <p id="formula-calculator-help" className="mt-1 text-xs leading-5 text-ink-soft">
+              برای دستورهایی مثل سوپ خاموشش کنید؛ فهرست سادهٔ مواد لازم همچنان نمایش داده می‌شود.
+            </p>
+          </div>
+          <Switch
+            checked={showFormulaCalculator}
+            onCheckedChange={setShowFormulaCalculator}
+            aria-labelledby="formula-calculator-label"
+            aria-describedby="formula-calculator-help"
+          />
         </div>
       </section>
 

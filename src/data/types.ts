@@ -256,6 +256,8 @@ export interface RecipeFamily {
   image: string;
   /** tag slugs referencing the PostgreSQL tag registry */
   tags: string[];
+  /** Whether the public recipe pages should show formula/scaling tools. */
+  show_formula_calculator?: boolean;
   /** home page hero pick (optional) */
   featured?: boolean;
   /** Latest public edit across the family and its published variations. */

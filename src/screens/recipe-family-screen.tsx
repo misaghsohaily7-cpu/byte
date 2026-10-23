@@ -98,6 +98,7 @@ export function RecipeFamilyScreen({
   const { toast } = useToast();
 
   const recipe = getRecipeBySlug(slug);
+  const showFormulaCalculator = recipe?.show_formula_calculator !== false;
   const vertical = recipe ? getVertical(recipe.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
@@ -265,34 +266,36 @@ export function RecipeFamilyScreen({
                   valueDir={isFa ? "rtl" : "ltr"}
                 />
                 <SpecRow label={isFa ? "تعداد روایت‌ها" : "Variations"} value={localizeDigits(String(recipe.variations.length), isFa ? "fa" : "en")} />
-                <SpecRow
-                  label={isFa ? "مقدار خروجی" : "Yield"}
-                  valueDir={isFa ? "rtl" : "ltr"}
-                  value={localizeDigits(recipe.variations[0]
-                    ? isFa
-                      ? `${recipe.variations[0].formula.target.pieces} ${recipe.vertical === "bakery" ? "چانهٔ" : "قطعهٔ"} ${recipe.variations[0].formula.target.weight_per_piece_g} گرمی`
-                      : `${recipe.variations[0].formula.target.pieces} × ${recipe.variations[0].formula.target.weight_per_piece_g} g`
-                    : "—", isFa ? "fa" : "en")}
-                />
-                {/* UQM — mode-aware summary row for the first variation */}
-                {recipe.variations[0]?.measure_mode === "standard" ? (
+                {showFormulaCalculator && <>
                   <SpecRow
-                    label={isFa ? "مجموع" : "Σ WEIGHT"}
+                    label={isFa ? "مقدار خروجی" : "Yield"}
                     valueDir={isFa ? "rtl" : "ltr"}
-                    value={localizeDigits(`${Math.round(modeWeightG(recipe.variations[0].formula))} ${isFa ? "گرم" : "g"}`, isFa ? "fa" : "en")}
+                    value={localizeDigits(recipe.variations[0]
+                      ? isFa
+                        ? `${recipe.variations[0].formula.target.pieces} ${recipe.vertical === "bakery" ? "چانهٔ" : "قطعهٔ"} ${recipe.variations[0].formula.target.weight_per_piece_g} گرمی`
+                        : `${recipe.variations[0].formula.target.pieces} × ${recipe.variations[0].formula.target.weight_per_piece_g} g`
+                      : "—", isFa ? "fa" : "en")}
                   />
-                ) : recipe.variations[0]?.measure_mode === "ratio" ? (
-                  <SpecRow label={isFa ? "نسبت" : "RATIO"} value={recipe.variations[0].ratio_label ?? "—"} />
-                ) : (
-                  <SpecRow
-                    label={isFa ? "درصد آب خمیر" : "Hydration"}
-                    value={
-                      recipe.variations[0]
-                        ? localizeDigits(`${formulaHydration(recipe.variations[0].formula).toFixed(0)}${isFa ? "٪" : "%"}`, isFa ? "fa" : "en")
-                        : "—"
-                    }
-                  />
-                )}
+                  {/* UQM — mode-aware summary row for the first variation */}
+                  {recipe.variations[0]?.measure_mode === "standard" ? (
+                    <SpecRow
+                      label={isFa ? "مجموع" : "Σ WEIGHT"}
+                      valueDir={isFa ? "rtl" : "ltr"}
+                      value={localizeDigits(`${Math.round(modeWeightG(recipe.variations[0].formula))} ${isFa ? "گرم" : "g"}`, isFa ? "fa" : "en")}
+                    />
+                  ) : recipe.variations[0]?.measure_mode === "ratio" ? (
+                    <SpecRow label={isFa ? "نسبت" : "RATIO"} value={recipe.variations[0].ratio_label ?? "—"} />
+                  ) : (
+                    <SpecRow
+                      label={isFa ? "درصد آب خمیر" : "Hydration"}
+                      value={
+                        recipe.variations[0]
+                          ? localizeDigits(`${formulaHydration(recipe.variations[0].formula).toFixed(0)}${isFa ? "٪" : "%"}`, isFa ? "fa" : "en")
+                          : "—"
+                      }
+                    />
+                  )}
+                </>}
               </div>
               <p className={cn("mt-3 break-words border-t-2 border-line pt-3 text-xs leading-6 text-ink-soft", !isFa && "font-mono")}>
                 {t(ui, "source_label")}: <bdi dir="auto">{recipe.variations[0]?.source}</bdi>
@@ -368,7 +371,7 @@ export function RecipeFamilyScreen({
                       UQM: mode-aware — bakers keeps the % summary, standard
                       shows the ingredient list with bilingual units, ratio
                       shows parts + the ratio label badge. */}
-                  <div className="mt-4 border-2 border-ink bg-cream px-3 py-2">
+                  {showFormulaCalculator && <div className="mt-4 border-2 border-ink bg-cream px-3 py-2">
                     {variation.measure_mode === "standard" || variation.measure_mode === "ratio" ? (
                       <>
                         <SpecRow
@@ -429,7 +432,7 @@ export function RecipeFamilyScreen({
                         />
                       </>
                     )}
-                  </div>
+                  </div>}
 
                   {effectiveServings(variation, recipe) && <p className="mt-3 text-sm leading-6">{isFa ? `${effectiveServings(variation, recipe)!.toLocaleString("fa-IR")} سروینگ` : `${effectiveServings(variation, recipe)} servings`}</p>}
                   <div className="mt-auto flex flex-col items-stretch gap-2 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
