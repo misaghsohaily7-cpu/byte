@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Per-variation cooking progress — which METHOD steps the cook has ticked.
- * Persisted in localStorage under `byte:steps:<recipeSlug>/<variationSlug>`
- * so progress survives reloads (and clears only when the user resets it).
+ * Per-variation checklists — METHOD steps and INGREDIENTS are stored in
+ * separate localStorage namespaces, so each list keeps its own progress.
  *
  * Same lint-clean useSyncExternalStore pattern as language/favorites:
  * module-level cache + per-key listener sets, no setState in effects.
@@ -11,7 +10,8 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-const PREFIX = "byte:steps:";
+const STEP_PREFIX = "byte:steps:";
+const INGREDIENT_PREFIX = "byte:ingredients:";
 const EMPTY: boolean[] = [];
 
 /** key -> state array (stable reference between writes) */
@@ -19,12 +19,12 @@ const cache = new Map<string, boolean[]>();
 /** key -> listener sets */
 const listeners = new Map<string, Set<() => void>>();
 
-function readKey(key: string): boolean[] {
-  const cached = cache.get(key);
+function readKey(storageKey: string): boolean[] {
+  const cached = cache.get(storageKey);
   if (cached) return cached;
   let value: boolean[] = EMPTY;
   try {
-    const raw = window.localStorage.getItem(PREFIX + key);
+    const raw = window.localStorage.getItem(storageKey);
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.every((p) => typeof p === "boolean")) {
@@ -34,36 +34,36 @@ function readKey(key: string): boolean[] {
   } catch {
     /* private mode / corrupted entry — start clean */
   }
-  cache.set(key, value);
+  cache.set(storageKey, value);
   return value;
 }
 
-function writeKey(key: string, value: boolean[]) {
-  cache.set(key, value);
+function writeKey(storageKey: string, value: boolean[]) {
+  cache.set(storageKey, value);
   try {
-    window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    window.localStorage.setItem(storageKey, JSON.stringify(value));
   } catch {
     /* storage unavailable — state still lives for this session */
   }
-  listeners.get(key)?.forEach((listener) => listener());
+  listeners.get(storageKey)?.forEach((listener) => listener());
 }
 
-function subscribeKey(key: string, onChange: () => void): () => void {
-  let set = listeners.get(key);
+function subscribeKey(storageKey: string, onChange: () => void): () => void {
+  let set = listeners.get(storageKey);
   if (!set) {
     set = new Set();
-    listeners.set(key, set);
+    listeners.set(storageKey, set);
   }
   set.add(onChange);
   return () => set!.delete(onChange);
 }
 
-export function useStepProgress(key: string, total: number) {
+function useChecklistProgress(storageKey: string, total: number) {
   const subscribe = useCallback(
-    (onChange: () => void) => subscribeKey(key, onChange),
-    [key],
+    (onChange: () => void) => subscribeKey(storageKey, onChange),
+    [storageKey],
   );
-  const getSnapshot = useCallback(() => readKey(key), [key]);
+  const getSnapshot = useCallback(() => readKey(storageKey), [storageKey]);
 
   const state = useSyncExternalStore(
     subscribe,
@@ -73,18 +73,27 @@ export function useStepProgress(key: string, total: number) {
 
   const toggle = useCallback(
     (index: number) => {
-      const current = readKey(key);
+      const current = readKey(storageKey);
       const next = current.slice();
       while (next.length < total) next.push(false);
       next[index] = !next[index];
-      writeKey(key, next);
+      writeKey(storageKey, next);
     },
-    [key, total],
+    [storageKey, total],
   );
 
-  const reset = useCallback(() => writeKey(key, []), [key]);
+  const reset = useCallback(() => writeKey(storageKey, []), [storageKey]);
 
   const done = state.reduce<number>((n, ticked) => n + (ticked ? 1 : 0), 0);
 
   return { state, toggle, reset, done, total };
+}
+
+export function useStepProgress(key: string, total: number) {
+  return useChecklistProgress(STEP_PREFIX + key, total);
+}
+
+/** Ingredient ticks are kept apart from method steps and survive reloads. */
+export function useIngredientProgress(key: string, total: number) {
+  return useChecklistProgress(INGREDIENT_PREFIX + key, total);
 }

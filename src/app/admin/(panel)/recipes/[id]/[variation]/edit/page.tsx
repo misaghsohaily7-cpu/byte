@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getAdminVariationForEdit } from "@/lib/repositories/recipes";
 import { getRegistries } from "@/lib/repositories/recipes";
+import { listAuthors } from "@/lib/repositories/users";
 import { requireRecipeAuthor } from "@/lib/admin-guard";
 import { VariationEditClient } from "./edit-client";
 
@@ -30,7 +31,7 @@ export default async function VariationEditPage({
   const found = await getAdminVariationForEdit(recipeSlug, variationSlug);
   if (!found) redirect(`/admin/recipes/${encodeURIComponent(recipeSlug)}/edit`);
 
-  const registries = await getRegistries();
+  const [registries, authors] = await Promise.all([getRegistries(), listAuthors()]);
 
   return (
     <div className="space-y-4" dir="ltr">
@@ -47,6 +48,9 @@ export default async function VariationEditPage({
         recipeSlug={found.recipe.slug}
         variation={found.variation}
         ingredients={registries.ingredients}
+        authors={authors}
+        canAssignAuthor={!guard.creatorOnly}
+        defaultAuthorId={guard.creatorOnly ? guard.userId : undefined}
       />
     </div>
   );

@@ -6,7 +6,7 @@ import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  viewer: { userId: "creator-1", role: "influencer" } as { userId: string; role: string },
+  viewer: { userId: "creator-1", role: "user", creatorEnabled: true } as { userId: string; role: string; creatorEnabled: boolean },
   profile: { activityTier: "bronze" } as { activityTier: string },
   days: 0,
   stats: {
@@ -20,7 +20,6 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/panel-viewer", () => ({ getPanelViewer: async () => h.viewer }));
 vi.mock("@/lib/repositories/users", () => ({
-  isInfluencerRole: (r: string) => r === "influencer",
   getUserProfile: async () => h.profile,
 }));
 vi.mock("@/lib/repositories/analytics", () => ({
@@ -38,7 +37,7 @@ const render = async (sp: Record<string, string> = {}) => {
 };
 
 beforeEach(() => {
-  h.viewer = { userId: "creator-1", role: "influencer" };
+  h.viewer = { userId: "creator-1", role: "user", creatorEnabled: true };
   h.profile = { activityTier: "gold" };
   h.days = 0;
   h.stats = {
@@ -73,7 +72,7 @@ describe("I4 — creator analytics page", () => {
   });
 
   it("19. a non-influencer is blocked with a 403", async () => {
-    h.viewer = { userId: "editor-1", role: "editor" };
+    h.viewer = { userId: "editor-1", role: "editor", creatorEnabled: false };
     const html = await render();
     expect(html).toContain("403");
     expect(html).not.toContain("Top recipes");

@@ -14,7 +14,7 @@ const mk = (suffix: string, activityTier: string) =>
     data: {
       email: `${P}${suffix}@test.byte`,
       name: suffix,
-      role: "influencer",
+      role: "user", creatorEnabled: true,
       instagramHandle: `${P}${suffix}`.slice(0, 30),
       activityTier,
       isActive: true,

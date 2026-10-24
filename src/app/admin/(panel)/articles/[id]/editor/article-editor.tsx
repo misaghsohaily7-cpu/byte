@@ -64,6 +64,8 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
     verticalId: initial.verticalId,
     publishDate: initial.publishDate.slice(0, 10),
     isPro: initial.isPro,
+    accessLevel: initial.accessLevel ?? (initial.isPro ? "club" : "public"),
+    isSample: initial.isSample,
     tagSlugs: initial.tagSlugs,
     relatedRecipeIds: initial.relatedRecipeIds,
   });
@@ -110,7 +112,9 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
       tagSlugs: base.tagSlugs,
       relatedRecipeIds: base.relatedRecipeIds,
       publishDate: new Date(base.publishDate).toISOString(),
-      isPro: base.isPro,
+      isPro: base.accessLevel !== "public",
+      accessLevel: base.accessLevel,
+      isSample: base.isSample,
       metaTitleFa: seo.metaTitleFa || null,
       metaTitleEn: seo.metaTitleEn || null,
       metaDescriptionFa: seo.metaDescriptionFa || null,
@@ -353,6 +357,23 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
               <Label className={labelCls} htmlFor="ae-cover">Cover image URL</Label>
               <Input id="ae-cover" value={base.cover} onChange={(e) => setBase((b) => ({ ...b, cover: e.target.value }))} placeholder="/uploads/… or /img/…" className={cn(inputCls, "font-mono text-xs")} />
               <PickMediaButton onPick={(url) => setBase((b) => ({ ...b, cover: url }))} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className={labelCls}>سطح دسترسی محتوا</Label>
+                <Select value={base.accessLevel} onValueChange={(value: "public" | "club" | "pro") => setBase((b) => ({ ...b, accessLevel: value, isPro: value !== "public" }))}>
+                  <SelectTrigger className={inputCls} dir="rtl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="public">عمومی</SelectItem>
+                    <SelectItem value="club">بایت‌کلاب</SelectItem>
+                    <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <label className="flex min-h-10 items-center gap-2 border-2 border-line bg-cream px-3 text-sm">
+                <input type="checkbox" checked={base.isSample} onChange={(event) => setBase((b) => ({ ...b, isSample: event.target.checked }))} />
+                نمونهٔ رایگان برای پیش‌نمایش کلاب
+              </label>
             </div>
           </div>
 

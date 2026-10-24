@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requirePanelOrInfluencer } from "@/lib/admin-guard";
+import { requirePanelOrCreator } from "@/lib/admin-guard";
 import { isSlugTaken, suggestRecipeSlug } from "@/lib/repositories/recipes";
 
 /**
@@ -8,7 +8,7 @@ import { isSlugTaken, suggestRecipeSlug } from "@/lib/repositories/recipes";
  *   proposal for the editor's auto-gen + editable slug field.
  */
 export async function GET(request: Request) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
   const url = new URL(request.url);
   const slug = url.searchParams.get("slug") ?? "";

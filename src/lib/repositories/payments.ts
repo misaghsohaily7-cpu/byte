@@ -13,6 +13,7 @@
  *   flip a terminal row (idempotent settle).
  */
 import { db } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
 
@@ -38,7 +39,19 @@ export interface PaymentView {
   status: PaymentStatus;
   provider: string;
   providerRef: string | null;
+  planNameFa: string | null;
+  planNameEn: string | null;
+  planInterval: string | null;
   createdAt: string;
+}
+
+export interface CheckoutPlanSnapshot {
+  planId: string;
+  planNameFa: string;
+  planNameEn: string;
+  planInterval: string;
+  planAccessLevel: string;
+  periodDays: number;
 }
 
 /** Narrow, owner-scoped payment history for the account dashboard. */
@@ -58,6 +71,9 @@ function toView(row: {
   status: string;
   provider: string;
   providerRef: string | null;
+  planNameFa: string | null;
+  planNameEn: string | null;
+  planInterval: string | null;
   createdAt: Date;
 }): PaymentView {
   return {
@@ -68,6 +84,9 @@ function toView(row: {
     status: row.status as PaymentStatus,
     provider: row.provider,
     providerRef: row.providerRef,
+    planNameFa: row.planNameFa,
+    planNameEn: row.planNameEn,
+    planInterval: row.planInterval,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -78,6 +97,7 @@ export async function createPendingPayment(input: {
   amount: number;
   currency: string;
   provider: string;
+  plan: CheckoutPlanSnapshot;
 }): Promise<PaymentView> {
   const row = await db.payment.create({
     data: {
@@ -87,9 +107,45 @@ export async function createPendingPayment(input: {
       currency: input.currency,
       status: "pending",
       provider: input.provider,
+      planId: input.plan.planId,
+      planNameFa: input.plan.planNameFa,
+      planNameEn: input.plan.planNameEn,
+      planInterval: input.plan.planInterval,
+      planAccessLevel: input.plan.planAccessLevel,
+      periodDays: input.plan.periodDays,
     },
   });
   return toView(row);
+}
+
+/** Persist the gateway's checkout authority before redirecting the customer. */
+export async function setPaymentGatewayRef(orderRef: string, gatewayRef: string): Promise<void> {
+  await db.payment.updateMany({
+    where: { orderRef, status: "pending" },
+    data: { gatewayRef },
+  });
+}
+
+/** Internal callback-only row; never return this authority in public APIs. */
+export async function getPaymentForVerification(orderRef: string) {
+  return db.payment.findUnique({
+    where: { orderRef },
+    select: {
+      orderRef: true,
+      userId: true,
+      status: true,
+      provider: true,
+      amount: true,
+      currency: true,
+      gatewayRef: true,
+      planId: true,
+      periodDays: true,
+      planAccessLevel: true,
+      planNameFa: true,
+      planNameEn: true,
+      planInterval: true,
+    },
+  });
 }
 
 /** Fetch one payment by OUR reference. */
@@ -147,11 +203,136 @@ export async function settlePaymentFromPending(
     : result.rawOutcome === "cancelled"
       ? "cancelled"
       : "failed";
-  await db.payment.updateMany({
-    where: { orderRef, status: "pending" },
-    data: { status, providerRef: result.providerRef },
-  });
+  await db.$transaction(async (tx) => {
+    const payment = await tx.payment.findUnique({ where: { orderRef } });
+    if (!payment || payment.status !== "pending") return;
+
+    // Serialize successful checkouts for one account. This keeps two callbacks
+    // from both calculating a renewal from the same expiry timestamp.
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${payment.userId} FOR UPDATE`;
+    const claimed = await tx.payment.updateMany({
+      where: { orderRef, status: "pending" },
+      data: { status, providerRef: result.providerRef },
+    });
+    if (claimed.count !== 1 || !result.paid || !payment.planId || !payment.periodDays) return;
+
+    const now = new Date();
+    const periodMs = payment.periodDays * 86_400_000;
+    const active = await tx.subscription.findFirst({
+      where: {
+        userId: payment.userId,
+        status: "active",
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      orderBy: [{ createdAt: "desc" }],
+    });
+    const scheduled = await tx.subscription.findFirst({
+      where: { userId: payment.userId, status: "scheduled" },
+      orderBy: [{ expiresAt: "desc" }],
+    });
+
+    let subscriptionId: string;
+    let isRenewal = false;
+    if (active && active.expiresAt) {
+      const activePlan = await tx.membershipPlan.findUnique({ where: { id: active.planId }, select: { accessLevel: true } });
+      if (activePlan?.accessLevel === payment.planAccessLevel) {
+        isRenewal = true;
+        const base = active.expiresAt.getTime() > now.getTime() ? active.expiresAt : now;
+        const newExpiry = new Date(base.getTime() + periodMs);
+        await tx.subscription.update({
+          where: { id: active.id },
+          data: { planId: payment.planId, expiresAt: newExpiry, source: "gateway", gatewayRef: result.providerRef },
+        });
+        subscriptionId = active.id;
+        if (scheduled?.startedAt && scheduled.expiresAt) {
+          const delta = newExpiry.getTime() - active.expiresAt.getTime();
+          await tx.subscription.update({
+            where: { id: scheduled.id },
+            data: { startedAt: newExpiry, expiresAt: new Date(scheduled.expiresAt.getTime() + delta) },
+          });
+        }
+      } else {
+        subscriptionId = await scheduleTierChange(tx, payment, active.expiresAt, scheduled, periodMs, result.providerRef);
+      }
+    } else if (active && active.expiresAt === null) {
+      // Preserve lifetime access. A paid higher tier is activated separately;
+      // there is no end date against which a deferred change could be scheduled.
+      const created = await tx.subscription.create({
+        data: {
+          userId: payment.userId,
+          planId: payment.planId,
+          status: "active",
+          startedAt: now,
+          expiresAt: new Date(now.getTime() + periodMs),
+          source: "gateway",
+          gatewayRef: result.providerRef,
+        },
+      });
+      subscriptionId = created.id;
+    } else if (scheduled) {
+      const startAt = scheduled.expiresAt && scheduled.expiresAt > now ? scheduled.expiresAt : now;
+      subscriptionId = await scheduleTierChange(tx, payment, startAt, scheduled, periodMs, result.providerRef);
+    } else {
+      const created = await tx.subscription.create({
+        data: {
+          userId: payment.userId,
+          planId: payment.planId,
+          status: "active",
+          startedAt: now,
+          expiresAt: new Date(now.getTime() + periodMs),
+          source: "gateway",
+          gatewayRef: result.providerRef,
+        },
+      });
+      subscriptionId = created.id;
+    }
+    await tx.payment.update({ where: { orderRef }, data: { subscriptionId } });
+    await tx.clubEvent.create({
+      data: { userId: payment.userId, event: "payment_paid", tier: payment.planAccessLevel, planId: payment.planId },
+    });
+    if (isRenewal) {
+      await tx.clubEvent.create({
+        data: { userId: payment.userId, event: "renewal", tier: payment.planAccessLevel, planId: payment.planId },
+      });
+    }
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   return getPaymentByOrderRef(orderRef);
+}
+
+async function scheduleTierChange(
+  tx: Prisma.TransactionClient,
+  payment: { userId: string; planId: string | null; planAccessLevel: string | null; planNameFa: string | null; planNameEn: string | null },
+  startsAt: Date,
+  previous: { id: string; planId: string; startedAt: Date; expiresAt: Date | null } | null,
+  periodMs: number,
+  providerRef: string | null,
+): Promise<string> {
+  const target = await tx.membershipPlan.findUnique({ where: { id: payment.planId! }, select: { accessLevel: true } });
+  if (previous?.expiresAt) {
+    const previousPlan = await tx.membershipPlan.findUnique({ where: { id: previous.planId }, select: { accessLevel: true } });
+    if (previousPlan?.accessLevel === target?.accessLevel) {
+      const nextStart = previous.expiresAt > startsAt ? previous.expiresAt : startsAt;
+      const nextExpiry = new Date(nextStart.getTime() + periodMs);
+      await tx.subscription.update({
+        where: { id: previous.id },
+        data: { planId: payment.planId!, startedAt: nextStart, expiresAt: nextExpiry, gatewayRef: providerRef },
+      });
+      return previous.id;
+    }
+    startsAt = previous.expiresAt > startsAt ? previous.expiresAt : startsAt;
+  }
+  const created = await tx.subscription.create({
+    data: {
+      userId: payment.userId,
+      planId: payment.planId!,
+      status: "scheduled",
+      startedAt: startsAt,
+      expiresAt: new Date(startsAt.getTime() + periodMs),
+      source: "gateway",
+      gatewayRef: providerRef,
+    },
+  });
+  return created.id;
 }
 
 /**
@@ -162,12 +343,24 @@ export async function settlePaymentFromPending(
  * /me + admin surfaces later) or null when locked.
  */
 export async function findActiveSubscription(userId: string) {
-  return db.subscription.findFirst({
+  const now = new Date();
+  const due = await db.subscription.findFirst({
+    where: { userId, status: "scheduled", startedAt: { lte: now } },
+    orderBy: [{ startedAt: "asc" }, { createdAt: "asc" }],
+    select: { id: true },
+  });
+  if (due) {
+    await db.subscription.updateMany({ where: { id: due.id, status: "scheduled" }, data: { status: "active" } });
+  }
+  const active = await db.subscription.findMany({
     where: {
       userId,
       status: "active",
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
     },
     orderBy: [{ createdAt: "desc" }],
+    include: { plan: { select: { accessLevel: true } } },
   });
+  const rank = (level: string) => level === "pro" ? 2 : level === "club" ? 1 : 0;
+  return active.sort((a, b) => rank(b.plan.accessLevel) - rank(a.plan.accessLevel))[0] ?? null;
 }

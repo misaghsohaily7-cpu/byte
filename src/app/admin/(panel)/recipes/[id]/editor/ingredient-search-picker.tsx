@@ -95,7 +95,7 @@ export function PickerResults({
           <button
             type="button"
             onClick={() => onPick(r.ingredient.id)}
-            className="flex w-full min-w-0 items-center gap-1.5 px-2 py-1 text-left font-mono text-[11px] hover:bg-cream-dark focus:bg-cream-dark focus:outline-none"
+            className="byte-dropdown-option flex w-full min-w-0 items-center gap-1.5 px-2 py-2 text-left font-mono text-[11px] focus:outline-none"
           >
             <span
               className="truncate"

@@ -29,6 +29,10 @@ describe("accountDestinations — N1 role matrix", () => {
       expect(d.quickChip).toEqual({ href: "/admin", label: "PANEL" });
     }
 
+    const creatorEditor = accountDestinations(acct({ role: "editor", isCreator: true }));
+    expect(creatorEditor.quickChip).toEqual({ href: "/admin", label: "PANEL" });
+    expect(creatorEditor.items).toContainEqual({ key: "creator_studio", href: "/admin/creator" });
+
     /* approved partner (role user) → PARTNER chip, PARTNER shortcut,
        Partner Dashboard item */
     expect(accountDestinations(acct({ isPartner: true, partnerStatus: "approved" }))).toEqual({
@@ -61,6 +65,10 @@ describe("accountDestinations — N1 role matrix", () => {
         { key: "favorites", href: "/favorites" },
       ],
     });
+
+    const creatorOnly = accountDestinations(acct({ role: "user", isCreator: true }));
+    expect(creatorOnly.quickChip).toEqual({ href: "/admin/creator", label: "PANEL" });
+    expect(creatorOnly.items[0]).toEqual({ key: "creator_studio", href: "/admin/creator" });
 
     /* admin who is ALSO an approved partner → panel first, partner second */
     const both = accountDestinations(acct({ role: "admin", isPartner: true, partnerStatus: "approved" }));

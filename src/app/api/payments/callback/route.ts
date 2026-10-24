@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
-import { getProvider } from "@/lib/payments";
-import {
-  getPaymentByOrderRef,
-  settlePaymentFromPending,
-} from "@/lib/repositories/payments";
+import { getPaymentForVerification } from "@/lib/repositories/payments";
+import { reconcilePayment } from "@/lib/payments/reconcile";
 
 /**
  * /api/payments/callback (R5b Phase 2) — MERCHANT BROWSER-RETURN.
@@ -30,18 +27,14 @@ export async function GET(request: Request) {
     NextResponse.redirect(new URL(`/payments/result?ref=${encodeURIComponent(ref)}${extra}`, url), 303);
 
   if (!ref) return resultUrl("&missing=1");
-  const payment = await getPaymentByOrderRef(ref);
+  const payment = await getPaymentForVerification(ref);
   if (!payment) return resultUrl("&missing=1");
 
   if (payment.status === "pending") {
     try {
-      const provider = getProvider();
-      const verified = await provider.verifyPayment(ref);
-      await settlePaymentFromPending(ref, {
-        paid: verified.paid,
-        providerRef: verified.providerRef,
-        rawOutcome:
-          typeof verified.raw?.outcome === "string" ? verified.raw.outcome : undefined,
+      await reconcilePayment(ref, {
+        authority: url.searchParams.get("Authority"),
+        status: url.searchParams.get("Status"),
       });
     } catch (err) {
       console.error("[payments] callback verify failed:", err);

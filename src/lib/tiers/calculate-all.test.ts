@@ -13,7 +13,7 @@ const past = new Date(Date.now() - 40 * 86_400_000);
 
 const mkInfluencer = (suffix: string, over: Record<string, unknown> = {}) =>
   db.user.create({
-    data: { email: `${P}${suffix}@test.byte`, name: suffix, role: "influencer", instagramHandle: `${P}${suffix}`.slice(0, 30), ...over },
+    data: { email: `${P}${suffix}@test.byte`, name: suffix, role: "user", creatorEnabled: true, instagramHandle: `${P}${suffix}`.slice(0, 30), ...over },
     select: { id: true },
   });
 

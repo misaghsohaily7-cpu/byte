@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { listAdminRecipes } from "@/lib/repositories/recipes";
 import { getPanelViewer } from "@/lib/panel-viewer";
-import { isInfluencerRole } from "@/lib/repositories/users";
 import { RecipesClient } from "./recipes-client";
 
 /**
@@ -19,7 +18,7 @@ export const metadata: Metadata = {
 
 export default async function AdminRecipesPage() {
   const viewer = await getPanelViewer();
-  if (isInfluencerRole(viewer?.role)) redirect("/admin/creator/recipes");
+  if (viewer?.creatorOnly) redirect("/admin/creator/recipes");
   const initial = await listAdminRecipes({ page: 1, pageSize: 10 });
   return <RecipesClient initial={initial} />;
 }

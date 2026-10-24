@@ -27,14 +27,14 @@ export async function recordPageView(input: RecordPageViewInput): Promise<void> 
   await db.pageView.create({ data: input });
 }
 
-/** Existence validation for the beacon (creator must be an influencer). */
+/** Existence validation for the beacon (entity must have a creator profile). */
 export async function analyticsEntityExists(
   entityType: "creator" | "recipe",
   entityId: string,
 ): Promise<boolean> {
   if (entityType === "creator") {
     const u = await db.user.findFirst({
-      where: { id: entityId, role: "influencer" },
+      where: { id: entityId, creatorEnabled: true },
       select: { id: true },
     });
     return !!u;
@@ -43,16 +43,16 @@ export async function analyticsEntityExists(
   return !!r;
 }
 
-/** Recipe detail page: is this recipe's author an influencer? (for tracking) */
+/** Recipe detail page: is this recipe's author a creator? (for tracking) */
 export async function getRecipeAnalyticsContext(
   slug: string,
-): Promise<{ recipeId: string; authorIsInfluencer: boolean } | null> {
+): Promise<{ recipeId: string; authorIsCreator: boolean } | null> {
   const r = await db.recipe.findUnique({
     where: { slug },
-    select: { id: true, author: { select: { role: true } } },
+    select: { id: true, author: { select: { creatorEnabled: true } } },
   });
   if (!r) return null;
-  return { recipeId: r.id, authorIsInfluencer: r.author?.role === "influencer" };
+  return { recipeId: r.id, authorIsCreator: r.author?.creatorEnabled === true };
 }
 
 const seen = (ids: string[]) =>

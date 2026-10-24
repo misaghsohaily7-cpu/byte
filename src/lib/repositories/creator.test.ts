@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  session: { user: { id: "", role: "influencer", sver: 0 } } as {
+  session: { user: { id: "", role: "user", sver: 0 } } as {
     user: { id: string; role: string; sver: number };
   },
 }));
@@ -112,7 +112,7 @@ beforeAll(async () => {
     data: {
       email: ACTOR_EMAIL,
       name: "Rail I2 Actor",
-      role: "influencer",
+      role: "user", creatorEnabled: true,
       instagramHandle: ACTOR_HANDLE,
       instagramFollowers: 500,
       bioFa: "creator",
@@ -123,7 +123,7 @@ beforeAll(async () => {
   });
   actorId = actor.id;
   const other = await db.user.create({
-    data: { email: OTHER_EMAIL, name: "Rail I2 Other", role: "influencer", instagramHandle: "rail_i2_other" },
+    data: { email: OTHER_EMAIL, name: "Rail I2 Other", role: "user", creatorEnabled: true, instagramHandle: "rail_i2_other" },
     select: { id: true },
   });
   otherId = other.id;
@@ -135,7 +135,7 @@ beforeAll(async () => {
   otherRecipeId = (await makeRecipe("rail-i2-other-recipe", otherId)).id;
 
   h.session.user.id = actorId;
-  h.session.user.role = "influencer";
+  h.session.user.role = "user";
 });
 
 afterAll(async () => {

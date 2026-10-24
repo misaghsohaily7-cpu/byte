@@ -19,6 +19,8 @@ const envSchema = z.object({
 
   // Payment
   PAYMENT_PROVIDER: z.enum(["mock", "zarinpal"]).default("mock"),
+  ZARINPAL_MERCHANT_ID: z.string().optional(),
+  ZARINPAL_SANDBOX: z.enum(["true", "false"]).default("true"),
 
   // Optional vars
   ADMIN_EMAILS: z.string().optional(),

@@ -36,7 +36,7 @@ beforeAll(async () => {
   const a = await db.user.create({
     data: {
       email: EMAIL_A,
-      role: "influencer",
+      role: "user", creatorEnabled: true,
       name: "A",
       instagramHandle: "rail_i6_a",
       instagramFollowers: 50000,
@@ -47,7 +47,7 @@ beforeAll(async () => {
   });
   aId = a.id;
   const b = await db.user.create({
-    data: { email: EMAIL_B, role: "influencer", name: "B", instagramHandle: "rail_i6_b", verificationProof: "/uploads/b.jpg" },
+    data: { email: EMAIL_B, role: "user", creatorEnabled: true, name: "B", instagramHandle: "rail_i6_b", verificationProof: "/uploads/b.jpg" },
     select: { id: true },
   });
   bId = b.id;

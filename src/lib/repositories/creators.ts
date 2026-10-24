@@ -28,7 +28,7 @@ export function rotateByDay<T>(list: readonly T[], dayKey: string, limit: number
 
 export async function getFeaturedCreators(limit = 6, now: Date = new Date()): Promise<FeaturedCreator[]> {
   const rows = await db.user.findMany({
-    where: { role: "influencer", activityTier: "platinum", isActive: true, instagramHandle: { not: null } },
+    where: { creatorEnabled: true, activityTier: "platinum", isActive: true, instagramHandle: { not: null } },
     orderBy: [{ instagramFollowers: "desc" }, { createdAt: "asc" }],
     select: {
       id: true,

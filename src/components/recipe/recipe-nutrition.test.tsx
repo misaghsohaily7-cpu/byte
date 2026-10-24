@@ -8,8 +8,8 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { KcalBadge, RecipeNutritionCard } from "./recipe-nutrition";
-import type { RecipeCalorieSummary, RecipeNutrition } from "@/lib/recipe-nutrition";
+import { FamilyNutritionCard, KcalBadge, RecipeNutritionCard, VariationCalorieBadge } from "./recipe-nutrition";
+import type { RecipeFamilyCalorieSummary, RecipeNutrition } from "@/lib/recipe-nutrition";
 
 const full: RecipeNutrition = {
   kcal: 250,
@@ -138,38 +138,51 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
 });
 
 describe("UI5 — KcalBadge (SSR)", () => {
-  const summary = (over: Partial<RecipeCalorieSummary> = {}): RecipeCalorieSummary => ({
-    kcal: 250,
-    perServingKcal: 62.5,
+  const summary = (over: Partial<RecipeFamilyCalorieSummary> = {}): RecipeFamilyCalorieSummary => ({
+    minPerServingKcal: 62.5,
+    maxPerServingKcal: 125,
     partial: false,
-    coverage: { covered: 5, total: 5 },
-    timeMin: 30,
+    coverage: { covered: 2, total: 2 },
     ...over,
   });
 
-  it("renders calories + time", () => {
+  it("renders the per-serving range, without a whole-batch number", () => {
     const html = renderToString(<KcalBadge summary={summary()} />);
-    expect(html).toContain("250 kcal · 30m");
+    expect(html).toContain("62.5–125 kcal / serving");
+    expect(html).not.toContain("250");
     expect(html).not.toContain("*");
   });
 
-  it("marks partial coverage with an asterisk (+ title disclosure)", () => {
+  it("discloses incomplete variation coverage", () => {
     const html = renderToString(
-      <KcalBadge summary={summary({ partial: true, coverage: { covered: 3, total: 5 } })} />,
+      <KcalBadge summary={summary({ partial: true, coverage: { covered: 1, total: 2 } })} />,
     );
-    expect(html).toContain("250 kcal*");
-    expect(html).toContain("partial: 3/5");
+    expect(html).toContain("kcal / serving*");
+    expect(html).toContain("1/2 variations with complete calorie and serving data");
   });
 
-  it("does not display zero calories when no ingredient calories are known", () => {
-    const html = renderToString(<KcalBadge summary={summary({ partial: true, coverage: { covered: 0, total: 4 } })} />);
-    expect(html).toContain("— kcal*");
-    expect(html).not.toContain("0 kcal");
+  it("hides a badge when no variation has a reliable per-serving value", () => {
+    const html = renderToString(<KcalBadge summary={summary({ minPerServingKcal: null, maxPerServingKcal: null, partial: true, coverage: { covered: 0, total: 2 } })} />);
+    expect(html).toBe("");
   });
 
-  it("omits the time when it is zero", () => {
-    const html = renderToString(<KcalBadge summary={summary({ timeMin: 0 })} />);
-    expect(html).toContain("250 kcal");
-    expect(html).not.toContain("m<");
+  it("shows a single value for one variation, including a genuine zero", () => {
+    const html = renderToString(<KcalBadge summary={summary({ minPerServingKcal: 0, maxPerServingKcal: 0, coverage: { covered: 1, total: 1 } })} />);
+    expect(html).toContain("0 kcal / serving");
+    expect(html).not.toContain("–");
+  });
+
+  it("localizes the family range and visibly explains missing variations", () => {
+    const html = renderToString(<FamilyNutritionCard lang="fa" summary={summary({ partial: true, coverage: { covered: 2, total: 3 } })} />);
+    expect(html).toContain('dir="rtl"');
+    expect(html).toContain("۶۲٫۵ تا ۱۲۵");
+    expect(html).toContain("۲ از ۳ روایت");
+    expect(html).not.toContain("کل دستور");
+  });
+
+  it("does not present a partial variation sum as a serving's calorie value", () => {
+    const html = renderToString(<VariationCalorieBadge lang="fa" summary={{ kcal: 250, perServingKcal: 62.5, partial: true, coverage: { covered: 1, total: 2 }, timeMin: 0 }} />);
+    expect(html).toContain("اطلاعات کالری هر سروینگ کامل نیست");
+    expect(html).not.toContain("62.5");
   });
 });

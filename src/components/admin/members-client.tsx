@@ -39,6 +39,9 @@ type MembersPayload = {
   rows: AdminMemberRow[];
   stats: MembershipStats;
   plans: PlanView[];
+  audit: Array<{ id: string; action: string; actorEmail: string | null; createdAt: string }>;
+  funnel: Array<{ event: string; tier: string | null; count: number }>;
+  readiness: { clubDossiers: number; proDossiers: number; freeSamples: number; gatingEnabled: boolean; clubReady: boolean; proReady: boolean; proToolsReady: boolean };
 };
 
 const DURATIONS = [
@@ -206,10 +209,11 @@ export function MembersClient() {
   return (
     <div className="space-y-4">
       {/* ---------- stat cards ---------- */}
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-5">
         {(
           [
             { label: "ACTIVE", value: data.stats.active, cls: "bg-leaf" },
+            { label: "SCHEDULED", value: data.stats.scheduled, cls: "bg-surface-dim" },
             { label: "EXPIRED", value: data.stats.expired, cls: "bg-mustard" },
             { label: "CANCELLED", value: data.stats.cancelled, cls: "bg-surface-dim" },
             { label: "TOTAL", value: data.stats.total, cls: "bg-cream" },
@@ -226,6 +230,40 @@ export function MembersClient() {
           </div>
         ))}
       </div>
+
+      {/* ---------- catalog and launch readiness ---------- */}
+      <section className="surface-raised space-y-4 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Plan catalog · Toman</h2>
+            <p className="mt-1 font-mono text-[10px] text-ink-soft">Prices are snapshotted into each payment; edits affect only future checkouts.</p>
+          </div>
+          <span className="border border-ink bg-surface-dim px-2 py-1 font-mono text-[10px] font-bold uppercase">Pro sale needs 2 dossiers + access gates</span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <ReadinessStat label="Club dossiers" value={`${data.readiness.clubDossiers}/6`} ready={data.readiness.clubDossiers >= 6} />
+          <ReadinessStat label="Free samples" value={`${data.readiness.freeSamples}/2`} ready={data.readiness.freeSamples >= 2} />
+          <ReadinessStat label="Pro dossiers" value={`${data.readiness.proDossiers}/2`} ready={data.readiness.proDossiers >= 2} />
+          <ReadinessStat label="Pro tools" value={data.readiness.proToolsReady ? "READY" : "OFF"} ready={data.readiness.proToolsReady} />
+          <ReadinessStat label="Access gates" value={data.readiness.gatingEnabled ? "ON" : "OFF"} ready={data.readiness.gatingEnabled} />
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {data.plans.map((plan) => (
+            <MembershipPlanRow key={plan.id} plan={plan} readiness={data.readiness} onSaved={load} />
+          ))}
+        </div>
+        <div className="border-t border-line pt-3">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Checkout funnel · last 30 days</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {data.funnel.map((item) => (
+              <span key={`${item.event}-${item.tier ?? "all"}`} className="border border-line bg-cream px-2 py-1 font-mono text-[10px]">
+                {item.event.replaceAll("_", " ")} {item.tier ? `· ${item.tier}` : ""}: {item.count}
+              </span>
+            ))}
+            {data.funnel.length === 0 && <span className="font-mono text-[10px] text-ink-soft">No events yet.</span>}
+          </div>
+        </div>
+      </section>
 
       {/* ---------- expiring soon ---------- */}
       {expiringSoon.length > 0 && (
@@ -509,6 +547,106 @@ export function MembersClient() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function ReadinessStat({ label, value, ready }: { label: string; value: string; ready: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-2 border border-line bg-cream px-3 py-2 font-mono text-[10px]">
+      <span>{label}</span>
+      <span className={cn("border border-ink px-1.5 py-0.5 font-bold", ready ? "bg-leaf" : "bg-mustard")}>{value}</span>
+    </div>
+  );
+}
+
+function MembershipPlanRow({
+  plan,
+  readiness,
+  onSaved,
+}: {
+  plan: PlanView;
+  readiness: MembersPayload["readiness"];
+  onSaved: () => Promise<void>;
+}) {
+  const [price, setPrice] = useState(String(plan.currency === "IRR" ? Math.round(plan.priceAmount / 10) : plan.priceAmount));
+  const [active, setActive] = useState(plan.isActive);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const legacy = plan.currency !== "IRT" || plan.interval === "lifetime";
+  const proBlocked = plan.accessLevel === "pro" && !readiness.proReady;
+  const cannotActivatePro = proBlocked && !plan.isActive;
+
+  useEffect(() => {
+    setPrice(String(plan.currency === "IRR" ? Math.round(plan.priceAmount / 10) : plan.priceAmount));
+    setActive(plan.isActive);
+  }, [plan.currency, plan.isActive, plan.priceAmount]);
+
+  async function save() {
+    const priceToman = Number(price.replace(/,/g, ""));
+    if (!Number.isInteger(priceToman) || priceToman < 10_000) {
+      setMessage("Enter a valid Toman price (minimum 10,000).");
+      return;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/admin/membership-plans/${encodeURIComponent(plan.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ priceToman, isActive: active }),
+      });
+      const payload = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? String(response.status));
+      setMessage("Saved.");
+      await onSaved();
+    } catch (error) {
+      setMessage(error instanceof Error && error.message === "pro_tools_not_ready"
+        ? "Pro stays off until its dossiers and access gates are ready."
+        : "Could not save this plan.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="border-2 border-ink bg-surface p-3 shadow-hard-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-display text-sm font-bold">{plan.nameEn}</p>
+          <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">{plan.accessLevel} · {plan.interval}</p>
+        </div>
+        <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase">
+          <input
+            type="checkbox"
+            checked={active}
+            disabled={legacy || saving || cannotActivatePro}
+            onChange={(event) => setActive(event.target.checked)}
+            className="h-4 w-4 accent-[var(--brand)]"
+          />
+          {active ? "listed" : "off"}
+        </label>
+      </div>
+      <div className="mt-3 flex items-end gap-2">
+        <label className="flex-1 font-mono text-[10px] font-bold uppercase text-ink-soft">
+          price · toman
+          <Input
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            disabled={legacy}
+            inputMode="numeric"
+            className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-mono text-xs text-ink"
+          />
+        </label>
+        <RetroButton tone="secondary" onClick={() => void save()} disabled={legacy || (proBlocked && active) || saving} className="h-9 px-3 font-mono text-[10px]">
+          {saving ? "SAVING…" : "SAVE"}
+        </RetroButton>
+      </div>
+      {(legacy || proBlocked || message) && (
+        <p className="mt-2 font-mono text-[9px] text-ink-soft">
+          {message || (legacy ? "Legacy/lifetime record retained for existing memberships; not for new sales." : "Pro launch requirements are incomplete; sales cannot be enabled.")}
+        </p>
+      )}
     </div>
   );
 }

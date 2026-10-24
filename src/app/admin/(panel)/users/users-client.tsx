@@ -52,6 +52,7 @@ type UserRow = {
   username: string | null;
   name: string | null;
   role: string;
+  creatorEnabled: boolean;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -66,7 +67,7 @@ type UserRow = {
   partner: { businessName: string; status: string } | null;
 };
 
-type RoleFilter = "all" | "admin" | "editor" | "influencer" | "staff" | "user" | "partner";
+type RoleFilter = "all" | "admin" | "editor" | "creator" | "staff" | "user" | "partner";
 type TierFilter = "all" | "bronze" | "silver" | "gold" | "platinum";
 
 const TIER_CHIP: Record<string, string> = {
@@ -86,17 +87,17 @@ const PARTNER_STATUS_BADGE: Record<string, string> = {
 const ROLE_BADGE: Record<string, string> = {
   admin: "border-ink bg-brand-deep text-surface",
   editor: "border-ink bg-leaf-deep text-surface",
-  influencer: "border-ink bg-crust text-cream",
   staff: "border-ink bg-mustard text-ink-on-accent",
   user: "border-ink bg-surface-dim text-ink-soft",
 };
 
-const ROLE_OPTIONS = ["admin", "editor", "influencer", "user"] as const;
+const ROLE_OPTIONS = ["admin", "editor", "user"] as const;
+const CREATE_ROLE_OPTIONS = ["editor", "user"] as const;
 const FILTERS: { value: RoleFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "admin", label: "Admins" },
   { value: "editor", label: "Editors" },
-  { value: "influencer", label: "Creators" },
+  { value: "creator", label: "Creators" },
   { value: "partner", label: "Partners" },
   { value: "staff", label: "Staff" },
   { value: "user", label: "Users" },
@@ -135,7 +136,7 @@ function UserIdentity({ user, isSelf = false }: { user: UserRow; isSelf?: boolea
       <p dir="ltr" className="truncate font-mono text-[10px] text-ink-soft">
         {user.username ? `@${user.username}` : "no username yet"}
       </p>
-      {(user.instagramHandle || user.role === "influencer") && (
+      {(user.instagramHandle || user.creatorEnabled) && (
         <div className="flex flex-wrap items-center gap-1 pt-0.5">
           {user.instagramHandle && <span dir="ltr" className="font-mono text-[9px] text-ink-soft">IG @{user.instagramHandle}</span>}
           {user.isVerified && <span className="border border-leaf-deep bg-leaf/10 px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest text-leaf-deep">verified</span>}
@@ -146,7 +147,7 @@ function UserIdentity({ user, isSelf = false }: { user: UserRow; isSelf?: boolea
             </span>
           )}
           {(user.referralCount ?? 0) > 0 && <span className="border border-ink bg-mustard px-1 py-px font-mono text-[8px] font-bold uppercase text-ink-on-accent">referrals {user.referralCount}</span>}
-          {user.role === "influencer" && <span className={cn("border px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest", TIER_CHIP[user.activityTier ?? "bronze"] ?? TIER_CHIP.bronze)}>{user.activityTier ?? "bronze"}</span>}
+          {user.creatorEnabled && <span className={cn("border px-1 py-px font-mono text-[8px] font-bold uppercase tracking-widest", TIER_CHIP[user.activityTier ?? "bronze"] ?? TIER_CHIP.bronze)}>{user.activityTier ?? "bronze"}</span>}
         </div>
       )}
     </div>
@@ -158,11 +159,13 @@ function UserRoleControl({
   isSelf,
   selfRoleNote,
   onChange,
+  onCreatorChange,
 }: {
   user: UserRow;
   isSelf: boolean;
   selfRoleNote: string;
   onChange: (role: string) => void;
+  onCreatorChange: (enabled: boolean) => void;
 }) {
   const readOnly = isSelf || user.role === "staff";
   return (
@@ -180,13 +183,19 @@ function UserRoleControl({
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="border-2 border-ink font-mono text-xs">
-            {ROLE_OPTIONS.map((role) => (
+            {(user.role === "admin" ? ROLE_OPTIONS : ROLE_OPTIONS.filter((role) => role !== "admin")).map((role) => (
               <SelectItem key={role} value={role} className="uppercase">{role}</SelectItem>
             ))}
           </SelectContent>
         </Select>
       )}
-      <PartnerBadge partner={user.partner} />
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+          <Switch checked={user.creatorEnabled} onCheckedChange={onCreatorChange} aria-label={`Creator profile for ${user.email}`} />
+          Creator profile
+        </label>
+        <PartnerBadge partner={user.partner} />
+      </div>
     </div>
   );
 }
@@ -257,7 +266,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const [loading, setLoading] = useState(false);
 
   // role/active confirm state
-  const [pending, setPending] = useState<{ user: UserRow; role?: string; isActive?: boolean } | null>(null);
+  const [pending, setPending] = useState<{ user: UserRow; role?: string; creatorEnabled?: boolean; isActive?: boolean } | null>(null);
   const [patchBusy, setPatchBusy] = useState(false);
 
   // delete (soft) confirm state
@@ -278,6 +287,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const [cUsername, setCUsername] = useState("");
   const [cPassword, setCPassword] = useState("");
   const [cRole, setCRole] = useState<string>("editor");
+  const [cCreatorEnabled, setCCreatorEnabled] = useState(false);
   const [showPw, setShowPw] = useState(false);
 
   const meId = session?.user?.id ?? null;
@@ -312,8 +322,8 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const filtered = useMemo(
     () =>
       users
-        .filter((u) => roleFilter === "all" || (roleFilter === "partner" ? !!u.partner : u.role === roleFilter))
-        .filter((u) => tierFilter === "all" || (u.role === "influencer" && (u.activityTier ?? "bronze") === tierFilter)),
+        .filter((u) => roleFilter === "all" || (roleFilter === "partner" ? !!u.partner : roleFilter === "creator" ? u.creatorEnabled : u.role === roleFilter))
+        .filter((u) => tierFilter === "all" || (u.creatorEnabled && (u.activityTier ?? "bronze") === tierFilter)),
     [users, roleFilter, tierFilter],
   );
 
@@ -331,6 +341,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...(pending.role !== undefined ? { role: pending.role } : {}),
+          ...(pending.creatorEnabled !== undefined ? { creatorEnabled: pending.creatorEnabled } : {}),
           ...(pending.isActive !== undefined ? { isActive: pending.isActive } : {}),
         }),
       });
@@ -371,6 +382,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   function showPatchError(code: string) {
     const text: Record<string, string> = {
       last_admin: "Refused — the LAST ACTIVE admin cannot be demoted/deactivated.",
+      admin_role_reserved: "Admin access is reserved for your account.",
       self_role_change: "You cannot change your own role.",
       self_deactivate: "You cannot deactivate your own account.",
       forbidden: "Admin role required.",
@@ -410,6 +422,11 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
     setPending({ user: u, isActive: next });
   }
 
+  function onToggleCreator(u: UserRow, next: boolean) {
+    if (next === u.creatorEnabled) return;
+    setPending({ user: u, creatorEnabled: next });
+  }
+
   async function onCopyPassword() {
     if (!revealPw) return;
     try {
@@ -436,6 +453,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
           username: cUsername.trim(),
           password: cPassword.trim() || undefined,
           role: cRole,
+          creatorEnabled: cCreatorEnabled,
         }),
       });
       const data = (await res.json()) as { user?: UserRow; generatedPassword?: string; error?: string };
@@ -443,6 +461,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         setUsers((prev) => [...prev, data.user!]);
         setCreateOpen(false);
         setCName(""); setCEmail(""); setCUsername(""); setCPassword(""); setCRole("editor");
+        setCCreatorEnabled(false);
         if (data.generatedPassword) {
           setRevealPw({ email: data.user.email, password: data.generatedPassword });
           setCopied(false);
@@ -555,6 +574,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                     isSelf={isSelf}
                     selfRoleNote={selfRoleNote}
                     onChange={(role) => { if (role !== user.role) setPending({ user, role }); }}
+                    onCreatorChange={(creatorEnabled) => onToggleCreator(user, creatorEnabled)}
                   />
                 </div>
                 <p className="text-right font-mono text-[9px] text-ink-soft">Joined<br />{user.createdAt.slice(0, 10)}</p>
@@ -608,6 +628,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                         isSelf={isSelf}
                         selfRoleNote={selfRoleNote}
                         onChange={(role) => { if (role !== user.role) setPending({ user, role }); }}
+                        onCreatorChange={(creatorEnabled) => onToggleCreator(user, creatorEnabled)}
                       />
                     </td>
                     <td className="px-4 py-3 text-center align-top">
@@ -659,7 +680,13 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                   sessions are invalidated.
                 </>
               )}
-              . Takes effect on their next sign-in (JWT sessions carry the snapshot).
+              {pending?.creatorEnabled !== undefined && (
+                <>
+                  creator studio <strong className="text-ink">{pending?.creatorEnabled ? "ON" : "OFF"}</strong> —
+                  this is independent of their account role.
+                </>
+              )}
+              . Their active sessions are invalidated; the change applies on their next request.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -787,12 +814,17 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="border-2 border-ink font-mono text-xs">
-                  {ROLE_OPTIONS.map((r) => (
+                  {CREATE_ROLE_OPTIONS.map((r) => (
                     <SelectItem key={r} value={r} className="uppercase">{r}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="font-mono text-[9px] text-ink-soft">Admin access is reserved for your account.</p>
             </div>
+            <label className="flex items-center gap-2 border border-line bg-surface-dim p-2 font-mono text-[10px] font-bold uppercase tracking-wider">
+              <Switch checked={cCreatorEnabled} onCheckedChange={setCCreatorEnabled} aria-label="Enable creator studio" />
+              Enable creator profile and studio
+            </label>
             {createError && (
               <p role="alert" className="border-2 border-brand bg-brand/10 p-2 font-mono text-xs text-brand-deep">
                 {createError}

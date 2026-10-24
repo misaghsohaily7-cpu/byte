@@ -55,6 +55,7 @@ const baseSchema = z.object({
   cookMin: z.number().int().min(0).max(600).optional(),
   featured: z.boolean().optional(),
   isPro: z.boolean().optional(),
+  accessLevel: z.enum(["public", "club", "pro"]).optional(),
   tagSlugs: z.array(z.string().max(80)).max(30).optional(),
   relatedRecipeIds: z.array(z.string().min(1).max(64)).max(50).optional(),
   relatedArticleIds: z.array(z.string().min(1).max(64)).max(50).optional(),
@@ -91,6 +92,7 @@ const variationSchema = z.object({
   fermentTempC: z.number().min(-40).max(400).optional(),
   published: z.boolean().optional(),
   isPro: z.boolean().optional(),
+  accessLevel: z.enum(["public", "club", "pro"]).optional(),
   proNotesFa: z.string().max(4000).nullable().optional(),
   proNotesEn: z.string().max(4000).nullable().optional(),
   prefermentType: z.string().max(40).nullable().optional(),
@@ -142,13 +144,14 @@ export async function PATCH(
   }
   /* I2 — an influencer can never (re)assign authorship: the author is THEM.
      Strip any authorId from the base payload (defence in depth). */
-  if (guard.role === "influencer" && body && typeof body === "object") {
+  if (guard.creatorOnly && body && typeof body === "object") {
     const base = (body as Record<string, unknown>).base;
     if (base && typeof base === "object" && !Array.isArray(base)) {
       const b = base as Record<string, unknown>;
       delete b.authorId;
       delete b.featured;
       delete b.isPro;
+      delete b.accessLevel;
     }
     const variations = (body as Record<string, unknown>).variations;
     if (Array.isArray(variations)) {
@@ -156,6 +159,7 @@ export async function PATCH(
         if (!variation || typeof variation !== "object" || Array.isArray(variation)) continue;
         delete (variation as Record<string, unknown>).published;
         delete (variation as Record<string, unknown>).isPro;
+        delete (variation as Record<string, unknown>).accessLevel;
       }
     }
   }
@@ -191,7 +195,7 @@ export async function PATCH(
       base: parsed.data.base as RecipeUpdateBase | undefined,
       seo: parsed.data.seo as RecipeSeoFields | undefined,
       variations: parsed.data.variations as VariationMetaUpdate[] | undefined,
-      reapproveOnEdit: guard.role === "influencer",
+      reapproveOnEdit: guard.creatorOnly,
     });
     if (parsed.data.scope === "autosave") {
       // Rail F1 — mid-typing draft save: revalidate ONLY this recipe's own

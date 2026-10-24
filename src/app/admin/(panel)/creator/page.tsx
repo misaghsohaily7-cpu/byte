@@ -17,6 +17,7 @@ import {
 import { creatorStats } from "@/lib/influencer-access";
 import { formatCount } from "@/lib/creator-format";
 import { CreatorStatusBadge } from "@/components/admin/creator-status-badge";
+import { AdminForbidden } from "@/components/retro/admin-forbidden";
 
 /**
  * /admin/creator (I2) — the CREATOR DASHBOARD. Friendly, low-jargon home for
@@ -56,6 +57,7 @@ function StatCard({
 export default async function CreatorDashboardPage() {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
+  if (!viewer.creatorEnabled) return <AdminForbidden page="/admin/creator" role={viewer.role} />;
 
   const [profile, recipes, totalViews, signals] = await Promise.all([
     getUserProfile(viewer.userId),

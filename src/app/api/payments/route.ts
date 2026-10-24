@@ -2,16 +2,19 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireLiveMe } from "@/lib/me-guard";
 import { rateLimit } from "@/lib/rate-limit";
-import { getProvider } from "@/lib/payments";
+import { canAcceptPayments, getProvider } from "@/lib/payments";
 import {
   createPendingPayment,
   getPaymentByOrderRef,
+  setPaymentGatewayRef,
+  settlePaymentFromPending,
 } from "@/lib/repositories/payments";
+import { getSellablePlan, recordClubEvent } from "@/lib/repositories/members";
 
 /**
  * /api/payments (R5b Phase 2) — merchant side of the payment socket.
  *
- * POST { amount, currency? }  → login-gated, rate-limited (10/hour/user).
+ * POST { planId }  → login-gated, rate-limited. The amount and term are loaded server-side.
  *   Creates the Payment row ("pending", provider recorded per row),
  *   asks the active provider for a checkout redirect, returns
  *   { orderRef, redirectUrl, status }.
@@ -24,25 +27,23 @@ import {
  *   not_found | forbidden | provider_error | server_error
  */
 
-const createSchema = z.object({
-  // integer IRR amounts; floor keeps placeholder dust out of the ledger
-  amount: z.number().int().min(1000).max(1_000_000_000),
-  currency: z.enum(["IRR"]).default("IRR"),
-});
+const createSchema = z.object({ planId: z.string().min(1).max(64) });
 
 const querySchema = z.object({ ref: z.string().min(6).max(64) });
 
 export async function POST(request: Request) {
   const me = await requireLiveMe();
   if (!me.ok) return me.res;
+  if (!canAcceptPayments()) return NextResponse.json({ error: "payment_unavailable" }, { status: 503 });
 
   // 10 payment attempts per hour per user — generous for testing,
   // tight enough to stop ledger spam
-  if (!rateLimit(`pay-create:${me.userId}`, 10, 3_600_000)) {
+  if (!rateLimit(`pay-create:${me.userId}`, 5, 3_600_000)) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
   let body: unknown;
+  let pendingOrderRef: string | null = null;
   try {
     body = await request.json();
   } catch {
@@ -53,26 +54,62 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
+  const plan = await getSellablePlan(parsed.data.planId);
+  if (!plan || !["club", "pro"].includes(plan.accessLevel)) {
+    return NextResponse.json({ error: "plan_unavailable" }, { status: 404 });
+  }
+  const periodDays = plan.interval === "monthly" ? 30 : plan.interval === "yearly" ? 365 : null;
+  if (!periodDays || plan.priceAmount <= 0 || (plan.currency !== "IRT" && plan.currency !== "IRR")) {
+    return NextResponse.json({ error: "plan_unavailable" }, { status: 409 });
+  }
+
   try {
     const provider = getProvider();
     const payment = await createPendingPayment({
       userId: me.userId,
-      amount: parsed.data.amount,
-      currency: parsed.data.currency,
+      amount: plan.priceAmount,
+      currency: plan.currency,
       provider: provider.name,
+      plan: {
+        planId: plan.id,
+        planNameFa: plan.nameFa,
+        planNameEn: plan.nameEn,
+        planInterval: plan.interval,
+        planAccessLevel: plan.accessLevel,
+        periodDays,
+      },
     });
-    const callbackUrl = `/api/payments/callback?ref=${encodeURIComponent(payment.orderRef)}`;
-    const { redirectUrl } = await provider.createPayment(
+    pendingOrderRef = payment.orderRef;
+    const callbackUrl = new URL(
+      `/api/payments/callback?ref=${encodeURIComponent(payment.orderRef)}`,
+      new URL(process.env.NEXTAUTH_URL!).origin,
+    ).toString();
+    const checkout = await provider.createPayment(
       payment.amount,
       payment.currency,
       callbackUrl,
     );
+    await setPaymentGatewayRef(payment.orderRef, checkout.paymentRef);
+    // Analytics must not turn a valid checkout into a failed API response.
+    try {
+      await recordClubEvent({ userId: me.userId, event: "checkout_start", tier: plan.accessLevel, planId: plan.id });
+    } catch (eventError) {
+      console.error("[payments] checkout event write failed:", eventError);
+    }
     return NextResponse.json({
       orderRef: payment.orderRef,
-      redirectUrl,
+      redirectUrl: checkout.redirectUrl,
       status: payment.status,
     });
   } catch (err) {
+    // Provider setup failures must not leave a visible order stuck as pending.
+    if (pendingOrderRef) {
+      try {
+        await settlePaymentFromPending(pendingOrderRef, { paid: false, providerRef: null });
+      } catch (settleError) {
+        console.error("[payments] failed to close unsuccessful checkout:", settleError);
+      }
+    }
     console.error("[payments] create failed:", err);
     return NextResponse.json({ error: "provider_error" }, { status: 502 });
   }
@@ -97,5 +134,5 @@ export async function GET(request: Request) {
   if (payment.userId !== me.userId) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
-  return NextResponse.json({ payment });
+  return NextResponse.json({ payment }, { headers: { "Cache-Control": "private, no-store" } });
 }

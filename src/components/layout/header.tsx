@@ -27,7 +27,7 @@ import type { AccountView } from "@/lib/account-nav";
 
 const HEADER_KEY =
   "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border-2 border-ink bg-surface px-2 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand hover:text-ink-on-accent";
-const HEADER_DROPDOWN = "min-w-52 max-w-[calc(100vw-1rem)] border-2 border-ink bg-cream p-1 font-mono text-start shadow-hard";
+const HEADER_DROPDOWN = "byte-dropdown-panel min-w-52 max-w-[calc(100vw-1rem)] p-1 font-mono text-start";
 
 const NAV_ITEM_ICONS: Record<NonNullable<HeaderSubmenuItem["icon"]>, ByteIconName> = {
   recipes: "recipes",
@@ -106,15 +106,18 @@ function HeaderDropdown({
           className="size-3.5 transition-transform duration-200 group-hover/header-dropdown:rotate-180 group-focus-within/header-dropdown:rotate-180"
         />
       </Link>
-      <div className="invisible pointer-events-none absolute start-0 top-full z-[60] w-max max-w-[calc(100vw-1rem)] pt-1.5 opacity-0 transition-[opacity,visibility] duration-150 group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100">
-        <div className={HEADER_DROPDOWN} role="group" aria-label={`${label} submenu`}>
+      <div style={{ perspective: "900px" }} className="invisible pointer-events-none absolute start-0 top-full z-[60] w-max max-w-[calc(100vw-1rem)] pt-1.5 opacity-0 transition-[opacity,visibility] duration-150 group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100">
+        <div className={cn(
+          HEADER_DROPDOWN,
+          "origin-top transform-gpu -translate-y-1 -rotate-x-6 scale-95 opacity-0 transition-[transform,opacity] duration-200 ease-out group-hover/header-dropdown:translate-y-0 group-hover/header-dropdown:rotate-x-0 group-hover/header-dropdown:scale-100 group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:translate-y-0 group-focus-within/header-dropdown:rotate-x-0 group-focus-within/header-dropdown:scale-100 group-focus-within/header-dropdown:opacity-100 motion-reduce:transform-none motion-reduce:transition-none",
+        )} role="group" aria-label={`${label} submenu`}>
           {items.map((item, index) => item.href ? (
             <Link
               key={item.key}
               href={item.href}
               aria-current={pathname === item.href ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none",
+                "byte-dropdown-option flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none",
                 index === 1 && "border-t border-line",
               )}
             >
@@ -235,9 +238,9 @@ export function Header() {
           <Link
             href="/"
             aria-label="BYTE home"
-            className="flex h-14 shrink-0 items-center gap-2 border-2 border-transparent px-1 text-ink transition-colors hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="byte-logo-trigger flex h-14 shrink-0 items-center gap-2 border-2 border-transparent px-1 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <ByteBrandLogo />
+            <ByteBrandLogo animated />
           </Link>
 
           {/* center nav */}

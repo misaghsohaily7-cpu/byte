@@ -149,6 +149,7 @@ export function RecipeEditor({
     cookMin: String(initialRecipe.cookMin),
     featured: initialRecipe.featured,
     isPro: initialRecipe.isPro,
+    accessLevel: initialRecipe.accessLevel ?? (initialRecipe.isPro ? "club" : "public"),
     tagSlugs: initialRecipe.tagSlugs,
     relatedRecipeIds: initialRecipe.relatedRecipeIds,
     relatedArticleIds: initialRecipe.relatedArticleIds,
@@ -356,6 +357,7 @@ export function RecipeEditor({
         cookMin: toNumber(base.cookMin),
         featured: base.featured,
         isPro: base.isPro,
+        accessLevel: base.accessLevel,
         tagSlugs: base.tagSlugs,
         relatedRecipeIds: base.relatedRecipeIds,
         relatedArticleIds: base.relatedArticleIds,
@@ -381,6 +383,7 @@ export function RecipeEditor({
         fermentTempC: v.fermentTempC,
         published: v.published,
         isPro: v.isPro,
+        accessLevel: v.accessLevel ?? (v.isPro ? "club" : "public"),
         proNotesFa: v.proNotesFa,
         proNotesEn: v.proNotesEn,
         prefermentType: v.prefermentType,
@@ -912,7 +915,15 @@ export function RecipeEditor({
                 <Switch checked={base.featured} onCheckedChange={(c) => setBase((b) => ({ ...b, featured: c }))} /> featured
               </label>
               <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
-                <Switch checked={base.isPro} onCheckedChange={(c) => setBase((b) => ({ ...b, isPro: c }))} /> is PRO
+                <span className="text-sm font-semibold">سطح دسترسی محتوا</span>
+                <Select value={base.accessLevel} onValueChange={(value: "public" | "club" | "pro") => setBase((b) => ({ ...b, accessLevel: value, isPro: value !== "public" }))}>
+                  <SelectTrigger className="w-52" dir="rtl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="public">عمومی</SelectItem>
+                    <SelectItem value="club">بایت‌کلاب</SelectItem>
+                    <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
+                  </SelectContent>
+                </Select>
               </label>
             </div>
           </div>

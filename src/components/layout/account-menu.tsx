@@ -20,6 +20,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
   ClipboardList,
+  ChefHat,
   Handshake,
   Heart,
   LogOut,
@@ -48,6 +49,7 @@ import { useCart } from "@/context/cart-context";
 const ICONS: Record<AccountMenuItem["key"], LucideIcon> = {
   admin_panel: ShieldCheck,
   editor_panel: PenLine,
+  creator_studio: ChefHat,
   partner_dash: Handshake,
   app_status: ClipboardList,
   my_dash: User,

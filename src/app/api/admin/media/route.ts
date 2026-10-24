@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import sharp from "sharp";
-import { requirePanelOrInfluencer } from "@/lib/admin-guard";
+import { requirePanelOrCreator } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { getStorage, safeKey } from "@/lib/storage";
 import { validateUploadWithBytes } from "@/lib/upload/validate";
@@ -18,7 +18,7 @@ import { validateUploadWithBytes } from "@/lib/upload/validate";
 const MAX_SIZE = 5 * 1024 * 1024;
 
 export async function GET(request: Request) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
   try {
     const url = new URL(request.url);
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
     const pageSize = 24;
     // Influencers can use their own uploads while authoring, but the API is
     // also callable directly; never expose the staff-wide media library.
-    const where = guard.role === "influencer" ? { createdBy: guard.userId } : undefined;
+    const where = guard.creatorOnly ? { createdBy: guard.userId } : undefined;
     const [rows, total] = await Promise.all([
       db.media.findMany({
         where,
@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
   let orphanedUpload: { storage: ReturnType<typeof getStorage>; key: string } | undefined;
   try {

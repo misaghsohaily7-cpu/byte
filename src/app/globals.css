@@ -224,12 +224,15 @@
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-blink: 1.2s; /* footer cursor / status dots — steps(2) */
   --dur-burst: 520ms; /* favorite CRUMB burst — JS mirror in lib/motion.ts (9px max square) */
-  --animate-marquee: marquee 26s linear infinite;
+  --animate-marquee: marquee 8s linear infinite;
   --animate-blink: blink var(--dur-blink) steps(2, start) infinite;
 
   @keyframes marquee {
+    from {
+      transform: translateX(100vw);
+    }
     to {
-      transform: translateX(-50%);
+      transform: translateX(-120%);
     }
   }
   @keyframes blink {
@@ -1482,4 +1485,115 @@ samp {
 /* Empty kicker slots are hidden when a section has no eyebrow label. */
 p:empty {
   display: none;
+}
+
+/* BYTE DROPDOWN SYSTEM — shared controls, native selects and popup panels. */
+.byte-dropdown-trigger,
+select {
+  border: 2px solid var(--color-ink);
+  border-radius: 0;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-hard-sm);
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key),
+    background-color var(--dur-key) var(--ease-key),
+    border-color var(--dur-key) var(--ease-key),
+    color var(--dur-key) var(--ease-key);
+}
+
+.byte-dropdown-trigger:hover:not(:disabled),
+.byte-dropdown-trigger[data-state="open"],
+.byte-dropdown-trigger[aria-expanded="true"],
+.byte-dropdown-trigger[aria-current="page"],
+select:hover:not(:disabled),
+[data-dropdown-root]:hover > .byte-dropdown-trigger,
+[data-dropdown-root]:focus-within > .byte-dropdown-trigger {
+  border-color: var(--color-ink);
+  background-color: var(--color-mustard);
+  color: var(--color-ink-on-accent);
+  box-shadow: var(--shadow-hard);
+}
+
+.byte-dropdown-trigger:hover:not(:disabled),
+select:hover:not(:disabled),
+[data-dropdown-root]:hover > .byte-dropdown-trigger,
+[data-dropdown-root]:focus-within > .byte-dropdown-trigger {
+  transform: translate(var(--byte-lift-x), -2px);
+}
+
+.byte-dropdown-trigger[data-state="open"],
+.byte-dropdown-trigger[aria-expanded="true"],
+.byte-dropdown-trigger[aria-current="page"] {
+  box-shadow: none;
+  transform: translate(var(--byte-press-x), 2px);
+}
+
+.byte-dropdown-trigger:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.byte-dropdown-trigger[aria-invalid="true"],
+select[aria-invalid="true"] {
+  border-color: var(--color-brand-deep);
+}
+
+.byte-dropdown-trigger[aria-invalid="true"]:focus-visible,
+select[aria-invalid="true"]:focus-visible {
+  outline-color: var(--color-brand-deep);
+}
+
+.byte-dropdown-trigger > svg:last-child {
+  transition: transform 180ms var(--ease-key);
+}
+
+.byte-dropdown-trigger[data-state="open"] > svg:last-child,
+.byte-dropdown-trigger[aria-expanded="true"] > svg:last-child,
+[data-dropdown-root]:hover > .byte-dropdown-trigger > svg:last-child,
+[data-dropdown-root]:focus-within > .byte-dropdown-trigger > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.byte-dropdown-panel {
+  border: 2px solid var(--color-ink);
+  border-radius: 0;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-hard-lg);
+}
+
+.byte-dropdown-option {
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.byte-dropdown-option:hover,
+.byte-dropdown-option:focus-visible,
+.byte-dropdown-option[data-highlighted] {
+  background-color: var(--color-mustard);
+  color: var(--color-ink-on-accent);
+  outline: none;
+}
+
+.byte-dropdown-option[data-variant="destructive"]:hover,
+.byte-dropdown-option[data-variant="destructive"]:focus-visible,
+.byte-dropdown-option[data-variant="destructive"][data-highlighted] {
+  background-color: var(--color-brand-deep);
+  color: var(--color-surface);
+}
+
+.byte-dropdown-trigger:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .byte-dropdown-trigger,
+  select,
+  .byte-dropdown-option {
+    transition-duration: 0.01ms;
+  }
 }

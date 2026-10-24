@@ -6,6 +6,7 @@ import { getPanelViewer } from "@/lib/panel-viewer";
 import { getUserProfile } from "@/lib/repositories/users";
 import { listVerticals } from "@/lib/repositories/taxonomy";
 import { CreatorProfileClient } from "./creator-profile-client";
+import { AdminForbidden } from "@/components/retro/admin-forbidden";
 
 /**
  * /admin/creator/profile (I2) — the influencer's SELF-SERVICE profile.
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
 export default async function CreatorProfilePage() {
   const viewer = await getPanelViewer();
   if (!viewer) redirect("/admin/login");
+  if (!viewer.creatorEnabled) return <AdminForbidden page="/admin/creator/profile" role={viewer.role} />;
   const [profile, verticals] = await Promise.all([
     getUserProfile(viewer.userId),
     listVerticals(),

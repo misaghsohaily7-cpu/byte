@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   buildContentSnapshot: vi.fn(),
-  isGatingEnabled: vi.fn(),
   resolveViewer: vi.fn(),
   revalidateTag: vi.fn(),
   snapshotCache: new Map<string, Promise<unknown>>(),
@@ -10,7 +9,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/data", () => ({ buildContentSnapshot: mocks.buildContentSnapshot }));
-vi.mock("@/lib/settings", () => ({ isGatingEnabled: mocks.isGatingEnabled }));
 vi.mock("@/lib/membership", () => ({ resolveViewer: mocks.resolveViewer }));
 vi.mock("next/cache", () => ({
   unstable_cache: (
@@ -50,36 +48,37 @@ describe("public site snapshot cache", () => {
   beforeEach(() => {
     mocks.snapshotCache.clear();
     mocks.buildContentSnapshot.mockReset().mockResolvedValue(emptySnapshot);
-    mocks.isGatingEnabled.mockReset();
     mocks.resolveViewer.mockReset();
     mocks.revalidateTag.mockReset();
   });
 
   it("reuses the public snapshot for repeated requests", async () => {
-    mocks.isGatingEnabled.mockResolvedValue(false);
+    mocks.resolveViewer.mockResolvedValue({ userId: null, accessLevel: "public", unlocked: false, via: "anonymous" });
 
     await buildSiteSnapshot();
     await buildSiteSnapshot();
 
     expect(mocks.buildContentSnapshot).toHaveBeenCalledTimes(1);
-    expect(mocks.buildContentSnapshot).toHaveBeenCalledWith(undefined);
+    expect(mocks.buildContentSnapshot).toHaveBeenCalledWith({ accessLevel: "public" });
     expect(mocks.cacheConfig[0]).toMatchObject({
       options: { revalidate: 60, tags: ["byte-public-content-snapshot"] },
     });
   });
 
-  it("keeps locked and unlocked club snapshots in separate cache entries", async () => {
-    mocks.isGatingEnabled.mockResolvedValue(true);
+  it("keeps each access tier in a separate cache entry", async () => {
     mocks.resolveViewer
-      .mockResolvedValueOnce({ userId: null, unlocked: false, via: "anonymous" })
-      .mockResolvedValueOnce({ userId: "member-1", unlocked: true, via: "member" });
+      .mockResolvedValueOnce({ userId: null, accessLevel: "public", unlocked: false, via: "anonymous" })
+      .mockResolvedValueOnce({ userId: "member-1", accessLevel: "club", unlocked: true, via: "member" })
+      .mockResolvedValueOnce({ userId: "pro-1", accessLevel: "pro", unlocked: true, via: "member" });
 
     await buildSiteSnapshot();
     await buildSiteSnapshot();
+    await buildSiteSnapshot();
 
-    expect(mocks.buildContentSnapshot).toHaveBeenNthCalledWith(1, { unlocked: false });
-    expect(mocks.buildContentSnapshot).toHaveBeenNthCalledWith(2, { unlocked: true });
-    expect(mocks.buildContentSnapshot).toHaveBeenCalledTimes(2);
+    expect(mocks.buildContentSnapshot).toHaveBeenNthCalledWith(1, { accessLevel: "public" });
+    expect(mocks.buildContentSnapshot).toHaveBeenNthCalledWith(2, { accessLevel: "club" });
+    expect(mocks.buildContentSnapshot).toHaveBeenNthCalledWith(3, { accessLevel: "pro" });
+    expect(mocks.buildContentSnapshot).toHaveBeenCalledTimes(3);
   });
 
   it("expires the shared snapshot when published content is revalidated", () => {

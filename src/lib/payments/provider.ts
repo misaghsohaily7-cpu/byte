@@ -25,7 +25,7 @@
  *        verifyPayment(<ref from query>) — keep your authority inside
  *        `ref` or self-verify in your own callback file.
  *
- *   2. verifyPayment(paymentRef) → { paid, providerRef, raw? }
+ *   2. verifyPayment(paymentRef, amount, currency) → { paid, providerRef, raw? }
  *      · Server-to-server confirmation with the gateway. Called by
  *        BYTE once per attempt when the browser returns. Return
  *        paid=false for cancellations/failures; providerRef is stored
@@ -40,7 +40,9 @@
  *
  *   Security rules: never trust the browser return alone (the callback
  *   MUST re-verify server-side); never log full provider credentials;
- *   amounts travel as integers in the plan currency (IRR today).
+ *   amounts travel as integers in the canonical plan currency. Currency-
+ *   specific conversion happens inside each provider adapter; a provider must
+ *   use the same converted amount for request and server verification.
  */
 
 /** Result of createPayment — where to send the browser + your handle. */
@@ -75,5 +77,5 @@ export interface PaymentProvider {
     currency: string,
     callbackUrl: string,
   ): Promise<CreatePaymentResult>;
-  verifyPayment(paymentRef: string): Promise<VerifyPaymentResult>;
+  verifyPayment(paymentRef: string, amount: number, currency: string): Promise<VerifyPaymentResult>;
 }

@@ -105,7 +105,7 @@ const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
  * plain language (no CMS jargon) and no draft badges (their own counts live
  * in the dashboard cards).
  */
-const INFLUENCER_NAV: NavItem[] = [
+const CREATOR_NAV: NavItem[] = [
   { href: "/admin/creator", label: "Dashboard", icon: LayoutDashboard, enabled: true },
   { href: "/admin/creator/analytics", label: "Analytics", icon: BarChart3, enabled: true },
   { href: "/admin/creator/recipes", label: "My Recipes", icon: ChefHat, enabled: true },
@@ -285,24 +285,29 @@ function NavLinkItem({
 function NavLinks({
   compact = false,
   mode,
+  creatorEnabled = false,
   drafts,
   approvalCounts,
 }: {
   compact?: boolean;
   mode: NavMode;
+  creatorEnabled?: boolean;
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
   approvalCounts: AdminApprovalCounts | null;
 }) {
-  /* I2 — influencers get ONLY the creator deck. Editors/admins keep the
+  /* Creator-only accounts get ONLY the creator deck. Editors/admins keep the
      WORKSPACE/MODERATION/REGISTRIES/OWNERS groups (editors trimmed to the
      requirePanel-accessible set). */
   const groups =
-    mode === "influencer"
-      ? [{ kicker: "CREATOR", items: INFLUENCER_NAV }]
-      : NAV_GROUPS.map((g) => ({
+    mode === "creator"
+      ? [{ kicker: "CREATOR", items: CREATOR_NAV }]
+      : [
+          ...NAV_GROUPS.map((g) => ({
           ...g,
           items: g.items.filter((item) => mode === "admin" || EDITOR_NAV.has(item.href)),
-        })).filter((g) => g.items.length > 0);
+          })).filter((g) => g.items.length > 0),
+          ...(creatorEnabled ? [{ kicker: "CREATOR", items: CREATOR_NAV }] : []),
+        ];
 
   if (compact) {
     /* mobile strip stays FLAT (kickers would eat the row height) */
@@ -335,11 +340,13 @@ function NavLinks({
 export function AdminChrome({
   userName,
   role,
+  creatorEnabled = false,
   drafts,
   children,
 }: {
   userName: string;
   role: string;
+  creatorEnabled?: boolean;
   /** D2 — server-rendered draft counts for the sidebar badges (one query). */
   drafts?: Partial<Record<"recipes" | "articles" | "products", number>>;
   children: React.ReactNode;
@@ -351,9 +358,9 @@ export function AdminChrome({
     document.documentElement.removeAttribute("data-vertical");
   }, []);
   /* P2 — the chrome already receives the LIVE role from the (panel) layout;
-     I2 — influencers get the creator deck, everyone else the staff deck. */
-  const mode = navModeFor(role);
-  const isCreator = mode === "influencer";
+     Creator-only accounts get the creator deck; creator-enabled staff also see it. */
+  const mode = navModeFor(role, creatorEnabled);
+  const isCreator = mode === "creator";
   const approvalCounts = useApprovalCounts(!isCreator);
   return (
     <div
@@ -364,14 +371,14 @@ export function AdminChrome({
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r-2 border-ink bg-ink p-4 text-cream lg:flex xl:w-72">
         <div className="mb-5 border-b-2 border-cream/20 pb-4">
           <p className="flex min-h-12 items-center font-mono text-sm font-bold tracking-widest">
-            <ByteWordmark className="font-display text-2xl font-black tracking-[-0.075em] text-cream" pixelSize="small" />
+            <ByteWordmark className="font-display text-2xl font-black tracking-[-0.075em] text-cream" />
           </p>
           <p className="mt-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-on-dark">
             <span aria-hidden className="h-px w-6 bg-brand" />
             {isCreator ? "creator studio" : "content control room"}
           </p>
         </div>
-        <NavLinks mode={mode} drafts={isCreator ? undefined : drafts} approvalCounts={approvalCounts} />
+        <NavLinks mode={mode} creatorEnabled={creatorEnabled && !isCreator} drafts={isCreator ? undefined : drafts} approvalCounts={approvalCounts} />
         <div className="mt-auto space-y-3 pt-4">
           <div className="border-2 border-cream/25 bg-cream/5 p-2.5">
             <p className="truncate font-mono text-[11px] font-bold">{userName || "staff"}</p>
@@ -400,7 +407,7 @@ export function AdminChrome({
       <div className="sticky top-0 z-20 border-b-2 border-ink bg-ink p-2.5 text-cream shadow-hard lg:hidden">
         <div className="mb-2 flex items-center justify-between">
           <p className="flex items-center gap-1.5 font-mono text-xs font-bold tracking-widest">
-            <ByteWordmark className="font-display text-xl font-black tracking-[-0.075em] text-cream" pixelSize="small" />
+            <ByteWordmark className="font-display text-xl font-black tracking-[-0.075em] text-cream" />
           </p>
           <div className="flex items-center gap-2">
             <a href="/" aria-label="View site" className="admin-mobile-key text-cream/90 hover:text-mustard">
@@ -416,7 +423,7 @@ export function AdminChrome({
             </button>
           </div>
         </div>
-        <NavLinks compact mode={mode} drafts={isCreator ? undefined : drafts} approvalCounts={approvalCounts} />
+          <NavLinks compact mode={mode} creatorEnabled={creatorEnabled && !isCreator} drafts={isCreator ? undefined : drafts} approvalCounts={approvalCounts} />
       </div>
 
       {/* ── cream content area + footer strip (D2) ───────────────── */}

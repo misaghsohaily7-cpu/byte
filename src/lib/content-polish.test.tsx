@@ -39,6 +39,8 @@ const plan = (
   priceAmount: price,
   currency: "IRR",
   interval,
+  accessLevel: "club",
+  isActive: true,
   featuresFa: [],
   featuresEn: [],
 });

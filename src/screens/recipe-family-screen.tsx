@@ -33,10 +33,10 @@ import { TagChip } from "@/components/retro/tag-chip";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { pixelBurst } from "@/lib/motion";
+import { AccessPaywall } from "@/components/club/access-paywall";
 import { defaultGuidedMode, guidedModeHref, guidedModeLabel } from "@/lib/cook/guided-mode";
-import { AuthorBadge } from "@/components/public/author-badge";
-import { RecipeNutritionCard } from "@/components/recipe/recipe-nutrition";
-import type { RecipeNutrition } from "@/lib/recipe-nutrition";
+import { FamilyNutritionCard, VariationCalorieBadge } from "@/components/recipe/recipe-nutrition";
+import type { RecipeFamilyNutrition } from "@/lib/recipe-nutrition";
 import { averageRecipeDurationLabel, formatRecipeDifficultyRange } from "@/lib/recipe-family-summary";
 import { localizeDigits } from "@/lib/design/numbers";
 import { effectiveServings } from "@/lib/recipe-portions";
@@ -82,8 +82,8 @@ export function RecipeFamilyScreen({
   viewCount,
 }: {
   slug: string;
-  /** UI5 — SSR-computed calories for the default variation (absent when unknown) */
-  computedNutrition?: RecipeNutrition;
+  /** Per-serving range across variations, plus each accessible variation. */
+  computedNutrition?: RecipeFamilyNutrition;
   /** I4 — influencer-authored view count (absent/0 ⇒ nothing rendered) */
   viewCount?: number | null;
 }) {
@@ -168,9 +168,6 @@ export function RecipeFamilyScreen({
               {isFa ? recipe.title_fa : recipe.title_en}
             </h1>
 
-            {/* C1 — author attribution (absent when unattributed) */}
-            {recipe.author && <AuthorBadge author={recipe.author} />}
-
             {/* I4 — influencer-authored view count (never 0, never for BYTE recipes) */}
             {showViewCount(viewCount) && (
               <p className="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-soft">
@@ -192,10 +189,7 @@ export function RecipeFamilyScreen({
 
             {/* UI5 — computed calories (server-computed; present in SSR HTML) */}
             {(recipe.secondary_verticals ?? []).map((id) => <Link key={id} href={verticalPageHref(id)} className="mt-3 inline-flex min-h-11 items-center border-2 border-line px-3 py-2 text-sm me-2">{isFa ? "مرتبط با: " : "Also in: "}{getVertical(id) ? (isFa ? getVertical(id)!.name_fa : getVertical(id)!.name_en) : id}</Link>)}
-            {computedNutrition && <div>
-              <p className="mt-4 text-xs leading-6 text-ink-soft">{isFa ? "اطلاعات تغذیه‌ای روایت: " : "Nutrition for variation: "}{isFa ? recipe.variations[0]?.name_fa : recipe.variations[0]?.name_en}</p>
-              <RecipeNutritionCard nutrition={computedNutrition} lang={isFa ? "fa" : "en"} />
-            </div>}
+            {!recipe.content_locked && computedNutrition && <FamilyNutritionCard summary={computedNutrition.summary} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} />}
 
             {/* tag chips → /tags/:slug aggregate pages */}
             {recipe.tags.length > 0 && (
@@ -239,6 +233,10 @@ export function RecipeFamilyScreen({
         </div>
       </section>
 
+      {recipe.content_locked && <section className="border-b-2 border-ink bg-cream px-4 py-10 sm:px-6">
+        <AccessPaywall level={recipe.access_level ?? "club"} isFa={isFa} />
+      </section>}
+
       {/* ---------------- story ---------------- */}
       <section aria-label={t(ui, "story_title")} className="border-b-2 border-ink bg-surface">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
@@ -258,7 +256,7 @@ export function RecipeFamilyScreen({
               ))}
             </div>
             {/* spec side panel */}
-            <aside dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "مشخصات دستور" : "Recipe details"} className="h-fit min-w-0 border-2 border-ink bg-cream p-4 text-start shadow-hard md:sticky md:top-24">
+            {!recipe.content_locked && <aside dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "مشخصات دستور" : "Recipe details"} className="h-fit min-w-0 border-2 border-ink bg-cream p-4 text-start shadow-hard md:sticky md:top-24">
               <div className="space-y-1.5">
                 <SpecRow
                   label={isFa ? "میانگین زمان" : "Average time"}
@@ -300,7 +298,7 @@ export function RecipeFamilyScreen({
               <p className={cn("mt-3 break-words border-t-2 border-line pt-3 text-xs leading-6 text-ink-soft", !isFa && "font-mono")}>
                 {t(ui, "source_label")}: <bdi dir="auto">{recipe.variations[0]?.source}</bdi>
               </p>
-            </aside>
+            </aside>}
           </div>
         </div>
       </section>
@@ -342,6 +340,7 @@ export function RecipeFamilyScreen({
                   : variation.fermentation.type === "room"
                     ? t(ui, "ferment_room")
                     : variation.fermentation.type.toUpperCase();
+              const hasFermentationDetails = variation.fermentation.type !== "none" || variation.fermentation.time_h > 0 || variation.fermentation.temp_c > 0;
               return (
                 <article
                   key={variation.slug}
@@ -354,14 +353,14 @@ export function RecipeFamilyScreen({
                     >
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <span
+                    {hasFermentationDetails && <span
                       className={cn(
                         "border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
                         variation.fermentation.type === "cold" ? "bg-leaf-deep text-surface" : "bg-mustard text-ink-on-accent",
                       )}
                     >
                       {fermentLabel}
-                    </span>
+                    </span>}
                   </div>
                   <h3 className="mt-3 font-display text-xl font-bold leading-snug">
                     {isFa ? variation.name_fa : variation.name_en}
@@ -371,7 +370,7 @@ export function RecipeFamilyScreen({
                       UQM: mode-aware — bakers keeps the % summary, standard
                       shows the ingredient list with bilingual units, ratio
                       shows parts + the ratio label badge. */}
-                  {showFormulaCalculator && <div className="mt-4 border-2 border-ink bg-cream px-3 py-2">
+                  {!variation.content_locked && showFormulaCalculator && <div className="mt-4 border-2 border-ink bg-cream px-3 py-2">
                     {variation.measure_mode === "standard" || variation.measure_mode === "ratio" ? (
                       <>
                         <SpecRow
@@ -434,7 +433,9 @@ export function RecipeFamilyScreen({
                     )}
                   </div>}
 
-                  {effectiveServings(variation, recipe) && <p className="mt-3 text-sm leading-6">{isFa ? `${effectiveServings(variation, recipe)!.toLocaleString("fa-IR")} سروینگ` : `${effectiveServings(variation, recipe)} servings`}</p>}
+                  {!variation.content_locked && effectiveServings(variation, recipe) && <p className="mt-3 text-sm leading-6">{isFa ? `${effectiveServings(variation, recipe)!.toLocaleString("fa-IR")} سروینگ` : `${effectiveServings(variation, recipe)} servings`}</p>}
+                  {!variation.content_locked && computedNutrition?.variations[variation.slug] && <div><VariationCalorieBadge summary={computedNutrition.variations[variation.slug]} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} /></div>}
+                  {variation.content_locked && <p className="mt-4 text-sm leading-7 text-ink-soft">{isFa ? "محتوای کامل این روایت با عضویت باز می‌شود." : "Unlock the complete variation with a membership."}</p>}
                   <div className="mt-auto flex flex-col items-stretch gap-2 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
                     <RetroButton asChild tone="primary" className="font-mono text-[11px]">
                       <Link href={`/recipes/${recipe.slug}/${variation.slug}`}>
@@ -442,12 +443,12 @@ export function RecipeFamilyScreen({
                         <Arrow className="h-3.5 w-3.5" aria-hidden />
                       </Link>
                     </RetroButton>
-                    <RetroButton asChild tone="secondary" className="font-mono text-[10px]">
+                    {!variation.content_locked && <RetroButton asChild tone="secondary" className="font-mono text-[10px]">
                       <Link href={guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))}>
                         <CookingPot className="h-4 w-4" aria-hidden />
                         {guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)}
                       </Link>
-                    </RetroButton>
+                    </RetroButton>}
                     <span className="truncate font-mono text-[10px] text-ink-soft sm:ms-auto sm:max-w-[45%]" title={variation.source}>
                       {variation.source}
                     </span>
@@ -503,53 +504,6 @@ export function RecipeFamilyScreen({
                   </div>
                 );
               })}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ---------------- nutrition (PHASE 1.3) ---------------- */}
-      {recipe.nutrition && recipe.nutrition.length > 0 && !(computedNutrition && computedNutrition.coverage.covered > 0) && (
-        <section aria-label={isFa ? "ارزش‌های تغذیه‌ای" : "Nutrition"} className="border-b-2 border-ink bg-surface">
-          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            
-            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-              {isFa ? "ارزش‌های تغذیه‌ای" : "Nutrition"}
-            </h2>
-            {typeof recipe.servings === "number" && (
-              <p dir="ltr" className="mt-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                YIELD: {String(recipe.servings).padStart(2, "0")} SERVINGS
-              </p>
-            )}
-            <div className="mt-8 overflow-x-auto border-2 border-ink bg-cream shadow-hard">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-ink text-cream">
-                    <th scope="col" className="px-4 py-2.5 text-start font-mono text-[10px] font-bold uppercase tracking-widest">
-                      {isFa ? "ماده" : "Nutrient"}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start font-mono text-[10px] font-bold uppercase tracking-widest">
-                      {isFa ? "مقدار" : "Amount"}
-                    </th>
-                    <th scope="col" className="px-4 py-2.5 text-start font-mono text-[10px] font-bold uppercase tracking-widest">
-                      {"%DV"}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recipe.nutrition.map((row, i) => (
-                    <tr key={`${row.label}-${i}`} className="border-t-2 border-line">
-                      <td className="px-4 py-2.5 text-sm font-semibold">{row.label}</td>
-                      <td dir="ltr" className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-bold">
-                        {[row.amount, row.unit].filter(Boolean).join(" ")}
-                      </td>
-                      <td dir="ltr" className="px-4 py-2.5 font-mono text-xs text-ink-soft">
-                        {row.daily_value ?? "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </div>
         </section>

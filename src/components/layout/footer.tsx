@@ -35,11 +35,10 @@ export function Footer() {
       <div className="mx-auto grid w-full max-w-[var(--shell-page)] grid-cols-1 gap-4 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
         {/* Large typographic brand, matched to the header and readable on ink. */}
         <div className="flex h-full items-center justify-center">
-          <Link href="/" aria-label="BYTE home" className="flex h-full w-full items-center justify-center p-4 sm:p-5">
+          <Link href="/" aria-label="BYTE home" className="byte-logo-trigger flex h-full w-full items-center justify-center p-4 sm:p-5">
             <ByteBrandLogo
+              animated
               className="font-display text-7xl font-black tracking-[-0.075em] text-cream sm:text-8xl xl:text-9xl"
-              pixelClassName="border-cream bg-cream"
-              pixelSize="small"
             />
           </Link>
         </div>

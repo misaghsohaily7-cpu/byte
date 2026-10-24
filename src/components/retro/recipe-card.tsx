@@ -9,7 +9,7 @@ import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { TagChip } from "@/components/retro/tag-chip";
 import { KcalBadge } from "@/components/recipe/recipe-nutrition";
-import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
 import { Surface } from "@/components/ui/surface";
 import { FavoriteButton } from "@/components/retro/favorite-button";
@@ -18,9 +18,8 @@ import { FavoriteButton } from "@/components/retro/favorite-button";
  * Shared recipe FAMILY card — used on the /recipes listing grid,
  * and later on search results + favorites. Links to the family page.
  *
- * UI5 — the optional `nutrition` summary (SSR-computed by the page) adds a
- *{"250 kcal · 30m"} badge; partial coverage is marked with an asterisk and
- * disclosed via the badge's title.
+ * The optional nutrition badge compares calories per serving across the
+ * family's variations. Partial variation coverage is disclosed in its title.
  */
 export function RecipeCard({
   recipe,
@@ -28,7 +27,7 @@ export function RecipeCard({
 }: {
   recipe: RecipeFamily;
   /** UI5 — absent on surfaces that don't provide the SSR index (e.g. home) */
-  nutrition?: RecipeCalorieSummary;
+  nutrition?: RecipeFamilyCalorieSummary;
 }) {
   const { getVertical } = useContent();
   const { t, isFa } = useLanguage();
@@ -92,7 +91,7 @@ export function RecipeCard({
 
         <div className="mt-4 flex flex-wrap gap-2">
           {/* D1 — hide the kcal chip entirely when NOTHING has nutrition data */}
-          {nutrition && nutrition.coverage.covered > 0 && <KcalBadge summary={nutrition} />}
+          {nutrition && nutrition.coverage.covered > 0 && <KcalBadge summary={nutrition} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} />}
           <SpecBadge label={t(ui, "time_label")} value={`${recipe.prep_min + recipe.cook_min}′`} />
           <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
           <SpecBadge

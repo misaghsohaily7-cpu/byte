@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     // 1 — the gateway records the outcome
     provider.settlePayment(ref, outcome);
     // 2 — merchant verification + row settle (atomic with step 1)
-    const verified = await provider.verifyPayment(ref);
+    const verified = await provider.verifyPayment(ref, payment.amount, payment.currency);
     await settlePaymentFromPending(ref, {
       paid: verified.paid,
       providerRef: verified.providerRef,

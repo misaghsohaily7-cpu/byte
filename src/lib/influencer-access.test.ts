@@ -7,58 +7,69 @@ import {
   CREATOR_HOME,
   creatorRecipeStatus,
   creatorStats,
-  influencerRedirect,
-  isInfluencerAllowedPath,
+  creatorOnlyRedirect,
+  isCreatorAllowedPath,
   navModeFor,
 } from "./influencer-access";
 
 describe("I2 — nav deck selection", () => {
-  it("1. an influencer gets the creator deck", () => {
-    expect(navModeFor("influencer")).toBe("influencer");
+  it("a creator-only account gets the creator deck", () => {
+    expect(navModeFor("user", true)).toBe("creator");
   });
   it("2. an editor gets the editor deck (unchanged)", () => {
     expect(navModeFor("editor")).toBe("editor");
     expect(navModeFor("staff")).toBe("editor");
     expect(navModeFor(null)).toBe("editor");
+    expect(navModeFor("editor", true)).toBe("editor");
   });
   it("3. an admin gets the admin deck (unchanged)", () => {
     expect(navModeFor("admin")).toBe("admin");
+    expect(navModeFor("admin", true)).toBe("admin");
   });
 });
 
-describe("I2 — influencer routing allow-list", () => {
+describe("creator-only routing allow-list", () => {
   it("allows the creator home + its pages", () => {
-    expect(isInfluencerAllowedPath(CREATOR_HOME)).toBe(true);
-    expect(isInfluencerAllowedPath("/admin/creator/recipes")).toBe(true);
-    expect(isInfluencerAllowedPath("/admin/creator/profile")).toBe(true);
+    expect(isCreatorAllowedPath(CREATOR_HOME)).toBe(true);
+    expect(isCreatorAllowedPath("/admin/creator/recipes")).toBe(true);
+    expect(isCreatorAllowedPath("/admin/creator/profile")).toBe(true);
   });
 
   it("allows recipe authoring (new + edit)", () => {
-    expect(isInfluencerAllowedPath("/admin/recipes/new")).toBe(true);
-    expect(isInfluencerAllowedPath("/admin/recipes/abc123/edit")).toBe(true);
-    expect(isInfluencerAllowedPath("/admin/recipes/abc123/classic/edit")).toBe(true);
+    expect(isCreatorAllowedPath("/admin/recipes/new")).toBe(true);
+    expect(isCreatorAllowedPath("/admin/recipes/abc123/edit")).toBe(true);
+    expect(isCreatorAllowedPath("/admin/recipes/abc123/classic/edit")).toBe(true);
   });
 
   it("7/8. blocks other admin areas (redirected to the creator home)", () => {
-    expect(influencerRedirect("influencer", "/admin/users")).toBe(CREATOR_HOME);
-    expect(influencerRedirect("influencer", "/admin/ingredients")).toBe(CREATOR_HOME);
-    expect(influencerRedirect("influencer", "/admin")).toBe(CREATOR_HOME);
-    expect(influencerRedirect("influencer", "/admin/recipes")).toBe(CREATOR_HOME);
-    expect(influencerRedirect("influencer", "/admin/media")).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin/users", true)).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin/ingredients", true)).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin", true)).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin/recipes", true)).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin/media", true)).toBe(CREATOR_HOME);
   });
 
   it("never redirects non-influencers, login, or non-admin paths", () => {
-    expect(influencerRedirect("editor", "/admin/users")).toBeNull();
-    expect(influencerRedirect("admin", "/admin/users")).toBeNull();
-    expect(influencerRedirect("influencer", "/admin/login")).toBeNull();
-    expect(influencerRedirect("influencer", "/recipes/foo")).toBeNull();
-    expect(influencerRedirect(null, "/admin/users")).toBeNull();
+    expect(creatorOnlyRedirect("editor", "/admin/users")).toBeNull();
+    expect(creatorOnlyRedirect("admin", "/admin/users")).toBeNull();
+    expect(creatorOnlyRedirect("user", "/admin/login", true)).toBeNull();
+    expect(creatorOnlyRedirect("user", "/recipes/foo", true)).toBeNull();
+    expect(creatorOnlyRedirect(null, "/admin/users")).toBeNull();
+    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBeNull();
   });
 
-  it("does not redirect an influencer already on an allowed path", () => {
-    expect(influencerRedirect("influencer", "/admin/creator")).toBeNull();
-    expect(influencerRedirect("influencer", "/admin/recipes/new")).toBeNull();
-    expect(influencerRedirect("influencer", "/admin/recipes/x/edit")).toBeNull();
+  it("does not redirect a creator-only account already on an allowed path", () => {
+    expect(creatorOnlyRedirect("user", "/admin/creator", true)).toBeNull();
+    expect(creatorOnlyRedirect("user", "/admin/recipes/new", true)).toBeNull();
+    expect(creatorOnlyRedirect("user", "/admin/recipes/x/edit", true)).toBeNull();
+  });
+
+  it("routes creator-only accounts into the studio while allowing creator-enabled editors to use the full panel", () => {
+    expect(navModeFor("user", true)).toBe("creator");
+    expect(creatorOnlyRedirect("user", "/admin/users", true)).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin/creator", true)).toBeNull();
+    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBeNull();
+    expect(navModeFor("editor", true)).toBe("editor");
   });
 });
 

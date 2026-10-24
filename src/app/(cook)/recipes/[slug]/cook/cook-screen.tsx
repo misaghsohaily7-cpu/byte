@@ -446,11 +446,11 @@ export function GuidedModeScreen({
           <h2 className="font-display text-3xl font-bold sm:text-4xl">{isFa ? "نوش جان!" : "Enjoy your meal!"}</h2>
           <p className="font-body text-lg">{isFa ? recipe.title_fa : recipe.title_en}</p>
           <p className="font-body text-sm text-ink-soft">{isFa ? variation.name_fa : variation.name_en}</p>
-          {recipe.author && (
+          {variation.author && (
             <p className="font-mono text-xs text-ink-soft">
-              {isFa ? "اثر" : "By"} {recipe.author.username ? (
-                <Link href={memberProfileHref(recipe.author.username)} dir="ltr" className="font-bold text-brand-deep underline underline-offset-4">@{recipe.author.username}</Link>
-              ) : recipe.author.name}
+              {isFa ? "اثر" : "By"} {variation.author.username ? (
+                <Link href={memberProfileHref(variation.author.username)} dir="ltr" className="font-bold text-brand-deep underline underline-offset-4">@{variation.author.username}</Link>
+              ) : variation.author.name}
             </p>
           )}
           <div className="mt-2 flex w-full max-w-md flex-col gap-3 sm:flex-row">

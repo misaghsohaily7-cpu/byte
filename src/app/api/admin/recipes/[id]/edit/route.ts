@@ -21,7 +21,6 @@ import {
   getAdminRecipeByRef,
   updateAdminRecipe,
 } from "@/lib/repositories/recipes";
-import { listAuthors } from "@/lib/repositories/users";
 import { revalidateContent } from "@/lib/revalidate-content";
 
 /**
@@ -88,6 +87,7 @@ const editSchema = z.object({
      no longer sends it. Optional = leave the stored value untouched. */
   published: z.boolean().optional(),
   isPro: z.boolean(),
+  accessLevel: z.enum(["public", "club", "pro"]).optional(),
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
   secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
@@ -175,10 +175,11 @@ export async function PUT(
     // by the publish endpoints; creator-controlled values are replaced with
     // the server copy before schema parsing.
     delete b.published;
-    if (guard.role === "influencer") {
+    if (guard.creatorOnly) {
       b.authorId = recipe.authorId;
       b.featured = recipe.featured;
       b.isPro = recipe.isPro;
+      b.accessLevel = recipe.accessLevel;
     }
     for (const key of ["nutritionJson", "equipmentJson", "tipsJson", "scheduleJson", "faqJson", "troubleshootingJson", "tempGuideJson", "substitutionsJson"]) {
       if (Array.isArray(b[key])) b[key] = pruneEmptyRows(b[key]);
@@ -211,14 +212,6 @@ export async function PUT(
   try {
     const d = parsed.data;
 
-    // C1 — validate the author linkage against authorable users
-    if (guard.role !== "influencer" && d.authorId) {
-      const authors = await listAuthors();
-      if (!authors.some((a) => a.id === d.authorId)) {
-        return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-      }
-    }
-
     await updateAdminRecipe(recipe.id, {
       base: {
         titleFa: d.titleFa,
@@ -231,9 +224,12 @@ export async function PUT(
         difficulty: d.difficulty,
         prepMin: d.prepMin,
         cookMin: d.cookMin,
-        featured: guard.role === "influencer" ? recipe.featured : d.featured,
-        isPro: guard.role === "influencer" ? recipe.isPro : d.isPro,
-        authorId: guard.role === "influencer" ? recipe.authorId : d.authorId,
+        featured: guard.creatorOnly ? recipe.featured : d.featured,
+        isPro: guard.creatorOnly ? recipe.isPro : d.isPro,
+        accessLevel: guard.creatorOnly ? recipe.accessLevel : (d.accessLevel ?? (d.isPro ? "club" : "public")),
+        // This is internal family ownership for creator scoping, not public byline.
+        // Public author attribution is stored on RecipeVariation.
+        authorId: recipe.authorId,
         verticalId: d.verticalId,
         secondaryVerticalIds: d.secondaryVerticalIds,
         category: d.category,
@@ -264,7 +260,7 @@ export async function PUT(
         metaDescriptionFa: d.metaDescriptionFa,
         metaDescriptionEn: d.metaDescriptionEn,
       },
-      reapproveOnEdit: guard.role === "influencer",
+      reapproveOnEdit: guard.creatorOnly,
     });
     revalidateContent({ tags: d.tagSlugs });
 
@@ -272,7 +268,7 @@ export async function PUT(
       recipe: {
         id: recipe.id,
         slug: recipe.slug,
-        published: guard.role === "influencer" && recipe.published ? false : recipe.published,
+        published: guard.creatorOnly && recipe.published ? false : recipe.published,
       },
     });
   } catch (error) {

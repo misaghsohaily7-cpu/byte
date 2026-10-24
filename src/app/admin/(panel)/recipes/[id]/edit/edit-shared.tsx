@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/admin/field-affordances";
-import type { AuthorOption } from "@/lib/repositories/users";
 import type { CalculatorFormulaItem, CalculatorIngredient } from "@/hooks/use-nutrition-calculator";
 
 export type VariationLite = {
@@ -119,10 +118,6 @@ export type IngredientOption = CalculatorIngredient & {
 };
 
 export type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
-
-export function authorLabel(a: AuthorOption): string {
-  return `${a.name || a.email.split("@")[0]}${a.title ? ` · ${a.title}` : ""} (@${a.slug})`;
-}
 
 /** Defensive parse for the JSON string the server page ships (null/empty/garbage → []). */
 export function parseRepeater<T>(raw: string | null): T[] {

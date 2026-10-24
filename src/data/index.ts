@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import { canonicalVerticalColor } from "@/lib/vertical-colors";
 import { projectVerticalSubtitle } from "@/lib/schemas/ingredient";
-import { isGatingEnabled } from "@/lib/settings";
 import { resolveViewer } from "@/lib/membership";
-import { lockVariationForViewer, lockRecipeFamilyForFree, projectRecipeForViewer } from "@/lib/recipe-visibility";
+import { projectArticleForAccess, projectRecipeForAccess } from "@/lib/recipe-visibility";
+import type { ContentAccessLevel } from "@/data/types";
 import type { ArticleLd, RecipeLdFamily, RecipeLdVariation } from "@/lib/seo/jsonld";
 import type { Prisma } from "@prisma/client";
 import {
@@ -137,7 +137,11 @@ const FULL_PRODUCT_INCLUDE = {
 } satisfies Prisma.ProductInclude;
 
 type FullRecipe = Prisma.RecipeGetPayload<{ include: typeof FULL_RECIPE_INCLUDE }>;
-type FullVariation = Prisma.RecipeVariationGetPayload<{ include: { items: true } }>;
+const FULL_VARIATION_INCLUDE = {
+  items: { orderBy: { order: "asc" } },
+  author: { select: { name: true, username: true, title: true, avatar: true, slug: true } },
+} satisfies Prisma.RecipeVariationInclude;
+type FullVariation = Prisma.RecipeVariationGetPayload<{ include: typeof FULL_VARIATION_INCLUDE }>;
 type FullArticle = Prisma.ArticleGetPayload<{
   include: {
     tags: true;
@@ -230,8 +234,10 @@ function mapItem(it: {
 }
 
 function mapVariation(v: FullVariation, includeProNotes = false): Variation {
+  const author = mapAuthor(v.author);
   const out: Variation = {
     id: v.id,
+    access_level: (v.accessLevel === "club" || v.accessLevel === "pro" ? v.accessLevel : "public"),
     slug: v.slug,
     name_fa: v.nameFa,
     name_en: v.nameEn,
@@ -249,6 +255,7 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
     },
     steps: sanitizeGuidedSteps(v.steps),
     source: v.source,
+    ...(author ? { author } : {}),
     ...(v.servings != null ? { servings: v.servings } : {}),
   };
   if (["easy", "medium", "advanced", "professional"].includes(v.difficulty ?? "")) {
@@ -417,6 +424,7 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
   );
   return {
     slug: row.slug,
+    access_level: row.accessLevel === "club" || row.accessLevel === "pro" ? row.accessLevel : "public",
     updated_at: new Date(lastUpdated).toISOString(),
     title_fa: row.titleFa,
     title_en: row.titleEn,
@@ -436,7 +444,6 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     tags: row.tags.map((tag) => tag.slug),
     show_formula_calculator: row.showFormulaCalculator,
     featured: row.featured ? true : undefined,
-    author: mapAuthor(row.author),
     // PHASE 1.3 — extended fields (absent when the recipe has none)
     servings: row.servings > 0 ? row.servings : 4,
     nutrition: sanitizeNutrition(row.nutritionJson),
@@ -509,6 +516,8 @@ function mapArticle(row: FullArticle): Article {
   const bodyEn = normalizeBodyBlocks(row.bodyEn);
   return {
     id: row.id,
+    access_level: row.accessLevel === "club" || row.accessLevel === "pro" ? row.accessLevel : "public",
+    is_sample: row.isSample,
     slug: row.slug,
     title_fa: row.titleFa,
     title_en: row.titleEn,
@@ -610,10 +619,9 @@ const FULL_RECIPE_INCLUDE = {
   variations: {
     where: { published: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    include: { items: { orderBy: { order: "asc" } } },
+    include: FULL_VARIATION_INCLUDE,
   },
   tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
-  author: { select: { name: true, username: true, title: true, avatar: true, slug: true } },
   ...PARTNER_PUBLIC_INCLUDE,
 } satisfies Prisma.RecipeInclude;
 
@@ -621,10 +629,9 @@ const PREVIEW_RECIPE_INCLUDE = {
   secondaryVerticals: { select: { id: true } },
   variations: {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    include: { items: { orderBy: { order: "asc" } } },
+    include: FULL_VARIATION_INCLUDE,
   },
   tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
-  author: { select: { name: true, username: true, title: true, avatar: true, slug: true } },
   ...PARTNER_PUBLIC_INCLUDE,
 } satisfies Prisma.RecipeInclude;
 
@@ -712,7 +719,8 @@ export async function getArticles(vertical?: string): Promise<Article[]> {
     include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  const list = rows.map(mapArticle);
+  const viewer = await resolveViewer();
+  const list = rows.map((row) => projectArticleForAccess(mapArticle(row), viewer.accessLevel));
   return list.sort((a, b) => b.publish_date.localeCompare(a.publish_date));
 }
 
@@ -721,7 +729,9 @@ export async function getArticleBySlug(slug: string): Promise<Article | undefine
     where: { slug, published: true },  // ← این خط تغییر کرد
     include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
   });
-  return row ? mapArticle(row) : undefined;
+  if (!row) return undefined;
+  const viewer = await resolveViewer();
+  return projectArticleForAccess(mapArticle(row), viewer.accessLevel);
 }
 
 export async function getLatestArticles(count: number): Promise<Article[]> {
@@ -1050,6 +1060,7 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
     },
   });
   if (!user) return undefined;
+  const viewer = await resolveViewer();
 
   return {
     name: user.name?.trim() || (user.username ? `@${user.username}` : "BYTE"),
@@ -1060,8 +1071,8 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
     slug,
     bio_fa: user.bioFa,
     bio_en: user.bioEn,
-    articles: user.articles.map(mapArticle),
-    recipes: await mapPublicRecipeRows(user.recipes),
+    articles: user.articles.map((row) => projectArticleForAccess(mapArticle(row), viewer.accessLevel)),
+    recipes: await mapPublicRecipeRows(user.recipes, viewer.accessLevel),
   };
 }
 
@@ -1086,15 +1097,16 @@ export { LOCKED_STEP_TEXT, lockRecipeFamilyForFree, lockVariationForViewer } fro
 
 /** Apply Club filtering to every public recipe projection, including direct
  * writer/partner queries that do not flow through the root content snapshot. */
-async function mapPublicRecipeRows(rows: FullRecipe[]): Promise<RecipeFamily[]> {
-  const gating = await isGatingEnabled();
-  const viewer = gating ? await resolveViewer() : null;
+async function mapPublicRecipeRows(
+  rows: FullRecipe[],
+  accessLevel?: ContentAccessLevel,
+): Promise<RecipeFamily[]> {
+  const resolvedAccessLevel = accessLevel ?? (await resolveViewer()).accessLevel;
   return rows.map((row) => {
-    const mapped = mapRecipe(row, Boolean(gating && viewer?.unlocked));
-    return projectRecipeForViewer(
+    const mapped = mapRecipe(row, resolvedAccessLevel !== "public");
+    return projectRecipeForAccess(
       mapped,
-      Boolean(gating && viewer?.unlocked),
-      row.variations.map((variation) => Boolean(variation.proNotesFa || variation.proNotesEn)),
+      resolvedAccessLevel,
     );
   });
 }
@@ -1112,10 +1124,10 @@ async function mapPublicRecipeRows(rows: FullRecipe[]): Promise<RecipeFamily[]> 
  * nothing anywhere.
  */
 export async function buildContentSnapshot(
-  viewer?: { unlocked: boolean } | null,
+  viewer?: { accessLevel: ContentAccessLevel } | null,
 ): Promise<ContentSnapshot> {
-  const gating = viewer !== undefined && viewer !== null;
-  const includeProNotes = gating && viewer!.unlocked;
+  const accessLevel = viewer?.accessLevel ?? "public";
+  const includeProNotes = accessLevel !== "public";
   // Keep the public site available during a code-first rollout when the
   // generated Prisma client predates playlists. A missing table is handled
   // below as well; neither condition should take every public route offline.
@@ -1172,25 +1184,13 @@ export async function buildContentSnapshot(
       }),
       playlistRowsPromise,
     ]);
-  const recipes = recipeRows.map((row) => {
-    const mapped = mapRecipe(row, includeProNotes);
-    if (!gating || viewer!.unlocked) return mapped;
-    return {
-      ...mapped,
-      variations: mapped.variations.map((v, i) =>
-        // lockProNotes only when the RAW VARIATION row actually carries pro
-        // notes — rows without pro notes have nothing to gate (no lock
-        // block). mapped.variations mirrors row.variations order (same map).
-        lockVariationForViewer(
-          v,
-          Boolean(row.variations[i]?.proNotesFa || row.variations[i]?.proNotesEn),
-        ),
-      ),
-    };
-  });
+  const recipes = recipeRows.map((row) =>
+    projectRecipeForAccess(mapRecipe(row, includeProNotes), accessLevel),
+  );
+  const articles = articleRows.map((row) => projectArticleForAccess(mapArticle(row), accessLevel));
 
   const publicRecipeSlugs = new Set(recipes.map((recipe) => recipe.slug));
-  const publicArticleSlugs = new Set(articleRows.map((article) => article.slug));
+  const publicArticleSlugs = new Set(articles.map((article) => article.slug));
   const playlists: ContentPlaylist[] = playlistRows
     .map((playlist) => {
       const entries: ContentPlaylistEntry[] = [];
@@ -1220,7 +1220,7 @@ export async function buildContentSnapshot(
     ingredients: ingredientRows.map(mapIngredient),
     tags: tagRows.map(mapTag),
     recipes,
-    articles: articleRows.map(mapArticle),
+    articles,
     products: productRows.map(mapProduct),
     playlists,
   };
@@ -1328,8 +1328,7 @@ export async function getRecipeSeoContext(
   if (!variation) return null;
 
   const ingredientIds = new Set(variation.formula.items.map((item) => item.ingredient));
-  const [gated, row, tagRows, vertical, ingredientRows] = await Promise.all([
-    isGatingEnabled(),
+  const [row, tagRows, vertical, ingredientRows] = await Promise.all([
     db.recipe.findUnique({
       where: { slug: family.slug },
       select: { createdAt: true, updatedAt: true },
@@ -1350,7 +1349,7 @@ export async function getRecipeSeoContext(
           select: { id: true, nameFa: true, nameEn: true },
         }),
   ]);
-  const view = gated ? lockRecipeFamilyForFree(family) : family;
+  const view = family;
   const vView = view.variations.find((v) => v.slug === variation.slug) ?? variation;
   const ingById = new Map(ingredientRows.map((g) => [g.id, g]));
   const computedNutrition = await getRecipeNutrition(recipeSlug, variation.slug);
@@ -1364,8 +1363,8 @@ export async function getRecipeSeoContext(
       description_fa: family.description_fa,
       description_en: family.description_en,
       image: family.image,
-      authorName: family.author?.name ?? null,
-      authorUsername: family.author?.username ?? null,
+      authorName: vView.author?.name ?? null,
+      authorUsername: vView.author?.username ?? null,
       datePublished: row?.createdAt.toISOString() ?? null,
       dateModified: row?.updatedAt.toISOString() ?? null,
       prep_min: family.prep_min,

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getRecipeSeoContext, getRecipes } from "@/data";
 import { buildSiteSnapshot } from "@/lib/site-content";
-import { getRecipeNutrition } from "@/lib/repositories/nutrition";
+import { getRecipeFamilyNutrition } from "@/lib/repositories/nutrition";
 import {
   getEntityTotalViews,
   getRecipeAnalyticsContext,
@@ -68,20 +68,28 @@ export default async function RecipeFamilyPage({
      resolve them together instead of waiting through three DB round-trips. */
   const [analyticsCtx, computedNutrition, seo] = await Promise.all([
     getRecipeAnalyticsContext(slug),
-    getRecipeNutrition(slug, recipe.variations[0]?.slug),
+    getRecipeFamilyNutrition(slug),
     getRecipeSeoContext(slug, undefined, recipe, snapshot),
   ]);
-  const trackable = !!analyticsCtx?.authorIsInfluencer;
+  const trackable = !!analyticsCtx?.authorIsCreator;
   const viewCount = trackable ? await getEntityTotalViews("recipe", analyticsCtx!.recipeId) : null;
 
-  /* UI5 — calories are SERVER-computed (SSR HTML: SEO, print, no-JS) from
-     the registry nutrition + the default variation's formula. Null when the
-     recipe/variation is unknown — the screen simply omits the card. */
-  /* SEO1b — Recipe JSON-LD for the DEFAULT (first) variation the family
-     screen actually renders (full ingredients/steps are honest here), a
-     3-item BreadcrumbList and the optional FAQPage — all through the single
-     @/lib/seo/jsonld source (ARCHITECTURE §11). Never emits ratings. */
-  const recipeLd: JsonObject | null = seo
+  // A multi-variation family is a collection, not the first variation's recipe.
+  const recipeLd: JsonObject | null = recipe.variations.length > 1 ? {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    url: `${SITE_URL}/recipes/${recipe.slug}`,
+    name: recipe.title_fa,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: recipe.variations.map((variation, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: variation.name_fa,
+        url: `${SITE_URL}/recipes/${recipe.slug}/${variation.slug}`,
+      })),
+    },
+  } : seo
     ? buildRecipeJsonLd({ family: seo.family, variation: seo.variation, lang: "fa", baseUrl: SITE_URL })
     : null;
   const breadcrumbLd = seo

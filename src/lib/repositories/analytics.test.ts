@@ -19,7 +19,7 @@ beforeAll(async () => {
   await db.user.deleteMany({ where: { email: EMAIL } });
   await db.recipe.deleteMany({ where: { slug: { startsWith: "rail-i4-repo" } } });
   const u = await db.user.create({
-    data: { email: EMAIL, name: "Rail I4 Repo", role: "influencer", instagramHandle: "rail_i4_repo" },
+    data: { email: EMAIL, name: "Rail I4 Repo", role: "user", creatorEnabled: true, instagramHandle: "rail_i4_repo" },
     select: { id: true },
   });
   creatorId = u.id;

@@ -42,6 +42,19 @@ export function ToolsScreen() {
         </div>
       </section>
 
+      <section className="border-b-2 border-ink bg-surface-dim px-4 py-6 sm:px-6">
+        <div className="mx-auto max-w-6xl">
+          <Link href="/tools/production" className="group flex flex-wrap items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent">
+            <span>
+              <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep group-hover:text-ink-on-accent">BYTE PRO · WORKSHOP</span>
+              <span className="mt-1 block font-display text-xl font-bold">{isFa ? "کارگاه هزینه و تولید" : "Production & costing workshop"}</span>
+              <span className="mt-1 block text-sm text-ink-soft group-hover:text-ink-on-accent">{isFa ? "مقایسهٔ سه سناریو، هزینهٔ مواد، برگهٔ تولید و پروژه‌های ذخیره‌شده" : "Compare three scenarios, cost materials, prepare production sheets and save projects"}</span>
+            </span>
+            <span className="border-2 border-ink bg-mustard px-4 py-2 font-bold text-ink-on-accent group-hover:bg-surface group-hover:text-ink">{isFa ? "ورود به کارگاه" : "Open workshop"}</span>
+          </Link>
+        </div>
+      </section>
+
       {/* ---------------- module grid (from the registry) ---------------- */}
       <section aria-label={t(ui, "title")} className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 md:py-14">

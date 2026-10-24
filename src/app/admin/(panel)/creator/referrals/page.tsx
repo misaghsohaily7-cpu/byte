@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
-import { isInfluencerRole } from "@/lib/repositories/users";
 import { getInfluencerReferrals } from "@/lib/repositories/referrals";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { TIER_LABEL, TIER_THRESHOLDS } from "@/lib/referral/referral-tiers";
@@ -31,7 +30,7 @@ const TIER_ROWS = [
 export default async function CreatorReferralsPage() {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
-  if (!isInfluencerRole(viewer.role)) {
+  if (!viewer.creatorEnabled) {
     return <AdminForbidden page="/admin/creator/referrals" role={viewer.role} />;
   }
 

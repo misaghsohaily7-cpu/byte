@@ -11,9 +11,53 @@ import {
   computeRecipeNutrition,
   rowGrams,
   toCalorieSummary,
+  summarizeFamilyNutrition,
   type NutritionFacts,
   type NutritionFormulaRow,
 } from "./recipe-nutrition";
+
+describe("family per-serving nutrition", () => {
+  const variant = (slug: string, servings: number | null, calories: number | null = 200) => ({
+    slug,
+    nutrition: computeRecipeNutrition({
+      measureMode: "standard",
+      servings,
+      targetPieces: 1,
+      targetWeightPerPieceG: 100,
+      rows: [{ ingredientId: "test", amount: 100, unit: "g" }],
+      facts: [{ id: "test", caloriesPer100g: calories, proteinPer100g: null, carbsPer100g: null, fatPer100g: null, fiberPer100g: null }],
+    }),
+  });
+
+  it("compares each variation's serving count, independently of its order", () => {
+    const entries = [variant("one-serving", 1), variant("two-servings", 2)];
+    const result = summarizeFamilyNutrition(entries);
+    expect(result.summary).toEqual({ minPerServingKcal: 100, maxPerServingKcal: 200, partial: false, coverage: { covered: 2, total: 2 } });
+    expect(summarizeFamilyNutrition([...entries].reverse()).summary).toEqual(result.summary);
+    expect(result.variations["two-servings"].perServingKcal).toBe(100);
+  });
+
+  it("uses one value for a single variation and preserves real zero calories", () => {
+    expect(summarizeFamilyNutrition([variant("water", 2, 0)]).summary).toMatchObject({ minPerServingKcal: 0, maxPerServingKcal: 0, partial: false });
+  });
+
+  it("excludes unknown calories and serving counts and discloses all omitted variants", () => {
+    const result = summarizeFamilyNutrition([variant("known", 2), variant("unknown-calories", 2, null), variant("unknown-servings", null)], 4);
+    expect(result.summary).toEqual({ minPerServingKcal: 100, maxPerServingKcal: 100, partial: true, coverage: { covered: 1, total: 4 } });
+    expect(result.variations).not.toHaveProperty("locked-variation");
+  });
+
+  it("never treats a partially computed ingredient sum as a lower calorie recipe", () => {
+    const partial = variant("partial", 2);
+    partial.nutrition.coverage.total = 2;
+    const result = summarizeFamilyNutrition([variant("known", 1), partial]);
+    expect(result.summary).toMatchObject({ minPerServingKcal: 200, maxPerServingKcal: 200, partial: true });
+  });
+
+  it("keeps an unknown range null, rather than inventing zero", () => {
+    expect(summarizeFamilyNutrition([]).summary).toMatchObject({ minPerServingKcal: null, maxPerServingKcal: null });
+  });
+});
 
 /* ── fixtures ─────────────────────────────────────────────────────── */
 const flour: NutritionFacts = {

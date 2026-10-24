@@ -95,7 +95,7 @@ export async function calculateAllTiers(now: Date = new Date()): Promise<{
   unchanged: number;
 }> {
   const influencers = await db.user.findMany({
-    where: { role: "influencer" },
+    where: { creatorEnabled: true },
     select: { id: true, activityTier: true, tierGraceUntil: true },
   });
 

@@ -16,6 +16,8 @@ import { UI, normalizeFa, type Difficulty, useContent } from "@/data/client";
 import { dataVertical } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { CatalogStatusStrip } from "@/components/layout/catalog-status-strip";
+import { CatalogPagination } from "@/components/layout/catalog-pagination";
+import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
@@ -28,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 import { isRecipeSort, sortRecipes, type RecipeSort } from "@/lib/recipes-sort";
 import { matchesRecipeFilters, recipeIngredientIds } from "@/lib/public-content-filters";
 import { latestContentUpdate } from "@/lib/catalog-last-updated";
@@ -42,7 +44,7 @@ export function RecipesScreen({
   recipeSearchMatches,
 }: {
   /** UI5 — SSR calorie badges keyed by slug (absent → no badge) */
-  nutritionIndex?: Record<string, RecipeCalorieSummary>;
+  nutritionIndex?: Record<string, RecipeFamilyCalorieSummary>;
   /** D5 — the server-resolved world token (SSR `[data-vertical]`) */
   verticalToken?: string;
   /** Full-text results computed from the server's complete recipe snapshot. */
@@ -105,8 +107,10 @@ export function RecipesScreen({
 
   /** URLSearchParams → /recipes?… (replace — keeps back button on the pre-filter page) */
   function replaceParams(next: URLSearchParams) {
+    next.delete("page");
+    if (searchParams.has("pageSize") && !next.has("pageSize")) next.set("pageSize", searchParams.get("pageSize")!);
     const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    router.replace(`${qs ? `${pathname}?${qs}` : pathname}#catalog-results`);
   }
 
   /** world-filtered set defines the category universe */
@@ -154,9 +158,10 @@ export function RecipesScreen({
     isFa,
     kcalOf: (slug) => {
       const s = nutritionIndex?.[slug];
-      return s ? (s.perServingKcal ?? s.kcal) : null;
+      return s ? (sort === "calories-desc" ? s.maxPerServingKcal : s.minPerServingKcal) : null;
     },
   }), [filtered, sort, isFa, nutritionIndex]);
+  const pagination = useCatalogPagination(sorted);
 
   const hasFilters = Boolean(queryParam || verticalParam || category || difficultyParam || timeFilter || totalTimeFilter || sort !== "az" || selectedIngredientIds.length || selectedTagSlugs.length);
   const activeFilterCount = Number(Boolean(queryParam || verticalParam || category || difficultyParam || timeFilter || totalTimeFilter || sort !== "az")) + selectedIngredientIds.length + selectedTagSlugs.length;
@@ -259,7 +264,7 @@ export function RecipesScreen({
             <span className="inline-flex items-center gap-2"><SlidersHorizontal className="size-4" aria-hidden />{isFa ? "فیلتر دستورها" : "Recipe filters"}</span>
             <span className="font-mono text-[10px] text-ink-soft">{activeFilterCount ? `${activeFilterCount} ${isFa ? "فعال" : "active"}` : (isFa ? "همه" : "All")}</span>
           </button>
-          <div id="recipe-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block`}>
+          <div id="recipe-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1`}>
         <div className="space-y-3 border-2 border-ink bg-surface p-3 shadow-hard-sm sm:p-4">
           <div className="flex flex-col gap-2">
             <form key={queryParam} onSubmit={submitQuery} role="search" className="flex min-w-0 flex-1 gap-2">
@@ -396,12 +401,12 @@ export function RecipesScreen({
         </aside>
 
       {/* ---------------- results ---------------- */}
-      <section data-reveal className="order-2 min-w-0 bg-cream lg:order-1 lg:col-start-1 lg:row-start-1">
+      <section id="catalog-results" data-reveal className="order-2 min-w-0 scroll-mt-24 bg-cream lg:order-1 lg:col-start-1 lg:row-start-1">
         <div className="w-full py-3 md:py-5">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <p role="status" aria-live="polite" aria-atomic="true" className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
               <span dir="ltr" className="text-brand-deep">
-                {String(sorted.length).padStart(2, "0")}
+                {sorted.length.toLocaleString(isFa ? "fa-IR" : "en-US")}
               </span>{" "}
               {t(ui, "results")}
             </p>
@@ -413,9 +418,10 @@ export function RecipesScreen({
             )}
           </div>
 
+          <CatalogPagination pagination={pagination} />
           {sorted.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
-              {sorted.map((recipe) => (
+              {pagination.items.map((recipe) => (
                 <RecipeCard key={recipe.slug} recipe={recipe} nutrition={nutritionIndex?.[recipe.slug]} />
               ))}
             </div>
@@ -434,6 +440,7 @@ export function RecipesScreen({
             </div>
           )}
 
+          <CatalogPagination pagination={pagination} showPageSize={false} />
           {/* cross-link to the LOG */}
           <p className="mt-10 border-t-2 border-line pt-6 text-center font-mono text-[11px] uppercase tracking-widest text-ink-soft">
             {isFa ? "دنبال قصه می‌گردید؟ " : "LOOKING FOR STORIES? "}

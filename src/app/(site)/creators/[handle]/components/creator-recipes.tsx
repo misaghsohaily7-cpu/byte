@@ -2,7 +2,7 @@
 
 import { RecipeCard } from "@/components/retro/recipe-card";
 import type { RecipeFamily } from "@/data/client";
-import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 
 /**
  * CREATOR RECIPES (I3) — the published-recipes grid. Presentational: the
@@ -14,7 +14,7 @@ export function CreatorRecipes({
   nutritionIndex,
 }: {
   recipes: RecipeFamily[];
-  nutritionIndex: Record<string, RecipeCalorieSummary>;
+  nutritionIndex: Record<string, RecipeFamilyCalorieSummary>;
 }) {
   if (recipes.length === 0) {
     return (

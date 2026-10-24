@@ -28,6 +28,7 @@ import { AuthorBadge } from "@/components/public/author-badge";
 import { CommentsSection } from "@/components/retro/comments-section";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { AccessPaywall } from "@/components/club/access-paywall";
 
 export function ArticleScreen({ slug }: { slug: string }) {
   const { getArticleBySlug, getArticles, getRelatedRecipes, getVertical } = useContent();
@@ -226,6 +227,11 @@ export function ArticleScreen({ slug }: { slug: string }) {
 
       {/* ---------------- body ---------------- */}
       <section aria-label={isFa ? article.title_fa : article.title_en} className="bg-cream">
+        {article.content_locked && (
+          <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
+            <AccessPaywall level={article.access_level ?? "club"} isFa={isFa} />
+          </div>
+        )}
         <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
           <div className="space-y-6">
             {/* R4c-2: BLOCK model — paragraphs render EXACTLY as the

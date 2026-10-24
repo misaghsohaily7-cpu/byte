@@ -20,10 +20,12 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getLiveUser, isAdminRole, sessionVersionMatches } from "@/lib/repositories/users";
 import { findActiveSubscription } from "@/lib/repositories/payments";
+import type { ContentAccessLevel } from "@/data/types";
 
 export interface Viewer {
   userId: string | null;
-  /** may open PRO content (admin role or active member) */
+  accessLevel: ContentAccessLevel;
+  /** Backward-compatible membership indicator for existing UI surfaces. */
   unlocked: boolean;
   /** why — for honest admin surfaces / debugging, never rendered publicly */
   via: "admin" | "member" | "anonymous" | "user";
@@ -32,24 +34,29 @@ export interface Viewer {
 export async function resolveViewer(): Promise<Viewer> {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id ?? null;
-  if (!userId) return { userId: null, unlocked: false, via: "anonymous" };
+  if (!userId) return { userId: null, accessLevel: "public", unlocked: false, via: "anonymous" };
 
   const live = await getLiveUser(userId);
-  if (!live) return { userId: null, unlocked: false, via: "anonymous" };
+  if (!live) return { userId: null, accessLevel: "public", unlocked: false, via: "anonymous" };
 
   // A revoked JWT must not keep access to paid content just because its
   // subscription is still active. Apply the same live session-version gate
   // used by sensitive APIs before resolving any elevated viewer access.
   if (!sessionVersionMatches(session?.user?.sver, live)) {
-    return { userId: null, unlocked: false, via: "anonymous" };
+    return { userId: null, accessLevel: "public", unlocked: false, via: "anonymous" };
   }
 
   if (isAdminRole(live.role)) {
-    return { userId, unlocked: true, via: "admin" };
+    return { userId, accessLevel: "pro", unlocked: true, via: "admin" };
   }
 
   const subscription = await findActiveSubscription(userId);
   return subscription
-    ? { userId, unlocked: true, via: "member" }
-    : { userId, unlocked: false, via: "user" };
+    ? {
+        userId,
+        accessLevel: subscription.plan.accessLevel === "pro" ? "pro" : "club",
+        unlocked: true,
+        via: "member",
+      }
+    : { userId, accessLevel: "public", unlocked: false, via: "user" };
 }

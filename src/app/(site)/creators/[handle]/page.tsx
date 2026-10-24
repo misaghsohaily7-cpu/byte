@@ -14,7 +14,7 @@ import {
   buildCreatorPersonJsonLd,
   CREATOR_SITE_URL,
 } from "@/lib/creator-seo";
-import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 import { CreatorScreen } from "./creator-screen";
 
 /**
@@ -59,7 +59,7 @@ export default async function CreatorPage({
 
   /* UI5 — keep only this creator's calorie summaries in the client payload */
   const fullIndex = await getRecipeNutritionIndex();
-  const nutritionIndex: Record<string, RecipeCalorieSummary> = {};
+  const nutritionIndex: Record<string, RecipeFamilyCalorieSummary> = {};
   for (const r of recipes) {
     if (fullIndex[r.slug]) nutritionIndex[r.slug] = fullIndex[r.slug];
   }

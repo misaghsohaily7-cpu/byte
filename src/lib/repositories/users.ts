@@ -16,13 +16,16 @@ import { checkInstagramHandle } from "@/lib/instagram/check-handle";
  * components/pages (owner rule: everything through the repository layer).
  *
  * ROLE CONVENTION (R4a, owner-ordered "admin/editor"):
- *   "admin"  — full panel + user management (created via /admin/setup
- *              first-run bootstrap or by another admin)
+ *   "admin"  — full panel + user management (first-run bootstrap; reserved
+ *              for the site owner and not assignable to new accounts)
  *   "editor" — panel access, content editors (R4b)
  *   "staff"  — LEGACY pre-R4a value; public registration no longer grants it
  *              and user management cannot newly assign it. Treated as editor
  *              for panel access. NOT admin.
  *   "user"   — plain reader account
+ *
+ * Creator participation is the independent `creatorEnabled` capability and
+ * may coexist with admin/editor/user access.
  *
  * AUTH SCOPE NOTE (Task 32 freeze lifted for R4a by owner instruction):
  * this module only ADDS users / changes role fields via admin APIs.
@@ -32,8 +35,10 @@ import { checkInstagramHandle } from "@/lib/instagram/check-handle";
 
 /** Panel access = admin | editor | legacy staff (≡ editor). */
 export const PANEL_ROLES = ["admin", "editor", "staff"] as const;
-/** Roles an admin may assign in user management. */
-export const ASSIGNABLE_ROLES = ["admin", "editor", "influencer", "user"] as const;
+/** Existing roles that may be preserved or removed in user management. */
+export const ASSIGNABLE_ROLES = ["admin", "editor", "user"] as const;
+/** New accounts cannot be given the owner's exclusive admin role. */
+export const CREATABLE_ROLES = ["editor", "user"] as const;
 
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
@@ -45,18 +50,12 @@ export function isAdminRole(role: string | null | undefined): boolean {
   return role === "admin";
 }
 
-/** I1 — influencers are a distinct role; their recipes are author-scoped (I2). */
-export function isInfluencerRole(role: string | null | undefined): boolean {
-  return role === "influencer";
-}
-
 /**
- * I2 — who may ENTER the /admin panel at all. Panel roles (admin/editor/staff)
- * plus influencers (who get the creator-only experience). API access is a
- * STRICTER question (requirePanel stays admin/editor/staff).
+ * Who may enter the panel. Creator-only users get the creator deck;
+ * creator-enabled editors/admins retain their normal staff access too.
  */
-export function canAccessPanel(role: string | null | undefined): boolean {
-  return isPanelRole(role) || isInfluencerRole(role);
+export function canAccessPanel(role: string | null | undefined, creatorEnabled = false): boolean {
+  return isPanelRole(role) || creatorEnabled || role === "influencer";
 }
 
 export function isAssignableRole(role: string): role is AssignableRole {
@@ -69,6 +68,7 @@ export type AdminUserRow = {
   username: string | null;
   name: string | null;
   role: string;
+  creatorEnabled: boolean;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -92,6 +92,7 @@ const USER_SELECT = {
   username: true,
   name: true,
   role: true,
+  creatorEnabled: true,
   isActive: true,
   createdAt: true,
   updatedAt: true,
@@ -109,6 +110,7 @@ function serialize(row: {
   username: string | null;
   name: string | null;
   role: string;
+  creatorEnabled: boolean;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -125,6 +127,7 @@ function serialize(row: {
     username: row.username,
     name: row.name,
     role: row.role,
+    creatorEnabled: row.creatorEnabled,
     isActive: row.isActive,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -189,6 +192,7 @@ export async function getUserActiveState(
 export type LiveUser = {
   id: string;
   role: string;
+  creatorEnabled: boolean;
   sessionVersion: number;
   isActive: boolean;
 };
@@ -202,7 +206,7 @@ export type LiveUser = {
 export async function getLiveUser(id: string): Promise<LiveUser | null> {
   const row = await db.user.findUnique({
     where: { id },
-    select: { id: true, role: true, sessionVersion: true, isActive: true },
+    select: { id: true, role: true, creatorEnabled: true, sessionVersion: true, isActive: true },
   });
   if (!row || !row.isActive) return null;
   return row;
@@ -227,14 +231,15 @@ export async function countActiveAdmins(): Promise<number> {
  */
 export async function updateUserAdmin(
   id: string,
-  data: { role?: AssignableRole; isActive?: boolean },
+  data: { role?: AssignableRole; creatorEnabled?: boolean; isActive?: boolean },
 ): Promise<{ ok: true; user: AdminUserRow } | { ok: false; code: "not_found" }> {
-  const current = await db.user.findUnique({ where: { id }, select: { role: true, isActive: true } });
+  const current = await db.user.findUnique({ where: { id }, select: { role: true, creatorEnabled: true, isActive: true } });
   if (!current) return { ok: false, code: "not_found" };
   const roleChanged = data.role !== undefined && data.role !== current.role;
+  const creatorChanged = data.creatorEnabled !== undefined && data.creatorEnabled !== current.creatorEnabled;
   const deactivate = data.isActive === false && current.isActive;
   const patch: Record<string, unknown> = { ...data };
-  if (roleChanged || deactivate) {
+  if (roleChanged || creatorChanged || deactivate) {
     patch.sessionVersion = { increment: 1 };
   }
   try {
@@ -462,6 +467,7 @@ export async function createUserAdmin(input: {
   name: string;
   password: string;
   role: AssignableRole;
+  creatorEnabled?: boolean;
 }): Promise<AdminUserRow> {
   const passwordHash = await bcrypt.hash(input.password, 10);
   const row = await db.user.create({
@@ -471,6 +477,7 @@ export async function createUserAdmin(input: {
       name: input.name,
       passwordHash,
       role: input.role,
+      creatorEnabled: input.creatorEnabled ?? false,
     },
     select: USER_SELECT,
   });
@@ -509,14 +516,12 @@ export type AuthorOption = {
 };
 
 /**
- * Author-select feed for the B2/B3 editors: panel-role users who HAVE a
- * public profile slug. Content without a slug is never publicly
- * attributable, so it is not offered here.
+ * Author-select feed for content editors: users who HAVE a public
+ * profile slug. Content without a slug is never publicly attributable.
  */
 export async function listAuthors(): Promise<AuthorOption[]> {
   const rows = await db.user.findMany({
     where: {
-      role: { in: [...PANEL_ROLES] },
       slug: { not: null },
     },
     orderBy: [{ name: "asc" }, { email: "asc" }],
@@ -671,7 +676,7 @@ export async function findUserByInstagramHandle(handle: string): Promise<PublicC
   const normalized = handle.trim().toLowerCase();
   if (!normalized) return null;
   const row = await db.user.findFirst({
-    where: { instagramHandle: normalized, role: "influencer", isActive: true },
+    where: { instagramHandle: normalized, creatorEnabled: true, isActive: true },
     select: {
       id: true,
       name: true,
@@ -780,7 +785,7 @@ export async function requestVerification(
 /** I6 — the admin queue: unverified influencers WHO submitted proof. */
 export async function listVerificationQueue(): Promise<VerificationQueueRow[]> {
   const rows = await db.user.findMany({
-    where: { role: "influencer", isVerified: false, verificationProof: { not: null } },
+    where: { creatorEnabled: true, isVerified: false, verificationProof: { not: null } },
     orderBy: { updatedAt: "asc" },
     select: {
       id: true,

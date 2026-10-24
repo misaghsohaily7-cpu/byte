@@ -13,6 +13,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import type { AdminStepBlock, AdminVariation } from "@/lib/repositories/recipes";
+import type { AuthorOption } from "@/lib/repositories/users";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -71,16 +72,23 @@ export function VariationEditClient({
   recipeSlug,
   variation,
   ingredients,
+  authors,
+  canAssignAuthor,
+  defaultAuthorId,
 }: {
   recipeSlug: string;
   variation: AdminVariation;
   ingredients: IngredientOption[];
+  authors: AuthorOption[];
+  canAssignAuthor: boolean;
+  defaultAuthorId?: string;
 }) {
   const router = useRouter();
   const { toast } = useToast();
 
   const [nameFa, setNameFa] = useState(variation.nameFa);
   const [nameEn, setNameEn] = useState(variation.nameEn);
+  const [authorId, setAuthorId] = useState(variation.authorId ?? defaultAuthorId ?? "");
   const [difficulty, setDifficulty] = useState(variation.difficulty ?? "inherit");
   const [servings, setServings] = useState(variation.servings == null ? "" : String(variation.servings));
   const [source, setSource] = useState(variation.source);
@@ -93,6 +101,7 @@ export function VariationEditClient({
   const [fermentTempC, setFermentTempC] = useState(String(variation.fermentTempC));
   const [published, setPublished] = useState(variation.published);
   const [isPro, setIsPro] = useState(variation.isPro);
+  const [accessLevel, setAccessLevel] = useState<"public" | "club" | "pro">(variation.accessLevel ?? (variation.isPro ? "club" : "public"));
   const [prefermentType, setPrefermentType] = useState(variation.prefermentType ?? "");
   const [prefermentFlourPct, setPrefermentFlourPct] = useState(
     variation.prefermentFlourPct === null ? "" : String(variation.prefermentFlourPct),
@@ -215,6 +224,7 @@ export function VariationEditClient({
           body: JSON.stringify({
             nameFa: nameFa.trim(),
             nameEn: nameEn.trim(),
+            authorId: canAssignAuthor ? (authorId || null) : (defaultAuthorId ?? (authorId || null)),
             difficulty: difficulty === "inherit" ? null : difficulty,
             servings: servings.trim() === "" ? null : Number(servings),
             source,
@@ -225,6 +235,7 @@ export function VariationEditClient({
             fermentTempC: num(fermentTempC),
             published,
             isPro,
+            accessLevel,
             prefermentType: prefermentType.trim() || null,
             prefermentFlourPct: nullableNum(prefermentFlourPct),
             prefermentHydrationPct: nullableNum(prefermentHydrationPct),
@@ -237,6 +248,7 @@ export function VariationEditClient({
               text_en: s.text_en,
               ...(s.timer_min !== undefined ? { timer_min: s.timer_min } : {}),
               ...(s.is_pro_tip ? { is_pro_tip: true } : {}),
+              ...(s.access_level ? { access_level: s.access_level } : {}),
             })),
             formula: formula.map((r) => ({
               ingredientId: r.ingredientId,
@@ -293,7 +305,7 @@ export function VariationEditClient({
             </>
           </Field>
         </div>
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           <Field label="Difficulty">
             <Select value={difficulty} onValueChange={setDifficulty}>
               <SelectTrigger dir="ltr"><SelectValue /></SelectTrigger>
@@ -305,6 +317,23 @@ export function VariationEditClient({
                 <SelectItem value="professional">Professional</SelectItem>
               </SelectContent>
             </Select>
+          </Field>
+          <Field label="نویسندهٔ این روایت / Author">
+            {canAssignAuthor ? (
+              <Select value={authorId || "none"} onValueChange={(value) => setAuthorId(value === "none" ? "" : value)}>
+                <SelectTrigger dir="rtl"><SelectValue placeholder="بدون نویسنده" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">بدون نویسنده</SelectItem>
+                  {authors.map((author) => (
+                    <SelectItem key={author.id} value={author.id}>
+                      {author.name?.trim() || (author.username ? `@${author.username}` : author.email)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="border-2 border-line bg-surface-dim px-3 py-2 text-sm" dir="rtl">این روایت با نام شما ثبت می‌شود.</p>
+            )}
           </Field>
           <Field label="تعداد سروینگ این روایت / Servings">
             <Input type="number" min={1} max={9999} step={1} value={servings} onChange={(e) => setServings(e.target.value)} dir="ltr" placeholder="Recipe default / پیش‌فرض دستور" />
@@ -337,10 +366,16 @@ export function VariationEditClient({
             <Switch checked={published} onCheckedChange={setPublished} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Published</span>
           </label>
-          <label className="flex items-center gap-3">
-            <Switch checked={isPro} onCheckedChange={setIsPro} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">BYTE CLUB (pro)</span>
-          </label>
+          <Field label="سطح دسترسی محتوا">
+            <Select value={accessLevel} onValueChange={(value: "public" | "club" | "pro") => { setAccessLevel(value); setIsPro(value !== "public"); }}>
+              <SelectTrigger dir="rtl"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public">عمومی</SelectItem>
+                <SelectItem value="club">بایت‌کلاب</SelectItem>
+                <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
           <span className="font-mono text-[10px] text-ink-soft">
             variation slug (fixed): <span dir="ltr">{variation.slug}</span>
           </span>
@@ -500,6 +535,14 @@ export function VariationEditClient({
                   />
                   PRO tip
                 </label>
+                <Select value={step.access_level ?? (step.is_pro_tip ? "club" : "public")} onValueChange={(value: "public" | "club" | "pro") => setSteps((prev) => prev.map((s, j) => (j === i ? { ...s, access_level: value, is_pro_tip: value === "club" } : s)))}>
+                  <SelectTrigger className="h-8 w-36 border border-line bg-surface text-[10px]" dir="rtl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="public">عمومی</SelectItem>
+                    <SelectItem value="club">بایت‌کلاب</SelectItem>
+                    <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
+                  </SelectContent>
+                </Select>
                 <div className="ml-auto flex items-center gap-1">
                   <button type="button" onClick={() => moveStep(i, -1)} disabled={i === 0} aria-label="Move up"
                     className="border border-line p-1.5 text-ink-soft hover:border-ink hover:text-ink disabled:opacity-30">

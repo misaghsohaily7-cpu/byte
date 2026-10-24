@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: () => {} }) }));
 
 const h = vi.hoisted(() => ({
-  viewer: { userId: "creator-1", role: "influencer" } as { userId: string; role: string },
+  viewer: { userId: "creator-1", role: "user", creatorEnabled: true } as { userId: string; role: string; creatorEnabled: boolean },
   reg: {
     verticals: [{ id: "bakery", nameFa: "نانوایی", nameEn: "Bakery" }],
     ingredients: [{ id: "flour", nameFa: "آرد", nameEn: "Flour", verticalIds: [] }],
@@ -24,7 +24,7 @@ const render = async () =>
   renderToString((await CreatorNewRecipePage()) as React.ReactElement).replace(/<!-- -->/g, "");
 
 beforeEach(() => {
-  h.viewer = { userId: "creator-1", role: "influencer" };
+  h.viewer = { userId: "creator-1", role: "user", creatorEnabled: true };
 });
 
 describe("I5 — creator wizard page", () => {
@@ -36,7 +36,7 @@ describe("I5 — creator wizard page", () => {
   });
 
   it("28. a non-influencer is blocked with a 403", async () => {
-    h.viewer = { userId: "editor-1", role: "editor" };
+    h.viewer = { userId: "editor-1", role: "editor", creatorEnabled: false };
     const html = await render();
     expect(html).toContain("403");
     expect(html).not.toContain("Step 1 of 4");

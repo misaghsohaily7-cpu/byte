@@ -10,13 +10,14 @@ import { logError } from "@/lib/logger";
  *
  * GET   → [{ contentType, contentId }]
  * POST  → { mode: "toggle", type, id }   → flip one entry, return { on }
+ *         { mode: "set", type, id, on }    → idempotently set one entry
  *         { mode: "remove", type, id }   → delete one entry
  *         { mode: "clear" }              → wipe the user's shelf
  *         { mode: "merge", items: […] }  → union-add (skip duplicates), return all
  * DELETE → ?type=recipe|product|article&id=slug  → delete one entry (P2 verb)
  *
- * Union-only sync policy: sign-in merges local→server (nothing is ever
- * lost); deletions propagate per-toggle while signed in.
+ * Sign-in merges local→server; signed-in item changes use idempotent
+ * desired-state writes so overlapping add/remove requests cannot flip state.
  * Error contract (JSON): { error: "code" } — invalid_input | server_error
  */
 
@@ -29,6 +30,7 @@ const delQuery = z.object({
 
 const bodySchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("toggle"), type: favType, id: favItem.shape.id }),
+  z.object({ mode: z.literal("set"), type: favType, id: favItem.shape.id, on: z.boolean() }),
   z.object({ mode: z.literal("remove"), type: favType, id: favItem.shape.id }),
   z.object({ mode: z.literal("clear") }),
   z.object({ mode: z.literal("merge"), items: z.array(favItem).max(500) }),
@@ -103,6 +105,21 @@ export async function POST(request: Request) {
 
   try {
     switch (data.mode) {
+      case "set": {
+        const where = { userId_contentType_contentId: { userId, contentType: data.type, contentId: data.id } };
+        if (data.on) {
+          await db.favorite.upsert({
+            where,
+            create: { userId, contentType: data.type, contentId: data.id },
+            update: {},
+          });
+        } else {
+          await db.favorite.deleteMany({
+            where: { userId, contentType: data.type, contentId: data.id },
+          });
+        }
+        return NextResponse.json({ on: data.on });
+      }
       case "toggle": {
         const where = { userId_contentType_contentId: { userId, contentType: data.type, contentId: data.id } };
         const existing = await db.favorite.findUnique({ where });

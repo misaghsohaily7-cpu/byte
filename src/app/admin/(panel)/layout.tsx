@@ -37,7 +37,8 @@ export default async function AdminPanelLayout({
   // R5a: live role + session-version gate (password change elsewhere bounces)
   const live = await getLiveUser(userId);
   const role = live?.role ?? null;
-  if (!canAccessPanel(role)) {
+  const creatorEnabled = live?.creatorEnabled ?? role === "influencer";
+  if (!canAccessPanel(role, creatorEnabled)) {
     return (
       <div
         dir="ltr"
@@ -52,8 +53,8 @@ export default async function AdminPanelLayout({
             </h1>
           </div>
           <p className="mb-4 font-mono text-xs leading-relaxed text-ink-soft">
-            The admin panel needs a staff role (admin/editor) or a creator
-            (influencer) account. Your account is a plain reader. Ask an admin to
+            The admin panel needs a staff role (admin/editor) or creator access.
+            Your account is a plain reader. Ask an admin to
             elevate your role from /admin/users.
           </p>
           <Link
@@ -73,13 +74,15 @@ export default async function AdminPanelLayout({
 
   /* D2 — sidebar draft badges: ONE grouped count query, computed once per
      panel load (the layout IS the per-load cache). */
-  const drafts = await getDraftCounts().catch(() => undefined);
+  const drafts = creatorEnabled && !["admin", "editor", "staff"].includes(role ?? "")
+    ? undefined
+    : await getDraftCounts().catch(() => undefined);
 
   return (
     /* force-light scope: the admin panel keeps its utilitarian style even
        when the public site runs the dark CRT theme (owner rule, R6 A) */
     <div data-theme="light">
-      <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""} drafts={drafts}>
+      <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""} creatorEnabled={creatorEnabled} drafts={drafts}>
         {children}
       </AdminChrome>
     </div>

@@ -23,7 +23,7 @@ import { PATCH } from "@/app/api/admin/recipes/[id]/route";
 vi.mock("@/lib/admin-guard", () => ({
   requirePanel: vi.fn(async () => ({ ok: true, userId: "rail-f1b-id" })),
   // I2 — the [id] route now gates on recipe authorship; a panel viewer passes.
-  requireRecipeAuthor: vi.fn(async () => ({ ok: true, userId: "rail-f1b-id", role: "editor" })),
+  requireRecipeAuthor: vi.fn(async () => ({ ok: true, userId: "rail-f1b-id", role: "editor", isCreator: false, creatorOnly: false })),
 }));
 
 vi.mock("@/lib/revalidate-content", () => ({
@@ -51,7 +51,7 @@ const patched = (
   );
 
 beforeEach(() => {
-  vi.mocked(requireRecipeAuthor).mockResolvedValue({ ok: true, userId: "rail-f1b-id", role: "editor" });
+  vi.mocked(requireRecipeAuthor).mockResolvedValue({ ok: true, userId: "rail-f1b-id", role: "editor", isCreator: false, creatorOnly: false });
   vi.mocked(revalidateContent).mockClear();
   vi.mocked(revalidateRecipeSelf).mockClear();
   vi.mocked(updateAdminRecipe).mockClear();
@@ -98,7 +98,7 @@ describe("Rail F1b — PATCH /api/admin/recipes/[id] revalidation scoping", () =
   });
 
   it("influencers cannot set authorship or moderation fields; accepted edits request reapproval", async () => {
-    vi.mocked(requireRecipeAuthor).mockResolvedValue({ ok: true, userId: "creator-1", role: "influencer" });
+    vi.mocked(requireRecipeAuthor).mockResolvedValue({ ok: true, userId: "creator-1", role: "user", isCreator: true, creatorOnly: true });
     const res = await patched({
       base: { titleFa: "عنوان", titleEn: "Title", authorId: "victim", featured: true, isPro: true },
       variations: [{ id: "v1", published: true, isPro: true, steps: [{ text_fa: "روش", text_en: "Method" }] }],

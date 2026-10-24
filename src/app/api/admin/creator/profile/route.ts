@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { requirePanelOrInfluencer } from "@/lib/admin-guard";
-import { isInfluencerRole } from "@/lib/repositories/users";
+import { requirePanelOrCreator } from "@/lib/admin-guard";
 import {
   getUserProfile,
   isInstagramHandleTaken,
@@ -33,9 +32,9 @@ const selfSchema = z.object({
 });
 
 export async function PUT(request: Request) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
-  if (!isInfluencerRole(guard.role)) {
+  if (!guard.isCreator) {
     return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
 

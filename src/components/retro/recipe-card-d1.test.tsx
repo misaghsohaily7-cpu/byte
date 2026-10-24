@@ -15,7 +15,7 @@ vi.mock("@/context/favorites-context", () => ({
 
 import { ContentProvider } from "@/data/client";
 import type { RecipeFamily } from "@/data/client";
-import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 import { RecipeCard } from "./recipe-card";
 
 const content = {
@@ -44,12 +44,11 @@ const family = (image: string): RecipeFamily =>
     variations: [],
   }) as never as RecipeFamily;
 
-const summary = (covered: number): RecipeCalorieSummary => ({
-  kcal: covered > 0 ? 250 : 0,
-  perServingKcal: covered > 0 ? 62.5 : null,
-  partial: covered > 0,
+const summary = (covered: number): RecipeFamilyCalorieSummary => ({
+  minPerServingKcal: covered > 0 ? 62.5 : null,
+  maxPerServingKcal: covered > 0 ? 100 : null,
+  partial: covered < 4,
   coverage: { covered, total: 4 },
-  timeMin: 30,
 });
 
 const render = (image: string, covered: number) =>
@@ -86,7 +85,7 @@ describe("D1 — RecipeCard public cleanup", () => {
   });
 
   it("full coverage → kcal chip present", () => {
-    expect(render("/img/barbari.svg", 4)).toContain("250 kcal");
+    expect(render("/img/barbari.svg", 4)).toContain("۶۲٫۵ تا ۱۰۰ کیلوکالری / سروینگ");
   });
 
   it("recipe tag chips align with Persian UI and link to the registry page", () => {

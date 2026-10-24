@@ -1,21 +1,15 @@
-import { ByteWordmark } from "@/components/brand/byte-wordmark";
+import { ByteWordmark, type ByteWordmarkProps } from "@/components/brand/byte-wordmark";
 import { cn } from "@/lib/utils";
 
-/** The typographic BYTE logo with its compact six-color pixel signature. */
+/** Official six-bite wordmark, with proportional pixels at every size. */
 export function ByteBrandLogo({
   className,
-  pixelClassName,
-  pixelSize,
-}: {
-  className?: string;
-  pixelClassName?: string;
-  pixelSize?: "tiny" | "small" | "large";
-}) {
+  animated,
+}: Pick<ByteWordmarkProps, "className" | "animated">) {
   return (
     <ByteWordmark
       className={cn("font-display text-2xl font-black tracking-[-0.075em] text-ink xl:text-3xl", className)}
-      pixelClassName={pixelClassName}
-      pixelSize={pixelSize}
+      animated={animated}
     />
   );
 }

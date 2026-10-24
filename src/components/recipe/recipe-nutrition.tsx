@@ -11,7 +11,9 @@
  * rounded up to "complete" and no NULL datum is rendered as 0.
  */
 
-import type { RecipeCalorieSummary, RecipeNutrition } from "@/lib/recipe-nutrition";
+import type { RecipeCalorieSummary, RecipeFamilyCalorieSummary, RecipeNutrition } from "@/lib/recipe-nutrition";
+import type { ColorToken } from "@/data/types";
+import { dataVertical } from "@/lib/vertical-colors";
 import { Badge } from "@/components/ui/badge";
 
 const fmt = (n: number): string =>
@@ -19,7 +21,7 @@ const fmt = (n: number): string =>
 const fmtKnown = (n: number | null): string => n === null ? "—" : fmt(n);
 
 /** Detail-page card — total macros, per-serving line, and the honesty note. */
-export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: RecipeNutrition; lang?: "fa" | "en" }) {
+export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "mustard" }: { nutrition: RecipeNutrition; lang?: "fa" | "en"; verticalColor?: ColorToken }) {
   const isFa = lang === "fa";
   const direction = isFa ? "rtl" : "ltr";
   const number = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 }).format(value);
@@ -42,8 +44,8 @@ export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: Rec
      (the honest zeros stay in ADMIN/editor views, not here). */
   if (!anyNutrition) {
     return (
-      <div dir={direction} className="mt-5 border-2 border-line bg-surface-dim p-3 text-start" aria-label={heading}>
-        <p className="text-xs font-bold text-ink-soft">
+      <div {...dataVertical(verticalColor)} dir={direction} className="mt-5 border-2 border-[var(--vertical-primary)] bg-[color-mix(in_srgb,var(--vertical-primary)_12%,var(--color-surface))] p-3 text-start" aria-label={heading}>
+        <p className="-mx-3 -mt-3 mb-3 border-b-2 border-ink bg-[var(--vertical-primary)] px-3 py-2 text-xs font-bold text-[var(--vertical-text)]">
           {heading}
         </p>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
@@ -61,16 +63,16 @@ export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: Rec
   ];
 
   return (
-    <section dir={direction} className="mt-5 min-w-0 border-2 border-ink bg-surface p-4 text-start shadow-hard-sm sm:p-5" aria-label={heading}>
-      <header className="flex items-center gap-2 border-b-2 border-line pb-3">
-        <span aria-hidden className="size-2 shrink-0 border border-ink bg-mustard" />
-        <h2 className="text-sm font-bold text-ink">{heading}</h2>
+    <section {...dataVertical(verticalColor)} dir={direction} className="mt-5 min-w-0 border-2 border-ink border-s-4 border-s-[var(--vertical-primary)] bg-surface p-4 text-start shadow-hard-sm sm:p-5" aria-label={heading}>
+      <header className="-mx-4 -mt-4 flex items-center gap-2 border-b-2 border-ink bg-[var(--vertical-primary)] px-4 pt-4 pb-3 text-[var(--vertical-text)] sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5">
+        <span aria-hidden className="size-2 shrink-0 border border-[var(--vertical-text)] bg-[var(--vertical-text)]" />
+        <h2 className="text-sm font-bold text-[var(--vertical-text)]">{heading}</h2>
       </header>
 
       <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col justify-center border-2 border-line bg-surface-dim p-3 sm:p-4">
-          <p className="text-xs font-semibold text-ink-soft">{isFa ? "کل دستور" : "Whole recipe"}</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-black leading-8 text-ink sm:text-2xl">
+        <div className="flex min-w-0 flex-col justify-center border-2 border-ink border-s-4 bg-[var(--vertical-primary)] p-3 text-[var(--vertical-text)] shadow-hard-sm sm:p-4">
+          <p className="text-xs font-semibold text-[var(--vertical-text)]">{isFa ? "کل دستور" : "Whole recipe"}</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-black leading-8 text-[var(--vertical-text)] sm:text-2xl">
             <span>{number(coverage.covered > 0 ? nutrition.kcal : null)}</span>
             <span className="text-sm font-bold">{isFa ? "کیلوکالری" : "kcal"}</span>
           </p>
@@ -78,7 +80,7 @@ export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: Rec
 
         <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {macroValues.map((item) => (
-            <div key={item.key} className="min-w-0 border border-line bg-surface p-3">
+            <div key={item.key} className="min-w-0 border-2 border-[var(--vertical-primary)] border-t-4 border-t-ink bg-[color-mix(in_srgb,var(--vertical-primary)_9%,var(--color-surface))] p-3">
               <dt className="truncate text-xs font-semibold text-ink-soft">{item.label}</dt>
               <dd className="mt-1 flex flex-wrap items-baseline gap-x-1 text-base font-bold text-ink">
                 <span>{item.value}</span><span className="text-xs font-medium text-ink-soft">{item.unit}</span>
@@ -89,7 +91,7 @@ export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: Rec
       </div>
 
       {perServing && (
-        <p className="mt-3 border-s-4 border-mustard bg-surface-dim px-3 py-2 text-xs leading-6 text-ink-soft">
+        <p className="mt-3 border-s-4 border-s-[var(--vertical-primary)] bg-[color-mix(in_srgb,var(--vertical-primary)_14%,var(--color-surface))] px-3 py-2 text-xs leading-6 text-ink-soft">
           {isFa
             ? <>هر سروینگ: <strong className="text-ink">{number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری</strong><span aria-hidden> · </span>{number(perServing.proteinG)} گرم پروتئین</>
             : <>Per serving: <strong className="text-ink">{fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal</strong><span aria-hidden> · </span>{fmtKnown(perServing.proteinG)}g protein</>}
@@ -119,27 +121,73 @@ export function RecipeNutritionCard({ nutrition, lang = "en" }: { nutrition: Rec
   );
 }
 
-/**
- * List-card badge — "250 kcal · 30m"; a trailing "*" marks partial coverage
- * (the detail card carries the honest breakdown).
- */
-export function KcalBadge({ summary }: { summary: RecipeCalorieSummary }) {
-  const label = `${fmtKnown(summary.coverage.covered > 0 ? summary.kcal : null)} kcal${summary.partial ? "*" : ""}${
-    summary.timeMin > 0 ? ` · ${summary.timeMin}m` : ""
-  }`;
+function familyCalorieLabel(summary: RecipeFamilyCalorieSummary, lang: "fa" | "en") {
+  const number = (value: number) => new Intl.NumberFormat(lang === "fa" ? "fa-IR" : "en-US", { maximumFractionDigits: 1 }).format(value);
+  if (summary.minPerServingKcal === null || summary.maxPerServingKcal === null) return null;
+  return summary.minPerServingKcal === summary.maxPerServingKcal
+    ? number(summary.minPerServingKcal)
+    : lang === "fa"
+      ? `${number(summary.minPerServingKcal)} تا ${number(summary.maxPerServingKcal)}`
+      : `${number(summary.minPerServingKcal)}–${number(summary.maxPerServingKcal)}`;
+}
+
+/** Family overview: no batch totals or macros borrowed from one variation. */
+export function FamilyNutritionCard({ summary, lang = "en", verticalColor = "mustard" }: { summary: RecipeFamilyCalorieSummary; lang?: "fa" | "en"; verticalColor?: ColorToken }) {
+  const isFa = lang === "fa";
+  const label = familyCalorieLabel(summary, lang);
+  const number = (value: number) => value.toLocaleString(isFa ? "fa-IR" : "en-US");
+  return (
+    <section {...dataVertical(verticalColor)} dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "کالری روایت‌ها" : "Variation calories"} className="mt-5 min-w-0 border-2 border-ink bg-surface text-start shadow-hard-sm">
+      <h2 className="border-b-2 border-ink bg-[var(--vertical-primary)] px-4 py-3 text-sm font-bold text-[var(--vertical-text)]">
+        {isFa ? "کالری روایت‌ها" : "Variation calories"}
+      </h2>
+      <div className="p-4 sm:p-5">
+        {label === null ? (
+          <p className="text-sm leading-7 text-ink-soft">{isFa ? "اطلاعات کالری هر سروینگِ روایت‌ها هنوز کامل نیست." : "Per-serving calorie information is not yet complete for these variations."}</p>
+        ) : (
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 leading-8">
+            <strong className="text-2xl font-black text-ink">{label}</strong>
+            <span className="text-sm font-semibold text-ink-soft">{isFa ? "کیلوکالری در هر سروینگ" : "kcal per serving"}</span>
+          </p>
+        )}
+        {summary.partial && label !== null && (
+          <p className="mt-2 text-xs leading-6 text-ink-soft">{isFa
+            ? `بر اساس روایت‌های در دسترس با اطلاعات کامل کالری و سروینگ: ${number(summary.coverage.covered)} از ${number(summary.coverage.total)} روایت.`
+            : `Based on accessible variations with complete calorie and serving data: ${number(summary.coverage.covered)} of ${number(summary.coverage.total)} variations.`}</p>
+        )}
+        <p className="mt-2 text-xs leading-6 text-ink-soft">{isFa ? "مقادیر دقیق مواد مغذی و اندازهٔ سروینگ را داخل هر روایت ببینید." : "See each variation for its serving size and full nutrition details."}</p>
+      </div>
+    </section>
+  );
+}
+
+/** Family list badge always compares per-serving calories, never batch totals. */
+export function KcalBadge({ summary, verticalColor = "leaf", lang = "en" }: { summary: RecipeFamilyCalorieSummary; verticalColor?: ColorToken; lang?: "fa" | "en" }) {
+  const range = familyCalorieLabel(summary, lang);
+  if (range === null) return null;
+  const isFa = lang === "fa";
+  const label = `${range} ${isFa ? "کیلوکالری / سروینگ" : "kcal / serving"}${summary.partial ? "*" : ""}`;
   return (
     <Badge
       variant="vertical"
-      dir="ltr"
-      data-vertical="leaf" /* Rail F4 — the badge consumes the vertical var palette */
+      dir={isFa ? "rtl" : "ltr"}
+      {...dataVertical(verticalColor)}
       className="gap-1"
       title={
-        summary.partial
-          ? `partial: ${summary.coverage.covered}/${summary.coverage.total} ingredients have nutrition data`
-          : `${summary.coverage.covered}/${summary.coverage.total} ingredients with nutrition data`
+        isFa
+          ? `بر اساس ${summary.coverage.covered.toLocaleString("fa-IR")} از ${summary.coverage.total.toLocaleString("fa-IR")} روایت دارای اطلاعات کامل کالری و سروینگ`
+          : `Based on ${summary.coverage.covered}/${summary.coverage.total} variations with complete calorie and serving data`
       }
     >
       {label}
     </Badge>
   );
+}
+
+export function VariationCalorieBadge({ summary, lang, verticalColor = "mustard" }: { summary: RecipeCalorieSummary; lang: "fa" | "en"; verticalColor?: ColorToken }) {
+  const isFa = lang === "fa";
+  const label = summary.partial || summary.perServingKcal === null
+    ? (isFa ? "اطلاعات کالری هر سروینگ کامل نیست" : "Per-serving calorie data incomplete")
+    : `${summary.perServingKcal.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} ${isFa ? "کیلوکالری در هر سروینگ" : "kcal per serving"}`;
+  return <Badge variant="vertical" dir={isFa ? "rtl" : "ltr"} {...dataVertical(verticalColor)} className="mt-3 whitespace-normal leading-6">{label}</Badge>;
 }

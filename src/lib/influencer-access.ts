@@ -3,28 +3,29 @@
  * panel. Kept dependency-free so the allow-list and nav selection are
  * unit-tested without a session, middleware runtime or DB.
  *
- * ACCESS MODEL (locked): an influencer may ONLY reach the creator home and
- * the recipe authoring surfaces; every other /admin path is redirected to
- * /admin/creator. Editors/admins are unaffected (null redirect).
+ * ACCESS MODEL: a creator-only account may ONLY reach the creator home and
+ * recipe authoring surfaces; creator-enabled editors/admins keep full panel
+ * access. Legacy `influencer` roles are supported until the DB migration runs.
  */
 
 export const CREATOR_HOME = "/admin/creator";
 export const CREATOR_NAV_MODE = {
   admin: "admin",
   editor: "editor",
-  influencer: "influencer",
+  creator: "creator",
 } as const;
 export type NavMode = (typeof CREATOR_NAV_MODE)[keyof typeof CREATOR_NAV_MODE];
 
 /** Which sidebar deck a live role gets. */
-export function navModeFor(role: string | null | undefined): NavMode {
-  if (role === "influencer") return "influencer";
+export function navModeFor(role: string | null | undefined, creatorEnabled = false): NavMode {
+  const panelRole = role === "admin" || role === "editor" || role === "staff";
+  if (role === "influencer" || (creatorEnabled && !panelRole)) return "creator";
   if (role === "admin") return "admin";
   return "editor";
 }
 
 /**
- * Paths an influencer may open (the recipe EDITOR is reused; ownership is
+ * Paths a creator-only account may open (the recipe EDITOR is reused; ownership is
  * enforced by the page/API, not here — this is only the routing allow-list):
  *   /admin/creator[/…]                     the creator home + its pages
  *   /admin/recipes/new                     create a recipe
@@ -32,7 +33,7 @@ export function navModeFor(role: string | null | undefined): NavMode {
  *   /admin/recipes/<ref>/edit              the family editor
  *   /admin/recipes/<ref>/<variation>/edit  the variation editor
  */
-export function isInfluencerAllowedPath(pathname: string): boolean {
+export function isCreatorAllowedPath(pathname: string): boolean {
   if (pathname === CREATOR_HOME || pathname.startsWith(`${CREATOR_HOME}/`)) return true;
   if (pathname === "/admin/recipes/new") return true;
   if (/^\/admin\/recipes\/[^/]+$/.test(pathname)) return true;
@@ -42,19 +43,21 @@ export function isInfluencerAllowedPath(pathname: string): boolean {
 }
 
 /**
- * The redirect an influencer should get for `pathname`, or null when the
- * path is allowed / the role is not an influencer. Login + setup are always
+ * The redirect a creator-only account should get for `pathname`, or null when the
+ * path is allowed / the account has full panel access. Login + setup are always
  * allowed (they must be able to sign in).
  */
-export function influencerRedirect(
+export function creatorOnlyRedirect(
   role: string | null | undefined,
   pathname: string,
+  creatorEnabled = false,
 ): string | null {
-  if (role !== "influencer") return null;
+  const panelRole = role === "admin" || role === "editor" || role === "staff";
+  if (role !== "influencer" && (!creatorEnabled || panelRole)) return null;
   if (!pathname.startsWith("/admin")) return null;
   if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) return null;
   if (pathname === "/admin/setup" || pathname.startsWith("/admin/setup/")) return null;
-  if (isInfluencerAllowedPath(pathname)) return null;
+  if (isCreatorAllowedPath(pathname)) return null;
   return CREATOR_HOME;
 }
 

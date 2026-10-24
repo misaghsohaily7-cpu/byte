@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { projectRecipeForViewer } from "./recipe-visibility";
-import type { RecipeFamily } from "@/data/types";
+import { projectArticleForAccess, projectRecipeForAccess, projectRecipeForViewer } from "./recipe-visibility";
+import type { Article, RecipeFamily } from "@/data/types";
 
 const family: RecipeFamily = {
   slug: "soup",
@@ -58,5 +58,38 @@ describe("public Club projection", () => {
     const guest = projectRecipeForViewer(mapped, false, [true]);
     expect(guest.variations[0].pro_notes).toBeUndefined();
     expect(guest.variations[0].pro_notes_locked).toBe(true);
+  });
+
+  it("unlocks Club content for Club members while keeping Pro content locked", () => {
+    const tiered: RecipeFamily = {
+      ...family,
+      variations: [
+        { ...family.variations[0], access_level: "club" },
+        { ...family.variations[0], id: "v2", slug: "pro", access_level: "pro" },
+      ],
+    };
+    const club = projectRecipeForAccess(tiered, "club");
+    expect(club.variations[0].content_locked).toBeUndefined();
+    expect(club.variations[0].formula.items).toBeDefined();
+    expect(club.variations[1].content_locked).toBe(true);
+    expect(club.variations[1].formula.items).toEqual([]);
+    expect(projectRecipeForAccess(tiered, "pro").variations[1].content_locked).toBeUndefined();
+  });
+
+  it("keeps only the article preview for viewers below its content tier", () => {
+    const article: Article = {
+      id: "a1", access_level: "club", slug: "guide", title_fa: "راهنما", title_en: "Guide",
+      excerpt_fa: "خلاصه", excerpt_en: "Summary", body_fa: [{ type: "paragraph", text: "متن خصوصی" }],
+      body_en: [{ type: "paragraph", text: "Private body" }], cover: "cover.jpg", vertical: "cooking",
+      tags: [], related_recipe_ids: [], related_article_ids: [], related_product_ids: [], publish_date: "2026-01-01",
+      takeaways: [{ text_fa: "نکتهٔ خصوصی", text_en: "Private takeaway" }],
+    };
+    const locked = projectArticleForAccess(article, "public");
+    expect(locked.content_locked).toBe(true);
+    expect(locked.body_fa).toEqual([]);
+    expect(locked.takeaways).toEqual([]);
+    expect(JSON.stringify(locked)).not.toContain("Private body");
+    expect(JSON.stringify(locked)).not.toContain("Private takeaway");
+    expect(projectArticleForAccess(article, "club").body_en).toHaveLength(1);
   });
 });

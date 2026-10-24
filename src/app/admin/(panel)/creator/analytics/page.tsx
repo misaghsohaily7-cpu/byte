@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Eye, Inbox, Link2, Trophy, Users } from "lucide-react";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
-import { getUserProfile, isInfluencerRole } from "@/lib/repositories/users";
+import { getUserProfile } from "@/lib/repositories/users";
 import { getCreatorAnalytics } from "@/lib/repositories/analytics";
 import { isActivityTier, tierRank, TIER_CONFIG, type ActivityTier } from "@/lib/tiers/tier-types";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
@@ -51,7 +51,7 @@ export default async function CreatorAnalyticsPage({
 }) {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
-  if (!isInfluencerRole(viewer.role)) {
+  if (!viewer.creatorEnabled) {
     return <AdminForbidden page="/admin/creator/analytics" role={viewer.role} />;
   }
 

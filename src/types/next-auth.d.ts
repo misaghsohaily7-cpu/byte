@@ -10,6 +10,7 @@ declare module "next-auth" {
     user: {
       id: string;
       role: string;
+      creatorEnabled: boolean;
       username: string | null;
       /** Google sessions must choose a public handle before using account features. */
       usernameRequired: boolean;
@@ -20,6 +21,7 @@ declare module "next-auth" {
 
   interface User {
     role?: string;
+    creatorEnabled?: boolean;
     sessionVersion?: number;
     username?: string | null;
   }
@@ -29,6 +31,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     id?: string;
     role?: string;
+    creatorEnabled?: boolean;
     sver?: number;
     username?: string | null;
     usernameRequired?: boolean;

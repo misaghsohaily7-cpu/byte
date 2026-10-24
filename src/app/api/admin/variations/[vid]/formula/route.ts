@@ -51,7 +51,7 @@ export async function PUT(
     await replaceFormula(vid, parsed.data.rows, {
       measureMode: parsed.data.measureMode,
       ratioLabel: parsed.data.ratioLabel,
-    }, guard.role === "influencer");
+    }, guard.creatorOnly);
     revalidateContent(); // recipe detail pages embed formula/grams
     return NextResponse.json({ ok: true, count: parsed.data.rows.length });
   } catch (error) {

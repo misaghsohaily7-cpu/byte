@@ -90,11 +90,13 @@ export type AdminStepBlock = {
   duration_seconds?: number;
   water_add_g?: number;
   is_pro_tip?: boolean;
+  access_level?: "public" | "club" | "pro";
 };
 
 export type AdminVariation = {
   servings?: number | null;
   id: string;
+  authorId?: string | null;
   slug: string;
   nameFa: string;
   nameEn: string;
@@ -108,6 +110,7 @@ export type AdminVariation = {
   steps: AdminStepBlock[];
   published: boolean;
   isPro: boolean;
+  accessLevel?: "public" | "club" | "pro";
   statusFa: string;
   statusEn: string;
   proNotesFa: string | null;
@@ -168,6 +171,7 @@ export type AdminRecipeFull = {
   featured: boolean;
   published: boolean;
   isPro: boolean;
+  accessLevel?: "public" | "club" | "pro";
   statusFa: string;
   statusEn: string;
   tagSlugs: string[];
@@ -472,7 +476,11 @@ export type PublishedAuthorRecipe = {
 
 export async function getPublishedRecipesByAuthor(authorId: string): Promise<PublishedAuthorRecipe[]> {
   const rows = await db.recipe.findMany({
-    where: { authorId, published: true, approvalStatus: "approved" },
+    where: {
+      published: true,
+      approvalStatus: "approved",
+      variations: { some: { authorId, published: true } },
+    },
     orderBy: { updatedAt: "desc" },
     select: {
       id: true,
@@ -601,6 +609,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     featured: r.featured,
     published: r.published,
     isPro: r.isPro,
+    accessLevel: r.accessLevel === "club" || r.accessLevel === "pro" ? r.accessLevel : "public",
     statusFa: r.statusFa,
     statusEn: r.statusEn,
     tagSlugs: (r.tagSlugs as string[] | null) ?? r.tags.map((t) => t.slug),
@@ -613,6 +622,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     metaDescriptionEn: r.metaDescriptionEn,
     authorId: r.authorId,
     variations: r.variations.map((v) => ({
+      authorId: v.authorId,
       id: v.id,
       slug: v.slug,
       nameFa: v.nameFa,
@@ -630,6 +640,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
       steps: readSteps(v.steps),
       published: v.published,
       isPro: v.isPro,
+      accessLevel: v.accessLevel === "club" || v.accessLevel === "pro" ? v.accessLevel : "public",
       statusFa: v.statusFa,
       statusEn: v.statusEn,
       proNotesFa: v.proNotesFa,
@@ -819,6 +830,7 @@ export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ 
     const variation = await tx.recipeVariation.create({
       data: {
         recipeId: recipe.id,
+        authorId: input.authorId,
         servings: input.servings ?? 4,
         slug: "classic",
         nameFa: "اصلی",
@@ -897,6 +909,7 @@ export type RecipeUpdateBase = {
   whyWorksEn?: string | null;
   featured?: boolean;
   isPro?: boolean;
+  accessLevel?: "public" | "club" | "pro";
   /// B3 editor: master visibility flag ONLY (mirrors the B1/B2 toggle
   /// scope — per-locale statuses stay owned by the R4b publish engine).
   published?: boolean;
@@ -931,6 +944,7 @@ export type VariationMetaUpdate = {
   fermentTempC?: number;
   published?: boolean;
   isPro?: boolean;
+  accessLevel?: "public" | "club" | "pro";
   proNotesFa?: string | null;
   proNotesEn?: string | null;
   prefermentType?: string | null;
@@ -1137,6 +1151,7 @@ export async function getAdminVariationForEdit(
 
 export type VariationFullUpdate = {
   servings?: number | null;
+  authorId?: string | null;
   nameFa: string;
   nameEn: string;
   difficulty?: "easy" | "medium" | "advanced" | "professional" | null;
@@ -1148,6 +1163,7 @@ export type VariationFullUpdate = {
   fermentTempC: number;
   published: boolean;
   isPro: boolean;
+  accessLevel?: "public" | "club" | "pro";
   prefermentType: string | null;
   prefermentFlourPct: number | null;
   prefermentHydrationPct: number | null;
@@ -1244,7 +1260,7 @@ export async function createVariation(
   const recipe = await db.recipe.findUnique({
     where: { id: recipeId },
     // UNIFIED QUANTITY MODEL — vertical decides the default measure mode
-    select: { slug: true, verticalId: true },
+    select: { slug: true, verticalId: true, authorId: true },
   });
   if (!recipe) throw new Error("not_found");
 
@@ -1265,6 +1281,7 @@ export async function createVariation(
   const v = await db.recipeVariation.create({
     data: {
       recipeId,
+      authorId: recipe.authorId,
       slug,
       nameFa: input.nameFa.trim() || input.nameEn.trim(),
       nameEn: input.nameEn.trim() || input.nameFa.trim(),
@@ -1311,6 +1328,7 @@ export async function cloneVariation(vid: string): Promise<{ id: string; slug: s
       const copy = await tx.recipeVariation.create({
         data: {
           recipeId: v.recipeId,
+          authorId: v.authorId,
           slug,
           nameFa: `${v.nameFa} (کپی)`,
           nameEn: `${v.nameEn} (copy)`,

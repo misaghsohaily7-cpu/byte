@@ -62,7 +62,9 @@ export function recipeSearchText(
     const tag = tagsBySlug.get(slug);
     return tag ? [slug, tag.name_fa, tag.name_en] : [slug];
   });
-  const authorText = recipe.author ? [recipe.author.name, recipe.author.title ?? "", recipe.author.slug] : [];
+  const authorText = recipe.variations.flatMap((variation) =>
+    variation.author ? [variation.author.name, variation.author.title ?? "", variation.author.slug ?? ""] : [],
+  );
   const careText = recipe.care ? Object.values(recipe.care).filter((value): value is string => Boolean(value)) : [];
   return [
     recipe.slug,

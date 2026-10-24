@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  guard: { ok: true as boolean, userId: "creator-1", role: "influencer" },
+  guard: { ok: true as boolean, userId: "creator-1", role: "user", isCreator: true, creatorOnly: true },
   updateMany: vi.fn(),
   findUnique: vi.fn(),
   findFirst: vi.fn(),
@@ -9,7 +9,7 @@ const harness = vi.hoisted(() => ({
   storageDelete: vi.fn(),
 }));
 
-vi.mock("@/lib/admin-guard", () => ({ requirePanelOrInfluencer: async () => harness.guard }));
+vi.mock("@/lib/admin-guard", () => ({ requirePanelOrCreator: async () => harness.guard }));
 vi.mock("@/lib/db", () => ({
   db: {
     media: {
@@ -30,7 +30,7 @@ describe("/api/admin/media/[id] ownership", () => {
   const params = Promise.resolve({ id: "media-foreign" });
 
   beforeEach(() => {
-    harness.guard = { ok: true, userId: "creator-1", role: "influencer" };
+    harness.guard = { ok: true, userId: "creator-1", role: "user", isCreator: true, creatorOnly: true };
     harness.updateMany.mockReset().mockResolvedValue({ count: 0 });
     harness.findUnique.mockReset();
     harness.findFirst.mockReset().mockResolvedValue(null);

@@ -13,11 +13,10 @@
  * - Sign-in    → one-time per sign-in: server rows ∪ local shelf → written
  *                back to both (flag `byte:sync:favs:<userId>` in
  *                sessionStorage; retried on next load if the fetch failed).
- * - Signed in  → every toggle/remove/clear/import is mirrored to the
- *                server optimistic-first; a FAILED mirror ROLLS BACK that
- *                one change locally (P2) so local never lies about the
- *                server state. Local state stays the display source so
- *                the UI is instant.
+ * - Signed in  → favorites are mirrored as an idempotent desired state.
+ *                Writes for the same item are serialized, so a late add
+ *                cannot undo a newer remove. Local state remains the
+ *                display source so the UI is instant.
  */
 
 import {
@@ -157,6 +156,31 @@ function shelfToItems(shelf: FavShelf): Array<{ type: FavType; id: string }> {
   ];
 }
 
+/* Keep writes for one favorite in order. The server receives the intended
+   state (`set`) rather than a toggle, so retries and concurrent clicks cannot
+   accidentally reverse the user's last choice. */
+const pendingFavoriteWrites = new Map<string, Promise<void>>();
+
+function syncFavoriteState(userId: string, type: FavType, slug: string) {
+  const queueKey = `${userId}:${type}:${slug}`;
+  const previous = pendingFavoriteWrites.get(queueKey) ?? Promise.resolve();
+  const next = previous.catch(() => {}).then(async () => {
+    const on = read()[TYPE_KEYS[type]].includes(slug);
+    try {
+      await apiPost({ mode: "set", type, id: slug, on });
+    } catch {
+      // Retry with the latest local intent. Do not roll a newer click back.
+      const latestOn = read()[TYPE_KEYS[type]].includes(slug);
+      await apiPost({ mode: "set", type, id: slug, on: latestOn });
+    }
+  });
+  const settled = next.catch(() => {});
+  pendingFavoriteWrites.set(queueKey, settled);
+  void settled.then(() => {
+    if (pendingFavoriteWrites.get(queueKey) === settled) pendingFavoriteWrites.delete(queueKey);
+  });
+}
+
 interface FavoritesValue {
   /** typed shelf — recipes is the long-standing recipe-slug list */
   favorites: FavShelf;
@@ -185,6 +209,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     void (async () => {
       try {
+        const beforePull = read();
         const res = await fetch("/api/me/favorites");
         if (!res.ok) throw new Error(`favs_pull_${res.status}`);
         const rows = (await res.json()) as Array<{ contentType: string; contentId: string }>;
@@ -196,17 +221,31 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
           else if (row.contentType === "article") serverShelf.articles.push(row.contentId);
         }
 
+        if (cancelled) return;
+
         const local = read();
+        // A removal made while GET was in flight is newer user intent than
+        // the stale server row returned by that GET. Preserve it as a tombstone.
+        const removedDuringPull = shelfToItems(beforePull).filter(
+          ({ type, id }) => !local[TYPE_KEYS[type]].includes(id),
+        );
+        const removedKeys = new Set(removedDuringPull.map(({ type, id }) => `${type}:${id}`));
         const union: FavShelf = {
-          recipes: [...new Set([...serverShelf.recipes, ...local.recipes])],
-          products: [...new Set([...serverShelf.products, ...local.products])],
-          articles: [...new Set([...serverShelf.articles, ...local.articles])],
+          recipes: [...new Set([...serverShelf.recipes, ...local.recipes])].filter((id) => !removedKeys.has(`recipe:${id}`)),
+          products: [...new Set([...serverShelf.products, ...local.products])].filter((id) => !removedKeys.has(`product:${id}`)),
+          articles: [...new Set([...serverShelf.articles, ...local.articles])].filter((id) => !removedKeys.has(`article:${id}`)),
         };
 
-        if (!cancelled) write(union);
+        write(union);
 
-        // push local-only entries up (server dedupes) — completes the merge
+        // Merge first, then reconcile every row from the response and any
+        // in-flight removal to the latest local state using idempotent writes.
         await apiPost({ mode: "merge", items: shelfToItems(union) });
+        const reconcileItems = new Map<string, { type: FavType; id: string }>();
+        for (const item of [...shelfToItems(union), ...shelfToItems(serverShelf), ...removedDuringPull]) {
+          reconcileItems.set(`${item.type}:${item.id}`, item);
+        }
+        for (const item of reconcileItems.values()) syncFavoriteState(userId, item.type, item.id);
       } catch {
         // network/DB hiccup — clear the once-flag so the next mount retries
         if (mergeRanFor.current === userId) mergeRanFor.current = null;
@@ -235,19 +274,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         [key]: has ? current[key].filter((s) => s !== slug) : [...current[key], slug],
       });
       if (userId) {
-        /* P2 — optimistic write with ROLLBACK: if the server refuses the
-           mirror, undo exactly this slug (later changes to other slugs stay) */
-        void apiPost({ mode: "toggle", type, id: slug }).catch(() => {
-          const now = read();
-          if (now[key].includes(slug) === !has) {
-            write({
-              ...now,
-              [key]: now[key].includes(slug)
-                ? now[key].filter((s) => s !== slug)
-                : [...now[key], slug],
-            });
-          }
-        });
+        syncFavoriteState(userId, type, slug);
       }
     },
     [userId],

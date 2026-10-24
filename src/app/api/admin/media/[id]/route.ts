@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanelOrInfluencer } from "@/lib/admin-guard";
+import { requirePanelOrCreator } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 
@@ -16,7 +16,7 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
   const { id } = await params;
   let body: unknown;
@@ -30,7 +30,7 @@ export async function PATCH(
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
   try {
-    const scope = guard.role === "influencer" ? { createdBy: guard.userId } : {};
+    const scope = guard.creatorOnly ? { createdBy: guard.userId } : {};
     const updated = await db.media.updateMany({
       where: { id, ...scope },
       data: {
@@ -53,11 +53,11 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
   const { id } = await params;
   try {
-    const scope = guard.role === "influencer" ? { createdBy: guard.userId } : {};
+    const scope = guard.creatorOnly ? { createdBy: guard.userId } : {};
     const row = await db.media.findFirst({ where: { id, ...scope } });
     if (!row) return NextResponse.json({ error: "not_found" }, { status: 404 });
     const storage = getStorage();

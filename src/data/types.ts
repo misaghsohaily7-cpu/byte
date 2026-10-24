@@ -6,6 +6,7 @@
  */
 
 export type VerticalId = string; // "bakery" | "pastry" | "coffee" | "drinks" | ... (open)
+export type ContentAccessLevel = "public" | "club" | "pro";
 export type ColorToken =
   | "mustard"
   | "brand"
@@ -92,6 +93,8 @@ export interface StepBlock {
   water_add_g?: number;
   /** PRO tip flag — visible with a chip for now; CHANGE 7 gates it */
   is_pro_tip?: boolean;
+  /** Optional level for exclusive editorial blocks; old PRO tips map to Club. */
+  access_level?: ContentAccessLevel;
   /**
    * SERVER-SET LOCK MARKER (R5b Phase 3): when gating is ON and the
    * viewer is not a member, the data layer replaces the REAL text with
@@ -105,8 +108,12 @@ export interface StepBlock {
 
 export interface Variation {
   servings?: number;
+  /** C1 — author attribution for this written variation, not the family. */
+  author?: PublicAuthor;
   /** DB id — stable under slug renames; the comments contentId (R5a item 4) */
   id: string;
+  access_level?: ContentAccessLevel;
+  content_locked?: true;
   slug: string;
   name_fa: string;
   name_en: string;
@@ -241,6 +248,8 @@ export type {
 export interface RecipeFamily {
   secondary_verticals?: string[];
   slug: string;
+  access_level?: ContentAccessLevel;
+  content_locked?: true;
   title_fa: string;
   title_en: string;
   vertical: VerticalId;
@@ -262,8 +271,6 @@ export interface RecipeFamily {
   featured?: boolean;
   /** Latest public edit across the family and its published variations. */
   updated_at?: string;
-  /** C1 author — absent when unattributed or author has no public slug */
-  author?: PublicAuthor;
   /** PHASE 1.3 — extended fields; servings defaults to four in public data. */
   servings?: number;
   nutrition?: NutritionRow[];
@@ -309,6 +316,9 @@ export type ArticleBlock =
 export interface Article {
   /** DB id — stable under slug renames; the comments contentId (R5a item 4) */
   id: string;
+  access_level?: ContentAccessLevel;
+  content_locked?: true;
+  is_sample?: boolean;
   slug: string;
   title_fa: string;
   title_en: string;

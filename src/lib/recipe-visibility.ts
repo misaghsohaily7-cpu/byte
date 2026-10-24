@@ -1,24 +1,48 @@
-import type { RecipeFamily, Variation } from "@/data/types";
+import type { Article, ContentAccessLevel, RecipeFamily, Variation } from "@/data/types";
 
-/** Honest locked placeholder — the real text is replaced before serialization. */
 export const LOCKED_STEP_TEXT = {
-  fa: "این نکتهٔ حرفه‌ای برای اعضای بایت کلاب قفل شده است — با عضویت بازش کن.",
-  en: "This pro tip is locked — BYTE CLUB members open it with a membership.",
+  fa: "این بخش برای اعضای بایت‌کلاب در دسترس است.",
+  en: "This section is locked and available to BYTE Club members.",
 } as const;
 
+const rank: Record<ContentAccessLevel, number> = { public: 0, club: 1, pro: 2 };
+
+export function canAccess(required: ContentAccessLevel | undefined, actual: ContentAccessLevel): boolean {
+  return rank[required ?? "public"] <= rank[actual];
+}
+
+function lockStep(required: ContentAccessLevel): Variation["steps"][number] {
+  return {
+    text_fa: required === "pro" ? "این بخش برای اعضای بایت حرفه‌ای در دسترس است." : LOCKED_STEP_TEXT.fa,
+    text_en: required === "pro" ? "This section is available to BYTE Pro members." : LOCKED_STEP_TEXT.en,
+    locked: true,
+    ...(required === "club" ? { is_pro_tip: true } : {}),
+    access_level: required,
+  };
+}
+
+/** Hides all formula and method data while retaining safe variation metadata. */
+export function lockVariationForAccess(variation: Variation, accessLevel: ContentAccessLevel): Variation {
+  const out: Variation = {
+    ...variation,
+    access_level: accessLevel,
+    content_locked: true,
+    formula: { target: { pieces: 0, weight_per_piece_g: 0 }, items: [] },
+    steps: [],
+  };
+  delete out.pro_notes;
+  delete out.baking_profile;
+  delete out.pro_notes_locked;
+  return out;
+}
+
+/** Compatibility projection for the original Club notes/tips gate. */
 export function lockVariationForViewer(v: Variation, lockProNotes: boolean): Variation {
   const out: Variation = {
     ...v,
     steps: v.steps.map((block) => {
-      if (!block.is_pro_tip) return block;
-      // A locked step must not reveal its accompanying media, timing, stage,
-      // or Brew pour amount through another part of the public projection.
-      return {
-        text_fa: LOCKED_STEP_TEXT.fa,
-        text_en: LOCKED_STEP_TEXT.en,
-        is_pro_tip: true,
-        locked: true,
-      };
+      const required = block.access_level ?? (block.is_pro_tip ? "club" : "public");
+      return required === "public" ? block : lockStep(required);
     }),
   };
   if (lockProNotes) {
@@ -28,16 +52,57 @@ export function lockVariationForViewer(v: Variation, lockProNotes: boolean): Var
   return out;
 }
 
-/** Return a public-safe recipe family for guests when Club gating is active. */
+/** Projects a recipe to the viewer's tier before it is serialized or cached. */
+export function projectRecipeForAccess(recipe: RecipeFamily, accessLevel: ContentAccessLevel): RecipeFamily {
+  const familyAllowed = canAccess(recipe.access_level, accessLevel);
+  const variations = recipe.variations.map((variation) => {
+    if (!familyAllowed || !canAccess(variation.access_level, accessLevel)) {
+      return lockVariationForAccess(variation, variation.access_level ?? recipe.access_level ?? "club");
+    }
+    const stepLocked = {
+      ...variation,
+      steps: variation.steps.map((step) => {
+        const required = step.access_level ?? (step.is_pro_tip ? "club" : "public");
+        return canAccess(required, accessLevel) ? step : lockStep(required);
+      }),
+    };
+    if (accessLevel === "public" && (variation.pro_notes || variation.pro_notes_locked)) {
+      return lockVariationForViewer(stepLocked, true);
+    }
+    return stepLocked;
+  });
+
+  if (!familyAllowed) {
+    const {
+      story_fa: _storyFa, story_en: _storyEn, nutrition: _nutrition, equipment: _equipment,
+      tips: _tips, video_url: _videoUrl, why_works_fa: _whyFa, why_works_en: _whyEn,
+      safety_fa: _safetyFa, safety_en: _safetyEn, care: _care, schedule: _schedule,
+      faq: _faq, troubleshooting: _troubleshooting, temp_guide: _tempGuide,
+      substitutions: _substitutions, brew_params: _brewParams, serve_params: _serveParams,
+      ...preview
+    } = recipe;
+    return { ...preview, story_fa: [], story_en: [], content_locked: true, variations };
+  }
+  return { ...recipe, variations };
+}
+
+/** Public preview for locked article dossiers; body and takeaways never leave the server. */
+export function projectArticleForAccess(article: Article, accessLevel: ContentAccessLevel): Article {
+  if (canAccess(article.access_level, accessLevel)) return article;
+  return { ...article, content_locked: true, body_fa: [], body_en: [], takeaways: [] };
+}
+
+/** Legacy callers that only know unlocked/member state. */
 export function projectRecipeForViewer(
   recipe: RecipeFamily,
   unlocked: boolean,
   variationHasProNotes: readonly boolean[] = [],
 ): RecipeFamily {
-  if (unlocked) return recipe;
+  const projected = projectRecipeForAccess(recipe, unlocked ? "pro" : "public");
+  if (unlocked) return projected;
   return {
-    ...recipe,
-    variations: recipe.variations.map((variation, index) =>
+    ...projected,
+    variations: projected.variations.map((variation, index) =>
       lockVariationForViewer(
         variation,
         Boolean(variation.pro_notes || variation.pro_notes_locked || variationHasProNotes[index]),
@@ -46,7 +111,6 @@ export function projectRecipeForViewer(
   };
 }
 
-/** Search crawlers always receive the guest-visible instruction set. */
 export function lockRecipeFamilyForFree(recipe: RecipeFamily): RecipeFamily {
-  return projectRecipeForViewer(recipe, false);
+  return projectRecipeForAccess(recipe, "public");
 }

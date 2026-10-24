@@ -52,7 +52,6 @@ import {
   BilingualGroup,
   CAPS,
   Field,
-  authorLabel,
   parseJsonObject,
   parseRepeater,
   type BrewShape,
@@ -123,6 +122,7 @@ export type RecipeEditData = {
   featured: boolean;
   published: boolean;
   isPro: boolean;
+  accessLevel: "public" | "club" | "pro";
   authorId: string | null;
   verticalId: string;
   category: string | null;
@@ -179,6 +179,7 @@ export function RecipeEditClient({
   // U — publish state lives in the shared EditorShell (publish API owns it);
   // this island no longer reads or writes `published`.
   const [isPro, setIsPro] = useState(recipe.isPro);
+  const [accessLevel, setAccessLevel] = useState<"public" | "club" | "pro">(recipe.accessLevel ?? (recipe.isPro ? "club" : "public"));
   const [verticalId, setVerticalId] = useState(recipe.verticalId);
   const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>(recipe.secondaryVerticalIds ?? []);
   const [category, setCategory] = useState(recipe.category ?? "");
@@ -294,6 +295,7 @@ export function RecipeEditClient({
         featured,
         showFormulaCalculator,
         isPro,
+        accessLevel,
         verticalId,
         secondaryVerticalIds,
         category,
@@ -336,6 +338,7 @@ export function RecipeEditClient({
       featured,
       showFormulaCalculator,
       isPro,
+      accessLevel,
       verticalId,
       secondaryVerticalIds,
       category,
@@ -393,6 +396,7 @@ export function RecipeEditClient({
     setFeatured(Boolean(value.featured));
     setShowFormulaCalculator(value.showFormulaCalculator !== false);
     setIsPro(Boolean(value.isPro));
+    setAccessLevel(value.accessLevel === "club" || value.accessLevel === "pro" ? value.accessLevel : (value.isPro ? "club" : "public"));
     setVerticalId(String(value.verticalId ?? ""));
     setSecondaryVerticalIds(Array.isArray(value.secondaryVerticalIds) ? value.secondaryVerticalIds as string[] : []);
     setCategory(String(value.category ?? ""));
@@ -631,6 +635,7 @@ export function RecipeEditClient({
           },
           featured,
           isPro,
+          accessLevel,
           authorId: authorId || null,
           verticalId,
           secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId),
@@ -1259,9 +1264,16 @@ export function RecipeEditClient({
             <Switch checked={featured} onCheckedChange={setFeatured} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Featured</span>
           </label>
-          <label className="flex items-center gap-3">
-            <Switch checked={isPro} onCheckedChange={setIsPro} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">BYTE CLUB (pro)</span>
+          <label className="flex min-w-56 items-center gap-3">
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">سطح دسترسی محتوا</span>
+            <Select value={accessLevel} onValueChange={(value: "public" | "club" | "pro") => { setAccessLevel(value); setIsPro(value !== "public"); }}>
+              <SelectTrigger dir="rtl"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public">عمومی</SelectItem>
+                <SelectItem value="club">بایت‌کلاب</SelectItem>
+                <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
           <span className="font-mono text-[10px] text-ink-soft">
             slug (fixed): <span dir="ltr">{recipe.slug}</span>
@@ -1272,31 +1284,11 @@ export function RecipeEditClient({
       {/* ---- author ---- */}
       <section className="surface-raised p-4">
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          AUTHOR.SYS
+          AUTHOR.SYS · VARIATION-LEVEL
         </p>
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <label className="block space-y-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-              Author
-            </span>
-            <Select value={authorId || "none"} onValueChange={(v) => setAuthorId(v === "none" ? "" : v)}>
-              <SelectTrigger dir="ltr">
-                <SelectValue placeholder="select author" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">— none (unattributed) —</SelectItem>
-                {authors.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    {authorLabel(a)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <span className="block font-mono text-[9px] text-ink-soft">
-              panel users with a public profile slug (manage in /admin/users)
-            </span>
-          </label>
-        </div>
+        <p className="mt-3 max-w-3xl text-sm leading-7 text-ink-soft" dir="rtl">
+          نویسنده روی صفحهٔ خانوادهٔ رسپی نمایش داده نمی‌شود. نویسندهٔ هر متن را جداگانه در ویرایش همان وریشن انتخاب کن؛ {authors.length.toLocaleString("fa-IR")} پروفایل عمومی برای انتخاب موجود است.
+        </p>
       </section>
 
       {/* ---- tags ---- */}

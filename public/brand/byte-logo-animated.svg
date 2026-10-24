@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -150 2852 962" role="img" aria-label="BYTE — six pixels separating and assembling" style="color:#211a12"><title>BYTE — Six Pixel Assembly</title><style>.byte-wordmark-artwork {
+  display: block;
+  flex: none;
+  width: 2.92em;
+  height: 0.76em;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.byte-logo-pixel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes byte-pixel-assemble {
+  0%, 14% {
+    transform: translate(var(--pixel-from-x), var(--pixel-from-y)) rotate(0deg);
+    fill: currentColor;
+  }
+  47% {
+    transform: translate(var(--pixel-arc-x), var(--pixel-arc-y)) rotate(var(--pixel-turn));
+    fill: var(--pixel-color);
+  }
+  78% {
+    transform: translate(7px, -4px) rotate(3deg);
+    fill: var(--pixel-color);
+  }
+  91%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+    fill: var(--pixel-color);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .byte-logo-trigger:is(:hover, :focus-visible) [data-byte-logo-animated] .byte-logo-pixel {
+    animation: byte-pixel-assemble 1500ms cubic-bezier(0.22, 0.68, 0.24, 1) var(--pixel-delay) both;
+  }
+}
+
+@media print {
+  .byte-logo-pixel {
+    animation: none !important;
+    transform: none !important;
+    fill: var(--pixel-color) !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference){.byte-logo-pixel{animation:byte-pixel-assemble 2800ms cubic-bezier(.22,.68,.24,1) var(--pixel-delay) infinite both;}}</style><path d="M0 662V0H298Q405 0 467.5 48.5Q530 97 530 189Q530 238 507.5 273.5Q485 309 425 328V333Q489 349 519.5 392Q550 435 550 497Q550 582 497.5 622Q445 662 339 662ZM184 519H296Q328 519 345 503Q362 487 362 456Q362 425 345 408.5Q328 392 296 392H184ZM184 269H280Q311 269 328.5 253Q346 237 346 206Q346 174 328.5 158.5Q311 143 280 143H184Z" fill="#211a12"/><path d="M798 662V422L547 0H767L891 270L1014 0H1233L982 422V662Z" fill="#211a12"/><path d="M1393 662V144H1205V0H1765V144H1577V662Z" fill="#211a12"/><path d="M1823 662V0H2275V78.5H2209.5V144H2007V265H2183.5V330.5H2118V396H2007V519H2144V584.5H2275V662Z" fill="#211a12"/><rect x="2390" y="259.5" width="65.5" height="65.5" fill="#c65d3e" class="byte-logo-pixel" style="--pixel-from-x:-180.5px;--pixel-from-y:-181px;--pixel-arc-x:-75.81px;--pixel-arc-y:-181.45px;--pixel-turn:-14deg;--pixel-delay:0ms;--pixel-color:#c65d3e"/><rect x="2467.5" y="259.5" width="65.5" height="65.5" fill="#8bc34a" class="byte-logo-pixel" style="--pixel-from-x:-284px;--pixel-from-y:5.5px;--pixel-arc-x:-119.28px;--pixel-arc-y:-97.525px;--pixel-turn:14deg;--pixel-delay:24ms;--pixel-color:#8bc34a"/><rect x="2545" y="259.5" width="65.5" height="65.5" fill="#f2b72e" class="byte-logo-pixel" style="--pixel-from-x:-361.5px;--pixel-from-y:71px;--pixel-arc-x:-151.82999999999998px;--pixel-arc-y:-68.05px;--pixel-turn:-14deg;--pixel-delay:48ms;--pixel-color:#f2b72e"/><rect x="2390" y="337" width="65.5" height="65.5" fill="#e8432d" class="byte-logo-pixel" style="--pixel-from-x:-272px;--pixel-from-y:-6.5px;--pixel-arc-x:-114.24px;--pixel-arc-y:97.075px;--pixel-turn:14deg;--pixel-delay:72ms;--pixel-color:#e8432d"/><rect x="2467.5" y="337" width="65.5" height="65.5" fill="#7a4a2b" class="byte-logo-pixel" style="--pixel-from-x:-323.5px;--pixel-from-y:182px;--pixel-arc-x:-135.87px;--pixel-arc-y:181.9px;--pixel-turn:-14deg;--pixel-delay:96ms;--pixel-color:#7a4a2b"/><rect x="2545" y="337" width="65.5" height="65.5" fill="#2d718f" class="byte-logo-pixel" style="--pixel-from-x:-335.5px;--pixel-from-y:182px;--pixel-arc-x:-140.91px;--pixel-arc-y:181.9px;--pixel-turn:14deg;--pixel-delay:120ms;--pixel-color:#2d718f"/></svg>

@@ -187,11 +187,9 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeFamily }
 
       <MarqueeStrip />
 
-      {/* ---------------- STATS.SYS — live content counters from the data layer ---------------- */}
+      {/* ---------------- Live content counters from the data layer ---------------- */}
       <section aria-label={t(about, "stats_title")} className="border-b-2 border-ink bg-ink">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-cream/70 sm:px-6">
-          <span className="text-mustard">$ STATS --LIVE</span>
-          <span aria-hidden className="text-cream/30">|</span>
           {[
             [stats.families, t(about, "stat_families")],
             [stats.variations, t(about, "stat_variations")],
@@ -226,7 +224,8 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeFamily }
                 >
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 z-0 origin-right scale-x-0 bg-[var(--vertical-primary)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
+                    style={{ transformOrigin: isFa ? "right center" : "left center" }}
+                    className="pointer-events-none absolute inset-0 z-0 scale-x-0 bg-[var(--vertical-primary)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
                   />
                   <span aria-hidden className={`absolute inset-y-0 start-0 z-10 w-2 border-e-2 border-ink ${c.bg}`} />
                   <div className="relative z-10 flex items-start justify-between gap-2">

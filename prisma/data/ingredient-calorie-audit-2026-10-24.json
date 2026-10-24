@@ -1,0 +1,218 @@
+{
+  "reviewedAt": "2026-10-24",
+  "basis": "kcal per 100 g edible portion; raw, dry, drained, or prepared state follows the cited source",
+  "sources": {
+    "USDA_SR_LEGACY": {
+      "name": "USDA FoodData Central, SR Legacy",
+      "url": "https://fdc.nal.usda.gov/download-datasets/"
+    },
+    "USDA_FOUNDATION": {
+      "name": "USDA FoodData Central, Foundation Foods",
+      "url": "https://fdc.nal.usda.gov/download-datasets/"
+    },
+    "COFID_2021": {
+      "name": "UK Composition of Foods Integrated Dataset (CoFID), 2021",
+      "url": "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid"
+    },
+    "MEXT_2023": {
+      "name": "Japanese Standard Tables of Food Composition, 2023",
+      "url": "https://www.mext.go.jp/a_menu/syokuhinseibun/"
+    },
+    "AFCD_R3": {
+      "name": "Food Standards Australia New Zealand, Australian Food Composition Database Release 3",
+      "url": "https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search"
+    },
+    "PHILFCT_2019": {
+      "name": "Philippine Food Composition Table Online Database, 2019 release",
+      "url": "https://i.fnri.dost.gov.ph/fct/library/report/4372"
+    },
+    "MYFCD_1997": {
+      "name": "Malaysian Food Composition Database, Ministry of Health Malaysia",
+      "url": "https://myfcd.moh.gov.my/index.php/1997-food-compositon-database/83-tapioca-flour-%28tepung-ubi-kayu%29.html"
+    },
+    "BARBERRY_STUDY": {
+      "name": "Rybicka et al., Selected dried fruits as a source of nutrients, 2021; Iranian Berberis vulgaris sample",
+      "url": "https://doi.org/10.1007/s00217-021-03802-1"
+    },
+    "DATE_CULTIVAR_STUDY": {
+      "name": "Ghnimi et al., date fruit composition review, cultivar energy table",
+      "url": "https://doi.org/10.1016/j.nfs.2016.12.001"
+    },
+    "HMD_PIAROM": {
+      "name": "HMD Foods, Piarom dates nutrition specification",
+      "url": "https://www.hmdfoods.com/bulk/piarom-dates"
+    },
+    "MAZAFATI_SPEC": {
+      "name": "Mazafati date product specification",
+      "url": "https://neginelx.com/wp-content/uploads/2025/04/Mazafati-Date-Specification.pdf"
+    },
+    "NUTFRUIT_DATE_SYRUP": {
+      "name": "International Nut and Dried Fruit Council, date syrup product specification",
+      "url": "https://nutfruitgroup.com/download/1834/"
+    },
+    "ALWADI_POMEGRANATE": {
+      "name": "Al Wadi Al Akhdar, pomegranate molasses product nutrition label",
+      "url": "https://www.alwadi.com/english/products/pomegranatemolasses"
+    },
+    "MANIMAS_DOOGH": {
+      "name": "Manimas, fizzy doogh product nutrition label",
+      "url": "https://manimas.ir/product/fizzy-doogh/?lang=en"
+    },
+    "KAMBIZ_KASHK_LABEL": {
+      "name": "Kambiz liquid kashk product label (retailer-hosted nutrition declaration)",
+      "url": "https://shop.yave-handel.de/Kambiz-Kashk-Fluessig-Joghurtmasse-Iranische-Sauce-230g"
+    },
+    "GREENWHEAT_FREEKEH": {
+      "name": "Greenwheat cracked freekeh supplier nutrition specification",
+      "url": "https://www.kff.co.uk/erudus/pdf/basic/046676c963584f1b97b38174cbe5b66d"
+    },
+    "TURKOMP_NIGELLA": {
+      "name": "Turkish National Food Composition Database (TURKOMP), black cumin (Nigella sativa)",
+      "url": "https://turkomp.tarimorman.gov.tr/food-corek-otu-444"
+    },
+    "TBCA_STAR_ANISE": {
+      "name": "Brazilian Food Composition Table (TBCA), imported star anise (Illicium verum)",
+      "url": "https://www.tbca.net.br/base-dados/int_composicao_estatistica.php?n0REd3kv7e86D%2BViXWYUnQ%3D%3D=25rJVKCGQ%2FkLGLOqApmhWg%3D%3D"
+    },
+    "UAS_BASIL_SEEDS_2023": {
+      "name": "Mysore Journal of Agricultural Sciences 57(3), 2023, proximate composition of sweet basil seeds",
+      "url": "https://old.uasbangalore.edu.in/images/2023-3rd-Issue/4.pdf"
+    }
+  },
+  "records": [
+    { "slug": "allspice", "previousKcal": null, "kcalPer100g": 263, "source": "USDA_SR_LEGACY", "sourceId": "171315", "note": "Ground allspice." },
+    { "slug": "almond-flour", "previousKcal": null, "kcalPer100g": 622, "source": "USDA_FOUNDATION", "sourceId": "2261420", "note": "Almond flour, whole almond basis." },
+    { "slug": "anchovies-canned", "previousKcal": null, "kcalPer100g": 206, "source": "USDA_FOUNDATION", "sourceId": "2747652", "note": "Canned in olive oil, drained." },
+    { "slug": "avocado", "previousKcal": null, "kcalPer100g": 160, "source": "USDA_SR_LEGACY", "sourceId": "171705", "note": "Raw, all commercial varieties." },
+    { "slug": "avocado-oil", "previousKcal": null, "kcalPer100g": 884, "source": "USDA_SR_LEGACY", "sourceId": "173573" },
+    { "slug": "basil-dried", "previousKcal": null, "kcalPer100g": 233, "source": "USDA_SR_LEGACY", "sourceId": "171317" },
+    { "slug": "beef-stock", "previousKcal": null, "kcalPer100g": 13, "source": "USDA_SR_LEGACY", "sourceId": "172883", "note": "Home-prepared stock." },
+    { "slug": "black-beans", "previousKcal": null, "kcalPer100g": 341, "source": "USDA_SR_LEGACY", "sourceId": "173734", "note": "Mature dry seeds, raw; cooked/drained beans need a separate value." },
+    { "slug": "black-eyed-peas", "previousKcal": null, "kcalPer100g": 336, "source": "USDA_SR_LEGACY", "sourceId": "173758", "note": "Mature dry seeds, raw." },
+    { "slug": "black-sesame-seeds", "previousKcal": null, "kcalPer100g": 573, "source": "USDA_SR_LEGACY", "sourceId": "170150", "note": "Whole dried sesame seeds; USDA does not separate seed color in this record." },
+    { "slug": "buttermilk", "previousKcal": null, "kcalPer100g": 62, "source": "USDA_SR_LEGACY", "sourceId": "172225", "note": "Whole fluid buttermilk." },
+    { "slug": "cannellini-beans", "previousKcal": null, "kcalPer100g": 345, "source": "USDA_FOUNDATION", "sourceId": "2644281", "note": "Dry beans; cooked/drained beans need a separate value." },
+    { "slug": "chicken-stock", "previousKcal": null, "kcalPer100g": 36, "source": "USDA_SR_LEGACY", "sourceId": "172884", "note": "Home-prepared stock." },
+    { "slug": "chickpea-flour", "previousKcal": null, "kcalPer100g": 387, "source": "USDA_SR_LEGACY", "sourceId": "174288" },
+    { "slug": "chocolate-chips", "previousKcal": null, "kcalPer100g": 546, "source": "USDA_SR_LEGACY", "sourceId": "170271", "note": "Dark chocolate, 45–59% cacao solids." },
+    { "slug": "coconut-cream", "previousKcal": null, "kcalPer100g": 330, "source": "USDA_SR_LEGACY", "sourceId": "170580", "note": "Raw coconut cream expressed from grated coconut; not sweetened canned dessert cream." },
+    { "slug": "condensed-milk", "previousKcal": null, "kcalPer100g": 321, "source": "USDA_SR_LEGACY", "sourceId": "171275", "note": "Sweetened condensed milk." },
+    { "slug": "cornmeal", "previousKcal": null, "kcalPer100g": 370, "source": "USDA_SR_LEGACY", "sourceId": "168867", "note": "Yellow degermed enriched cornmeal; generic cornmeal proxy." },
+    { "slug": "cream-cheese", "previousKcal": null, "kcalPer100g": 343, "source": "USDA_FOUNDATION", "sourceId": "2346385", "note": "Full-fat block cream cheese." },
+    { "slug": "egg-white", "previousKcal": null, "kcalPer100g": 52, "source": "USDA_SR_LEGACY", "sourceId": "172183", "note": "Raw egg white." },
+    { "slug": "egg-yolk", "previousKcal": null, "kcalPer100g": 322, "source": "USDA_SR_LEGACY", "sourceId": "172184", "note": "Raw egg yolk." },
+    { "slug": "evaporated-milk", "previousKcal": null, "kcalPer100g": 134, "source": "USDA_SR_LEGACY", "sourceId": "171276", "note": "Evaporated milk with added vitamin D." },
+    { "slug": "garlic-powder", "previousKcal": null, "kcalPer100g": 331, "source": "USDA_SR_LEGACY", "sourceId": "171325" },
+    { "slug": "ginger-powder", "previousKcal": null, "kcalPer100g": 335, "source": "USDA_SR_LEGACY", "sourceId": "170926" },
+    { "slug": "ginger-root", "previousKcal": null, "kcalPer100g": 80, "source": "USDA_SR_LEGACY", "sourceId": "169231", "note": "Fresh raw ginger root." },
+    { "slug": "greek-yogurt", "previousKcal": null, "kcalPer100g": 97, "source": "USDA_SR_LEGACY", "sourceId": "171304", "note": "Plain whole-milk Greek yogurt." },
+    { "slug": "green-onion", "previousKcal": null, "kcalPer100g": 32, "source": "USDA_SR_LEGACY", "sourceId": "170005", "note": "Raw scallion with tops and bulb." },
+    { "slug": "ground-coffee", "previousKcal": null, "kcalPer100g": 406, "source": "PHILFCT_2019", "sourceId": "Q013", "note": "Roasted dry coffee. This is not brewed coffee; Arabica/Robusta/espresso bean rows use this generic roasted-coffee reference." },
+    { "slug": "herb-basil-fresh", "previousKcal": null, "kcalPer100g": 23, "source": "USDA_SR_LEGACY", "sourceId": "172232", "note": "Fresh basil." },
+    { "slug": "herb-bay-leaf-dried", "previousKcal": null, "kcalPer100g": 313, "source": "USDA_SR_LEGACY", "sourceId": "170917" },
+    { "slug": "herb-chives-fresh", "previousKcal": null, "kcalPer100g": 30, "source": "USDA_SR_LEGACY", "sourceId": "169994" },
+    { "slug": "herb-fenugreek-fresh", "previousKcal": null, "kcalPer100g": 35, "source": "COFID_2021", "sourceId": "13-243", "note": "Raw fenugreek leaves." },
+    { "slug": "herb-mint-fresh", "previousKcal": null, "kcalPer100g": 44, "source": "USDA_SR_LEGACY", "sourceId": "173475", "note": "Fresh spearmint." },
+    { "slug": "herb-oregano-fresh", "previousKcal": null, "kcalPer100g": 95, "source": "AFCD_R3", "sourceId": "F010452", "note": "Fresh raw oregano; AFCD energy with dietary fibre (396 kJ/100 g converted to 95 kcal)." },
+    { "slug": "herb-sage-fresh", "previousKcal": null, "kcalPer100g": 119, "source": "COFID_2021", "sourceId": "13-853", "note": "Fresh sage." },
+    { "slug": "herb-tarragon-fresh", "previousKcal": null, "kcalPer100g": 49, "source": "COFID_2021", "sourceId": "13-857", "note": "Fresh tarragon." },
+    { "slug": "herb-geshniz-coriander", "previousKcal": 23, "kcalPer100g": 23, "source": "USDA_SR_LEGACY", "sourceId": "169997", "note": "Fresh coriander (cilantro) leaves, raw; source review only." },
+    { "slug": "hoisin-sauce", "previousKcal": null, "kcalPer100g": 220, "source": "USDA_SR_LEGACY", "sourceId": "172886" },
+    { "slug": "instant-yeast", "previousKcal": null, "kcalPer100g": 325, "source": "USDA_SR_LEGACY", "sourceId": "175043", "note": "USDA active dry baker's yeast used as the closest generic reference for instant yeast." },
+    { "slug": "ketchup", "previousKcal": null, "kcalPer100g": 101, "source": "USDA_SR_LEGACY", "sourceId": "168556", "note": "Standard catsup." },
+    { "slug": "lemon", "previousKcal": null, "kcalPer100g": 29, "source": "USDA_SR_LEGACY", "sourceId": "167746", "note": "Raw lemon without peel." },
+    { "slug": "lime", "previousKcal": null, "kcalPer100g": 30, "source": "USDA_SR_LEGACY", "sourceId": "168155", "note": "Raw lime." },
+    { "slug": "matcha-powder", "previousKcal": null, "kcalPer100g": 237, "source": "MEXT_2023", "sourceId": "16_16035_6", "note": "Finely ground matcha tea." },
+    { "slug": "mayonnaise", "previousKcal": null, "kcalPer100g": 680, "source": "USDA_SR_LEGACY", "sourceId": "171009", "note": "Regular mayonnaise dressing." },
+    { "slug": "miso-paste", "previousKcal": null, "kcalPer100g": 198, "source": "USDA_SR_LEGACY", "sourceId": "172442" },
+    { "slug": "nigella-seeds", "previousKcal": null, "kcalPer100g": 387, "source": "TURKOMP_NIGELLA", "sourceId": "12.02.0003", "note": "Nigella sativa (black cumin) seeds; Turkish national food-composition database, per edible 100 g." },
+    { "slug": "oat-flour", "previousKcal": null, "kcalPer100g": 389, "source": "USDA_FOUNDATION", "sourceId": "2261421", "note": "Whole-grain oat flour." },
+    { "slug": "onion-powder", "previousKcal": null, "kcalPer100g": 341, "source": "USDA_SR_LEGACY", "sourceId": "171327" },
+    { "slug": "oregano-dried", "previousKcal": null, "kcalPer100g": 265, "source": "USDA_SR_LEGACY", "sourceId": "171328" },
+    { "slug": "paneer", "previousKcal": null, "kcalPer100g": 328, "source": "COFID_2021", "sourceId": "12-495" },
+    { "slug": "parmesan-cheese", "previousKcal": null, "kcalPer100g": 392, "source": "USDA_SR_LEGACY", "sourceId": "170848", "note": "Hard parmesan." },
+    { "slug": "peanuts", "previousKcal": null, "kcalPer100g": 588, "source": "USDA_FOUNDATION", "sourceId": "2515376", "note": "Raw peanuts." },
+    { "slug": "pecans", "previousKcal": null, "kcalPer100g": 691, "source": "USDA_SR_LEGACY", "sourceId": "170182" },
+    { "slug": "pine-nuts", "previousKcal": null, "kcalPer100g": 689, "source": "USDA_FOUNDATION", "sourceId": "2346392", "note": "Raw pine nuts." },
+    { "slug": "pineapple", "previousKcal": null, "kcalPer100g": 50, "source": "USDA_SR_LEGACY", "sourceId": "169124", "note": "Raw pineapple." },
+    { "slug": "potato-starch", "previousKcal": null, "kcalPer100g": 338, "source": "MEXT_2023", "sourceId": "2_02034_7", "note": "Potato starch." },
+    { "slug": "powdered-sugar", "previousKcal": null, "kcalPer100g": 389, "source": "USDA_SR_LEGACY", "sourceId": "169656" },
+    { "slug": "red-wine-vinegar", "previousKcal": null, "kcalPer100g": 19, "source": "USDA_SR_LEGACY", "sourceId": "172240" },
+    { "slug": "rice-flour", "previousKcal": null, "kcalPer100g": 366, "source": "USDA_SR_LEGACY", "sourceId": "169714", "note": "White unenriched rice flour." },
+    { "slug": "rice-vinegar", "previousKcal": null, "kcalPer100g": 46, "source": "MEXT_2023", "sourceId": "17_17016_7", "note": "Rice vinegar." },
+    { "slug": "rye-flour", "previousKcal": null, "kcalPer100g": 349, "source": "USDA_SR_LEGACY", "sourceId": "168886", "note": "Medium rye flour." },
+    { "slug": "semolina-flour", "previousKcal": null, "kcalPer100g": 360, "source": "USDA_SR_LEGACY", "sourceId": "168933", "note": "Unenriched semolina." },
+    { "slug": "sour-cream", "previousKcal": null, "kcalPer100g": 198, "source": "USDA_SR_LEGACY", "sourceId": "171257", "note": "Whole cultured sour cream." },
+    { "slug": "star-anise", "previousKcal": null, "kcalPer100g": 384, "source": "TBCA_STAR_ANISE", "sourceId": "BRC1108B", "note": "Illicium verum, edible seed/fruit; TBCA imported composition record, per 100 g. Commercial product specifications may differ." },
+    { "slug": "soybeans", "previousKcal": null, "kcalPer100g": 446, "source": "USDA_SR_LEGACY", "sourceId": "174270", "note": "Mature raw seeds." },
+    { "slug": "sweet-basil-seeds", "previousKcal": null, "kcalPer100g": 328, "source": "UAS_BASIL_SEEDS_2023", "sourceId": "Mysore J. Agric. Sci. 57(3):204-214, Table 1", "note": "Sweet basil (Ocimum basilicum) seeds; one analyzed sample, energy calculated from composition. Seed origin and batches vary." },
+    { "slug": "spice-coriander-seed", "previousKcal": null, "kcalPer100g": 298, "source": "USDA_SR_LEGACY", "sourceId": "170922" },
+    { "slug": "spice-fennel-seed", "previousKcal": null, "kcalPer100g": 345, "source": "USDA_SR_LEGACY", "sourceId": "171323" },
+    { "slug": "spice-fenugreek-seed", "previousKcal": null, "kcalPer100g": 323, "source": "USDA_SR_LEGACY", "sourceId": "171324" },
+    { "slug": "spice-mustard-seed", "previousKcal": null, "kcalPer100g": 508, "source": "USDA_SR_LEGACY", "sourceId": "170929", "note": "USDA ground mustard seed record." },
+    { "slug": "tamarind-paste", "previousKcal": null, "kcalPer100g": 273, "source": "COFID_2021", "sourceId": "13-856", "note": "Plain tamarind pulp is the closest table record; paste concentration varies." },
+    { "slug": "tapioca-starch", "previousKcal": null, "kcalPer100g": 350.9, "source": "MYFCD_1997", "sourceId": "102010", "note": "Tapioca flour/starch, raw." },
+    { "slug": "tempeh", "previousKcal": null, "kcalPer100g": 192, "source": "USDA_SR_LEGACY", "sourceId": "174272" },
+    { "slug": "tofu", "previousKcal": null, "kcalPer100g": 76, "source": "USDA_SR_LEGACY", "sourceId": "172476", "note": "Regular raw tofu, calcium-set." },
+    { "slug": "tomato-passata", "previousKcal": null, "kcalPer100g": 40.8, "source": "USDA_FOUNDATION", "sourceId": "2685582", "note": "Canned tomato puree, closest standard proxy for passata." },
+    { "slug": "tomato-paste", "previousKcal": null, "kcalPer100g": 82, "source": "USDA_SR_LEGACY", "sourceId": "170459", "note": "Canned tomato paste without added salt." },
+    { "slug": "vegetable-stock", "previousKcal": null, "kcalPer100g": 5, "source": "USDA_SR_LEGACY", "sourceId": "171583", "note": "Ready-to-serve vegetable broth." },
+    { "slug": "vital-wheat-gluten", "previousKcal": null, "kcalPer100g": 370, "source": "USDA_SR_LEGACY", "sourceId": "168147" },
+    { "slug": "white-chocolate", "previousKcal": null, "kcalPer100g": 539, "source": "USDA_SR_LEGACY", "sourceId": "167571" },
+
+    { "slug": "coffee-arabica", "previousKcal": 2, "kcalPer100g": 406, "source": "PHILFCT_2019", "sourceId": "Q013", "note": "Dry roasted coffee bean reference; previous value was for brewed coffee." },
+    { "slug": "coffee-espresso-beans", "previousKcal": 2, "kcalPer100g": 406, "source": "PHILFCT_2019", "sourceId": "Q013", "note": "Dry roasted coffee bean reference; previous value was for prepared espresso beverage." },
+    { "slug": "coffee-robusta", "previousKcal": 2, "kcalPer100g": 406, "source": "PHILFCT_2019", "sourceId": "Q013", "note": "Dry roasted coffee bean reference; previous value was for brewed coffee." },
+    { "slug": "barberry-zereshk-dried", "previousKcal": 285, "kcalPer100g": 219, "source": "BARBERRY_STUDY", "sourceId": "Iranian Berberis vulgaris sample", "note": "Peer-reviewed measured Iranian dried barberry sample; commercial lots vary." },
+    { "slug": "basmati-rice", "previousKcal": 354, "kcalPer100g": 351, "source": "COFID_2021", "sourceId": "11-857", "note": "Raw white basmati rice." },
+    { "slug": "beef-ground-lean", "previousKcal": 215, "kcalPer100g": 176, "source": "USDA_SR_LEGACY", "sourceId": "174030", "note": "Raw 90% lean / 10% fat, matching the ingredient name 'lean'." },
+    { "slug": "black-rice", "previousKcal": 349, "kcalPer100g": 370, "source": "USDA_FOUNDATION", "sourceId": "2710825", "note": "Raw unenriched black rice." },
+    { "slug": "chicken-thigh", "previousKcal": 120, "kcalPer100g": 121, "source": "USDA_SR_LEGACY", "sourceId": "173627", "note": "Raw thigh meat, skin and bone excluded." },
+    { "slug": "coconut-oil", "previousKcal": 862, "kcalPer100g": 892, "source": "USDA_SR_LEGACY", "sourceId": "171412" },
+    { "slug": "cream-of-tartar", "previousKcal": 0, "kcalPer100g": 258, "source": "USDA_SR_LEGACY", "sourceId": "175041", "note": "The previous zero was incorrect; cream of tartar is potassium bitartrate and contains energy." },
+    { "slug": "date-syrup", "previousKcal": 275, "kcalPer100g": 280, "source": "NUTFRUIT_DATE_SYRUP", "sourceId": "product specification", "note": "Industry product specification; date syrups vary by concentration." },
+    { "slug": "dates-mazafati", "previousKcal": 277, "kcalPer100g": 277, "source": "MAZAFATI_SPEC", "sourceId": "per-100-g specification", "note": "Producer product specification for Mazafati dates; cultivar and moisture affect energy." },
+    { "slug": "dried-coriander", "previousKcal": 298, "kcalPer100g": 279, "source": "USDA_SR_LEGACY", "sourceId": "170921", "note": "Dried coriander leaf, not coriander seed." },
+    { "slug": "doogh", "previousKcal": 36, "kcalPer100g": 42, "source": "MANIMAS_DOOGH", "sourceId": "product label", "note": "Manufacturer label for fizzy yogurt, water and salt doogh; brands and dilution vary." },
+    { "slug": "farro", "previousKcal": 340, "kcalPer100g": 367, "source": "USDA_FOUNDATION", "sourceId": "2710828", "note": "Pearled farro, dry and raw." },
+    { "slug": "flour-pastry-cake", "previousKcal": 362, "kcalPer100g": 358, "source": "USDA_FOUNDATION", "sourceId": "1104913", "note": "Unbleached, unenriched pastry flour." },
+    { "slug": "freekeh", "previousKcal": 345, "kcalPer100g": 339, "source": "GREENWHEAT_FREEKEH", "sourceId": "NUT031", "note": "Supplier's dry 100% cracked freekeh product specification; product-specific, not a universal cultivar value." },
+    { "slug": "gelatin", "previousKcal": 355, "kcalPer100g": 335, "source": "USDA_SR_LEGACY", "sourceId": "169599", "note": "Unsweetened dry gelatin powder." },
+    { "slug": "goat-meat", "previousKcal": 143, "kcalPer100g": 109, "source": "USDA_SR_LEGACY", "sourceId": "175303", "note": "Raw goat meat; previous value was cooked/roasted." },
+    { "slug": "green-lentils", "previousKcal": 353, "kcalPer100g": 352, "source": "USDA_SR_LEGACY", "sourceId": "172420", "note": "Raw dry lentils; green cultivar is not separately listed." },
+    { "slug": "kashk-fermented-whey", "previousKcal": 115, "kcalPer100g": 99.24, "source": "KAMBIZ_KASHK_LABEL", "sourceId": "230-g product label", "note": "Product-specific liquid kashk/yogurt mass label; other kashk products can differ." },
+    { "slug": "low-fat-milk", "previousKcal": 47, "kcalPer100g": 43, "source": "USDA_SR_LEGACY", "sourceId": "170873", "note": "Fluid milk with 1% milk fat." },
+    { "slug": "mascarpone", "previousKcal": 429, "kcalPer100g": 435, "source": "COFID_2021", "sourceId": "12-490", "note": "Mascarpone cheese, UK sampled product average." },
+    { "slug": "mustard", "previousKcal": 66, "kcalPer100g": 60, "source": "USDA_SR_LEGACY", "sourceId": "172234", "note": "Prepared yellow mustard; mustard seed has its own separate ingredient record." },
+    { "slug": "mazafati-date", "previousKcal": 282, "kcalPer100g": 277, "source": "MAZAFATI_SPEC", "sourceId": "per-100-g specification", "note": "Producer product specification for Mazafati dates." },
+    { "slug": "milk-oat-plant-based", "previousKcal": 43, "kcalPer100g": 48.3, "source": "USDA_FOUNDATION", "sourceId": "2257046", "note": "Unsweetened plain oat milk, refrigerated." },
+    { "slug": "mozzarella-cheese", "previousKcal": 280, "kcalPer100g": 295, "source": "USDA_SR_LEGACY", "sourceId": "171244", "note": "Low-moisture, part-skim mozzarella; previous value matched a cheese substitute." },
+    { "slug": "naan-bread", "previousKcal": 262, "kcalPer100g": 291, "source": "USDA_SR_LEGACY", "sourceId": "171845", "note": "Plain commercially prepared naan; previous value matched whole-wheat pita." },
+    { "slug": "noodles", "previousKcal": 380, "kcalPer100g": 384, "source": "USDA_SR_LEGACY", "sourceId": "169731", "note": "Dry egg noodles; generic noodle ingredient is represented by this dry record." },
+    { "slug": "piarom-date", "previousKcal": 290, "kcalPer100g": 322.8, "source": "HMD_PIAROM", "sourceId": "per-100-g product specification", "note": "Manufacturer specification for semi-dried Piarom dates." },
+    { "slug": "pomegranate-molasses", "previousKcal": 268, "kcalPer100g": 300, "source": "ALWADI_POMEGRANATE", "sourceId": "per-100-g product label", "note": "Product contains pomegranate juice, sugar and water; pure-concentrate recipes may be higher." },
+    { "slug": "polenta", "previousKcal": 362, "kcalPer100g": 370, "source": "USDA_SR_LEGACY", "sourceId": "168867", "note": "Dry yellow cornmeal proxy for polenta; cooked polenta has much lower kcal per 100 g." },
+    { "slug": "rabbit", "previousKcal": 197, "kcalPer100g": 136, "source": "USDA_SR_LEGACY", "sourceId": "172521", "note": "Raw domesticated rabbit; previous value was cooked/roasted." },
+    { "slug": "red-kidney-beans", "previousKcal": 333, "kcalPer100g": 337, "source": "USDA_SR_LEGACY", "sourceId": "173744", "note": "Mature raw red kidney beans." },
+    { "slug": "red-lentils", "previousKcal": 352, "kcalPer100g": 358, "source": "USDA_SR_LEGACY", "sourceId": "174284", "note": "Raw pink/red lentils." },
+    { "slug": "ricotta", "previousKcal": 174, "kcalPer100g": 150, "source": "USDA_SR_LEGACY", "sourceId": "170851", "note": "Whole-milk ricotta." },
+    { "slug": "rosemary", "previousKcal": 131, "kcalPer100g": 331, "source": "USDA_SR_LEGACY", "sourceId": "171333", "note": "The ingredient is dried rosemary; 131 was a fresh-herb value." },
+    { "slug": "sourdough-bread", "previousKcal": 265, "kcalPer100g": 272, "source": "USDA_SR_LEGACY", "sourceId": "172675", "note": "French/Vienna bread record explicitly includes sourdough." },
+    { "slug": "worcestershire-sauce", "previousKcal": 78, "kcalPer100g": 77, "source": "USDA_SR_LEGACY", "sourceId": "171610" },
+    { "slug": "zahedi-date", "previousKcal": 280, "kcalPer100g": 322, "source": "DATE_CULTIVAR_STUDY", "sourceId": "Zahidi/Zahedi cultivar", "note": "Cultivar-specific reported energy; peer-reviewed table, not an Iranian national table." },
+    { "slug": "cheese-lighvan", "previousKcal": 264, "kcalPer100g": 264, "source": "USDA_SR_LEGACY", "sourceId": "173435", "note": "USDA soft goat cheese used only as a proxy for Lighvan sheep cheese; exact local lab value not found." }
+  ],
+  "clearUnsupported": [
+    { "slug": "cold-cuts", "previousKcal": 300, "reason": "Cold cuts is an unspecified category spanning products with substantially different calorie values (for example turkey, ham, bologna, and salami); the previous 300 kcal value has no traceable product definition and cannot be presented as a reliable generic figure." },
+    { "slug": "golpar-hogweed-spice", "previousKcal": 280, "reason": "No credible per-100-g energy record for this exact Persian spice was found; previous number had no traceable source." },
+    { "slug": "herb-marzeh-savory", "previousKcal": 42, "reason": "No credible energy value for fresh summer savory was found; dried savory is not a valid replacement." },
+    { "slug": "khakshir-flixweed-seeds", "previousKcal": 390, "reason": "No reliable food-composition value for the exact seed was found; other seeds are not a safe substitute." },
+    { "slug": "lime-dried-limoo-omani", "previousKcal": 156, "reason": "No reliable energy value for Iranian dried lime in the cited food tables was found." },
+    { "slug": "qarehqoroot-qara", "previousKcal": 240, "reason": "No credible per-100-g value for this exact Iranian whey concentrate was found; generic whey powder is not equivalent." },
+    { "slug": "sumac-powder", "previousKcal": 250, "reason": "Available sources disagree materially and often describe different species or salt-containing products; no exact reliable value found." }
+  ],
+  "unresolvedMissing": [
+    { "slug": "orange-blossom-water", "reason": "No reliable specific energy record; do not treat an unrelated orange juice as a substitute." },
+    { "slug": "vanilla-bean", "reason": "No reliable exact record found; vanilla extract is not a substitute for whole bean." }
+  ]
+}

@@ -105,8 +105,11 @@ export class MockProvider implements PaymentProvider {
   }
 
   /** Merchant call: server-to-server confirmation (idempotent). */
-  async verifyPayment(paymentRef: string): Promise<VerifyPaymentResult> {
+  async verifyPayment(paymentRef: string, amount: number, currency: string): Promise<VerifyPaymentResult> {
     const rec = gatewayLedger.get(paymentRef);
+    if (rec && (rec.amount !== amount || rec.currency !== currency)) {
+      return { paid: false, providerRef: rec.providerRef, raw: { reason: "amount_mismatch" } };
+    }
     if (!rec || rec.outcome === null) {
       return {
         paid: false,

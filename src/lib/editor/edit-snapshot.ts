@@ -23,6 +23,7 @@ export interface FamilyEditorState {
   featured: boolean;
   showFormulaCalculator: boolean;
   isPro: boolean;
+  accessLevel?: "public" | "club" | "pro";
   verticalId: string;
   category: string;
   selectedTags: ReadonlySet<string>;
@@ -66,6 +67,7 @@ export function buildEditSnapshot(s: FamilyEditorState): string {
     featured: s.featured,
     showFormulaCalculator: s.showFormulaCalculator,
     isPro: s.isPro,
+    accessLevel: s.accessLevel ?? (s.isPro ? "club" : "public"),
     verticalId: s.verticalId,
     secondaryVerticalIds: s.secondaryVerticalIds ?? [],
     category: s.category,

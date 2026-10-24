@@ -51,6 +51,8 @@ const editSchema = z.object({
      longer sends it. Optional = leave the stored value untouched. */
   published: z.boolean().optional(),
   isPro: z.boolean(),
+  accessLevel: z.enum(["public", "club", "pro"]),
+  isSample: z.boolean(),
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
@@ -126,6 +128,8 @@ export async function PUT(
       tagSlugs: d.tagSlugs,
       publishDate: d.publishDate,
       isPro: d.isPro,
+      accessLevel: d.accessLevel,
+      isSample: d.isSample,
       published: d.published,
       authorId: d.authorId,
       metaTitleFa: d.metaTitleFa,

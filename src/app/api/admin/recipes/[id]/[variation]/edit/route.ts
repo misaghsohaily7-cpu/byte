@@ -9,6 +9,7 @@ import {
 } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { MEASURE_MODE_ENUM, UNIT_ENUM } from "@/lib/units";
+import { listAuthors } from "@/lib/repositories/users";
 
 const stepBlock = z.object({
   text_fa: z.string().min(1).max(2000),
@@ -16,6 +17,7 @@ const stepBlock = z.object({
   image: z.string().max(500).optional(),
   timer_min: z.number().int().min(0).max(10_000).optional(),
   is_pro_tip: z.boolean().optional(),
+  access_level: z.enum(["public", "club", "pro"]).optional(),
 });
 
 // UNIFIED QUANTITY MODEL — unit optional (missing → "g", legacy safe)
@@ -30,6 +32,7 @@ const formulaRow = z.object({
 const editSchema = z.object({
   nameFa: z.string().trim().min(1).max(120),
   nameEn: z.string().trim().min(1).max(120),
+  authorId: z.string().min(1).max(64).nullable().optional(),
   difficulty: z.enum(["easy", "medium", "advanced", "professional"]).nullable().optional(),
   servings: z.number().int().min(1).max(9999).nullable().optional(),
   source: z.string().max(200),
@@ -40,6 +43,7 @@ const editSchema = z.object({
   fermentTempC: z.number().min(-50).max(500),
   published: z.boolean(),
   isPro: z.boolean(),
+  accessLevel: z.enum(["public", "club", "pro"]).optional(),
   prefermentType: z.string().max(80).nullable(),
   prefermentFlourPct: z.number().min(0).max(100).nullable(),
   prefermentHydrationPct: z.number().min(0).max(100).nullable(),
@@ -79,11 +83,19 @@ export async function PUT(
   }
 
   try {
+    if (!guard.creatorOnly && parsed.data.authorId) {
+      const authors = await listAuthors();
+      if (!authors.some((author) => author.id === parsed.data.authorId)) {
+        return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+      }
+    }
     const update = {
       ...parsed.data,
-      published: guard.role === "influencer" ? found.variation.published : parsed.data.published,
-      isPro: guard.role === "influencer" ? found.variation.isPro : parsed.data.isPro,
-      reapproveOnEdit: guard.role === "influencer",
+      authorId: guard.creatorOnly ? guard.userId : parsed.data.authorId,
+      published: guard.creatorOnly ? found.variation.published : parsed.data.published,
+      isPro: guard.creatorOnly ? found.variation.isPro : parsed.data.isPro,
+      accessLevel: guard.creatorOnly ? found.variation.accessLevel : (parsed.data.accessLevel ?? (parsed.data.isPro ? "club" : "public")),
+      reapproveOnEdit: guard.creatorOnly,
     };
     await updateAdminVariationFull(found.variation.id, update);
     revalidateContent({ tags: [] });
@@ -149,7 +161,7 @@ export async function DELETE(
     );
   }
 
-  const deleted = await deleteVariation(variation.id, guard.role === "influencer");
+  const deleted = await deleteVariation(variation.id, guard.creatorOnly);
   if (!deleted) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
   const tagSlugs = recipe.tags.map((t) => t.slug);

@@ -91,6 +91,47 @@ export type RecipeCalorieSummary = {
   timeMin: number;
 };
 
+/** A family has no single formula or batch total. Compare servings only. */
+export type RecipeFamilyCalorieSummary = {
+  minPerServingKcal: number | null;
+  maxPerServingKcal: number | null;
+  /** Fully calculated, accessible variations / all displayed variations. */
+  coverage: { covered: number; total: number };
+  partial: boolean;
+};
+
+export type RecipeFamilyNutrition = {
+  summary: RecipeFamilyCalorieSummary;
+  variations: Record<string, RecipeCalorieSummary>;
+};
+
+export function summarizeFamilyNutrition(
+  entries: { slug: string; nutrition: RecipeNutrition }[],
+  totalVariations = entries.length,
+): RecipeFamilyNutrition {
+  const variations: Record<string, RecipeCalorieSummary> = {};
+  const values: number[] = [];
+  for (const { slug, nutrition } of entries) {
+    const summary = toCalorieSummary(nutrition, 0);
+    variations[slug] = summary;
+    // An incomplete ingredient sum is a lower bound, not a comparable meal.
+    if (!summary.partial && summary.coverage.total > 0 &&
+      summary.perServingKcal !== null && Number.isFinite(summary.perServingKcal) && summary.perServingKcal >= 0) {
+      values.push(summary.perServingKcal);
+    }
+  }
+  const total = Math.max(totalVariations, entries.length);
+  return {
+    summary: {
+      minPerServingKcal: values.length ? Math.min(...values) : null,
+      maxPerServingKcal: values.length ? Math.max(...values) : null,
+      coverage: { covered: values.length, total },
+      partial: values.length < total,
+    },
+    variations,
+  };
+}
+
 const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 /**

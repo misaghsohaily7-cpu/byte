@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   session: null as { user?: { id?: string; sver?: number } } | null,
-  live: null as { id: string; role: string; sessionVersion: number } | null,
+  live: null as { id: string; role: string; creatorEnabled: boolean; sessionVersion: number } | null,
   recipeFindFirst: vi.fn(),
   variationFindFirst: vi.fn(),
 }));
@@ -15,7 +15,6 @@ vi.mock("@/lib/repositories/users", () => ({
     live !== null && (version ?? 0) === live.sessionVersion,
   isPanelRole: (role: string | null | undefined) => ["admin", "editor", "staff"].includes(role ?? ""),
   isAdminRole: (role: string | null | undefined) => role === "admin",
-  isInfluencerRole: (role: string | null | undefined) => role === "influencer",
 }));
 vi.mock("@/lib/db", () => ({
   db: {
@@ -27,14 +26,14 @@ vi.mock("@/lib/db", () => ({
 import {
   requireAdmin,
   requirePanel,
-  requirePanelOrInfluencer,
+  requirePanelOrCreator,
   requireRecipeAuthor,
   requireVariationAuthor,
 } from "@/lib/admin-guard";
 
-function signIn(role: string, sessionVersion = 4, tokenVersion = sessionVersion) {
+function signIn(role: string, sessionVersion = 4, tokenVersion = sessionVersion, creatorEnabled = false) {
   harness.session = { user: { id: "viewer-1", sver: tokenVersion } };
-  harness.live = { id: "viewer-1", role, sessionVersion };
+  harness.live = { id: "viewer-1", role, creatorEnabled, sessionVersion };
 }
 
 describe("live role and ownership guards", () => {
@@ -72,14 +71,14 @@ describe("live role and ownership guards", () => {
     expect(userManagement.ok).toBe(role === "admin");
   });
 
-  it("gives influencers the creator API entry point, not general panel APIs", async () => {
-    signIn("influencer");
+  it("gives creator-enabled users the creator API entry point, not general panel APIs", async () => {
+    signIn("user", 4, 4, true);
     expect((await requirePanel()).ok).toBe(false);
-    expect((await requirePanelOrInfluencer()).ok).toBe(true);
+    expect((await requirePanelOrCreator()).ok).toBe(true);
   });
 
-  it("allows an influencer to access only their recipe and variation records", async () => {
-    signIn("influencer");
+  it("allows a creator-only user to access only their recipe and variation records", async () => {
+    signIn("user", 4, 4, true);
     harness.recipeFindFirst.mockResolvedValueOnce({ authorId: "viewer-1" });
     expect((await requireRecipeAuthor("owned-slug")).ok).toBe(true);
 
@@ -100,5 +99,16 @@ describe("live role and ownership guards", () => {
     expect(harness.recipeFindFirst).not.toHaveBeenCalled();
     expect((await requireVariationAuthor("any-variation")).ok).toBe(true);
     expect(harness.variationFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("keeps full editor access when the editor also has creator features", async () => {
+    signIn("editor", 4, 4, true);
+    expect((await requirePanel()).ok).toBe(true);
+    const entry = await requirePanelOrCreator();
+    expect(entry.ok && entry.isCreator).toBe(true);
+    expect(entry.ok && entry.creatorOnly).toBe(false);
+    const recipe = await requireRecipeAuthor("any-recipe");
+    expect(recipe.ok && recipe.creatorOnly).toBe(false);
+    expect(harness.recipeFindFirst).not.toHaveBeenCalled();
   });
 });

@@ -28,9 +28,9 @@ export type ReferrerPublic = {
 export async function getOrCreateInviteCode(userId: string): Promise<string | null> {
   const u = await db.user.findUnique({
     where: { id: userId },
-    select: { role: true, isVerified: true, inviteCode: true },
+    select: { creatorEnabled: true, isVerified: true, inviteCode: true },
   });
-  if (!u || u.role !== "influencer" || !u.isVerified) return null;
+  if (!u || !u.creatorEnabled || !u.isVerified) return null;
   if (u.inviteCode) return u.inviteCode;
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -50,7 +50,7 @@ export async function findReferrerByCode(code: string): Promise<ReferrerPublic |
   const normalized = normalizeInviteCode(code);
   if (!isValidInviteCode(normalized)) return null;
   const u = await db.user.findFirst({
-    where: { inviteCode: normalized, role: "influencer", isVerified: true, isActive: true },
+    where: { inviteCode: normalized, creatorEnabled: true, isVerified: true, isActive: true },
     select: { id: true, name: true, instagramHandle: true, instagramFollowers: true, avatar: true },
   });
   return u;

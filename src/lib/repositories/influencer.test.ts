@@ -18,7 +18,6 @@ import {
   ASSIGNABLE_ROLES,
   findUserByInstagramHandle,
   isAssignableRole,
-  isInfluencerRole,
   isInstagramHandleTaken,
   updateInfluencerProfile,
 } from "./users";
@@ -40,7 +39,7 @@ beforeAll(async () => {
     data: {
       email: ACTOR_EMAIL,
       name: "Rail I1 Creator",
-      role: "influencer",
+      role: "user", creatorEnabled: true,
       passwordHash: hash,
       instagramHandle: HANDLE,
       instagramFollowers: 12345,
@@ -91,7 +90,7 @@ const fullProfileBody = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-describe("I1 — schema fields + role vocabulary (live DB)", () => {
+describe("I1 — creator profile fields + independent access role (live DB)", () => {
   it("1. the new influencer columns exist and round-trip", async () => {
     const row = await db.user.findUnique({
       where: { id: actorId },
@@ -114,11 +113,10 @@ describe("I1 — schema fields + role vocabulary (live DB)", () => {
     });
   });
 
-  it("2. the role vocabulary includes 'influencer'", () => {
-    expect(ASSIGNABLE_ROLES).toContain("influencer");
-    expect(isAssignableRole("influencer")).toBe(true);
-    expect(isInfluencerRole("influencer")).toBe(true);
-    expect(isInfluencerRole("editor")).toBe(false);
+  it("2. creator status is independent from assignable access roles", () => {
+    expect(ASSIGNABLE_ROLES).toEqual(["admin", "editor", "user"]);
+    expect(isAssignableRole("influencer")).toBe(false);
+    expect(isAssignableRole("editor")).toBe(true);
   });
 
   it("3. handle uniqueness is case-insensitive (handles stored lowercase)", async () => {
@@ -141,7 +139,7 @@ describe("I1 — repository helpers (live DB)", () => {
     expect(await findUserByInstagramHandle("nobody_here")).toBeNull();
   });
 
-  it("9. a handle on a non-influencer role → null", async () => {
+  it("9. a handle on a non-creator account → null", async () => {
     expect(await findUserByInstagramHandle("rail_i1_plain")).toBeNull();
   });
 
@@ -173,7 +171,7 @@ describe("I1 — login credentials + full profile (seed shape)", () => {
       select: { passwordHash: true, role: true, instagramHandle: true, specialty: true },
     });
     expect(row?.passwordHash && (await bcrypt.compare(PASSWORD, row.passwordHash))).toBe(true);
-    expect(row?.role).toBe("influencer");
+    expect(row?.role).toBe("user");
     expect(row?.instagramHandle).toBe(HANDLE);
     expect(row?.specialty).not.toBeNull();
   });

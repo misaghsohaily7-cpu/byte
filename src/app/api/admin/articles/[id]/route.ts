@@ -55,6 +55,8 @@ const patchSchema = z.object({
   relatedRecipeIds: z.array(z.string().max(80)).max(50).optional(),
   publishDate: z.string().optional(),
   isPro: z.boolean().optional(),
+  accessLevel: z.enum(["public", "club", "pro"]).optional(),
+  isSample: z.boolean().optional(),
   metaTitleFa: z.string().max(200).nullable().optional(),
   metaTitleEn: z.string().max(200).nullable().optional(),
   metaDescriptionFa: z.string().max(400).nullable().optional(),

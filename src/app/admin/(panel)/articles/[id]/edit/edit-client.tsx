@@ -54,6 +54,8 @@ export type ArticleEditData = {
   statusFa: string;
   statusEn: string;
   isPro: boolean;
+  accessLevel: "public" | "club" | "pro";
+  isSample: boolean;
   authorId: string | null;
   metaTitleFa: string | null;
   metaTitleEn: string | null;
@@ -158,7 +160,8 @@ export function ArticleEditClient({
   const [bodyEn, setBodyEn] = useState(article.bodyEnText);
   const [cover, setCover] = useState(article.cover);
   const [publishDate, setPublishDate] = useState(article.publishDate);
-  const [isPro, setIsPro] = useState(article.isPro);
+  const [accessLevel, setAccessLevel] = useState(article.accessLevel ?? (article.isPro ? "club" : "public"));
+  const [isSample, setIsSample] = useState(article.isSample ?? false);
   const [verticalId, setVerticalId] = useState(article.verticalId);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
     new Set(article.tagSlugs),
@@ -207,7 +210,8 @@ export function ArticleEditClient({
     bodyEn,
     cover,
     publishDate,
-    isPro,
+    accessLevel,
+    isSample,
     verticalId,
     tags: [...selectedTags],
     metaTitleFa,
@@ -286,7 +290,9 @@ export function ArticleEditClient({
           bodyEn,
           cover,
           publishDate,
-          isPro,
+          isPro: accessLevel !== "public",
+          accessLevel,
+          isSample,
           authorId: authorId || null,
           verticalId,
           tagSlugs: [...selectedTags],
@@ -459,12 +465,21 @@ export function ArticleEditClient({
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
-        <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
+        <div className="flex flex-wrap items-center gap-5">
+          <label className="w-56 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+            content access
+            <Select value={accessLevel} onValueChange={(value: "public" | "club" | "pro") => setAccessLevel(value)}>
+              <SelectTrigger className="mt-1 rounded-none border-2 border-ink bg-cream font-mono text-xs text-ink shadow-hard-sm"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="public">Public · free</SelectItem>
+                <SelectItem value="club">BYTE Club</SelectItem>
+                <SelectItem value="pro">BYTE Pro</SelectItem>
+              </SelectContent>
+            </Select>
+          </label>
           <label className="flex items-center gap-3">
-            <Switch checked={isPro} onCheckedChange={setIsPro} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">
-              BYTE CLUB (pro)
-            </span>
+            <Switch checked={isSample} onCheckedChange={setIsSample} />
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">free preview sample</span>
           </label>
           <span className="font-mono text-[10px] text-ink-soft">
             slug (fixed): <span dir="ltr">{article.slug}</span>

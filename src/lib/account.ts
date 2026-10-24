@@ -40,7 +40,7 @@ export async function resolveAccount(): Promise<AccountView | null> {
     partnerStatus: partner?.status,
     email: session.user.email ?? "",
     /* D4 — the raw role drives the header's creator/admin square */
-    isCreator: live.role === "influencer",
+    isCreator: live.creatorEnabled || live.role === "influencer",
   };
 }
 

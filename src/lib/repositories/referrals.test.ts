@@ -92,8 +92,8 @@ beforeAll(async () => {
   await db.recipe.deleteMany({ where: { slug: { startsWith: P } } });
   await db.user.deleteMany({ where: { email: { startsWith: P } } });
 
-  referrerId = (await mkUser("ref", { role: "influencer", isVerified: true, instagramHandle: "rail_i7_ref" })).id;
-  unverifiedId = (await mkUser("unverified", { role: "influencer", isVerified: false, instagramHandle: "rail_i7_unver" })).id;
+  referrerId = (await mkUser("ref", { role: "user", creatorEnabled: true, isVerified: true, instagramHandle: "rail_i7_ref" })).id;
+  unverifiedId = (await mkUser("unverified", { role: "user", creatorEnabled: true, isVerified: false, instagramHandle: "rail_i7_unver" })).id;
   noRefId = (await mkUser("noref", { role: "user" })).id;
   invitedId = (await mkUser("invited", { role: "user", referredBy: referrerId, referredAt: new Date() })).id;
 });
@@ -168,7 +168,7 @@ describe("I7 — dashboard stats + tiers", () => {
   it("17. tier climbs with 5 successful referrals (the raw tally)", async () => {
     const five = Array.from({ length: 5 }, (_, i) => ({
       email: `${P}success-${i}@test.byte`,
-      role: "influencer",
+      role: "user", creatorEnabled: true,
       referredBy: referrerId,
       referredAt: new Date(),
       firstRecipeApprovedAt: new Date(),
@@ -187,7 +187,7 @@ describe("I7 — anti-abuse daily cap", () => {
 
     // a fresh referrer flooded with 20 referrals TODAY is capped
     const flooded = (
-      await mkUser("flooded", { role: "influencer", isVerified: true, instagramHandle: "rail_i7_flood" })
+      await mkUser("flooded", { role: "user", creatorEnabled: true, isVerified: true, instagramHandle: "rail_i7_flood" })
     ).id;
     await db.user.createMany({
       data: Array.from({ length: 20 }, (_, i) => ({

@@ -40,7 +40,7 @@ async function resolveGoogleUser(email: string, name: string | null, image: stri
     where: { email },
     update: {},
     create: { email, name, avatar: image, role: "user" },
-    select: { id: true, role: true, isActive: true, sessionVersion: true, username: true },
+    select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true },
   });
 }
 
@@ -88,6 +88,7 @@ export const authOptions: NextAuthOptions = {
           name: user.name,
           username: user.username,
           role: user.role,
+          creatorEnabled: user.creatorEnabled || user.role === "influencer",
           sessionVersion: user.sessionVersion,
         };
       },
@@ -110,11 +111,12 @@ export const authOptions: NextAuthOptions = {
           const local = email
             ? await db.user.findUnique({
                 where: { email },
-                select: { id: true, role: true, isActive: true, sessionVersion: true, username: true },
+              select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true },
               })
             : null;
           token.id = local?.isActive ? local.id : "";
           token.role = local?.isActive ? local.role : "user";
+          token.creatorEnabled = local?.isActive ? (local.creatorEnabled || local.role === "influencer") : false;
           token.sver = local?.isActive ? local.sessionVersion : -1;
           token.username = local?.isActive ? local.username : null;
           token.usernameRequired = Boolean(local?.isActive && !local.username);
@@ -122,6 +124,7 @@ export const authOptions: NextAuthOptions = {
         } else {
           token.id = user.id;
           token.role = user.role ?? "user";
+          token.creatorEnabled = user.creatorEnabled === true || user.role === "influencer";
           token.sver = user.sessionVersion ?? 0;
           token.username = user.username ?? null;
           token.usernameRequired = false;
@@ -133,14 +136,16 @@ export const authOptions: NextAuthOptions = {
       if (trigger === "update" && token.id) {
         const live = await db.user.findUnique({
           where: { id: token.id },
-          select: { sessionVersion: true, username: true },
+          select: { sessionVersion: true, username: true, creatorEnabled: true, role: true },
         });
         if (!live || live.sessionVersion !== (token.sver ?? 0)) {
           token.id = "";
           token.role = "user";
+          token.creatorEnabled = false;
           token.sver = -1;
         } else {
           token.username = live.username;
+          token.creatorEnabled = live.creatorEnabled || live.role === "influencer";
           if (token.identityProvider === "google") {
             token.usernameRequired = !live.username;
           }
@@ -157,6 +162,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.id = (token.id as string) ?? "";
         session.user.role = (token.role as string) ?? "user";
+        session.user.creatorEnabled = token.creatorEnabled === true;
         session.user.sver = (token.sver as number) ?? 0;
         session.user.username = (token.username as string | null | undefined) ?? null;
         session.user.usernameRequired = token.usernameRequired === true;

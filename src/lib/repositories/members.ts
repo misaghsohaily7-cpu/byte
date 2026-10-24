@@ -19,8 +19,10 @@
  *     today, an active row stacks forward)
  */
 import { db } from "@/lib/db";
+import { canAcceptPayments } from "@/lib/payments";
+import { isGatingEnabled } from "@/lib/settings";
 
-export type SubscriptionStatus = "active" | "expired" | "cancelled";
+export type SubscriptionStatus = "active" | "scheduled" | "expired" | "cancelled";
 
 /** Narrow plan shape for the /club cards (ISR-safe, serializable). */
 export interface PlanView {
@@ -31,6 +33,10 @@ export interface PlanView {
   priceAmount: number;
   currency: string;
   interval: string;
+  accessLevel: string;
+  isActive: boolean;
+  canPurchase?: boolean;
+  saleBlockReason?: string | null;
   featuresFa: string[];
   featuresEn: string[];
 }
@@ -40,11 +46,16 @@ export interface MembershipView {
   planSlug: string;
   planNameFa: string;
   planNameEn: string;
+  accessLevel: string;
   status: SubscriptionStatus;
   source: string;
   startedAt: string;
   /** null = lifetime (no expiry) */
   expiresAt: string | null;
+  daysLeft: number | null;
+  scheduledPlanNameFa?: string | null;
+  scheduledPlanNameEn?: string | null;
+  scheduledStartsAt?: string | null;
 }
 
 function toPlanView(row: {
@@ -55,6 +66,8 @@ function toPlanView(row: {
   priceAmount: number;
   currency: string;
   interval: string;
+  accessLevel: string;
+  isActive: boolean;
   featuresFa: unknown;
   featuresEn: unknown;
 }): PlanView {
@@ -66,6 +79,8 @@ function toPlanView(row: {
     priceAmount: row.priceAmount,
     currency: row.currency,
     interval: row.interval,
+    accessLevel: row.accessLevel,
+    isActive: row.isActive,
     featuresFa: Array.isArray(row.featuresFa) ? row.featuresFa.map(String) : [],
     featuresEn: Array.isArray(row.featuresEn) ? row.featuresEn.map(String) : [],
   };
@@ -84,31 +99,194 @@ function effectiveStatus(status: string, expiresAt: Date | null): SubscriptionSt
   return status as SubscriptionStatus;
 }
 
-/** Public plan cards — 1 query, ordered cheapest → lifetime. */
+/** Public plan cards — only plans enabled for sale, ordered Club then Pro. */
 export async function listActivePlans(): Promise<PlanView[]> {
   const rows = await db.membershipPlan.findMany({
     where: { isActive: true },
-    orderBy: [{ priceAmount: "asc" }],
+    orderBy: [{ accessLevel: "asc" }, { priceAmount: "asc" }],
+  });
+  const readiness = await getClubLaunchReadiness();
+  const localMockCheckout = process.env.NODE_ENV !== "production" && process.env.PAYMENT_PROVIDER === "mock";
+  const gatewayReady = localMockCheckout || canAcceptPayments();
+  return rows
+    .filter((row) => row.accessLevel !== "pro" || readiness.proReady)
+    .map((row) => ({
+      ...toPlanView(row),
+      canPurchase: gatewayReady && ((row.accessLevel === "club" && (readiness.clubReady || localMockCheckout)) || (row.accessLevel === "pro" && readiness.proReady)),
+      saleBlockReason: row.accessLevel === "club"
+        ? !(readiness.clubReady || localMockCheckout) ? "club_content_not_ready" : gatewayReady ? null : "gateway_not_configured"
+        : readiness.proReady ? null : "pro_tools_not_ready",
+    }));
+}
+
+/** Minimum public launch checklist from the product plan. */
+export async function getClubLaunchReadiness() {
+  const [clubDossiers, proDossiers, freeSamples, gatingEnabled] = await Promise.all([
+    db.article.count({ where: { published: true, accessLevel: "club" } }),
+    db.article.count({ where: { published: true, accessLevel: "pro" } }),
+    db.article.count({ where: { published: true, accessLevel: "public", isSample: true } }),
+    isGatingEnabled(),
+  ]);
+  // Production comparison, costing, private saved projects and printable/CSV
+  // worksheets are now implemented. Pro remains unsellable until at least two
+  // published Pro dossiers are ready (and membership gating is enabled).
+  const proToolsReady = true;
+  return {
+    clubDossiers,
+    proDossiers,
+    freeSamples,
+    gatingEnabled,
+    proToolsReady,
+    clubReady: gatingEnabled && clubDossiers >= 6 && freeSamples >= 2,
+    proReady: gatingEnabled && proToolsReady && proDossiers >= 2,
+  };
+}
+
+/** Admin catalog includes inactive legacy lifetime and not-yet-launched Pro rows. */
+export async function listPlansAdmin(): Promise<PlanView[]> {
+  const rows = await db.membershipPlan.findMany({
+    orderBy: [{ accessLevel: "asc" }, { interval: "asc" }, { createdAt: "asc" }],
   });
   return rows.map(toPlanView);
 }
 
+/** A price row that the server currently permits customers to buy. */
+export async function getSellablePlan(id: string) {
+  const row = await db.membershipPlan.findFirst({ where: { id, isActive: true } });
+  if (!row) return null;
+  const readiness = await getClubLaunchReadiness();
+  const localMockCheckout = process.env.NODE_ENV !== "production" && process.env.PAYMENT_PROVIDER === "mock";
+  if (!localMockCheckout && (!canAcceptPayments() || !readiness.gatingEnabled)) return null;
+  if (row.accessLevel === "pro" && !readiness.proReady) return null;
+  if (row.accessLevel === "club" && !readiness.clubReady && !localMockCheckout) return null;
+  return toPlanView(row);
+}
+
+export async function recordClubEvent(input: {
+  userId?: string | null;
+  event: "offer_view" | "checkout_start" | "payment_paid" | "content_access" | "renewal";
+  tier?: string | null;
+  planId?: string | null;
+}) {
+  await db.clubEvent.create({
+    data: { userId: input.userId ?? null, event: input.event, tier: input.tier ?? null, planId: input.planId ?? null },
+  });
+}
+
+export async function clubFunnelStats(since = new Date(Date.now() - 30 * 86_400_000)) {
+  const rows = await db.clubEvent.groupBy({
+    by: ["event", "tier"],
+    where: { createdAt: { gte: since } },
+    _count: { _all: true },
+  });
+  return rows.map((row) => ({ event: row.event, tier: row.tier, count: row._count._all }));
+}
+
+/** Admin-only update endpoint uses this narrow operation and immutable audit history. */
+export async function updatePlanForAdmin(input: {
+  id: string;
+  actorId: string;
+  priceAmount: number;
+  isActive: boolean;
+}): Promise<boolean> {
+  const before = await db.membershipPlan.findUnique({ where: { id: input.id } });
+  if (!before) return false;
+  await db.$transaction([
+    db.membershipPlan.update({
+      where: { id: input.id },
+      data: { priceAmount: input.priceAmount, isActive: input.isActive },
+    }),
+    db.membershipAuditEvent.create({
+      data: {
+        actorId: input.actorId,
+        action: "plan_updated",
+        entityType: "membership_plan",
+        entityId: input.id,
+        beforeJson: { priceAmount: before.priceAmount, isActive: before.isActive },
+        afterJson: { priceAmount: input.priceAmount, isActive: input.isActive },
+      },
+    }),
+  ]);
+  return true;
+}
+
+export async function listMembershipAudit(limit = 50) {
+  const rows = await db.membershipAuditEvent.findMany({
+    orderBy: { createdAt: "desc" },
+    take: Math.min(Math.max(limit, 1), 100),
+    include: { actor: { select: { email: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    action: row.action,
+    entityType: row.entityType,
+    entityId: row.entityId,
+    actorEmail: row.actor?.email ?? null,
+    targetUserId: row.targetUserId,
+    before: row.beforeJson,
+    after: row.afterJson,
+    createdAt: row.createdAt.toISOString(),
+  }));
+}
+
+export async function recordMembershipAudit(input: {
+  actorId: string;
+  targetUserId?: string | null;
+  action: string;
+  entityType: string;
+  entityId?: string | null;
+  before?: unknown;
+  after?: unknown;
+}) {
+  await db.membershipAuditEvent.create({
+    data: {
+      actorId: input.actorId,
+      targetUserId: input.targetUserId ?? null,
+      action: input.action,
+      entityType: input.entityType,
+      entityId: input.entityId ?? null,
+      beforeJson: input.before as never,
+      afterJson: input.after as never,
+    },
+  });
+}
+
 /** One membership lookup (latest row + plan) for /me + /club — 1 query. */
 export async function getMembershipView(userId: string): Promise<MembershipView | null> {
-  const row = await db.subscription.findFirst({
-    where: { userId },
-    orderBy: [{ createdAt: "desc" }],
+  const now = Date.now();
+  await db.subscription.updateMany({
+    where: { userId, status: "scheduled", startedAt: { lte: new Date(now) } },
+    data: { status: "active" },
+  });
+  const rows = await db.subscription.findMany({
+    where: { userId, status: { in: ["active", "scheduled", "expired", "cancelled"] } },
+    orderBy: [{ startedAt: "desc" }, { createdAt: "desc" }],
+    take: 20,
     include: { plan: true },
   });
+  const current = rows.find((row) => row.status === "active" && (row.expiresAt === null || row.expiresAt.getTime() > now));
+  const scheduled = rows.find((row) => row.status === "scheduled");
+  const row = current ?? scheduled ?? rows[0];
   if (!row) return null;
+  const expiresAt = row.expiresAt?.toISOString() ?? null;
+  const daysLeft = row.expiresAt && row.status !== "expired" && row.status !== "cancelled"
+    ? Math.max(0, Math.ceil((row.expiresAt.getTime() - now) / 86_400_000))
+    : null;
   return {
     planSlug: row.plan.slug,
     planNameFa: row.plan.nameFa,
     planNameEn: row.plan.nameEn,
+    accessLevel: row.plan.accessLevel,
     status: effectiveStatus(row.status, row.expiresAt),
     source: row.source,
     startedAt: row.startedAt.toISOString(),
-    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+    expiresAt,
+    daysLeft,
+    ...(current && scheduled ? {
+      scheduledPlanNameFa: scheduled.plan.nameFa,
+      scheduledPlanNameEn: scheduled.plan.nameEn,
+      scheduledStartsAt: scheduled.startedAt.toISOString(),
+    } : {}),
   };
 }
 
@@ -120,6 +298,7 @@ export interface AdminMemberRow {
   userRole: string;
   planSlug: string;
   planNameEn: string;
+  accessLevel: string;
   status: SubscriptionStatus;
   source: string;
   startedAt: string;
@@ -134,7 +313,7 @@ export async function listMembershipsAdmin(): Promise<AdminMemberRow[]> {
     take: 200,
     include: {
       user: { select: { email: true, name: true, role: true } },
-      plan: { select: { slug: true, nameEn: true } },
+      plan: { select: { slug: true, nameEn: true, accessLevel: true } },
     },
   });
   const now = Date.now();
@@ -151,6 +330,7 @@ export async function listMembershipsAdmin(): Promise<AdminMemberRow[]> {
       userRole: row.user.role,
       planSlug: row.plan.slug,
       planNameEn: row.plan.nameEn,
+      accessLevel: row.plan.accessLevel,
       status,
       source: row.source,
       startedAt: row.startedAt.toISOString(),
@@ -162,6 +342,7 @@ export async function listMembershipsAdmin(): Promise<AdminMemberRow[]> {
 
 export interface MembershipStats {
   active: number;
+  scheduled: number;
   expired: number;
   cancelled: number;
   total: number;
@@ -172,7 +353,7 @@ export async function membershipStats(): Promise<MembershipStats> {
   const rows = await db.subscription.findMany({
     select: { status: true, expiresAt: true },
   });
-  const stats: MembershipStats = { active: 0, expired: 0, cancelled: 0, total: rows.length };
+  const stats: MembershipStats = { active: 0, scheduled: 0, expired: 0, cancelled: 0, total: rows.length };
   for (const row of rows) {
     const status = effectiveStatus(row.status, row.expiresAt);
     stats[status] += 1;

@@ -3,9 +3,13 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-guard";
 import {
   grantMembership,
-  listActivePlans,
+  listPlansAdmin,
   listMembershipsAdmin,
+  listMembershipAudit,
   membershipStats,
+  recordMembershipAudit,
+  clubFunnelStats,
+  getClubLaunchReadiness,
 } from "@/lib/repositories/members";
 
 /**
@@ -25,12 +29,15 @@ const grantSchema = z.object({
 export async function GET() {
   const guard = await requireAdmin();
   if (!guard.ok) return guard.res;
-  const [rows, stats, plans] = await Promise.all([
+  const [rows, stats, plans, audit, funnel, readiness] = await Promise.all([
     listMembershipsAdmin(),
     membershipStats(),
-    listActivePlans(),
+    listPlansAdmin(),
+    listMembershipAudit(40),
+    clubFunnelStats(),
+    getClubLaunchReadiness(),
   ]);
-  return NextResponse.json({ rows, stats, plans });
+  return NextResponse.json({ rows, stats, plans, audit, funnel, readiness });
 }
 
 export async function POST(request: Request) {
@@ -48,7 +55,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
-  const plans = await listActivePlans();
+  const plans = await listPlansAdmin();
   const target = plans.find((p) => p.slug === parsed.data.planSlug);
   if (!target) {
     return NextResponse.json({ error: "bad_plan" }, { status: 400 });
@@ -63,5 +70,12 @@ export async function POST(request: Request) {
     const status = result.code === "already_active" ? 409 : 400;
     return NextResponse.json({ error: result.code }, { status });
   }
+  await recordMembershipAudit({
+    actorId: guard.userId,
+    targetUserId: parsed.data.userId,
+    action: "manual_membership_granted",
+    entityType: "subscription",
+    after: { planId: target.id, days: parsed.data.days },
+  });
   return NextResponse.json({ ok: true }, { status: 201 });
 }

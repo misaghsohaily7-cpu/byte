@@ -57,6 +57,8 @@ export default async function ArticleEditPage({
         statusFa: article.statusFa,
         statusEn: article.statusEn,
         isPro: article.isPro,
+        accessLevel: article.accessLevel,
+        isSample: article.isSample,
         authorId: article.authorId,
         metaTitleFa: article.metaTitleFa,
         metaTitleEn: article.metaTitleEn,

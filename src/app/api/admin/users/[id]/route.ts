@@ -12,7 +12,7 @@ import {
  * /api/admin/users/[id] — ROLE + ACTIVE MANAGEMENT. ADMIN-ONLY
  * (requireAdmin — live role + session-version gate).
  *
- * PUT/PATCH { role?, isActive? }
+ * PUT/PATCH { role?, creatorEnabled?, isActive? }
  *   Guards:
  *     - self-role-change forbidden (403) — accidental last-admin lockout
  *     - self-deactivation forbidden (403 self_deactivate)
@@ -32,10 +32,11 @@ import {
 const putSchema = z
   .object({
     role: z.string().optional(),
+    creatorEnabled: z.boolean().optional(),
     isActive: z.boolean().optional(),
   })
-  .refine((d) => d.role !== undefined || d.isActive !== undefined, {
-    message: "role or isActive required",
+  .refine((d) => d.role !== undefined || d.creatorEnabled !== undefined || d.isActive !== undefined, {
+    message: "role, creatorEnabled or isActive required",
   });
 
 export async function PUT(
@@ -59,13 +60,19 @@ export async function PUT(
   ) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
-  const { role, isActive } = parsed.data;
+  const { role, creatorEnabled, isActive } = parsed.data;
 
   let { id } = await params;
   id = id.trim();
 
   const target = await getUserActiveState(id);
   if (!target) return NextResponse.json({ error: "not_found" }, { status: 404 });
+
+  // Admin is reserved for the owner: an existing admin may be demoted,
+  // but no account can be promoted to admin through user management.
+  if (role === "admin" && target.role !== "admin") {
+    return NextResponse.json({ error: "admin_role_reserved" }, { status: 403 });
+  }
 
   // self guards — the session admin cannot alter their own role or
   // deactivate themselves (accidental lockout protection)
@@ -98,7 +105,7 @@ export async function PUT(
     return NextResponse.json({ error: "last_admin" }, { status: 400 });
   }
 
-  const user = await updateUserAdmin(id, { role, isActive });
+  const user = await updateUserAdmin(id, { role: role as Parameters<typeof updateUserAdmin>[1]["role"], creatorEnabled, isActive });
   if (!user.ok) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }

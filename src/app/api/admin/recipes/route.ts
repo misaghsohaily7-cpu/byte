@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requirePanelOrInfluencer } from "@/lib/admin-guard";
+import { requirePanelOrCreator } from "@/lib/admin-guard";
 import {
   createAdminRecipe,
   createCreatorRecipe,
@@ -24,7 +24,7 @@ const listQuery = z.object({
 });
 
 export async function GET(request: Request) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
   try {
     const url = new URL(request.url);
@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       verticalId: p.vertical,
       page: p.page,
       /* I2 — an influencer only ever lists their OWN recipes */
-      ...(guard.role === "influencer" ? { authorId: guard.userId } : {}),
+      ...(guard.creatorOnly ? { authorId: guard.userId } : {}),
     });
     return NextResponse.json(result);
   } catch (error) {
@@ -79,7 +79,7 @@ const createSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const guard = await requirePanelOrInfluencer();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
   let body: unknown;
   try {
@@ -91,7 +91,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
-  const isInfluencer = guard.role === "influencer";
+  const isInfluencer = guard.creatorOnly;
   try {
     /* I5 — the WIZARD path (ingredients present): create the recipe + its
        default variation + ingredient rows transactionally; an influencer's

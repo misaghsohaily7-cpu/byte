@@ -51,6 +51,8 @@ export type AdminArticleFull = {
   publishDate: string;
   published: boolean;
   isPro: boolean;
+  accessLevel: "public" | "club" | "pro";
+  isSample: boolean;
   statusFa: string;
   statusEn: string;
   metaTitleFa: string | null;
@@ -208,6 +210,8 @@ export async function getAdminArticle(id: string): Promise<AdminArticleFull | nu
     publishDate: a.publishDate.toISOString(),
     published: a.published,
     isPro: a.isPro,
+    accessLevel: a.accessLevel === "club" || a.accessLevel === "pro" ? a.accessLevel : "public",
+    isSample: a.isSample,
     statusFa: a.statusFa,
     statusEn: a.statusEn,
     metaTitleFa: a.metaTitleFa,
@@ -309,6 +313,8 @@ export type ArticleUpdateData = {
   publishDate?: string; // ISO
   // body arrives as BLOCKS from the editor (paragraph | image)
   isPro?: boolean;
+  accessLevel?: "public" | "club" | "pro";
+  isSample?: boolean;
   /// C1: author attribution (null clears; validated against an authorable
   /// user by the route layer — invalid ids fall through the FK error path)
   authorId?: string | null;

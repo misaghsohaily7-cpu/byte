@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -283,6 +284,14 @@ export function StepsWizard({
                   <Zap className="h-3.5 w-3.5 text-mustard" aria-hidden /> PRO TIP
                   <Switch checked={!!s.is_pro_tip} onCheckedChange={(c) => patchStep(i, { is_pro_tip: c })} />
                 </label>
+                <Select value={s.access_level ?? (s.is_pro_tip ? "club" : "public")} onValueChange={(value: "public" | "club" | "pro") => patchStep(i, { access_level: value, is_pro_tip: value === "club" })}>
+                  <SelectTrigger className="h-8 w-36 border-2 border-ink bg-cream text-[10px]" dir="rtl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="public">عمومی</SelectItem>
+                    <SelectItem value="club">بایت‌کلاب</SelectItem>
+                    <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-start gap-4">

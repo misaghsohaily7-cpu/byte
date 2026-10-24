@@ -69,6 +69,15 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    void fetch("/api/club/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event: "offer_view" }),
+      keepalive: true,
+    }).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
     if (status !== "authenticated") return;
     let alive = true;
     setLoading(true);
@@ -156,7 +165,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
               </li>
             ))}
           </ul>
-          <p className="mt-6 flex items-start gap-2 border-2 border-dashed border-line bg-cream px-4 py-3 font-mono text-[11px] leading-relaxed text-ink-soft">
+          <p className="mt-6 flex items-start gap-2 border-2 border-dashed border-line bg-cream px-4 py-3 text-sm leading-7 text-ink-soft">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-leaf-deep" aria-hidden />
             {t(ui, "ben_honest")}
           </p>
@@ -173,7 +182,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
             {isFa ? ui.plans_title_fa : ui.plans_title_en}
           </h2>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
             {(() => {
               const bestId = bestValuePlanId(plans);
               return plans.map((plan) => {
@@ -189,8 +198,11 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
                 >
                   {best && (
                     <span
-                      aria-hidden
-                      className="absolute -top-3 end-4 rotate-2 border-2 border-ink bg-mustard px-2 py-0.5 font-pixel text-[10px] leading-none text-ink-on-accent shadow-hard-sm"
+                      dir={isFa ? "rtl" : "ltr"}
+                      className={cn(
+                        "absolute -top-3 end-4 z-10 rotate-2 whitespace-nowrap border-2 border-ink bg-mustard px-3 py-1 text-center font-bold leading-5 text-ink-on-accent shadow-hard-sm",
+                        isFa ? "font-display text-xs" : "font-mono text-[10px] tracking-wider",
+                      )}
                     >
                       {isFa ? ui.badge_best_fa : ui.badge_best_en}
                     </span>
@@ -199,8 +211,8 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
                     {isFa ? plan.nameFa : plan.nameEn}
                   </h3>
                   <p dir="ltr" className="mt-3 font-mono text-2xl font-bold tracking-tight">
-                    {plan.priceAmount.toLocaleString("en-US")}
-                    <span className="ms-1.5 text-xs text-ink-soft">{plan.currency}</span>
+                    {displayPriceToman(plan).toLocaleString(isFa ? "fa-IR" : "en-US")}
+                    <span className="ms-1.5 text-xs text-ink-soft">{isFa ? "تومان" : "Toman"}</span>
                     <span className="ms-1 text-xs font-bold uppercase text-brand-deep">
                       {intervalSuffix(plan.interval, isFa, ui)}
                     </span>
@@ -219,6 +231,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
                       isMember={isMember}
                       loading={loading}
                       failed={failed}
+                      plan={plan}
                        isFa={isFa}
                        ui={ui}
                        authed={status === "authenticated"}
@@ -230,12 +243,10 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
             })()}
           </div>
 
-          {/* manual-activation honesty strip — no fake checkout anywhere */}
-          <p className="mt-8 border-2 border-ink bg-surface-dim px-4 py-3 text-center font-mono text-[11px] leading-relaxed text-ink-soft">
-            {t(ui, "cta_join_sub")}{" "}
-            <Link href="/contact" className="font-bold text-brand-deep underline underline-offset-4">
-              {isFa ? ui.contact_fa : ui.contact_en}
-            </Link>
+          <p className="mt-8 border-2 border-line bg-surface-dim px-4 py-3 text-center text-sm leading-7 text-ink-soft">
+            {isFa
+              ? "قیمت‌ها فرض اولیهٔ آزمون فروش‌اند؛ بعد از ۴ تا ۶ هفته و دست‌کم ۳۰ خرید، با توجه به خرید، استفاده و تمدید بازبینی می‌شوند. ابزارهای حرفه‌ای آماده‌اند؛ فروش Pro به انتشار دست‌کم دو پروندهٔ فنی کامل و فعال‌شدن دسترسی محتوای اشتراکی بستگی دارد."
+              : "Launch prices are an initial sales hypothesis. We will review them after 4–6 weeks and at least 30 purchases, based on sales, use and renewals. Pro tools are ready; launch still requires two complete, published technical dossiers and enabled content access."}
           </p>
         </div>
       </section>
@@ -243,12 +254,13 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
   );
 }
 
-/** The CTA area of a plan card — three honest states + member badge. */
+/** Catalog CTA — checkout accepts a plan id; the server owns price and duration. */
 function PlanCta({
   best,
   isMember,
   loading,
   failed,
+  plan,
   isFa,
   ui,
   authed,
@@ -257,57 +269,83 @@ function PlanCta({
   isMember: boolean;
   loading: boolean;
   failed: boolean;
+  plan: PlanView;
   isFa: boolean;
   ui: Record<string, string>;
   authed: boolean;
 }) {
-  if (authed && isMember) {
-    return (
-      <span className="flex items-center gap-2 border-2 border-ink bg-leaf px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink">
-        <Crown className="h-3.5 w-3.5" aria-hidden />
-        {isFa ? ui.badge_member_fa : ui.badge_member_en}
-      </span>
-    );
-  }
+  const [starting, setStarting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
   if (!authed) {
     return (
-      <RetroButton
-        asChild
-        tone={best ? "primary" : "secondary"}
-        className="w-full justify-center font-mono text-xs"
-      >
-        <Link href="/login?next=/club">
-          {isFa ? ui.cta_anon_fa : ui.cta_anon_en}
-        </Link>
+      <RetroButton asChild tone={best ? "primary" : "secondary"} className="w-full justify-center font-mono text-xs">
+        <Link href="/login?next=/club">{isFa ? ui.cta_anon_fa : ui.cta_anon_en}</Link>
       </RetroButton>
     );
   }
-  if (loading) {
+  if (loading || starting) {
     return (
       <span className="flex items-center justify-center gap-2 border-2 border-dashed border-line px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
         <span aria-hidden className="h-2 w-2 animate-blink bg-brand" />
-        {isFa ? ui.loading_fa : ui.loading_en}
+        {starting ? (isFa ? "در حال انتقال به درگاه…" : "Opening checkout…") : (isFa ? ui.loading_fa : ui.loading_en)}
       </span>
     );
   }
   return (
     <div>
-      <RetroButton
-        asChild
-        tone={best ? "primary" : "secondary"}
-        className="w-full justify-center font-mono text-xs"
-      >
-        <Link href="/me">{isFa ? ui.cta_join_fa : ui.cta_join_en}</Link>
-      </RetroButton>
-      {failed && (
-        <p className="mt-2 font-mono text-[10px] font-bold text-brand">
-          {isFa
-            ? (UI.me as Record<string, string>).club_err_fa
-            : (UI.me as Record<string, string>).club_err_en}
+      {isMember && (
+        <p className="mb-3 flex items-center gap-2 font-mono text-[10px] font-bold text-leaf-deep">
+          <Crown className="h-3.5 w-3.5" aria-hidden />
+          {isFa ? ui.badge_member_fa : ui.badge_member_en}
         </p>
       )}
+      <RetroButton
+        type="button"
+        tone={best ? "primary" : "secondary"}
+        className="w-full justify-center font-mono text-xs"
+        disabled={!plan.canPurchase || starting}
+        onClick={async () => {
+          setStarting(true);
+          setCheckoutError("");
+          try {
+            const response = await fetch("/api/payments", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ planId: plan.id }),
+            });
+            const payload = await response.json().catch(() => ({})) as { redirectUrl?: string; error?: string };
+            if (!response.ok || !payload.redirectUrl) throw new Error(payload.error ?? String(response.status));
+            window.location.assign(payload.redirectUrl);
+          } catch (error) {
+            const code = error instanceof Error ? error.message : "checkout_failed";
+            setCheckoutError(code === "payment_unavailable"
+              ? (isFa ? "پرداخت آنلاین هنوز فعال نشده است." : "Online checkout is not enabled yet.")
+              : (isFa ? "شروع پرداخت انجام نشد؛ دوباره تلاش کنید." : "Could not start checkout. Please retry."));
+          } finally {
+            setStarting(false);
+          }
+        }}
+      >
+        {isMember
+          ? (isFa ? "تمدید یا تغییر پلن" : "Renew or change plan")
+          : (isFa ? ui.cta_join_fa : ui.cta_join_en)}
+      </RetroButton>
+      {!plan.canPurchase && (
+        <p className="mt-2 font-mono text-[10px] font-bold text-brand">
+          {plan.saleBlockReason === "gateway_not_configured"
+            ? (isFa ? "فروش پس از اتصال درگاه فعال می‌شود." : "Sales open after payment gateway setup.")
+            : plan.saleBlockReason === "club_content_not_ready"
+              ? (isFa ? "پس از آماده‌شدن ۶ پروندهٔ کلاب و ۲ نمونهٔ رایگان فعال می‌شود." : "Opens after six Club dossiers and two free samples are ready.")
+              : (isFa ? "به‌زودی" : "Coming soon")}
+        </p>
+      )}
+      {(failed || checkoutError) && <p className="mt-2 font-mono text-[10px] font-bold text-brand">{checkoutError || (isFa ? "وضعیت عضویت دریافت نشد." : "Membership status could not load.")}</p>}
     </div>
   );
+}
+
+function displayPriceToman(plan: PlanView): number {
+  return plan.currency === "IRR" ? Math.round(plan.priceAmount / 10) : plan.priceAmount;
 }
 
 /** Shared labels for the /me card + club badge rows (kept colocated). */
@@ -331,7 +369,7 @@ export function membershipMetaLabels(membership: MembershipView, isFa: boolean) 
 
 export function MembershipStatusChip({ status, isFa }: { status: MembershipView["status"]; isFa: boolean }) {
   const labels = membershipMetaLabels(
-    { planSlug: "", planNameFa: "", planNameEn: "", source: "", startedAt: "", expiresAt: null, status },
+    { planSlug: "", planNameFa: "", planNameEn: "", accessLevel: "public", source: "", startedAt: "", expiresAt: null, daysLeft: null, status },
     isFa,
   );
   return (

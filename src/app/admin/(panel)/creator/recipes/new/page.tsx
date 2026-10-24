@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
-import { isInfluencerRole } from "@/lib/repositories/users";
 import { getRegistries } from "@/lib/repositories/recipes";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { WizardClient } from "./wizard-client";
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
 export default async function CreatorNewRecipePage() {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
-  if (!isInfluencerRole(viewer.role)) {
+  if (!viewer.creatorEnabled) {
     return <AdminForbidden page="/admin/creator/recipes/new" role={viewer.role} />;
   }
 

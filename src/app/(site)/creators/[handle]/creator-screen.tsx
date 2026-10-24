@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { useLanguage } from "@/context/language-context";
 import { type RecipeFamily, useContent } from "@/data/client";
-import type { RecipeCalorieSummary } from "@/lib/recipe-nutrition";
+import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 import { sortRecipes, type RecipeSort } from "@/lib/recipes-sort";
 import {
   creatorFilterVerticals,
@@ -34,7 +34,7 @@ export function CreatorScreen({
 }: {
   creator: CreatorPublic;
   recipes: RecipeFamily[];
-  nutritionIndex: Record<string, RecipeCalorieSummary>;
+  nutritionIndex: Record<string, RecipeFamilyCalorieSummary>;
   /** I7 — referral tier badge (optional) */
   tier?: ReferralTier;
 }) {
@@ -50,9 +50,9 @@ export function CreatorScreen({
   const kcalOf = useCallback(
     (slug: string): number | null => {
       const s = nutritionIndex[slug];
-      return s ? (s.perServingKcal ?? s.kcal) : null;
+      return s ? (sort === "calories-desc" ? s.maxPerServingKcal : s.minPerServingKcal) : null;
     },
-    [nutritionIndex],
+    [nutritionIndex, sort],
   );
 
   const filtered = useMemo(

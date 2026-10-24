@@ -16,6 +16,8 @@ import { useLanguage } from "@/context/language-context";
 import { UI, getReadingMinutes, normalizeFa, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { CatalogStatusStrip } from "@/components/layout/catalog-status-strip";
+import { CatalogPagination } from "@/components/layout/catalog-pagination";
+import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { ArticleCard } from "@/components/retro/article-card";
 import { PlaylistShelf } from "@/components/retro/playlist-shelf";
@@ -103,12 +105,15 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
     : b.publish_date.localeCompare(a.publish_date)), [all, isFa, readTime, queryParam, selectedTagSlugs, articleType, verticalParam, authorSlug, sort, tagsBySlug, serverSearchMatches]);
 
   const hasFilters = Boolean(queryParam || verticalParam || selectedTagSlugs.length || authorSlug || readTime || articleType || sort === "oldest");
+  const pagination = useCatalogPagination(filtered);
   const activeFilterCount = Number(Boolean(queryParam || verticalParam || authorSlug || readTime || articleType || sort === "oldest")) + selectedTagSlugs.length;
 
   /** filter state IS the URL (replace — back button stays on the unfiltered log) */
   function replaceParams(next: URLSearchParams) {
+    next.delete("page");
+    if (searchParams.has("pageSize") && !next.has("pageSize")) next.set("pageSize", searchParams.get("pageSize")!);
     const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    router.replace(`${qs ? `${pathname}?${qs}` : pathname}#catalog-results`);
   }
 
   function pickWorld(id: string) {
@@ -195,7 +200,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
             <span className="inline-flex items-center gap-2"><SlidersHorizontal className="size-4" aria-hidden />{isFa ? "فیلتر مقاله‌ها" : "Article filters"}</span>
             <span className="font-mono text-[10px] text-ink-soft">{activeFilterCount ? `${activeFilterCount} ${isFa ? "فعال" : "active"}` : (isFa ? "همه" : "All")}</span>
           </button>
-          <div id="article-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block`}>
+          <div id="article-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1`}>
         <div className="space-y-3 border-2 border-ink bg-surface-dim p-3 shadow-hard-sm sm:p-4">
           <div className="flex flex-col gap-2">
             <form key={queryParam} onSubmit={submitQuery} role="search" className="flex min-w-0 flex-1 gap-2">
@@ -291,21 +296,22 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
         </aside>
 
       {/* ---------------- results ---------------- */}
-      <section className="order-2 min-w-0 bg-cream lg:order-1 lg:col-start-1 lg:row-start-1">
+      <section id="catalog-results" className="order-2 min-w-0 scroll-mt-24 bg-cream lg:order-1 lg:col-start-1 lg:row-start-1">
         <div className="w-full py-3 md:py-5">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <p role="status" aria-live="polite" aria-atomic="true" className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
             <span dir="ltr" className="text-brand-deep">
-              {String(filtered.length).padStart(2, "0")}
+              {filtered.length.toLocaleString(isFa ? "fa-IR" : "en-US")}
             </span>{" "}
             {t(ui, "results")}
           </p>
           {hasFilters && <button type="button" onClick={clearFilters} className="inline-flex min-h-10 items-center gap-1 border-b-2 border-ink px-1 font-mono text-[9px] font-bold uppercase tracking-wider text-brand-deep hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"><X className="size-3.5" aria-hidden />{isFa ? "پاک‌کردن همه" : "Clear all"}</button>}
           </div>
 
+          <CatalogPagination pagination={pagination} />
           {filtered.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
-              {filtered.map((article) => (
+              {pagination.items.map((article) => (
                 <ArticleCard key={article.slug} article={article} />
               ))}
             </div>
@@ -318,6 +324,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
               <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_NOTE</p>
             </div>
           )}
+          <CatalogPagination pagination={pagination} showPageSize={false} />
         </div>
       </section>
       </div>

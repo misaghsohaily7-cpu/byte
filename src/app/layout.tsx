@@ -6,6 +6,7 @@ import "@fontsource/estedad/700.css";
 import "@fontsource/estedad/800.css";
 import "@fontsource/estedad/900.css";
 import "./globals.css";
+import "@/components/brand/byte-logo.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
 import { KeyboardInsetReporter } from "@/components/system/keyboard-inset";

@@ -1,6 +1,7 @@
 import { readFileSync } from "fs";
 import { join } from "path";
 import { ImageResponse } from "next/og";
+import { BYTE_LOGO_PATHS, BYTE_LOGO_PIXELS, BYTE_LOGO_PIXEL_SIZE, BYTE_LOGO_VIEWBOX } from "@/lib/brand-logo";
 
 /**
  * Branded 1200×630 OG card — auto-injected as og:image + twitter:image for
@@ -40,19 +41,12 @@ export default function Image() {
         {/* header: wordmark + pixel badge */}
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", marginTop: 36 }}>
           <div style={{ display: "flex", alignItems: "center", fontSize: 88, fontWeight: 800, color: "#211a12", letterSpacing: -4 }}>
-            BYTE
-            <div style={{ display: "flex", flexDirection: "column", gap: 3, marginLeft: 18 }}>
-              {[
-                ["#c65d3e", "#8bc34a", "#f2b72e"],
-                ["#e8432d", "#7a4a2b", "#2d718f"],
-              ].map((row, rowIndex) => (
-                <div key={rowIndex} style={{ display: "flex", gap: 3 }}>
-                  {row.map((color, pixelIndex) => (
-                    <div key={pixelIndex} style={{ display: "flex", width: 12, height: 12, backgroundColor: color }} />
-                  ))}
-                </div>
+            <svg width={310} height={81} viewBox={BYTE_LOGO_VIEWBOX}>
+              {BYTE_LOGO_PATHS.map((d, index) => <path key={index} d={d} fill="#211a12" />)}
+              {BYTE_LOGO_PIXELS.map((pixel) => (
+                <rect key={pixel.id} x={pixel.x} y={pixel.y} width={BYTE_LOGO_PIXEL_SIZE} height={BYTE_LOGO_PIXEL_SIZE} fill={pixel.color} />
               ))}
-            </div>
+            </svg>
           </div>
           <div
             style={{

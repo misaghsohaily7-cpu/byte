@@ -4,7 +4,7 @@ import { randomBytes } from "crypto";
 import { usernameSchema } from "@/lib/username";
 import { requireAdmin } from "@/lib/admin-guard";
 import {
-  ASSIGNABLE_ROLES,
+  CREATABLE_ROLES,
   createUserAdmin,
   isAssignableRole,
   listUsers,
@@ -48,9 +48,9 @@ const createSchema = z.object({
   name: z.string().trim().min(2).max(40),
   email: z.string().email(),
   username: usernameSchema,
-  /* H2/I1 — enum instead of free string (isAssignableRole still double-checks);
-     derived from the ONE role vocabulary so "influencer" can never drift. */
-  role: z.enum(ASSIGNABLE_ROLES),
+  /* Account access role is independent from creator participation. */
+  role: z.enum(CREATABLE_ROLES),
+  creatorEnabled: z.boolean().optional().default(false),
   password: z.string().min(8).max(72).optional(),
 });
 
@@ -88,6 +88,7 @@ export async function POST(request: Request) {
       name: parsed.data.name.trim(),
       password,
       role: parsed.data.role as Parameters<typeof createUserAdmin>[0]["role"],
+      creatorEnabled: parsed.data.creatorEnabled,
     });
     return NextResponse.json(
       { user, ...(generatedPassword ? { generatedPassword } : {}) },

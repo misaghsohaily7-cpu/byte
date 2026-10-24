@@ -31,6 +31,7 @@ describe("resolveViewer", () => {
 
     await expect(resolveViewer()).resolves.toEqual({
       userId: null,
+      accessLevel: "public",
       unlocked: false,
       via: "anonymous",
     });
@@ -41,10 +42,11 @@ describe("resolveViewer", () => {
     getServerSession.mockResolvedValue({ user: { id: "u1", sver: 2 } });
     getLiveUser.mockResolvedValue({ id: "u1", role: "user", sessionVersion: 2 });
     sessionVersionMatches.mockReturnValue(true);
-    findActiveSubscription.mockResolvedValue({ id: "sub1" });
+    findActiveSubscription.mockResolvedValue({ id: "sub1", plan: { accessLevel: "club" } });
 
     await expect(resolveViewer()).resolves.toEqual({
       userId: "u1",
+      accessLevel: "club",
       unlocked: true,
       via: "member",
     });

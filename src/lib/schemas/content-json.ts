@@ -266,6 +266,7 @@ export const GuidedStepSchema = z.object({
   duration_seconds: z.number().int().min(1).max(86400).optional(),
   water_add_g: z.number().min(0).max(200000).optional(),
   is_pro_tip: z.boolean().optional(),
+  access_level: z.enum(["public", "club", "pro"]).optional(),
 });
 
 export type GuidedStep = z.infer<typeof GuidedStepSchema>;

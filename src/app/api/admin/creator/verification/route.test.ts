@@ -4,10 +4,10 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ userId: "", role: "influencer" }));
+const h = vi.hoisted(() => ({ userId: "", isCreator: true }));
 
 vi.mock("@/lib/admin-guard", () => ({
-  requirePanelOrInfluencer: async () => ({ ok: true, userId: h.userId, role: h.role }),
+  requirePanelOrCreator: async () => ({ ok: true, userId: h.userId, role: "user", isCreator: h.isCreator, creatorOnly: h.isCreator }),
 }));
 vi.mock("@/lib/instagram/check-handle", () => ({
   checkInstagramHandle: async () => ({ result: "blocked", cached: false, checkedAt: 0 }),
@@ -33,12 +33,12 @@ let noneId = "";
 beforeAll(async () => {
   await db.user.deleteMany({ where: { email: { in: [WITH_HANDLE, NO_HANDLE] } } });
   const a = await db.user.create({
-    data: { email: WITH_HANDLE, role: "influencer", name: "With", instagramHandle: "rail_i6_with" },
+    data: { email: WITH_HANDLE, role: "user", creatorEnabled: true, name: "With", instagramHandle: "rail_i6_with" },
     select: { id: true },
   });
   withId = a.id;
   const b = await db.user.create({
-    data: { email: NO_HANDLE, role: "influencer", name: "None" },
+    data: { email: NO_HANDLE, role: "user", creatorEnabled: true, name: "None" },
     select: { id: true },
   });
   noneId = b.id;
@@ -83,8 +83,8 @@ describe("I6 — creator verification submission", () => {
   });
 
   it("403 for a non-influencer", async () => {
-    h.role = "editor";
+    h.isCreator = false;
     expect((await POST(req({ proof: "/uploads/x.jpg" }))).status).toBe(403);
-    h.role = "influencer";
+    h.isCreator = true;
   });
 });

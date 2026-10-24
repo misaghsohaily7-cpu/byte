@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ userId: "" }));
 
 vi.mock("@/lib/admin-guard", () => ({
-  requirePanelOrInfluencer: async () => ({ ok: true, userId: h.userId, role: "influencer" }),
+  requirePanelOrCreator: async () => ({ ok: true, userId: h.userId, role: "user", isCreator: true, creatorOnly: true }),
 }));
 vi.mock("@/lib/revalidate-content", () => ({ revalidateContent: () => [] }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -30,7 +30,7 @@ beforeAll(async () => {
   await db.recipe.deleteMany({ where: { slug: SLUG } });
   await db.user.deleteMany({ where: { email: EMAIL } });
   const u = await db.user.create({
-    data: { email: EMAIL, name: "Rail I5", role: "influencer", instagramHandle: "rail_i5" },
+    data: { email: EMAIL, name: "Rail I5", role: "user", creatorEnabled: true, instagramHandle: "rail_i5" },
     select: { id: true },
   });
   h.userId = u.id;

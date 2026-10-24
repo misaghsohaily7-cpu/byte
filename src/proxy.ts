@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { isPreviewPath } from "@/lib/editor/preview-access";
-import { influencerRedirect } from "@/lib/influencer-access";
+import { creatorOnlyRedirect } from "@/lib/influencer-access";
 
 /**
  * BYTE — REQUEST-ID PROXY (MEGA P5; the Next 16 successor of the deprecated
@@ -53,7 +53,7 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-request-id", id);
 
-  /* I2 — INFLUENCER ROUTING GUARD. The creator may only reach /admin/creator
+  /* CREATOR-ONLY ROUTING GUARD. Creator-only accounts may reach /admin/creator
      and the recipe authoring surfaces; every other /admin path bounces to the
      creator home. The panel APIs stay gated by the live-role require* guards
      (JWT role can be stale — this is UX routing, not the security boundary). */
@@ -63,7 +63,7 @@ export async function proxy(request: NextRequest) {
       req: request,
       secret: process.env.NEXTAUTH_SECRET,
     }).catch(() => null);
-    const dest = influencerRedirect(token?.role as string | undefined, pathname);
+    const dest = creatorOnlyRedirect(token?.role as string | undefined, pathname, token?.creatorEnabled === true);
     if (dest) {
       const url = request.nextUrl.clone();
       url.pathname = dest;

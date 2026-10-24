@@ -6,7 +6,6 @@ import {
 } from "@/lib/repositories/recipes";
 import { listAuthors } from "@/lib/repositories/users";
 import { getPanelViewer } from "@/lib/panel-viewer";
-import { isInfluencerRole } from "@/lib/repositories/users";
 import { RecipeEditShell } from "./recipe-edit-shell";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +43,7 @@ export default async function RecipeEditPage({
 
   /* I2 — an influencer may ONLY open their OWN recipe (404 otherwise). */
   const viewer = await getPanelViewer();
-  const isCreator = isInfluencerRole(viewer?.role);
+  const isCreator = viewer?.creatorOnly ?? false;
   if (isCreator && recipe.authorId !== viewer?.userId) notFound();
 
   return (
@@ -99,6 +98,7 @@ export default async function RecipeEditPage({
         featured: recipe.featured,
         published: recipe.published,
         isPro: recipe.isPro,
+        accessLevel: recipe.accessLevel ?? (recipe.isPro ? "club" : "public"),
         authorId: recipe.authorId,
         verticalId: recipe.verticalId,
         category: recipe.category,
@@ -118,6 +118,7 @@ export default async function RecipeEditPage({
           nameEn: v.nameEn,
           published: v.published,
           isPro: v.isPro,
+          accessLevel: v.accessLevel,
           formulaCount: v.formula.length,
           // PHASE 2 — rows for the client-side nutrition calculator
           // (amount = the row's quantity in its unit; legacy bakers-% rows

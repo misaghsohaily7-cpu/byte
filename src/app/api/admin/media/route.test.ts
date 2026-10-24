@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  guard: { ok: true as boolean, userId: "creator-1", role: "influencer" },
+  guard: { ok: true as boolean, userId: "creator-1", role: "user", isCreator: true, creatorOnly: true },
   findMany: vi.fn(),
   count: vi.fn(),
 }));
 
-vi.mock("@/lib/admin-guard", () => ({ requirePanelOrInfluencer: async () => harness.guard }));
+vi.mock("@/lib/admin-guard", () => ({ requirePanelOrCreator: async () => harness.guard }));
 vi.mock("@/lib/db", () => ({ db: { media: { findMany: harness.findMany, count: harness.count } } }));
 
 import { GET } from "./route";
 
 describe("GET /api/admin/media", () => {
   beforeEach(() => {
-    harness.guard = { ok: true, userId: "creator-1", role: "influencer" };
+    harness.guard = { ok: true, userId: "creator-1", role: "user", isCreator: true, creatorOnly: true };
     harness.findMany.mockReset().mockResolvedValue([]);
     harness.count.mockReset().mockResolvedValue(0);
   });
@@ -29,7 +29,7 @@ describe("GET /api/admin/media", () => {
   });
 
   it("keeps the full library for panel staff", async () => {
-    harness.guard = { ok: true, userId: "editor-1", role: "editor" };
+    harness.guard = { ok: true, userId: "editor-1", role: "editor", isCreator: false, creatorOnly: false };
     await GET(new Request("http://localhost/api/admin/media"));
     expect(harness.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: undefined }));
     expect(harness.count).toHaveBeenCalledWith({ where: undefined });

@@ -25,14 +25,14 @@ let unverifiedCode = "";
 beforeAll(async () => {
   await db.user.deleteMany({ where: { email: { startsWith: P } } });
   const ref = await db.user.create({
-    data: { email: `${P}ref@test.byte`, role: "influencer", isVerified: true, instagramHandle: "rail_i7_reg_ref" },
+    data: { email: `${P}ref@test.byte`, role: "user", creatorEnabled: true, isVerified: true, instagramHandle: "rail_i7_reg_ref" },
     select: { id: true },
   });
   code = (await getOrCreateInviteCode(ref.id))!;
   const unverified = await db.user.create({
     data: {
       email: `${P}unver@test.byte`,
-      role: "influencer",
+      role: "user", creatorEnabled: true,
       isVerified: false,
       instagramHandle: "rail_i7_reg_unver",
       inviteCode: "AAAA2222", // a code on an UNVERIFIED account
@@ -49,7 +49,7 @@ afterAll(async () => {
 
 describe("I7 — signup attaches the referrer", () => {
   it("8. a valid ref sets referredBy + referredAt", async () => {
-    const res = await POST(req({ email: `${P}new1@test.byte`, name: "New One", password: "password123", ref: code }));
+    const res = await POST(req({ email: `${P}new1@test.byte`, username: "rail_i7_new1", name: "New One", password: "password123", ref: code }));
     expect(res.status).toBe(201);
     const u = await db.user.findUnique({ where: { email: `${P}new1@test.byte` }, select: { referredBy: true, referredAt: true } });
     expect(u?.referredBy).toBeTruthy();
@@ -57,20 +57,20 @@ describe("I7 — signup attaches the referrer", () => {
   });
 
   it("9. an unknown ref does NOT set referredBy", async () => {
-    const res = await POST(req({ email: `${P}new2@test.byte`, name: "New Two", password: "password123", ref: "ZZZZZZZZ" }));
+    const res = await POST(req({ email: `${P}new2@test.byte`, username: "rail_i7_new2", name: "New Two", password: "password123", ref: "ZZZZZZZZ" }));
     expect(res.status).toBe(201);
     const u = await db.user.findUnique({ where: { email: `${P}new2@test.byte` }, select: { referredBy: true } });
     expect(u?.referredBy).toBeNull();
   });
 
   it("10. a code on an UNVERIFIED account does NOT set referredBy", async () => {
-    const res = await POST(req({ email: `${P}new3@test.byte`, name: "New Three", password: "password123", ref: unverifiedCode }));
+    const res = await POST(req({ email: `${P}new3@test.byte`, username: "rail_i7_new3", name: "New Three", password: "password123", ref: unverifiedCode }));
     expect(res.status).toBe(201);
     expect((await db.user.findUnique({ where: { email: `${P}new3@test.byte` }, select: { referredBy: true } }))?.referredBy).toBeNull();
   });
 
   it("11. an existing email is rejected (no double referral)", async () => {
-    const res = await POST(req({ email: `${P}new1@test.byte`, name: "Dup", password: "password123", ref: code }));
+    const res = await POST(req({ email: `${P}new1@test.byte`, username: "rail_i7_dup", name: "Dup", password: "password123", ref: code }));
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "email_taken" });
   });

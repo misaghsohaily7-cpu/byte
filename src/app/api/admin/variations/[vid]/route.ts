@@ -53,7 +53,7 @@ export async function PUT(
     await replaceFormula(vid, parsed.data.rows, {
       measureMode: parsed.data.measureMode,
       ratioLabel: parsed.data.ratioLabel,
-    }, guard.role === "influencer");
+    }, guard.creatorOnly);
     revalidateContent(); // recipe detail pages embed formula/grams
     return NextResponse.json({ ok: true, count: parsed.data.rows.length });
   } catch (error) {
@@ -75,7 +75,7 @@ export async function DELETE(
   const { vid } = await params;
   const guard = await requireVariationAuthor(vid);
   if (!guard.ok) return guard.res;
-  const ok = await deleteVariation(vid, guard.role === "influencer");
+  const ok = await deleteVariation(vid, guard.creatorOnly);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404 });
   revalidateContent();
   return NextResponse.json({ ok: true });

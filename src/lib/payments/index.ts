@@ -18,17 +18,19 @@
  */
 import type { PaymentProvider } from "./provider";
 import { MockProvider } from "./mock";
+import { isZarinPalConfigured, ZarinPalProvider } from "./zarinpal";
 
 export type { CreatePaymentResult, PaymentProvider, VerifyPaymentResult } from "./provider";
 export { MockProvider, type MockOutcome } from "./mock";
+export { ZarinPalProvider, isZarinPalConfigured } from "./zarinpal";
 
 /** Registry — every supported gateway, keyed by its PAYMENT_PROVIDER value. */
 const PROVIDERS: Record<string, () => PaymentProvider> = {
   mock: () => new MockProvider(),
-  // zarinpal: () => new ZarinpalProvider(),   ← template for the future
+  zarinpal: () => new ZarinPalProvider(),
 };
 
-let cached: PaymentProvider | null = null;
+const cached = new Map<string, PaymentProvider>();
 
 /**
  * The active provider — PAYMENT_PROVIDER env (default "mock").
@@ -36,21 +38,36 @@ let cached: PaymentProvider | null = null;
  * so a misconfigured deploy fails loudly at first use, not silently.
  */
 export function getProvider(): PaymentProvider {
-  if (cached) return cached;
   const key = (process.env.PAYMENT_PROVIDER ?? "mock").trim().toLowerCase() || "mock";
-  const factory = PROVIDERS[key];
+  return getProviderByName(key);
+}
+
+/** Resolve the provider recorded on a payment, even if deployment config changed since checkout. */
+export function getProviderByName(key: string): PaymentProvider {
+  const normalized = key.trim().toLowerCase();
+  const existing = cached.get(normalized);
+  if (existing) return existing;
+  const factory = PROVIDERS[normalized];
   if (!factory) {
     throw new Error(
-      `درگاه پرداخت پیکربندی‌شده شناخته شده نیست: PAYMENT_PROVIDER="${key}". ` +
+      `درگاه پرداخت پیکربندی‌شده شناخته شده نیست: PAYMENT_PROVIDER="${normalized}". ` +
         `مقادیر مجاز: ${Object.keys(PROVIDERS).join(" | ")}. ` +
         `برای افزودن درگاه جدید، یک فایل در src/lib/payments/ بسازید و همین‌جا ثبتش کنید.`,
     );
   }
-  cached = factory();
-  return cached;
+  const provider = factory();
+  cached.set(normalized, provider);
+  return provider;
+}
+
+/** The mock gateway is intentionally unavailable for live production sales. */
+export function canAcceptPayments(): boolean {
+  const key = (process.env.PAYMENT_PROVIDER ?? "mock").trim().toLowerCase() || "mock";
+  if (key === "zarinpal") return isZarinPalConfigured();
+  return key === "mock" && process.env.NODE_ENV !== "production";
 }
 
 /** Test/dev helper — resets the per-process cache. */
 export function resetProviderCache(): void {
-  cached = null;
+  cached.clear();
 }

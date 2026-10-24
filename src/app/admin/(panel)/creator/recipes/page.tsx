@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getPanelViewer } from "@/lib/panel-viewer";
 import { listCreatorRecipes } from "@/lib/repositories/recipes";
 import { CreatorRecipesClient } from "./creator-recipes-client";
+import { AdminForbidden } from "@/components/retro/admin-forbidden";
 
 /**
  * /admin/creator/recipes (I2) — the influencer's OWN recipe list. Author-
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 export default async function CreatorRecipesPage() {
   const viewer = await getPanelViewer();
   if (!viewer) redirect("/admin/login");
+  if (!viewer.creatorEnabled) return <AdminForbidden page="/admin/creator/recipes" role={viewer.role} />;
   const recipes = await listCreatorRecipes(viewer.userId);
   return <CreatorRecipesClient initial={recipes} />;
 }

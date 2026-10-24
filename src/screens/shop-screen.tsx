@@ -17,6 +17,8 @@ import { FilterChip } from "@/components/retro/filter-chip";
 import { ProductCard } from "@/components/retro/product-card";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { CatalogStatusStrip } from "@/components/layout/catalog-status-strip";
+import { CatalogPagination } from "@/components/layout/catalog-pagination";
+import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { latestContentUpdate } from "@/lib/catalog-last-updated";
 
 export function ShopScreen() {
@@ -33,14 +35,15 @@ export function ShopScreen() {
   const products: Product[] = verticalParam
     ? all.filter((p) => p.vertical === verticalParam)
     : all;
-
+  const pagination = useCatalogPagination(products);
 
   function pickWorld(next: string) {
     const params = new URLSearchParams(searchParams);
+    params.delete("page");
     if (!next) params.delete("vertical");
     else params.set("vertical", next);
     const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    router.push(`${qs ? `${pathname}?${qs}` : pathname}#catalog-results`);
   }
 
   return (
@@ -87,8 +90,9 @@ export function ShopScreen() {
       <CatalogStatusStrip kind="products" count={all.length} lastUpdated={lastUpdated} />
 
       {/* ---------------- shelf ---------------- */}
-      <section aria-label={t(ui, "title")} data-reveal className="bg-surface-dim">
+      <section id="catalog-results" aria-label={t(ui, "title")} data-reveal className="scroll-mt-24 bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-14">
+          <CatalogPagination pagination={pagination} />
           {products.length === 0 ? (
             <div className="flex flex-col items-center border-2 border-dashed border-line py-16 text-center">
               <PixelCrumb size={110} />
@@ -99,12 +103,13 @@ export function ShopScreen() {
             </div>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-              {products.map((p) => (
+              {pagination.items.map((p) => (
                 <ProductCard key={p.slug} product={p} />
               ))}
             </div>
           )}
 
+          <CatalogPagination pagination={pagination} showPageSize={false} />
           {/* shelf footnote — mono honesty rail */}
           <p className="mt-8 border-t-2 border-ink pt-3 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
             {t(ui, "results")}: {String(all.length).padStart(2, "0")} · BYTE.PANTRY v1 · DISPLAY-ONLY

@@ -3,12 +3,16 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { effectiveServings } from "@/lib/recipe-portions";
 import { PUBLIC_CONTENT_SNAPSHOT_TAG } from "@/lib/cache-tags";
+import type { ContentAccessLevel } from "@/data/types";
+import { resolveViewer } from "@/lib/membership";
+import { canAccess } from "@/lib/recipe-visibility";
 import {
   computeRecipeNutrition,
-  toCalorieSummary,
+  summarizeFamilyNutrition,
   type CalcMode,
   type NutritionFacts,
-  type RecipeCalorieSummary,
+  type RecipeFamilyCalorieSummary,
+  type RecipeFamilyNutrition,
   type RecipeNutrition,
 } from "@/lib/recipe-nutrition";
 const PUBLIC_RECIPE_WHERE = { published: true, approvalStatus: "approved", OR: [{ partnerId: null }, { partner: { status: "approved" } }] };
@@ -19,8 +23,8 @@ const PUBLIC_RECIPE_WHERE = { published: true, approvalStatus: "approved", OR: [
  * nutrition is deliberately NOT on the public content mapper, so the pages
  * use these server-only functions; the directory index is cached separately.
  *
- * Semantics mirrors the public family view: the DEFAULT variation is the
- * first by (createdAt, id) — the same one the JSON-LD/metadata describe.
+ * Families aggregate per-serving calories across published, accessible
+ * variations. A variation detail keeps its own complete nutrition record.
  * Only PUBLISHED recipes are computed (unpublished slugs return null / are
  * absent from the index).
  */
@@ -38,11 +42,11 @@ const FACT_SELECT = {
   densityGperMl: true,
 } as const;
 
-const FIRST_VARIATION_SELECT = {
+const VARIATIONS_SELECT = {
   where: { published: true },
   orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
-  take: 1,
   select: {
+    slug: true,
     measureMode: true,
     servings: true,
     targetPieces: true,
@@ -59,6 +63,7 @@ const FIRST_VARIATION_WITH_FACTS_SELECT = {
   orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
   take: 1,
   select: {
+    accessLevel: true,
     measureMode: true,
     servings: true,
     targetPieces: true,
@@ -75,7 +80,7 @@ const FIRST_VARIATION_WITH_FACTS_SELECT = {
   },
 };
 
-type FirstVariation = {
+type NutritionVariation = {
   servings?: number | null;
   measureMode: string;
   targetPieces: number;
@@ -117,7 +122,7 @@ function mapNutritionFact(r: {
 }
 
 function computeFor(
-  variation: FirstVariation,
+  variation: NutritionVariation,
   servings: number,
   facts: NutritionFacts[],
 ): RecipeNutrition {
@@ -137,14 +142,41 @@ function computeFor(
 
 /** One recipe (detail page) — null when the slug is unpublished/unknown. */
 export const getRecipeNutrition = cache(async (slug: string, variationSlug?: string): Promise<RecipeNutrition | null> => {
+  const viewer = await resolveViewer();
   const recipe = await db.recipe.findFirst({
     where: { slug, ...PUBLIC_RECIPE_WHERE },
-    select: { servings: true, variations: { ...FIRST_VARIATION_WITH_FACTS_SELECT, where: { published: true, ...(variationSlug ? { slug: variationSlug } : {}) } } },
+    select: { servings: true, accessLevel: true, variations: { ...FIRST_VARIATION_WITH_FACTS_SELECT, where: { published: true, ...(variationSlug ? { slug: variationSlug } : {}) } } },
   });
   const variation = recipe?.variations[0];
   if (!recipe || !variation) return null;
+  if (!canAccess(recipe.accessLevel === "club" || recipe.accessLevel === "pro" ? recipe.accessLevel : "public", viewer.accessLevel)) return null;
+  if (!canAccess(variation.accessLevel === "club" || variation.accessLevel === "pro" ? variation.accessLevel : "public", viewer.accessLevel)) return null;
   const facts = variation.items.map((item) => mapNutritionFact(item.ingredient));
   return computeFor(variation, recipe.servings, facts);
+});
+
+function allowedLevels(accessLevel: ContentAccessLevel) {
+  return accessLevel === "pro" ? ["public", "club", "pro"] : accessLevel === "club" ? ["public", "club"] : ["public"];
+}
+
+/** No paid formula enters a lower-access family's serialized nutrition. */
+export const getRecipeFamilyNutrition = cache(async (slug: string): Promise<RecipeFamilyNutrition | null> => {
+  const viewer = await resolveViewer();
+  const allowed = allowedLevels(viewer.accessLevel);
+  const recipe = await db.recipe.findFirst({
+    where: { slug, ...PUBLIC_RECIPE_WHERE, accessLevel: { in: allowed } },
+    select: {
+      servings: true,
+      _count: { select: { variations: { where: { published: true } } } },
+      variations: { ...VARIATIONS_SELECT, where: { published: true, accessLevel: { in: allowed } } },
+    },
+  });
+  if (!recipe) return null;
+  const facts = await factsFor(recipe.variations.flatMap((v) => v.items.map((i) => i.ingredientId)));
+  return summarizeFamilyNutrition(recipe.variations.map((variation) => ({
+    slug: variation.slug,
+    nutrition: computeFor(variation, recipe.servings, facts),
+  })), recipe._count.variations);
 });
 
 /**
@@ -153,48 +185,55 @@ export const getRecipeNutrition = cache(async (slug: string, variationSlug?: str
  * exactly as it will once published. Server-only; the preview route gates on
  * editor+ before calling.
  */
-export async function getRecipePreviewNutrition(slug: string): Promise<RecipeNutrition | null> {
+export async function getRecipePreviewNutrition(slug: string): Promise<RecipeFamilyNutrition | null> {
   const recipe = await db.recipe.findFirst({
     where: { slug },
-    select: { servings: true, variations: FIRST_VARIATION_SELECT },
+    select: { servings: true, variations: { ...VARIATIONS_SELECT, where: {} } },
   });
-  const variation = recipe?.variations[0];
-  if (!recipe || !variation) return null;
-  const facts = await factsFor(variation.items.map((i) => i.ingredientId));
-  return computeFor(variation, recipe.servings, facts);
+  if (!recipe) return null;
+  const facts = await factsFor(recipe.variations.flatMap((v) => v.items.map((i) => i.ingredientId)));
+  return summarizeFamilyNutrition(recipe.variations.map((variation) => ({
+    slug: variation.slug,
+    nutrition: computeFor(variation, recipe.servings, facts),
+  })));
 }
 
 /**
- * Every published recipe → a compact badge summary. A cold index uses THREE
+ * Every published recipe → a compact family range. A cold index uses TWO
  * queries total (recipes, one batched facts read, then pure math per recipe);
  * subsequent requests reuse the content-tagged Data Cache entry.
  */
-async function buildRecipeNutritionIndex(): Promise<
-  Record<string, RecipeCalorieSummary>
+async function buildRecipeNutritionIndexForAccess(accessLevel: ContentAccessLevel): Promise<
+  Record<string, RecipeFamilyCalorieSummary>
 > {
+  const allowed = allowedLevels(accessLevel);
   const recipes = await db.recipe.findMany({
-    where: { published: true },
+    // Keep the badge index on the same approval and partner-status contract
+    // as the public catalog. Otherwise a published-but-unapproved draft could
+    // leak its existence and nutrition in the listing's serialized payload.
+    where: { ...PUBLIC_RECIPE_WHERE, accessLevel: { in: allowed } },
     select: {
       slug: true,
       servings: true,
-      prepMin: true,
-      cookMin: true,
-      variations: FIRST_VARIATION_SELECT,
+      _count: { select: { variations: { where: { published: true } } } },
+      variations: { ...VARIATIONS_SELECT, where: { published: true, accessLevel: { in: allowed } } },
     },
   });
 
   const allIds: string[] = [];
   for (const r of recipes) {
-    for (const it of r.variations[0]?.items ?? []) allIds.push(it.ingredientId);
+    for (const v of r.variations) {
+      for (const it of v.items) allIds.push(it.ingredientId);
+    }
   }
   const facts = await factsFor(allIds);
 
-  const index: Record<string, RecipeCalorieSummary> = {};
+  const index: Record<string, RecipeFamilyCalorieSummary> = {};
   for (const r of recipes) {
-    const variation = r.variations[0];
-    if (!variation) continue;
-    const nutrition = computeFor(variation, r.servings, facts);
-    index[r.slug] = toCalorieSummary(nutrition, r.prepMin + r.cookMin);
+    index[r.slug] = summarizeFamilyNutrition(r.variations.map((variation) => ({
+      slug: variation.slug,
+      nutrition: computeFor(variation, r.servings, facts),
+    })), r._count.variations).summary;
   }
   return index;
 }
@@ -203,8 +242,13 @@ async function buildRecipeNutritionIndex(): Promise<
  * Reuse it across requests and invalidate it with the public content snapshot
  * whenever either side changes; the short TTL is a fallback for missed hooks.
  */
-export const getRecipeNutritionIndex = unstable_cache(
-  buildRecipeNutritionIndex,
-  ["byte-recipe-nutrition-index-v1"],
+const getCachedRecipeNutritionIndex = unstable_cache(
+  buildRecipeNutritionIndexForAccess,
+  ["byte-recipe-nutrition-index-v3-family-range"],
   { revalidate: 60, tags: [PUBLIC_CONTENT_SNAPSHOT_TAG] },
 );
+
+export async function getRecipeNutritionIndex(): Promise<Record<string, RecipeFamilyCalorieSummary>> {
+  const viewer = await resolveViewer();
+  return getCachedRecipeNutritionIndex(viewer.accessLevel);
+}

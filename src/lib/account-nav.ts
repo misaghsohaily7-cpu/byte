@@ -20,7 +20,7 @@ export interface AccountView {
   /** raw Partner.status ("approved" | "pending" | "suspended" | …) when isPartner */
   partnerStatus?: string;
   email: string;
-  /** D4 — the raw DB role is `influencer` (creator studio access) */
+  /** D4 — independent creator studio access, alongside the account role */
   isCreator?: boolean;
 }
 
@@ -28,6 +28,7 @@ export interface AccountView {
 export type AccountMenuKey =
   | "admin_panel"
   | "editor_panel"
+  | "creator_studio"
   | "partner_dash"
   | "app_status"
   | "my_dash"
@@ -64,6 +65,8 @@ export function accountDestinations(account: AccountView): AccountDestinations {
      partners land on /me — their application status is one menu tap). */
   const quickChip: AccountDestinations["quickChip"] = isPanel(role)
     ? { href: "/admin", label: "PANEL" }
+    : account.isCreator
+      ? { href: "/admin/creator", label: "PANEL" }
     : approvedPartner
       ? { href: "/partner", label: "PARTNER" }
       : { href: "/me", label: "ME" };
@@ -71,6 +74,7 @@ export function accountDestinations(account: AccountView): AccountDestinations {
   const items: AccountMenuItem[] = [];
   if (role === "admin") items.push({ key: "admin_panel", href: "/admin" });
   else if (isPanel(role)) items.push({ key: "editor_panel", href: "/admin" }); // staff ≡ editor
+  if (account.isCreator) items.push({ key: "creator_studio", href: "/admin/creator" });
   if (isPartner) {
     items.push(
       approvedPartner
