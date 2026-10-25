@@ -1,16 +1,16 @@
 /**
  * step-checklist-row.test.tsx — Rail E9 Win 4 (public render): the recipe
- * METHOD row shows the optional step photo only when present.
+ * METHOD rows show optional photos and the progress connector only when requested.
  */
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { StepChecklistRow } from "./step-checklist-row";
 
-const render = (image?: string) =>
+const render = (image?: string, checked = false, sequence = false) =>
   renderToString(
     <ul>
-      <StepChecklistRow index={0} text="مخلوط کنید" checked={false} onToggle={() => {}} image={image} timerMin={5} proTip />
+      <StepChecklistRow index={0} text="مخلوط کنید" checked={checked} onToggle={() => {}} image={image} timerMin={5} proTip sequence={sequence} />
     </ul>,
   );
 
@@ -33,5 +33,15 @@ describe("Rail E9 Win 4 — StepChecklistRow image (SSR)", () => {
     expect(html).toContain("مخلوط کنید");
     expect(html).toContain("5 MIN");
     expect(html).toContain("PRO");
+  });
+
+  it("draws a logical-direction sequence connector that fills when checked", () => {
+    const incomplete = render(undefined, false, true);
+    const complete = render(undefined, true, true);
+
+    expect(incomplete).toContain("data-step-sequence-connector");
+    expect(incomplete).toContain("start-[11px]");
+    expect(incomplete).toContain("scale-y-0");
+    expect(complete).toContain("scale-y-100");
   });
 });

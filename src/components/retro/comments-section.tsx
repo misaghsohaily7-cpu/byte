@@ -20,7 +20,7 @@ import { LoaderCircle, MessageCircle } from "lucide-react";
 import { UI } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
 import { RetroButton } from "@/components/retro/retro-button";
-import { loadMotion, prefersReducedMotion } from "@/lib/motion";
+import { animateMotion, prefersReducedMotion } from "@/lib/motion";
 import { readCommentsResponse, type PublicComment } from "@/lib/comments";
 import { cn } from "@/lib/utils";
 
@@ -83,20 +83,23 @@ export function CommentsSection({
     knownIds.current = new Set(comments.map((c) => c.id));
     if (fresh.length === 0 || prefersReducedMotion()) return;
     const freshIds = new Set(fresh.map((c) => c.id));
-    void (async () => {
-      const gsap = await loadMotion();
-      if (!gsap) return;
-      const dir = document.documentElement.dir === "rtl" ? -14 : 14;
-      document.querySelectorAll<HTMLElement>("[data-comment-id]").forEach((el) => {
-        if (freshIds.has(el.dataset.commentId ?? "")) {
-          gsap.fromTo(
-            el,
-            { opacity: 0, x: dir },
-            { opacity: 1, x: 0, duration: 0.35, ease: "power2.out" },
-          );
-        }
-      });
-    })();
+    const animations: Animation[] = [];
+    const dir = document.documentElement.dir === "rtl" ? -14 : 14;
+    document.querySelectorAll<HTMLElement>("[data-comment-id]").forEach((el) => {
+      if (!freshIds.has(el.dataset.commentId ?? "")) return;
+      const animation = animateMotion(el, [
+        { opacity: 0, transform: `translateX(${dir}px)` },
+        { opacity: 1, transform: "translateX(0)" },
+      ], { duration: 350, easing: "cubic-bezier(0.215, 0.61, 0.355, 1)" });
+      if (animation) animations.push(animation);
+    });
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const stop = () => animations.forEach((animation) => animation.cancel());
+    media.addEventListener("change", stop);
+    return () => {
+      media.removeEventListener("change", stop);
+      stop();
+    };
   }, [comments]);
 
   /* fresh language toggle → re-localized dates only; comments stay put */

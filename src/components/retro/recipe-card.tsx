@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Utensils } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
-import { UI, type RecipeFamily, useContent } from "@/data/client";
+import { UI, type RecipeCardSummary, type RecipeFamily, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
@@ -25,7 +25,7 @@ export function RecipeCard({
   recipe,
   nutrition,
 }: {
-  recipe: RecipeFamily;
+  recipe: RecipeFamily | RecipeCardSummary;
   /** UI5 — absent on surfaces that don't provide the SSR index (e.g. home) */
   nutrition?: RecipeFamilyCalorieSummary;
 }) {
@@ -36,6 +36,7 @@ export function RecipeCard({
   const vertical = getVertical(recipe.vertical);
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
+  const variationCount = "variationCount" in recipe ? recipe.variationCount : recipe.variations.length;
 
   return (
     <Surface
@@ -96,7 +97,7 @@ export function RecipeCard({
           <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
           <SpecBadge
             label={t(ui, "variations_label")}
-            value={String(recipe.variations.length).padStart(2, "0")}
+            value={String(variationCount).padStart(2, "0")}
           />
         </div>
 

@@ -36,7 +36,7 @@ flowchart TD
 | رابط | React/React DOM `^19.0.0` | رندر و تعاملات |
 | زبان | TypeScript `^5` | قراردادهای داخلی و بررسی نوع |
 | استایل | Tailwind CSS `^4`، Radix UI | طراحی مشترک و کنترل‌های تعاملی |
-| آیکن/حرکت | Lucide `^0.525.0`، GSAP `^3.15.0` | آیکن خطی و حرکت تدریجی؛ Crumb پیکسلی باقی است |
+| آیکن/حرکت | Lucide `^0.525.0`، CSS و Web Animations API | آیکن خطی و حرکت بومی مرورگر؛ Crumb پیکسلی باقی است |
 | اعتبارسنجی | Zod `^4.0.2` | اعتبارسنجی ورودی و JSON دامنه |
 | ORM | Prisma/Client `6.12.0` | query، مدل داده و migration |
 | DB | PostgreSQL؛ Compose محلی `postgres:16-alpine` | داده‌های پایدار برنامه |
@@ -106,7 +106,7 @@ facets رسپی و مقاله فعلاً عمدتاً روی دادهٔ موجو
 - سبد در Context/store مرورگر و localStorage نگه‌داری می‌شود؛ این داده به‌تنهایی سفارش تأییدشده یا موجودی رزروشده نیست.
 - زبان و پوسته در کلاینت مدیریت می‌شوند؛ متن‌ها و فیلدهای فارسی/انگلیسی در مدل محتوا وجود دارند. این ساختار برابر با URL مجزای locale برای تمام صفحات نیست.
 - Tailwind، توکن‌های CSS و اجزای مشترک پایهٔ طراحی‌اند؛ وجود این پایه به معنی حذف تمام کلاس‌های موردی از screenها نیست.
-- MotionRoot فقط در حضور targetهای حرکت، GSAP را به‌صورت lazy بارگذاری می‌کند و کاهش حرکت سیستم را رعایت می‌کند.
+- MotionRoot ورود هیرو را با Web Animations API و ورود بخش‌ها را با IntersectionObserver اجرا می‌کند؛ کاهش حرکت سیستم رعایت می‌شود و هنگام تغییر مسیر، انیمیشن‌ها و observer پاک می‌شوند. محتوا در مرورگر فاقد این امکانات قابل مشاهده باقی می‌ماند.
 
 منابع: [providerها](../src/components/system/providers.tsx)، [علاقه‌مندی](../src/context/favorites-context.tsx)، [سبد](../src/context/cart-context.tsx)، [زبان](../src/context/language-context.tsx)، [حرکت](../src/components/motion/motion-root.tsx).
 

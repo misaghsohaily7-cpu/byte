@@ -27,7 +27,7 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
-import { StepChecklistRow } from "@/components/retro/step-checklist-row";
+import { StepChecklistRow, StepSequenceConnector } from "@/components/retro/step-checklist-row";
 import { CommentsSection } from "@/components/retro/comments-section";
 import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
@@ -752,9 +752,11 @@ export function VariationScreen({
             {stepRenderList.map(({ block, progressIdx }, i) => {
               if (block.locked) {
                 return (
-                  <li key={i} className={cn("print-avoid-break", i < stepRenderList.length - 1 && "pb-5")}>
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <span dir="ltr" className="mt-1.5 w-7 shrink-0 pt-4 text-end font-mono text-xs font-bold text-ink-soft">
+                  <li key={i} className={cn("relative print-avoid-break", i < stepRenderList.length - 1 && "pb-5")}>
+                    <StepSequenceConnector checked={false} isLast={i === stepRenderList.length - 1} />
+                    <div className="relative z-10 flex items-start gap-2.5 sm:gap-3">
+                      <span aria-hidden className="mt-0.5 h-6 w-6 shrink-0 border-2 border-line bg-surface-dim shadow-hard-xs" />
+                      <span dir="ltr" className="mt-1 w-7 shrink-0 text-end font-mono text-xs font-bold text-ink-soft">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -772,6 +774,7 @@ export function VariationScreen({
                   checked={steps.state[progressIdx] ?? false}
                   onToggle={() => steps.toggle(progressIdx)}
                   isLast={i === stepBlocks.length - 1}
+                  sequence
                   timerMin={block.timer_min}
                   proTip={block.is_pro_tip}
                   image={block.image}

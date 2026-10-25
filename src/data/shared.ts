@@ -29,6 +29,7 @@ export type {
   FormulaTarget,
   Ingredient,
   Product,
+  RecipeCardSummary,
   RecipeFamily,
   StepBlock,
   Tag,

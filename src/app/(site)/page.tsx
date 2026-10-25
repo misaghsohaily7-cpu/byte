@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { HomeScreen } from "@/screens/home-screen";
 import { HomeDynamicSections, type ExploreGroup } from "@/screens/home-dynamic-sections";
-import type { RecipeFamily } from "@/data/types";
-import { catalogRecipe } from "@/data/catalog-snapshot";
+import type { RecipeCardSummary } from "@/data/types";
+import { recipeCardSummary } from "@/data/catalog-snapshot";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { FeaturedCreators } from "@/components/creator/featured-creators";
@@ -36,25 +36,24 @@ export default async function HomePage() {
   const featuredRecipes = recipes.filter((recipe) => recipe.featured).slice(0, 12);
   const recentRecipes = [...recipes].reverse().slice(0, 12);
   const verticals = snapshot.verticals;
-  const explore: Record<string, RecipeFamily[]> = Object.fromEntries(
+  const explore: Record<string, RecipeCardSummary[]> = Object.fromEntries(
     EXPLORE_VERTICALS.map((id) => [
       id,
-      recipes.filter((recipe) => recipe.vertical === id).slice(-3).reverse(),
+      recipes.filter((recipe) => recipe.vertical === id).slice(-3).reverse().map(recipeCardSummary),
     ]),
   );
   const featuredPool = featuredRecipes.length > 1 ? featuredRecipes : recentRecipes;
   const pickedFeatured = pickRandomFeatured(featuredPool);
-  const featuredRecipe = pickedFeatured ? catalogRecipe(pickedFeatured) : undefined;
+  const featuredRecipe = pickedFeatured ? recipeCardSummary(pickedFeatured) : undefined;
   const otherRecentRecipes = recentRecipes
     .slice(0, 6)
     .filter((recipe) => recipe.slug !== featuredRecipe?.slug)
-    .map(catalogRecipe);
+    .map(recipeCardSummary);
 
   const exploreVerticals = EXPLORE_VERTICALS.flatMap((id): ExploreGroup[] => {
     const vertical = verticals.find((v) => v.id === id);
     const verticalRecipes = (explore[id] ?? [])
-      .filter((recipe) => recipe.slug !== featuredRecipe?.slug)
-      .map(catalogRecipe);
+      .filter((recipe) => recipe.slug !== featuredRecipe?.slug);
     return vertical ? [{ vertical, recipes: verticalRecipes }] : [];
   });
 

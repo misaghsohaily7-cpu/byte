@@ -303,6 +303,24 @@ export interface RecipeFamily {
   serve_params?: import("@/lib/schemas/content-json").ServeParams;
 }
 
+/** Small home-card projection. Recipe pages and catalog filters still use RecipeFamily. */
+export type RecipeCardSummary = Pick<
+  RecipeFamily,
+  | "slug"
+  | "title_fa"
+  | "title_en"
+  | "vertical"
+  | "category"
+  | "difficulty"
+  | "prep_min"
+  | "cook_min"
+  | "description_fa"
+  | "description_en"
+  | "image"
+  | "tags"
+  | "partner"
+> & { variationCount: number };
+
 /**
  * Article body BLOCK (R4c-2) — extensible editorial model.
  * "paragraph" renders exactly like the pre-blocks string[] era (identical

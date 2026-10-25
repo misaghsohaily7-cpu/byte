@@ -23,7 +23,7 @@ import { ArticleCard } from "@/components/retro/article-card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
-import type { RecipeFamily } from "@/data/types";
+import type { RecipeCardSummary } from "@/data/types";
 
 function SectionHeading({ title }: { title: string }) {
   return (
@@ -33,7 +33,7 @@ function SectionHeading({ title }: { title: string }) {
   );
 }
 
-export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeFamily }) {
+export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSummary }) {
   const { getDataStats, getLatestArticles, getRecipes, getVertical, getRandomVariation, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
@@ -167,7 +167,7 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeFamily }
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cream/20 pt-4">
                   <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-cream/70">
-                    {String(featuredRecipe.variations.length).padStart(2, "0")} {t(ui, "variations_label")}
+                    {String(featuredRecipe.variationCount).padStart(2, "0")} {t(ui, "variations_label")}
                   </span>
                   <span className="inline-flex min-h-10 items-center gap-2 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-on-accent shadow-hard-sm transition-colors duration-150 group-hover/spotlight:bg-amber">
                     <span>{t(ui, "see_recipe")}</span>

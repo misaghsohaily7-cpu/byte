@@ -19,7 +19,7 @@
 | زبان | TypeScript `^5` | مدل‌ها و قراردادهای کد |
 | استایل | Tailwind CSS `^4`، PostCSS | توکن‌ها، responsive و پوسته‌ها |
 | اجزای تعاملی | Radix UI، بسته‌های `1.x` و `2.x` | Dialog، Select، Dropdown و اجزای دسترس‌پذیر پایه |
-| آیکن و حرکت | Lucide React `^0.525.0`، GSAP `^3.15.0` | آیکن خطی و حرکت؛ Crumb دارایی پیکسلی برند است |
+| آیکن و حرکت | Lucide React `^0.525.0`، CSS و Web Animations API | آیکن خطی و حرکت بومی مرورگر؛ ورود بخش‌ها با IntersectionObserver؛ Crumb دارایی پیکسلی برند است |
 | اعتبارسنجی | Zod `^4.0.2` | ورودی API و ساختار داده‌های JSON |
 | داده | Prisma و Prisma Client `6.12.0` | مدل relational، query و migration |
 | پایگاه داده | PostgreSQL | دادهٔ برنامه؛ PostgreSQL 16 در Docker محلی قبلاً گزارش شده، نسخهٔ سرور تأیید نشده |

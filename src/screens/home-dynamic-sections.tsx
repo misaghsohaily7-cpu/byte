@@ -14,9 +14,9 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { RecipeFamily, Vertical } from "@/data/types";
+import type { RecipeCardSummary, Vertical } from "@/data/types";
 
-export type ExploreGroup = { vertical: Vertical; recipes: RecipeFamily[] };
+export type ExploreGroup = { vertical: Vertical; recipes: RecipeCardSummary[] };
 
 function SectionHeading({ title }: { title: string }) {
   return (
@@ -30,7 +30,7 @@ export function HomeDynamicSections({
   recentRecipes,
   exploreVerticals,
 }: {
-  recentRecipes: RecipeFamily[];
+  recentRecipes: RecipeCardSummary[];
   exploreVerticals: ExploreGroup[];
 }) {
   const { t, isFa } = useLanguage();

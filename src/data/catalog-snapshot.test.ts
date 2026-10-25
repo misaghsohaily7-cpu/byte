@@ -1,8 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { catalogSnapshot } from "./catalog-snapshot";
+import { catalogSnapshot, recipeCardSummary } from "./catalog-snapshot";
 import type { ContentSnapshot } from "./content-reader";
+import type { RecipeFamily } from "./types";
 
 describe("catalogSnapshot", () => {
+  it("projects home cards without repeating variation formulas", () => {
+    const recipe = {
+      slug: "bread",
+      title_fa: "نان",
+      title_en: "Bread",
+      vertical: "bakery",
+      category: "bread",
+      difficulty: "easy",
+      prep_min: 10,
+      cook_min: 30,
+      description_fa: "توضیح",
+      description_en: "Description",
+      image: "/bread.webp",
+      tags: ["bread"],
+      variations: [
+        { formula: { items: [{ ingredient: "flour", bakers_pct: 100 }] } },
+        { formula: { items: [{ ingredient: "flour", bakers_pct: 100 }, { ingredient: "water", bakers_pct: 65 }] } },
+      ],
+    } as unknown as RecipeFamily;
+
+    const summary = recipeCardSummary(recipe);
+
+    expect(summary.variationCount).toBe(2);
+    expect(summary).not.toHaveProperty("variations");
+    expect(summary).not.toHaveProperty("formula");
+    expect(JSON.stringify(summary)).not.toContain("bakers_pct");
+  });
+
   it("omits detail-only recipe data and article bodies without mutating the source", () => {
     const step = { text_fa: "خمیر را ورز بده", text_en: "Knead the dough" };
     const paragraph = { type: "paragraph" as const, text: "Full editorial text" };

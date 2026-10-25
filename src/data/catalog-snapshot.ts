@@ -1,6 +1,30 @@
 import type { ContentSnapshot } from "./content-reader";
 
-import type { RecipeFamily } from "./types";
+import type { RecipeCardSummary, RecipeFamily } from "./types";
+
+/**
+ * The home page renders cards from the shared catalog snapshot too. Send only
+ * the fields those cards display so selected recipes don't repeat all of
+ * their variation formulas in the page payload.
+ */
+export function recipeCardSummary(recipe: RecipeFamily): RecipeCardSummary {
+  return {
+    slug: recipe.slug,
+    title_fa: recipe.title_fa,
+    title_en: recipe.title_en,
+    vertical: recipe.vertical,
+    category: recipe.category,
+    difficulty: recipe.difficulty,
+    prep_min: recipe.prep_min,
+    cook_min: recipe.cook_min,
+    description_fa: recipe.description_fa,
+    description_en: recipe.description_en,
+    image: recipe.image,
+    tags: recipe.tags,
+    partner: recipe.partner,
+    variationCount: recipe.variations.length,
+  };
+}
 
 /** Keep fields used by shared cards, facets, and ingredient filtering. */
 export function catalogRecipe(recipe: RecipeFamily): RecipeFamily {

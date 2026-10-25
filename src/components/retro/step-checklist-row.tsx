@@ -12,6 +12,8 @@ export interface StepChecklistRowProps {
   onToggle: () => void;
   /** leaves no trailing space after the final row */
   isLast?: boolean;
+  /** draw the connector used by the recipe-method sequence timeline */
+  sequence?: boolean;
   /** optional duration in whole minutes — mono TIMER chip */
   timerMin?: number;
   /** PRO tip — mono pixel badge (flag stored now, gated in CHANGE 7) */
@@ -23,6 +25,22 @@ export interface StepChecklistRowProps {
   /** extra right-side mono slot — the dough calculator reuses rows
       for ingredient lines and passes the live gram readout here */
   endSlot?: React.ReactNode;
+}
+
+/** Connector from this step's checkbox to the next one; fill follows completion. */
+export function StepSequenceConnector({ checked, isLast = false }: { checked: boolean; isLast?: boolean }) {
+  if (isLast) return null;
+  return (
+    <span
+      aria-hidden
+      data-step-sequence-connector
+      className="pointer-events-none absolute start-[11px] top-[14px] bottom-[-14px] z-0 w-0.5 bg-line"
+    >
+      <span
+        className={`absolute inset-0 origin-top bg-leaf-deep transition-transform duration-300 ease-out motion-reduce:transition-none ${checked ? "scale-y-100" : "scale-y-0"}`}
+      />
+    </span>
+  );
 }
 
 /**
@@ -41,6 +59,7 @@ export function StepChecklistRow({
   checked,
   onToggle,
   isLast = false,
+  sequence = false,
   timerMin,
   proTip = false,
   image,
@@ -50,7 +69,8 @@ export function StepChecklistRow({
   const [bounceOnCheck, setBounceOnCheck] = useState(false);
 
   return (
-    <li className={cn("print-avoid-break", !isLast && "pb-5")}>
+    <li className={cn("relative print-avoid-break", !isLast && "pb-5")}>
+      {sequence && <StepSequenceConnector checked={checked} isLast={isLast} />}
       <button
         type="button"
         onClick={() => {
@@ -60,7 +80,7 @@ export function StepChecklistRow({
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
         className={cn(
-          "group flex min-h-11 w-full items-start gap-2.5 text-start sm:gap-3",
+          "group relative z-10 flex min-h-11 w-full items-start gap-2.5 text-start sm:gap-3",
           checked && bounceOnCheck && "step-row-bounce",
         )}
       >

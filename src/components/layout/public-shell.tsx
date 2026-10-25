@@ -59,7 +59,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         <BackToTop />
         {/* R6 STEP C — the phone key deck (mobile only, docks on scroll) */}
         <BottomNav />
-        {/* R6 STEP B — lazy GSAP conductor (hero entrance + scroll reveals) */}
+        {/* Browser-native hero entrances and scroll reveals. */}
         <MotionRoot />
       </div>
     </>

@@ -65,11 +65,3 @@ describe("D3 — use-mobile removed", () => {
     }
   });
 });
-
-describe("D3 — void diagnosis pin", () => {
-  it("7. reveal sections are the artifact cause (GSAP sets opacity 0 pre-scroll)", () => {
-    const motion = read("src/components/motion/motion-root.tsx");
-    expect(motion).toContain("[data-reveal]");
-    expect(motion).toContain("opacity: 0");
-  });
-});

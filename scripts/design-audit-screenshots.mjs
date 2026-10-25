@@ -55,10 +55,9 @@ const CREDS = { editor: "editor1@test.byte", influencer: "influencer1@test.byte"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * D3 — the app sets `[data-reveal]` sections to opacity:0 until scrolled
- * (GSAP ScrollTrigger), so a naive full-page shot shows false "voids". Emulate
- * reduced-motion (MotionRoot early-returns → everything visible) AND scroll
- * through once to trigger lazy images, then return to the top.
+ * Disable native entrance animations for stable captures and scroll through
+ * once to trigger lazy images, then return to the top. Offscreen reveal
+ * sections remain visible by default even when motion is enabled.
  */
 async function settle(page) {
   await page.evaluate(async () => {

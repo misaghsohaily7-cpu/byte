@@ -1008,6 +1008,38 @@ html[data-byte-page-loading="true"] *::after {
 }
 
 @layer components {
+  /* The sticky catalog controls stay aligned to their column while the band
+     continues to the viewport's right edge. */
+  .catalog-pagination-bleed {
+    --catalog-pagination-bleed: max(1rem, calc((100vw - 72rem) / 2 + 1.5rem));
+    isolation: isolate;
+  }
+  .catalog-pagination-bleed::after {
+    position: absolute;
+    inset-block: -2px;
+    right: calc(0px - var(--catalog-pagination-bleed));
+    z-index: 0;
+    width: var(--catalog-pagination-bleed);
+    border-block: 2px solid var(--color-line);
+    background: var(--color-cream);
+    content: "";
+    pointer-events: none;
+  }
+  .catalog-pagination-bleed > * {
+    position: relative;
+    z-index: 1;
+  }
+  @media (min-width: 40rem) {
+    .catalog-pagination-bleed {
+      --catalog-pagination-bleed: max(1.5rem, calc((100vw - 72rem) / 2 + 1.5rem));
+    }
+  }
+  @media (min-width: 96rem) {
+    .catalog-pagination-bleed {
+      --catalog-pagination-bleed: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
+    }
+  }
+
   /* Canonical BYTE surface family. Repeated cards, panels and boxes use
      these semantic classes so border, fill and hard-shadow rules evolve in
      one place; spacing and layout remain local to each composition. */
