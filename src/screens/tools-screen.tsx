@@ -14,7 +14,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
-import { CALCULATORS, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
+import { CALCULATORS, CALCULATOR_CATEGORIES, getCalculatorCategoryKey, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
@@ -42,23 +42,30 @@ export function ToolsScreen() {
         </div>
       </section>
 
-      <section className="border-b-2 border-ink bg-surface-dim px-4 py-6 sm:px-6">
-        <div className="mx-auto max-w-6xl">
-          <Link href="/tools/production" className="group flex flex-wrap items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent">
-            <span>
-              <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep group-hover:text-ink-on-accent">BYTE PRO · WORKSHOP</span>
-              <span className="mt-1 block font-display text-xl font-bold">{isFa ? "کارگاه هزینه و تولید" : "Production & costing workshop"}</span>
-              <span className="mt-1 block text-sm text-ink-soft group-hover:text-ink-on-accent">{isFa ? "مقایسهٔ سه سناریو، هزینهٔ مواد، برگهٔ تولید و پروژه‌های ذخیره‌شده" : "Compare three scenarios, cost materials, prepare production sheets and save projects"}</span>
-            </span>
-            <span className="border-2 border-ink bg-mustard px-4 py-2 font-bold text-ink-on-accent group-hover:bg-surface group-hover:text-ink">{isFa ? "ورود به کارگاه" : "Open workshop"}</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* ---------------- module grid (from the registry) ---------------- */}
+      {/* ---------------- grouped tools from the registry ---------------- */}
       <section aria-label={t(ui, "title")} className="bg-surface-dim">
-        <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 md:py-14">
-          {CALCULATORS.map((m: CalculatorDefinition) => {
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
+          <nav aria-label={isFa ? "دسته‌بندی ابزارها" : "Tool categories"} dir={isFa ? "rtl" : "ltr"} className="mb-8 flex gap-2 overflow-x-auto pb-3">
+            {CALCULATOR_CATEGORIES.map((category) => <a key={category.key} href={`#tools-${category.key}`} className="pressable-sm min-h-10 shrink-0 border-2 border-ink bg-surface px-3 py-2 text-sm font-bold shadow-hard-xs hover:bg-mustard">{isFa ? category.labelFa : category.labelEn}</a>)}
+          </nav>
+          {CALCULATOR_CATEGORIES.map((category) => {
+            const tools = CALCULATORS.filter((tool) => getCalculatorCategoryKey(tool) === category.key);
+            if (category.key === "professional") return <section key={category.key} id="tools-professional" aria-labelledby="tools-title-professional" className="scroll-mt-24 border-t-2 border-line py-7">
+              <h2 id="tools-title-professional" className="mb-4 font-display text-xl font-bold">{isFa ? category.labelFa : category.labelEn}</h2>
+              <Link href="/tools/production" className="group flex flex-wrap items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent">
+                <span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep group-hover:text-ink-on-accent">BYTE PRO · WORKSHOP</span>
+                  <span className="mt-1 block font-display text-xl font-bold">{isFa ? "کارگاه هزینه و تولید" : "Production & costing workshop"}</span>
+                  <span className="mt-1 block text-sm text-ink-soft group-hover:text-ink-on-accent">{isFa ? "مقایسهٔ سه سناریو، هزینهٔ مواد، برگهٔ تولید و پروژه‌های ذخیره‌شده" : "Compare three scenarios, cost materials, prepare production sheets and save projects"}</span>
+                </span>
+                <span className="border-2 border-ink bg-mustard px-4 py-2 font-bold text-ink-on-accent group-hover:bg-surface group-hover:text-ink">{isFa ? "ورود به کارگاه" : "Open workshop"}</span>
+              </Link>
+            </section>;
+            if (tools.length === 0) return null;
+            return <section key={category.key} id={`tools-${category.key}`} aria-labelledby={`tools-title-${category.key}`} className="scroll-mt-24 border-t-2 border-line py-7 first:border-t-0 first:pt-0">
+              <h2 id={`tools-title-${category.key}`} className="mb-4 font-display text-xl font-bold">{isFa ? category.labelFa : category.labelEn}<span className="ms-2 font-mono text-xs text-ink-soft">{String(tools.length).padStart(2, "0")}</span></h2>
+              <div className="grid gap-5 sm:grid-cols-2">
+          {tools.map((m: CalculatorDefinition) => {
             const Icon = CALCULATOR_ICONS[m.icon];
             const active = m.status === "live";
             const vertical = getVertical(m.vertical);
@@ -104,7 +111,11 @@ export function ToolsScreen() {
                 </div>
                 <div className="flex items-center justify-between border-t-2 border-dashed border-line px-4 py-2.5">
                   <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                    <span aria-hidden className={cn("inline-block h-2 w-2 border border-ink", color.bg)} />
+                    <span
+                      aria-hidden
+                      {...color.data}
+                      className="inline-block h-2 w-2 border border-ink bg-[var(--vertical-primary)]"
+                    />
                     {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : m.vertical}
                   </span>
                   {active && (
@@ -136,6 +147,9 @@ export function ToolsScreen() {
                 {body}
               </div>
             );
+          })}
+              </div>
+            </section>;
           })}
         </div>
       </section>

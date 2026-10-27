@@ -181,8 +181,11 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                     <ByteIcon name="down" className={cn("size-4 transition-transform duration-200", expanded && "rotate-180")} />
                   </button>
                   {expanded && (
-                    <div id={submenuId} dir={isFa ? "rtl" : "ltr"} className="ms-4 space-y-1 border-s-2 border-ink/30 py-1 ps-2">
+                    <div id={submenuId} dir={isFa ? "rtl" : "ltr"} className="ms-4 flex flex-wrap items-start gap-1.5 border-s-2 border-ink/30 py-2 ps-2">
                       {entries.map((entry) => {
+                        if (entry.kind === "heading") {
+                          return <p key={entry.key} className="w-full basis-full border-t border-line px-2 pb-0.5 pt-3 font-mono text-[9px] font-bold uppercase tracking-widest text-brand-deep first:border-t-0">{entry.label}</p>;
+                        }
                         const ToolIcon = entry.calculatorIcon ? CALCULATOR_ICONS[entry.calculatorIcon] : null;
                         const content = (
                           <>
@@ -204,12 +207,12 @@ export function MobileDrawer({ open, onClose, currentPath, account }: MobileDraw
                             href={entry.href}
                             onClick={onClose}
                             aria-current={currentPath === entry.href ? "page" : undefined}
-                            className="flex min-h-11 items-center gap-3 border-2 border-ink bg-cream px-3 py-2 text-sm font-semibold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                            className="inline-flex min-h-10 min-w-0 flex-[1_1_46%] items-center gap-2 border-2 border-ink bg-cream px-2 py-2 text-xs font-semibold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:text-sm"
                           >
                             {content}
                           </Link>
                         ) : (
-                          <span key={entry.key} aria-disabled="true" className="flex min-h-11 items-center gap-3 border-2 border-ink/30 bg-cream/60 px-3 py-2 text-sm font-semibold text-ink-soft">
+                          <span key={entry.key} aria-disabled="true" className="inline-flex min-h-10 min-w-0 flex-[1_1_46%] items-center gap-2 border-2 border-ink/30 bg-cream/60 px-2 py-2 text-xs font-semibold text-ink-soft sm:text-sm">
                             {content}
                           </span>
                         );

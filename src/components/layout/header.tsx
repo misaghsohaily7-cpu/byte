@@ -48,6 +48,8 @@ function HeaderDropdown({
   items,
   isFa,
   pathname,
+  navKey,
+  description,
   className,
 }: {
   label: string;
@@ -57,9 +59,25 @@ function HeaderDropdown({
   items: HeaderSubmenuItem[];
   isFa: boolean;
   pathname: string;
+  navKey?: PrimaryNavKey;
+  description?: { fa: string; en: string };
   className?: string;
 }) {
   const dir = isFa ? "rtl" : "ltr";
+  const isToolsMenu = navKey === "tools";
+  const isVerticalMenu = items.some((item) => item.verticalColor);
+  const toolGroups: Array<{ heading: HeaderSubmenuItem; items: HeaderSubmenuItem[] }> = [];
+  let currentToolGroup: (typeof toolGroups)[number] | null = null;
+  if (isToolsMenu) {
+    for (const item of items) {
+      if (item.kind === "heading") {
+        currentToolGroup = { heading: item, items: [] };
+        toolGroups.push(currentToolGroup);
+      } else if (currentToolGroup) {
+        currentToolGroup.items.push(item);
+      }
+    }
+  }
 
   function itemContent(item: HeaderSubmenuItem) {
     const ToolIcon = item.calculatorIcon ? CALCULATOR_ICONS[item.calculatorIcon] : null;
@@ -107,32 +125,110 @@ function HeaderDropdown({
           className="size-3.5 transition-transform duration-200 group-hover/header-dropdown:rotate-180 group-focus-within/header-dropdown:rotate-180"
         />
       </Link>
-      <div style={{ perspective: "900px" }} className="invisible pointer-events-none absolute start-0 top-full z-[60] w-max max-w-[calc(100vw-1rem)] pt-1.5 opacity-0 transition-[opacity,visibility] duration-150 group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100">
+      <div style={{ perspective: "900px" }} className="invisible pointer-events-none fixed inset-x-3 top-[3.25rem] z-[60] mx-auto w-auto max-w-none opacity-0 transition-[opacity,visibility] duration-150 group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100">
         <div className={cn(
           HEADER_DROPDOWN,
-          "origin-top transform-gpu -translate-y-1 -rotate-x-6 scale-95 opacity-0 transition-[transform,opacity] duration-200 ease-out group-hover/header-dropdown:translate-y-0 group-hover/header-dropdown:rotate-x-0 group-hover/header-dropdown:scale-100 group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:translate-y-0 group-focus-within/header-dropdown:rotate-x-0 group-focus-within/header-dropdown:scale-100 group-focus-within/header-dropdown:opacity-100 motion-reduce:transform-none motion-reduce:transition-none",
+          "origin-top max-h-[calc(100dvh-3.75rem)] w-full overflow-y-auto p-0 transform-gpu -translate-y-1 -rotate-x-2 scale-[0.99] opacity-0 transition-[transform,opacity] duration-200 ease-out group-hover/header-dropdown:translate-y-0 group-hover/header-dropdown:rotate-x-0 group-hover/header-dropdown:scale-100 group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:translate-y-0 group-focus-within/header-dropdown:rotate-x-0 group-focus-within/header-dropdown:scale-100 group-focus-within/header-dropdown:opacity-100 motion-reduce:transform-none motion-reduce:transition-none",
         )} role="group" aria-label={`${label} submenu`}>
-          {items.map((item, index) => item.href ? (
-            <Link
-              key={item.key}
-              href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
-              className={cn(
-                "byte-dropdown-option flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:bg-mustard focus-visible:text-ink-on-accent focus-visible:outline-none",
-                index === 1 && "border-t border-line",
-              )}
-            >
-              {itemContent(item)}
-            </Link>
-          ) : (
-            <span
-              key={item.key}
-              aria-disabled="true"
-              className="flex min-h-11 items-center justify-start gap-3 px-3 text-start text-sm text-ink-soft opacity-60"
-            >
-              {itemContent(item)}
+          <div className="flex min-h-14 items-center justify-between gap-4 border-b-2 border-ink bg-ink px-4 py-3 text-cream sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              {icon ? <ByteIcon name={icon} className="size-5 shrink-0 text-mustard" /> : <span aria-hidden className="size-2 shrink-0 border border-mustard bg-mustard" />}
+              <span className="truncate font-display text-base font-bold sm:text-lg">{label}</span>
+            </div>
+            <span aria-hidden className="hidden shrink-0 grid-cols-3 gap-0.5 sm:grid">
+              <i className="size-2 bg-[#c95c3c]" /><i className="size-2 bg-[#f3b62b]" /><i className="size-2 bg-[#ef4130]" />
+              <i className="size-2 bg-[#89c34a]" /><i className="size-2 bg-[#2d7894]" /><i className="size-2 bg-[#80502f]" />
             </span>
-          ))}
+          </div>
+          {description && (
+            <p className="mx-4 mt-4 border-s-4 border-mustard bg-cream px-4 py-3 text-start text-sm leading-7 text-ink-soft sm:mx-6">
+              {isFa ? description.fa : description.en}
+            </p>
+          )}
+          {isToolsMenu ? (
+            <div className="pb-3">
+              {items.find((item) => item.key === "all-tools")?.href && (
+                <div className="px-4 pt-4 sm:px-6">
+                  <Link
+                    href="/tools"
+                    aria-current={pathname === "/tools" ? "page" : undefined}
+                    className="byte-dropdown-option flex min-h-12 items-center justify-center border-2 border-ink bg-mustard px-4 text-sm font-bold text-ink-on-accent shadow-hard-sm"
+                  >
+                    {items.find((item) => item.key === "all-tools")?.label}
+                  </Link>
+                </div>
+              )}
+              <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 xl:grid-cols-3 xl:p-8">
+                {toolGroups.map((group) => (
+                  <section key={group.heading.key} className="min-w-0 border-2 border-ink bg-cream/70 p-3 shadow-hard-xs sm:p-4">
+                    <h3 className="mb-3 border-b-2 border-line px-1 pb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+                      {group.heading.label}
+                    </h3>
+                    <div className="grid auto-rows-fr grid-cols-2 gap-2">
+                      {group.items.map((item) => item.href ? (
+                        <Link
+                          key={item.key}
+                          href={item.href}
+                          aria-current={pathname === item.href ? "page" : undefined}
+                          className="byte-dropdown-option flex min-h-12 min-w-0 items-center gap-2 border-2 border-ink bg-surface px-2 py-2 text-start text-xs font-semibold text-ink shadow-hard-xs"
+                        >
+                          {itemContent(item)}
+                        </Link>
+                      ) : (
+                        <span key={item.key} aria-disabled="true" className="flex min-h-12 min-w-0 items-center gap-2 border-2 border-ink/20 bg-cream px-2 py-2 text-start text-xs text-ink-soft opacity-70">
+                          {itemContent(item)}
+                        </span>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            </div>
+          ) : (
+            isVerticalMenu ? (
+              <div className="space-y-3 p-4 sm:p-6 xl:p-8">
+                {items.filter((item) => !item.verticalColor).map((item) => item.href ? (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    className="byte-dropdown-option inline-flex min-h-10 items-center gap-2 border-2 border-ink bg-mustard px-3 py-2 text-start text-sm font-bold text-ink-on-accent shadow-hard-sm"
+                  >
+                    {itemContent(item)}
+                  </Link>
+                ) : null)}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+                  {items.filter((item) => item.verticalColor).map((item) => item.href ? (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                      className="byte-dropdown-option flex min-h-11 min-w-0 items-center gap-2 border-2 border-ink bg-surface px-2 py-2 text-start text-xs font-semibold text-ink shadow-hard-xs sm:text-sm"
+                    >
+                      {itemContent(item)}
+                    </Link>
+                  ) : null)}
+                </div>
+              </div>
+            ) : (
+              <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 xl:grid-cols-3 xl:p-8">
+                {items.map((item) => item.href ? (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    aria-current={pathname === item.href ? "page" : undefined}
+                    className="byte-dropdown-option flex min-h-16 min-w-0 items-center gap-3 border-2 border-ink bg-surface px-4 py-3 text-start text-sm font-semibold text-ink shadow-hard-sm"
+                  >
+                    {itemContent(item)}
+                  </Link>
+                ) : (
+                  <span key={item.key} aria-disabled="true" className="flex min-h-16 min-w-0 items-center gap-3 border-2 border-ink/20 bg-cream px-4 py-3 text-start text-sm text-ink-soft opacity-70">
+                    {itemContent(item)}
+                  </span>
+                ))}
+              </div>
+            )
+          )}
         </div>
       </div>
     </div>
@@ -156,9 +252,16 @@ export function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [previousPathname, setPreviousPathname] = useState(pathname);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const searchFormRef = useRef<HTMLFormElement>(null);
+
+  if (previousPathname !== pathname) {
+    setPreviousPathname(pathname);
+    setSearchOpen(false);
+    setSearchQuery("");
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -225,11 +328,6 @@ export function Header() {
   }, [searchOpen]);
 
   useEffect(() => {
-    setSearchOpen(false);
-    setSearchQuery("");
-  }, [pathname]);
-
-  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing =
@@ -282,6 +380,11 @@ export function Header() {
                   items={getHeaderSubmenuItems(item.key, isFa, verticals)}
                   isFa={isFa}
                   pathname={pathname}
+                  navKey={item.key}
+                  description={item.key === "club" ? {
+                    fa: "بایت‌کلاب مسیر یادگیری عمیق‌تر، محتوای ویژه و ابزارهای کاربردی دنیای غذا را برای اعضا فراهم می‌کند.",
+                    en: "BYTE Club brings members deeper learning, exclusive content, and practical tools for food culture.",
+                  } : undefined}
                   className="px-2 text-[11px] xl:px-2 2xl:px-3"
                 />
               );
@@ -297,6 +400,10 @@ export function Header() {
               ]}
               isFa={isFa}
               pathname={pathname}
+              description={{
+                fa: "بایت فرهنگ غذا را با دانش، دستورهای آزموده و ابزارهای کاربردی به بخشی از زندگی روزمره تبدیل می‌کند.",
+                en: "BYTE brings food culture into everyday life through knowledge, tested recipes, and practical tools.",
+              }}
               className="px-2 text-[11px] xl:px-2 2xl:px-3"
             />
           </nav>

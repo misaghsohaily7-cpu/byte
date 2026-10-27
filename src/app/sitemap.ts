@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getArticles, getProducts, getRecipes, getTags, getVerticals } from "@/data";
 import { listPublicPlaylists } from "@/lib/repositories/playlists";
+import { liveCalculatorSlugs } from "@/lib/tools/calculator-registry";
 
 /**
  * /sitemap.xml (R2 rule 4). Lists real indexable routes. Content pages
@@ -42,6 +43,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: entry.changeFrequency,
       priority: entry.priority,
+    })),
+    ...liveCalculatorSlugs().map((slug) => ({
+      url: `${BASE}/tools/${slug}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
     })),
     ...verticals.map((vertical) => ({
       url: `${BASE}/worlds/${encodeURIComponent(vertical.id)}`,

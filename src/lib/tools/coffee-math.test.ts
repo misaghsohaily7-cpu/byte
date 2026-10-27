@@ -23,10 +23,19 @@ describe("calcCoffee", () => {
     expect(r.ratio).toBe(15);
   });
 
-  it("espresso: 18 g @ 1:2 → 36 g water", () => {
+  it("espresso: 18 g dose @ 1:2 → 36 g beverage output, not brew water", () => {
     const r = calcCoffee(method("espresso"), 2, "coffee", 18);
-    expect(r.waterG).toBeCloseTo(36, 6);
+    expect(r.waterG).toBeNull();
+    expect(r.beverageG).toBeCloseTo(36, 6);
+    expect(r.coffeeG).toBe(18);
     expect(r.ratio).toBe(2);
+  });
+
+  it("espresso water-direction input represents the target output weight", () => {
+    const r = calcCoffee(method("espresso"), 2, "water", 36);
+    expect(r.beverageG).toBe(36);
+    expect(r.coffeeG).toBe(18);
+    expect(r.waterG).toBeNull();
   });
 
   it("handles a 1:2.5 ratio in both directions", () => {

@@ -1,9 +1,15 @@
 import {
+  Apple,
   Calculator,
   Droplets,
+  GlassWater,
   Layers,
   Pizza,
   Scale,
+  Snowflake,
+  Thermometer,
+  Timer,
+  UtensilsCrossed,
   Wheat,
   type LucideIcon,
 } from "lucide-react";
@@ -17,4 +23,10 @@ export const CALCULATOR_ICONS: Record<CalculatorDefinition["icon"], LucideIcon> 
   droplets: Droplets,
   pizza: Pizza,
   wheat: Wheat,
+  thermometer: Thermometer,
+  snowflake: Snowflake,
+  nutrition: Apple,
+  servings: UtensilsCrossed,
+  timer: Timer,
+  syrup: GlassWater,
 };

@@ -58,8 +58,8 @@ export const BREW_METHODS: BrewMethod[] = [
     temp: 93,
     timeRange: "25-30s",
     description: {
-      fa: "دو تا دو و نیم برابر آب در ۲۵ تا ۳۰ ثانیه؛ پایه‌ی هر نوشیدنی شیری و شیرین‌ترین حالت قهوه.",
-      en: "Two to two-and-a-half times water in 25–30 s — the base of every milk drink, and the sweetest shot.",
+      fa: "نسبت وزن قهوهٔ خشک به وزن اسپرسوی خروجی؛ مثلاً ۱۸ گرم قهوه برای ۳۶ گرم نوشیدنی، در حدود ۲۵ تا ۳۰ ثانیه.",
+      en: "Dry coffee dose to espresso beverage output by weight; for example, 18 g in and 36 g out in about 25–30 seconds.",
     },
   },
   {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getCalculator, liveCalculatorSlugs } from "@/lib/tools/calculator-registry";
+import { getCalculator } from "@/lib/tools/calculator-registry";
 import { buildCalcPayload } from "@/lib/tools/calc-payload";
 import { CalculatorEngine } from "@/components/retro/calculator-engine";
 import { UI } from "@/data";
@@ -16,12 +16,8 @@ import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
  * zero queries). ?v=<recipe>/<variation> deep links pre-select inside the
  * engine; /tools/dough 307s here (see ../dough/page.tsx).
  */
-export const revalidate = 60;
-
-/** Live slugs prerender at build (ISR 60); unknown slugs 404 dynamically. */
-export function generateStaticParams() {
-  return liveCalculatorSlugs().map((slug) => ({ slug }));
-}
+/** Calculator payloads can vary by membership; never statically cache them. */
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,

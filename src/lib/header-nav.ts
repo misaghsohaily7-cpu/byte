@@ -5,7 +5,7 @@
  */
 
 import type { Vertical } from "@/data/types";
-import { CALCULATORS } from "@/lib/tools/calculator-registry";
+import { CALCULATORS, CALCULATOR_CATEGORIES, getCalculatorCategoryKey } from "@/lib/tools/calculator-registry";
 import type { CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { orderVerticals, verticalPageHref } from "@/lib/vertical-routes";
 
@@ -19,6 +19,7 @@ export interface HeaderSubmenuItem {
   icon?: "recipes" | "products" | "articles" | "club" | "tools" | "about" | "contact";
   calculatorIcon?: CalculatorDefinition["icon"];
   status?: string;
+  kind?: "item" | "heading";
 }
 
 /** The same complete, bilingual menu data feeds desktop and mobile navigation. */
@@ -59,13 +60,17 @@ export function getHeaderSubmenuItems(
     case "tools":
       return [
         { key: "all-tools", href: "/tools", label: isFa ? "همهٔ ابزارها" : "All tools", icon: "tools" },
-        ...CALCULATORS.map((tool) => ({
-          key: tool.slug,
-          href: tool.status === "live" ? `/tools/${tool.slug}` : null,
-          label: isFa ? tool.nameFa : tool.nameEn,
-          calculatorIcon: tool.icon,
-          status: tool.status === "soon" ? (isFa ? "به‌زودی" : "Soon") : undefined,
-        })),
+        ...CALCULATOR_CATEGORIES.flatMap((category) => [
+          { key: `category-${category.key}`, href: null, label: isFa ? category.labelFa : category.labelEn, kind: "heading" as const },
+          ...(category.key === "professional" ? [{ key: "production-workshop", href: "/tools/production", label: isFa ? "کارگاه هزینه و تولید · بایت حرفه‌ای" : "Costing & production workshop · BYTE Pro", icon: "tools" as const, status: "PRO" }] : []),
+          ...CALCULATORS.filter((tool) => getCalculatorCategoryKey(tool) === category.key).map((tool) => ({
+            key: tool.slug,
+            href: tool.status === "live" ? `/tools/${tool.slug}` : null,
+            label: isFa ? tool.nameFa : tool.nameEn,
+            calculatorIcon: tool.icon,
+            status: tool.status === "soon" ? (isFa ? "به‌زودی" : "Soon") : undefined,
+          })),
+        ]),
       ];
   }
 }

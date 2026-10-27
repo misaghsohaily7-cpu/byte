@@ -10,7 +10,10 @@ export type CoffeeInputType = "coffee" | "water";
 
 export interface CoffeeResult {
   coffeeG: number;
-  waterG: number;
+  /** Brew-water input. Espresso has no meaningful water-input result here. */
+  waterG: number | null;
+  /** Espresso beverage output weight; distinct from brew water. */
+  beverageG: number | null;
   ratio: number;
 }
 
@@ -27,10 +30,14 @@ export function calcCoffee(
 ): CoffeeResult {
   const r = ratio > 0 ? ratio : 1;
   const amount = (inputGrams > 0 ? inputGrams : 0) * factor;
-  if (inputType === "coffee") {
-    return { coffeeG: amount, waterG: amount * r, ratio: r };
+  if (_method.key === "espresso") {
+    const coffeeG = inputType === "coffee" ? amount : amount / r;
+    return { coffeeG, waterG: null, beverageG: coffeeG * r, ratio: r };
   }
-  return { coffeeG: amount / r, waterG: amount, ratio: r };
+  if (inputType === "coffee") {
+    return { coffeeG: amount, waterG: amount * r, beverageG: null, ratio: r };
+  }
+  return { coffeeG: amount / r, waterG: amount, beverageG: null, ratio: r };
 }
 
 export { formatWeight, formatWeightIn, G_TO_OZ, OZ_TO_G, gramsToOz, ozToGrams } from "./dough-math";

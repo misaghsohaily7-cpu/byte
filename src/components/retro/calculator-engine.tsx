@@ -9,9 +9,8 @@
  *
  * Fixed results order (UX1 contract, same everywhere):
  *   total read-out → ScaleMultiplier → RecipeJump → CalcResultGrid
- * The brew-ratio kind keeps the A.1 layout (COFFEE/WATER read-out,
- * METHOD.SYS panel, related rail) — same shared parts, different result
- * shape, because ratio tools have no "total dough".
+ * Brew-ratio and pan-size kinds use compact, purpose-built read-outs;
+ * dough and starter tools share the ingredient grid.
  *
  * Deep links: ?v=<recipe>/<variation> pre-selects (kept from the old
  * /tools/dough contract; /tools/dough now 307s here with its query).
@@ -36,18 +35,32 @@ import type { CoffeeInputType } from "@/lib/tools/coffee-math";
 import { buildRecipeHref, type ResolvedPizzaFamily } from "@/lib/tools/dough-source";
 import { formatWeightIn, gramsToOz, ozToGrams } from "@/lib/tools/dough-math";
 import { runEngine, type EngineOutcome } from "@/lib/tools/engine-math";
+import { STARTER_FEED_RATIOS } from "@/lib/tools/starter-feed-math";
+import { PAN_SIZES, type PanShape, type PanSize } from "@/lib/tools/pan-size-math";
 import type {
   CalcPayload,
+  ScheduleRecipePayload,
   ScalerRecipePayload,
 } from "@/lib/tools/calc-payload";
 import type { CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { CalcResultGrid } from "@/components/retro/calc-result-grid";
 import { RecipeJump } from "@/components/retro/recipe-jump";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
+import { SpecializedToolCalculator } from "@/components/retro/specialized-tool-calculator";
+import { AdvancedToolCalculator } from "@/components/retro/advanced-tool-calculator";
 import { RetroButton } from "@/components/retro/retro-button";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
+import { CalculatorCollectionNav } from "@/components/retro/calculator-collection-nav";
 import { cn } from "@/lib/utils";
+import { localizeDigits } from "@/lib/design/numbers";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
+import type { ScheduleStageKind } from "@/lib/tools/schedule-planner-math";
+import type { BrineBasis } from "@/lib/tools/brine-math";
+import type { YeastConversionConvention, YeastType } from "@/lib/tools/yeast-conversion-math";
+import type { OvenTemperatureUnit } from "@/lib/tools/oven-temperature-math";
+import type { DoughTemperatureUnit } from "@/lib/tools/dough-temperature-math";
+import type { IceWaterUnit } from "@/lib/tools/ice-water-math";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -59,7 +72,65 @@ const CHIP_BTN =
 
 const TOTAL_G_FALLBACK = 250;
 
-export function CalculatorEngine({
+function formatScheduleDateTime(timestamp: number, isFa: boolean): string {
+  return new Intl.DateTimeFormat(isFa ? "fa-IR" : "en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(timestamp));
+}
+
+function scheduleStageLabel(kind: ScheduleStageKind, isFa: boolean, fermentationType = ""): string {
+  if (kind === "prep") return isFa ? "آماده‌سازی" : "Preparation";
+  if (kind === "fermentation") {
+    if (fermentationType === "cold") return isFa ? "تخمیر سرد" : "Cold fermentation";
+    if (fermentationType === "room") return isFa ? "تخمیر در دمای محیط" : "Room-temperature fermentation";
+    return isFa ? "تخمیر" : "Fermentation";
+  }
+  if (kind === "cook") return isFa ? "پخت" : "Cooking";
+  if (kind === "rest") return isFa ? "استراحت و خنک‌شدن" : "Rest and cooling";
+  return isFa ? "حاشیهٔ اطمینان" : "Time buffer";
+}
+
+function brineBasisLabel(basis: BrineBasis, isFa: boolean): string {
+  if (basis === "water") return isFa ? "وزن آب" : "Water weight";
+  if (basis === "produce") return isFa ? "وزن سبزی یا میوه" : "Produce weight";
+  return isFa ? "وزن آب و سبزی یا میوه" : "Water + produce weight";
+}
+
+function yeastTypeLabel(type: YeastType, isFa: boolean): string {
+  if (type === "fresh") return isFa ? "مخمر تازهٔ قالبی" : "Fresh cake yeast";
+  if (type === "active-dry") return isFa ? "مخمر خشک فعال" : "Active dry yeast";
+  return isFa ? "مخمر خشک فوری" : "Instant dry yeast";
+}
+
+export function CalculatorEngine(props: {
+  def: CalculatorDefinition;
+  payload: CalcPayload;
+}) {
+  const { def } = props;
+  if (
+    def.mathKind === "unit-converter" ||
+    def.mathKind === "ingredient-yield" ||
+    def.mathKind === "beverage-batch" ||
+    def.mathKind === "coffee-extraction" ||
+    def.mathKind === "nutrition-from-ingredients" ||
+    def.mathKind === "pan-size"
+  ) {
+    return <AdvancedToolCalculator def={def} payload={props.payload} />;
+  }
+  if (
+    def.mathKind === "nutrition-serving" ||
+    def.mathKind === "ingredient-serving" ||
+    def.mathKind === "coffee-timer" ||
+    def.mathKind === "syrup-dilution"
+  ) {
+    return <SpecializedToolCalculator def={def} />;
+  }
+
+  return <GeneralCalculatorEngine {...props} />;
+}
+
+function GeneralCalculatorEngine({
   def,
   payload,
 }: {
@@ -74,6 +145,7 @@ export function CalculatorEngine({
   const families = payload.shape === "families" ? payload.families : [];
   const scalerRecipes = payload.shape === "scalable" ? payload.recipes : [];
   const related = payload.shape === "related" ? payload.related : [];
+  const scheduleRecipes = payload.shape === "schedule-recipes" ? payload.recipes : [];
 
   /* ?v=<recipe>/<variation> deep links (the old /tools/dough contract,
      forwarded by the 307 stub) become the INITIAL selection — a plain
@@ -122,6 +194,43 @@ export function CalculatorEngine({
   });
   /* brew extras */
   const [direction, setDirection] = useState<CoffeeInputType>("coffee");
+  const [starterRatioKey, setStarterRatioKey] = useState(STARTER_FEED_RATIOS[0].key);
+  const [panShape, setPanShape] = useState<PanShape>("round");
+  const [panFromKey, setPanFromKey] = useState("23");
+  const [panToKey, setPanToKey] = useState("25");
+  const [scheduleRecipeSlug, setScheduleRecipeSlug] = useState(() => scheduleRecipes[0]?.slug ?? "");
+  const [scheduleVariationSlug, setScheduleVariationSlug] = useState(() => scheduleRecipes[0]?.variations[0]?.slug ?? "");
+  const [scheduleServeAt, setScheduleServeAt] = useState("");
+  const [scheduleBufferMin, setScheduleBufferMin] = useState(15);
+  const [scheduleRestPlacement, setScheduleRestPlacement] = useState<"before-cook" | "after-cook">("after-cook");
+  const [brineBasis, setBrineBasis] = useState<BrineBasis>("water");
+  const [brineWaterDraft, setBrineWaterDraft] = useState("1000");
+  const [brineProduceDraft, setBrineProduceDraft] = useState("1000");
+  const [brinePercentDraft, setBrinePercentDraft] = useState("");
+  const [yeastAmountDraft, setYeastAmountDraft] = useState("7");
+  const [yeastFrom, setYeastFrom] = useState<YeastType>("instant");
+  const [yeastTo, setYeastTo] = useState<YeastType>("fresh");
+  const [yeastConvention, setYeastConvention] = useState<YeastConversionConvention>("home");
+  const [hydrationFlourDraft, setHydrationFlourDraft] = useState("500");
+  const [hydrationLiquidDraft, setHydrationLiquidDraft] = useState("300");
+  const [hydrationTargetDraft, setHydrationTargetDraft] = useState("65");
+  const [ovenTemperatureDraft, setOvenTemperatureDraft] = useState("180");
+  const [ovenTemperatureUnit, setOvenTemperatureUnit] = useState<OvenTemperatureUnit>("c");
+  const [doughTempUnit, setDoughTempUnit] = useState<DoughTemperatureUnit>("c");
+  const [doughTempDraft, setDoughTempDraft] = useState({
+    target: "26",
+    room: "22",
+    flour: "21",
+    friction: "12",
+    preferment: "24",
+  });
+  const [includePrefermentTemp, setIncludePrefermentTemp] = useState(false);
+  const [iceWaterUnit, setIceWaterUnit] = useState<IceWaterUnit>(() => searchParams?.get("unit") === "f" ? "f" : "c");
+  const [iceWaterDraft, setIceWaterDraft] = useState(() => ({
+    totalWater: "1000",
+    tap: searchParams?.get("unit") === "f" ? "77" : "25",
+    target: searchParams?.get("targetTemperature") ?? (searchParams?.get("unit") === "f" ? "50" : "10"),
+  }));
   const [ratioRaw, setRatioRaw] = useState(() => {
     const m = BREW_METHODS[0];
     return def.mathKind === "brew-ratio" ? defaultRatio(m) : 1;
@@ -148,6 +257,13 @@ export function CalculatorEngine({
   const brewMethod = def.selection.shape === "flat" && def.selection.flat === "brew"
     ? BREW_METHODS.find((m) => m.key === presetKey) ?? BREW_METHODS[0]
     : undefined;
+  const starterRatio = STARTER_FEED_RATIOS.find((ratio) => ratio.key === starterRatioKey) ?? STARTER_FEED_RATIOS[0];
+  const availablePanSizes = PAN_SIZES[panShape];
+  const panFrom = availablePanSizes.find((pan) => pan.key === panFromKey) ?? availablePanSizes[0];
+  const panTo = availablePanSizes.find((pan) => pan.key === panToKey) ?? availablePanSizes[1] ?? availablePanSizes[0];
+  const scheduleRecipe: ScheduleRecipePayload | undefined = scheduleRecipes.find((item) => item.slug === scheduleRecipeSlug);
+  const scheduleVariation = scheduleRecipe?.variations.find((item) => item.slug === scheduleVariationSlug)
+    ?? scheduleRecipe?.variations[0];
   const [recommendedMin, recommendedMax] = brewMethod?.ratioRange ?? [1, 1];
   const ratioControl = brewMethod ? ratioControlRange(brewMethod) : { min: 1, max: 1, step: 1 };
   const ratio = clamp(ratioRaw, ratioControl.min, ratioControl.max);
@@ -228,6 +344,84 @@ export function CalculatorEngine({
         factor,
       });
     }
+    if (def.mathKind === "starter-feed") {
+      return runEngine({
+        mathKind: "starter-feed",
+        totalG: committed.a,
+        ratio: starterRatio,
+      });
+    }
+    if (def.mathKind === "pan-size") {
+      return runEngine({ mathKind: "pan-size", shape: panShape, from: panFrom, to: panTo });
+    }
+    if (def.mathKind === "schedule-planner") {
+      if (!scheduleRecipe || !scheduleVariation || !scheduleServeAt) return null;
+      const serveAtMs = new Date(scheduleServeAt).getTime();
+      if (!Number.isFinite(serveAtMs)) return null;
+      return runEngine({
+        mathKind: "schedule-planner",
+        prepMin: scheduleRecipe.prepMin,
+        fermentationMin: scheduleVariation.fermentationMin,
+        cookMin: scheduleRecipe.cookMin,
+        restMin: scheduleRecipe.restMin,
+        restPlacement: scheduleRestPlacement,
+        bufferMin: scheduleBufferMin,
+        serveAtMs,
+      });
+    }
+    if (def.mathKind === "brine-percent") {
+      const percent = Number(brinePercentDraft.replace(",", "."));
+      const waterG = Number(brineWaterDraft.replace(",", ".")) || 0;
+      const produceG = Number(brineProduceDraft.replace(",", ".")) || 0;
+      if (!brinePercentDraft || !Number.isFinite(percent)) return null;
+      return runEngine({ mathKind: "brine-percent", basis: brineBasis, waterG, produceG, percent });
+    }
+    if (def.mathKind === "yeast-conversion") {
+      const amountG = Number(yeastAmountDraft.replace(",", "."));
+      if (!Number.isFinite(amountG) || amountG <= 0) return null;
+      return runEngine({
+        mathKind: "yeast-conversion",
+        amountG,
+        from: yeastFrom,
+        to: yeastTo,
+        convention: yeastConvention,
+      });
+    }
+    if (def.mathKind === "hydration-adjuster") {
+      const flourG = Number(hydrationFlourDraft.replace(",", "."));
+      const currentLiquidG = Number(hydrationLiquidDraft.replace(",", "."));
+      const targetHydrationPct = Number(hydrationTargetDraft.replace(",", "."));
+      if (!Number.isFinite(flourG) || !Number.isFinite(currentLiquidG) || !Number.isFinite(targetHydrationPct)) return null;
+      return runEngine({ mathKind: "hydration-adjuster", flourG, currentLiquidG, targetHydrationPct });
+    }
+    if (def.mathKind === "oven-temperature") {
+      const value = Number(ovenTemperatureDraft.replace(",", "."));
+      if (!Number.isFinite(value)) return null;
+      return runEngine({ mathKind: "oven-temperature", value, from: ovenTemperatureUnit });
+    }
+    if (def.mathKind === "dough-temperature") {
+      const parse = (value: string) => Number(value.replace(",", "."));
+      const draftsToCheck = [doughTempDraft.target, doughTempDraft.room, doughTempDraft.flour, doughTempDraft.friction, ...(includePrefermentTemp ? [doughTempDraft.preferment] : [])];
+      if (draftsToCheck.some((value) => value.trim() === "")) return null;
+      const targetDoughTemp = parse(doughTempDraft.target);
+      const roomTemp = parse(doughTempDraft.room);
+      const flourTemp = parse(doughTempDraft.flour);
+      const frictionFactor = parse(doughTempDraft.friction);
+      const prefermentTemp = includePrefermentTemp ? parse(doughTempDraft.preferment) : undefined;
+      const values = [targetDoughTemp, roomTemp, flourTemp, frictionFactor, ...(prefermentTemp === undefined ? [] : [prefermentTemp])];
+      if (!values.every(Number.isFinite)) return null;
+      return runEngine({ mathKind: "dough-temperature", targetDoughTemp, roomTemp, flourTemp, frictionFactor, prefermentTemp, unit: doughTempUnit });
+    }
+    if (def.mathKind === "ice-water") {
+      const parse = (value: string) => Number(value.replace(",", "."));
+      const drafts = [iceWaterDraft.totalWater, iceWaterDraft.tap, iceWaterDraft.target];
+      if (drafts.some((value) => value.trim() === "")) return null;
+      const totalWaterG = parse(iceWaterDraft.totalWater);
+      const tapTemperature = parse(iceWaterDraft.tap);
+      const targetTemperature = parse(iceWaterDraft.target);
+      if (![totalWaterG, tapTemperature, targetTemperature].every(Number.isFinite)) return null;
+      return runEngine({ mathKind: "ice-water", totalWaterG, tapTemperature, targetTemperature, unit: iceWaterUnit });
+    }
     if (!brewMethod) return null;
     return runEngine({
       mathKind: "brew-ratio",
@@ -237,7 +431,7 @@ export function CalculatorEngine({
       amountG: committed.a,
       factor,
     });
-  }, [def, variant, recipe, scalerVariation, pastaPreset, brewMethod, ratio, direction, committed, factor]);
+  }, [def, variant, recipe, scalerVariation, pastaPreset, brewMethod, ratio, direction, committed, factor, starterRatio, panShape, panFrom, panTo, scheduleRecipe, scheduleVariation, scheduleServeAt, scheduleBufferMin, scheduleRestPlacement, brineBasis, brineWaterDraft, brineProduceDraft, brinePercentDraft, yeastAmountDraft, yeastFrom, yeastTo, yeastConvention, hydrationFlourDraft, hydrationLiquidDraft, hydrationTargetDraft, ovenTemperatureDraft, ovenTemperatureUnit, doughTempDraft, includePrefermentTemp, doughTempUnit, iceWaterDraft, iceWaterUnit]);
 
   /* ---------------- jump ---------------- */
   const jump = useMemo(() => {
@@ -297,7 +491,11 @@ export function CalculatorEngine({
           ? isFa
             ? brewMethod.name.fa
             : brewMethod.name.en
-          : "";
+          : scheduleRecipe && scheduleVariation
+            ? `${isFa ? scheduleRecipe.titleFa : scheduleRecipe.titleEn} · ${isFa ? scheduleVariation.nameFa : scheduleVariation.nameEn}`
+          : def.mathKind === "starter-feed"
+            ? starterRatio.key
+            : "";
 
   const emptyPixel =
     def.selection.shape === "family-variant"
@@ -306,7 +504,21 @@ export function CalculatorEngine({
         ? scalerRecipes.length === 0
           ? "NO.SCALABLE.RECIPES"
           : "PICK.A.RECIPE"
-        : "PICK.A.DOUGH";
+        : def.selection.shape === "schedule-recipes"
+          ? scheduleRecipes.length === 0 ? "NO.PUBLIC.RECIPES" : "SET.SERVE.TIME"
+        : def.mathKind === "brine-percent"
+          ? "SET.SALT.PERCENT"
+          : def.mathKind === "yeast-conversion"
+            ? "ENTER.YEAST.WEIGHT"
+          : def.mathKind === "hydration-adjuster"
+            ? "SET.HYDRATION"
+          : def.mathKind === "oven-temperature"
+            ? "SET.OVEN.TEMPERATURE"
+          : def.mathKind === "dough-temperature"
+            ? "SET.DOUGH.TEMPERATURE"
+          : def.mathKind === "ice-water"
+            ? "SET.ICE.WATER.TEMPERATURE"
+          : "PICK.A.DOUGH";
   const emptyText =
     def.selection.shape === "family-variant"
       ? isFa
@@ -317,12 +529,30 @@ export function CalculatorEngine({
           ? isFa
             ? "هنوز دستور نانی با فرمول درصد نان‌وا نیست"
             : "No bread recipe with a baker's-mode formula yet"
-          : isFa
+        : isFa
             ? "یک دستور نان انتخاب کنید"
             : "Select a bread recipe to scale"
-        : isFa
-          ? "یک نوع خمیر انتخاب کنید"
-          : "Select a dough type to compute";
+        : def.selection.shape === "standalone"
+          ? def.mathKind === "brine-percent"
+            ? isFa ? "مبنای درصد و وزن‌ها را وارد کنید" : "Enter the percentage basis and weights"
+            : def.mathKind === "yeast-conversion"
+              ? isFa ? "وزن مخمر را به گرم وارد کنید" : "Enter a yeast weight in grams"
+            : def.mathKind === "hydration-adjuster"
+              ? isFa ? "وزن آرد، مایع فعلی و درصد هدف را وارد کنید" : "Enter flour, current liquid, and target hydration"
+            : def.mathKind === "oven-temperature"
+              ? isFa ? "دمای فر را وارد کنید" : "Enter an oven temperature"
+            : def.mathKind === "dough-temperature"
+              ? isFa ? "دمای خمیر، آرد، محیط و اصطکاک را وارد کنید" : "Enter dough, flour, room, and friction temperatures"
+            : def.mathKind === "ice-water"
+              ? isFa ? "وزن آب و دماهای آب شیر و هدف را وارد کنید" : "Enter the total water and tap and target temperatures"
+            : isFa ? "وزن و نسبت را وارد کنید" : "Enter a target weight and ratio"
+        : def.selection.shape === "schedule-recipes"
+          ? scheduleRecipes.length === 0
+            ? isFa ? "رسپی منتشرشده‌ای برای برنامه‌ریزی نیست" : "No published recipes are available to plan"
+            : isFa ? "رسپی و ساعت سرو را انتخاب کنید" : "Choose a recipe and serving time"
+          : isFa
+            ? "یک نوع خمیر انتخاب کنید"
+            : "Select a dough type to compute";
 
   /* weight-input HTML bounds (oz display mirrors the gram window) */
   const wMin = unit === "g" ? weightDef?.min ?? 0 : Math.round(gramsToOz(weightDef?.min ?? 0) * 10) / 10;
@@ -336,6 +566,7 @@ export function CalculatorEngine({
       {/* ---------------- header ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+          <CalculatorCollectionNav def={def} isFa={isFa} />
           <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
             {isFa ? def.nameFa : def.nameEn}
           </h1>
@@ -437,6 +668,627 @@ export function CalculatorEngine({
               </label>
             )}
 
+            {def.selection.shape === "schedule-recipes" && (
+              <div className="space-y-4">
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "رسپی" : "RECIPE"}
+                  </span>
+                  <select
+                    value={scheduleRecipeSlug}
+                    onChange={(event) => {
+                      const nextRecipe = scheduleRecipes.find((item) => item.slug === event.target.value);
+                      setScheduleRecipeSlug(event.target.value);
+                      setScheduleVariationSlug(nextRecipe?.variations[0]?.slug ?? "");
+                    }}
+                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                    disabled={scheduleRecipes.length === 0}
+                  >
+                    {scheduleRecipes.length === 0 ? (
+                      <option value="">{isFa ? "رسپی منتشرشده‌ای نیست" : "No published recipes"}</option>
+                    ) : scheduleRecipes.map((item) => (
+                      <option key={item.slug} value={item.slug}>{isFa ? item.titleFa : item.titleEn}</option>
+                    ))}
+                  </select>
+                </label>
+                {scheduleRecipe && scheduleRecipe.variations.length > 1 && (
+                  <label className="block">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? "روایت" : "VARIATION"}
+                    </span>
+                    <select
+                      value={scheduleVariation?.slug ?? ""}
+                      onChange={(event) => setScheduleVariationSlug(event.target.value)}
+                      className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                    >
+                      {scheduleRecipe.variations.map((item) => (
+                        <option key={item.slug} value={item.slug}>{isFa ? item.nameFa : item.nameEn}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "زمان سرو (به وقت محلی دستگاه)" : "SERVE AT (DEVICE LOCAL TIME)"}
+                  </span>
+                  <input
+                    type="datetime-local"
+                    value={scheduleServeAt}
+                    onChange={(event) => setScheduleServeAt(event.target.value)}
+                    className={cn(INPUT_CLS, "mt-1.5")}
+                    dir="ltr"
+                    aria-label={isFa ? "زمان سرو غذا" : "Meal serving time"}
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "حاشیهٔ اطمینان" : "TIME BUFFER"}
+                  </span>
+                  <select
+                    value={scheduleBufferMin}
+                    onChange={(event) => setScheduleBufferMin(Number(event.target.value))}
+                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                  >
+                    {[0, 10, 15, 30, 60].map((minutes) => (
+                      <option key={minutes} value={minutes}>
+                        {isFa ? `${localizeDigits(String(minutes), "fa")} دقیقه` : `${minutes} min`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {scheduleRecipe && scheduleRecipe.restMin > 0 && (
+                  <label className="block">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? "جای استراحت در برنامه" : "REST POSITION"}
+                    </span>
+                    <select
+                      value={scheduleRestPlacement}
+                      onChange={(event) => setScheduleRestPlacement(event.target.value as "before-cook" | "after-cook")}
+                      className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                    >
+                      <option value="before-cook">{isFa ? "پیش از پخت" : "Before cooking"}</option>
+                      <option value="after-cook">{isFa ? "پس از پخت" : "After cooking"}</option>
+                    </select>
+                  </label>
+                )}
+                <p className="text-xs leading-6 text-ink-soft">
+                  {isFa
+                    ? "زمان‌ها از فیلدهای رسپی می‌آیند و پشت‌سرهم محاسبه می‌شوند. جای مرحلهٔ استراحت را خودت تعیین کن؛ اگر استراحت در زمان تخمیر حساب شده، دوباره شمرده نشود."
+                    : "Durations come from the recipe fields and are scheduled sequentially. Choose where rest belongs; if it is already included in fermentation, avoid counting it twice."}
+                </p>
+              </div>
+            )}
+
+            {def.mathKind === "brine-percent" && (
+              <div className="space-y-4">
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "مبنای درصد نمک" : "SALT PERCENTAGE BASIS"}
+                  </span>
+                  <select
+                    value={brineBasis}
+                    onChange={(event) => setBrineBasis(event.target.value as BrineBasis)}
+                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                  >
+                    <option value="water">{isFa ? "وزن آب" : "Water weight"}</option>
+                    <option value="produce">{isFa ? "وزن سبزی یا میوه" : "Produce weight"}</option>
+                    <option value="produce-water">{isFa ? "مجموع وزن آب و سبزی یا میوه" : "Combined water and produce weight"}</option>
+                  </select>
+                </label>
+                {(brineBasis === "water" || brineBasis === "produce-water") && (
+                  <label className="block">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? "وزن آب (گرم)" : "WATER WEIGHT (G)"}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="1000000"
+                      step="1"
+                      value={brineWaterDraft}
+                      onChange={(event) => setBrineWaterDraft(event.target.value)}
+                      className={cn(INPUT_CLS, "mt-1.5")}
+                      dir="ltr"
+                    />
+                  </label>
+                )}
+                {(brineBasis === "produce" || brineBasis === "produce-water") && (
+                  <label className="block">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? "وزن سبزی یا میوه (گرم)" : "PRODUCE WEIGHT (G)"}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="1000000"
+                      step="1"
+                      value={brineProduceDraft}
+                      onChange={(event) => setBrineProduceDraft(event.target.value)}
+                      className={cn(INPUT_CLS, "mt-1.5")}
+                      dir="ltr"
+                    />
+                  </label>
+                )}
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "درصدِ نوشته‌شده در دستور آزموده" : "PERCENT FROM A TESTED RECIPE"}
+                  </span>
+                  <div className="relative mt-1.5">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0.01"
+                      max="99.9"
+                      step="0.1"
+                      placeholder={isFa ? "مثلاً مقدارِ درج‌شده در دستور" : "Enter the recipe’s value"}
+                      value={brinePercentDraft}
+                      onChange={(event) => setBrinePercentDraft(event.target.value)}
+                      className={cn(INPUT_CLS, "pe-10")}
+                      dir="ltr"
+                    />
+                    <span className="absolute inset-y-0 end-3 flex items-center font-mono font-bold text-ink-soft">%</span>
+                  </div>
+                </label>
+                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
+                  <p>
+                    {isFa
+                      ? "برای تخمیر، درصد عمومی و یکسانی برای همهٔ مواد وجود ندارد. مقدار را از دستور آزمودهٔ همان محصول وارد کن و آن را خودسرانه کم‌وزیاد نکن. این ابزار فقط وزن نمک را محاسبه می‌کند و ایمنی دستور را تأیید نمی‌کند."
+                      : "There is no single salt percentage for every fermented food. Enter the value from a tested recipe for that specific food, and do not adjust it arbitrarily. This tool calculates salt weight only; it does not certify a recipe’s safety."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                    <a href="https://extension.umn.edu/es/node/172346" target="_blank" rel="noreferrer">
+                      {isFa ? "راهنمای تخمیر دانشگاه مینه‌سوتا" : "University of Minnesota fermentation guide"}
+                    </a>
+                    <a href="https://nchfp.uga.edu/publications/usda-publications" target="_blank" rel="noreferrer">
+                      {isFa ? "راهنمای USDA / NCHFP" : "USDA / NCHFP guide"}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {def.mathKind === "yeast-conversion" && (
+              <div className="space-y-4">
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "وزن مخمر (گرم)" : "YEAST WEIGHT (G)"}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0.1"
+                    max="100000"
+                    step="0.1"
+                    value={yeastAmountDraft}
+                    onChange={(event) => setYeastAmountDraft(event.target.value)}
+                    className={cn(INPUT_CLS, "mt-1.5")}
+                    dir="ltr"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "از نوع" : "FROM"}
+                  </span>
+                  <select
+                    value={yeastFrom}
+                    onChange={(event) => setYeastFrom(event.target.value as YeastType)}
+                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                  >
+                    {(["fresh", "active-dry", "instant"] as YeastType[]).map((type) => (
+                      <option key={type} value={type}>{yeastTypeLabel(type, isFa)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "به نوع" : "TO"}
+                  </span>
+                  <select
+                    value={yeastTo}
+                    onChange={(event) => setYeastTo(event.target.value as YeastType)}
+                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                  >
+                    {(["fresh", "active-dry", "instant"] as YeastType[]).map((type) => (
+                      <option key={type} value={type}>{yeastTypeLabel(type, isFa)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "مرجع تبدیل" : "CONVERSION REFERENCE"}
+                  </span>
+                  <select
+                    value={yeastConvention}
+                    onChange={(event) => setYeastConvention(event.target.value as YeastConversionConvention)}
+                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                  >
+                    <option value="home">{isFa ? "پخت خانگی" : "Home baking"}</option>
+                    <option value="professional">{isFa ? "مرجع حرفه‌ای" : "Professional reference"}</option>
+                  </select>
+                </label>
+                <p className="text-xs leading-6 text-ink-soft">
+                  {isFa
+                    ? "نسبت میان منابع و برندها کمی فرق می‌کند. مرجع حرفه‌ای برای مخمر خشک فعال با مخمر فوری تفاوت دارد؛ برای دستور خودت، راهنمای سازندهٔ همان مخمر اولویت دارد."
+                    : "Ratios vary slightly by source and brand. The professional reference distinguishes active dry from instant; follow the instructions for your yeast brand when available."}
+                </p>
+              </div>
+            )}
+
+            {def.mathKind === "hydration-adjuster" && (
+              <div className="space-y-4">
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "وزن کل آرد (گرم)" : "TOTAL FLOUR (G)"}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0.1"
+                    max="1000000"
+                    step="1"
+                    value={hydrationFlourDraft}
+                    onChange={(event) => setHydrationFlourDraft(event.target.value)}
+                    className={cn(INPUT_CLS, "mt-1.5")}
+                    dir="ltr"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "مایع فعلیِ فرمول (گرم)" : "CURRENT FORMULA LIQUID (G)"}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    max="1000000"
+                    step="1"
+                    value={hydrationLiquidDraft}
+                    onChange={(event) => setHydrationLiquidDraft(event.target.value)}
+                    className={cn(INPUT_CLS, "mt-1.5")}
+                    dir="ltr"
+                  />
+                </label>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "هیدراتاسیون هدف" : "TARGET HYDRATION"}
+                  </span>
+                  <div className="relative mt-1.5">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      max="300"
+                      step="0.1"
+                      value={hydrationTargetDraft}
+                      onChange={(event) => setHydrationTargetDraft(event.target.value)}
+                      className={cn(INPUT_CLS, "pe-10")}
+                      dir="ltr"
+                    />
+                    <span className="absolute inset-y-0 end-3 flex items-center font-mono font-bold text-ink-soft">%</span>
+                  </div>
+                </label>
+                <p className="text-xs leading-6 text-ink-soft">
+                  {isFa
+                    ? "همهٔ آردها و مایعاتی را وارد کن که در فرمول هیدراتاسیون حساب می‌کنی. آرد و آبِ داخل استارتر یا پیش‌خمیر را هم جداگانه به جمع اضافه کن؛ روغن و تخم‌مرغ را در این محاسبهٔ پایه مایع هیدراتاسیون نگیر."
+                    : "Include all flour and formula liquids counted in your hydration. Add the flour and water inside a starter or preferment to their totals; this basic calculation does not count oil or eggs as hydration liquid."}
+                </p>
+              </div>
+            )}
+
+            {def.mathKind === "oven-temperature" && (
+              <div className="space-y-4">
+                <fieldset>
+                  <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "واحد دمای ورودی" : "INPUT UNIT"}
+                  </legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(["c", "f"] as OvenTemperatureUnit[]).map((nextUnit) => (
+                      <button
+                        key={nextUnit}
+                        type="button"
+                        aria-pressed={ovenTemperatureUnit === nextUnit}
+                        onClick={() => {
+                          if (ovenTemperatureUnit !== nextUnit) {
+                            const current = Number(ovenTemperatureDraft.replace(",", "."));
+                            if (Number.isFinite(current)) {
+                              const converted = nextUnit === "f" ? (current * 9) / 5 + 32 : ((current - 32) * 5) / 9;
+                              setOvenTemperatureDraft(String(Math.round(converted * 10) / 10));
+                            }
+                            setOvenTemperatureUnit(nextUnit);
+                          }
+                        }}
+                        className={cn(
+                          CHIP_BTN,
+                          "min-h-11 text-sm tracking-normal",
+                          ovenTemperatureUnit === nextUnit ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
+                        )}
+                      >
+                        °{nextUnit.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? `دمای فر (°${ovenTemperatureUnit.toUpperCase()})` : `OVEN TEMPERATURE (°${ovenTemperatureUnit.toUpperCase()})`}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={ovenTemperatureUnit === "c" ? 0 : 32}
+                    max={ovenTemperatureUnit === "c" ? 1000 : 1832}
+                    step="1"
+                    value={ovenTemperatureDraft}
+                    onChange={(event) => setOvenTemperatureDraft(event.target.value)}
+                    className={cn(INPUT_CLS, "mt-1.5")}
+                    dir="ltr"
+                  />
+                </label>
+                <p className="text-xs leading-6 text-ink-soft">
+                  {isFa
+                    ? "با عوض‌کردن واحد، مقدار ورودی هم به همان دما تبدیل می‌شود؛ عدد خروجی معادل دقیق ریاضی است."
+                    : "Changing the unit also converts the input to the same temperature; the result is the exact mathematical equivalent."}
+                </p>
+              </div>
+            )}
+
+            {def.mathKind === "dough-temperature" && (
+              <div className="space-y-4">
+                <fieldset>
+                  <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "واحد دما" : "TEMPERATURE UNIT"}
+                  </legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(["c", "f"] as DoughTemperatureUnit[]).map((nextUnit) => (
+                      <button
+                        key={nextUnit}
+                        type="button"
+                        aria-pressed={doughTempUnit === nextUnit}
+                        onClick={() => {
+                          if (doughTempUnit === nextUnit) return;
+                          const absolute = (raw: string) => {
+                            const value = Number(raw.replace(",", "."));
+                            if (!Number.isFinite(value)) return raw;
+                            const converted = nextUnit === "f" ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
+                            return String(Math.round(converted * 10) / 10);
+                          };
+                          const difference = (raw: string) => {
+                            const value = Number(raw.replace(",", "."));
+                            if (!Number.isFinite(value)) return raw;
+                            const converted = nextUnit === "f" ? value * 9 / 5 : value * 5 / 9;
+                            return String(Math.round(converted * 10) / 10);
+                          };
+                          setDoughTempDraft((current) => ({
+                            target: absolute(current.target),
+                            room: absolute(current.room),
+                            flour: absolute(current.flour),
+                            friction: difference(current.friction),
+                            preferment: absolute(current.preferment),
+                          }));
+                          setDoughTempUnit(nextUnit);
+                        }}
+                        className={cn(
+                          CHIP_BTN,
+                          "min-h-11 text-sm tracking-normal",
+                          doughTempUnit === nextUnit ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
+                        )}
+                      >
+                        °{nextUnit.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                {([
+                  { key: "target", fa: "دمای هدف خمیر", en: "TARGET DOUGH TEMP" },
+                  { key: "room", fa: "دمای محیط", en: "ROOM TEMP" },
+                  { key: "flour", fa: "دمای آرد", en: "FLOUR TEMP" },
+                  { key: "friction", fa: "ضریب اصطکاک اختلاط", en: "MIXING FRICTION FACTOR" },
+                ] as const).map((field) => (
+                  <label key={field.key} className="block">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? `${field.fa} (°${doughTempUnit.toUpperCase()})` : `${field.en} (°${doughTempUnit.toUpperCase()})`}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={field.key === "friction" ? 0 : field.key === "target" ? doughTempUnit === "c" ? 0 : 32 : doughTempUnit === "c" ? -50 : -58}
+                      max={field.key === "target" ? doughTempUnit === "c" ? 50 : 122 : field.key === "friction" ? doughTempUnit === "c" ? 50 : 90 : doughTempUnit === "c" ? 100 : 212}
+                      step="0.1"
+                      value={doughTempDraft[field.key]}
+                      onChange={(event) => setDoughTempDraft((current) => ({ ...current, [field.key]: event.target.value }))}
+                      className={cn(INPUT_CLS, "mt-1.5")}
+                      dir="ltr"
+                    />
+                  </label>
+                ))}
+                <label className="flex cursor-pointer items-start gap-3 border-2 border-ink bg-surface p-3 text-sm font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={includePrefermentTemp}
+                    onChange={(event) => setIncludePrefermentTemp(event.target.checked)}
+                    className="mt-1 size-4 accent-[var(--vertical-primary)]"
+                  />
+                  <span>{isFa ? "پیش‌خمیر یا استارتر در فرمول دارم" : "This dough includes a preferment or starter"}</span>
+                </label>
+                {includePrefermentTemp && (
+                  <label className="block">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? "دمای پیش‌خمیر یا استارتر" : "PREFERMENT / STARTER TEMP"} (°{doughTempUnit.toUpperCase()})
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={doughTempUnit === "c" ? -50 : -58}
+                      max={doughTempUnit === "c" ? 100 : 212}
+                      step="0.1"
+                      value={doughTempDraft.preferment}
+                      onChange={(event) => setDoughTempDraft((current) => ({ ...current, preferment: event.target.value }))}
+                      className={cn(INPUT_CLS, "mt-1.5")}
+                      dir="ltr"
+                    />
+                  </label>
+                )}
+                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
+                  {isFa
+                    ? "اصطکاک به همزن، سرعت، زمان و اندازهٔ خمیر وابسته است. برای کالیبره‌کردن، یک بچ آزمایشی بزن: (دمای خمیر خروجی × تعداد عامل‌ها) − دمای اتاق − آرد − آب (و دمای پیش‌خمیر، اگر هست). با پیش‌خمیر، تعداد عامل‌ها ۴ است."
+                    : "Friction depends on mixer, speed, mixing time, and batch size. To calibrate it, mix a test batch: (finished dough temp × factor count) − room − flour − water (and preferment, if used). With a preferment, the factor count is 4."}
+                </div>
+              </div>
+            )}
+
+            {def.mathKind === "ice-water" && (
+              <div className="space-y-4">
+                <fieldset>
+                  <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "واحد دما" : "TEMPERATURE UNIT"}
+                  </legend>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2">
+                    {(["c", "f"] as IceWaterUnit[]).map((nextUnit) => (
+                      <button
+                        key={nextUnit}
+                        type="button"
+                        aria-pressed={iceWaterUnit === nextUnit}
+                        onClick={() => {
+                          if (iceWaterUnit === nextUnit) return;
+                          const toNextUnit = (raw: string) => {
+                            const value = Number(raw.replace(",", "."));
+                            if (!Number.isFinite(value)) return raw;
+                            const converted = nextUnit === "f" ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
+                            return String(Math.round(converted * 10) / 10);
+                          };
+                          setIceWaterDraft((current) => ({
+                            ...current,
+                            tap: toNextUnit(current.tap),
+                            target: toNextUnit(current.target),
+                          }));
+                          setIceWaterUnit(nextUnit);
+                        }}
+                        className={cn(
+                          CHIP_BTN,
+                          "min-h-11 text-sm tracking-normal",
+                          iceWaterUnit === nextUnit ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
+                        )}
+                      >
+                        °{nextUnit.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "کل آبِ لازم در دستور (گرم)" : "TOTAL FORMULA WATER (G)"}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="1"
+                    max="1000000"
+                    step="1"
+                    value={iceWaterDraft.totalWater}
+                    onChange={(event) => setIceWaterDraft((current) => ({ ...current, totalWater: event.target.value }))}
+                    className={cn(INPUT_CLS, "mt-1.5")}
+                    dir="ltr"
+                  />
+                </label>
+                {([
+                  { key: "tap", fa: "دمای آب شیر", en: "TAP WATER TEMP", min: iceWaterUnit === "c" ? 0 : 32 },
+                  { key: "target", fa: "دمای آب هدف", en: "TARGET WATER TEMP", min: iceWaterUnit === "c" ? -50 : -58 },
+                ] as const).map((field) => (
+                  <label key={field.key} className="block">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? `${field.fa} (°${iceWaterUnit.toUpperCase()})` : `${field.en} (°${iceWaterUnit.toUpperCase()})`}
+                    </span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={field.min}
+                      max={iceWaterUnit === "c" ? 100 : 212}
+                      step="0.1"
+                      value={iceWaterDraft[field.key]}
+                      onChange={(event) => setIceWaterDraft((current) => ({ ...current, [field.key]: event.target.value }))}
+                      className={cn(INPUT_CLS, "mt-1.5")}
+                      dir="ltr"
+                    />
+                  </label>
+                ))}
+                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
+                  {isFa
+                    ? "یخ باید خردشده و در نقطهٔ ذوب باشد (۰°C / ۳۲°F). یخ، بخشی از وزن آب دستور است؛ آب و یخ را با هم اضافه نکن."
+                    : "Use crushed ice at its melting point (0°C / 32°F). Ice replaces part of the recipe water; do not add it on top of the stated water weight."}
+                </p>
+              </div>
+            )}
+
+            {def.mathKind === "starter-feed" && (
+              <fieldset className="space-y-2">
+                <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  {isFa ? "نسبت وزنی استارتر : آرد : آب" : "WEIGHT RATIO · STARTER : FLOUR : WATER"}
+                </legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {STARTER_FEED_RATIOS.map((ratio) => (
+                    <button
+                      key={ratio.key}
+                      type="button"
+                      onClick={() => setStarterRatioKey(ratio.key)}
+                      aria-pressed={starterRatioKey === ratio.key}
+                      className={cn(
+                        CHIP_BTN,
+                        "min-h-[44px] w-full px-2 tracking-normal",
+                        starterRatioKey === ratio.key ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
+                      )}
+                    >
+                      <bdi dir="ltr">{localizeDigits(ratio.key, isFa ? "fa" : "en")}</bdi>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs leading-6 text-ink-soft">
+                  {isFa
+                    ? "نسبت‌ها بر پایهٔ وزن‌اند؛ مثلاً ۱:۲:۲ یعنی به ازای هر گرم استارتر، ۲ گرم آرد و ۲ گرم آب."
+                    : "Ratios are by weight: 1:2:2 means 2 g flour and 2 g water for each 1 g of seed starter."}
+                </p>
+              </fieldset>
+            )}
+
+            {def.mathKind === "pan-size" && (
+              <div className="space-y-4">
+                <label className="block">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "شکل قالب" : "PAN SHAPE"}
+                  </span>
+                  <select
+                    value={panShape}
+                    onChange={(event) => {
+                      const next = event.target.value as PanShape;
+                      setPanShape(next);
+                      setPanFromKey(next === "round" ? "23" : next === "square" ? "20" : "23x33");
+                      setPanToKey(next === "round" ? "25" : next === "square" ? "23" : "25x38");
+                    }}
+                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
+                  >
+                    <option value="round">{isFa ? "گرد" : "Round"}</option>
+                    <option value="square">{isFa ? "مربع" : "Square"}</option>
+                    <option value="rectangular">{isFa ? "مستطیل" : "Rectangular"}</option>
+                  </select>
+                </label>
+                <PanSelect
+                  label={isFa ? "قالب دستور" : "Recipe pan"}
+                  value={panFrom.key}
+                  sizes={availablePanSizes}
+                  onChange={setPanFromKey}
+                  isFa={isFa}
+                />
+                <PanSelect
+                  label={isFa ? "قالب جایگزین" : "Replacement pan"}
+                  value={panTo.key}
+                  sizes={availablePanSizes}
+                  onChange={setPanToKey}
+                  isFa={isFa}
+                />
+              </div>
+            )}
+
             {/* variant select (family-variant / db-families; hidden when single) */}
             {def.selection.shape === "family-variant" && family && family.variants.length > 1 && (
               <label className="block">
@@ -480,8 +1332,8 @@ export function CalculatorEngine({
               <div className="no-print grid grid-cols-2 gap-2">
                 {(
                   [
-                    ["coffee", isFa ? "قهوه ← آب" : "Coffee → Water"],
-                    ["water", isFa ? "آب ← قهوه" : "Water → Coffee"],
+                    ["coffee", brewMethod?.key === "espresso" ? (isFa ? "دوز قهوه → نوشیدنی" : "Dose → beverage") : (isFa ? "قهوه ← آب" : "Coffee → Water")],
+                    ["water", brewMethod?.key === "espresso" ? (isFa ? "نوشیدنی → دوز قهوه" : "Beverage → dose") : (isFa ? "آب ← قهوه" : "Water → Coffee")],
                   ] as Array<[CoffeeInputType, string]>
                 ).map(([key, label]) => (
                   <button
@@ -519,9 +1371,11 @@ export function CalculatorEngine({
                 />
               </label>
             )}
-            <label className="block">
+            {weightDef && <label className="block">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                {weightDef && countDef
+                {def.mathKind === "brew-ratio" && brewMethod?.key === "espresso"
+                  ? (direction === "coffee" ? (isFa ? "وزن قهوهٔ خشک" : "DRY COFFEE DOSE") : (isFa ? "وزن نوشیدنی اسپرسو" : "ESPRESSO BEVERAGE WEIGHT"))
+                  : weightDef && countDef
                   ? `${isFa ? weightDef.labelFa : weightDef.labelEn} — ${unit === "g" ? `${weightDef.min}–${weightDef.max} g` : "oz"}`
                   : `${isFa ? weightDef?.labelFa ?? "" : weightDef?.labelEn ?? ""} (${unit === "g" ? "g" : "oz"})`}
               </span>
@@ -536,7 +1390,7 @@ export function CalculatorEngine({
                 onChange={(e) => setWeightDraft(e.target.value)}
                 className={cn(INPUT_CLS, "mt-1.5")}
               />
-            </label>
+            </label>}
 
             {/* magnetic ratio slider + number (brew) */}
             {def.mathKind === "brew-ratio" && brewMethod && (
@@ -689,6 +1543,477 @@ export function CalculatorEngine({
                 <p className="font-pixel text-[10px] leading-relaxed text-ink-soft">{emptyPixel}</p>
                 <p className="mt-2 font-mono text-xs uppercase tracking-widest text-ink-soft">{emptyText}</p>
               </div>
+            ) : outcome.type === "ice-water" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "ترکیب آب و یخ" : "ICE-WATER MIX"}
+                  </p>
+                  {outcome.status === "ready" ? (
+                    <>
+                      <div className="mt-3 border-2 border-ink bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                        <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                          {isFa ? "یخ خردشده" : "CRUSHED ICE"}
+                        </p>
+                        <p className="mt-2 font-mono text-5xl font-bold" dir="ltr">
+                          {localizeDigits(`${outcome.iceG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
+                        </p>
+                      </div>
+                      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                        <div className="border-2 border-ink bg-surface p-3">
+                          <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                            {isFa ? "آب شیر" : "TAP WATER"}
+                          </dt>
+                          <dd className="mt-1 font-mono text-2xl font-bold" dir="ltr">
+                            {localizeDigits(`${outcome.tapWaterG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
+                          </dd>
+                        </div>
+                        <div className="border-2 border-ink bg-surface p-3">
+                          <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                            {isFa ? "دمای نهایی هدف" : "TARGET MIX TEMPERATURE"}
+                          </dt>
+                          <dd className="mt-1 font-mono text-2xl font-bold" dir="ltr">
+                            {localizeDigits(`${outcome.targetTemperature.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.unit.toUpperCase()}`, isFa ? "fa" : "en")}
+                          </dd>
+                        </div>
+                      </dl>
+                      <p className="mt-4 text-sm font-semibold leading-7 text-ink">
+                        {isFa
+                          ? `از ${localizeDigits(outcome.totalWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آبِ دستور، ${localizeDigits(outcome.tapWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آب شیر و ${localizeDigits(outcome.iceG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم یخِ خردشده وزن کن.`
+                          : `From ${outcome.totalWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g formula water, weigh ${outcome.tapWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g tap water and ${outcome.iceG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g crushed ice.`}
+                      </p>
+                      <p className="mt-4 border-2 border-ink bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
+                        {localizeDigits(
+                          isFa
+                            ? `یخ = آب کل × (دمای شیر − دمای هدف) ÷ (دمای شیر + ${outcome.unit === "c" ? "۸۰" : "۱۱۲"})`
+                            : `Ice = total water × (tap temp − target temp) ÷ (tap temp + ${outcome.unit === "c" ? "80" : "112"})`,
+                          isFa ? "fa" : "en",
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <div role="status" className="mt-4 border-2 border-ink bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
+                      {outcome.status === "below-freezing"
+                        ? isFa
+                          ? "با آب و یخ معمولی نمی‌شود به دمای زیر صفر درجهٔ سانتی‌گراد (یا زیر ۳۲°F) رسید؛ مخلوط در نقطهٔ انجماد می‌ماند. دمای هدف را بالاتر بگذار."
+                          : "A water-and-ice mix cannot reach below 0°C (32°F); it remains at the freezing point. Set a warmer target."
+                        : isFa
+                          ? "دمای آب شیر از دمای هدف پایین‌تر است؛ برای رسیدن به هدف، آب را گرم کن یا دمای هدف را پایین‌تر بگذار."
+                          : "Tap water is already colder than the target. Warm it first or choose a lower target temperature."}
+                    </div>
+                  )}
+                </div>
+                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  <p>
+                    {isFa
+                      ? "این برآورد فرمول رایج نانوایی را با فرض یخ خردشده در ۰°C / ۳۲°F به‌کار می‌برد. اگر یخ از فریزر و سردتر از نقطهٔ ذوب باشد یا تمام یخ آب نشود، دمای واقعی فرق می‌کند؛ با دماسنج اندازه بگیر."
+                      : "This estimate uses a standard professional-baking formula and assumes crushed ice at 0°C / 32°F. Freezer-cold ice or ice that does not fully melt can change the actual result; check with a thermometer."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                    <a href="https://resources.escoffier.edu/textbooks/gisslen/professional_baking7th.pdf" target="_blank" rel="noreferrer">
+                      {isFa ? "مرجع Professional Baking، بخش دمای خمیر" : "Professional Baking, dough temperature calculations"}
+                    </a>
+                    <a href="https://nscpolteksby.ac.id/ebook/files/Ebook/Hospitality/Mastering%20the%20Art%20and%20Craft-Wiley/Chapter%20Six%20Baking%20formulas%20and%20bakers%27%20percentages.pdf" target="_blank" rel="noreferrer">
+                      {isFa ? "مرجع محاسبهٔ یخ در فرمول نان‌پزی" : "Baking formulas and ice calculation reference"}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : outcome.type === "dough-temperature" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "دمای پیشنهادی آب" : "CALCULATED WATER TEMPERATURE"}
+                  </p>
+                  <div className="mt-3 border-2 border-ink bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                      {isFa ? "دمای آب برای اختلاط" : "WATER TEMP FOR MIXING"}
+                    </p>
+                    <p className="mt-2 font-mono text-5xl font-bold" dir="ltr">
+                      {localizeDigits(`${outcome.waterTemp.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.unit.toUpperCase()}`, isFa ? "fa" : "en")}
+                    </p>
+                  </div>
+                  <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="border-2 border-ink bg-surface p-3">
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "دمای هدف خمیر" : "TARGET DOUGH TEMP"}
+                      </dt>
+                      <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
+                        {localizeDigits(`${outcome.targetDoughTemp.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.unit.toUpperCase()}`, isFa ? "fa" : "en")}
+                      </dd>
+                    </div>
+                    <div className="border-2 border-ink bg-surface p-3">
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "تعداد عامل‌های دما" : "TEMPERATURE FACTORS"}
+                      </dt>
+                      <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
+                        {localizeDigits(String(outcome.factorCount), isFa ? "fa" : "en")}
+                      </dd>
+                    </div>
+                  </dl>
+                  {outcome.waterStatus === "usable-range" && <a
+                    href={`/tools/ice-water?targetTemperature=${encodeURIComponent(String(outcome.waterTemp))}&unit=${outcome.unit}`}
+                    className="pressable-sm mt-4 inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-[var(--vertical-primary)] px-4 py-2 text-sm font-bold shadow-hard-sm hover:bg-mustard"
+                  >
+                    {isFa ? "انتقال دمای آب به محاسبهٔ آب و یخ" : "Use this target in the ice-water calculator"}
+                    {isFa ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
+                  </a>}
+                  <p className="mt-4 border-2 border-ink bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
+                    {localizeDigits(
+                      isFa
+                        ? `آب = (هدف × ${outcome.factorCount}) − محیط − آرد − اصطکاک${outcome.factorCount === 4 ? " − پیش‌خمیر" : ""}`
+                        : `Water = (target × ${outcome.factorCount}) − room − flour − friction${outcome.factorCount === 4 ? " − preferment" : ""}`,
+                      isFa ? "fa" : "en",
+                    )}
+                  </p>
+                </div>
+                {outcome.waterStatus !== "usable-range" && (
+                  <div role="status" className="border-2 border-ink bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
+                    {outcome.waterStatus === "below-freezing"
+                      ? isFa
+                        ? "دمای محاسبه‌شده زیر نقطهٔ انجماد آب است؛ آبِ مایع به‌تنهایی به این دما نمی‌رسد. مقدار اصطکاک و دماهای ورودی را بازبینی کن یا روش خنک‌کردن با یخ را جداگانه حساب کن."
+                        : "The calculated water temperature is below freezing. Liquid water alone cannot reach it; review the friction and temperature inputs or calculate an ice-water mix separately."
+                      : isFa
+                        ? "دمای محاسبه‌شده از نقطهٔ جوش بالاتر است؛ ورودی‌ها و ضریب اصطکاک را دوباره بررسی کن."
+                        : "The calculated water temperature is above boiling; review the inputs and friction factor."}
+                  </div>
+                )}
+                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  <p>
+                    {isFa
+                      ? "این فرمول یک برآورد برای کنترل دمای خمیر پس از اختلاط است. اصطکاک همزن عدد ثابتی برای همهٔ خمیرها نیست؛ دمای خمیر خروجی را با دماسنج بسنج و روند خمیر را معیار نهایی قرار بده."
+                      : "This formula estimates the water temperature needed to control dough temperature after mixing. Mixer friction is not universal; measure the finished dough and use its progress as the final guide."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                    <a href="https://www.kingarthurbaking.com/blog/2018/05/29/desired-dough-temperature" target="_blank" rel="noreferrer">
+                      {isFa ? "راهنمای دمای هدف خمیر از King Arthur" : "King Arthur desired dough temperature guide"}
+                    </a>
+                    <a href="https://shop.kingarthurbaking.com/content/class-pdfs/BreadPandP_November2024.pdf" target="_blank" rel="noreferrer">
+                      {isFa ? "جزوهٔ کنترل دمای خمیر" : "Dough temperature class handout"}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : outcome.type === "oven-temperature" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "دمای معادل فر" : "EQUIVALENT OVEN TEMPERATURE"}
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
+                    <div className="border-2 border-ink bg-surface p-4">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "دمای واردشده" : "INPUT TEMPERATURE"}
+                      </p>
+                      <p className="mt-2 font-mono text-3xl font-bold text-ink" dir="ltr">
+                        {localizeDigits(`${outcome.value.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.from.toUpperCase()}`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-center font-mono text-2xl font-bold text-brand-deep" aria-hidden>
+                      {isFa ? "←" : "→"}
+                    </div>
+                    <div className="border-2 border-ink bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                        {isFa ? "معادل دقیق" : "EXACT EQUIVALENT"}
+                      </p>
+                      <p className="mt-2 font-mono text-4xl font-bold" dir="ltr">
+                        {localizeDigits(`${outcome.convertedValue.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.to.toUpperCase()}`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-4 border-2 border-ink bg-surface p-3 font-mono text-sm font-bold text-ink" dir="ltr">
+                    {outcome.from === "c" ? "°F = (°C × 9 ÷ 5) + 32" : "°C = (°F − 32) × 5 ÷ 9"}
+                  </p>
+                </div>
+                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  {isFa
+                    ? "این تبدیل دقیق واحد دماست، نه تضمین دمای واقعی داخل فر. خطای ترموستات و تفاوت فرها را در نظر بگیر؛ گازمارک عمداً نیامده چون معادل‌هایش تقریبی‌اند."
+                    : "This is an exact unit conversion, not a guarantee of the oven’s actual internal temperature. Account for thermostat and oven variation; gas marks are omitted because their equivalents are approximate."}
+                </p>
+              </div>
+            ) : outcome.type === "hydration-adjuster" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "تنظیم مایع خمیر" : "DOUGH LIQUID ADJUSTMENT"}
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="border-2 border-ink bg-surface p-4">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "هیدراتاسیون فعلی" : "CURRENT HYDRATION"}
+                      </p>
+                      <p className="mt-2 font-mono text-3xl font-bold text-ink" dir="ltr">
+                        {localizeDigits(`${outcome.currentHydrationPct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}%`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                    <div className="border-2 border-ink bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                        {isFa ? "هیدراتاسیون هدف" : "TARGET HYDRATION"}
+                      </p>
+                      <p className="mt-2 font-mono text-3xl font-bold" dir="ltr">
+                        {localizeDigits(`${outcome.targetHydrationPct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}%`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                    <div className="border-2 border-ink bg-surface p-4">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "مجموع مایع در هدف" : "TOTAL LIQUID AT TARGET"}
+                      </p>
+                      <p className="mt-2 font-mono text-2xl font-bold text-ink" dir="ltr">
+                        {localizeDigits(`${outcome.targetLiquidG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                    <div className="border-2 border-ink bg-surface p-4">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "تغییر لازم" : "LIQUID CHANGE"}
+                      </p>
+                      <p className="mt-2 font-mono text-2xl font-bold text-brand-deep" dir="ltr">
+                        {localizeDigits(`${outcome.liquidChangeG > 0 ? "+" : ""}${outcome.liquidChangeG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-4 text-sm font-semibold leading-7 text-ink">
+                    {outcome.liquidChangeG > 0
+                      ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم مایع اضافه کن.` : `Add ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g of liquid to reach the target.`
+                      : outcome.liquidChangeG < 0
+                        ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم از مایع فرمول کم کن یا از ابتدا نگه دار.` : `Reduce the formula liquid by ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g, or hold it back from the start.`
+                        : isFa ? "مایع فعلی با هیدراتاسیون هدف برابر است؛ تغییری لازم نیست." : "The current liquid already matches the target; no adjustment is needed."}
+                  </p>
+                </div>
+                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  <p>
+                    {isFa
+                      ? "فرمول محاسبه: مجموع مایع ÷ مجموع آرد × ۱۰۰. برای استارتر یا پیش‌خمیر، آرد و مایع داخل آن را هم حساب کن. این ابزار بافت و جذب آب آرد خاص را پیش‌بینی نمی‌کند؛ آب را متناسب با دستور و رفتار خمیر تنظیم کن."
+                      : "Formula: total liquid ÷ total flour × 100. Count the flour and liquid in any starter or preferment. This tool cannot predict a particular flour’s absorption or dough feel; adjust according to the recipe and the dough."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                    <a href="https://www.kingarthurbaking.com/pro/reference/bakers-percentage" target="_blank" rel="noreferrer">
+                      {isFa ? "مرجع درصد نان‌وا از King Arthur" : "King Arthur baker’s percentage reference"}
+                    </a>
+                    <a href="https://www.kingarthurbaking.com/blog/2023/01/11/bread-hydration" target="_blank" rel="noreferrer">
+                      {isFa ? "راهنمای هیدراتاسیون نان" : "Bread hydration guide"}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : outcome.type === "yeast-conversion" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "مقدار معادل مخمر" : "YEAST EQUIVALENT"}
+                  </p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
+                    <div className="border-2 border-ink bg-surface p-4">
+                      <p className="text-sm font-semibold text-ink-soft">{yeastTypeLabel(outcome.from, isFa)}</p>
+                      <p className="mt-2 font-mono text-2xl font-bold text-ink" dir="ltr">
+                        {localizeDigits(`${outcome.amountG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-center font-mono text-2xl font-bold text-brand-deep" aria-hidden>
+                      {isFa ? "←" : "→"}
+                    </div>
+                    <div className="border-2 border-ink bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                      <p className="text-sm font-semibold">{yeastTypeLabel(outcome.to, isFa)}</p>
+                      <p className="mt-2 font-mono text-3xl font-bold" dir="ltr">
+                        {localizeDigits(`${outcome.targetG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-4 inline-flex border-2 border-ink bg-surface px-3 py-2 font-mono text-sm font-bold text-ink shadow-hard-sm" dir="ltr">
+                    {localizeDigits(`×${outcome.factor.toLocaleString("en-US", { maximumFractionDigits: 3 })}`, isFa ? "fa" : "en")}
+                  </p>
+                  <p className="mt-4 text-sm leading-7 text-ink-soft">
+                    {isFa
+                      ? `مرجع انتخاب‌شده: ${outcome.convention === "home" ? "پخت خانگی" : "حرفه‌ای"}. تبدیل فقط وزنی است؛ قدرت و زمان تخمیر با برند، دما و وضعیت خمیر تغییر می‌کند.`
+                      : `Reference: ${outcome.convention === "home" ? "home baking" : "professional"}. This is a weight conversion only; yeast strength and proofing time vary with brand, temperature, and dough conditions.`}
+                  </p>
+                </div>
+                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  <p>
+                    {isFa
+                      ? "راهنمای King Arthur نسبت‌های متفاوتی برای مخمر تازه به خشک فعال و فوری می‌دهد. Red Star برای خمیرهای معمول، خشک فعال و فوری را وزنی ۱:۱ قابل‌جایگزینی می‌داند؛ اما سرعت تخمیر و نیاز به فعال‌سازی ممکن است فرق کند. دستور روی بسته و راهنمای برند خودت را مقدم بدان. این ابزار زمان تخمیر را تخمین نمی‌زند."
+                      : "King Arthur gives different fresh-to-active-dry and fresh-to-instant ratios. Red Star treats active dry and instant as interchangeable 1:1 by weight in traditional doughs, though proofing speed and activation can differ. Prefer your yeast package’s instructions. This tool does not estimate fermentation time."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                    <a href="https://www.kingarthurbaking.com/pro/reference/yeast" target="_blank" rel="noreferrer">
+                      {isFa ? "مرجع حرفه‌ای King Arthur" : "King Arthur professional yeast guide"}
+                    </a>
+                    <a href="https://redstaryeast.com/frequently-asked-questions/" target="_blank" rel="noreferrer">
+                      {isFa ? "پرسش‌های Red Star" : "Red Star yeast FAQ"}
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : outcome.type === "brine" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "مقدار نمک" : "SALT AMOUNT"}
+                  </p>
+                  <div className="mt-3 border-2 border-ink bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                      {isFa ? "نمک لازم" : "SALT REQUIRED"}
+                    </p>
+                    <p className="mt-1 font-mono text-4xl font-bold sm:text-5xl" dir="ltr">
+                      {localizeDigits(`${outcome.saltG.toFixed(1).replace(/\.0$/, "")} g`, isFa ? "fa" : "en")}
+                    </p>
+                  </div>
+                  <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="border-2 border-ink bg-surface p-3">
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "درصد واردشده" : "ENTERED PERCENT"}
+                      </dt>
+                      <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
+                        {localizeDigits(`${outcome.percent.toFixed(1).replace(/\.0$/, "")}%`, isFa ? "fa" : "en")}
+                      </dd>
+                    </div>
+                    <div className="border-2 border-ink bg-surface p-3">
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "وزن مبنای درصد" : "PERCENTAGE BASE WEIGHT"}
+                      </dt>
+                      <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
+                        {localizeDigits(formatWeightIn(outcome.baseMassG, "g"), isFa ? "fa" : "en")}
+                      </dd>
+                    </div>
+                    <div className="border-2 border-ink bg-surface p-3">
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "مبنای انتخاب‌شده" : "SELECTED BASIS"}
+                      </dt>
+                      <dd className="mt-1 text-sm font-bold">{brineBasisLabel(outcome.basis, isFa)}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-4 text-sm leading-7 text-ink-soft">
+                    {isFa
+                      ? "محاسبه بر اساس وزن مبنای انتخاب‌شده است؛ مثلاً ۲٪ یعنی ۲ گرم نمک به‌ازای هر ۱۰۰ گرم از همان مبنا."
+                      : "The selected base is used for the calculation; for example, 2% means 2 g of salt per 100 g of that base."}
+                  </p>
+                </div>
+                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  {isFa
+                    ? "مقدار نمک برای تخمیر روی کیفیت و کنترل فرایند اثر دارد. این عدد فقط تبدیل درصدِ دستور به گرم است؛ از دستور پژوهش‌محور و آزموده پیروی کن."
+                    : "Salt affects fermentation quality and process control. This result only converts a recipe’s percentage to grams; follow a research-based, tested recipe."}
+                </div>
+              </div>
+            ) : outcome.type === "schedule" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "برنامهٔ آماده‌سازی" : "PREPARATION PLAN"}
+                  </p>
+                  <h2 className="mt-2 font-display text-xl font-bold leading-snug">
+                    {scheduleRecipe && (isFa ? scheduleRecipe.titleFa : scheduleRecipe.titleEn)}
+                  </h2>
+                  {scheduleVariation && (
+                    <p className="mt-1 text-sm text-ink-soft">{isFa ? scheduleVariation.nameFa : scheduleVariation.nameEn}</p>
+                  )}
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="border-2 border-ink bg-surface p-3">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                        {isFa ? "شروع پیشنهادی" : "SUGGESTED START"}
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold text-ink" dir={isFa ? "rtl" : "ltr"}>
+                        {formatScheduleDateTime(outcome.plan.startAtMs, isFa)}
+                      </p>
+                    </div>
+                    <div className="border-2 border-ink bg-mustard p-3 text-ink-on-accent">
+                      <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                        {isFa ? "زمان سرو" : "SERVE TIME"}
+                      </p>
+                      <p className="mt-1 font-mono text-sm font-bold" dir={isFa ? "rtl" : "ltr"}>
+                        {formatScheduleDateTime(outcome.plan.serveAtMs, isFa)}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-3 font-mono text-xs font-bold uppercase tracking-widest text-brand-deep">
+                    {isFa ? "کل زمان برنامه" : "TOTAL PLANNING TIME"}: {formatRecipeDuration(outcome.plan.totalMin, isFa)}
+                  </p>
+                </div>
+
+                <ol className="space-y-3" aria-label={isFa ? "مراحل برنامه‌ریزی زمانی" : "Schedule timeline"}>
+                  {outcome.plan.stages.map((stage, index) => (
+                    <li key={stage.kind} className="tool-card relative border-2 border-ink bg-cream p-4 shadow-hard-sm">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="flex h-8 min-w-8 items-center justify-center border-2 border-ink bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent">
+                            {localizeDigits(String(index + 1).padStart(2, "0"), isFa ? "fa" : "en")}
+                          </span>
+                          <div>
+                            <h3 className="font-display font-bold">
+                              {scheduleStageLabel(stage.kind, isFa, scheduleVariation?.fermentationType)}
+                            </h3>
+                            <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                              {formatRecipeDuration(stage.durationMin, isFa)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="min-w-[190px] text-start sm:text-end">
+                          <p className="font-mono text-xs font-bold text-ink" dir={isFa ? "rtl" : "ltr"}>
+                            {formatScheduleDateTime(stage.startAtMs, isFa)}
+                          </p>
+                          <p className="mt-1 font-mono text-[10px] text-ink-soft" dir={isFa ? "rtl" : "ltr"}>
+                            {isFa ? "تا" : "until"} {formatScheduleDateTime(stage.endAtMs, isFa)}
+                          </p>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  {isFa
+                    ? "این برآورد از زمان‌های ثبت‌شدهٔ رسپی ساخته شده و مرحله‌ها را پشت‌سرهم فرض می‌کند. زمان واقعی با دما، تجهیزات و هم‌پوشانی کارها فرق می‌کند؛ نتیجه را راهنمای برنامه‌ریزی بدان."
+                    : "This estimate uses the recipe’s listed durations and assumes stages happen one after another. Actual timing varies with temperature, equipment, and overlapping work; use it as a planning guide."}
+                </p>
+              </div>
+            ) : outcome.type === "pan-size" ? (
+              <div className="space-y-5">
+                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                    {isFa ? "مقایسهٔ سطح کف قالب" : "PAN BASE AREA COMPARISON"}
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <PanSummary
+                      label={isFa ? "قالب دستور" : "Recipe pan"}
+                      size={outcome.from}
+                      area={outcome.fromArea}
+                      isFa={isFa}
+                    />
+                    <PanSummary
+                      label={isFa ? "قالب جایگزین" : "Replacement pan"}
+                      size={outcome.to}
+                      area={outcome.toArea}
+                      isFa={isFa}
+                    />
+                  </div>
+                  <div className="mt-4 border-2 border-ink bg-mustard p-4 text-center text-ink-on-accent shadow-hard-sm">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                      {isFa ? "ضریب تغییر مقدار مواد" : "INGREDIENT SCALING FACTOR"}
+                    </p>
+                    <p dir="ltr" className="mt-1 font-mono text-4xl font-bold">
+                      {localizeDigits(`×${outcome.factor.toFixed(2)}`, isFa ? "fa" : "en")}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold">
+                      {localizeDigits(`${outcome.factor > 1 ? "+" : ""}${((outcome.factor - 1) * 100).toFixed(1)}%`, isFa ? "fa" : "en")}
+                    </p>
+                  </div>
+                  <p className="mt-4 text-sm leading-7 text-ink-soft">
+                    {isFa
+                      ? "برای برآورد اولیه، مقدار مواد رسپی را در این ضریب ضرب کن. فرض محاسبه، قالب‌های هم‌شکل با عمق یکسان است."
+                      : "For a first estimate, multiply each recipe ingredient by this factor. This assumes pans with the same shape and depth."}
+                  </p>
+                </div>
+                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                  {isFa
+                    ? "این ضریب زمان پخت را تعیین نمی‌کند. عمق قالب و ارتفاع خمیر روی زمان و بافت اثر دارند؛ پخت را جداگانه بررسی کن."
+                    : "This factor does not determine bake time. Pan depth and batter height affect timing and texture; check doneness independently."}{" "}
+                  <a
+                    href="https://www.kingarthurbaking.com/blog/2025/08/18/baking-pan-size"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-brand-deep underline underline-offset-2"
+                  >
+                    {isFa ? "منبع: کینگ آرتور" : "Source: King Arthur Baking"}
+                  </a>
+                </p>
+              </div>
             ) : outcome.type === "brew" ? (
               /* ---------------- brew read-out (coffee layout) ---------------- */
               <div className="space-y-5">
@@ -707,10 +2032,10 @@ export function CalculatorEngine({
                     </div>
                     <div>
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
-                        {isFa ? "آب" : "WATER"}
+                        {brewMethod?.key === "espresso" ? (isFa ? "نوشیدنی اسپرسو" : "ESPRESSO BEVERAGE") : (isFa ? "آب دم‌آوری" : "BREW WATER")}
                       </p>
                       <p dir="ltr" className="font-mono text-3xl font-bold text-ink sm:text-4xl">
-                        {formatWeightIn(outcome.waterG, unit)}
+                        {outcome.beverageG !== null ? formatWeightIn(outcome.beverageG, unit) : outcome.waterG !== null ? formatWeightIn(outcome.waterG, unit) : "—"}
                       </p>
                     </div>
                   </div>
@@ -719,7 +2044,7 @@ export function CalculatorEngine({
                   </p>
                 </div>
 
-                <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />
+                {def.factor && <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />}
 
                 {jump && (
                   <RecipeJump slug={jump.slug} href={jump.href} titleFa={jump.titleFa} titleEn={jump.titleEn} note={jump.note} />
@@ -813,10 +2138,12 @@ export function CalculatorEngine({
                 {/* 1) total weight read-out */}
                 <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                    {isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
+                    {def.mathKind === "starter-feed"
+                      ? isFa ? "وزن کل مخلوط پس از تغذیه" : "TOTAL MIX AFTER FEEDING"
+                      : isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
                   </p>
                   <p dir="ltr" className="mt-1 font-mono text-4xl font-bold text-ink sm:text-5xl">
-                    {formatWeightIn(outcome.totalG, unit)}
+                    {localizeDigits(formatWeightIn(outcome.totalG, unit), isFa ? "fa" : "en")}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {outcome.hydration !== undefined && (
@@ -825,14 +2152,15 @@ export function CalculatorEngine({
                       </span>
                     )}
                     <span dir="ltr" className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                      {outcome.count} × {formatWeightIn(outcome.weightG ?? 0, unit)}
-                      {factor !== 1 ? ` · ×${factor}` : ""} · {selectedLabel}
+                      {def.mathKind === "starter-feed"
+                        ? `${isFa ? "نسبت" : "RATIO"} ${localizeDigits(starterRatio.key, isFa ? "fa" : "en")}`
+                        : `${outcome.count} × ${formatWeightIn(outcome.weightG ?? 0, unit)}${factor !== 1 ? ` · ×${factor}` : ""} · ${selectedLabel}`}
                     </span>
                   </div>
                 </div>
 
                 {/* 2) shared scale multiplier */}
-                <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />
+                {def.factor && <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />}
 
                 {/* 3) shared recipe jump */}
                 {jump && (
@@ -848,9 +2176,11 @@ export function CalculatorEngine({
                     key: r.key,
                     nameFa: r.nameFa || ingredientLabel(r.key).fa,
                     nameEn: r.nameEn || ingredientLabel(r.key).en,
-                    amount: formatWeightIn(r.grams, unit),
+                    amount: localizeDigits(formatWeightIn(r.grams, unit), isFa ? "fa" : "en"),
                     sub:
-                      def.selection.shape === "db-families"
+                      def.mathKind === "starter-feed"
+                        ? `${localizeDigits(String(r.pct), isFa ? "fa" : "en")}% ${isFa ? "از وزن کل" : "OF TOTAL"}`
+                        : def.selection.shape === "db-families"
                         ? `${r.pct}%` +
                           (r.highlight ? ` · ${isFa ? "آرد پایه" : "BASE FLOUR"}` : "")
                         : showPct
@@ -859,11 +2189,82 @@ export function CalculatorEngine({
                     highlight: r.highlight,
                   }))}
                 />
+                {def.mathKind === "starter-feed" && (
+                  <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
+                    {isFa
+                      ? "این ابزار فقط مقدار وزنی مواد را می‌سازد؛ زمان آماده‌شدن استارتر به دمای محیط و وضعیت آن بستگی دارد."
+                      : "This tool calculates ingredient weights only. Starter maturity time depends on room temperature and starter health."}{" "}
+                    <a
+                      href="https://www.kingarthurbaking.com/blog/2025/03/13/sourdough-feeding-ratios"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-brand-deep underline underline-offset-2"
+                    >
+                      {isFa ? "منبع: کینگ آرتور" : "Source: King Arthur Baking"}
+                    </a>
+                  </p>
+                )}
               </div>
             )}
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+function PanSelect({
+  label,
+  value,
+  sizes,
+  onChange,
+  isFa,
+}: {
+  label: string;
+  value: string;
+  sizes: PanSize[];
+  onChange: (value: string) => void;
+  isFa: boolean;
+}) {
+  return (
+    <label className="block">
+      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)} className={cn(INPUT_CLS, "mt-1.5 appearance-none")}>
+        {sizes.map((size) => {
+          const dimensions = size.key.replace("x", " × ");
+          return (
+            <option key={size.key} value={size.key}>
+              {localizeDigits(dimensions, isFa ? "fa" : "en")} {isFa ? "سانتی‌متر" : "cm"}
+            </option>
+          );
+        })}
+      </select>
+    </label>
+  );
+}
+
+function PanSummary({
+  label,
+  size,
+  area,
+  isFa,
+}: {
+  label: string;
+  size: PanSize;
+  area: number;
+  isFa: boolean;
+}) {
+  const dimensions = localizeDigits(size.key.replace("x", " × "), isFa ? "fa" : "en");
+  const formattedArea = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 0 }).format(area);
+  return (
+    <div className="border-2 border-ink bg-surface p-4">
+      <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</p>
+      <p dir="ltr" className="mt-2 font-display text-xl font-bold text-ink">
+        {dimensions} {isFa ? "سانتی‌متر" : "cm"}
+      </p>
+      <p dir={isFa ? "rtl" : "ltr"} className="mt-1 text-sm text-ink-soft">
+        {localizeDigits(formattedArea, isFa ? "fa" : "en")} {isFa ? "سانتی‌متر مربع" : "cm²"}
+      </p>
     </div>
   );
 }

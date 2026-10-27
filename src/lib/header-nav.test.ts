@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { PRIMARY_NAV, adminHref, drawerEscapeIntent, getHeaderSubmenuItems, isNavActive, showAdminLink } from "./header-nav";
+import { CALCULATORS } from "./tools/calculator-registry";
 import { orderVerticals } from "./vertical-routes";
 
 describe("D4 — isNavActive", () => {
@@ -66,11 +67,11 @@ describe("header dropdown destinations", () => {
 
   it("lists every calculator and marks unavailable tools without a dead route", () => {
     const items = getHeaderSubmenuItems("tools", true, verticals);
-    expect(items).toHaveLength(7);
-    expect(items.find((item) => item.key === "starter-feed")).toMatchObject({ href: null, status: "به‌زودی" });
+    expect(items.filter((item) => item.calculatorIcon)).toHaveLength(CALCULATORS.length);
     expect(items.find((item) => item.key === "pizza-dough")?.href).toBe("/tools/pizza-dough");
     expect(items.find((item) => item.key === "pasta-dough")?.calculatorIcon).toBe("wheat");
     expect(items.find((item) => item.key === "coffee-ratio")?.calculatorIcon).toBe("droplets");
+    expect(items.find((item) => item.key === "production-workshop")?.href).toBe("/tools/production");
   });
 });
 

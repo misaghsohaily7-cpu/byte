@@ -15,6 +15,15 @@ import { calcPizza, calcPasta } from "./dough-math";
 import { calcCoffee, type CoffeeInputType } from "./coffee-math";
 import type { BrewMethod } from "./coffee-presets";
 import { calcScaled, type ScalerRow } from "./bread-scaler-math";
+import { calculateStarterFeed, type StarterFeedRatio } from "./starter-feed-math";
+import { calculatePanSizeFactor, panBaseArea, type PanShape, type PanSize } from "./pan-size-math";
+import { calculateRecipeSchedule, type RecipeSchedule, type RecipeScheduleInput } from "./schedule-planner-math";
+import { calculateBrineSalt, type BrineBasis } from "./brine-math";
+import { calculateYeastConversion, type YeastConversionConvention, type YeastType } from "./yeast-conversion-math";
+import { calculateHydrationAdjustment } from "./hydration-adjuster-math";
+import { convertOvenTemperature, type OvenTemperatureUnit } from "./oven-temperature-math";
+import { calculateDoughWaterTemperature, type DoughTemperatureUnit } from "./dough-temperature-math";
+import { calculateIceWater, type IceWaterUnit } from "./ice-water-math";
 
 /* ------------------------- normalized outputs ------------------------- */
 
@@ -40,7 +49,15 @@ export type EngineOutcome =
       count?: number;
       weightG?: number;
     }
-  | { type: "brew"; coffeeG: number; waterG: number; ratio: number };
+  | { type: "brew"; coffeeG: number; waterG: number | null; beverageG: number | null; ratio: number }
+  | { type: "pan-size"; shape: PanShape; from: PanSize; to: PanSize; fromArea: number; toArea: number; factor: number }
+  | { type: "schedule"; plan: RecipeSchedule }
+  | { type: "brine"; basis: BrineBasis; baseMassG: number; saltG: number; percent: number }
+  | { type: "yeast-conversion"; from: YeastType; to: YeastType; convention: YeastConversionConvention; amountG: number; targetG: number; factor: number }
+  | { type: "hydration-adjuster"; flourG: number; currentLiquidG: number; targetHydrationPct: number; currentHydrationPct: number; targetLiquidG: number; liquidChangeG: number }
+  | { type: "oven-temperature"; value: number; from: OvenTemperatureUnit; convertedValue: number; to: OvenTemperatureUnit }
+  | { type: "dough-temperature"; targetDoughTemp: number; roomTemp: number; flourTemp: number; frictionFactor: number; prefermentTemp?: number | null; unit: DoughTemperatureUnit; waterTemp: number; factorCount: 3 | 4; waterStatus: "below-freezing" | "above-boiling" | "usable-range" }
+  | { type: "ice-water"; totalWaterG: number; tapTemperature: number; targetTemperature: number; unit: IceWaterUnit; status: "ready" | "below-freezing" | "tap-too-cold"; iceG: number; tapWaterG: number };
 
 /* ----------------------------- dispatch ------------------------------- */
 
@@ -74,7 +91,71 @@ export interface BrewRatioArgs {
   factor: number;
 }
 
-export type EngineArgs = BakersDoughArgs | FlourRatioArgs | BrewRatioArgs;
+export interface StarterFeedArgs {
+  mathKind: "starter-feed";
+  totalG: number;
+  ratio: StarterFeedRatio;
+}
+
+export interface PanSizeArgs {
+  mathKind: "pan-size";
+  shape: PanShape;
+  from: PanSize;
+  to: PanSize;
+}
+
+export interface SchedulePlannerArgs extends RecipeScheduleInput {
+  mathKind: "schedule-planner";
+}
+
+export interface BrinePercentArgs {
+  mathKind: "brine-percent";
+  waterG: number;
+  produceG: number;
+  percent: number;
+  basis: BrineBasis;
+}
+
+export interface YeastConversionArgs {
+  mathKind: "yeast-conversion";
+  amountG: number;
+  from: YeastType;
+  to: YeastType;
+  convention: YeastConversionConvention;
+}
+
+export interface HydrationAdjusterArgs {
+  mathKind: "hydration-adjuster";
+  flourG: number;
+  currentLiquidG: number;
+  targetHydrationPct: number;
+}
+
+export interface OvenTemperatureArgs {
+  mathKind: "oven-temperature";
+  value: number;
+  from: OvenTemperatureUnit;
+}
+
+export interface DoughTemperatureArgs {
+  mathKind: "dough-temperature";
+  targetDoughTemp: number;
+  roomTemp: number;
+  flourTemp: number;
+  frictionFactor: number;
+  prefermentTemp?: number | null;
+  unit: DoughTemperatureUnit;
+}
+
+export interface IceWaterArgs {
+  mathKind: "ice-water";
+  totalWaterG: number;
+  tapTemperature: number;
+  targetTemperature: number;
+  unit: IceWaterUnit;
+}
+
+export type EngineArgs = BakersDoughArgs | FlourRatioArgs | BrewRatioArgs | StarterFeedArgs | PanSizeArgs | SchedulePlannerArgs | BrinePercentArgs | YeastConversionArgs | HydrationAdjusterArgs | OvenTemperatureArgs | DoughTemperatureArgs | IceWaterArgs;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -158,7 +239,66 @@ export function runEngine(args: EngineArgs): EngineOutcome | null {
     }
     case "brew-ratio": {
       const r = calcCoffee(args.method, args.ratio, args.direction, args.amountG, args.factor);
-      return { type: "brew", coffeeG: r.coffeeG, waterG: r.waterG, ratio: r.ratio };
+      return { type: "brew", coffeeG: r.coffeeG, waterG: r.waterG, beverageG: r.beverageG, ratio: r.ratio };
+    }
+    case "starter-feed": {
+      const result = calculateStarterFeed(args.totalG, args.ratio);
+      if (!result) return null;
+      const rows = [
+        { key: "seed", nameFa: "استارتر", nameEn: "Seed starter", grams: result.seedG },
+        { key: "flour", nameFa: "آرد", nameEn: "Flour", grams: result.flourG },
+        { key: "water", nameFa: "آب", nameEn: "Water", grams: result.waterG },
+      ];
+      return {
+        type: "grid",
+        totalG: result.totalG,
+        rows: rows.map((row) => ({
+          ...row,
+          pct: round1((row.grams / result.totalG) * 100),
+          highlight: row.key === "seed",
+        })),
+      };
+    }
+    case "pan-size": {
+      const factor = calculatePanSizeFactor(args.shape, args.from, args.to);
+      if (factor === null) return null;
+      return {
+        type: "pan-size",
+        shape: args.shape,
+        from: args.from,
+        to: args.to,
+        fromArea: panBaseArea(args.shape, args.from),
+        toArea: panBaseArea(args.shape, args.to),
+        factor,
+      };
+    }
+    case "schedule-planner": {
+      const plan = calculateRecipeSchedule(args);
+      return plan ? { type: "schedule", plan } : null;
+    }
+    case "brine-percent": {
+      const result = calculateBrineSalt(args);
+      return result ? { type: "brine", ...result } : null;
+    }
+    case "yeast-conversion": {
+      const result = calculateYeastConversion(args);
+      return result ? { type: "yeast-conversion", ...result } : null;
+    }
+    case "hydration-adjuster": {
+      const result = calculateHydrationAdjustment(args);
+      return result ? { type: "hydration-adjuster", ...result } : null;
+    }
+    case "oven-temperature": {
+      const result = convertOvenTemperature(args.value, args.from);
+      return result ? { type: "oven-temperature", ...result } : null;
+    }
+    case "dough-temperature": {
+      const result = calculateDoughWaterTemperature(args);
+      return result ? { type: "dough-temperature", ...result } : null;
+    }
+    case "ice-water": {
+      const result = calculateIceWater(args);
+      return result ? { type: "ice-water", ...result } : null;
     }
   }
 }
