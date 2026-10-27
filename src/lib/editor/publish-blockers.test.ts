@@ -18,7 +18,7 @@ const completeVariation = {
   ],
   targetPieces: 4,
   targetWeightPerPieceG: 220,
-  steps: [{ text_fa: "خمیر کنید" }, { text_fa: "پخت" }],
+  steps: [{ text_fa: "خمیر کنید", text_en: "Knead" }, { text_fa: "پخت", text_en: "Bake" }],
 };
 
 describe("Rail E1 — calculatePublishBlockers", () => {
@@ -68,12 +68,12 @@ describe("Rail E1 — calculatePublishBlockers", () => {
       titleEn: "y",
       variation: { ...completeVariation, steps: [{ text_fa: "" }, { text_fa: null }] },
     }));
-    expect(b).toContain("≥1 step with text");
+    expect(b).toContain("all steps need FA + EN");
   });
 
   it("no variation selected → every variation-level blocker (null-safe)", () => {
     const b = blockerLabels(calculatePublishBlockers({ titleFa: "", titleEn: "", variation: null }));
-    expect(b).toEqual(["FA title", "EN title", "≥1 flour in formula", "target (pieces×weight or total)", "≥1 step with text"]);
+    expect(b).toEqual(["FA title", "EN title", "≥1 flour in formula", "target (pieces×weight or total)", "all steps need FA + EN"]);
   });
 
   it("multiple problems accumulate in the documented order", () => {
@@ -99,11 +99,11 @@ describe("Rail E1 — calculatePublishBlockers", () => {
     expect(blockerLabels(calculatePublishBlockers({ titleFa: "x", titleEn: "y", variation: { ...ratio, targetWeightPerPieceG: 0 } }))).toContain("ratio scale weight");
   });
 
-  it("accepts an English-only instruction, matching the server gate", () => {
-    expect(calculatePublishBlockers({
+  it("blocks publishing when any step is missing either language", () => {
+    expect(blockerLabels(calculatePublishBlockers({
       titleFa: "x", titleEn: "y",
       variation: { ...completeVariation, steps: [{ text_en: "Bake until done" }] },
-    })).toEqual([]);
+    }))).toContain("all steps need FA + EN");
   });
 });
 

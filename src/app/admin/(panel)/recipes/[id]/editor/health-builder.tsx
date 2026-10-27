@@ -149,6 +149,8 @@ export function HealthBuilder({
         amount: f.bakersPct, // standard mode: the AMOUNT lives in this column
         unit: f.unit ?? "g",
         densityGperMl: f.ingredient?.densityGperMl,
+        cupWeightG: f.ingredient?.cupWeightG,
+        pieceWeightG: f.ingredient?.pieceWeightG,
       }),
       {
         caloriesPer100g: f.ingredient?.caloriesPer100g,

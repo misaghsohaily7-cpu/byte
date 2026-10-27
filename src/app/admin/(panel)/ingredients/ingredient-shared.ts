@@ -20,6 +20,8 @@ export type IngredientRow = {
   foodonId: string | null;
   gtin: string | null;
   densityGperMl: number | null;
+  cupWeightG?: number | null;
+  pieceWeightG?: number | null;
   defaultGroupJson: Record<string, string> | null;
   verticalIds: string[];
   allergenTagSlugs: string[];
@@ -68,6 +70,8 @@ export type EditDraft = {
   foodonId: string;
   gtin: string;
   density: string;
+  cupWeight?: string;
+  pieceWeight?: string;
   verticalIds: string[];
   allergenTagSlugs: string[];
   dietaryTagSlugs: string[];
@@ -104,6 +108,8 @@ export function toDraft(g: IngredientRow, dietarySlugs: Set<string>): EditDraft 
     foodonId: g.foodonId ?? "",
     gtin: g.gtin ?? "",
     density: g.densityGperMl == null ? "" : String(g.densityGperMl),
+    cupWeight: g.cupWeightG == null ? "" : String(g.cupWeightG),
+    pieceWeight: g.pieceWeightG == null ? "" : String(g.pieceWeightG),
     verticalIds: [...g.verticalIds],
     allergenTagSlugs: [...g.allergenTagSlugs],
     dietaryTagSlugs: g.tagSlugs.filter((s) => dietarySlugs.has(s)),
@@ -140,6 +146,8 @@ export function patchPayloadFromDraft(d: EditDraft) {
     foodonId: d.foodonId.trim() || null,
     gtin: d.gtin.trim() || null,
     densityGperMl: d.density.trim() === "" ? null : Number(d.density),
+    cupWeightG: numOrNull(d.cupWeight ?? ""),
+    pieceWeightG: numOrNull(d.pieceWeight ?? ""),
     verticalIds: d.verticalIds,
     allergenTagSlugs: d.allergenTagSlugs,
     dietaryTagSlugs: d.dietaryTagSlugs,
@@ -168,6 +176,9 @@ export type CreateFormState = {
   type: string;
   waterFactor: string;
   unit: string;
+  density: string;
+  cupWeight: string;
+  pieceWeight: string;
 };
 
 export const EMPTY_CREATE: CreateFormState = {
@@ -176,6 +187,9 @@ export const EMPTY_CREATE: CreateFormState = {
   type: "flour",
   waterFactor: "1.0",
   unit: "g",
+  density: "",
+  cupWeight: "",
+  pieceWeight: "",
 };
 
 /** create → POST body (the shell owns the fetch; the shape is pinned here) */
@@ -186,5 +200,8 @@ export function createPayloadFromState(s: CreateFormState) {
     type: s.type,
     waterFactor: toNumber(s.waterFactor),
     unit: s.unit.trim() || null,
+    densityGperMl: numOrNull(s.density),
+    cupWeightG: numOrNull(s.cupWeight),
+    pieceWeightG: numOrNull(s.pieceWeight),
   };
 }

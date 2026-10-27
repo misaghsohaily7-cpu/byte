@@ -88,3 +88,5 @@ download/
 !/public/uploads/.gitkeep
 
 /.next-performance/
+
+/.next-preview/

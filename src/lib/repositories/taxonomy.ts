@@ -48,6 +48,8 @@ export type IngredientWithUsage = {
   foodonId: string | null;
   gtin: string | null;
   densityGperMl: number | null;
+  cupWeightG: number | null;
+  pieceWeightG: number | null;
   defaultGroupJson: Record<string, string> | null;
   verticalIds: string[];
   allergenTagSlugs: string[];
@@ -73,6 +75,8 @@ export type IngredientOntologyWrite = {
   foodonId?: string | null;
   gtin?: string | null;
   densityGperMl?: number | null;
+  cupWeightG?: number | null;
+  pieceWeightG?: number | null;
   defaultGroupJson?: Record<string, string> | null;
   verticalIds?: string[];
   allergenTagSlugs?: string[];
@@ -95,6 +99,8 @@ async function resolveOntology(input: IngredientOntologyWrite) {
     foodonId?: string | null;
     gtin?: string | null;
     densityGperMl?: number | null;
+    cupWeightG?: number | null;
+    pieceWeightG?: number | null;
     defaultGroupJson?: Record<string, string> | null;
     verticalConnect?: { id: string }[];
     allergenConnect?: { id: string }[];
@@ -103,6 +109,8 @@ async function resolveOntology(input: IngredientOntologyWrite) {
   if (input.foodonId !== undefined) out.foodonId = nz(input.foodonId);
   if (input.gtin !== undefined) out.gtin = nz(input.gtin);
   if (input.densityGperMl !== undefined) out.densityGperMl = input.densityGperMl;
+  if (input.cupWeightG !== undefined) out.cupWeightG = input.cupWeightG;
+  if (input.pieceWeightG !== undefined) out.pieceWeightG = input.pieceWeightG;
   if (input.defaultGroupJson !== undefined) {
     out.defaultGroupJson = input.defaultGroupJson
       ? pruneDefaultGroups(input.defaultGroupJson, INGREDIENT_GROUP_VOCAB)
@@ -147,6 +155,8 @@ export function ontologyPatch(
   if (o.foodonId !== undefined) patch.foodonId = o.foodonId;
   if (o.gtin !== undefined) patch.gtin = o.gtin;
   if (o.densityGperMl !== undefined) patch.densityGperMl = o.densityGperMl;
+  if (o.cupWeightG !== undefined) patch.cupWeightG = o.cupWeightG;
+  if (o.pieceWeightG !== undefined) patch.pieceWeightG = o.pieceWeightG;
   if (o.defaultGroupJson !== undefined) patch.defaultGroupJson = o.defaultGroupJson;
   const rel =
     mode === "create"
@@ -171,6 +181,8 @@ const ONT_ING_SELECT = {
   foodonId: true,
   gtin: true,
   densityGperMl: true,
+  cupWeightG: true,
+  pieceWeightG: true,
   defaultGroupJson: true,
   // ONT3b — the nutrition panel + its provenance (NULL until filled; G1)
   caloriesPer100g: true,
@@ -196,6 +208,8 @@ type OntIngredientRow = {
   foodonId: string | null;
   gtin: string | null;
   densityGperMl: number | null;
+  cupWeightG: number | null;
+  pieceWeightG: number | null;
   defaultGroupJson: unknown;
   caloriesPer100g: number | null;
   proteinPer100g: number | null;
@@ -222,6 +236,8 @@ function mapIngredientRow(g: OntIngredientRow): IngredientWithUsage {
     foodonId: g.foodonId,
     gtin: g.gtin,
     densityGperMl: g.densityGperMl,
+    cupWeightG: g.cupWeightG,
+    pieceWeightG: g.pieceWeightG,
     defaultGroupJson:
       g.defaultGroupJson && typeof g.defaultGroupJson === "object"
         ? pruneDefaultGroups(g.defaultGroupJson, INGREDIENT_GROUP_VOCAB)

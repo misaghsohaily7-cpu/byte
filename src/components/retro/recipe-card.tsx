@@ -10,6 +10,7 @@ import { SpecBadge } from "@/components/retro/spec-badge";
 import { TagChip } from "@/components/retro/tag-chip";
 import { KcalBadge } from "@/components/recipe/recipe-nutrition";
 import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
 import { Surface } from "@/components/ui/surface";
 import { FavoriteButton } from "@/components/retro/favorite-button";
@@ -43,10 +44,10 @@ export function RecipeCard({
       {...color.data}
       variant="raised"
       interactive
-      className="recipe-card group relative flex flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors"
+      className="recipe-card group relative flex h-full min-w-0 flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors"
     >
       {/* D1 — never a placeholder/"Z" logo on public: a vertical-tinted panel */}
-      <Link href={`/recipes/${recipe.slug}`} aria-label={isFa ? recipe.title_fa : recipe.title_en}>
+      <Link href={`/recipes/${recipe.slug}`} aria-label={isFa ? recipe.title_fa : recipe.title_en} className="block w-full min-w-0">
         {isPlaceholderImage(recipe.image) ? (
           <div
             {...color.data}
@@ -64,10 +65,10 @@ export function RecipeCard({
         )}
       </Link>
       <FavoriteButton slug={recipe.slug} type="recipe" />
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex min-w-0 flex-1 flex-col p-4">
         <Link
           href={`/recipes/${recipe.slug}`}
-          className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+          className="flex min-w-0 flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
         >
         {/* world + category rail */}
         <div className="flex items-center justify-between gap-2">
@@ -83,7 +84,7 @@ export function RecipeCard({
           </span>
         </div>
 
-        <h3 className="mt-3 font-display text-xl font-bold leading-snug">
+        <h3 className="mt-3 line-clamp-2 min-h-14 font-display text-xl font-bold leading-7">
           {isFa ? recipe.title_fa : recipe.title_en}
         </h3>
         <p className="body-fa mt-2 line-clamp-2 flex-1 text-ink-soft">
@@ -93,7 +94,10 @@ export function RecipeCard({
         <div className="mt-4 flex flex-wrap gap-2">
           {/* D1 — hide the kcal chip entirely when NOTHING has nutrition data */}
           {nutrition && nutrition.coverage.covered > 0 && <KcalBadge summary={nutrition} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} />}
-          <SpecBadge label={t(ui, "time_label")} value={`${recipe.prep_min + recipe.cook_min}′`} />
+          <SpecBadge
+            label={t(ui, "time_label")}
+            value={formatRecipeDuration(recipe.prep_min + recipe.cook_min, isFa)}
+          />
           <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
           <SpecBadge
             label={t(ui, "variations_label")}

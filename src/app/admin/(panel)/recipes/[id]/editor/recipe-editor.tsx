@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { defaultMeasureMode } from "@/lib/units";
+import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import { PickMediaButton } from "@/components/admin/media-picker";
 import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affordances";
 import dynamic from "next/dynamic";
@@ -154,6 +155,7 @@ export function RecipeEditor({
     relatedRecipeIds: initialRecipe.relatedRecipeIds,
     relatedArticleIds: initialRecipe.relatedArticleIds,
     relatedProductIds: initialRecipe.relatedProductIds,
+    relatedToolIds: initialRecipe.relatedToolIds,
   });
   const [seo, setSeo] = useState({
     metaTitleFa: initialRecipe.metaTitleFa ?? "",
@@ -187,6 +189,7 @@ export function RecipeEditor({
   const [publishing, setPublishing] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [tagInput, setTagInput] = useState("");
+  const [relationSearch, setRelationSearch] = useState<Record<string, string>>({});
 
   /* ── UNIFIED QUANTITY MODEL — vertical switch → mode sync ──
      Changing the world (BASE tab) re-applies each variation's default
@@ -341,6 +344,7 @@ export function RecipeEditor({
         relatedRecipeIds: base.relatedRecipeIds,
         relatedArticleIds: base.relatedArticleIds,
         relatedProductIds: base.relatedProductIds,
+        relatedToolIds: base.relatedToolIds,
       } : {
         titleFa: base.titleFa.trim(),
         titleEn: base.titleEn.trim(),
@@ -362,6 +366,7 @@ export function RecipeEditor({
         relatedRecipeIds: base.relatedRecipeIds,
         relatedArticleIds: base.relatedArticleIds,
         relatedProductIds: base.relatedProductIds,
+        relatedToolIds: base.relatedToolIds,
       },
       ...(!embedded ? { seo: {
         metaTitleFa: seo.metaTitleFa || null,
@@ -815,12 +820,17 @@ export function RecipeEditor({
             ] as const).map(([key, label, lightKey, field, titleOf]) => {
               const selectedIds = base[field];
               const setSelected = (ids: string[]) => setBase((b) => ({ ...b, [field]: ids }));
+              const query = relationSearch[key] ?? "";
+              const available = (registries?.[lightKey] ?? []).filter((x) =>
+                x.id !== initialRecipe.id && x.slug !== base.slug && !selectedIds.includes(x.slug) && !selectedIds.includes(x.id) &&
+                `${titleOf(x as never)} ${x.slug}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+              );
               return (
                 <div key={key} className="space-y-1.5">
                   <Label className={labelCls}>{label}</Label>
                   <div className="flex flex-wrap gap-1.5">
                     {selectedIds.map((rid) => {
-                      const item = (registries?.[lightKey] ?? []).find((x) => x.id === rid);
+                      const item = (registries?.[lightKey] ?? []).find((x) => x.slug === rid || x.id === rid);
                       return (
                         <span key={rid} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
                           <span dir="rtl">{item ? titleOf(item as never) : rid}</span>
@@ -830,20 +840,35 @@ export function RecipeEditor({
                     })}
                     {selectedIds.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
                   </div>
+                  <Input
+                    value={query}
+                    onChange={(event) => setRelationSearch((current) => ({ ...current, [key]: event.target.value }))}
+                    aria-label={`Search ${label}`}
+                    placeholder="Search by name or slug…"
+                    className="h-9 border-2 border-ink bg-cream font-mono text-xs"
+                  />
                   <Select
-                    onValueChange={(rid) => { if (rid && !selectedIds.includes(rid)) setSelected([...selectedIds, rid]); }}
+                    onValueChange={(rid) => {
+                      if (rid && !selectedIds.includes(rid)) setSelected([...selectedIds, rid]);
+                      setRelationSearch((current) => ({ ...current, [key]: "" }));
+                    }}
                     value=""
                   >
                     <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs"><SelectValue placeholder="+ add…" /></SelectTrigger>
                     <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
-                      {(registries?.[lightKey] ?? []).filter((x) => x.id !== initialRecipe.id && !selectedIds.includes(x.id)).map((x) => (
-                        <SelectItem key={x.id} value={x.id}>{titleOf(x as never)}</SelectItem>
+                      {available.map((x) => (
+                        <SelectItem key={x.id} value={x.slug}>{titleOf(x as never)}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
+                  {query.trim() && available.length === 0 && <p className="font-mono text-[10px] text-ink-soft">No matches.</p>}
                 </div>
               );
             })}
+            <RelatedToolsPicker
+              selected={base.relatedToolIds}
+              onChange={(relatedToolIds) => setBase((b) => ({ ...b, relatedToolIds }))}
+            />
           </div>
         </div>
       )}
@@ -1008,9 +1033,16 @@ export function RecipeEditor({
             ] as const).map(([key, label, lightKey, selectedIds, titleOf]) => (
               <div key={key} className="space-y-1.5">
                 <Label className={labelCls}>{label}</Label>
+                <Input
+                  value={relationSearch[`links-${key}`] ?? ""}
+                  onChange={(event) => setRelationSearch((current) => ({ ...current, [`links-${key}`]: event.target.value }))}
+                  aria-label={`Search ${label}`}
+                  placeholder="Search by name or slug…"
+                  className="h-9 border-2 border-ink bg-cream font-mono text-xs"
+                />
                 <div className="flex flex-wrap gap-1.5">
                   {selectedIds.map((rid) => {
-                    const item = (registries?.[lightKey] ?? []).find((x) => x.id === rid);
+                    const item = (registries?.[lightKey] ?? []).find((x) => x.slug === rid || x.id === rid);
                     return (
                       <span key={rid} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
                         <span dir="rtl">{item ? titleOf(item as never) : rid}</span>
@@ -1038,6 +1070,7 @@ export function RecipeEditor({
                       if (cur.includes(rid)) return b;
                       return { ...b, [field]: [...cur, rid] };
                     });
+                    setRelationSearch((current) => ({ ...current, [`links-${key}`]: "" }));
                   }}
                   value=""
                 >
@@ -1046,14 +1079,20 @@ export function RecipeEditor({
                   </SelectTrigger>
                   <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
                     {(registries?.[lightKey] ?? [])
-                      .filter((x) => x.id !== initialRecipe.id && !selectedIds.includes(x.id))
+                      .filter((x) => x.id !== initialRecipe.id && x.slug !== base.slug && !selectedIds.includes(x.slug) && !selectedIds.includes(x.id))
+                      .filter((x) => `${titleOf(x as never)} ${x.slug}`.toLocaleLowerCase().includes((relationSearch[`links-${key}`] ?? "").trim().toLocaleLowerCase()))
                       .map((x) => (
-                        <SelectItem key={x.id} value={x.id}>{titleOf(x as never)}</SelectItem>
+                        <SelectItem key={x.id} value={x.slug}>{titleOf(x as never)}</SelectItem>
                       ))}
                   </SelectContent>
                 </Select>
+                {(relationSearch[`links-${key}`] ?? "").trim() && !(registries?.[lightKey] ?? []).some((x) => x.id !== initialRecipe.id && x.slug !== base.slug && !selectedIds.includes(x.slug) && !selectedIds.includes(x.id) && `${titleOf(x as never)} ${x.slug}`.toLocaleLowerCase().includes((relationSearch[`links-${key}`] ?? "").trim().toLocaleLowerCase())) && <p className="font-mono text-[10px] text-ink-soft">No matches.</p>}
               </div>
             ))}
+            <RelatedToolsPicker
+              selected={base.relatedToolIds}
+              onChange={(relatedToolIds) => setBase((b) => ({ ...b, relatedToolIds }))}
+            />
             <div className="border-t-2 border-line pt-3">
               <Button
                 variant="outline"
@@ -1302,6 +1341,48 @@ export function RecipeEditor({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function RelatedToolsPicker({
+  selected,
+  onChange,
+}: {
+  selected: string[];
+  onChange: (slugs: string[]) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const tools = CALCULATORS.filter((tool) => tool.status === "live");
+  const available = tools.filter((tool) =>
+    !selected.includes(tool.slug) && `${tool.nameFa} ${tool.nameEn} ${tool.slug}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+  );
+  return (
+    <div className="space-y-1.5">
+      <Label className="font-mono text-xs uppercase tracking-wider">Related tools</Label>
+      <div className="flex flex-wrap gap-1.5">
+        {selected.map((slug) => {
+          const tool = tools.find((item) => item.slug === slug);
+          return (
+            <span key={slug} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+              <span dir="auto">{tool?.nameFa ?? slug}</span>
+              <button type="button" aria-label={`remove related tool ${slug}`} onClick={() => onChange(selected.filter((item) => item !== slug))} className="font-mono text-[10px] text-brand-deep hover:text-brand">✕</button>
+            </span>
+          );
+        })}
+        {selected.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
+      </div>
+      <Input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search related tools" placeholder="Search active tools…" className="h-9 border-2 border-ink bg-cream font-mono text-xs" />
+      <Select value="" onValueChange={(slug) => { if (slug && !selected.includes(slug)) onChange([...selected, slug]); setQuery(""); }}>
+        <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs"><SelectValue placeholder="+ add live tool…" /></SelectTrigger>
+        <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
+          {available.map((tool) => (
+            <SelectItem key={tool.slug} value={tool.slug}>{tool.nameFa} — {tool.nameEn}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {query.trim() && available.length === 0 && <p className="font-mono text-[10px] text-ink-soft">No matches.</p>}
+      <p className="font-mono text-[10px] leading-5 text-ink-soft">Only active tools can be selected. Selection order is preserved.</p>
     </div>
   );
 }

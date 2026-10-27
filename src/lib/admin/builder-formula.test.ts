@@ -318,7 +318,7 @@ describe("groupOfIngredient — cooking vocabulary", () => {
     expect(groupsForVertical("bakery")).toBe(BAKERY_GROUPS);
   });
   it("the kitchen unit palette exists in the units registry", () => {
-    expect(COOKING_UNIT_KEYS).toEqual(["g", "ml", "piece", "cup", "tsp", "tbsp"]);
+    expect(COOKING_UNIT_KEYS).toEqual(["g", "kg", "oz", "lb", "ml", "l", "tsp", "tbsp", "cup", "cup_us", "cup_metric", "fl_oz", "piece", "slice"]);
     for (const u of COOKING_UNIT_KEYS) expect(u in UNITS).toBe(true);
   });
 });
@@ -330,24 +330,25 @@ describe("kitchen Σ-WEIGHT math — the ONE documented rule", () => {
         { amount: 600, unit: "g" },
         { amount: 300, unit: "g" },
       ]),
-    ).toEqual({ totalG: 900, countOnly: 0 });
+    ).toEqual({ totalG: 900, countOnly: 0, unresolved: 0, approximate: false });
   });
   it("volume × registry density: 100 ml oil @0.92 → 92 g", () => {
     expect(kitchenGramsOf({ amount: 100, unit: "ml", densityGperMl: 0.92 })).toBeCloseTo(92, 6);
   });
-  it("volume without a curated density is water-equivalent: 250 ml → 250 g", () => {
-    expect(kitchenGramsOf({ amount: 250, unit: "ml", densityGperMl: null })).toBe(250);
+  it("volume without curated density stays unresolved instead of becoming water-equivalent", () => {
+    expect(kitchenGramsOf({ amount: 250, unit: "ml", densityGperMl: null })).toBeNull();
+    expect(kitchenSummary([{ amount: 250, unit: "ml" }])).toEqual({ totalG: 0, countOnly: 0, unresolved: 1, approximate: false });
   });
-  it("spoon/cup volume uses the registry water basis: 2 tsp → 10 g, 1 cup → 240 g", () => {
-    expect(kitchenGramsOf({ amount: 2, unit: "tsp" })).toBe(10);
-    expect(kitchenGramsOf({ amount: 1, unit: "cup" })).toBe(240);
+  it("volume units need ingredient density or a specific cup portion weight", () => {
+    expect(kitchenGramsOf({ amount: 2, unit: "tsp", densityGperMl: 1 })).toBe(10);
+    expect(kitchenGramsOf({ amount: 1, unit: "cup", cupWeightG: 125 })).toBe(125);
   });
   it("COUNT rows are EXCLUDED and disclosed, never silently grammed", () => {
     const s = kitchenSummary([
       { amount: 450, unit: "g" },
       { amount: 3, unit: "piece" },
     ]);
-    expect(s).toEqual({ totalG: 450, countOnly: 1 });
+    expect(s).toEqual({ totalG: 450, countOnly: 1, unresolved: 0, approximate: false });
   });
   it("per serving: Σ 900 ÷ 4 → '225 g'", () => {
     expect(perServingChip(900, 4)).toBe("225 g");

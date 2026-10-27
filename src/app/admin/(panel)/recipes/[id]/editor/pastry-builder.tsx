@@ -37,6 +37,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import {
   computeBreadTotals,
@@ -171,7 +172,7 @@ export function PastryBuilder({
       ? (selected.bakingProfile as BakeProfile)
       : null;
   const ovenChip = bake?.tempC || bake?.timeMin
-    ? `oven ${bake.tempC ?? "—"}°C · ${bake.timeMin ?? "—"}m`
+    ? `oven ${bake.tempC ?? "—"}°C · ${typeof bake.timeMin === "number" ? formatRecipeDuration(bake.timeMin, false) : "—"}`
     : "oven —";
 
   /* ── the world-aware add list (UI1: the search picker owns the scoped list
@@ -792,7 +793,7 @@ export function PastryBuilder({
                   ["total mass", totals.totalDoughG > 0 ? `${totals.totalDoughG.toFixed(0)}g` : "—", true],
                   ["yield count", String(selected.targetPieces), true],
                   ["per piece", totals.perPieceG !== null ? `${totals.perPieceG.toFixed(0)}g` : "—", true],
-                  ["oven", bake?.tempC ? `${bake.tempC}°C · ${bake.timeMin ?? "—"}m` : "—", true],
+                  ["oven", bake?.tempC ? `${bake.tempC}°C · ${typeof bake.timeMin === "number" ? formatRecipeDuration(bake.timeMin, false) : "—"}` : "—", true],
                 ] as const).map(([label, value, ok]) => (
                   <div key={label} className={cn("border p-2", ok ? "border-cream/25" : "border-brand")}>
                     <p className="font-mono text-[9px] uppercase tracking-wider text-cream/50">{label}</p>

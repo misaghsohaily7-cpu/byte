@@ -29,9 +29,9 @@ export function StepImagePicker({
             type="button"
             aria-label="remove step image"
             onClick={onRemove}
-            className="absolute end-1 top-1 border-2 border-ink bg-cream p-0.5"
+            className="pressable-sm absolute end-1 top-1 flex size-11 items-center justify-center border-2 border-ink bg-cream text-brand-deep shadow-hard-xs transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <X className="h-3 w-3" aria-hidden />
+            <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
       ) : (

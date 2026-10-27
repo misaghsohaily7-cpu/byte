@@ -12,6 +12,7 @@ import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
 import { Input } from "@/components/ui/input";
+import { SearchSuggestions } from "@/components/search/search-suggestions";
 import { ByteBrandLogo } from "@/components/brand/byte-brand-logo";
 import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
 import { cn } from "@/lib/utils";
@@ -156,6 +157,8 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchTriggerRef = useRef<HTMLButtonElement>(null);
+  const searchFormRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -203,6 +206,28 @@ export function Header() {
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
   }, [searchOpen]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        (searchFormRef.current?.contains(target) || searchTriggerRef.current?.contains(target))
+      ) return;
+      setSearchOpen(false);
+      setSearchQuery("");
+    };
+
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+  }, [searchOpen]);
+
+  useEffect(() => {
+    setSearchOpen(false);
+    setSearchQuery("");
+  }, [pathname]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -295,6 +320,7 @@ export function Header() {
 
               <button
                 type="button"
+                ref={searchTriggerRef}
                 onClick={() => (searchOpen ? closeSearch() : openSearch())}
                 aria-label={t(ui, "search")}
                 aria-expanded={searchOpen}
@@ -307,6 +333,7 @@ export function Header() {
 
               <form
                 id="header-search"
+                ref={searchFormRef}
                 onSubmit={submitSearch}
                 role="search"
                 hidden={!searchOpen}
@@ -328,11 +355,17 @@ export function Header() {
                     type="button"
                     onClick={closeSearch}
                     aria-label={t(searchUi, "clear")}
-                    className="shrink-0 text-ink-soft hover:text-brand"
+                    className="pressable-sm m-0.5 flex size-11 shrink-0 items-center justify-center border-2 border-ink bg-surface text-brand-deep shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <ByteIcon name="close" className="h-6 w-6" />
                   </button>
                 </div>
+                <SearchSuggestions
+                  query={searchQuery}
+                  isFa={isFa}
+                  onSelect={closeSearch}
+                  className="mx-auto max-w-6xl"
+                />
               </form>
 
               <AccountMenu

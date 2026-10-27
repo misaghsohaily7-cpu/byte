@@ -64,7 +64,7 @@ describe("Rail E3 — StepsWizard SSR contract", () => {
     // not SSR-reachable) — so the guard is pinned at its oracle (above) and
     // this asserts the wizard still renders its card structure + incomplete flag.
     const out = html();
-    expect(out).toContain("incomplete — FA text blocks publish");
+    expect(out).toContain("incomplete — FA + EN text required");
     expect(out).toContain("set cards");
   });
 });

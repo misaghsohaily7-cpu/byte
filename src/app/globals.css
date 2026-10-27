@@ -167,6 +167,7 @@
   --color-surface: #fffdf6;
   --color-surface-dim: #ede4cd;
   --color-ink: #211a12;
+  --color-frame: #211a12;
   /* Fixed dark ink for bright fills such as mustard in both themes. */
   --color-ink-on-accent: #211a12;
   --color-ink-soft: #5c5344;
@@ -429,45 +430,103 @@ html[lang="fa"] {
 }
 
 /* ------------------------------------------------------------------ */
-/* THEME SCOPES — R6 STEP A (dark CRT mode + admin force-light)         */
-/* The LIGHT identity stays the byte-identical baseline.                */
-/* [data-theme="dark"] re-points ONLY the @theme color tokens: every    */
-/* utility, the shadcn bridge and the hard shadows follow on their own  */
-/* (they all reference var(--color-*)). No component hardcodes colors.  */
+/* THEME SCOPES — warm-night mode + admin force-light.                 */
+/* The LIGHT identity stays the baseline. Dark mode uses warm, softened */
+/* surfaces and text while keeping the BYTE accent palette recognizable. */
 /* ------------------------------------------------------------------ */
-/* THE WARM NIGHT PALETTE (R6 owner revision) — "a warm bakery at 11pm:
-   soft amber lighting, quiet, inviting" — NOT a hacker terminal.
-   bg #1A1612 · surface #241E18 · surface-alt #2E261E · text #EFE6D8 ·
-   text-soft #A89A87 · line #3A322A · accent/amber #E8B04B.
-   Mustard #F2B72E keeps its identity; red and crust are lifted slightly
-   where text contrast needs it on dark surfaces.
-   Phosphor green, scanlines and mono glow are gone for good.        */
+/* WARM NIGHT PALETTE — cocoa rather than black, warm paper-like text,   */
+/* and toned-down accents. The contrast stays readable without a stark   */
+/* white-on-black feel.                                                 */
 [data-theme="dark"] {
-  --color-cream: #1a1612; /* page background — warm brown-black */
-  --color-surface: #241e18; /* cards — dark warm cream */
-  --color-surface-dim: #2e261e; /* hover / dim fill (surface-alt) */
-  --color-ink: #efe6d8; /* primary text — warm cream-white; borders + hard shadows invert */
-  --color-ink-soft: #a89a87; /* soft text — warm beige */
-  --color-line: #3a322a;
-  --color-brand: #f06a50; /* lifted for readable text accents on dark surfaces */
-  --color-brand-deep: #f06a50; /* lifted for dark-bg contrast */
-  --color-mustard: #f2b72e; /* unchanged (owner) */
-  --color-leaf: #35b267;
-  --color-leaf-deep: #2e9c5c;
-  --color-crust: #c99a6e; /* warm crust accent with AA contrast on dark cards */
-  --color-olive: #96944c;
+  --color-cream: #29241f;
+  --color-surface: #332c25;
+  --color-surface-dim: #3d342b;
+  --color-ink: #cfc4b4;
+  --color-frame: #685b4d;
+  --color-ink-soft: #aa9d8b;
+  --color-line: #51463b;
+  --color-brand: #d97964;
+  --color-brand-deep: #d97964;
+  --color-mustard: #d8aa49;
+  --color-leaf: #6b9f79;
+  --color-leaf-deep: #5f9470;
+  --color-crust: #b18b68;
+  --color-olive: #a19c65;
 
   /* warm night accent — the amber that replaced phosphor */
-  --color-amber: #e8b04b;
-  --color-amber-dim: #8a6a34;
+  --color-amber: #d5aa5a;
+  --color-amber-dim: #8c7042;
+  --color-panel-dark: #332c25;
+  --color-panel-text: #cfc4b4;
+  --color-panel-muted: #aa9d8b;
 
   /* the warm near-black, constant under the token flip — used by the
      contrast repairs below (dark text on bright warm fills) */
-  --ink-on-fill: #1a1612;
+  --ink-on-fill: #29241f;
+
+  /* Hard shadows remain pixel-crisp, but sit back into the cocoa canvas. */
+  --shadow-hard-xs: 1px 1px 0 #1d1915;
+  --shadow-hard-sm: 2px 2px 0 #1d1915;
+  --shadow-hard-s3: 3px 3px 0 #1d1915;
+  --shadow-hard: 4px 4px 0 #1d1915;
+  --shadow-hard-lg: 6px 6px 0 #1d1915;
+  --shadow-hard-xl: 8px 8px 0 #1d1915;
 
   /* switch tracks: warm night — off quiet brown · on soft amber */
-  --switch-track-off: #1f1914;
-  --switch-track-on: var(--color-amber-dim);
+  --switch-track-off: #393128;
+  --switch-track-on: #806b45;
+}
+
+/* Ink becomes a deep cocoa panel at night, never a bright slab. */
+html[data-theme="dark"] .public-shell .border-ink { border-color: var(--color-frame); }
+html[data-theme="dark"] .public-shell .text-cream { color: var(--color-ink); }
+html[data-theme="dark"] .public-shell .text-cream\/30,
+html[data-theme="dark"] .public-shell .text-cream\/40,
+html[data-theme="dark"] .public-shell .text-cream\/50,
+html[data-theme="dark"] .public-shell .text-cream\/55,
+html[data-theme="dark"] .public-shell .text-cream\/60,
+html[data-theme="dark"] .public-shell .text-cream\/65,
+html[data-theme="dark"] .public-shell .text-cream\/70,
+html[data-theme="dark"] .public-shell .text-cream\/75,
+html[data-theme="dark"] .public-shell .text-cream\/80 {
+  color: var(--color-ink-soft);
+}
+html[data-theme="dark"] .public-shell .bg-ink {
+  background-color: #332c25;
+  color: var(--color-ink);
+}
+html[data-theme="dark"] .public-shell .bg-ink.text-cream,
+html[data-theme="dark"] .public-shell .bg-ink .text-cream,
+html[data-theme="dark"] .public-shell .bg-ink .text-surface { color: var(--color-ink); }
+html[data-theme="dark"] .public-shell .bg-ink.text-cream\/70,
+html[data-theme="dark"] .public-shell .bg-ink .text-cream\/70 { color: var(--color-ink-soft); }
+html[data-theme="dark"] .public-shell .bg-ink.text-mustard,
+html[data-theme="dark"] .public-shell .bg-ink .text-mustard,
+html[data-theme="dark"] .public-shell .bg-ink .hover\:text-mustard:hover { color: var(--color-mustard); }
+html[data-theme="dark"] .public-shell .hover\:bg-ink:hover,
+html[data-theme="dark"] .public-shell .hover\:bg-ink\/90:hover,
+html[data-theme="dark"] .public-shell .hover\:bg-ink-soft:hover {
+  background-color: var(--color-surface-dim);
+  color: var(--color-ink);
+}
+html[data-theme="dark"] .public-shell :where(button, input, textarea, select),
+html[data-theme="dark"] .public-shell .surface-raised,
+html[data-theme="dark"] .public-shell .surface-raised-sm,
+html[data-theme="dark"] .public-shell .surface-raised-lg,
+html[data-theme="dark"] .public-shell .surface-raised-xl,
+html[data-theme="dark"] .public-shell .surface-flat,
+html[data-theme="dark"] .public-shell .surface-inset,
+html[data-theme="dark"] .public-shell .surface-muted,
+html[data-theme="dark"] .public-shell .byte-dropdown-trigger,
+html[data-theme="dark"] .public-shell .byte-page-loading-cursor,
+html[data-theme="dark"] .public-shell .coffee-ratio-slider::-webkit-slider-thumb,
+html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
+  border-color: var(--color-frame);
+}
+html[data-theme="dark"] .public-shell .byte-page-loading-cursor,
+html[data-theme="dark"] .public-shell .coffee-ratio-slider::-webkit-slider-thumb,
+html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
+  box-shadow: 2px 2px 0 #1d1915;
 }
 
 /* ------------------------------------------------------------------ */
@@ -530,11 +589,6 @@ html[lang="fa"] {
 }
 [data-theme="dark"] .hover\:\!bg-mustard:hover {
   color: var(--ink-on-fill); /* same foreground for important hover utilities */
-}
-[data-theme="dark"] .bg-ink.text-mustard,
-[data-theme="dark"] .bg-ink .text-mustard,
-[data-theme="dark"] .bg-ink .hover\:text-mustard:hover {
-  color: #7a4a2b; /* deep crust stays readable on the cream panel */
 }
 [data-theme="dark"] ::selection {
   color: var(--ink-on-fill); /* mustard selection keeps dark text, like light */
@@ -632,6 +686,7 @@ html[lang="fa"] {
 [data-theme="dark"] [data-vertical="health"] {
   --vertical-text: #1a1612;
 }
+html[data-theme="dark"][data-vertical="mustard"],
 [data-theme="dark"] [data-vertical="mustard"] {
   --vertical-muted: #332a17;
 }
@@ -641,6 +696,70 @@ html[lang="fa"] {
   --vertical-accent: #9ad9ed;
   --vertical-muted: #20313a;
   --vertical-on-dark: #74bdd7;
+}
+html[data-theme="dark"][data-vertical="mustard"],
+[data-theme="dark"] [data-vertical="mustard"] {
+  --vertical-primary: #d8aa49;
+  --vertical-text: #29241f;
+  --vertical-accent: #e0bd78;
+  --vertical-muted: #3b3224;
+  --vertical-on-dark: #d8aa49;
+}
+html[data-theme="dark"][data-vertical="brand"],
+[data-theme="dark"] [data-vertical="brand"] {
+  --vertical-primary: #d97964;
+  --vertical-text: #29241f;
+  --vertical-accent: #e29a87;
+  --vertical-muted: #3c2925;
+  --vertical-on-dark: #df8a77;
+}
+html[data-theme="dark"][data-vertical="crust"],
+[data-theme="dark"] [data-vertical="crust"] {
+  --vertical-primary: #b18b68;
+  --vertical-text: #29241f;
+  --vertical-accent: #c8a581;
+  --vertical-muted: #382d24;
+  --vertical-on-dark: #c8a581;
+}
+html[data-theme="dark"][data-vertical="leaf"],
+[data-theme="dark"] [data-vertical="leaf"] {
+  --vertical-primary: #78a985;
+  --vertical-text: #29241f;
+  --vertical-accent: #93bd9d;
+  --vertical-muted: #27342b;
+  --vertical-on-dark: #86b493;
+}
+html[data-theme="dark"][data-vertical="blue"],
+[data-theme="dark"] [data-vertical="blue"] {
+  --vertical-primary: #75aabd;
+  --vertical-text: #29241f;
+  --vertical-accent: #94c2d0;
+  --vertical-muted: #26343a;
+  --vertical-on-dark: #82b8c9;
+}
+html[data-theme="dark"][data-vertical="olive"],
+[data-theme="dark"] [data-vertical="olive"] {
+  --vertical-primary: #b1aa70;
+  --vertical-text: #29241f;
+  --vertical-accent: #c4bd83;
+  --vertical-muted: #343321;
+  --vertical-on-dark: #bdb67a;
+}
+html[data-theme="dark"][data-vertical="cooking"],
+[data-theme="dark"] [data-vertical="cooking"] {
+  --vertical-primary: #d28a70;
+  --vertical-text: #29241f;
+  --vertical-accent: #dfa18c;
+  --vertical-muted: #3a2b25;
+  --vertical-on-dark: #df9a82;
+}
+html[data-theme="dark"][data-vertical="health"],
+[data-theme="dark"] [data-vertical="health"] {
+  --vertical-primary: #a6c47d;
+  --vertical-text: #29241f;
+  --vertical-accent: #bad596;
+  --vertical-muted: #303723;
+  --vertical-on-dark: #b5d28d;
 }
 
 /* the page-wide accent surfaces (set data-vertical on <html> via the
@@ -662,7 +781,7 @@ html[lang="fa"] {
 }
 [data-vertical]:not([data-vertical="none"]) .pressable,
 [data-vertical]:not([data-vertical="none"]) .pressable-sm {
-  border-color: var(--color-ink);
+  border-color: var(--color-frame);
 }
 [data-vertical]:not([data-vertical="none"]) .card-hover:hover {
   border-color: var(--vertical-primary);
@@ -716,10 +835,10 @@ html[data-byte-page-loading="true"] *::after {
   grid-template-columns: repeat(3, 8px);
   grid-template-rows: repeat(2, 8px);
   gap: 2px;
-  border: 2px solid var(--color-ink);
+  border: 2px solid var(--color-frame);
   background: var(--color-surface);
   padding: 3px;
-  box-shadow: 3px 3px 0 var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-frame);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -895,6 +1014,7 @@ html[data-byte-page-loading="true"] *::after {
   --color-surface: #fffdf6;
   --color-surface-dim: #ede4cd;
   --color-ink: #211a12;
+  --color-frame: #211a12;
   --color-ink-soft: #5c5344;
   --color-line: #d9cdb2;
   --color-brand: #e8432d;
@@ -904,6 +1024,15 @@ html[data-byte-page-loading="true"] *::after {
   --color-leaf-deep: #1e7a45;
   --color-crust: #7a4a2b;
   --color-olive: #7e7c3f;
+  --color-panel-dark: #211a12;
+  --color-panel-text: #fffdf6;
+  --color-panel-muted: #c8b9a5;
+  --shadow-hard-xs: 1px 1px 0 var(--color-ink);
+  --shadow-hard-sm: 2px 2px 0 var(--color-ink);
+  --shadow-hard-s3: 3px 3px 0 var(--color-ink);
+  --shadow-hard: 4px 4px 0 var(--color-ink);
+  --shadow-hard-lg: 6px 6px 0 var(--color-ink);
+  --shadow-hard-xl: 8px 8px 0 var(--color-ink);
   --switch-track-off: #f6f0e1;
   --switch-track-on: #f2b72e;
 
@@ -943,7 +1072,7 @@ html[data-byte-page-loading="true"] *::after {
      Tailwind utilities can opt into a different size or semantic color. */
   :where(button) {
     min-height: 38px;
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     border-radius: 0;
     background-color: var(--color-surface);
     color: var(--color-ink);
@@ -963,7 +1092,7 @@ html[data-byte-page-loading="true"] *::after {
   }
   :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
     border-radius: 0;
-    border-color: var(--color-ink);
+    border-color: var(--color-frame);
     background-color: var(--color-cream);
     color: var(--color-ink);
   }
@@ -974,7 +1103,7 @@ html[data-byte-page-loading="true"] *::after {
   /* thin retro scrollbar */
   html {
     scrollbar-width: thin;
-    scrollbar-color: var(--color-ink) var(--color-surface-dim);
+    scrollbar-color: var(--color-frame) var(--color-surface-dim);
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -984,8 +1113,81 @@ html[data-byte-page-loading="true"] *::after {
     background: var(--color-surface-dim);
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-ink);
+    background: var(--color-frame);
     border: 2px solid var(--color-surface-dim);
+  }
+
+  /* Homepage card shelves: free scrolling and a mascot progress indicator. */
+  .home-card-rail {
+    scroll-padding-inline: 6px;
+    scrollbar-width: none;
+  }
+  .home-card-rail-item {
+    flex: 0 0 min(86%, 21rem);
+  }
+  .home-card-rail::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .home-card-rail-meter {
+    background: var(--color-line);
+  }
+  .home-card-rail-thumb {
+    inset-inline-start: calc((100% - var(--rail-thumb-size)) * var(--rail-progress));
+    width: var(--rail-thumb-size);
+    border-inline: 2px solid var(--color-ink);
+    background: var(--color-mustard);
+  }
+  .home-card-rail-runner {
+    position: absolute;
+    bottom: 1px;
+    width: 26px;
+    height: 26px;
+    max-width: none;
+    animation: crumb-run 440ms steps(2, end) infinite;
+    transform-origin: center bottom;
+    pointer-events: none;
+  }
+  .home-card-rail-runner::before,
+  .home-card-rail-runner::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    width: 3px;
+    height: 4px;
+    background: #211a12;
+    transform-origin: center top;
+    animation: crumb-step 220ms steps(2, end) infinite alternate;
+  }
+  .home-card-rail-runner::before { left: 9px; }
+  .home-card-rail-runner::after { right: 9px; animation-direction: alternate-reverse; }
+  @keyframes crumb-step {
+    from { transform: rotate(-30deg); }
+    to { transform: rotate(30deg); }
+  }
+  @keyframes crumb-run {
+    0% { transform: translateY(0) rotate(-7deg); }
+    50% { transform: translateY(-3px) rotate(7deg); }
+    100% { transform: translateY(0) rotate(-7deg); }
+  }
+  @media (min-width: 640px) {
+    .home-card-rail-item {
+      flex-basis: calc((100% - 1rem) / 2);
+    }
+  }
+  @media (min-width: 1024px) {
+    .home-card-rail-item {
+      flex-basis: calc((100% - 2rem) / 3);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-card-rail {
+      scroll-behavior: auto;
+    }
+    .home-card-rail-thumb {
+      transition: none;
+    }
   }
 
   ::selection {
@@ -1009,7 +1211,7 @@ html[data-byte-page-loading="true"] *::after {
 
 @layer components {
   /* The sticky catalog controls stay aligned to their column while the band
-     continues to the viewport's right edge. */
+     continues to the viewport edge away from the filters. */
   .catalog-pagination-bleed {
     --catalog-pagination-bleed: max(1rem, calc((100vw - 72rem) / 2 + 1.5rem));
     isolation: isolate;
@@ -1017,13 +1219,26 @@ html[data-byte-page-loading="true"] *::after {
   .catalog-pagination-bleed::after {
     position: absolute;
     inset-block: -2px;
-    right: calc(0px - var(--catalog-pagination-bleed));
+    inset-inline-start: calc(0px - var(--catalog-pagination-bleed));
     z-index: 0;
     width: var(--catalog-pagination-bleed);
     border-block: 2px solid var(--color-line);
     background: var(--color-cream);
     content: "";
     pointer-events: none;
+  }
+  @media (max-width: 63.999rem) {
+    .catalog-pagination-bleed::before {
+      position: absolute;
+      inset-block: -2px;
+      inset-inline-end: calc(0px - var(--catalog-pagination-bleed));
+      width: var(--catalog-pagination-bleed);
+      z-index: 0;
+      border-block: 2px solid var(--color-line);
+      background: var(--color-cream);
+      content: "";
+      pointer-events: none;
+    }
   }
   .catalog-pagination-bleed > * {
     position: relative;
@@ -1044,35 +1259,35 @@ html[data-byte-page-loading="true"] *::after {
      these semantic classes so border, fill and hard-shadow rules evolve in
      one place; spacing and layout remain local to each composition. */
   .surface-raised {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard);
   }
   .surface-raised-sm {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-sm);
   }
   .surface-raised-lg {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-lg);
   }
   .surface-raised-xl {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-xl);
   }
   .surface-flat {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     background-color: var(--color-surface);
   }
   .surface-inset {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     background-color: var(--color-cream);
   }
   .surface-muted {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-frame);
     background-color: var(--color-surface-dim);
   }
   .surface-dashed {
@@ -1120,6 +1335,7 @@ html[data-byte-page-loading="true"] *::after {
   }
   [data-theme="dark"] .theme-switch .theme-sprite-awake {
     display: block;
+    filter: sepia(0.18) saturate(1.15) brightness(0.78);
   }
   [data-theme="dark"] .theme-switch .theme-sprite-asleep {
     display: none;
@@ -1166,10 +1382,9 @@ html[data-byte-page-loading="true"] *::after {
    this block lives here. This is the fix for the shadow-follow bug;   */
 /* moving it back inside a layer reverts the whole site to static.)     */
 /* ------------------------------------------------------------------ */
-/* hard-shadow card physics — LIFT ONLY (R1/P4 grammar: LINKED CARDS LIFT
-   ONLY — cards NEVER press/translate on :active, that is the KEYS'
-   language, see .pressable below). Horizontal motion and shadow reverse
-   with writing direction; vertical motion stays fixed. */
+/* hard-shadow card physics — cards lift on hover and press on active link.
+   Horizontal motion and shadow reverse with writing direction; vertical
+   motion stays fixed. */
 .hover-lift {
   transition:
     transform var(--dur-lift) ease,
@@ -1178,6 +1393,16 @@ html[data-byte-page-loading="true"] *::after {
 .hover-lift:hover {
   transform: translate(var(--byte-lift-x), -2px);
   box-shadow: var(--shadow-hard-lg);
+}
+.hover-lift:active,
+.hover-lift:has(a:active),
+.hover-lift-lg:active,
+.hover-lift-lg:has(a:active),
+a:active > .hover-lift,
+a:active > .hover-lift-lg {
+  transform: translate(var(--byte-press-x), 2px);
+  box-shadow: var(--shadow-hard-sm);
+  transition-duration: var(--dur-press);
 }
 
 /* same anchored physics for 6px-rest frames (hero images / covers):
@@ -1194,7 +1419,7 @@ html[data-byte-page-loading="true"] *::after {
 
 /* ------------------------------------------------------------------ */
 /* GLOBAL GRAMMAR — THE PRESS MODEL (R1/P4):                            */
-/*   KEYS PRESS · LINKS UNDERLINE · LINKED CARDS LIFT ONLY               */
+/*   KEYS PRESS · LINKS UNDERLINE · LINKED CARDS LIFT + PRESS            */
 /* Interactive KEYS (buttons, chips, toggles, menu rows) press:          */
 /*   rest ±4,4 → hover opposite x,−2 + ±6,6 → active x,2 + ±2,2        */
 /*   small keys use the same direction-aware physics at half scale.      */
@@ -1386,7 +1611,13 @@ samp {
   .admin-mobile-key:active,
   .nav-item-active[aria-current="page"],
   .hover-lift:hover,
-  .hover-lift-lg:hover {
+  .hover-lift:active,
+  .hover-lift:has(a:active),
+  a:active > .hover-lift,
+  .hover-lift-lg:hover,
+  .hover-lift-lg:active,
+  .hover-lift-lg:has(a:active),
+  a:active > .hover-lift-lg {
     transform: none;
   }
 }
@@ -1495,17 +1726,17 @@ samp {
   width: 20px;
   height: 20px;
   margin-top: -6px;
-  border: 2px solid var(--color-ink);
+  border: 2px solid var(--color-frame);
   background: var(--color-mustard);
-  box-shadow: 2px 2px 0 var(--color-ink);
+  box-shadow: 2px 2px 0 var(--color-frame);
 }
 .coffee-ratio-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
-  border: 2px solid var(--color-ink);
+  border: 2px solid var(--color-frame);
   border-radius: 0;
   background: var(--color-mustard);
-  box-shadow: 2px 2px 0 var(--color-ink);
+  box-shadow: 2px 2px 0 var(--color-frame);
 }
 
 @media (min-width: 768px) {
@@ -1522,7 +1753,7 @@ p:empty {
 /* BYTE DROPDOWN SYSTEM — shared controls, native selects and popup panels. */
 .byte-dropdown-trigger,
 select {
-  border: 2px solid var(--color-ink);
+  border: 2px solid var(--color-frame);
   border-radius: 0;
   background-color: var(--color-surface);
   color: var(--color-ink);
@@ -1542,7 +1773,7 @@ select {
 select:hover:not(:disabled),
 [data-dropdown-root]:hover > .byte-dropdown-trigger,
 [data-dropdown-root]:focus-within > .byte-dropdown-trigger {
-  border-color: var(--color-ink);
+  border-color: var(--color-frame);
   background-color: var(--color-mustard);
   color: var(--color-ink-on-accent);
   box-shadow: var(--shadow-hard);
@@ -1590,7 +1821,7 @@ select[aria-invalid="true"]:focus-visible {
 }
 
 .byte-dropdown-panel {
-  border: 2px solid var(--color-ink);
+  border: 2px solid var(--color-frame);
   border-radius: 0;
   background-color: var(--color-surface);
   color: var(--color-ink);

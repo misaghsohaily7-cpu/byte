@@ -468,18 +468,37 @@ export async function deleteAdminArticle(id: string): Promise<boolean> {
       await tx.article.delete({ where: { id } });
       // scrub reverse links off recipes («مقالات مرتبط» must not ghost)
       const backLinks = await tx.recipe.findMany({
-        where: { relatedArticleIds: { array_contains: article.slug } },
+        where: {
+          OR: [
+            { relatedArticleIds: { array_contains: article.slug } },
+            { relatedArticleIds: { array_contains: id } },
+          ],
+        },
         select: { id: true, relatedArticleIds: true },
       });
       for (const recipe of backLinks) {
+        const has = (recipe.relatedArticleIds as string[] | null) ?? [];
+        const next = has.filter((ref) => ref !== article.slug && ref !== id);
         await tx.recipe.update({
           where: { id: recipe.id },
-          data: {
-            relatedArticleIds: ((recipe.relatedArticleIds as string[] | null) ?? []).filter(
-              (s) => s !== article.slug,
-            ),
-          },
+          data: { relatedArticleIds: next },
         });
+      }
+      const variationBacklinks = await tx.recipeVariation.findMany({
+        where: {
+          OR: [
+            { relatedArticleIds: { array_contains: article.slug } },
+            { relatedArticleIds: { array_contains: id } },
+          ],
+        },
+        select: { id: true, relatedArticleIds: true },
+      });
+      for (const variation of variationBacklinks) {
+        const has = (variation.relatedArticleIds as string[] | null) ?? [];
+        const next = has.filter((ref) => ref !== article.slug && ref !== id);
+        if (next.length !== has.length) {
+          await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedArticleIds: next } });
+        }
       }
     },
     TX_OPTS,

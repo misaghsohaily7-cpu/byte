@@ -15,10 +15,10 @@ import { AuthorBadge } from "@/components/public/author-badge";
  * (R2 Batch B SSR migration).
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Calculator, CookingPot, Copy, Heart, Printer, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, CheckCheck, CookingPot, Copy, Heart, Printer, RotateCcw } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
@@ -32,15 +32,19 @@ import { CommentsSection } from "@/components/retro/comments-section";
 import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import { RecipeRichContent } from "@/components/retro/recipe-rich-content";
+import { RecipeRelatedSections } from "@/components/recipe/recipe-related-sections";
 import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { useIngredientProgress, useStepProgress } from "@/hooks/use-step-progress";
-import { pixelBurst } from "@/lib/motion";
 import { defaultGuidedMode, guidedModeHref, guidedModeLabel } from "@/lib/cook/guided-mode";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import type { Formula } from "@/data/types";
-import { UNITS, isUnitKey } from "@/lib/units";
+import { localizeDigits } from "@/lib/design/numbers";
+import type { Formula, Ingredient } from "@/data/types";
+import { convertQuantity, formatConvertedAmount, UNITS, isUnitKey } from "@/lib/units";
+import { MeasureUnitPicker, type MeasureDisplayUnit } from "@/components/recipe/measure-unit-picker";
+import { formulaWeightGrams } from "@/lib/recipe-measures";
+import { pixelBurst } from "@/lib/motion";
 
 /** UX1 — the SCALE.SYS control is the shared <ScaleMultiplier/>; ?x= stays
  *  its persistence layer (shareable, survives reload). Bounds match the
@@ -82,12 +86,39 @@ function unitLabel(unit: string | undefined, isFa: boolean): string {
  * part/piece/pct rows are not mass-convertible and don't count).
  * NEVER called for baker's-mode formulas (their values are percentages).
  */
-function modeWeightG(formula: Formula): number {
-  return formula.items.reduce((sum, item) => {
-    const key = item.unit ?? "g";
-    const per = isUnitKey(key) ? UNITS[key].toGrams : 1;
-    return per !== null ? sum + item.bakers_pct * per : sum;
-  }, 0);
+function modeWeightG(formula: Formula, getIngredient: (id: string) => Ingredient | undefined): number | null {
+  return formulaWeightGrams(formula, getIngredient);
+}
+
+function formulaAmountDisplay(
+  formula: Formula,
+  item: Formula["items"][number],
+  measureMode: string,
+  scale: number,
+  displayUnit: MeasureDisplayUnit,
+  ingredient: Ingredient | undefined,
+  isFa: boolean,
+) {
+  const sourceAmount = measureMode === "bakers" ? itemGrams(formula, item.bakers_pct) * scale : item.bakers_pct;
+  const sourceUnit = measureMode === "bakers" ? "g" : (item.unit ?? (measureMode === "ratio" ? "part" : "g"));
+  const targetUnit = displayUnit === "mass" ? "g" : displayUnit === "cup" ? "cup" : "ml";
+  const converted = convertQuantity(sourceAmount, sourceUnit, targetUnit, {
+    densityGperMl: ingredient?.density_g_per_ml,
+    cupWeightG: ingredient?.cup_weight_g,
+    pieceWeightG: ingredient?.piece_weight_g,
+  });
+  if (converted) {
+    const amount = localizeDigits(formatConvertedAmount(converted.amount, converted.unit), isFa ? "fa" : "en");
+    return {
+      amount: `${converted.approximate ? "≈ " : ""}${amount} ${isFa ? UNITS[converted.unit].fa : UNITS[converted.unit].en}`,
+      approximate: converted.approximate,
+    };
+  }
+
+  const amount = measureMode === "bakers"
+    ? `${sourceAmount.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} ${isFa ? "گرم" : "g"}`
+    : `${item.bakers_pct.toLocaleString(isFa ? "fa-IR" : "en-US")} ${measureMode === "ratio" && !item.unit ? (isFa ? "قسمت" : "parts") : unitLabel(item.unit, isFa)}`;
+  return { amount, approximate: false };
 }
 
 /**
@@ -128,6 +159,7 @@ export function VariationScreen({
   computedNutrition?: RecipeNutrition;
 }) {
   const { formulaSalt, getIngredient, getVertical, getVariation } = useContent();
+  const [displayUnit, setDisplayUnit] = useState<MeasureDisplayUnit>("mass");
   const { t, isFa } = useLanguage();
   const ui = UI.variation as Record<string, string>;
   const familyUi = UI.family as Record<string, string>;
@@ -221,8 +253,10 @@ export function VariationScreen({
   const servingCount = effectiveServings(variation, recipe);
   /* UNIFIED QUANTITY MODEL — the formula section renders per measure mode */
   const measureMode = variation.measure_mode ?? "bakers";
-  const standardWeightG = measureMode === "standard" ? modeWeightG(formula) : 0;
-  const ratioParts = measureMode === "ratio" ? formula.items.reduce((sum, item) => sum + item.bakers_pct, 0) : 0;
+  const standardWeightG = measureMode === "standard" ? modeWeightG(formula, getIngredient) : 0;
+  const standardWeightText = standardWeightG === null
+    ? "—"
+    : standardWeightG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 0 });
   const hydration = formulaHydration(formula);
   const salt = formulaSalt(formula);
   const totalG = formulaTotalG(formula);
@@ -257,11 +291,9 @@ export function VariationScreen({
     recipe.variations[(varIndex - 1 + recipe.variations.length) % recipe.variations.length];
   const nextVariation = recipe.variations[(varIndex + 1) % recipe.variations.length];
 
-  function onSave(el?: HTMLButtonElement) {
-    const adding = !saved;
+  function onSave(anchor: HTMLElement) {
+    if (!saved) void pixelBurst(anchor);
     toggleFavorite(recipe!.slug);
-    /* signature interaction: CRUMB pixel burst on ADD only (R6 STEP B) */
-    if (adding) void pixelBurst(el ?? null);
     toast({
       description: isFa
         ? saved
@@ -412,7 +444,7 @@ export function VariationScreen({
               </RetroButton>
               <RetroButton
                 tone={saved ? "mustard" : "secondary"}
-                onClick={(e) => onSave(e.currentTarget)}
+                onClick={(event) => onSave(event.currentTarget)}
                 aria-pressed={saved}
                 aria-label={t(familyUi, "save_aria")}
                 className="font-mono text-xs"
@@ -508,13 +540,12 @@ export function VariationScreen({
               </>
             ) : (
               <div className="no-print mt-6 flex flex-wrap items-center gap-3 surface-raised-sm px-4 py-3">
-                <span className="font-pixel text-[9px] leading-relaxed text-ink">MEASURE.SYS</span>
                 {measureMode === "standard" ? (
                   <span
                     dir="ltr"
                     className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[11px] font-bold uppercase"
                   >
-                    Σ {standardWeightG.toFixed(0)} G
+                    Σ {standardWeightText} {isFa ? "گرم" : "G"}
                   </span>
                 ) : (
                   <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
@@ -532,28 +563,43 @@ export function VariationScreen({
                     {ingredientsProgress.done.toLocaleString(isFa ? "fa-IR" : "en-US")}/{ingredientsProgress.total.toLocaleString(isFa ? "fa-IR" : "en-US")}
                   </span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} />
-                  {ingredientsProgress.done > 0 && (
-                    <button
-                      type="button"
-                      onClick={ingredientsProgress.reset}
-                      aria-label={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
-                      title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
-                      className="no-print inline-flex h-8 w-8 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep"
-                    >
-                      <RotateCcw className="h-4 w-4" aria-hidden />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => ingredientsProgress.setAll(true)}
+                    disabled={ingredientsComplete || ingredientsProgress.total === 0}
+                    aria-pressed={ingredientsComplete}
+                    className="no-print inline-flex min-h-9 items-center justify-center gap-1.5 border-2 border-ink bg-mustard px-2.5 text-xs font-bold text-ink shadow-hard-xs transition-transform active:translate-y-0.5 disabled:cursor-default disabled:opacity-70"
+                  >
+                    <CheckCheck className="h-4 w-4" aria-hidden />
+                    {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={ingredientsProgress.reset}
+                    disabled={ingredientsProgress.done === 0}
+                    aria-hidden={ingredientsProgress.done === 0}
+                    tabIndex={ingredientsProgress.done === 0 ? -1 : 0}
+                    aria-label={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
+                    title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
+                    className={cn(
+                      "no-print inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep",
+                      ingredientsProgress.done === 0 && "invisible",
+                    )}
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden />
+                  </button>
                 </div>
               </div>
+              {measureMode !== "ratio" && <div className="mt-4 border-t border-line pt-3">
+                <MeasureUnitPicker value={displayUnit} onChange={setDisplayUnit} isFa={isFa} />
+              </div>}
               <ol className="mt-4 space-y-0">
                 {formula.items.map((item, index) => {
                   const ingredient = getIngredient(item.ingredient);
                   const name = ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient;
-                  const amount = measureMode === "bakers"
-                    ? `${(itemGrams(formula, item.bakers_pct) * scale).toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} ${isFa ? "گرم" : "g"}`
-                    : `${item.bakers_pct.toLocaleString(isFa ? "fa-IR" : "en-US")} ${measureMode === "ratio" && !item.unit ? (isFa ? "قسمت" : "parts") : unitLabel(item.unit, isFa)}`;
+                  const amount = formulaAmountDisplay(formula, item, measureMode, scale, displayUnit, ingredient, isFa);
                   return (
                     <StepChecklistRow
                       key={item.ingredient}
@@ -565,7 +611,7 @@ export function VariationScreen({
                       checkLabel={isFa ? "علامت‌گذاری ماده" : "Check ingredient"}
                       endSlot={(
                         <span className="text-end">
-                          <span dir={isFa ? "rtl" : "ltr"} className="block whitespace-nowrap font-mono text-xs font-bold text-ink">{amount}</span>
+                          <span dir={isFa ? "rtl" : "ltr"} className="block whitespace-nowrap font-mono text-xs font-bold text-ink">{amount.amount}</span>
                           {measureMode === "bakers" && (
                             <span dir="ltr" className="mt-0.5 block whitespace-nowrap font-mono text-[10px] text-ink-soft">
                               {item.bakers_pct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}%{item.is_flour ? (isFa ? " · آرد پایه" : " · BASE FLOUR") : ""}
@@ -578,26 +624,12 @@ export function VariationScreen({
                 })}
               </ol>
             </div>
-            <div
-              dir={isFa ? "rtl" : "ltr"}
-              className="tool-card mt-3 flex items-center justify-between gap-3 border-2 border-ink bg-ink px-4 py-2.5 font-mono text-xs font-bold text-cream shadow-hard-sm"
-            >
-              <span>{t(ui, "total_row")}</span>
-              <span dir="ltr" className="text-end">
-                {measureMode === "bakers"
-                  ? `${totalPct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}% · ${(scaledTotal).toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 0 })}${isFa ? " گرم" : "g"}`
-                  : measureMode === "standard"
-                    ? `${standardWeightG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 0 })}${isFa ? " گرم" : "g"}`
-                    : ratioParts.toLocaleString(isFa ? "fa-IR" : "en-US")}
-              </span>
-            </div>
           </div>
 
           {/* formula notes panel — UQM: HYD/SALT + dough-calc are baker's
               math; standard shows Σ weight, ratio shows the ratio label */}
           <aside className="h-fit space-y-5 surface-raised p-4 md:sticky md:top-24">
             <div>
-              <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
               <div className="mt-3 space-y-1.5">
                 <SpecRow
                   label={t(familyUi, "spec_target")}
@@ -612,9 +644,7 @@ export function VariationScreen({
                     <SpecRow label={t(familyUi, "spec_hyd")} value={`${hydration.toFixed(1)}%`} />
                     <SpecRow label={t(familyUi, "spec_salt")} value={`${salt.toFixed(1)}%`} />
                   </>
-                ) : measureMode === "standard" ? (
-                  <SpecRow label={isFa ? "مجموع" : "TOTAL"} value={`${standardWeightG.toFixed(0)}G`} />
-                ) : (
+                ) : measureMode === "standard" ? null : (
                   variation.ratio_label && (
                     <SpecRow label={isFa ? "نسبت" : "RATIO"} value={variation.ratio_label} />
                   )
@@ -669,28 +699,43 @@ export function VariationScreen({
                     {ingredientsProgress.done.toLocaleString(isFa ? "fa-IR" : "en-US")}/{ingredientsProgress.total.toLocaleString(isFa ? "fa-IR" : "en-US")}
                   </span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2">
                   <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} />
-                  {ingredientsProgress.done > 0 && (
-                    <button
-                      type="button"
-                      onClick={ingredientsProgress.reset}
-                      aria-label={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
-                      title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
-                      className="no-print inline-flex h-8 w-8 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep"
-                    >
-                      <RotateCcw className="h-4 w-4" aria-hidden />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => ingredientsProgress.setAll(true)}
+                    disabled={ingredientsComplete || ingredientsProgress.total === 0}
+                    aria-pressed={ingredientsComplete}
+                    className="no-print inline-flex min-h-9 items-center justify-center gap-1.5 border-2 border-ink bg-mustard px-2.5 text-xs font-bold text-ink shadow-hard-xs transition-transform active:translate-y-0.5 disabled:cursor-default disabled:opacity-70"
+                  >
+                    <CheckCheck className="h-4 w-4" aria-hidden />
+                    {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={ingredientsProgress.reset}
+                    disabled={ingredientsProgress.done === 0}
+                    aria-hidden={ingredientsProgress.done === 0}
+                    tabIndex={ingredientsProgress.done === 0 ? -1 : 0}
+                    aria-label={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
+                    title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
+                    className={cn(
+                      "no-print inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep",
+                      ingredientsProgress.done === 0 && "invisible",
+                    )}
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden />
+                  </button>
                 </div>
               </div>
+              {measureMode !== "ratio" && <div className="mt-4 border-t border-line pt-3">
+                <MeasureUnitPicker value={displayUnit} onChange={setDisplayUnit} isFa={isFa} />
+              </div>}
               <ol className="mt-4 space-y-0">
               {formula.items.map((item, index) => {
                 const ingredient = getIngredient(item.ingredient);
                 const name = ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient;
-                const quantity = measureMode === "bakers"
-                  ? `${itemGrams(formula, item.bakers_pct).toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} ${isFa ? "گرم" : "g"}`
-                  : `${item.bakers_pct.toLocaleString(isFa ? "fa-IR" : "en-US")} ${measureMode === "ratio" && !item.unit ? (isFa ? "قسمت" : "parts") : unitLabel(item.unit, isFa)}`;
+                const quantity = formulaAmountDisplay(formula, item, measureMode, scale, displayUnit, ingredient, isFa);
                 return (
                   <StepChecklistRow
                     key={item.ingredient}
@@ -700,7 +745,7 @@ export function VariationScreen({
                     onToggle={() => ingredientsProgress.toggle(index)}
                     isLast={index === formula.items.length - 1}
                     checkLabel={isFa ? "علامت‌گذاری ماده" : "Check ingredient"}
-                    endSlot={<span dir={isFa ? "rtl" : "ltr"} className="whitespace-nowrap font-mono text-xs font-bold">{quantity}</span>}
+                    endSlot={<span dir={isFa ? "rtl" : "ltr"} className="whitespace-nowrap font-mono text-xs font-bold">{quantity.amount}</span>}
                   />
                 );
               })}
@@ -734,17 +779,33 @@ export function VariationScreen({
                 </span>
               </div>
               <ProgressMeter done={steps.done} total={steps.total} complete={checklistComplete} />
-              {steps.done > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => steps.setAll(true)}
+                  disabled={checklistComplete || steps.total === 0}
+                  aria-pressed={checklistComplete}
+                  className="no-print inline-flex min-h-9 items-center justify-center gap-1.5 border-2 border-ink bg-mustard px-2.5 text-xs font-bold text-ink shadow-hard-xs transition-transform active:translate-y-0.5 disabled:cursor-default disabled:opacity-70"
+                >
+                  <CheckCheck className="h-4 w-4" aria-hidden />
+                  {isFa ? "همهٔ مراحل را انجام دادم" : "I completed all steps"}
+                </button>
                 <button
                   type="button"
                   onClick={steps.reset}
+                  disabled={steps.done === 0}
+                  aria-hidden={steps.done === 0}
+                  tabIndex={steps.done === 0 ? -1 : 0}
                   aria-label={isFa ? "بازنشانی مراحل" : "Reset steps"}
                   title={isFa ? "بازنشانی مراحل" : "Reset steps"}
-                  className="no-print inline-flex h-8 w-8 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep"
+                  className={cn(
+                    "no-print inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep",
+                    steps.done === 0 && "invisible",
+                  )}
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden />
                 </button>
-              )}
+              </div>
             </div>
           </div>
 
@@ -754,9 +815,9 @@ export function VariationScreen({
                 return (
                   <li key={i} className={cn("relative print-avoid-break", i < stepRenderList.length - 1 && "pb-5")}>
                     <StepSequenceConnector checked={false} isLast={i === stepRenderList.length - 1} />
-                    <div className="relative z-10 flex items-start gap-2.5 sm:gap-3">
-                      <span aria-hidden className="mt-0.5 h-6 w-6 shrink-0 border-2 border-line bg-surface-dim shadow-hard-xs" />
-                      <span dir="ltr" className="mt-1 w-7 shrink-0 text-end font-mono text-xs font-bold text-ink-soft">
+                    <div className="relative z-10 flex items-center gap-2.5 sm:gap-3">
+                      <span aria-hidden className="h-6 w-6 shrink-0 border-2 border-line bg-surface-dim shadow-hard-xs" />
+                      <span dir="ltr" className="w-7 shrink-0 text-end font-mono text-xs font-bold text-ink-soft">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -776,6 +837,7 @@ export function VariationScreen({
                   isLast={i === stepBlocks.length - 1}
                   sequence
                   timerMin={block.timer_min}
+                  isFa={isFa}
                   proTip={block.is_pro_tip}
                   image={block.image}
                   checkLabel={t(ui, "check_aria")}
@@ -845,6 +907,8 @@ export function VariationScreen({
           </div>
         </section>
       )}
+
+      <RecipeRelatedSections recipe={recipe} variation={variation} />
 
       {/* ---------------- prev / next variation ---------------- */}
       {hasNav && (

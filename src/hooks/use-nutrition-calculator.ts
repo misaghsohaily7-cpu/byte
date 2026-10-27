@@ -2,14 +2,11 @@
 
 /**
  * PHASE 2 — live nutrition calculator (client-side ONLY, no DB writes).
- * P5 fix: units WITHOUT a gram conversion (piece / pct / part —
- * `toGramsPer` null) are now genuinely SKIPPED from the sums and counted
- * in `missing`, instead of silently contributing their raw number as grams.
- * (quantityToGrams' raw pass-through exists for the baker's-% RECEIPT
- * projection; per-100g nutrition may not use it — a percent is not a mass.)
+ * It converts through the shared ingredient-aware unit function. Unknown
+ * density/portion facts are counted as missing instead of being guessed.
  *
  * Formula, per formula item:
- *   grams  = amount × unit.toGrams        (src/lib/units.ts registry)
+ *   grams  = convertQuantity(amount, unit, "g", ingredient facts)
  *   value  = (grams / 100) × nutrient_per_100g
  * Items with an ingredient missing nutrition data are SKIPPED (counted in
  * `missing`). Sums are divided by `servings` for per-serving rows.
@@ -19,7 +16,7 @@
  */
 
 import { useCallback } from "react";
-import { toGramsPer } from "@/lib/units";
+import { convertQuantity } from "@/lib/units";
 
 export type CalculatorFormulaItem = {
   ingredientId: string;
@@ -39,6 +36,9 @@ export type CalculatorIngredient = {
   carbsPer100g: number | null;
   fatPer100g: number | null;
   fiberPer100g: number | null;
+  densityGperMl?: number | null;
+  cupWeightG?: number | null;
+  pieceWeightG?: number | null;
 };
 
 /** Same shape as the editor's NutritionRow (strings — API zod parity). */
@@ -92,14 +92,14 @@ export function calculateNutrition(
       missing.push(ing ? `${ing.nameEn ?? ing.id}` : item.ingredientId);
       continue;
     }
-    /* P5 — mass-convertible units only: piece/pct/part rows have NO gram
-       meaning, so they contribute NOTHING and surface in `missing`. */
-    const per = toGramsPer(item.unit ?? "g");
-    if (per === null) {
+    /* Convert through ingredient-specific facts. Missing density / piece
+       weight is unknown, not water-equivalent or a fabricated gram amount. */
+    const converted = convertQuantity(item.amount, item.unit ?? "g", "g", ing);
+    if (converted === null) {
       missing.push(`${ing.nameEn ?? ing.id} (${item.unit ?? "g"})`);
       continue;
     }
-    const grams = item.amount * per;
+    const grams = converted.amount;
     const scale = grams / 100;
     totals.calories += (ing.caloriesPer100g ?? 0) * scale;
     totals.protein += (ing.proteinPer100g ?? 0) * scale;

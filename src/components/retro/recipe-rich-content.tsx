@@ -19,6 +19,7 @@ import { TriangleAlert, Youtube } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import type { RecipeFamily } from "@/data/types";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 
 export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
   const { isFa } = useLanguage();
@@ -32,14 +33,14 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {/* ---- time chips + video (only when T1 data exists) ---- */}
       {hasTimes && (
         <div className="flex flex-wrap items-center gap-2">
-          <SpecBadge label={isFa ? "آماده‌سازی" : "PREP"} value={`${recipe.prep_min}′`} />
-          <SpecBadge label={isFa ? "پخت" : "COOK"} value={`${recipe.cook_min}′`} />
+          <SpecBadge label={isFa ? "آماده‌سازی" : "PREP"} value={formatRecipeDuration(recipe.prep_min, isFa)} />
+          <SpecBadge label={isFa ? "پخت" : "COOK"} value={formatRecipeDuration(recipe.cook_min, isFa)} />
           {recipe.rest_min != null && (
-            <SpecBadge label={isFa ? "استراحت" : "REST"} value={`${recipe.rest_min}′`} />
+            <SpecBadge label={isFa ? "استراحت" : "REST"} value={formatRecipeDuration(recipe.rest_min, isFa)} />
           )}
           <SpecBadge
             label={isFa ? "مجموع" : "TOTAL"}
-            value={`${recipe.prep_min + recipe.cook_min + (recipe.rest_min ?? 0)}′`}
+            value={formatRecipeDuration(recipe.prep_min + recipe.cook_min + (recipe.rest_min ?? 0), isFa)}
           />
           {recipe.video_url && (
             <a
@@ -308,7 +309,9 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
             {recipe.brew_params.time_min != null && (
               <div>
                 <dt className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{isFa ? "زمان" : "TIME"}</dt>
-                <dd dir="ltr" className="font-mono text-lg font-bold">{recipe.brew_params.time_min}′</dd>
+                <dd dir={isFa ? "rtl" : "ltr"} className="font-mono text-lg font-bold">
+                  {formatRecipeDuration(recipe.brew_params.time_min, isFa)}
+                </dd>
               </div>
             )}
             {(isFa ? recipe.brew_params.grind_fa : recipe.brew_params.grind_en) && (

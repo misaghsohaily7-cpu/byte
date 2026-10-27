@@ -6,8 +6,8 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 /**
  * THE SWITCH — BYTE identity conversion of a Minecraft pixel toggle
  * (R6 STEP A, re-toned warm night). Track: 2px ink border + 2px hard
- * shadow; light mode off=cream/on=mustard, dark mode off=#1F1914 (quiet
- * brown)/on=#8A6A34 (soft amber). A 20px CRUMB sprite acts as the knob
+ * shadow; light mode off=cream/on=mustard, dark mode off=#302820 (quiet
+ * cocoa)/on=#80673D (muted amber). A 20px CRUMB sprite acts as the knob
  * (asleep in light, awake + star in dark) and slides with a pixel bounce.
  *
  * Visual state is pure CSS off [data-theme] (globals.css) — the inline

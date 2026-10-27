@@ -74,10 +74,6 @@ export function IngredientEditDialog({
   onSave: () => void;
   onClose: () => void;
 }) {
-  /* density is the mass↔volume bridge — it only means something for a volume
-   * unit, and one is REQUIRED to save in that case (G1: no invented density) */
-  const densityRequired = editing?.unit === "ml";
-  const densityMissing = densityRequired && editing?.density.trim() === "";
   const set = (patch: Partial<EditDraft>) => {
     if (editing) onEditingChange({ ...editing, ...patch });
   };
@@ -131,24 +127,27 @@ export function IngredientEditDialog({
                 </div>
               </div>
 
-              {/* ONT1 — ontology: density / barcode / ontology id (G9).
-                  UI2 — density is the mass↔volume bridge: it is REQUIRED
-                  for a volume unit (G1: never invented) and otherwise not
-                  shown — but a stored value survives a save untouched. */}
-              <div className="grid grid-cols-3 gap-2 border-t-2 border-line pt-2">
+              {/* Curated conversion facts: cross-dimension conversions are
+                  hidden from the recipe UI until these values are supplied. */}
+              <div className="space-y-2 border-t-2 border-line pt-2">
+                <Label className={labelCls}>measurement facts · optional, only enter verified values</Label>
+                <div className="grid grid-cols-3 gap-2">
                 <div className="space-y-1">
-                  <Label className={cn(labelCls, densityRequired && "text-brand-deep")}>
-                    density (g/ml){densityRequired ? " · required" : ""}
-                  </Label>
-                  {densityRequired ? (
-                    <>
-                      <Input inputMode="decimal" type="number" step="0.01" min="0" placeholder="1.00" dir="ltr" value={editing?.density ?? ""} onChange={(e) => set({ density: e.target.value })} className={cn(inputCls, "text-right", densityMissing && "border-brand-deep")} />
-                      {densityMissing && <p className="font-mono text-[8px] text-brand-deep">a volume unit needs a density</p>}
-                    </>
-                  ) : (
-                    <p className="flex h-9 items-center font-mono text-[8px] text-ink-soft/60">hidden — set unit=ml</p>
-                  )}
+                  <Label className={labelCls}>density · g/ml</Label>
+                  <Input inputMode="decimal" type="number" step="any" min="0" placeholder="—" dir="ltr" value={editing?.density ?? ""} onChange={(e) => set({ density: e.target.value })} className={cn(inputCls, "text-right")} />
                 </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>BYTE cup · g/240 ml</Label>
+                  <Input inputMode="decimal" type="number" step="any" min="0" placeholder="—" dir="ltr" value={editing?.cupWeight ?? ""} onChange={(e) => set({ cupWeight: e.target.value })} className={cn(inputCls, "text-right")} />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>piece · g/item</Label>
+                  <Input inputMode="decimal" type="number" step="any" min="0" placeholder="—" dir="ltr" value={editing?.pieceWeight ?? ""} onChange={(e) => set({ pieceWeight: e.target.value })} className={cn(inputCls, "text-right")} />
+                </div>
+                </div>
+                <p className="font-mono text-[8px] leading-relaxed text-ink-soft">A blank value disables conversions that need it. Cup weight is for BYTE's 240 ml cup; piece weight is only a representative count conversion.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 border-t-2 border-line pt-2">
                 <div className="space-y-1">
                   <Label className={labelCls}>gtin</Label>
                   <Input value={editing?.gtin ?? ""} placeholder="8–14 digits" dir="ltr" onChange={(e) => set({ gtin: e.target.value.replace(/[^\d]/g, "") })} className={cn(inputCls, "font-mono")} />
@@ -284,7 +283,7 @@ export function IngredientEditDialog({
           <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => { e.preventDefault(); onSave(); }}
-            disabled={busy === "edit" || densityMissing}
+            disabled={busy === "edit"}
             className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
           >
             {busy === "edit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Save · ذخیره"}
@@ -343,6 +342,20 @@ export function IngredientCreateDialog({
                 <div className="space-y-1">
                   <Label className={labelCls}>unit</Label>
                   <Input value={draft.unit} onChange={(e) => set({ unit: e.target.value })} className={cn(inputCls)} />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2 border-t-2 border-line pt-2">
+                <div className="space-y-1">
+                  <Label className={labelCls}>density · g/ml</Label>
+                  <Input inputMode="decimal" type="number" step="any" min="0" placeholder="—" value={draft.density} onChange={(e) => set({ density: e.target.value })} className={cn(inputCls, "text-right")} />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>BYTE cup · g</Label>
+                  <Input inputMode="decimal" type="number" step="any" min="0" placeholder="—" value={draft.cupWeight} onChange={(e) => set({ cupWeight: e.target.value })} className={cn(inputCls, "text-right")} />
+                </div>
+                <div className="space-y-1">
+                  <Label className={labelCls}>piece · g</Label>
+                  <Input inputMode="decimal" type="number" step="any" min="0" placeholder="—" value={draft.pieceWeight} onChange={(e) => set({ pieceWeight: e.target.value })} className={cn(inputCls, "text-right")} />
                 </div>
               </div>
             </form>

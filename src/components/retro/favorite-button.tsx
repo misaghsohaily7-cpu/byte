@@ -3,8 +3,8 @@
 import { Heart } from "lucide-react";
 import { useFavorites, type FavType } from "@/context/favorites-context";
 import { useLanguage } from "@/context/language-context";
-import { pixelBurst } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { pixelBurst } from "@/lib/motion";
 
 /** Floating save control shared by public recipe, article, and product cards. */
 export function FavoriteButton({

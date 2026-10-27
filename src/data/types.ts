@@ -35,6 +35,10 @@ export interface Ingredient {
   name_fa: string;
   name_en: string;
   type: "flour" | "water" | "salt" | "leaven" | "fat" | "additive";
+  /** Curated conversion facts; nullable/omitted means cross-dimension conversion is unavailable. */
+  density_g_per_ml?: number | null;
+  cup_weight_g?: number | null;
+  piece_weight_g?: number | null;
 }
 
 export interface FormulaTarget {
@@ -141,6 +145,10 @@ export interface Variation {
   ratio_label?: string | null;
   /** Validated per-variation oven profile, when supplied by the editor. */
   baking_profile?: import("@/lib/schemas/content-json").BakingProfile;
+  /** Ordered manual relations for this variation; family links are inherited at render time. */
+  related_article_ids?: string[];
+  related_product_ids?: string[];
+  related_tool_ids?: string[];
 }
 
 export type Difficulty = "easy" | "medium" | "advanced" | "professional";
@@ -246,6 +254,8 @@ export type {
 } from "@/lib/schemas/content-json";
 
 export interface RecipeFamily {
+  /** Stable backend ID used to resolve older curated links after slug migrations. */
+  id?: string;
   secondary_verticals?: string[];
   slug: string;
   access_level?: ContentAccessLevel;
@@ -283,6 +293,8 @@ export interface RecipeFamily {
   related_article_ids: string[];
   /** product slugs from the database product collection */
   related_product_ids: string[];
+  /** Ordered live calculator slugs selected for this family. */
+  related_tool_ids?: string[];
   /** PHASE 3A — partner attribution (absent for BYTE-owned editorial) */
   partner?: PartnerRef;
   /** T1 — rich content; absent/empty when the recipe has none */
@@ -394,6 +406,8 @@ export interface ContentPlaylist {
  * NOT in scope). Public pages show only docs with published: true.
  */
 export interface Product {
+  /** Stable backend ID used to resolve older curated links after slug migrations. */
+  id?: string;
   slug: string;
   name_fa: string;
   name_en: string;

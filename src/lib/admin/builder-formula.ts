@@ -13,7 +13,7 @@
  */
 
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
-import { UNITS, toGramsPer, type UnitKey } from "@/lib/units";
+import { convertQuantity, unitKind, type UnitKey } from "@/lib/units";
 
 /* ── group resolution ─────────────────────────────────────────── */
 
@@ -172,7 +172,9 @@ export const DRINKS_GROUPS: { key: string; fa: string }[] = [
 ];
 
 /** The unit palette offered per kitchen row (registry vocabulary, task-pinned). */
-export const COOKING_UNIT_KEYS: UnitKey[] = ["g", "ml", "piece", "cup", "tsp", "tbsp"];
+export const COOKING_UNIT_KEYS: UnitKey[] = [
+  "g", "kg", "oz", "lb", "ml", "l", "tsp", "tbsp", "cup", "cup_us", "cup_metric", "fl_oz", "piece", "slice",
+];
 
 export function groupsForVertical(verticalId: string): { key: string; fa: string }[] {
   if (verticalId === "pastry") return PASTRY_GROUPS;
@@ -257,14 +259,9 @@ export function pastryRatios(rows: GroupedRow[]): PastryRatios {
 
 /* ── R2b-3 kitchen Σ WEIGHT math (pure, ONE documented rule) ──────
  *
- * Σ WEIGHT converts every row to grams through the units registry
- * (@/lib/units water basis: g=1 · ml=1 · tsp=5 · tbsp=15 · cup=240 · kg/l
- * scaled). VOLUME rows are additionally multiplied by the ingredient's
- * curated densityGperMl WHEN PRESENT (olive oil 100 ml → 92 g), else
- * water-equivalent (ml of stock/water ≈ 1 g — disclosed). COUNT/ratio
- * units (piece, pct, part) are NOT mass-convertible: they are EXCLUDED
- * from the sum and reported as `countOnly` so the surface discloses them
- * as "+N count-only" instead of silently shrinking them into grams.
+ * Σ WEIGHT uses the shared unit converter. Cross-dimension conversion needs
+ * a curated density / cup / piece weight; an unknown conversion is excluded
+ * and surfaced as unresolved rather than silently treated as water.
  */
 
 export type KitchenMassRow = {
@@ -272,26 +269,31 @@ export type KitchenMassRow = {
   unit: string;
   /** registry density (g/ml) — only volume rows consume it */
   densityGperMl?: number | null;
+  cupWeightG?: number | null;
+  pieceWeightG?: number | null;
 };
 
-/** Grams for one kitchen row — null = not mass-convertible (count/ratio). */
+/** Grams for one kitchen row — null = missing conversion facts or ratio. */
 export function kitchenGramsOf(row: KitchenMassRow): number | null {
-  const per = toGramsPer(row.unit);
-  if (per === null) return null;
-  const isVolume = row.unit in UNITS && UNITS[row.unit as UnitKey].kind === "volume";
-  const density = isVolume && row.densityGperMl && row.densityGperMl > 0 ? row.densityGperMl : 1;
-  return row.amount * per * density;
+  return convertQuantity(row.amount, row.unit, "g", row)?.amount ?? null;
 }
 
-export function kitchenSummary(rows: KitchenMassRow[]): { totalG: number; countOnly: number } {
+export function kitchenSummary(rows: KitchenMassRow[]): { totalG: number; countOnly: number; unresolved: number; approximate: boolean } {
   let totalG = 0;
   let countOnly = 0;
+  let unresolved = 0;
+  let approximate = false;
   for (const r of rows) {
-    const g = kitchenGramsOf(r);
-    if (g === null) countOnly += 1;
-    else totalG += g;
+    const converted = convertQuantity(r.amount, r.unit, "g", r);
+    if (converted === null) {
+      if (unitKind(r.unit) === "count" || unitKind(r.unit) === "ratio") countOnly += 1;
+      else unresolved += 1;
+    } else {
+      totalG += converted.amount;
+      approximate ||= converted.approximate;
+    }
   }
-  return { totalG, countOnly };
+  return { totalG, countOnly, unresolved, approximate };
 }
 
 /** Σ ÷ servings — servings ≤ 0 renders "—", never NaN/∞. */

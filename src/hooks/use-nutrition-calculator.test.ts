@@ -28,6 +28,7 @@ const milk: CalculatorIngredient = ing({
   carbsPer100g: 20,
   fatPer100g: 1,
   fiberPer100g: 3,
+  cupWeightG: 240,
 });
 
 describe("calculateNutrition", () => {

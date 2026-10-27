@@ -175,6 +175,7 @@ async function ensureRecipe(slug, data, withVariation) {
       cookMin: data.cookMin ?? 30,
       published: data.published ?? true,
       approvalStatus: data.approvalStatus ?? "approved",
+      showFormulaCalculator: data.showFormulaCalculator ?? true,
       authorId: data.authorId ?? null,
       partnerId: data.partnerId ?? null,
       relatedRecipeIds: [],
@@ -188,6 +189,7 @@ async function ensureRecipe(slug, data, withVariation) {
       approvalStatus: data.approvalStatus ?? "approved",
       authorId: data.authorId ?? null,
       partnerId: data.partnerId ?? null,
+      ...(data.showFormulaCalculator === undefined ? {} : { showFormulaCalculator: data.showFormulaCalculator }),
       ...(Array.isArray(data.tags) ? { tagSlugs: data.tags } : {}),
     },
     select: { id: true, slug: true },
@@ -363,7 +365,7 @@ async function main() {
   });
   const ed1Recipe = await ensureRecipe(
     "test-editor1-standard-kuku",
-    { verticalId: "cooking", titleFa: "کوکوی آزمایشی سردبیر یک", titleEn: "Editor One Test Kuku", authorId: by.editor1.id, tags: COOKING_TAGS_KUKU, published: false, approvalStatus: "rejected" },
+    { verticalId: "cooking", titleFa: "کوکوی آزمایشی سردبیر یک", titleEn: "Editor One Test Kuku", authorId: by.editor1.id, tags: COOKING_TAGS_KUKU, published: false, approvalStatus: "rejected", showFormulaCalculator: false },
     true,
   );
   const ed2Article = await ensureArticle("test-editor2-article", {
@@ -375,7 +377,7 @@ async function main() {
   });
   const ed2Recipe = await ensureRecipe(
     "test-editor2-standard-soup",
-    { verticalId: "cooking", titleFa: "سوپ آزمایشی سردبیر دو", titleEn: "Editor Two Test Soup", authorId: by.editor2.id, tags: COOKING_TAGS_SOUP, published: false, approvalStatus: "rejected" },
+    { verticalId: "cooking", titleFa: "سوپ آزمایشی سردبیر دو", titleEn: "Editor Two Test Soup", authorId: by.editor2.id, tags: COOKING_TAGS_SOUP, published: false, approvalStatus: "rejected", showFormulaCalculator: false },
     true,
   );
 

@@ -20,9 +20,9 @@
  *  G1  — missing nutrition → NULL, never 0 (0 would read as a verified
  *        zero and the clinical surface would propagate it into Σ kcal);
  *        an EXPLICIT source 0 is kept as 0 — an honest zero is data.
- *  DENSITY LAW — every ml ingredient MUST carry a density.
- *        Missing → 1.0 + logged, never silently null; solids stay null
- *        (a fake density on a solid would corrupt the ml↔g conversion).
+ *  DENSITY LAW — a density is ingredient data, never a unit default.
+ *        Missing density stays null and cross-dimension conversion is
+ *        unavailable until a source-backed value is curated.
  *  MERGE RULE — an exact slug match is an UPDATE; a near-duplicate slug
  *        (olive-oil vs olive-oil-extra-virgin) is a NEW row — the editor
  *        reconciles those later, the seed never decides for them.
@@ -61,17 +61,11 @@ export const VOCAB_MIRROR = {
   drinks: ["BASE", "JUICES", "SYRUPS", "HERBS", "SPICES", "SODA", "ICE", "GARNISH", "DISTILLATES", "OTHER"],
 };
 
-/** PART 3 — water-like fallback for an ml row whose density is absent. */
-export const DENSITY_DEFAULT = 1.0;
-
-/** the density law: ml ⇒ density != null. Missing → 1.0 (fixed, logged).
- *  A SOLID with no density stays null — never invent one. */
+/** Keep absent density absent. The unit "ml" does not prove the ingredient
+ * has water's density, so the seed must not manufacture a conversion fact. */
 export function fixDensity(rec) {
   const d = rec.densityGperMl == null ? null : rec.densityGperMl;
-  if (rec.unit === "ml" && d == null) {
-    return { density: DENSITY_DEFAULT, fixed: true };
-  }
-  return { density: d, fixed: false };
+  return { density: d, missing: rec.unit === "ml" && d == null };
 }
 
 /** G10 — prune any (vertical → token) the vocabulary rejects. The builder
@@ -219,7 +213,7 @@ export async function loadRegistry(db, records) {
     total: records.length,
     created: 0,
     updated: 0,
-    densityFixes: [],
+    missingDensities: [],
     prunedGroups: [],
     skippedTags: [],
     unknownVerticals: [],
@@ -241,8 +235,8 @@ export async function loadRegistry(db, records) {
     if (pruned.length) stats.prunedGroups.push(`${slug}: ${pruned.join(", ")}`);
     const { connect, skipped } = selectTags(rec, knownSlugs);
     if (skipped.length) stats.skippedTags.push(`${slug}: ${skipped.join(", ")}`);
-    const { density, fixed } = fixDensity(rec);
-    if (fixed) stats.densityFixes.push(`${slug} (ml, no density → ${DENSITY_DEFAULT})`);
+    const { density, missing } = fixDensity(rec);
+    if (missing) stats.missingDensities.push(slug);
 
     const payload = {
       nameFa: rec.nameFa,
@@ -250,6 +244,8 @@ export async function loadRegistry(db, records) {
       type: rec.type,
       unit: rec.unit ?? null,
       densityGperMl: density,
+      cupWeightG: rec.cupWeightG ?? null,
+      pieceWeightG: rec.pieceWeightG ?? null,
       defaultGroupJson: Object.keys(kept).length ? kept : null,
       ...nutritionOf(rec),
     };
@@ -261,16 +257,7 @@ export async function loadRegistry(db, records) {
     });
     if (isMerge) stats.updated += 1;
     else stats.created += 1;
-    console.log(`${isMerge ? "MERGE" : "NEW  "} ${slug} · ${rec.verticals?.length ?? 0} worlds · ${connect.length} tags${fixed ? " · DENSITY-FIX 1.0" : ""}`);
-  }
-
-  // defense in depth: no ml row may leave without a density
-  const violators = await db.ingredient.findMany({
-    where: { unit: "ml", densityGperMl: null },
-    select: { id: true },
-  });
-  if (violators.length) {
-    throw new Error(`DENSITY LAW VIOLATED: ${violators.map((v) => v.id).join(", ")}`);
+    console.log(`${isMerge ? "MERGE" : "NEW  "} ${slug} · ${rec.verticals?.length ?? 0} worlds · ${connect.length} tags${missing ? " · DENSITY NEEDED" : ""}`);
   }
 
   // REG1b.5 — the curated waterFactor pass (registry-wide, not part-bound)
@@ -302,7 +289,7 @@ async function main() {
     console.log(`--- registry seed summary (${dataFile}) ---`);
     console.log(`Ingredient count: ${before} → ${after} (+${after - before})`);
     console.log(`records ${stats.total} · created ${stats.created} · updated (merge) ${stats.updated}`);
-    console.log(`density fixes: ${stats.densityFixes.length}${stats.densityFixes.length ? ` — ${stats.densityFixes.join("; ")}` : " (none — data already law-abiding)"}`);
+    console.log(`ml ingredients needing curated density: ${stats.missingDensities.length}${stats.missingDensities.length ? ` — ${stats.missingDensities.join("; ")}` : " (none)"}`);
     console.log(`pruned groups: ${stats.prunedGroups.length}${stats.prunedGroups.length ? ` — ${stats.prunedGroups.join("; ")}` : " (none)"}`);
     console.log(`skipped tags: ${stats.skippedTags.length}${stats.skippedTags.length ? ` — ${stats.skippedTags.join("; ")}` : " (none — every slug already seeded)"}`);
     console.log(`unknown verticals: ${stats.unknownVerticals.length}${stats.unknownVerticals.length ? ` — ${stats.unknownVerticals.join("; ")}` : " (none)"}`);

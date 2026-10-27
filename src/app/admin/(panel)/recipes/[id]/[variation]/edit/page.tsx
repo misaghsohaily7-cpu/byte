@@ -48,6 +48,7 @@ export default async function VariationEditPage({
         recipeSlug={found.recipe.slug}
         variation={found.variation}
         ingredients={registries.ingredients}
+        relatedRegistries={{ articlesLight: registries.articlesLight, productsLight: registries.productsLight }}
         authors={authors}
         canAssignAuthor={!guard.creatorOnly}
         defaultAuthorId={guard.creatorOnly ? guard.userId : undefined}

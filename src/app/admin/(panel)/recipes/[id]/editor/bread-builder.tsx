@@ -11,7 +11,7 @@
  *
  * This shell owns state: variation selection, add/clone/delete round-trips,
  * row ops, create-on-type, the MEASURE.SYS patching, and the formula save.
- * Live hydration math projects every mode's quantities to grams and calls
+ * Live hydration math projects supported quantities with curated facts and calls
  * computeBreadTotals (@/lib/bread-math — the single bread-math source).
  */
 import { useMemo, useState } from "react";
@@ -52,7 +52,7 @@ import {
 import { groupOfIngredient } from "@/lib/admin/builder-formula";
 import {
   defaultMeasureMode,
-  quantityToGrams,
+  convertQuantity,
   type MeasureMode,
 } from "@/lib/units";
 
@@ -152,10 +152,16 @@ export function BreadBuilder({
   }
 
   /* ── live math ──────────────────────────────────────────── */
-  // UNIFIED QUANTITY MODEL — the live receipt stays baker's-% based:
-  //  · bakers  → raw % values (bit-identical to the legacy behavior)
-  //  · standard/ratio → quantity×unit projected to grams on a water basis,
-  //    normalized against total flour mass → baker's % for the receipt
+  // UNIFIED QUANTITY MODEL — only source-backed conversions enter mass math.
+  // Ratio quantities normalize directly as relative parts; standard volume
+  // rows need curated ingredient density/portion data before dough math runs.
+  const unresolvedStandardIngredients = selected.measureMode === "standard"
+    ? selected.formula.filter((f) => !convertQuantity(f.bakersPct, f.unit ?? "g", "g", {
+        densityGperMl: f.ingredient?.densityGperMl,
+        cupWeightG: f.ingredient?.cupWeightG,
+        pieceWeightG: f.ingredient?.pieceWeightG,
+      }))
+    : [];
   const mathRows: MathRow[] = (() => {
     const rows = selected.formula.map((f) => ({
       key: f.ingredientId,
@@ -172,8 +178,20 @@ export function BreadBuilder({
       waterFactor: f.ingredient?.waterFactor ?? 1,
     }));
     if (selected.measureMode === "bakers") return rows;
+    if (selected.measureMode === "ratio") {
+      const flourParts = selected.formula.reduce((sum, f) => sum + (f.isFlour ? f.bakersPct : 0), 0);
+      return rows.map((row, i) => ({
+        ...row,
+        bakersPct: flourParts > 0 ? (selected.formula[i].bakersPct / flourParts) * 100 : 0,
+      }));
+    }
+    if (unresolvedStandardIngredients.length) return [];
     const grams = selected.formula.map((f) =>
-      quantityToGrams(f.bakersPct, f.unit ?? "g"),
+      convertQuantity(f.bakersPct, f.unit ?? "g", "g", {
+        densityGperMl: f.ingredient?.densityGperMl,
+        cupWeightG: f.ingredient?.cupWeightG,
+        pieceWeightG: f.ingredient?.pieceWeightG,
+      })?.amount ?? 0,
     );
     const flourG = selected.formula.reduce(
       (sum, f, i) => sum + (f.isFlour ? grams[i] : 0),
@@ -201,7 +219,9 @@ export function BreadBuilder({
     },
     target,
   );
-  const flourSumOk = Math.abs(totals.flourPct - 100) < 0.01;
+  const flourSumOk = selected.measureMode !== "standard" || unresolvedStandardIngredients.length === 0
+    ? Math.abs(totals.flourPct - 100) < 0.01
+    : false;
 
   /* ── formula row ops (client-side; explicit save) ───────── */
   function setFormula(next: Variation["formula"]) {
@@ -616,7 +636,12 @@ export function BreadBuilder({
             </div>
             {selected.measureMode !== "bakers" && (
               <p className="mt-2 font-mono text-[9px] leading-relaxed text-ink-soft">
-                live summary + receipt project these quantities to baker&apos;s % on a water basis (1 ml ≈ 1 g · tsp 5 g · tbsp 15 g · cup 240 g).
+                Same-dimension conversions are exact. Volume-to-weight needs curated ingredient data; ratio parts stay relative.
+              </p>
+            )}
+            {unresolvedStandardIngredients.length > 0 && (
+              <p role="status" className="mt-3 border-s-4 border-brand bg-brand/10 p-3 text-xs leading-6 text-ink">
+                Dough totals are paused because these ingredients need verified density or portion data: {unresolvedStandardIngredients.map((f) => f.ingredient?.nameEn ?? f.ingredientId).join(", ")}.
               </p>
             )}
           </div>
@@ -853,8 +878,16 @@ export function BreadBuilder({
             summary for standard/ratio; the Σ chip lives on the rows) ── */}
         {selected.measureMode === "bakers" && (
         <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Live formula summary">
-          <LiveSummaryPanel totals={totals} flourSumOk={flourSumOk} />
-          <ReceiptPreview totals={totals} />
+          {unresolvedStandardIngredients.length ? (
+            <p role="status" className="surface-raised border-s-4 border-brand p-4 text-sm leading-6">
+              Live dough math and the grams receipt are hidden until every standard unit can be converted with verified ingredient data.
+            </p>
+          ) : (
+            <>
+              <LiveSummaryPanel totals={totals} flourSumOk={flourSumOk} />
+              <ReceiptPreview totals={totals} />
+            </>
+          )}
         </aside>
         )}
       </div>

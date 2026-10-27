@@ -1,6 +1,6 @@
 "use client";
 
-/** Browser-native motion shared by favorites, checkout and comments. */
+/** Browser-native motion helpers; effects are attached explicitly by each action. */
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&

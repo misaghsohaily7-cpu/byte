@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HomeScreen } from "@/screens/home-screen";
-import { HomeDynamicSections, type ExploreGroup } from "@/screens/home-dynamic-sections";
+import { HomeDynamicSections, HomeNewsletter, type ExploreGroup } from "@/screens/home-dynamic-sections";
 import type { RecipeCardSummary } from "@/data/types";
 import { recipeCardSummary } from "@/data/catalog-snapshot";
 import { buildSiteSnapshot } from "@/lib/site-content";
@@ -80,6 +80,7 @@ export default async function HomePage() {
       />
       {/* I8 — Platinum creators spotlight (renders nothing when none exist) */}
       <FeaturedCreators />
+      <HomeNewsletter />
     </>
   );
 }

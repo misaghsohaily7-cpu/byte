@@ -40,6 +40,8 @@ const FACT_SELECT = {
   fatPer100g: true,
   fiberPer100g: true,
   densityGperMl: true,
+  cupWeightG: true,
+  pieceWeightG: true,
 } as const;
 
 const VARIATIONS_SELECT = {
@@ -107,6 +109,8 @@ function mapNutritionFact(r: {
   fatPer100g: number | null;
   fiberPer100g: number | null;
   densityGperMl: number | null;
+  cupWeightG: number | null;
+  pieceWeightG: number | null;
 }): NutritionFacts {
   return {
     id: r.id,
@@ -118,6 +122,8 @@ function mapNutritionFact(r: {
     fatPer100g: r.fatPer100g,
     fiberPer100g: r.fiberPer100g,
     densityGperMl: r.densityGperMl,
+    cupWeightG: r.cupWeightG,
+    pieceWeightG: r.pieceWeightG,
   };
 }
 

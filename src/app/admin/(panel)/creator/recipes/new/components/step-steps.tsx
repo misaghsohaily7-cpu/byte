@@ -25,13 +25,13 @@ export function StepSteps({
             <span className="flex h-8 w-8 items-center justify-center border-2 border-ink bg-ink font-mono text-sm font-bold text-cream">
               {i + 1}
             </span>
-            <div className="ms-auto flex gap-1">
+            <div className="ms-auto flex gap-2">
               <button
                 type="button"
                 aria-label={`move step ${i + 1} up`}
                 disabled={i === 0}
                 onClick={() => setState((s) => moveStep(s, i, -1))}
-                className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-cream disabled:opacity-30"
+                className="pressable-sm flex h-11 w-11 items-center justify-center border-2 border-ink bg-cream transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-30"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden />
               </button>
@@ -40,7 +40,7 @@ export function StepSteps({
                 aria-label={`move step ${i + 1} down`}
                 disabled={i === state.steps.length - 1}
                 onClick={() => setState((s) => moveStep(s, i, 1))}
-                className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-cream disabled:opacity-30"
+                className="pressable-sm flex h-11 w-11 items-center justify-center border-2 border-ink bg-cream transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-30"
               >
                 <ArrowDown className="h-4 w-4" aria-hidden />
               </button>
@@ -49,7 +49,7 @@ export function StepSteps({
                 aria-label={`remove step ${i + 1}`}
                 disabled={state.steps.length <= 1}
                 onClick={() => setState((s) => removeStep(s, i))}
-                className="flex h-11 w-11 items-center justify-center border-2 border-ink bg-cream hover:bg-brand/10 disabled:opacity-30"
+                className="pressable-sm flex h-11 w-11 items-center justify-center border-2 border-ink bg-cream text-brand-deep transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-30"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
@@ -81,10 +81,10 @@ export function StepSteps({
                 <button
                   type="button"
                   onClick={() => setState((s) => updateStep(s, i, { image: null }))}
-                  className="absolute end-1 top-1 border-2 border-ink bg-cream p-0.5"
+                  className="pressable-sm absolute end-1 top-1 flex size-11 items-center justify-center border-2 border-ink bg-cream text-brand-deep shadow-hard-xs transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   aria-label={`remove photo for step ${i + 1}`}
                 >
-                  <X className="h-3 w-3" aria-hidden />
+                  <X className="h-4 w-4" aria-hidden />
                 </button>
               </div>
             ) : (

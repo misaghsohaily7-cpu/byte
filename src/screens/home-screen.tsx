@@ -7,7 +7,6 @@
  * content JSONs) via the data layer.
  */
 
-import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock3, Dices, Utensils } from "lucide-react";
@@ -19,11 +18,9 @@ import { isPlaceholderImage } from "@/lib/placeholder-image";
 import { MarqueeStrip } from "@/components/layout/marquee";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
-import { ArticleCard } from "@/components/retro/article-card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 import type { RecipeCardSummary } from "@/data/types";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 
 function SectionHeading({ title }: { title: string }) {
   return (
@@ -34,30 +31,17 @@ function SectionHeading({ title }: { title: string }) {
 }
 
 export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSummary }) {
-  const { getDataStats, getLatestArticles, getRecipes, getVertical, getRandomVariation, getVerticals } = useContent();
+  const { getDataStats, getRecipes, getVertical, getRandomVariation, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
   const about = UI.about as Record<string, string>;
-  const { toast } = useToast();
   const router = useRouter();
-  const [email, setEmail] = useState("");
 
   const verticals = orderVerticals(getVerticals());
   const featuredVertical = featuredRecipe ? getVertical(featuredRecipe.vertical) : undefined;
   const featuredColor = getVerticalColor(featuredVertical?.color ?? "mustard");
-  const latest = getLatestArticles(3);
   const stats = getDataStats();
   const Arrow = isFa ? ArrowLeft : ArrowRight;
-
-  function onSubscribe(e: FormEvent) {
-    e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      toast({ description: t(ui, "news_error") });
-      return;
-    }
-    toast({ description: t(ui, "news_ok") });
-    setEmail("");
-  }
 
   /* dice key — a random variation deep link, thrown client-side on click */
   function onRandom() {
@@ -114,6 +98,7 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSumm
           {featuredRecipe ? (
             <Link
               href={`/recipes/${featuredRecipe.slug}`}
+              data-pixel-click
               aria-label={`${t(ui, "see_recipe")}: ${isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}`}
               {...featuredColor.data}
               className="group/spotlight relative grid min-w-0 overflow-hidden surface-raised-lg bg-ink text-cream hover-lift-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand sm:grid-cols-2 motion-reduce:transform-none"
@@ -155,7 +140,7 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSumm
                     </Badge>
                     <span dir="ltr" className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-cream/80">
                       <Clock3 className="h-3.5 w-3.5 text-leaf" aria-hidden />
-                      {featuredRecipe.prep_min + featuredRecipe.cook_min} {t(ui, "min")}
+                      {formatRecipeDuration(featuredRecipe.prep_min + featuredRecipe.cook_min, isFa)}
                     </span>
                   </div>
                   <h2 dir="auto" className="mt-5 font-display text-2xl font-bold leading-tight text-cream sm:text-3xl">
@@ -251,55 +236,6 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSumm
 
       {/* The public recipe spotlight is rendered inside the opening hero. */}
 
-      {/* ---------------- latest articles ---------------- */}
-      <section data-reveal aria-label={t(ui, "latest_en")} className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-          <SectionHeading title={t(ui, "latest_en")} />
-          <div className="grid gap-6 md:grid-cols-3">
-            {latest.map((a) => (
-              <ArticleCard key={a.slug} article={a} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- newsletter (dummy) ---------------- */}
-      <section data-reveal aria-label={t(ui, "news_title")} className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-          <div className="border-2 border-ink bg-ink p-6 text-cream shadow-hard sm:p-10">
-            <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
-              <div>
-                <span
-                  aria-hidden
-                  className="inline-block border-2 border-mustard px-2 py-1 font-pixel text-[9px] leading-none text-mustard"
-                >
-                  {ui.news_badge}
-                </span>
-                <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">
-                  {t(ui, "news_title")}
-                </h2>
-                <p className="body-fa mt-2 max-w-[55ch] text-muted-on-dark">
-                  {t(ui, "news_text")}
-                </p>
-              </div>
-              <form onSubmit={onSubscribe} className="flex w-full max-w-md gap-3 md:w-auto">
-                <Input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t(ui, "news_placeholder")}
-                  aria-label={t(ui, "news_placeholder")}
-                  className="h-12 rounded-none border-2 border-cream bg-surface font-mono text-sm shadow-hard-sm focus-visible:ring-mustard"
-                />
-                <RetroButton type="submit" tone="mustard" className="h-12 shrink-0 px-4 font-mono text-sm">
-                  {t(ui, "news_button")}
-                </RetroButton>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

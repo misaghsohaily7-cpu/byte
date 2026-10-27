@@ -29,6 +29,9 @@ export function lockVariationForAccess(variation: Variation, accessLevel: Conten
     content_locked: true,
     formula: { target: { pieces: 0, weight_per_piece_g: 0 }, items: [] },
     steps: [],
+    related_article_ids: [],
+    related_product_ids: [],
+    related_tool_ids: [],
   };
   delete out.pro_notes;
   delete out.baking_profile;
@@ -79,9 +82,21 @@ export function projectRecipeForAccess(recipe: RecipeFamily, accessLevel: Conten
       safety_fa: _safetyFa, safety_en: _safetyEn, care: _care, schedule: _schedule,
       faq: _faq, troubleshooting: _troubleshooting, temp_guide: _tempGuide,
       substitutions: _substitutions, brew_params: _brewParams, serve_params: _serveParams,
+      related_recipe_ids: _relatedRecipes, related_article_ids: _relatedArticles,
+      related_product_ids: _relatedProducts, related_tool_ids: _relatedTools,
       ...preview
     } = recipe;
-    return { ...preview, story_fa: [], story_en: [], content_locked: true, variations };
+    return {
+      ...preview,
+      story_fa: [],
+      story_en: [],
+      related_recipe_ids: [],
+      related_article_ids: [],
+      related_product_ids: [],
+      related_tool_ids: [],
+      content_locked: true,
+      variations,
+    };
   }
   return { ...recipe, variations };
 }

@@ -250,6 +250,10 @@ model Ingredient {
   gtin               String?
   /// mass↔volume bridge for future package sizing (g per ml), e.g. water 1.0
   densityGperMl      Float?
+  /// Ingredient-specific mass of one BYTE recipe cup (240 ml); nullable unless curated.
+  cupWeightG         Float?
+  /// Representative mass for one count unit; nullable because pieces vary by size.
+  pieceWeightG       Float?
   /// per-vertical default builder group, e.g. {"bakery":"FLOURS","cooking":"BASE"}
   defaultGroupJson   Json?
   createdAt          DateTime  @default(now())
@@ -372,6 +376,7 @@ model Recipe {
   relatedRecipeIds      Json // slug string[]
   relatedArticleIds     Json // slug string[]
   relatedProductIds     Json // slug string[]
+  relatedToolIds        Json     @default("[]") // live calculator slug string[]
   /// C1 AUTHOR ATTRIBUTION — nullable; SetNull keeps content working if
   /// the author user is ever deleted
   authorId              String?
@@ -417,6 +422,10 @@ model RecipeVariation {
   difficulty             String?
   /// Optional per-variation serving count; null inherits the recipe default.
   servings               Int?
+  /// Ordered related-content slugs, specific to this variation.
+  relatedArticleIds      Json     @default("[]")
+  relatedProductIds      Json     @default("[]")
+  relatedToolIds         Json     @default("[]")
   // method — bilingual StepBlock[] (CHANGE 3 shape) as JSON
   steps                  Json
   published              Boolean  @default(true)

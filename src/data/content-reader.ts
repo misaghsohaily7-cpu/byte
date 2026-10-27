@@ -21,8 +21,11 @@ export function createContentReader(content: ContentSnapshot) {
   const ingredientsById = new Map(content.ingredients.map(v => [v.id, v]));
   const tagsBySlug = new Map(content.tags.map(v => [v.slug, v]));
   const recipesBySlug = new Map(content.recipes.map(v => [v.slug, v]));
+  const recipesById = new Map(content.recipes.filter((v) => v.id).map(v => [v.id!, v]));
   const articlesBySlug = new Map(content.articles.map(v => [v.slug, v]));
+  const articlesById = new Map(content.articles.map(v => [v.id, v]));
   const productsBySlug = new Map(content.products.map(v => [v.slug, v]));
+  const productsById = new Map(content.products.filter((v) => v.id).map(v => [v.id!, v]));
   /* ------------------------------------------------------------------ */
   /* Query helpers (pure, synchronous, read-only) - same contracts       */
   /* ------------------------------------------------------------------ */
@@ -55,7 +58,7 @@ export function createContentReader(content: ContentSnapshot) {
   }
 
   function getRecipeBySlug(slug: string): RecipeFamily | undefined {
-    return recipesBySlug.get(slug);
+    return recipesBySlug.get(slug) ?? recipesById.get(slug);
   }
 
   function getVariation(
@@ -85,7 +88,7 @@ export function createContentReader(content: ContentSnapshot) {
   }
 
   function getArticleBySlug(slug: string): Article | undefined {
-    return articlesBySlug.get(slug);
+    return articlesBySlug.get(slug) ?? articlesById.get(slug);
   }
 
   function getLatestArticles(count: number): Article[] {
@@ -232,7 +235,7 @@ export function createContentReader(content: ContentSnapshot) {
   }
 
   function getProductBySlug(slug: string): Product | undefined {
-    return productsBySlug.get(slug);
+    return productsBySlug.get(slug) ?? productsById.get(slug);
   }
 
   /**

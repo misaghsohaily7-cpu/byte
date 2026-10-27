@@ -132,11 +132,13 @@ export function CookingBuilder({
 
   /* ── Σ WEIGHT through the units registry — NO dough math anywhere ── */
   const rows = selected?.formula ?? [];
-  const { totalG, countOnly } = kitchenSummary(
+  const { totalG, countOnly, unresolved, approximate } = kitchenSummary(
     rows.map((f) => ({
       amount: f.bakersPct, // standard mode: the AMOUNT lives in this column
       unit: f.unit ?? "g",
       densityGperMl: f.ingredient?.densityGperMl,
+      cupWeightG: f.ingredient?.cupWeightG,
+      pieceWeightG: f.ingredient?.pieceWeightG,
     })),
   );
   const perServing = perServingChip(totalG, servings);
@@ -720,7 +722,7 @@ export function CookingBuilder({
               </p>
               <div className="grid grid-cols-2 gap-2">
                 {([
-                  ["Σ weight", `${totalG.toFixed(0)} g`],
+                  ["Σ weight", `${approximate ? "≈ " : ""}${totalG.toFixed(0)} g`],
                   ["per serving", perServing ?? "—"],
                   ["servings", servings > 0 ? String(servings) : "—"],
                   ["prep + cook", `${prepMin + cookMin} min`],
@@ -736,8 +738,13 @@ export function CookingBuilder({
                   {`+${countOnly} count-only row(s) — pieces are not mass-convertible`}
                 </p>
               )}
+              {unresolved > 0 && (
+                <p className="border-2 border-brand/40 p-2 font-mono text-[9px] uppercase tracking-wider text-cream/70" role="note">
+                  {`+${unresolved} row(s) excluded — add verified density / portion weight to convert`}
+                </p>
+              )}
               <p className="font-mono text-[9px] leading-relaxed text-cream/50">
-                grams via the units registry (water basis: ml≈1 g · tsp 5 g · tbsp 15 g · cup 240 g); volume rows use the registry density when curated.
+                Mass/volume rows use ingredient-specific facts; rows without those facts stay out of the batch-mass estimate.
               </p>
             </div>
           </aside>

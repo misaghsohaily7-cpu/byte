@@ -10,7 +10,7 @@ const recipe = (measureMode: string): PublishGateRecipe => ({
     targetPieces: 4,
     targetWeightPerPieceG: 250,
     formula: [{ bakersPct: 100, isFlour: measureMode === "bakers", unit: "g" }],
-    steps: [{ text_fa: "آماده کنید" }],
+    steps: [{ text_fa: "آماده کنید", text_en: "Prepare" }],
   }],
 });
 
@@ -23,6 +23,7 @@ describe("recipePublishBlockers", () => {
     const incomplete = recipe("standard");
     incomplete.titleFa = " ";
     incomplete.variations[0].formula = [];
+    incomplete.variations[0].steps = [{ text_fa: "مرحله ناقص" }];
     expect(recipePublishBlockers(incomplete)).toEqual(["titleFa", "completeVariation"]);
   });
 

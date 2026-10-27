@@ -16,14 +16,13 @@
  * Grams per row are mode-aware (the app's own measure semantics):
  *   bakers   : amounts are PERCENTAGES → grams = totalG × pct / Σpct
  *              (totalG = targetPieces × targetWeightPerPieceG)
- *   standard : grams = amount × toGrams(unit)  — volume rows additionally
- *              scale by the ingredient's density (mass↔volume bridge), 1.0
- *              water basis when density is unset (units.ts registry rule)
+ *   standard : exact within-dimension units; cross-dimension volume/count
+ *              conversions need curated ingredient facts or the row is skipped
  *   ratio    : amounts are PARTS → grams = parts × scaleGperPart
  *              (targetWeightPerPieceG when set, else 100 — partsToGrams rule)
  */
 
-import { UNITS, isUnitKey, toGramsPer } from "@/lib/units";
+import { convertQuantity, type IngredientMeasureFacts } from "@/lib/units";
 
 export type CalcMode = "bakers" | "standard" | "ratio";
 
@@ -46,6 +45,8 @@ export type NutritionFacts = {
   fatPer100g: number | null;
   fiberPer100g: number | null;
   densityGperMl?: number | null;
+  cupWeightG?: number | null;
+  pieceWeightG?: number | null;
 };
 
 export type RecipeNutritionInput = {
@@ -145,6 +146,7 @@ export function rowGrams(
   totalG: number,
   sumPct: number,
   scaleGperPart: number,
+  ingredientFacts: IngredientMeasureFacts = {},
 ): number | null {
   if (mode === "bakers") {
     // percentages have no mass until anchored to the batch total
@@ -155,22 +157,10 @@ export function rowGrams(
     // parts × grams-per-part (never guessed: scale is set, else 100)
     return row.amount * scaleGperPart;
   }
-  // standard — units registry; piece/pct are NOT mass-convertible
-  const per = toGramsPer(row.unit ?? "g");
-  if (per === null) return null;
-  return row.amount * per;
-}
-
-/**
- * Volume rows need the ingredient's density to become mass. Split out so the
- * caller (the loop below) can apply it per INGREDIENT, not per unit registry.
- */
-function volumeDensityFactor(unit: string | null | undefined, density: number | null | undefined): number {
-  const key = unit ?? "g";
-  if (isUnitKey(key) && UNITS[key].kind === "volume") {
-    return typeof density === "number" && density > 0 ? density : 1;
-  }
-  return 1;
+  // Standard rows: exact within a dimension; cross-dimension needs curated
+  // ingredient facts. Unknown volume/count values are skipped, never assumed
+  // to weigh the same as water or as an arbitrary piece.
+  return convertQuantity(row.amount, row.unit ?? "g", "g", ingredientFacts)?.amount ?? null;
 }
 
 /** Minimal facts the shared accumulator needs (recipe + builder rows both fit). */
@@ -181,6 +171,8 @@ type AccFacts = {
   fatPer100g?: number | null;
   fiberPer100g?: number | null;
   densityGperMl?: number | null;
+  cupWeightG?: number | null;
+  pieceWeightG?: number | null;
 };
 
 type AccRow = { key: string; amount: number; unit?: string | null };
@@ -212,7 +204,7 @@ function accumulateMacros(
       skipped.push(skipOf(row, "no nutrition data"));
       continue;
     }
-    let grams = rowGrams(row, measureMode, totalG, sumPct, scaleGperPart);
+    let grams = rowGrams(row, measureMode, totalG, sumPct, scaleGperPart, ing);
     if (grams === null) {
       const reason =
         measureMode === "bakers"
@@ -220,9 +212,6 @@ function accumulateMacros(
           : row.unit ?? (measureMode === "ratio" ? "part" : "unit");
       skipped.push(skipOf(row, reason));
       continue;
-    }
-    if (measureMode === "standard") {
-      grams *= volumeDensityFactor(row.unit, ing.densityGperMl);
     }
     const scale = grams / 100;
     let hasAnyValue = false;
@@ -321,7 +310,12 @@ export function toCalorieSummary(
 export type FormulaKcalRow = {
   amount: number;
   unit?: string | null;
-  ingredient?: { caloriesPer100g?: number | null; densityGperMl?: number | null } | null;
+  ingredient?: {
+    caloriesPer100g?: number | null;
+    densityGperMl?: number | null;
+    cupWeightG?: number | null;
+    pieceWeightG?: number | null;
+  } | null;
 };
 
 export type FormulaKcalInput = {
@@ -364,6 +358,8 @@ export function computeFormulaKcal(input: FormulaKcalInput): {
       return {
         caloriesPer100g: ing.caloriesPer100g ?? null,
         densityGperMl: ing.densityGperMl ?? null,
+        cupWeightG: ing.cupWeightG ?? null,
+        pieceWeightG: ing.pieceWeightG ?? null,
       };
     },
     mode,

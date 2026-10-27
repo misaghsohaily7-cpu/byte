@@ -126,7 +126,7 @@ export function StepIngredients({
                     type="button"
                     aria-label={`remove ${info?.nameEn ?? ing.ingredientId}`}
                     onClick={() => setState((s) => removeIngredient(s, i))}
-                    className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-cream hover:bg-brand/10"
+                    className="pressable-sm flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-cream text-brand-deep transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <X className="h-4 w-4" aria-hidden />
                   </button>

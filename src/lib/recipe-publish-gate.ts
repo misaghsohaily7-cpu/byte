@@ -34,12 +34,16 @@ export function recipePublishBlockers(recipe: PublishGateRecipe): string[] {
 
   const validVariations = recipe.variations.filter((variation) => {
     const rows = variation.formula.filter((row) => Number.isFinite(row.bakersPct) && row.bakersPct > 0);
-    const hasSteps = variation.steps.some(
-      (step) =>
-        (typeof step.text_fa === "string" && step.text_fa.trim().length > 0) ||
-        (typeof step.text_en === "string" && step.text_en.trim().length > 0),
-    );
-    if (!rows.length || !hasSteps) return false;
+    const hasCompleteSteps =
+      variation.steps.length > 0 &&
+      variation.steps.every(
+        (step) =>
+          typeof step.text_fa === "string" &&
+          step.text_fa.trim().length > 0 &&
+          typeof step.text_en === "string" &&
+          step.text_en.trim().length > 0,
+      );
+    if (!rows.length || !hasCompleteSteps) return false;
 
     const mode = variation.measureMode ?? "bakers";
     if (mode === "standard") return recipe.servings > 0;
@@ -51,6 +55,8 @@ export function recipePublishBlockers(recipe: PublishGateRecipe): string[] {
     );
   });
 
-  if (validVariations.length === 0) blockers.push("completeVariation");
+  if (recipe.variations.length === 0 || validVariations.length !== recipe.variations.length) {
+    blockers.push("completeVariation");
+  }
   return blockers;
 }

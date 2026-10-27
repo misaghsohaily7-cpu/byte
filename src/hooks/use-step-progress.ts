@@ -82,11 +82,34 @@ function useChecklistProgress(storageKey: string, total: number) {
     [storageKey, total],
   );
 
+  const set = useCallback(
+    (index: number, checked: boolean) => {
+      if (!Number.isInteger(index) || index < 0 || index >= total) return;
+      const current = readKey(storageKey);
+      const next = current.slice(0, total);
+      while (next.length < total) next.push(false);
+      if (next[index] === checked) return;
+      next[index] = checked;
+      writeKey(storageKey, next);
+    },
+    [storageKey, total],
+  );
+
+  const setAll = useCallback(
+    (checked: boolean) => {
+      if (total <= 0) return;
+      const current = readKey(storageKey);
+      if (current.length === total && current.every((value) => value === checked)) return;
+      writeKey(storageKey, Array.from({ length: total }, () => checked));
+    },
+    [storageKey, total],
+  );
+
   const reset = useCallback(() => writeKey(storageKey, []), [storageKey]);
 
-  const done = state.reduce<number>((n, ticked) => n + (ticked ? 1 : 0), 0);
+  const done = state.slice(0, total).reduce<number>((n, ticked) => n + (ticked ? 1 : 0), 0);
 
-  return { state, toggle, reset, done, total };
+  return { state, toggle, set, setAll, reset, done, total };
 }
 
 export function useStepProgress(key: string, total: number) {

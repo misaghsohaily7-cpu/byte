@@ -14,7 +14,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { INGREDIENT_GROUP_VOCAB } from "./vertical-builders";
 import {
-  DENSITY_DEFAULT,
   VOCAB_MIRROR,
   WATER_FACTORS,
   WATER_FACTOR_NEUTRAL_RESETS,
@@ -207,25 +206,25 @@ describe("REG1a/b/d/e — the rule set is ONE implementation across parts", () =
   });
 });
 
-describe("density law — every ml row must bridge to grams", () => {
-  it("fixDensity: ml + missing → 1.0 and flagged; a solid stays null", () => {
+describe("density facts are never fabricated", () => {
+  it("keeps missing ml density unavailable and preserves curated density", () => {
     expect(fixDensity({ unit: "ml", densityGperMl: null })).toEqual({
-      density: DENSITY_DEFAULT,
-      fixed: true,
+      density: null,
+      missing: true,
     });
     expect(fixDensity({ unit: "ml", densityGperMl: 1.35 })).toEqual({
       density: 1.35,
-      fixed: false,
+      missing: false,
     });
-    // a solid with no density is NOT given a fake one (the ml↔g bridge
-    // only ever applies to ml rows)
     expect(fixDensity({ unit: "g", densityGperMl: null })).toEqual({
       density: null,
-      fixed: false,
+      missing: false,
     });
   });
-  it("the seed asserts the law after load (no ml row leaves without density)", () => {
-    expect(SEED_SRC).toContain("DENSITY LAW VIOLATED");
+  it("the seed reports missing facts and does not fill them with water density", () => {
+    expect(SEED_SRC).toContain("missingDensities");
+    expect(SEED_SRC).not.toContain("DENSITY LAW VIOLATED");
+    expect(SEED_SRC).not.toContain("DENSITY_DEFAULT");
   });
 });
 

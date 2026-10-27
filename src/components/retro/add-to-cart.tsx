@@ -13,8 +13,8 @@ import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product } from "@/data/client";
 import { useToast } from "@/hooks/use-toast";
-import { pixelBurst } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { pixelBurst } from "@/lib/motion";
 
 /* D1: chip FLOOR 40px (steppers ride the --sp-10 step — never a value
    between steps). R1/P4: press physics come from the canonical
@@ -105,7 +105,6 @@ export function AddToCart({
         disabled={qty >= 99}
         onClick={(e) => {
           swallow(e);
-          void pixelBurst(e.currentTarget);
           setQty(product.slug, Math.min(99, qty + 1));
         }}
         className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface hover:bg-surface-dim disabled:opacity-40")}

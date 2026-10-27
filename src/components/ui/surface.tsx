@@ -46,6 +46,7 @@ function Surface({
   return (
     <Comp
       data-slot="surface"
+      data-pixel-click={interactive === true ? "surface" : undefined}
       className={cn(surfaceVariants({ variant, interactive }), className)}
       {...props}
     />

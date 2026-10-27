@@ -310,7 +310,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
 
           <CatalogPagination pagination={pagination} />
           {filtered.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
+            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">
               {pagination.items.map((article) => (
                 <ArticleCard key={article.slug} article={article} />
               ))}

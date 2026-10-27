@@ -420,7 +420,7 @@ export function RecipesScreen({
 
           <CatalogPagination pagination={pagination} />
           {sorted.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
+            <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-3">
               {pagination.items.map((recipe) => (
                 <RecipeCard key={recipe.slug} recipe={recipe} nutrition={nutritionIndex?.[recipe.slug]} />
               ))}

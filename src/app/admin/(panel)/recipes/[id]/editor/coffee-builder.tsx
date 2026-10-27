@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { toNumber } from "@/lib/bread-math";
 import {
@@ -144,7 +145,7 @@ export function CoffeeBuilder({
     [
       brew.grind_en?.trim() || null,
       typeof brew.temp_c === "number" ? `${brew.temp_c}°C` : null,
-      typeof brew.time_min === "number" ? `${brew.time_min}m` : null,
+      typeof brew.time_min === "number" ? formatRecipeDuration(brew.time_min, false) : null,
     ]
       .filter(Boolean)
       .join(" · ") || "—";

@@ -20,7 +20,7 @@ const article = {
 };
 function ArticleBody() { return <span>{useContent().getArticleBySlug("article")?.body_fa.length}</span>; }
 const product: Product = {
-  slug: "pan", name_fa: "تابه", name_en: "Pan", blurb_fa: "توضیح", blurb_en: "Blurb",
+  id: "product-id", slug: "pan", name_fa: "تابه", name_en: "Pan", blurb_fa: "توضیح", blurb_en: "Blurb",
   image: "/pan.webp", images: ["/pan-side.webp"], why_chose_fa: "چرا انتخاب کردیم؟", why_chose_en: "Why we chose it",
   vertical: "cooking", published: true, tags: [], related_recipe_ids: [], related_article_ids: [],
   related_product_ids: [], in_stock: true, sku: "PAN-1",
@@ -39,6 +39,19 @@ describe("isolated content readers", () => {
     const second = createContentReader(snapshot("second"));
     expect(second.getRecipeBySlug("test")?.title_en).toBe("second");
     expect(first.getRecipeBySlug("test")?.title_en).toBe("first");
+  });
+  it("resolves legacy backend IDs as well as slugs and ignores removed references", () => {
+    const legacyRecipe = { ...family, id: "recipe-id", slug: "test" };
+    const reader = createContentReader({
+      ...snapshot("legacy"),
+      recipes: [legacyRecipe],
+      articles: [article],
+      products: [product],
+    });
+    expect(reader.getRecipeBySlug("recipe-id")?.slug).toBe("test");
+    expect(reader.getArticleBySlug("article-id")?.slug).toBe("article");
+    expect(reader.getProductBySlug("product-id")?.slug).toBe("pan");
+    expect(reader.getProductBySlug("removed-product")).toBeUndefined();
   });
   it("omits instructions in catalog payload, restores selected detail without mutating parent", () => {
     const full = snapshot("detail");

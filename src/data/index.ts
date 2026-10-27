@@ -216,8 +216,19 @@ function mapIngredient(g: {
   nameFa: string;
   nameEn: string;
   type: string;
+  densityGperMl?: number | null;
+  cupWeightG?: number | null;
+  pieceWeightG?: number | null;
 }): Ingredient {
-  return { id: g.id, name_fa: g.nameFa, name_en: g.nameEn, type: g.type as Ingredient["type"] };
+  return {
+    id: g.id,
+    name_fa: g.nameFa,
+    name_en: g.nameEn,
+    type: g.type as Ingredient["type"],
+    density_g_per_ml: g.densityGperMl ?? null,
+    cup_weight_g: g.cupWeightG ?? null,
+    piece_weight_g: g.pieceWeightG ?? null,
+  };
 }
 
 function mapItem(it: {
@@ -255,6 +266,9 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
     },
     steps: sanitizeGuidedSteps(v.steps),
     source: v.source,
+    related_article_ids: (v.relatedArticleIds as string[] | null) ?? [],
+    related_product_ids: (v.relatedProductIds as string[] | null) ?? [],
+    related_tool_ids: (v.relatedToolIds as string[] | null) ?? [],
     ...(author ? { author } : {}),
     ...(v.servings != null ? { servings: v.servings } : {}),
   };
@@ -423,6 +437,7 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     ...row.variations.map((variation) => variation.updatedAt.getTime()),
   );
   return {
+    id: row.id,
     slug: row.slug,
     access_level: row.accessLevel === "club" || row.accessLevel === "pro" ? row.accessLevel : "public",
     updated_at: new Date(lastUpdated).toISOString(),
@@ -469,6 +484,7 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
+    related_tool_ids: (row.relatedToolIds as string[] | null) ?? [],
     // PHASE 3A — partner attribution (absent for BYTE-owned editorial)
     ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
   };
@@ -561,6 +577,7 @@ function sanitizeImageList(raw: unknown): string[] {
 
 function mapProduct(row: FullProduct): Product {
   return {
+    id: row.id,
     slug: row.slug,
     updated_at: row.updatedAt.toISOString(),
     name_fa: row.nameFa,

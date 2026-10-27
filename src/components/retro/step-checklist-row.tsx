@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 
 export interface StepChecklistRowProps {
   /** zero-based — displayed as 01, 02, … */
@@ -16,6 +17,8 @@ export interface StepChecklistRowProps {
   sequence?: boolean;
   /** optional duration in whole minutes — mono TIMER chip */
   timerMin?: number;
+  /** locale for the timer chip; defaults to the existing English label */
+  isFa?: boolean;
   /** PRO tip — mono pixel badge (flag stored now, gated in CHANGE 7) */
   proTip?: boolean;
   /** Rail E9 Win 4 — optional step photo (media-library URL) */
@@ -34,7 +37,7 @@ export function StepSequenceConnector({ checked, isLast = false }: { checked: bo
     <span
       aria-hidden
       data-step-sequence-connector
-      className="pointer-events-none absolute start-[11px] top-[14px] bottom-[-14px] z-0 w-0.5 bg-line"
+      className="pointer-events-none absolute start-[23px] top-[calc(50%_-_10px)] bottom-[calc(10px_-_50%)] z-0 w-0.5 bg-line sm:start-[27px]"
     >
       <span
         className={`absolute inset-0 origin-top bg-leaf-deep transition-transform duration-300 ease-out motion-reduce:transition-none ${checked ? "scale-y-100" : "scale-y-0"}`}
@@ -61,6 +64,7 @@ export function StepChecklistRow({
   isLast = false,
   sequence = false,
   timerMin,
+  isFa = false,
   proTip = false,
   image,
   checkLabel,
@@ -80,7 +84,7 @@ export function StepChecklistRow({
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
         className={cn(
-          "group relative z-10 flex min-h-11 w-full items-start gap-2.5 text-start sm:gap-3",
+          "group relative z-10 flex min-h-11 w-full items-center gap-2.5 px-3 text-start sm:gap-3 sm:px-4",
           checked && bounceOnCheck && "step-row-bounce",
         )}
       >
@@ -88,7 +92,7 @@ export function StepChecklistRow({
         <span
           aria-hidden
           className={cn(
-            "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)]",
+            "self-center flex h-6 w-6 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)]",
             checked ? "bg-leaf-deep text-surface" : "bg-cream group-hover:bg-surface-dim",
           )}
         >
@@ -105,7 +109,7 @@ export function StepChecklistRow({
         <span
           dir="ltr"
           className={cn(
-            "mt-1 w-7 shrink-0 font-mono text-xs font-bold transition-colors",
+            "w-7 shrink-0 font-mono text-xs font-bold transition-colors",
             checked ? "text-line" : "text-ink-soft",
           )}
         >
@@ -137,11 +141,13 @@ export function StepChecklistRow({
             <span className="mt-1 flex flex-wrap items-center gap-1.5">
               {typeof timerMin === "number" && (
                 <span
-                  dir="ltr"
+                  dir={isFa ? "rtl" : "ltr"}
                   className="inline-flex items-center gap-1 border-2 border-ink bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-widest text-ink"
                 >
                   <Timer className="h-3 w-3" aria-hidden />
-                  {timerMin} MIN
+                  {isFa
+                    ? formatRecipeDuration(timerMin, true)
+                    : formatRecipeDuration(timerMin, false).toUpperCase()}
                 </span>
               )}
               {proTip && (

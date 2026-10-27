@@ -12,8 +12,8 @@ import { MEASURE_MODE_ENUM, UNIT_ENUM } from "@/lib/units";
 import { listAuthors } from "@/lib/repositories/users";
 
 const stepBlock = z.object({
-  text_fa: z.string().min(1).max(2000),
-  text_en: z.string().min(1).max(2000),
+  text_fa: z.string().trim().min(1).max(2000),
+  text_en: z.string().trim().min(1).max(2000),
   image: z.string().max(500).optional(),
   timer_min: z.number().int().min(0).max(10_000).optional(),
   is_pro_tip: z.boolean().optional(),
@@ -56,6 +56,9 @@ const editSchema = z.object({
   // UNIFIED QUANTITY MODEL — optional; omitted = unchanged (legacy safe)
   measureMode: z.enum(MEASURE_MODE_ENUM).optional(),
   ratioLabel: z.string().trim().max(30).nullable().optional(),
+  relatedArticleIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  relatedProductIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
 });
 
 export async function PUT(

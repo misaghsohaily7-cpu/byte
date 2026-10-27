@@ -22,6 +22,7 @@ const fontDir = "node_modules/@fontsource/estedad/files";
 const font = (file: string) => readFileSync(join(process.cwd(), fontDir, file));
 
 export default function Image() {
+  const crumb = readFileSync(join(process.cwd(), "public/img/crumb-mascot-og.png")).toString("base64");
   return new ImageResponse(
     (
       <div
@@ -73,25 +74,8 @@ export default function Image() {
             </div>
           </div>
 
-          {/* 8-bit CRUMB — toast built from divs, the mascot of lost pages */}
-          <div
-            style={{
-              display: "flex",
-              width: 160,
-              height: 200,
-              flexShrink: 0,
-              backgroundColor: "#7a4a2b",
-              border: "8px solid #211a12",
-              borderRadius: 0,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <div style={{ display: "flex", width: 80, height: 108, backgroundColor: "#fffdf6", border: "6px solid #211a12", alignItems: "flex-start" }}>
-              <div style={{ display: "flex", width: 24, height: 12, backgroundColor: "#f2b72e", margin: 12 }} />
-              <div style={{ display: "flex", width: 12, height: 12, backgroundColor: "#e8432d", marginTop: 12 }} />
-            </div>
-          </div>
+          {/* Shared CRUMB mascot */}
+          <img src={`data:image/png;base64,${crumb}`} width={180} height={180} alt="CRUMB" style={{ objectFit: "contain" }} />
         </div>
 
         {/* world chips */}

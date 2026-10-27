@@ -24,6 +24,7 @@ import { ImageFrame } from "@/components/retro/image-frame";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { ReadingProgress } from "@/components/retro/reading-progress";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { AuthorBadge } from "@/components/public/author-badge";
 import { CommentsSection } from "@/components/retro/comments-section";
 import { useToast } from "@/hooks/use-toast";
@@ -125,8 +126,8 @@ export function ArticleScreen({ slug }: { slug: string }) {
             <span aria-hidden className="text-ink-soft/50">
               ·
             </span>
-            <span dir="ltr" className="font-bold text-ink">
-              {minutes} {t(ui, "min_read")}
+            <span dir={isFa ? "rtl" : "ltr"} className="font-bold text-ink">
+              {formatRecipeDuration(minutes, isFa)} {isFa ? "مطالعه" : "read"}
             </span>
           </div>
 

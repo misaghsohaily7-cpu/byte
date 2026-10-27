@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Check,
+  CheckCheck,
   ChevronLeft,
   ChevronRight,
   Coffee,
@@ -30,6 +31,7 @@ import { useLanguage } from "@/context/language-context";
 import { useTheme } from "@/components/system/theme-provider";
 import { useToast } from "@/hooks/use-toast";
 import { toPersianDigits } from "@/lib/design/numbers";
+import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { cn } from "@/lib/utils";
 import {
   formatAmount,
@@ -47,6 +49,9 @@ import {
 } from "@/lib/cook/cook-timer";
 import { stepKeyIntent } from "@/lib/cook/tap-zone";
 import { variationHref } from "@/lib/cook/links";
+import { convertQuantity, formatConvertedAmount, UNITS } from "@/lib/units";
+import { MeasureUnitPicker, type MeasureDisplayUnit } from "@/components/recipe/measure-unit-picker";
+import { useIngredientProgress, useStepProgress } from "@/hooks/use-step-progress";
 import {
   guidedModeHref,
   guidedModeLabel,
@@ -136,10 +141,12 @@ export function GuidedModeScreen({
     weightPerPieceG: formula.targetWeightPerPieceG || 500,
     cups: 1,
   });
-  const [checked, setChecked] = useState<Set<number>>(new Set());
   const scaled = useMemo(() => scaleIngredients(formula, target), [formula, target]);
   const scaleFactor = guidedScaleFactor(variation.formula, formula.measureMode, formula.servings ?? 4, target);
-  const steps = variation.steps;
+  const steps = useMemo(() => variation.steps.filter((block) => !block.locked), [variation.steps]);
+  const progressKey = `${recipe.slug}/${variation.slug}`;
+  const ingredientProgress = useIngredientProgress(progressKey, scaled.length);
+  const stepProgress = useStepProgress(progressKey, steps.length);
   const step = steps[stepIndex];
 
   const [timers, setTimers] = useState<CookTimer[]>([]);
@@ -230,9 +237,10 @@ export function GuidedModeScreen({
 
   const goNext = useCallback(() => {
     if (!steps.length) return;
+    stepProgress.set(stepIndex, true);
     if (stepIndex >= steps.length - 1) setPhase("done");
     else setStepIndex((index) => index + 1);
-  }, [stepIndex, steps.length]);
+  }, [stepIndex, stepProgress.set, steps.length]);
 
   useEffect(() => {
     if (phase !== "cook") return;
@@ -259,14 +267,10 @@ export function GuidedModeScreen({
     return () => window.removeEventListener("keydown", onKey);
   }, [dir, goNext, phase]);
 
-  const toggleCheck = (index: number) => {
-    setChecked((current) => {
-      const next = new Set(current);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
-  };
+  const checked = useMemo(
+    () => new Set(ingredientProgress.state.slice(0, scaled.length).flatMap((value, index) => value ? [index] : [])),
+    [ingredientProgress.state, scaled.length],
+  );
 
   const exit = () => {
     setExitOpen(false);
@@ -392,7 +396,8 @@ export function GuidedModeScreen({
           setTarget={setTarget}
           scaled={scaled}
           checked={checked}
-          onToggle={toggleCheck}
+          onToggle={ingredientProgress.toggle}
+          onCheckAll={() => ingredientProgress.setAll(true)}
           recipe={recipe}
           variation={variation}
           guidedMode={guidedMode}
@@ -486,6 +491,10 @@ export function GuidedModeScreen({
           isFa={isFa}
           onPrevious={() => setStepIndex((index) => Math.max(0, index - 1))}
           onNext={goNext}
+          onCompleteAll={() => {
+            stepProgress.setAll(true);
+            setPhase("done");
+          }}
         />
       )}
 
@@ -606,6 +615,7 @@ export function PrepPanel({
   scaled,
   checked,
   onToggle,
+  onCheckAll = () => {},
   onStart,
   recipe,
   variation,
@@ -623,6 +633,7 @@ export function PrepPanel({
   scaled: ReturnType<typeof scaleIngredients>;
   checked: Set<number>;
   onToggle: (index: number) => void;
+  onCheckAll?: () => void;
   onStart: () => void;
   recipe?: RecipeFamily;
   variation?: Variation;
@@ -633,6 +644,7 @@ export function PrepPanel({
   stepsAvailable?: boolean;
 }) {
   const { getIngredient } = useContent();
+  const [displayUnit, setDisplayUnit] = useState<MeasureDisplayUnit>("mass");
   const countLabel = isFa ? "مواد" : "ingredients";
   return (
     <>
@@ -704,10 +716,26 @@ export function PrepPanel({
                 </p>
                 <h2 className="mt-1 font-display text-xl font-bold">{isFa ? "مواد را آماده کن" : "Gather your ingredients"}</h2>
               </div>
-              <span className="shrink-0 border border-line px-2 py-1 font-mono text-xs text-ink-soft">
-                {numberText(checked.size, isFa)} / {numberText(scaled.length, isFa)} {countLabel}
-              </span>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="shrink-0 border border-line px-2 py-1 font-mono text-xs text-ink-soft">
+                  {numberText(checked.size, isFa)} / {numberText(scaled.length, isFa)} {countLabel}
+                </span>
+                <button
+                  type="button"
+                  onClick={onCheckAll}
+                  disabled={scaled.length === 0 || checked.size >= scaled.length}
+                  aria-pressed={scaled.length > 0 && checked.size >= scaled.length}
+                  className={cn(buttonBase, "min-h-10 px-2.5 text-[10px]", checked.size >= scaled.length && scaled.length > 0 ? "bg-[var(--vertical-primary)] text-ink" : "bg-surface text-ink hover:bg-surface-dim")}
+                >
+                  <CheckCheck size={16} aria-hidden />
+                  {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
+                </button>
+              </div>
             </div>
+
+            {mode !== "ratio" && hasRows && <div className="mb-3">
+              <MeasureUnitPicker value={displayUnit} onChange={setDisplayUnit} isFa={isFa} />
+            </div>}
 
             <ul className="space-y-2">
               {scaled.length === 0 ? (
@@ -719,7 +747,17 @@ export function PrepPanel({
                   const ingredient = getIngredient(row.ingredient);
                   const name = ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : row.ingredient;
                   const on = checked.has(index);
-                  const amount = numberText(formatAmount(row.scaled), isFa);
+                  const targetUnit = displayUnit === "mass" ? "g" : displayUnit === "cup" ? "cup" : "ml";
+                  const converted = convertQuantity(row.scaled, row.displayUnit, targetUnit, {
+                    densityGperMl: ingredient?.density_g_per_ml,
+                    cupWeightG: ingredient?.cup_weight_g,
+                    pieceWeightG: ingredient?.piece_weight_g,
+                  });
+                  const shownAmount = !converted
+                    ? formatAmount(row.scaled)
+                    : formatConvertedAmount(converted.amount, converted.unit);
+                  const amount = numberText(shownAmount, isFa);
+                  const shownUnit = !converted ? row.displayUnit : (isFa ? UNITS[converted.unit].fa : UNITS[converted.unit].en);
                   return (
                     <li key={row.ingredient + "-" + index}>
                       <button
@@ -735,7 +773,10 @@ export function PrepPanel({
                           {on && <Check size={16} aria-hidden />}
                         </span>
                         <span dir="auto" className={cn("min-w-0 flex-1 font-body text-base", on && "line-through decoration-2 decoration-ink-soft")}>{name}</span>
-                        <span dir="ltr" className="shrink-0 font-mono text-sm font-bold text-ink-soft">{amount} {row.displayUnit}</span>
+                        <span dir="ltr" className="shrink-0 font-mono text-sm font-bold text-ink-soft">
+                          {converted?.approximate && <span aria-label={isFa ? "تقریبی" : "approximate"}>≈ </span>}
+                          {amount} {shownUnit}
+                        </span>
                       </button>
                     </li>
                   );
@@ -787,7 +828,7 @@ function GuidedModeDetails({
     title = isFa ? "پروفایل پخت" : "BAKE PROFILE";
     const profile = variation.baking_profile;
     if (typeof profile?.tempC === "number") details.push([isFa ? "دمای فر" : "Oven", `${numberText(profile.tempC, isFa)}°C`]);
-    if (typeof profile?.timeMin === "number") details.push([isFa ? "زمان پخت" : "Bake time", `${numberText(profile.timeMin, isFa)} ${isFa ? "دقیقه" : "min"}`]);
+    if (typeof profile?.timeMin === "number") details.push([isFa ? "زمان پخت" : "Bake time", formatRecipeDuration(profile.timeMin, isFa)]);
     if (profile?.note) details.push([isFa ? "یادداشت فر" : "Oven note", profile.note]);
     if (variation.fermentation.time_h > 0) details.push([isFa ? "تخمیر" : "Fermentation", `${numberText(variation.fermentation.time_h, isFa)}h · ${numberText(variation.fermentation.temp_c, isFa)}°C`]);
   } else if (guidedMode === "brew") {
@@ -796,7 +837,7 @@ function GuidedModeDetails({
     const ratio = variation.ratio_label || brew?.ratio_label;
     if (ratio) details.push([isFa ? "نسبت" : "Ratio", ratio]);
     if (typeof brew?.temp_c === "number") details.push([isFa ? "دمای آب" : "Water temperature", `${numberText(brew.temp_c, isFa)}°C`]);
-    if (typeof brew?.time_min === "number") details.push([isFa ? "زمان کل" : "Total time", `${numberText(brew.time_min, isFa)} ${isFa ? "دقیقه" : "min"}`]);
+    if (typeof brew?.time_min === "number") details.push([isFa ? "زمان کل" : "Total time", formatRecipeDuration(brew.time_min, isFa)]);
     const grind = isFa ? brew?.grind_fa || brew?.grind_en : brew?.grind_en || brew?.grind_fa;
     if (grind) details.push([isFa ? "آسیاب" : "Grind", grind]);
     const water = variation.steps.reduce((sum, step) => sum + (scaledWaterAdd(step, scaleFactor) ?? 0), 0);
@@ -962,16 +1003,26 @@ function StepNavigation({
   isFa,
   onPrevious,
   onNext,
+  onCompleteAll,
 }: {
   index: number;
   total: number;
   isFa: boolean;
   onPrevious: () => void;
   onNext: () => void;
+  onCompleteAll: () => void;
 }) {
   const last = index >= total - 1;
   return (
     <footer className="z-10 grid shrink-0 grid-cols-2 gap-2 border-t-2 border-ink bg-surface px-3 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:gap-3 sm:px-6">
+      <button
+        type="button"
+        onClick={onCompleteAll}
+        className={cn(buttonBase, "col-span-2 min-h-11 bg-mustard text-ink shadow-hard-xs active:translate-y-0.5")}
+      >
+        <CheckCheck size={17} aria-hidden />
+        {isFa ? "همهٔ مراحل را انجام دادم" : "I completed all steps"}
+      </button>
       <button
         type="button"
         disabled={index === 0}

@@ -69,8 +69,8 @@ const createSchema = z.object({
   steps: z
     .array(
       z.object({
-        text_fa: z.string().max(4000).default(""),
-        text_en: z.string().max(4000).default(""),
+        text_fa: z.string().trim().min(1).max(4000),
+        text_en: z.string().trim().min(1).max(4000),
         image: z.string().max(500).optional(),
       }),
     )

@@ -27,6 +27,7 @@ async function syncProductRecipeLinks(
   tx: TxClient,
   newSlug: string,
   recipeSlugs: string[],
+  oldSlug?: string,
 ) {
   const linkedRecipes = await tx.recipe.findMany({
     where: { slug: { in: recipeSlugs } },
@@ -59,6 +60,17 @@ async function syncProductRecipeLinks(
       });
     }
   }
+  if (oldSlug && oldSlug !== newSlug) {
+    const variations = await tx.recipeVariation.findMany({
+      where: { relatedProductIds: { array_contains: oldSlug } },
+      select: { id: true, relatedProductIds: true },
+    });
+    for (const variation of variations) {
+      const current = (variation.relatedProductIds as string[] | null) ?? [];
+      const next = [...new Set(current.map((slug) => slug === oldSlug ? newSlug : slug))];
+      await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } });
+    }
+  }
 }
 
 /**
@@ -80,6 +92,15 @@ async function renameProductBacklinks(tx: TxClient, oldSlug: string, newSlug: st
         },
       });
     }
+  }
+  const variationBacklinks = await tx.recipeVariation.findMany({
+    where: { relatedProductIds: { array_contains: oldSlug } },
+    select: { id: true, relatedProductIds: true },
+  });
+  for (const variation of variationBacklinks) {
+    const current = (variation.relatedProductIds as string[] | null) ?? [];
+    const next = [...new Set(current.map((slug) => slug === oldSlug ? newSlug : slug))];
+    await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } });
   }
 }
 
@@ -370,7 +391,7 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData): P
         }
         if (data.relatedRecipeIds) {
           // BIDIRECTIONAL SYNC — mirror onto the recipes' relatedProductIds
-          await syncProductRecipeLinks(tx, newSlug, data.relatedRecipeIds);
+          await syncProductRecipeLinks(tx, newSlug, data.relatedRecipeIds, oldSlug);
         } else if (newSlug !== oldSlug) {
           // slug rename with no related change — rewrite old references so the
           // recipes' reverse links never rot (improvement over the article
@@ -422,16 +443,38 @@ export async function deleteAdminProduct(id: string): Promise<boolean> {
       await tx.product.delete({ where: { id } }); // variants cascade
       // scrub the reverse links — no orphan «related product» chips
       const backLinks = await tx.recipe.findMany({
-        where: { relatedProductIds: { array_contains: product.slug } },
+        where: {
+          OR: [
+            { relatedProductIds: { array_contains: product.slug } },
+            { relatedProductIds: { array_contains: id } },
+          ],
+        },
         select: { id: true, relatedProductIds: true },
       });
       for (const recipe of backLinks) {
         const has = (recipe.relatedProductIds as string[] | null) ?? [];
-        if (has.includes(product.slug)) {
+        const next = has.filter((ref) => ref !== product.slug && ref !== id);
+        if (next.length !== has.length) {
           await tx.recipe.update({
             where: { id: recipe.id },
-            data: { relatedProductIds: has.filter((s) => s !== product.slug) },
+            data: { relatedProductIds: next },
           });
+        }
+      }
+      const variationBacklinks = await tx.recipeVariation.findMany({
+        where: {
+          OR: [
+            { relatedProductIds: { array_contains: product.slug } },
+            { relatedProductIds: { array_contains: id } },
+          ],
+        },
+        select: { id: true, relatedProductIds: true },
+      });
+      for (const variation of variationBacklinks) {
+        const has = (variation.relatedProductIds as string[] | null) ?? [];
+        const next = has.filter((ref) => ref !== product.slug && ref !== id);
+        if (next.length !== has.length) {
+          await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } });
         }
       }
     },

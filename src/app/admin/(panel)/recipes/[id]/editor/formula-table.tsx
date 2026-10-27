@@ -26,9 +26,9 @@ import {
   SELECTABLE_UNIT_KEYS,
   UNIT_ENUM,
   UNITS,
-  toGramsPer,
   type MeasureMode,
 } from "@/lib/units";
+import { kitchenSummary } from "@/lib/admin/builder-formula";
 
 import {
   GROUPS,
@@ -255,14 +255,17 @@ export function FlatFormulaRows({
     (i) => !formula.some((f) => f.ingredientId === i.id),
   );
   const pickedOption = options.find((o) => o.id === pick);
-  // standard mode: Σ total weight via toGrams — only mass-convertible rows count
-  const totalG =
-    measureMode === "standard"
-      ? formula.reduce((sum, f) => {
-          const per = toGramsPer(f.unit ?? "g");
-          return per !== null ? sum + f.bakersPct * per : sum;
-        }, 0)
-      : null;
+  // Standard mode: Σ weight uses ingredient facts; unknown bridges stay out.
+  const massSummary = measureMode === "standard"
+    ? kitchenSummary(formula.map((f) => ({
+        amount: f.bakersPct,
+        unit: f.unit ?? "g",
+        densityGperMl: f.ingredient?.densityGperMl,
+        cupWeightG: f.ingredient?.cupWeightG,
+        pieceWeightG: f.ingredient?.pieceWeightG,
+      })))
+    : null;
+  const totalG = massSummary?.totalG ?? null;
   // R1/P3 — ratio mode: total parts across all rows
   const totalParts =
     measureMode === "ratio" ? formula.reduce((sum, f) => sum + f.bakersPct, 0) : null;
@@ -276,12 +279,12 @@ export function FlatFormulaRows({
         <div className="flex flex-wrap items-center gap-1.5">
           {totalG !== null && (
             <span className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
-              Σ {totalG.toFixed(0)} G
+              Σ {massSummary?.approximate ? "≈ " : ""}{totalG.toFixed(0)} G
             </span>
           )}
           {totalG !== null && servings != null && servings > 0 && (
             <span className="border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
-              ÷ {servings} serv → {(totalG / servings).toFixed(0)} G
+              ÷ {servings} serv → {massSummary?.approximate ? "≈ " : ""}{(totalG / servings).toFixed(0)} G
             </span>
           )}
           {totalParts !== null && (
@@ -298,6 +301,11 @@ export function FlatFormulaRows({
       </div>
       {formula.length === 0 && (
         <p className="font-mono text-[10px] text-ink-soft">empty — add a row below</p>
+      )}
+      {(massSummary?.unresolved ?? 0) > 0 && (
+        <p role="note" className="border-s-2 border-brand px-2 py-1 font-mono text-[9px] text-ink-soft">
+          {massSummary?.unresolved} row(s) excluded from Σ weight: missing verified density or portion weight.
+        </p>
       )}
       {formula.map((f, idx) => (
         <div key={f.ingredientId} className="flex items-center gap-2">

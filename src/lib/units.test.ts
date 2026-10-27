@@ -1,25 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { defaultMeasureMode, quantityToGrams, UNITS } from "./units";
+import { convertQuantity, defaultMeasureMode, toGramsPer, UNITS } from "./units";
 
-describe("quantityToGrams (water basis)", () => {
-  it("converts the mass + volume units", () => {
-    expect(quantityToGrams(5, "g")).toBe(5);
-    expect(quantityToGrams(2, "kg")).toBe(2000);
-    expect(quantityToGrams(250, "ml")).toBe(250);
-    expect(quantityToGrams(1, "l")).toBe(1000);
-    expect(quantityToGrams(2, "tsp")).toBe(10);
-    expect(quantityToGrams(3, "tbsp")).toBe(45);
-    expect(quantityToGrams(0.5, "cup")).toBe(120);
-  });
-
-  it("passes raw values through for non-convertible units", () => {
-    expect(quantityToGrams(3, "piece")).toBe(3);
-    expect(quantityToGrams(62, "pct")).toBe(62);
-    expect(quantityToGrams(2, "part")).toBe(2);
-  });
-
-  it("falls back to gram for unknown keys", () => {
-    expect(quantityToGrams(7, "basket")).toBe(7);
+describe("unit facts", () => {
+  it("only mass units have a grams-per-unit factor", () => {
+    expect(toGramsPer("g")).toBe(1);
+    expect(toGramsPer("kg")).toBe(1000);
+    expect(toGramsPer("ml")).toBeNull();
+    expect(toGramsPer("cup")).toBeNull();
+    expect(toGramsPer("piece")).toBeNull();
+    expect(toGramsPer("basket")).toBeNull();
   });
 
   it("registry invariants: every unit declares a kind; count/ratio are null-converts", () => {
@@ -28,10 +17,43 @@ describe("quantityToGrams (water basis)", () => {
       expect(def.en.length).toBeGreaterThan(0);
       if (def.kind === "count" || def.kind === "ratio") {
         expect(def.toGrams, `${key} must not be mass-convertible`).toBeNull();
-      } else {
+      } else if (def.kind === "mass") {
         expect(def.toGrams, `${key} must convert`).toBeGreaterThan(0);
+      } else {
+        expect(def.toGrams, `${key} must require food-specific facts`).toBeNull();
       }
     }
+  });
+});
+
+describe("ingredient-aware conversion", () => {
+  it("uses exact mass and volume factors inside each dimension", () => {
+    expect(convertQuantity(1, "lb", "g")?.amount).toBe(453.59237);
+    expect(convertQuantity(1, "cup_us", "ml")?.amount).toBeCloseTo(236.5882365, 6);
+    expect(convertQuantity(1, "cup_metric", "ml")?.amount).toBe(250);
+    expect(convertQuantity(1, "dl", "ml")?.amount).toBe(100);
+    expect(convertQuantity(1, "cl", "ml")?.amount).toBe(10);
+  });
+
+  it("converts mass to a curated cup weight and labels it approximate", () => {
+    const result = convertQuantity(200, "g", "cup", { cupWeightG: 125 });
+    expect(result?.amount).toBe(1.6);
+    expect(result?.approximate).toBe(true);
+  });
+
+  it("uses a directly measured BYTE-cup weight instead of generic density", () => {
+    expect(convertQuantity(1, "cup", "g", { cupWeightG: 125, densityGperMl: 0.6 })?.amount).toBe(125);
+    expect(convertQuantity(125, "g", "cup", { cupWeightG: 125, densityGperMl: 0.6 })?.amount).toBe(1);
+  });
+
+  it("does not invent a density for missing mass-volume facts", () => {
+    expect(convertQuantity(200, "g", "cup")).toBeNull();
+    expect(convertQuantity(1, "cup", "g")).toBeNull();
+  });
+
+  it("converts count only when a representative piece weight is curated", () => {
+    expect(convertQuantity(2, "piece", "g")).toBeNull();
+    expect(convertQuantity(2, "piece", "g", { pieceWeightG: 50 })?.amount).toBe(100);
   });
 });
 

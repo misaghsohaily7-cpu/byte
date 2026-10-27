@@ -60,6 +60,7 @@ const baseSchema = z.object({
   relatedRecipeIds: z.array(z.string().min(1).max(64)).max(50).optional(),
   relatedArticleIds: z.array(z.string().min(1).max(64)).max(50).optional(),
   relatedProductIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
   slug: z.string().max(80).optional(),
   /* R1/P3 — the vertical-builder columns ride THIS API too (optional:
      the autosave island omits them, so existing saves are untouched).
@@ -103,6 +104,9 @@ const variationSchema = z.object({
   topping: z.unknown().nullable().optional(),
   bakingProfile: BakingProfileSchema.nullable().optional(),
   steps: z.array(stepSchema).max(60).optional(),
+  relatedArticleIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  relatedProductIds: z.array(z.string().min(1).max(64)).max(50).optional(),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
 });
 
 const patchSchema = z.object({

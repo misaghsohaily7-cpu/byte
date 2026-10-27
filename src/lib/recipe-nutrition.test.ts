@@ -160,11 +160,13 @@ describe("UI5 — standard mode grams → kcal", () => {
     expect(r.fatG).toBe(45.9);
   });
 
-  it("a volume row with NO density falls back to the water basis (×1)", () => {
+  it("does not calculate volume nutrition without ingredient-specific density", () => {
     const r = calc([{ ingredientId: "milk", amount: 50, unit: "ml" }], [
       { ...milk, densityGperMl: null },
     ]);
-    expect(r.kcal).toBe(30.5); // 0.5 × 61
+    expect(r.kcal).toBe(0);
+    expect(r.coverage).toEqual({ covered: 0, total: 1 });
+    expect(r.skipped).toEqual(["milk (ml)"]);
   });
 });
 

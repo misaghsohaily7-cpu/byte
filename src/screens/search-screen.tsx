@@ -8,15 +8,17 @@
  * Recent searches persisted locally; "/" jumps here from anywhere.
  */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, type SearchHit } from "@/data/client";
+import { SearchSuggestions } from "@/components/search/search-suggestions";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
+import { localizeDigits } from "@/lib/design/numbers";
 import { cn } from "@/lib/utils";
 
 /** terminal type badge per hit kind (EN in both languages — console style) */
@@ -75,12 +77,11 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
   const searchParams = useSearchParams();
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimer = useRef<number | null>(null);
+  const urlQuery = searchParams.get("q") ?? "";
+  const [draftQuery, setDraftQuery] = useState(urlQuery);
   const { recent, remember, remove } = useRecentSearches();
 
-  const urlQuery = searchParams.get("q") ?? "";
-  const query = urlQuery;
-
-  const searchPending = query.trim() !== searchedQuery.trim();
+  const searchPending = draftQuery.trim() !== searchedQuery.trim();
   const grouped = useMemo(
     () => ({
       recipes: hits.filter((h) => h.type === "recipe"),
@@ -92,6 +93,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
 
   useEffect(() => {
     if (inputRef.current && inputRef.current.value !== urlQuery) inputRef.current.value = urlQuery;
+    setDraftQuery(urlQuery);
   }, [urlQuery]);
 
   useEffect(() => () => {
@@ -110,8 +112,9 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  /** ?q= remains shareable; the short debounce avoids one server search per keystroke. */
-  function setQuery(next: string, delay = 240) {
+  /** Keep the URL shareable, but wait for a short pause before asking the server. */
+  function setQuery(next: string, delay = 320) {
+    setDraftQuery(next);
     if (inputRef.current) inputRef.current.value = next;
     if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current);
     debounceTimer.current = window.setTimeout(() => {
@@ -130,7 +133,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
     setQuery(value, 0);
   }
 
-  const hasQuery = query.trim().length > 0;
+  const hasQuery = draftQuery.trim().length > 0;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -161,7 +164,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
               <input
                 ref={inputRef}
                 type="search"
-                defaultValue={query}
+                defaultValue={draftQuery}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={isFa ? ui.placeholder_fa : ui.placeholder_en}
                 aria-label={t(ui, "input_aria")}
@@ -175,7 +178,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label={t(ui, "clear")}
-                  className="flex w-12 items-center justify-center border-s-2 border-ink font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft hover:bg-surface-dim hover:text-ink"
+                  className="pressable-sm m-1 flex size-11 shrink-0 items-center justify-center border-2 border-ink bg-surface text-brand-deep shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   <X className="h-4 w-4" aria-hidden />
                 </button>
@@ -185,6 +188,15 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
               {t(ui, "hint")}
             </p>
           </form>
+
+            {searchPending && (
+              <SearchSuggestions
+                query={draftQuery}
+                isFa={isFa}
+                onSelect={() => remember(draftQuery.trim())}
+                className="mx-auto max-w-3xl"
+              />
+            )}
 
           {/* recent searches — only while the console is empty */}
           {!hasQuery && recent.length > 0 && (
@@ -208,7 +220,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                     type="button"
                     onClick={() => remove(term)}
                     aria-label={`${t(ui, "clear")}: ${term}`}
-                    className="h-full border-s border-cream/30 px-1.5 py-1 text-cream/60 hover:bg-brand-deep hover:text-cream"
+                    className="pressable-sm flex size-11 shrink-0 items-center justify-center border-s border-cream/30 text-cream/75 transition-colors hover:bg-brand-deep hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mustard"
                   >
                     <X className="h-3 w-3" aria-hidden />
                   </button>
@@ -252,7 +264,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
             <>
               <p className="mb-6 font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
                 <span dir="ltr" className="text-brand-deep">
-                  {String(hits.length).padStart(2, "0")}
+                  {localizeDigits(String(hits.length).padStart(2, "0"), isFa ? "fa" : "en")}
                 </span>{" "}
                 {t(ui, "results")}
               </p>
@@ -271,7 +283,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                         {t(ui, key)}
                         <span aria-hidden className="h-0.5 flex-1 bg-line" />
                         <span dir="ltr" className="text-brand-deep">
-                          {String(list.length).padStart(2, "0")}
+                          {localizeDigits(String(list.length).padStart(2, "0"), isFa ? "fa" : "en")}
                         </span>
                       </h2>
                       <div className="mt-4 grid gap-3 lg:grid-cols-2">

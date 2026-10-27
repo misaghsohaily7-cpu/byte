@@ -20,6 +20,7 @@ import { z } from "zod";
 export const FOODON_RE = /^FOODON:\d{7}$/;
 export const GTIN_RE = /^\d{8,14}$/;
 export const DENSITY_MAX = 50; // g/ml — heaviest real ingredient ≪ this (honey 1.42)
+export const PORTION_WEIGHT_MAX_G = 10000;
 export const SUBTITLE_MAX = 160;
 
 /** PATCH/POST body slice for the ONT1 ingredient fields. */
@@ -40,6 +41,8 @@ export const IngredientOntologySchema = z.object({
     .max(DENSITY_MAX, `must be ≤ ${DENSITY_MAX}`)
     .nullable()
     .optional(),
+  cupWeightG: z.number().positive().max(PORTION_WEIGHT_MAX_G).nullable().optional(),
+  pieceWeightG: z.number().positive().max(PORTION_WEIGHT_MAX_G).nullable().optional(),
   /** verticalId → builder-group token; values vocabulary-pruned server-side */
   defaultGroupJson: z
     .record(z.string().min(1).max(30), z.string().min(1).max(30))

@@ -102,7 +102,7 @@ export function ShopScreen() {
               <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_EMPTY_SHELF</p>
             </div>
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {pagination.items.map((p) => (
                 <ProductCard key={p.slug} product={p} />
               ))}

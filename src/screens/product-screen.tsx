@@ -26,7 +26,6 @@ import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { AddToCart } from "@/components/retro/add-to-cart";
-import { pixelBurst } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /** one mono row of the order box (same chrome as the recipe SPEC.SYS rail) */
@@ -278,7 +277,6 @@ export function ProductScreen({ slug }: { slug: string }) {
               <RetroButton asChild tone="primary" className="mt-3 w-full font-mono text-xs">
                 <Link
                   href={`/contact?product=${encodeURIComponent(product.slug)}`}
-                  onClick={(event) => void pixelBurst(event.currentTarget)}
                 >
                   <ShoppingBag className="h-4 w-4" aria-hidden />
                   {t(ui, "order_cta")}

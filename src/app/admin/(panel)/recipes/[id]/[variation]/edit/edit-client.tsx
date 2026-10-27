@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { CALCULATORS } from "@/lib/tools/calculator-registry";
 
 type IngredientOption = {
   id: string;
@@ -75,6 +76,7 @@ export function VariationEditClient({
   authors,
   canAssignAuthor,
   defaultAuthorId,
+  relatedRegistries,
 }: {
   recipeSlug: string;
   variation: AdminVariation;
@@ -82,6 +84,10 @@ export function VariationEditClient({
   authors: AuthorOption[];
   canAssignAuthor: boolean;
   defaultAuthorId?: string;
+  relatedRegistries: {
+    articlesLight: { slug: string; titleFa: string; titleEn: string }[];
+    productsLight: { slug: string; nameFa: string; nameEn: string }[];
+  };
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -117,6 +123,9 @@ export function VariationEditClient({
   );
   const [proNotesFa, setProNotesFa] = useState(variation.proNotesFa ?? "");
   const [proNotesEn, setProNotesEn] = useState(variation.proNotesEn ?? "");
+  const [relatedArticleIds, setRelatedArticleIds] = useState(variation.relatedArticleIds ?? []);
+  const [relatedProductIds, setRelatedProductIds] = useState(variation.relatedProductIds ?? []);
+  const [relatedToolIds, setRelatedToolIds] = useState(variation.relatedToolIds ?? []);
 
   const [formula, setFormula] = useState<FormulaRow[]>(
     variation.formula.map((f) => ({
@@ -243,6 +252,9 @@ export function VariationEditClient({
             starterHydrationPct: nullableNum(starterHydrationPct),
             proNotesFa: proNotesFa.trim() || null,
             proNotesEn: proNotesEn.trim() || null,
+            relatedArticleIds,
+            relatedProductIds,
+            relatedToolIds,
             steps: steps.map((s) => ({
               text_fa: s.text_fa,
               text_en: s.text_en,
@@ -379,6 +391,34 @@ export function VariationEditClient({
           <span className="font-mono text-[10px] text-ink-soft">
             variation slug (fixed): <span dir="ltr">{variation.slug}</span>
           </span>
+        </div>
+      </section>
+
+      {/* ---- variation-specific recommendations ---- */}
+      <section className="space-y-4 surface-raised p-4">
+        <div>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">RELATED CONTENT</p>
+          <p className="mt-1 text-xs leading-6 text-ink-soft" dir="rtl">این ارتباط‌ها اولویت دارند؛ پیوندهای خانواده در صفحه هم به آن‌ها اضافه می‌شوند و موارد تکراری حذف می‌شوند.</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <SlugRelationPicker
+            label="Related articles"
+            selected={relatedArticleIds}
+            items={relatedRegistries.articlesLight.map((item) => ({ slug: item.slug, name: `${item.titleFa} — ${item.titleEn}` }))}
+            onChange={setRelatedArticleIds}
+          />
+          <SlugRelationPicker
+            label="Related products"
+            selected={relatedProductIds}
+            items={relatedRegistries.productsLight.map((item) => ({ slug: item.slug, name: `${item.nameFa} — ${item.nameEn}` }))}
+            onChange={setRelatedProductIds}
+          />
+          <SlugRelationPicker
+            label="Related active tools"
+            selected={relatedToolIds}
+            items={CALCULATORS.filter((tool) => tool.status === "live").map((tool) => ({ slug: tool.slug, name: `${tool.nameFa} — ${tool.nameEn}` }))}
+            onChange={setRelatedToolIds}
+          />
         </div>
       </section>
 
@@ -620,6 +660,54 @@ export function VariationEditClient({
           PUT /api/admin/recipes/{recipeSlug}/{variation.slug}/edit
         </span>
       </div>
+    </div>
+  );
+}
+
+function SlugRelationPicker({
+  label,
+  items,
+  selected,
+  onChange,
+}: {
+  label: string;
+  items: { slug: string; name: string }[];
+  selected: string[];
+  onChange: (slugs: string[]) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const available = items.filter((item) =>
+    !selected.includes(item.slug) && `${item.name} ${item.slug}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+  );
+  return (
+    <div className="space-y-1.5">
+      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</span>
+      <div className="flex min-h-8 flex-wrap gap-1.5">
+        {selected.map((slug) => (
+          <span key={slug} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+            <span dir="auto">{items.find((item) => item.slug === slug)?.name ?? slug}</span>
+            <button type="button" aria-label={`remove ${label} ${slug}`} onClick={() => onChange(selected.filter((item) => item !== slug))} className="font-mono text-[10px] text-brand-deep hover:text-brand">✕</button>
+          </span>
+        ))}
+        {selected.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
+      </div>
+      <Input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        aria-label={`Search ${label}`}
+        placeholder="Search by name or slug…"
+        className="h-9 border-2 border-ink bg-cream font-mono text-xs"
+      />
+      <Select value="" onValueChange={(slug) => { if (slug && !selected.includes(slug)) onChange([...selected, slug]); setQuery(""); }}>
+        <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs"><SelectValue placeholder="+ add…" /></SelectTrigger>
+        <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
+          {available.map((item) => (
+            <SelectItem key={item.slug} value={item.slug}>{item.name}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {query.trim() && available.length === 0 && <p className="font-mono text-[10px] text-ink-soft">No matches.</p>}
+      <p className="font-mono text-[10px] leading-5 text-ink-soft">Selection order is preserved.</p>
     </div>
   );
 }

@@ -12,7 +12,7 @@
  *   - EN title         — the EN flight needs it
  *   - flour            — ≥1 formula row that IS flour and carries mass (>0%)
  *   - target           — pieces × weight-or-total fully set (>0 each)
- *   - FA step          — ≥1 step with FA text (the step pipeline's minimum)
+ *   - steps            — every saved step has both FA and EN text
  */
 
 export type PublishBlockerCode = "title-fa" | "title-en" | "flour" | "target" | "formula" | "servings" | "steps";
@@ -58,8 +58,8 @@ export function calculatePublishBlockers(input: PublishGateInput): PublishBlocke
       blockers.push({ code: "target", label: "target (pieces×weight or total)" });
     }
   }
-  if (!v || !v.steps.some((s) => s.text_fa?.trim() || s.text_en?.trim())) {
-    blockers.push({ code: "steps", label: "≥1 step with text" });
+  if (!v || v.steps.length === 0 || v.steps.some((s) => !s.text_fa?.trim() || !s.text_en?.trim())) {
+    blockers.push({ code: "steps", label: "all steps need FA + EN" });
   }
   return blockers;
 }

@@ -64,6 +64,8 @@ export type AdminFormulaRow = {
     defaultGroups: Record<string, string>;
     /** R2b-3 — registry density (g/ml) for the kitchen Σ-WEIGHT conversion */
     densityGperMl?: number | null;
+    cupWeightG?: number | null;
+    pieceWeightG?: number | null;
     /** R2b-4 — per-100g nutrition facts (null until ONT3) + EU-14 tag slugs */
     caloriesPer100g?: number | null;
     proteinPer100g?: number | null;
@@ -122,6 +124,9 @@ export type AdminVariation = {
   starterHydrationPct: number | null;
   topping: unknown;
   bakingProfile: unknown;
+  relatedArticleIds?: string[];
+  relatedProductIds?: string[];
+  relatedToolIds?: string[];
   /** UNIFIED QUANTITY MODEL — "bakers" default keeps legacy rows unchanged */
   measureMode: "bakers" | "standard" | "ratio";
   ratioLabel: string | null;
@@ -178,6 +183,7 @@ export type AdminRecipeFull = {
   relatedRecipeIds: string[];
   relatedArticleIds: string[];
   relatedProductIds: string[];
+  relatedToolIds: string[];
   metaTitleFa: string | null;
   metaTitleEn: string | null;
   metaDescriptionFa: string | null;
@@ -190,6 +196,7 @@ export type AdminRecipeFull = {
 };
 
 const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
+type TxClient = Prisma.TransactionClient;
 
 const PUBLISH_GATE_SELECT = {
   titleFa: true,
@@ -208,6 +215,47 @@ const PUBLISH_GATE_SELECT = {
 } satisfies Prisma.RecipeSelect;
 
 type RecipePublishClient = Pick<Prisma.TransactionClient, "recipe">;
+
+/** Keep product → recipe reverse links in sync when the recipe editor owns the edit. */
+async function syncRecipeProductLinks(
+  tx: TxClient,
+  oldRecipeSlug: string,
+  newRecipeSlug: string,
+  productRefs: string[],
+) {
+  const products = productRefs.length
+    ? await tx.product.findMany({
+        where: { OR: [{ slug: { in: productRefs } }, { id: { in: productRefs } }] },
+        select: { id: true, slug: true, relatedRecipeIds: true },
+      })
+    : [];
+  const selectedIds = new Set(products.map((product) => product.id));
+  const existingBacklinks = await tx.product.findMany({
+    where: {
+      OR: [
+        { relatedRecipeIds: { array_contains: oldRecipeSlug } },
+        ...(newRecipeSlug !== oldRecipeSlug
+          ? [{ relatedRecipeIds: { array_contains: newRecipeSlug } }]
+          : []),
+      ],
+    },
+    select: { id: true, slug: true, relatedRecipeIds: true },
+  });
+  const affected = new Map([...existingBacklinks, ...products].map((product) => [product.id, product]));
+
+  for (const product of affected.values()) {
+    const current = (product.relatedRecipeIds as string[] | null) ?? [];
+    let next = [...new Set(current.map((slug) => slug === oldRecipeSlug ? newRecipeSlug : slug))];
+    if (selectedIds.has(product.id)) {
+      if (!next.includes(newRecipeSlug)) next = [...next, newRecipeSlug];
+    } else {
+      next = next.filter((slug) => slug !== oldRecipeSlug && slug !== newRecipeSlug);
+    }
+    if (next.length !== current.length || next.some((slug, index) => slug !== current[index])) {
+      await tx.product.update({ where: { id: product.id }, data: { relatedRecipeIds: next } });
+    }
+  }
+}
 
 async function getRecipePublishBlockersWith(
   client: RecipePublishClient,
@@ -549,6 +597,8 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
                   defaultGroupJson: true,
                   // R2b-3 — the kitchen Σ-WEIGHT rule reads this density
                   densityGperMl: true,
+                  cupWeightG: true,
+                  pieceWeightG: true,
                   // R2b-4 — clinical macro math + EU-14 allergen alerts
                   caloriesPer100g: true,
                   proteinPer100g: true,
@@ -616,6 +666,7 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     relatedRecipeIds: (r.relatedRecipeIds as string[]) ?? [],
     relatedArticleIds: (r.relatedArticleIds as string[]) ?? [],
     relatedProductIds: (r.relatedProductIds as string[]) ?? [],
+    relatedToolIds: (r.relatedToolIds as string[] | null) ?? [],
     metaTitleFa: r.metaTitleFa,
     metaTitleEn: r.metaTitleEn,
     metaDescriptionFa: r.metaDescriptionFa,
@@ -652,6 +703,9 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
       starterHydrationPct: v.starterHydrationPct,
       topping: v.toppingJson ?? null,
       bakingProfile: v.bakingProfileJson ?? null,
+      relatedArticleIds: (v.relatedArticleIds as string[] | null) ?? [],
+      relatedProductIds: (v.relatedProductIds as string[] | null) ?? [],
+      relatedToolIds: (v.relatedToolIds as string[] | null) ?? [],
       // UNIFIED QUANTITY MODEL — legacy rows predate the columns → defaults;
       // unknown values normalize back to "bakers"
       measureMode: (["bakers", "standard", "ratio"].includes(v.measureMode)
@@ -671,6 +725,8 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
           type: it.ingredient.type,
           waterFactor: it.ingredient.waterFactor,
           densityGperMl: it.ingredient.densityGperMl,
+          cupWeightG: it.ingredient.cupWeightG,
+          pieceWeightG: it.ingredient.pieceWeightG,
           caloriesPer100g: it.ingredient.caloriesPer100g,
           proteinPer100g: it.ingredient.proteinPer100g,
           carbsPer100g: it.ingredient.carbsPer100g,
@@ -920,6 +976,7 @@ export type RecipeUpdateBase = {
   relatedRecipeIds?: string[];
   relatedArticleIds?: string[];
   relatedProductIds?: string[];
+  relatedToolIds?: string[];
   slug?: string; // rename — uniqueness enforced
 };
 
@@ -955,6 +1012,9 @@ export type VariationMetaUpdate = {
   topping?: unknown;
   bakingProfile?: unknown;
   steps?: AdminStepBlock[];
+  relatedArticleIds?: string[];
+  relatedProductIds?: string[];
+  relatedToolIds?: string[];
 };
 
 export async function updateAdminRecipe(
@@ -1002,6 +1062,14 @@ export async function updateAdminRecipe(
 
   await db.$transaction(
     async (tx) => {
+      const currentRecipe = data.base && (
+        data.base.relatedProductIds !== undefined || typeof patch.slug === "string"
+      )
+        ? await tx.recipe.findUniqueOrThrow({
+            where: { id },
+            select: { slug: true, relatedProductIds: true },
+          })
+        : null;
       if (data.base?.secondaryVerticalIds !== undefined || data.base?.verticalId !== undefined) {
         const current = await tx.recipe.findUniqueOrThrow({ where: { id }, select: { verticalId: true, secondaryVerticals: { select: { id: true } } } });
         const primary = data.base.verticalId ?? current.verticalId;
@@ -1021,6 +1089,11 @@ export async function updateAdminRecipe(
 
       if (Object.keys(patch).length > 0) {
         await tx.recipe.update({ where: { id }, data: patch });
+      }
+      if (currentRecipe) {
+        const nextSlug = typeof patch.slug === "string" ? patch.slug : currentRecipe.slug;
+        const productRefs = data.base?.relatedProductIds ?? (currentRecipe.relatedProductIds as string[] | null) ?? [];
+        await syncRecipeProductLinks(tx, currentRecipe.slug, nextSlug, productRefs);
       }
       if (data.base?.tagSlugs) {
         // B3: keep the implicit m2m in sync with the tagSlugs JSON cache —
@@ -1183,6 +1256,9 @@ export type VariationFullUpdate = {
   /** UNIFIED QUANTITY MODEL — optional; omitted = unchanged (legacy safe) */
   measureMode?: "bakers" | "standard" | "ratio";
   ratioLabel?: string | null;
+  relatedArticleIds?: string[];
+  relatedProductIds?: string[];
+  relatedToolIds?: string[];
   reapproveOnEdit?: boolean;
 };
 
@@ -1347,6 +1423,9 @@ export async function cloneVariation(vid: string): Promise<{ id: string; slug: s
           isPro: v.isPro,
           proNotesFa: v.proNotesFa,
           proNotesEn: v.proNotesEn,
+          relatedArticleIds: (v.relatedArticleIds as string[] | null) ?? [],
+          relatedProductIds: (v.relatedProductIds as string[] | null) ?? [],
+          relatedToolIds: (v.relatedToolIds as string[] | null) ?? [],
           prefermentType: v.prefermentType,
           prefermentFlourPct: v.prefermentFlourPct,
           prefermentHydrationPct: v.prefermentHydrationPct,
@@ -1448,10 +1527,38 @@ export async function setRecipePublish(
 export async function deleteAdminRecipe(id: string): Promise<boolean> {
   const recipe = await db.recipe.findUnique({
     where: { id },
-    select: { tagSlugs: true },
+    select: { slug: true, tagSlugs: true },
   });
   if (!recipe) return false;
-  await db.recipe.delete({ where: { id } }); // variations+items cascade
+  await db.$transaction(async (tx) => {
+    await tx.recipe.delete({ where: { id } }); // variations+items cascade
+    for (const article of await tx.article.findMany({
+      where: { OR: [
+        { relatedRecipeIds: { array_contains: recipe.slug } },
+        { relatedRecipeIds: { array_contains: id } },
+      ] },
+      select: { id: true, relatedRecipeIds: true },
+    })) {
+      const refs = (article.relatedRecipeIds as string[] | null) ?? [];
+      const next = refs.filter((ref) => ref !== recipe.slug && ref !== id);
+      if (next.length !== refs.length) {
+        await tx.article.update({ where: { id: article.id }, data: { relatedRecipeIds: next } });
+      }
+    }
+    for (const product of await tx.product.findMany({
+      where: { OR: [
+        { relatedRecipeIds: { array_contains: recipe.slug } },
+        { relatedRecipeIds: { array_contains: id } },
+      ] },
+      select: { id: true, relatedRecipeIds: true },
+    })) {
+      const refs = (product.relatedRecipeIds as string[] | null) ?? [];
+      const next = refs.filter((ref) => ref !== recipe.slug && ref !== id);
+      if (next.length !== refs.length) {
+        await tx.product.update({ where: { id: product.id }, data: { relatedRecipeIds: next } });
+      }
+    }
+  }, TX_OPTS);
   revalidateContent({ tags: (recipe.tagSlugs as string[] | null) ?? [] });
   return true;
 }
@@ -1481,6 +1588,8 @@ export type RegistryBundle = {
     defaultGroups: Record<string, string>;
     // R2b-3 — registry density for kitchen volume→grams
     densityGperMl: number | null;
+    cupWeightG: number | null;
+    pieceWeightG: number | null;
     // R2b-4 — EU-14 allergen (and other) tag slugs carried by the ingredient
     tagSlugs: string[];
     /** subset of tagSlugs whose Tag.group is "allergen" (server-classified) */
@@ -1521,6 +1630,8 @@ export async function getRegistries(): Promise<RegistryBundle> {
             fiberPer100g: true,
             // R2b-3 — kitchen Σ-WEIGHT volume conversion consumes this
             densityGperMl: true,
+            cupWeightG: true,
+            pieceWeightG: true,
             // R2b-4 — allergen alerts resolve from the ingredient's tags
             // (group rides so the EU-14 class is decided server-side)
             tags: { select: { slug: true, group: true } },
