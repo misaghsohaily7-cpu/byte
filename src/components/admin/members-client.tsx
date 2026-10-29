@@ -69,6 +69,7 @@ export function MembersClient() {
   /* ---- grant form ---- */
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PickerUser[]>([]);
+  const [resultsFor, setResultsFor] = useState("");
   const [selected, setSelected] = useState<PickerUser | null>(null);
   const [planSlug, setPlanSlug] = useState("");
   const [duration, setDuration] = useState<string>("30");
@@ -77,33 +78,44 @@ export function MembersClient() {
 
   /* ---- revoke modal ---- */
   const [revokeTarget, setRevokeTarget] = useState<AdminMemberRow | null>(null);
+  const visibleResults = q.trim().length >= 2 && resultsFor === q.trim() ? results : [];
 
-  const load = useCallback(async () => {
-    try {
-      const res = await fetch("/api/admin/members", { cache: "no-store" });
-      if (!res.ok) throw new Error(String(res.status));
-      const payload = (await res.json()) as MembersPayload;
+  const fetchMembers = useCallback(async () => {
+    const res = await fetch("/api/admin/members", { cache: "no-store" });
+    if (!res.ok) throw new Error(String(res.status));
+    return await res.json() as MembersPayload;
+  }, []);
+
+  const applyMembers = useCallback((payload: MembersPayload) => {
       setData(payload);
       setLoadFailed(false);
       setPlanSlug((prev) => prev || payload.plans[0]?.slug || "");
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      applyMembers(await fetchMembers());
     } catch {
       setLoadFailed(true);
     }
-  }, []);
+  }, [applyMembers, fetchMembers]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    void fetchMembers().then((payload) => {
+      if (alive) applyMembers(payload);
+    }).catch(() => {
+      if (alive) setLoadFailed(true);
+    });
+    return () => { alive = false; };
+  }, [applyMembers, fetchMembers]);
 
   /* ---- debounced user search (reuses the admin users API) ---- */
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (searchTimer.current) clearTimeout(searchTimer.current);
     const term = q.trim();
-    if (term.length < 2) {
-      setResults([]);
-      return;
-    }
+    if (term.length < 2) return;
     searchTimer.current = setTimeout(() => {
       void (async () => {
         try {
@@ -113,6 +125,7 @@ export function MembersClient() {
           if (!res.ok) return;
           const payload = (await res.json()) as { users: PickerUser[] };
           setResults(payload.users.slice(0, 6));
+          setResultsFor(term);
         } catch {
           /* picker is best-effort */
         }
@@ -249,7 +262,7 @@ export function MembersClient() {
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {data.plans.map((plan) => (
-            <MembershipPlanRow key={plan.id} plan={plan} readiness={data.readiness} onSaved={load} />
+            <MembershipPlanRow key={`${plan.id}:${plan.currency}:${plan.priceAmount}:${plan.isActive}`} plan={plan} readiness={data.readiness} onSaved={load} />
           ))}
         </div>
         <div className="border-t border-line pt-3">
@@ -330,9 +343,9 @@ export function MembersClient() {
                     autoComplete="off"
                   />
                 </div>
-                {pickerFocused && results.length > 0 && (
+                {pickerFocused && visibleResults.length > 0 && (
                   <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto surface-raised scrollbar-thin scrollbar-thumb-ink/30">
-                    {results.map((u) => (
+                    {visibleResults.map((u) => (
                       <li key={u.id}>
                         <button
                           type="button"
@@ -576,11 +589,6 @@ function MembershipPlanRow({
   const legacy = plan.currency !== "IRT" || plan.interval === "lifetime";
   const proBlocked = plan.accessLevel === "pro" && !readiness.proReady;
   const cannotActivatePro = proBlocked && !plan.isActive;
-
-  useEffect(() => {
-    setPrice(String(plan.currency === "IRR" ? Math.round(plan.priceAmount / 10) : plan.priceAmount));
-    setActive(plan.isActive);
-  }, [plan.currency, plan.isActive, plan.priceAmount]);
 
   async function save() {
     const priceToman = Number(price.replace(/,/g, ""));

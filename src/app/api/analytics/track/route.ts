@@ -34,6 +34,9 @@ const noContent = () => new NextResponse(null, { status: 204 });
 
 export async function POST(request: Request) {
   const ip = clientIpFromHeaders(request.headers);
+  // Without a declared trusted proxy chain there is no defensible per-client
+  // identity. Do not merge every visitor into one fake "unknown" session.
+  if (ip === "unknown") return noContent();
   if (!analyticsRateLimiter(ip)) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }

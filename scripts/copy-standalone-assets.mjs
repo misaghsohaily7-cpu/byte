@@ -2,10 +2,21 @@ import { cpSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const staticSource = path.join(root, ".next", "static");
+const buildDir = process.env.NODE_ENV === "production"
+  ? process.env.BYTE_NEXT_DIST_DIR ?? ".next-release"
+  : ".next";
+const absoluteBuildDir = path.resolve(root, buildDir);
+const relativeBuildDir = path.relative(root, absoluteBuildDir);
+if (!relativeBuildDir || relativeBuildDir.startsWith(`..${path.sep}`) || path.isAbsolute(relativeBuildDir)) {
+  throw new Error("BYTE_NEXT_DIST_DIR must resolve to a directory inside the project.");
+}
+const staticSource = path.join(root, buildDir, "static");
 const publicSource = path.join(root, "public");
-const standaloneRoot = path.join(root, ".next", "standalone");
-const standaloneNext = path.join(standaloneRoot, ".next");
+const standaloneRoot = path.join(root, buildDir, "standalone");
+// Next embeds the configured distDir name in standalone/server.js. Assets
+// must be placed under that same directory (for example
+// standalone/.next-release/static), not a hard-coded standalone/.next.
+const standaloneNext = path.join(standaloneRoot, relativeBuildDir);
 
 if (!existsSync(staticSource) || !existsSync(standaloneRoot)) {
   throw new Error("Next.js standalone build output is missing; run `next build` first.");

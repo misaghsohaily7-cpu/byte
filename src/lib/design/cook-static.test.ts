@@ -38,7 +38,8 @@ describe("CM1 — exit + completion", () => {
   it("13. completion shows نوش جان + share + author", () => {
     expect(src).toContain("نوش جان!");
     expect(src).toContain("Share2");
-    expect(src).toContain("recipe.author");
+    expect(src).toContain("variation.author");
+    expect(src).not.toContain("recipe.author");
   });
 });
 
@@ -88,7 +89,14 @@ describe("CM1 — route + theming + utility + seed", () => {
     expect(route).toContain("buildSiteSnapshot()");
     const snapshot = read("src/lib/site-content.ts");
     expect(snapshot).toContain("resolveViewer()");
-    expect(snapshot).toContain('viewer.unlocked ? "unlocked" : "locked"');
+    expect(snapshot).toContain("return getCachedSnapshot(viewer.accessLevel)");
+    expect(snapshot).toContain("buildContentSnapshot({ accessLevel: access })");
+    // The same projection used by Cook Mode strips protected step bodies
+    // before the server snapshot is serialized; unit coverage lives here.
+    const visibility = read("src/lib/recipe-visibility.test.ts");
+    expect(visibility).toContain("removes locked step text and pro notes for guests before serialization");
+    expect(visibility).toContain("JSON.stringify(guest)");
+    expect(visibility).toContain("Secret pro tip");
   });
   it("seed enrichment adds a cooking + a drinks recipe", () => {
     const seed = read("prisma/seed-cook-demo.mjs");

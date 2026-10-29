@@ -19,11 +19,13 @@ import { buildBreadcrumbJsonLd,
 const SITE_URL = "https://byte.food";
 /**
  * /recipes/:slug — RECIPE FAMILY, real server route (R2 Batch A).
- * generateStaticParams + ISR (revalidate: 60). Per-recipe metadata and
- * the Recipe JSON-LD are rendered SERVER-SIDE — this replaces the old
- * client-side document.head injection (impossible under HashRouter).
- * The interactive body stays the client screen (favorites/save, language).
+ * This route must render per request because the content snapshot and
+ * nutrition/SEO expose different fields by the authenticated viewer's
+ * access tier. Public snapshot data remains tier-keyed and cached separately.
+ * Metadata and Recipe JSON-LD are rendered server-side; the interactive body
+ * stays the client screen (favorites/save, language).
  */
+export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 export async function generateStaticParams() {

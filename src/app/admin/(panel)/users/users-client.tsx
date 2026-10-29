@@ -275,7 +275,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
 
   // reset-password dialog + generated password reveal
   const [resetBusyId, setResetBusyId] = useState<string | null>(null);
-  const [revealPw, setRevealPw] = useState<{ email: string; password: string } | null>(null);
+  const [revealPw, setRevealPw] = useState<{ email: string; password: string | null; verificationUrl?: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
   // create-account dialog state
@@ -428,7 +428,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   }
 
   async function onCopyPassword() {
-    if (!revealPw) return;
+    if (!revealPw?.password) return;
     try {
       await navigator.clipboard.writeText(revealPw.password);
       setCopied(true);
@@ -456,27 +456,28 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
           creatorEnabled: cCreatorEnabled,
         }),
       });
-      const data = (await res.json()) as { user?: UserRow; generatedPassword?: string; error?: string };
+      const data = (await res.json()) as { user?: UserRow; generatedPassword?: string; verificationUrl?: string; error?: string };
       if (res.status === 201 && data.user) {
         setUsers((prev) => [...prev, data.user!]);
         setCreateOpen(false);
         setCName(""); setCEmail(""); setCUsername(""); setCPassword(""); setCRole("editor");
         setCCreatorEnabled(false);
-        if (data.generatedPassword) {
-          setRevealPw({ email: data.user.email, password: data.generatedPassword });
+        if (data.generatedPassword || data.verificationUrl) {
+          setRevealPw({ email: data.user.email, password: data.generatedPassword ?? null, verificationUrl: data.verificationUrl });
           setCopied(false);
         }
         toast({
           title: "Account created",
           description: data.generatedPassword
-            ? "A strong password was generated — copy it below before closing."
-            : `${data.user.email} holds the ${data.user.role} role now.`,
+            ? "Verification email sent. Copy the generated password below; sign-in remains locked until email verification."
+            : `Verification email sent to ${data.user.email}. Sign-in remains locked until verified.`,
         });
       } else {
         const text: Record<string, string> = {
           email_taken: "That email is already registered.",
           username_taken: "That username is already registered.",
           invalid_input: "Check fields — username 3–30 characters (lowercase letters, numbers, underscores).",
+          email_unavailable: "Email delivery is unavailable. No account was kept; retry after email is configured.",
         };
         setCreateError(text[data.error ?? ""] ?? `Error ${res.status}`);
       }
@@ -743,14 +744,13 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         <DialogContent className="max-w-sm surface-raised" dir="ltr">
           <DialogHeader>
             <DialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
-              New password
+              Account access
             </DialogTitle>
           </DialogHeader>
           <p className="font-mono text-xs leading-relaxed text-ink-soft">
-            For <strong className="text-ink">{revealPw?.email}</strong>. This is shown ONCE —
-            copy it now.
+            For <strong className="text-ink">{revealPw?.email}</strong>. Email verification is required before sign-in.
           </p>
-          <div className="flex items-center gap-2">
+          {revealPw?.password ? <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate border-2 border-ink bg-cream px-3 py-2 font-mono text-sm font-bold">
               {revealPw?.password}
             </code>
@@ -763,7 +763,12 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
               {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
               {copied ? "Copied" : "Copy"}
             </Button>
-          </div>
+          </div> : null}
+          {revealPw?.verificationUrl ? (
+            <a href={`${new URL(revealPw.verificationUrl).pathname}${new URL(revealPw.verificationUrl).search}`} className="inline-flex min-h-10 items-center border-2 border-ink bg-brand-deep px-3 font-mono text-xs font-bold uppercase tracking-widest text-ink shadow-hard-sm">
+              Verify email
+            </a>
+          ) : null}
         </DialogContent>
       </Dialog>
 

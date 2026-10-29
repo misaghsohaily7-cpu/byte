@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireLiveMe } from "@/lib/me-guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { recordClubEvent } from "@/lib/repositories/members";
+import { trustedClientIp } from "@/lib/request-security";
 
 const eventSchema = z.object({
   event: z.enum(["offer_view", "content_access"]),
@@ -12,7 +13,7 @@ const eventSchema = z.object({
 export async function POST(request: Request) {
   const me = await requireLiveMe();
   const userId = me.ok ? me.userId : null;
-  const key = userId ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "anonymous";
+  const key = userId ?? trustedClientIp(request.headers) ?? "anonymous";
   if (!rateLimit(`club-event:${key}`, 30, 60_000)) {
     return NextResponse.json({ ok: true }, { status: 202 });
   }

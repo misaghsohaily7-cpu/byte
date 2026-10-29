@@ -1,5 +1,22 @@
 # BYTE database deployment
 
+## Runtime and package installation
+
+Use Node.js 24 and pnpm 11 as the package installation tool. The repository
+pins dependency resolution in `pnpm-lock.yaml` (`pnpm@11.25.0`); the verified
+lock resolves Next.js 16.3.5, Prisma 6.12.0 and React 19.3.0. Install with
+`pnpm install --frozen-lockfile`. Bun remains only for legacy maintenance
+scripts that execute TypeScript directly, not for dependency installation.
+After changing `prisma/schema.prisma`, run `pnpm db:generate`; release builds
+use the generated client without replacing it, avoiding Windows file locks
+from a running server.
+
+`pnpm build` creates a production standalone artifact in `.next-release`,
+separate from the development `.next` directory. Supply production-required
+environment settings (including a private `ANALYTICS_SALT`) from the target
+environment. `pnpm start` runs that standalone artifact with Node and respects
+`PORT` and `HOSTNAME`; do not copy local test credentials to a server.
+
 ## Local PostgreSQL with Docker Compose
 
 The local PostgreSQL service is defined in [`compose.yaml`](../compose.yaml).
@@ -17,8 +34,26 @@ health with `docker compose ps`.
 `docker compose down` stops the service but keeps the named data volume. Never
 use `docker compose down --volumes` when you want to keep local data.
 
-The application still runs separately on the host (`bun run dev`). Compose
+The application still runs separately on the host (`pnpm dev`). Compose
 manages only the database; it does not containerize the Next.js application.
+
+## Isolated test PostgreSQL
+
+The test suite and synthetic account seed must never use the development or
+production database. Create the disposable test database with
+`pnpm db:test:prepare`. It creates `byte-test-postgres` on loopback port 5433,
+with its own `byte-test-pgdata` named volume and `byte_test` database role.
+Generated connection and account credentials are kept in ignored local files
+`.env.test.local` and `.env.test.docker`; do not commit or print them. The
+setup applies committed migrations without dropping data. Seed representative
+fixtures with `pnpm db:test:seed`; run the suite with `pnpm test`, which checks
+the container identity, migration status and the exact `byte_test` target
+before starting tests. The suite does not fall back to `DATABASE_URL`.
+
+Do not remove the test volume as part of routine setup. To intentionally
+recreate it, first inspect the container and volume names, then perform an
+explicit, reviewed cleanup. Tests and migrations operate on the isolated
+container even though it shares the local Docker host.
 
 ## Keep one application database in each environment
 
@@ -61,13 +96,18 @@ committed dependencies, verify the migration state, and apply committed
 migrations with:
 
 ```sh
-bunx prisma migrate status
-bun run db:migrate:deploy
+pnpm exec prisma migrate status
+BYTE_DB_TARGET=production pnpm db:migrate:deploy
 ```
 
-The project script `db:migrate:deploy` runs `prisma migrate deploy`. The
-existing `db:migrate` script runs `prisma migrate dev`; use it only for local
-development. Do not run `db:reset` or `db:push` against production. Before a
+The project deployment script requires an explicit `BYTE_DB_TARGET` and
+database URLs supplied by the deployment environment, not just a local
+`.env`. Use `BYTE_DB_TARGET=staging` for staging and
+`BYTE_DB_TARGET=production` for production. The `db:migrate` script is limited
+to the checked local development container. `db:push` is also development-only.
+`db:reset` is disabled except for the isolated test database and requires an
+additional explicit confirmation variable. Do not run reset or schema push
+against staging or production. Before a
 production migration, verify a fresh off-host backup and the same migration
 set on staging. If no isolated staging environment is available, do not treat
 the production migration as launch-verified.

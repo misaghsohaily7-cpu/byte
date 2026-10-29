@@ -39,6 +39,9 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { resolveDatabaseUrl } from "./seed-env.mjs";
+import { assertDatabaseWriteTarget } from "./db-write-safety.mjs";
+
+assertDatabaseWriteTarget();
 
 /* the data part is a CLI argument (default = part 1); every part runs the
  * SAME rules below. `process.argv[2]` is only meaningful under main. */

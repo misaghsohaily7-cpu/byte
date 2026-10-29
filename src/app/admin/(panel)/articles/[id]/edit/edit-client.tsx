@@ -199,7 +199,6 @@ export function ArticleEditClient({
 
   /* dirty reporting — snapshot baseline for the outer tab shell's save badge */
   const dirtyCbRef = useRef(onDirtyChange);
-  dirtyCbRef.current = onDirtyChange;
   const snapshot = JSON.stringify({
     authorId,
     titleFa,
@@ -223,8 +222,11 @@ export function ArticleEditClient({
     seriesPosition,
   });
   const snapshotRef = useRef(snapshot);
-  snapshotRef.current = snapshot;
   const cleanRef = useRef(snapshot);
+  useEffect(() => {
+    dirtyCbRef.current = onDirtyChange;
+    snapshotRef.current = snapshot;
+  }, [onDirtyChange, snapshot]);
   useEffect(() => {
     dirtyCbRef.current?.(snapshot !== cleanRef.current);
   }, [snapshot]);

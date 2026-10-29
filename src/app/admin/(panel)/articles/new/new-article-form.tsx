@@ -42,21 +42,15 @@ export function NewArticleForm() {
   }, []);
 
   useEffect(() => {
-    if (slugTouched) return;
-    setSlug(
-      titleEn.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, ""),
-    );
-  }, [titleEn, slugTouched]);
-
-  useEffect(() => {
-    if (!slug) return setSlugState(null);
+    if (!slug) return;
+    const controller = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/admin/articles/slug-check?slug=${encodeURIComponent(slug)}&titleEn=${encodeURIComponent(titleEn)}`)
+      fetch(`/api/admin/articles/slug-check?slug=${encodeURIComponent(slug)}&titleEn=${encodeURIComponent(titleEn)}`, { signal: controller.signal })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && setSlugState(d))
+        .then((d) => { if (!controller.signal.aborted && d) setSlugState(d); })
         .catch(() => undefined);
     }, 350);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); controller.abort(); };
   }, [slug, titleEn]);
 
   const can = useMemo(
@@ -99,13 +93,18 @@ export function NewArticleForm() {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="na-en" className="font-mono text-xs uppercase tracking-wider">English title *</Label>
-          <Input id="na-en" value={titleEn} onChange={(e) => setTitleEn(e.target.value)} required minLength={2} className={cn(inputCls, "font-mono")} />
+          <Input id="na-en" value={titleEn} onChange={(e) => {
+            const next = e.target.value;
+            setTitleEn(next);
+            setSlugState(null);
+            if (!slugTouched) setSlug(next.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, ""));
+          }} required minLength={2} className={cn(inputCls, "font-mono")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="na-slug" className="font-mono text-xs uppercase tracking-wider">Slug (/log/…) *</Label>
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs text-ink-soft">/log/</span>
-            <Input id="na-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} required className={cn(inputCls, "flex-1 font-mono")} />
+            <Input id="na-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlugState(null); setSlug(e.target.value); }} required className={cn(inputCls, "flex-1 font-mono")} />
           </div>
           {slugState?.taken && (
             <p role="status" className="border-2 border-brand bg-brand/10 p-1.5 font-mono text-[10px] text-brand-deep">

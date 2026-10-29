@@ -6,6 +6,9 @@
  * Run: node prisma/seed-cook-demo.mjs
  */
 import { PrismaClient } from "@prisma/client";
+import { assertDatabaseWriteTarget } from "./db-write-safety.mjs";
+
+assertDatabaseWriteTarget();
 
 const db = new PrismaClient({ log: ["error"] });
 

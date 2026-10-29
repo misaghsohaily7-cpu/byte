@@ -1,5 +1,8 @@
 /** BYTE Club launch catalog — amounts are stored as Toman (IRT). */
 import { PrismaClient } from "@prisma/client";
+import { assertDatabaseWriteTarget } from "./db-write-safety.mjs";
+
+assertDatabaseWriteTarget();
 
 const db = new PrismaClient({ log: ["error"] });
 

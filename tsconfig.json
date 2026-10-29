@@ -35,12 +35,15 @@
     "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
-    ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    ".next-performance/types/**/*.ts",
-    ".next-performance/dev/types/**/*.ts"
+    ".next/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next-release",
+    ".next-performance",
+    ".next-stage7",
+    ".next-preview",
+    ".next-local-*"
   ]
 }

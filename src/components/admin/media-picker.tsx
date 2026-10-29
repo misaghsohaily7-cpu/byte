@@ -29,7 +29,6 @@ export function useMediaGrid(page: number) {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch(`/api/admin/media?page=${page}`);
       const data = (await res.json()) as { items?: MediaRow[]; total?: number; pages?: number };

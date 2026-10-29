@@ -32,7 +32,7 @@ export default async function AdminLoginPage({
   if (userId) {
     const live = await getLiveUser(userId);
     if (live && isPanelRole(live.role) && sessionVersionMatches(session?.user?.sver, live)) {
-      redirect("/admin");
+      redirect(live.role === "admin" ? "/admin/security" : "/admin");
     }
   }
   return (

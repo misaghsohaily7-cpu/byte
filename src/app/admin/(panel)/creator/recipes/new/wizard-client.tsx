@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 
@@ -23,6 +23,10 @@ import { StepPreview } from "./components/step-preview";
 export type WizardVertical = { id: string; nameFa: string; nameEn: string };
 export type WizardIngredientOption = { id: string; nameFa: string; nameEn: string; verticals: string[] };
 
+const subscribeToHydration = () => () => undefined;
+const getClientHydration = () => true;
+const getServerHydration = () => false;
+
 /**
  * WizardClient (I5) — the 4-step creator submission wizard. State is a plain
  * object persisted to localStorage so a refresh mid-flow loses nothing.
@@ -34,22 +38,22 @@ export function WizardClient({
   verticals: WizardVertical[];
   ingredients: WizardIngredientOption[];
 }) {
-  const [state, setState] = useState<WizardState>(EMPTY_WIZARD);
-  const [hydrated, setHydrated] = useState(false);
+  const [state, setState] = useState<WizardState>(() => {
+    if (typeof window === "undefined") return EMPTY_WIZARD;
+    try {
+      return parseWizard(localStorage.getItem(WIZARD_STORAGE_KEY));
+    } catch {
+      return EMPTY_WIZARD;
+    }
+  });
+  const hydrated = useSyncExternalStore(subscribeToHydration, getClientHydration, getServerHydration);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<{ slug: string; titleFa: string } | null>(null);
 
-  /* restore once, then persist on every change */
-  useEffect(() => {
-    try {
-      setState(parseWizard(localStorage.getItem(WIZARD_STORAGE_KEY)));
-    } catch {
-      /* storage disabled */
-    }
-    setHydrated(true);
-  }, []);
-
+  /* Restore from localStorage in the client initializer. The server snapshot
+     stays unhydrated until React has attached, so the restored state is not
+     rendered into the HTML sent by the server. */
   useEffect(() => {
     if (!hydrated || submitted) return;
     try {

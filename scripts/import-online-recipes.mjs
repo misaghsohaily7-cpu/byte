@@ -196,8 +196,6 @@ const FA_WORDS = {
 
 const norm = (value) => String(value ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 const slugify = (value) => norm(value).replace(/\s+/g, "-").replace(/^-+|-+$/g, "");
-const faNum = (value) => String(value).replace(/\d/g, (n) => "۰۱۲۳۴۵۶۷۸۹"[Number(n)]);
-
 function parseNumber(value) {
   const text = String(value).trim().replace(/,/g, ".").replace(/[¼½¾⅓⅔⅛⅜⅝⅞]/g, (c) => ({ "¼": " 1/4", "½": " 1/2", "¾": " 3/4", "⅓": " 1/3", "⅔": " 2/3", "⅛": " 1/8", "⅜": " 3/8", "⅝": " 5/8", "⅞": " 7/8" })[c]);
   const mixed = text.match(/^\s*(\d+)\s+(\d+)\s*\/\s*(\d+)\s*$/);

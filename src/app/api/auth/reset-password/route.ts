@@ -3,6 +3,8 @@ import { z } from "zod";
 import { rateLimit } from "@/lib/rate-limit";
 import { resetPassword } from "@/lib/repositories/users";
 import { isValidNewPassword } from "@/lib/password-policy";
+import { createHash } from "node:crypto";
+import { trustedClientIp } from "@/lib/request-security";
 
 /**
  * POST /api/auth/reset-password (R5a) — public, single-use.
@@ -16,16 +18,7 @@ const schema = z.object({
   password: z.string().refine(isValidNewPassword),
 });
 
-/** first forwarded hop → best-effort client IP (dev: "local") */
-function clientKey(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-}
-
 export async function POST(request: Request) {
-  if (!rateLimit(`reset-pw:${clientKey(request)}`, 10, 15 * 60_000)) {
-    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -35,6 +28,15 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
+
+  const ip = trustedClientIp(request.headers);
+  const tokenKey = createHash("sha256").update(parsed.data.token).digest("hex");
+  if (
+    (ip !== null && !rateLimit(`reset-pw:ip:${ip}`, 10, 15 * 60_000)) ||
+    !rateLimit(`reset-pw:token:${tokenKey}`, 10, 15 * 60_000)
+  ) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
   try {

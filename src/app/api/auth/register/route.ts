@@ -6,6 +6,9 @@ import { rateLimit } from "@/lib/rate-limit";
 import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals";
 import { usernameSchema } from "@/lib/username";
 import { isValidNewPassword } from "@/lib/password-policy";
+import { trustedClientIp } from "@/lib/request-security";
+import { emailTransport } from "@/lib/email/provider";
+import { requestEmailVerification } from "@/lib/repositories/email-verification";
 
 /**
  * POST /api/auth/register — BYTE.ID account creation (C5-1).
@@ -29,17 +32,20 @@ const registerSchema = z.object({
   ref: z.string().trim().max(32).optional(),
 });
 
-/** first forwarded hop → best-effort client IP (dev: "local") */
-function clientKey(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-}
-
 export async function POST(request: Request) {
-  if (!rateLimit(`register:${clientKey(request)}`, 5, 10 * 60_000)) {
+  if (!emailTransport()) return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
+  const ip = trustedClientIp(request.headers);
+  if (ip && !rateLimit(`register:ip:${ip}`, 5, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+  // This fallback slows automated floods when the host has no declared
+  // trusted proxy chain; it intentionally does not derive identity from XFF.
+  if (!rateLimit("register:unattributed", 100, 10 * 60_000)) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
   let body: unknown;
+  let createdUserId: string | null = null;
   try {
     body = await request.json();
   } catch {
@@ -86,9 +92,27 @@ export async function POST(request: Request) {
       data: { email, username, name, passwordHash, role, referredBy, referredAt },
       select: { id: true, email: true, username: true, name: true, role: true },
     });
+    createdUserId = user.id;
 
-    return NextResponse.json(user, { status: 201 });
+    const verification = await requestEmailVerification(user.id, email);
+    if (!verification.ok) {
+      await db.user.deleteMany({ where: { id: user.id, emailVerifiedAt: null } });
+      return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
+    }
+
+    return NextResponse.json({
+      ...user,
+      verificationRequired: true,
+      ...(process.env.NODE_ENV !== "production" && verification.localLink ? { verificationUrl: verification.localLink } : {}),
+    }, { status: 201 });
   } catch (error) {
+    if (createdUserId) {
+      try {
+        await db.user.deleteMany({ where: { id: createdUserId, emailVerifiedAt: null } });
+      } catch {
+        console.error("[api/auth/register] unable to clean up unverified account");
+      }
+    }
     if ((error as { code?: string }).code === "P2002") {
       const target = (error as { meta?: { target?: unknown } }).meta?.target;
       const field = Array.isArray(target) && target.includes("username") ? "username_taken" : "email_taken";

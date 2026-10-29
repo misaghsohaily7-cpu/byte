@@ -5,7 +5,7 @@
  * per-mode metadata lives in each page, the client form hydrates inside).
  * One terminal-window card, two modes (login | register).
  * - Credentials auth via next-auth signIn({ redirect:false }) — SPA stays alive.
- * - Register → POST /api/auth/register → auto sign-in → home.
+ * - Register → POST /api/auth/register → verify email before sign-in.
  * - Decision C: the Google button renders ONLY when the deployment
  *   sets NEXT_PUBLIC_GOOGLE_ENABLED=true (honest UI, no dead buttons).
  */
@@ -19,6 +19,7 @@ import { useLanguage } from "@/context/language-context";
 import { useSession } from "next-auth/react";
 import { UI } from "@/data/client";
 import { isValidNewPassword } from "@/lib/password-policy";
+import { safeLocalPath } from "@/lib/safe-local-path";
 import { RetroButton } from "@/components/retro/retro-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,8 +95,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   /* ?next= funnel target — same-origin paths only (open-redirect guard) */
-  const nextParam = searchParams.get("next") ?? "/";
-  const safeNext = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/";
+  const safeNext = safeLocalPath(searchParams.get("next"));
   /* PHASE 3A-UX — ?mode=partner: partner login tab. Post-login routing is
      resolved SERVER-side by /auth/partner-redirect (live role + Partner row:
      staff → /admin, partner → /partner, applicant → /partner/apply). */
@@ -165,8 +165,8 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: email.trim(), username: username.trim(), name: name.trim(), password, ref: refCode ?? undefined }),
         });
+        const data = (await res.json().catch(() => null)) as { error?: string; verificationUrl?: string } | null;
         if (!res.ok) {
-          const data = (await res.json().catch(() => null)) as { error?: string } | null;
           const code: ServerCode =
             data?.error === "email_taken"
               ? "email_taken"
@@ -179,11 +179,18 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
           setBusy(false);
           return;
         }
+        const verificationParams = new URLSearchParams({ email: email.trim().toLowerCase() });
+        if (data?.verificationUrl) {
+          const token = new URL(data.verificationUrl, window.location.origin).searchParams.get("token");
+          if (token) verificationParams.set("token", token);
+        }
+        router.push(`/verify-email?${verificationParams.toString()}`);
+        return;
       }
 
       const result = await signIn("credentials", {
         redirect: false,
-        identifier: mode === "register" ? email.trim() : identifier.trim(),
+        identifier: identifier.trim(),
         password,
       });
 
@@ -194,9 +201,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
       }
 
       toast({
-        description: `${t(c, mode === "register" ? "ok_registered" : "ok_welcome")} ${
-          name.trim() || identifier.trim() || email.trim().split("@")[0]
-        }`,
+        description: `${t(c, "ok_welcome")} ${identifier.trim()}`,
       });
       router.push(partnerMode ? "/auth/partner-redirect" : safeNext);
     } catch {

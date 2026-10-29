@@ -78,7 +78,8 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimer = useRef<number | null>(null);
   const urlQuery = searchParams.get("q") ?? "";
-  const [draftQuery, setDraftQuery] = useState(urlQuery);
+  const [draft, setDraft] = useState(() => ({ source: urlQuery, value: urlQuery }));
+  const draftQuery = draft.source === urlQuery ? draft.value : urlQuery;
   const { recent, remember, remove } = useRecentSearches();
 
   const searchPending = draftQuery.trim() !== searchedQuery.trim();
@@ -92,8 +93,10 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
   );
 
   useEffect(() => {
-    if (inputRef.current && inputRef.current.value !== urlQuery) inputRef.current.value = urlQuery;
-    setDraftQuery(urlQuery);
+    if (debounceTimer.current !== null) {
+      window.clearTimeout(debounceTimer.current);
+      debounceTimer.current = null;
+    }
   }, [urlQuery]);
 
   useEffect(() => () => {
@@ -114,8 +117,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
 
   /** Keep the URL shareable, but wait for a short pause before asking the server. */
   function setQuery(next: string, delay = 320) {
-    setDraftQuery(next);
-    if (inputRef.current) inputRef.current.value = next;
+    setDraft({ source: urlQuery, value: next });
     if (debounceTimer.current !== null) window.clearTimeout(debounceTimer.current);
     debounceTimer.current = window.setTimeout(() => {
       const value = next.trim();

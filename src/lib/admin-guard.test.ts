@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
-  session: null as { user?: { id?: string; sver?: number } } | null,
+  session: null as { user?: { id?: string; sver?: number; adminSessionId?: string } } | null,
   live: null as { id: string; role: string; creatorEnabled: boolean; sessionVersion: number } | null,
   recipeFindFirst: vi.fn(),
   variationFindFirst: vi.fn(),
+  userFindUnique: vi.fn(),
+  adminSessionFindFirst: vi.fn(),
 }));
 
 vi.mock("next-auth", () => ({ getServerSession: async () => harness.session }));
@@ -20,6 +22,8 @@ vi.mock("@/lib/db", () => ({
   db: {
     recipe: { findFirst: harness.recipeFindFirst },
     recipeVariation: { findFirst: harness.variationFindFirst },
+    user: { findUnique: harness.userFindUnique },
+    adminSession: { findFirst: harness.adminSessionFindFirst },
   },
 }));
 
@@ -32,7 +36,7 @@ import {
 } from "@/lib/admin-guard";
 
 function signIn(role: string, sessionVersion = 4, tokenVersion = sessionVersion, creatorEnabled = false) {
-  harness.session = { user: { id: "viewer-1", sver: tokenVersion } };
+  harness.session = { user: { id: "viewer-1", sver: tokenVersion, adminSessionId: "session-1" } };
   harness.live = { id: "viewer-1", role, creatorEnabled, sessionVersion };
 }
 
@@ -42,6 +46,8 @@ describe("live role and ownership guards", () => {
     harness.live = null;
     harness.recipeFindFirst.mockReset();
     harness.variationFindFirst.mockReset();
+    harness.userFindUnique.mockReset().mockResolvedValue({ role: "admin", adminMfaEnabledAt: new Date() });
+    harness.adminSessionFindFirst.mockReset().mockResolvedValue({ id: "session-1" });
   });
 
   it("rejects guests, inactive accounts, stale sessions, and plain readers from panel APIs", async () => {
@@ -124,5 +130,27 @@ describe("live role and ownership guards", () => {
     expect((await requireVariationAuthor("any-variation")).ok).toBe(true);
     expect(harness.recipeFindFirst).not.toHaveBeenCalled();
     expect(harness.variationFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("requires MFA for admin access to variation author APIs too", async () => {
+    signIn("admin");
+    harness.userFindUnique.mockResolvedValueOnce({ role: "admin", adminMfaEnabledAt: null });
+    const setupRequired = await requireVariationAuthor("any-variation");
+    expect(setupRequired.ok).toBe(false);
+    if (!setupRequired.ok) expect(setupRequired.res.status).toBe(428);
+    expect(harness.variationFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("blocks an admin without enrolled MFA or a verified, active admin session", async () => {
+    signIn("admin");
+    harness.userFindUnique.mockResolvedValueOnce({ role: "admin", adminMfaEnabledAt: null });
+    const unenrolled = await requireAdmin();
+    expect(unenrolled.ok).toBe(false);
+    if (!unenrolled.ok) expect(unenrolled.res.status).toBe(428);
+
+    harness.adminSessionFindFirst.mockResolvedValueOnce(null);
+    const unverified = await requireAdmin();
+    expect(unverified.ok).toBe(false);
+    if (!unverified.ok) expect(unverified.res.status).toBe(428);
   });
 });

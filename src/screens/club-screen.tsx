@@ -80,7 +80,6 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
   useEffect(() => {
     if (status !== "authenticated") return;
     let alive = true;
-    setLoading(true);
     void (async () => {
       try {
         const res = await fetch("/api/me/membership", { cache: "no-store" });

@@ -36,10 +36,7 @@ export function SearchSuggestions({
   const normalizedQuery = query.trim();
 
   useEffect(() => {
-    if (normalizedQuery.length < 2) {
-      setReadyQuery("");
-      return;
-    }
+    if (normalizedQuery.length < 2) return;
     const timeout = window.setTimeout(() => setReadyQuery(normalizedQuery), 100);
     return () => window.clearTimeout(timeout);
   }, [normalizedQuery]);

@@ -80,15 +80,13 @@ export function SlugChip({
   excludeId?: string;
   className?: string;
 }) {
-  const [state, setState] = useState<ChipState>("idle");
+  const [result, setResult] = useState<{ key: string; state: ChipState } | null>(null);
   const value = slug.trim();
+  const key = `${kind}:${excludeId ?? ""}:${value}`;
+  const state: ChipState = !value ? "idle" : result?.key === key ? result.state : "checking";
 
   useEffect(() => {
-    if (!value) {
-      setState("idle");
-      return;
-    }
-    setState("checking");
+    if (!value) return;
     let alive = true;
     const t = window.setTimeout(async () => {
       try {
@@ -97,16 +95,16 @@ export function SlugChip({
         const res = await fetch(`${SLUG_ENDPOINT[kind]}?${q.toString()}`, { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as { taken?: boolean };
-        if (alive) setState(data.taken ? "taken" : "available");
+        if (alive) setResult({ key, state: data.taken ? "taken" : "available" });
       } catch {
-        if (alive) setState("idle"); // checker is best-effort, never alarmist
+        if (alive) setResult({ key, state: "idle" }); // checker is best-effort, never alarmist
       }
     }, 400);
     return () => {
       alive = false;
       window.clearTimeout(t);
     };
-  }, [kind, value, excludeId]);
+  }, [kind, value, excludeId, key]);
 
   if (state === "idle") return null;
   return (

@@ -34,6 +34,20 @@ async function liveRole(): Promise<
   };
 }
 
+/** A live admin role is necessary but insufficient: each admin API also
+ * requires an enabled second factor and a non-revoked, verified admin login. */
+async function adminMfaGate(userId: string, sessionId: string | null | undefined): Promise<NextResponse | null> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { role: true, adminMfaEnabledAt: true } });
+  if (!user || user.role !== "admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  if (!user.adminMfaEnabledAt) return NextResponse.json({ error: "admin_mfa_setup_required" }, { status: 428 });
+  if (!sessionId) return NextResponse.json({ error: "admin_mfa_required" }, { status: 428 });
+  const active = await db.adminSession.findFirst({
+    where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() }, mfaVerifiedAt: { not: null } },
+    select: { id: true },
+  });
+  return active ? null : NextResponse.json({ error: "admin_mfa_required" }, { status: 428 });
+}
+
 export async function requirePanel(): Promise<
   { ok: true; userId: string } | { ok: false; res: NextResponse }
 > {
@@ -58,6 +72,8 @@ export async function requirePanel(): Promise<
       res: NextResponse.json({ error: "forbidden" }, { status: 403 }),
     };
   }
+  const mfaError = await adminMfaGate(userId, session?.user?.adminSessionId);
+  if (mfaError) return { ok: false, res: mfaError };
   return { ok: true, userId };
 }
 
@@ -75,6 +91,11 @@ export async function requirePanelOrCreator(): Promise<
   }
   if (!isPanelRole(viewer.role) && !viewer.creatorEnabled) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
+  }
+  if (isAdminRole(viewer.role)) {
+    const session = await getServerSession(authOptions).catch(() => null);
+    const mfaError = await adminMfaGate(viewer.userId, session?.user?.adminSessionId);
+    if (mfaError) return { ok: false, res: mfaError };
   }
   return {
     ok: true,
@@ -96,7 +117,12 @@ export async function requireRecipeAuthor(recipeRef: string): Promise<
   if (!viewer) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
-  if (isAdminRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
+  if (isAdminRole(viewer.role)) {
+    const session = await getServerSession(authOptions).catch(() => null);
+    const mfaError = await adminMfaGate(viewer.userId, session?.user?.adminSessionId);
+    if (mfaError) return { ok: false, res: mfaError };
+    return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
+  }
   if (!isPanelRole(viewer.role) && !viewer.creatorEnabled) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
@@ -119,7 +145,12 @@ export async function requireVariationAuthor(variationId: string): Promise<
   if (!viewer) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
-  if (isAdminRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
+  if (isAdminRole(viewer.role)) {
+    const session = await getServerSession(authOptions).catch(() => null);
+    const mfaError = await adminMfaGate(viewer.userId, session?.user?.adminSessionId);
+    if (mfaError) return { ok: false, res: mfaError };
+    return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
+  }
   if (!isPanelRole(viewer.role) && !viewer.creatorEnabled) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
@@ -154,5 +185,7 @@ export async function requireAdmin(): Promise<
       res: NextResponse.json({ error: "forbidden" }, { status: 403 }),
     };
   }
+  const mfaError = await adminMfaGate(userId, session?.user?.adminSessionId);
+  if (mfaError) return { ok: false, res: mfaError };
   return { ok: true, userId };
 }

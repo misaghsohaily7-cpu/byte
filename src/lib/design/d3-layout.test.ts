@@ -44,14 +44,17 @@ describe("D3 — admin recipes mobile stacked cards", () => {
 });
 
 describe("D3 — 2xl density", () => {
-  it("5. public list grids gain 2xl:grid-cols-4 + a wider 2xl shell", () => {
+  it("5. public list grids keep the approved three-card density on wide screens", () => {
     for (const f of [
       "src/screens/recipes-screen.tsx",
       "src/screens/log-screen.tsx",
-      "src/screens/home-dynamic-sections.tsx",
     ]) {
-      expect(read(f)).toContain("2xl:grid-cols-4");
+      expect(read(f)).toContain("2xl:grid-cols-3");
+      expect(read(f)).not.toContain("2xl:grid-cols-4");
     }
+    const home = read("src/screens/home-dynamic-sections.tsx");
+    expect(home).toContain("<HomeCardRail");
+    expect(home).not.toContain("2xl:grid-cols-4");
     expect(read("src/screens/recipes-screen.tsx")).toContain("2xl:max-w-[1280px]");
   });
 });

@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { requirePanelOrCreator } from "@/lib/admin-guard";
 import { rateLimit } from "@/lib/rate-limit";
-import { validateUpload, validateUploadWithBytes } from "@/lib/upload/validate";
+import { validateUpload, validateUploadWithBytes, MAX_UPLOAD_SIZE } from "@/lib/upload/validate";
 import { getStorage, safeKey } from "@/lib/storage";
+import { bufferRequestBodyBounded, hasMultipartBoundary } from "@/lib/request-security";
+
+
+const MAX_MULTIPART_BODY = MAX_UPLOAD_SIZE + 128 * 1024;
 
 /**
  * POST /api/admin/upload (B6) — minimal dependency-free image upload for
@@ -29,8 +33,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
+  if (!hasMultipartBoundary(request.headers.get("content-type"))) {
+    return NextResponse.json({ error: "invalid_type" }, { status: 415 });
+  }
+  const bounded = await bufferRequestBodyBounded(request, MAX_MULTIPART_BODY);
+  if (!bounded.ok) return NextResponse.json({ error: bounded.error }, { status: bounded.status });
+
   try {
-    const formData = await request.formData();
+    let formData: FormData;
+    try {
+      formData = await bounded.request.formData();
+    } catch {
+      return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+    }
     const file = formData.get("file");
 
     if (!(file instanceof File)) return NextResponse.json({ error: "no_file" }, { status: 400 });

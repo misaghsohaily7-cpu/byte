@@ -23,12 +23,13 @@ async function getSnapshotVariation(slug: string, variationSlug: string) {
 
 /**
  * /recipes/:slug/:variation — VARIATION, real server route (R2 Batch B).
- * generateStaticParams + ISR (revalidate: 60). Per-variation metadata and
- * the Recipe JSON-LD (recipeIngredient grams + HowToStep instructions)
- * are rendered SERVER-SIDE — replacing the old client-side head injection.
- * The interactive body stays the client screen (step checklist with the
- * SAME localStorage keys as before, favorites, language, ?x= batch scale).
+ * This route must render per request because nutrition, content snapshots
+ * and JSON-LD respect the authenticated viewer's access tier. The public
+ * tier-aware content snapshot remains cached independently. Metadata and
+ * Recipe JSON-LD are rendered server-side; the interactive body stays the
+ * client screen (step checklist, favorites, language and batch scaling).
  */
+export const dynamic = "force-dynamic";
 export const revalidate = 60;
 
 export async function generateStaticParams() {

@@ -40,7 +40,9 @@ describe("Rail E9 Win 4 — StepChecklistRow image (SSR)", () => {
     const complete = render(undefined, true, true);
 
     expect(incomplete).toContain("data-step-sequence-connector");
-    expect(incomplete).toContain("start-[11px]");
+    // Checkbox center follows the row's 12px mobile / 16px sm logical inset.
+    expect(incomplete).toContain("start-[23px]");
+    expect(incomplete).toContain("sm:start-[27px]");
     expect(incomplete).toContain("scale-y-0");
     expect(complete).toContain("scale-y-100");
   });

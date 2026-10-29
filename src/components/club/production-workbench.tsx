@@ -60,24 +60,36 @@ export function ProductionWorkbench({ canEdit, signedIn }: { canEdit: boolean; s
     ? { name: "نام پروژه یا دستور", save: "ذخیره پروژه", update: "ذخیره تغییرات", new: "پروژه تازه", compare: "مقایسه سناریوها", addScenario: "افزودن سناریو", scenario: "سناریو", output: "تعداد خروجی", materials: "مواد اولیه", ingredient: "ماده", grams: "مقدار (گرم)", price: "قیمت هر کیلو (تومان)", addIngredient: "افزودن ماده", total: "هزینه مواد این بچ", perUnit: "هزینه هر خروجی", incomplete: "قیمت بعضی مواد وارد نشده", missing: "مواد بدون قیمت", saveTitle: "عنوان پروژه را بنویسید و دست‌کم یک ماده با مقدار و قیمت معتبر وارد کنید.", saved: "پروژه ذخیره شد.", failed: "ذخیره پروژه انجام نشد.", savedProjects: "پروژه‌های ذخیره‌شده", noProjects: "هنوز پروژه‌ای ذخیره نکرده‌اید.", load: "باز کردن", remove: "حذف", csv: "دریافت CSV", pdf: "چاپ / PDF", readOnly: "پروژه‌های ذخیره‌شده پس از پایان عضویت قابل مشاهده‌اند؛ برای ویرایش و خروجی، عضویت حرفه‌ای لازم است.", login: "برای دیدن پروژه‌ها وارد حساب شوید.", signIn: "ورود به حساب", locked: "ابزارهای کارگاه حرفه‌ای", sampleTitle: "هزینه فقط از قیمت‌هایی محاسبه می‌شود که خودتان وارد می‌کنید. قیمت‌های ناقص جدا مشخص می‌شوند.", deleteConfirm: "این پروژه حذف شود؟", cost: "هزینه", removeScenario: "حذف سناریو", removeIngredient: "حذف ماده" }
     : { name: "Project or recipe name", save: "Save project", update: "Save changes", new: "New project", compare: "Scenario comparison", addScenario: "Add scenario", scenario: "Scenario", output: "Output units", materials: "Ingredients", ingredient: "Ingredient", grams: "Amount (g)", price: "Price per kg (Toman)", addIngredient: "Add ingredient", total: "Material cost per batch", perUnit: "Cost per output", incomplete: "Some ingredient prices are missing", missing: "Missing prices", saveTitle: "Name the project and enter at least one ingredient with a valid amount and price.", saved: "Project saved.", failed: "Could not save the project.", savedProjects: "Saved projects", noProjects: "No projects saved yet.", load: "Open", remove: "Delete", csv: "Download CSV", pdf: "Print / PDF", readOnly: "Saved projects remain visible after membership ends. Editing and exports require BYTE Pro.", login: "Sign in to see your projects.", signIn: "Sign in", locked: "BYTE Pro production workshop", sampleTitle: "Costs use only prices you enter. Missing prices are clearly marked.", deleteConfirm: "Delete this project?", cost: "Cost", removeScenario: "Remove scenario", removeIngredient: "Remove ingredient" };
 
+  const fetchProjects = useCallback(async () => {
+    if (!signedIn) return [] as SavedProject[];
+    const response = await fetch("/api/me/production-projects", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok || !Array.isArray(data.projects)) throw new Error(labels.failed);
+    return data.projects as SavedProject[];
+  }, [signedIn, labels.failed]);
+
   const loadProjects = useCallback(async () => {
-    if (!signedIn) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
     try {
-      const response = await fetch("/api/me/production-projects", { cache: "no-store" });
-      const data = await response.json();
-      if (response.ok && Array.isArray(data.projects)) setProjects(data.projects as SavedProject[]);
+      setProjects(await fetchProjects());
     } catch {
       setMessage(labels.failed);
     } finally {
       setLoading(false);
     }
-  }, [signedIn, labels.failed]);
+  }, [fetchProjects, labels.failed]);
 
-  useEffect(() => { void loadProjects(); }, [loadProjects]);
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    void fetchProjects().then((rows) => {
+      if (alive) setProjects(rows);
+    }).catch(() => {
+      if (alive) setMessage(labels.failed);
+    }).finally(() => {
+      if (alive) setLoading(false);
+    });
+    return () => { alive = false; };
+  }, [signedIn, fetchProjects, labels.failed]);
 
   const updateScenario = (index: number, update: (scenario: ProductionScenario) => ProductionScenario) => {
     setScenarios((current) => current.map((scenario, i) => i === index ? update(scenario) : scenario));

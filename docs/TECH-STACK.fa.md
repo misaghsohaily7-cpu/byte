@@ -1,6 +1,6 @@
 # BYTE — معماری، Tech Stack و راهنمای تحویل فنی
 
-تاریخ تهیه: ۱۸ اکتبر ۲۰۲۶ · نسخهٔ سند: ۱٫۰ · مخاطب: تیم فنی و پیمانکار
+تاریخ تهیه: ۱۸ اکتبر ۲۰۲۶ · بازبینی عملیاتی: ۲۹ اکتبر ۲۰۲۶ · نسخهٔ سند: ۱٫۱ · مخاطب: تیم فنی و پیمانکار
 
 اسناد همراه: [PRD](./PRD.fa.md) · [طرح کسب‌وکار](./BUSINESS-PLAN.fa.md)
 
@@ -8,26 +8,26 @@
 
 این سند وضعیت کد workspace را شرح می‌دهد؛ تغییرات ثبت‌نشده نیز در مبنا هستند. نسخه‌های جدول، محدودهٔ وابستگی در `package.json` هستند و الزاماً نسخهٔ resolve‌شدهٔ نصب فعلی نیستند. lockfileها باید هنگام تحویل نگه‌داری و با runtime منتخب سازگار شوند.
 
-بررسی این مرحله مستندسازی و خواندن کد بوده است؛ build، تست مرورگری، migration یا آزمون DB در این مرحله اجرا نشده‌اند. آخرین build تولیدی گزارش‌شده تکمیل و تأیید نشد. هیچ عددی برای ظرفیت، سرعت production، پوشش تست یا تعداد تست موفق از مستندات قدیمی پذیرفته نشده است.
+یادداشت تاریخی: بازبینی اولیه صرفاً مستندات و کد را خواند و در همان مرحله build، تست مرورگری، migration یا آزمون DB اجرا نشد؛ آخرین build ثبت‌شدهٔ آن زمان نیز تأیید نشده بود. این یادداشت وضعیت امروز نیست. در ۲۹ اکتبر ۲۰۲۶، پس از ساخت دیتابیس تست مستقل، build standalone محلی، probeهای DB و smoke HTTP جداگانه اجرا شدند؛ نتایج و محدودیت‌هایشان در `reports/BYTE-remaining-work-prompts-fa.md` ثبت می‌شوند. این آزمون محلی، staging یا ظرفیت production را تأیید نمی‌کند.
 
 ## ۲. فناوری‌ها
 
 | لایه | فناوری و نسخهٔ ثبت‌شده | کاربرد |
 | --- | --- | --- |
-| وب و سرور | Next.js `^16.1.1`، App Router | Server Components، Route Handlers، رندر صفحات و خروجی standalone |
-| رابط | React و React DOM `^19.0.0` | کامپوننت‌ها و تعاملات کلاینت |
+| وب و سرور | Next.js `^16.1.1` (resolve شده: `16.3.5`)، App Router | Server Components، Route Handlers، رندر صفحات و خروجی standalone |
+| رابط | React و React DOM `^19.0.0` (resolve شده: `19.3.0`) | کامپوننت‌ها و تعاملات کلاینت |
 | زبان | TypeScript `^5` | مدل‌ها و قراردادهای کد |
 | استایل | Tailwind CSS `^4`، PostCSS | توکن‌ها، responsive و پوسته‌ها |
 | اجزای تعاملی | Radix UI، بسته‌های `1.x` و `2.x` | Dialog، Select، Dropdown و اجزای دسترس‌پذیر پایه |
 | آیکن و حرکت | Lucide React `^0.525.0`، CSS و Web Animations API | آیکن خطی و حرکت بومی مرورگر؛ ورود بخش‌ها با IntersectionObserver؛ Crumb دارایی پیکسلی برند است |
 | اعتبارسنجی | Zod `^4.0.2` | ورودی API و ساختار داده‌های JSON |
 | داده | Prisma و Prisma Client `6.12.0` | مدل relational، query و migration |
-| پایگاه داده | PostgreSQL | دادهٔ برنامه؛ PostgreSQL 16 در Docker محلی قبلاً گزارش شده، نسخهٔ سرور تأیید نشده |
+| پایگاه داده | PostgreSQL `16.15` در هر دو کانتینر محلی بررسی‌شده | دادهٔ برنامه؛ نسخه و مشخصات میزبان نهایی هنوز تأیید نشده |
 | احراز هویت | NextAuth `^4.24.11`، bcryptjs `^3.0.3` | Credentials، Google اختیاری، JWT و هش رمز |
 | وضعیت رابط | Context و hooks؛ Zustand `^5.0.6` در dependencies | providerهای زبان، محتوا، علاقه‌مندی و سایر حالت‌ها؛ وجود dependency اثبات استفاده در همهٔ بخش‌ها نیست |
 | تصویر و فونت | Sharp `^0.34.3`، Estedad `^5.3.0` | پردازش تصویر و فونت فارسی |
 | ابزار توسعه | ESLint `^9`، Vitest `^5.0.0`، Puppeteer Core `^25.12.0` | lint، آزمون‌ها و ابزار مرورگری |
-| اجرا | اسکریپت‌های مبتنی بر Bun و برخی Node | dev/build، standalone و jobها؛ نسخهٔ runtime تولید باید تثبیت شود |
+| اجرا | Node.js `24.20.0`، pnpm `11.25.0` | نصب، build و اجرای standalone؛ Bun فقط برای چند اسکریپت نگهداری قدیمی استفاده می‌شود |
 
 منابع: [package.json](../package.json)، [next.config.ts](../next.config.ts)، [schema.prisma](../prisma/schema.prisma). Redis، صف مستقل و سرویس پایش خطای production به‌عنوان سرویس فعال در این بررسی تأیید نشده‌اند.
 
@@ -115,12 +115,12 @@ metadata، canonical، sitemap، robots و JSON-LD در پروژه وجود دا
 
 ## ۶. راه‌اندازی محلی و تنظیم محیط
 
-پیش‌نیازها: Bun سازگار با `bun.lock`، دسترسی به Node برای اسکریپت‌های Node، Docker Desktop و shell مناسب اسکریپت‌ها. `bun.lock` تنها lockfile مرجع است؛ نصب تکرارپذیر با `bun install --frozen-lockfile` انجام می‌شود. نسخهٔ runtime تولید باید در تحویل نهایی pin شود.
+پیش‌نیازهای تأییدشدهٔ این checkout: Node.js 24، pnpm 11.25.0، Next.js 16.3.5، Prisma 6.12.0، PostgreSQL 16 و Docker Desktop. `pnpm-lock.yaml` تنها lockfile مرجع است؛ نصب تکرارپذیر با `pnpm install --frozen-lockfile` انجام می‌شود. Bun فقط در چند ابزار نگهداری TypeScript استفاده می‌شود.
 
-1. dependencies را با `bun install --frozen-lockfile` نصب کنید.
+1. dependencies را با `pnpm install --frozen-lockfile` نصب کنید.
 2. از [`.env.example`](../.env.example) فایل محلی بسازید و مقادیر را از کانال امن تنظیم کنید. فایل env در Git یا بستهٔ تحویل عمومی قرار نگیرد.
 3. `DATABASE_URL` و `DIRECT_URL` به یک DB منطقی همان محیط اشاره کنند. بدون pooler می‌توانند یکسان باشند؛ اتصال مستقیم برای migration لازم است. لوکال و سرور DB مستقل دارند.
-4. روی DB موجود ابتدا وضعیت schema/migration را فقط بررسی کنید؛ generate کلاینت را با `bun run db:generate` و پس از آماده‌بودن schema، اجرا را با `bun run dev` انجام دهید.
+4. روی DB موجود ابتدا وضعیت schema/migration را فقط بررسی کنید؛ پس از هر تغییر schema کلاینت را با `pnpm db:generate` بسازید و پس از آماده‌بودن schema، سایت را با `pnpm dev` اجرا کنید.
 5. سایت محلی در آدرس `http://localhost:3000` عرضه می‌شود. Docker دیتابیس به‌تنهایی سرور Next را اجرا نمی‌کند.
 
 | متغیر | نقش و شرط |
@@ -140,14 +140,14 @@ metadata، canonical، sitemap، robots و JSON-LD در پروژه وجود دا
 
 | دستور | کاربرد و محدودیت |
 | --- | --- |
-| `bun run dev` | Next dev روی پورت ۳۰۰۰ |
-| `bunx tsc --noEmit` | بررسی TypeScript |
-| `bun run lint` | lint بدون اصلاح خودکار |
-| `bun run test` | مجموعهٔ Vitest؛ پیش از اجرای کامل، تست‌های DB و اثر fixtureها بررسی شوند |
-| `bun run build` | Next build و کپی static/public در standalone؛ شامل `cp -r` و نیازمند shell سازگار |
-| `bun run start` | اجرای standalone؛ از syntax محیط POSIX و `tee` استفاده می‌کند؛ سازگاری PowerShell فرض نشود |
-| `bunx prisma migrate status` | بررسی اتصال و تاریخچه، پیش از هر تصمیم migration |
-| `bun run db:migrate:deploy` | اعمال migrationهای ثبت‌شده، فقط پس از backup و بررسی staging |
+| `pnpm dev` | Next dev روی پورت ۳۰۰۰ |
+| `pnpm exec tsc --noEmit` | بررسی TypeScript |
+| `pnpm lint` | lint بدون اصلاح خودکار |
+| `pnpm test` | مجموعهٔ Vitest روی PostgreSQL مستقل `byte_test`؛ پیش از اجرا `pnpm db:test:prepare` |
+| `pnpm build` | ساخت release در `.next-release` و کپی static/public برای standalone |
+| `pnpm start` | اجرای نسخهٔ standalone با Node؛ پورت و HOSTNAME از محیط گرفته می‌شوند |
+| `pnpm exec prisma migrate status` | بررسی اتصال و تاریخچه، پیش از هر تصمیم migration |
+| `pnpm db:migrate:deploy` | اعمال migrationهای ثبت‌شده، فقط پس از backup و بررسی staging؛ نیازمند `BYTE_DB_TARGET` صریح |
 
 `db:migrate` به `prisma migrate dev` وصل است و برای production نیست. `db:push` و `db:reset` روی DB اصلی production اجرا نشوند. seed و تست fixtureدار روی DB فعلی/production انجام نشوند؛ آزمون integration به DB آزمایشی مستقل نیاز دارد.
 

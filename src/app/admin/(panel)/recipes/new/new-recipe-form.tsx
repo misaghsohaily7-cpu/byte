@@ -42,32 +42,17 @@ export function NewRecipeForm({
   const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
-  // slug auto-gen from EN title until the owner edits it
-  useEffect(() => {
-    if (slugTouched) return;
-    const auto = titleEn
-      .toLowerCase()
-      .trim()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .replace(/[\s_]+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
-    setSlug(auto);
-  }, [titleEn, slugTouched]);
-
   // live uniqueness check (debounced)
   useEffect(() => {
-    if (!slug) {
-      setSlugState(null);
-      return;
-    }
+    if (!slug) return;
+    const controller = new AbortController();
     const t = setTimeout(() => {
-      fetch(`/api/admin/recipes/slug-check?slug=${encodeURIComponent(slug)}&titleEn=${encodeURIComponent(titleEn)}`)
+      fetch(`/api/admin/recipes/slug-check?slug=${encodeURIComponent(slug)}&titleEn=${encodeURIComponent(titleEn)}`, { signal: controller.signal })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && setSlugState(d))
+        .then((d) => { if (!controller.signal.aborted && d) setSlugState(d); })
         .catch(() => undefined);
     }, 350);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); controller.abort(); };
   }, [slug, titleEn]);
 
   const canCreate = useMemo(
@@ -119,7 +104,15 @@ export function NewRecipeForm({
           <Label htmlFor="nr-en" className="font-mono text-xs uppercase tracking-wider">
             English title <span className="text-brand">*</span>
           </Label>
-          <Input id="nr-en" value={titleEn} onChange={(e) => setTitleEn(e.target.value)} required minLength={2} maxLength={120}
+          <Input id="nr-en" value={titleEn} onChange={(e) => {
+            const next = e.target.value;
+            setTitleEn(next);
+            setSlugState(null);
+            if (!slugTouched) {
+              const auto = next.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+              setSlug(auto);
+            }
+          }} required minLength={2} maxLength={120}
             className="h-10 border-2 border-ink bg-cream font-mono text-sm" />
         </div>
         <div className="space-y-1.5">
@@ -128,7 +121,7 @@ export function NewRecipeForm({
           </Label>
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs text-ink-soft">/recipes/</span>
-            <Input id="nr-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }} required maxLength={80}
+            <Input id="nr-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlugState(null); setSlug(e.target.value); }} required maxLength={80}
               className="h-10 flex-1 border-2 border-ink bg-cream font-mono text-sm" />
           </div>
           {slugState?.taken && (

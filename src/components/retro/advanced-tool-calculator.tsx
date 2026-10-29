@@ -156,6 +156,7 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
   const [nutritionMode, setNutritionMode] = useState<"recipe" | "ingredients">("recipe");
   const [recipeQuery, setRecipeQuery] = useState("");
   const [searchRecipes, setSearchRecipes] = useState<ToolNutritionRecipePayload[]>([]);
+  const [searchRecipesFor, setSearchRecipesFor] = useState("");
   const [discoveredRecipes, setDiscoveredRecipes] = useState<ToolNutritionRecipePayload[]>([]);
   const [recipeSearchState, setRecipeSearchState] = useState<"idle" | "loading" | "error">("idle");
   const [selectedRecipeSlug, setSelectedRecipeSlug] = useState(nutritionPayload?.recipes[0]?.slug ?? "");
@@ -164,7 +165,11 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
     return [...new Map(recipes.map((recipe) => [recipe.slug, recipe])).values()];
   }, [nutritionPayload?.recipes, discoveredRecipes]);
   const selectedRecipe = allNutritionRecipes.find((recipe) => recipe.slug === selectedRecipeSlug);
-  const visibleNutritionRecipes = recipeQuery.trim().length >= 2 ? searchRecipes : nutritionPayload?.recipes ?? [];
+  const normalizedRecipeQuery = recipeQuery.trim();
+  const visibleNutritionRecipes = normalizedRecipeQuery.length >= 2
+    ? searchRecipesFor === normalizedRecipeQuery ? searchRecipes : []
+    : nutritionPayload?.recipes ?? [];
+  const visibleRecipeSearchState = normalizedRecipeQuery.length >= 2 ? recipeSearchState : "idle";
   const recipeSelectOptions = selectedRecipe && !visibleNutritionRecipes.some((recipe) => recipe.slug === selectedRecipe.slug)
     ? [selectedRecipe, ...visibleNutritionRecipes]
     : visibleNutritionRecipes;
@@ -175,11 +180,7 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
 
   useEffect(() => {
     const query = recipeQuery.trim();
-    if (!nutritionPayload || query.length < 2) {
-      setSearchRecipes([]);
-      setRecipeSearchState("idle");
-      return;
-    }
+    if (!nutritionPayload || query.length < 2) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setRecipeSearchState("loading");
@@ -193,6 +194,7 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
         const data = await response.json() as { recipes: ToolNutritionRecipePayload[] };
         if (controller.signal.aborted) return;
         setSearchRecipes(Array.isArray(data.recipes) ? data.recipes : []);
+        setSearchRecipesFor(query);
         setDiscoveredRecipes((previous) => [...new Map([...previous, ...(Array.isArray(data.recipes) ? data.recipes : [])].map((recipe) => [recipe.slug, recipe])).values()]);
         setRecipeSearchState("idle");
       } catch {
@@ -309,9 +311,9 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
                 {recipeSelectOptions.map((recipe) => <option key={recipe.slug} value={recipe.slug}>{isFa ? recipe.titleFa : recipe.titleEn}</option>)}
                 {!recipeSelectOptions.length && <option value="">{isFa ? "دستور قابل‌دسترسی پیدا نشد" : "No accessible recipes found"}</option>}
               </select></Field>
-              {recipeSearchState === "loading" && <p aria-live="polite" className="text-xs text-ink-soft">{isFa ? "در حال جست‌وجو…" : "Searching…"}</p>}
-              {recipeSearchState === "error" && <p role="status" className="text-xs text-brand-deep">{isFa ? "جست‌وجو انجام نشد. دوباره تلاش کن." : "Search failed. Please try again."}</p>}
-              {recipeQuery.trim().length >= 2 && recipeSearchState === "idle" && searchRecipes.length === 0 && <p className="text-xs text-ink-soft">{isFa ? "دستور قابل‌دسترسی با این نام پیدا نشد." : "No accessible recipe matched this search."}</p>}
+              {visibleRecipeSearchState === "loading" && <p aria-live="polite" className="text-xs text-ink-soft">{isFa ? "در حال جست‌وجو…" : "Searching…"}</p>}
+              {visibleRecipeSearchState === "error" && <p role="status" className="text-xs text-brand-deep">{isFa ? "جست‌وجو انجام نشد. دوباره تلاش کن." : "Search failed. Please try again."}</p>}
+              {normalizedRecipeQuery.length >= 2 && visibleRecipeSearchState === "idle" && searchRecipesFor === normalizedRecipeQuery && searchRecipes.length === 0 && <p className="text-xs text-ink-soft">{isFa ? "دستور قابل‌دسترسی با این نام پیدا نشد." : "No accessible recipe matched this search."}</p>}
               {selectedRecipe && <Field label={isFa ? "روایت" : "VARIATION"}><select className={cn(INPUT, "appearance-none")} value={selectedVariationSlug} onChange={(e) => setSelectedVariationSlug(e.target.value)}>{selectedRecipe.variations.map((variation) => <option key={variation.slug} value={variation.slug}>{isFa ? variation.nameFa : variation.nameEn}</option>)}</select></Field>}
               <p className="text-xs text-ink-soft">{isFa ? `سروینگ دستور: ${currentVariation?.servings ? format(currentVariation.servings, isFa, 0) : "نامشخص"}` : `Recipe servings: ${currentVariation?.servings ?? "unknown"}`}</p>
             </> : <>

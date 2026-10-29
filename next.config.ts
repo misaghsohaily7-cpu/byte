@@ -1,14 +1,31 @@
 import type { NextConfig } from "next";
 
+const configuredBuildCpus = process.env.BYTE_BUILD_CPUS;
+const buildCpus = configuredBuildCpus ? Number(configuredBuildCpus) : 2;
+const configuredWebpackBuildWorker = process.env.BYTE_WEBPACK_BUILD_WORKER;
+if (!Number.isInteger(buildCpus) || buildCpus < 1) {
+  throw new Error("BYTE_BUILD_CPUS must be a positive integer when provided.");
+}
+
 const nextConfig: NextConfig = {
   output: "standalone",
   // Bound prerender workers: each worker owns a database pool.
-  experimental: { cpus: 2 },
-  // Keep performance builds isolated from the running development server.
-  distDir: process.env.BYTE_BUILD_DIR || ".next",
+  experimental: {
+    cpus: buildCpus,
+    webpackBuildWorker: configuredWebpackBuildWorker === "0"
+      ? false
+      : configuredWebpackBuildWorker === "1"
+        ? true
+        : undefined,
+  },
+  // Keep production output separate from development output and route types.
+  distDir: process.env.NODE_ENV === "production"
+    ? process.env.BYTE_NEXT_DIST_DIR ?? ".next-release"
+    : ".next",
   /* H1 — hygiene flip: type errors fail the build; StrictMode ON in dev. */
   typescript: {
     ignoreBuildErrors: false,
+    tsconfigPath: process.env.NODE_ENV === "production" ? "tsconfig.release.json" : "tsconfig.json",
   },
   reactStrictMode: true,
   /* SEO1a — the JSON-LD raster spec widths (src/lib/seo/jsonld.ts

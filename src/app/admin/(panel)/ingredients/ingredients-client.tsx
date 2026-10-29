@@ -144,7 +144,6 @@ export function IngredientsClient() {
   }
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch("/api/admin/ingredients");
       const data = (await res.json()) as { ingredients?: IngredientRow[] };

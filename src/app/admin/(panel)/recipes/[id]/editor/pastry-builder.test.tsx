@@ -116,7 +116,7 @@ describe("PastryBuilder render — identity", () => {
   it("YIELD + OVEN header chips read the audited target/bake fields", () => {
     const html = render([row(flour, 100)]);
     expect(html).toContain("yield 12 × 85 g");
-    expect(html).toContain("oven 180°C · 25m");
+    expect(html).toContain("oven 180°C · 25 min");
   });
 });
 

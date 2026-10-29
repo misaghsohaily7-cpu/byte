@@ -23,6 +23,7 @@ export function AdminSetupForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [verificationUrl, setVerificationUrl] = useState<string | null>(null);
 
   const errorText: Record<string, string> = {
     setup_token_invalid: "Setup token rejected — paste it again (trim happens server-side).",
@@ -31,6 +32,7 @@ export function AdminSetupForm() {
     username_taken: "That username is already registered.",
     invalid_input: "Check all fields, including a username of 3–30 lowercase letters, numbers, or underscores.",
     server_error: "Server error — check dev.log and retry.",
+    email_unavailable: "Email delivery is unavailable. No admin account was kept; configure email and retry.",
   };
 
   async function onSubmit(e: React.FormEvent) {
@@ -49,8 +51,9 @@ export function AdminSetupForm() {
           setupToken: setupToken.trim(),
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; verificationUrl?: string };
       if (res.status === 201) {
+        setVerificationUrl(data.verificationUrl ?? null);
         setDone(true);
       } else {
         setError(errorText[data.error ?? ""] ?? `Failed (${res.status}).`);
@@ -74,9 +77,14 @@ export function AdminSetupForm() {
           </div>
           <p className="mb-4 font-mono text-xs leading-relaxed text-ink-soft">
             <strong className="text-ink">{email.trim()}</strong> now holds the
-            ADMIN role. Setup is locked forever after this — keep the credentials
-            in your password manager.
+            ADMIN role. Verify this email before signing in. Setup is locked
+            after account creation — keep the credentials in your password manager.
           </p>
+          {verificationUrl ? (
+            <Button asChild className="mb-3 h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-ink shadow-hard-sm">
+              <Link href={`${new URL(verificationUrl).pathname}${new URL(verificationUrl).search}`}>Verify email</Link>
+            </Button>
+          ) : null}
           <Button
             asChild
             className="h-10 w-full border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"

@@ -35,9 +35,10 @@ describe("Rail F4 — vertical theming", () => {
     expect(src).toContain('[data-theme="dark"] [data-vertical="blue"] {');
   });
 
-  it("the page-wide focus ring consumes the active world palette", async () => {
+  it("the page-wide focus ring keeps a neutral high-contrast ink marker", async () => {
     const src = await css();
-    expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) :focus-visible \{[^}]*outline-color: var\(--vertical-primary\)/);
+    expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) :focus-visible \{[^}]*outline-color: var\(--color-ink\)/);
+    expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) :focus-visible \{[^}]*--tw-ring-color: var\(--color-ink\)/);
   });
 
   it("getVerticalColor returns var-consuming classes for every token (no hardcoded item hexes)", () => {
@@ -82,7 +83,7 @@ describe("Rail F4 — vertical theming", () => {
     const src = await css();
     expect(src).toMatch(/:root \{[^}]*--vertical-primary: var\(--color-ink\)/);
     expect(src).toContain('[data-vertical]:not([data-vertical="none"]) .pressable,');
-    expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) \.pressable-sm \{\s*border-color: var\(--color-ink\);/);
+    expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) \.pressable,\s*\[data-vertical\]:not\(\[data-vertical="none"\]\) \.pressable-sm \{\s*border-color: var\(--color-frame\);/);
     expect(src).not.toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) \.pressable:hover/);
     expect(src).toMatch(/\.card-hover:hover \{\s*\n\s*border-color: var\(--vertical-primary\);/);
     expect(src).toMatch(/\[data-vertical\]:not\(\[data-vertical="none"\]\) \.animate-spin \{[^}]*color: var\(--vertical-primary\);/);

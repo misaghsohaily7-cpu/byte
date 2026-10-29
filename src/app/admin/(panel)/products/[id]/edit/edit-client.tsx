@@ -157,12 +157,14 @@ export function ProductEditClient({
   const [errors, setErrors] = useState<{ nameFa?: string; nameEn?: string }>({});
 
   const dirtyCbRef = useRef(onDirtyChange);
-  dirtyCbRef.current = onDirtyChange;
   const snapshot = JSON.stringify({ nameFa, nameEn, blurbFa, blurbEn, priceFa, priceEn, image, whyChoseFa, whyChoseEn, imagesText, verticalId, category, inStock, sku, isPro, tags: [...selectedTags], metaTitleFa, metaTitleEn, metaDescriptionFa, metaDescriptionEn });
   const snapshotRef = useRef(snapshot);
-  snapshotRef.current = snapshot;
   const cleanRef = useRef(snapshot);
 
+  useEffect(() => {
+    dirtyCbRef.current = onDirtyChange;
+    snapshotRef.current = snapshot;
+  }, [onDirtyChange, snapshot]);
   useEffect(() => {
     dirtyCbRef.current?.(snapshot !== cleanRef.current);
   }, [snapshot]);

@@ -49,19 +49,29 @@ export function PartnerListClient({ kind }: { kind: "products" | "recipes" }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const copy = COPY[kind];
 
+  const fetchItems = useCallback(async () => {
+    const res = await fetch(`/api/partner/${kind}`, { cache: "no-store" });
+    const data = (await res.json()) as Partial<Record<string, OwnItem[]>>;
+    return res.ok ? data[kind] ?? [] : [];
+  }, [kind]);
+
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/partner/${kind}`, { cache: "no-store" });
-      const data = (await res.json()) as Partial<Record<string, OwnItem[]>>;
-      setItems(res.ok ? data[kind] ?? [] : []);
+      setItems(await fetchItems());
     } catch {
       setItems([]);
     }
-  }, [kind]);
+  }, [fetchItems]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    void fetchItems().then((rows) => {
+      if (alive) setItems(rows);
+    }).catch(() => {
+      if (alive) setItems([]);
+    });
+    return () => { alive = false; };
+  }, [fetchItems]);
 
   async function remove(id: string, nameEn: string) {
     if (!window.confirm(`Delete «${nameEn}»? این مورد حذف می‌شود.`)) return;

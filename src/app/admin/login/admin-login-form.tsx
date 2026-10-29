@@ -34,7 +34,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
     });
     setBusy(false);
     if (res?.ok) {
-      router.push("/admin");
+      router.push("/admin/security");
       router.refresh();
     } else {
       setError("Sign-in failed — email/password mismatch.");

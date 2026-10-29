@@ -796,7 +796,8 @@ html[data-theme="dark"][data-vertical="health"],
   --vertical-on-dark: #b5d28d;
 }
 
-/* Neutral focus indicators stay visible on every world color in either theme. */
+/* Neutral ink is intentionally used instead of the world fill: it keeps a
+   stable, high-contrast keyboard marker on accent-filled controls in both themes. */
 [data-vertical]:not([data-vertical="none"]) :focus-visible {
   outline-color: var(--color-ink);
   --tw-ring-color: var(--color-ink);

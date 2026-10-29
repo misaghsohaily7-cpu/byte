@@ -51,15 +51,18 @@ export function CommentsSection({
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
+  const fetchComments = useCallback(async () => {
+    const res = await fetch(
+      `/api/comments?contentType=${encodeURIComponent(contentType)}&contentId=${encodeURIComponent(contentId)}`,
+      { cache: "no-store" },
+    );
+    return await readCommentsResponse(res);
+  }, [contentType, contentId]);
+
   const load = useCallback(async () => {
-    setLoading(true);
-    setLoadFailed(false);
     try {
-      const res = await fetch(
-        `/api/comments?contentType=${encodeURIComponent(contentType)}&contentId=${encodeURIComponent(contentId)}`,
-        { cache: "no-store" },
-      );
-      setComments(await readCommentsResponse(res));
+      setComments(await fetchComments());
+      setLoadFailed(false);
     } catch {
       // Keep the last successful list and show a retry state. A network or
       // server error must never be presented as the true empty state.
@@ -67,11 +70,22 @@ export function CommentsSection({
     } finally {
       setLoading(false);
     }
-  }, [contentType, contentId]);
+  }, [fetchComments]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    void fetchComments().then((rows) => {
+      if (alive) {
+        setComments(rows);
+        setLoadFailed(false);
+      }
+    }).catch(() => {
+      if (alive) setLoadFailed(true);
+    }).finally(() => {
+      if (alive) setLoading(false);
+    });
+    return () => { alive = false; };
+  }, [fetchComments]);
 
   /* R6 STEP B — fresh comments slide in after a successful publish.
      The very first fill stays static: page load must never animate

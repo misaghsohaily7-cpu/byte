@@ -74,24 +74,38 @@ export function TagsClient() {
   const [syncing, setSyncing] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<TagRow | null>(null);
 
+  const fetchTags = useCallback(async () => {
+    const res = await fetch("/api/admin/tags", { cache: "no-store" });
+    if (!res.ok) throw new Error("Tag registry could not be loaded");
+    const data = (await res.json()) as { tags?: TagRow[] };
+    return data.tags ?? [];
+  }, []);
+
   const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(false);
     try {
-      const res = await fetch("/api/admin/tags", { cache: "no-store" });
-      if (!res.ok) throw new Error("Tag registry could not be loaded");
-      const data = (await res.json()) as { tags?: TagRow[] };
-      setTags(data.tags ?? []);
+      setTags(await fetchTags());
+      setLoadError(false);
     } catch {
       setLoadError(true);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchTags]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    void fetchTags().then((rows) => {
+      if (alive) {
+        setTags(rows);
+        setLoadError(false);
+      }
+    }).catch(() => {
+      if (alive) setLoadError(true);
+    }).finally(() => {
+      if (alive) setLoading(false);
+    });
+    return () => { alive = false; };
+  }, [fetchTags]);
 
   const filteredTags = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();

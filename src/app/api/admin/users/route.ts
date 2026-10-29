@@ -3,12 +3,15 @@ import { z } from "zod";
 import { randomBytes } from "crypto";
 import { usernameSchema } from "@/lib/username";
 import { isValidNewPassword } from "@/lib/password-policy";
+import { emailTransport } from "@/lib/email/provider";
+import { requestEmailVerification } from "@/lib/repositories/email-verification";
 import { requireAdmin } from "@/lib/admin-guard";
 import {
   CREATABLE_ROLES,
   createUserAdmin,
   isAssignableRole,
   listUsers,
+  removeUnverifiedUser,
 } from "@/lib/repositories/users";
 
 /**
@@ -75,7 +78,9 @@ export async function POST(request: Request) {
   if (!parsed.success || !isAssignableRole(parsed.data.role)) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
+  if (!emailTransport()) return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
 
+  let createdUserId: string | null = null;
   try {
     const password = parsed.data.password ?? generatePassword();
     const generatedPassword = parsed.data.password ? null : password;
@@ -88,11 +93,29 @@ export async function POST(request: Request) {
       role: parsed.data.role as Parameters<typeof createUserAdmin>[0]["role"],
       creatorEnabled: parsed.data.creatorEnabled,
     });
+    createdUserId = user.id;
+    const verification = await requestEmailVerification(user.id, user.email);
+    if (!verification.ok) {
+      await removeUnverifiedUser(user.id);
+      return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
+    }
     return NextResponse.json(
-      { user, ...(generatedPassword ? { generatedPassword } : {}) },
+      {
+        user,
+        verificationRequired: true,
+        ...(generatedPassword ? { generatedPassword } : {}),
+        ...(process.env.NODE_ENV !== "production" && verification.localLink ? { verificationUrl: verification.localLink } : {}),
+      },
       { status: 201 },
     );
   } catch (error) {
+    if (createdUserId) {
+      try {
+        await removeUnverifiedUser(createdUserId);
+      } catch {
+        console.error("[api/admin/users POST] unable to clean up unverified account");
+      }
+    }
     if ((error as { code?: string }).code === "P2002") {
       const target = (error as { meta?: { target?: unknown } }).meta?.target;
       const field = Array.isArray(target) && target.includes("username") ? "username_taken" : "email_taken";

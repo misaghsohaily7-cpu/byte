@@ -58,7 +58,6 @@ export function CommentsClient() {
   const [pendingDelete, setPendingDelete] = useState<CommentRow | null>(null);
 
   const load = useCallback(async (f: Filter) => {
-    setLoading(true);
     try {
       const res = await fetch(`/api/admin/comments?status=${f}`, { cache: "no-store" });
       const data = (await res.json()) as { rows?: CommentRow[]; counts?: Counts };

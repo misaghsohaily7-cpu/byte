@@ -161,7 +161,6 @@ export function RecipeEditClient({
   /* U — dirty tracking: snapshot-diff of every editable field, reported to
      the shell badge; the clean baseline resets on a successful save. */
   const dirtyCbRef = useRef(onDirtyChange);
-  dirtyCbRef.current = onDirtyChange;
 
   const [authorId, setAuthorId] = useState(recipe.authorId ?? "");
   const [titleFa, setTitleFa] = useState(recipe.titleFa);
@@ -368,16 +367,19 @@ export function RecipeEditClient({
     ],
   );
   const snapshotRef = useRef(snapshot);
-  snapshotRef.current = snapshot;
   const cleanRef = useRef(snapshot);
   const familyHistoryRef = useRef(new UndoStack(UNDO_STACK_MAX));
   const familyRedoRef = useRef<string[]>([]);
   const previousSnapshotRef = useRef(snapshot);
   const restoringHistoryRef = useRef(false);
   const historyCallbackRef = useRef(onHistoryChange);
-  historyCallbackRef.current = onHistoryChange;
   const bridgeCallbackRef = useRef(onHistoryBridge);
-  bridgeCallbackRef.current = onHistoryBridge;
+  useEffect(() => {
+    dirtyCbRef.current = onDirtyChange;
+    snapshotRef.current = snapshot;
+    historyCallbackRef.current = onHistoryChange;
+    bridgeCallbackRef.current = onHistoryBridge;
+  }, [onDirtyChange, snapshot, onHistoryChange, onHistoryBridge]);
 
   function restoreFamilySnapshot(json: string) {
     const value = JSON.parse(json) as Record<string, unknown>;

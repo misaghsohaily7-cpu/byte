@@ -47,6 +47,13 @@ model User {
   username              String?   @unique
   name                  String?
   passwordHash          String?
+  /// Legacy accounts are backfilled as verified; new password registrations must verify first.
+  emailVerifiedAt          DateTime?
+  emailVerificationJti     String?
+  emailVerificationExpires DateTime?
+  /// Short-lived, password-reauthenticated intent for explicit Google linking.
+  googleLinkPendingExpires  DateTime?
+  googleLinkPendingVersion  Int?
   role                  String    @default("user") // "user" | "staff" (legacy ≡ editor) | "editor" | "admin" (R4a)
   /// Creator studio/profile is an independent capability and can coexist with any access role.
   creatorEnabled        Boolean   @default(false)
@@ -54,6 +61,14 @@ model User {
   /// surfaces compare this against the JWT `sver` claim (stale sessions
   /// bounce). Public ISR pages intentionally don't check (documented).
   sessionVersion        Int       @default(0)
+  /// AES-GCM encrypted TOTP secret; never exposed after enrollment.
+  adminMfaSecretEncrypted String?
+  adminMfaEnabledAt       DateTime?
+  adminMfaLastStep         BigInt?
+  adminMfaPendingSecretEncrypted String?
+  adminMfaPendingExpires   DateTime?
+  adminMfaFailedAttempts   Int       @default(0)
+  adminMfaLockedUntil      DateTime?
   /// single-active password-reset token (JWT jti, 30min expiry)
   passwordResetJti      String?
   passwordResetExpires  DateTime?
@@ -116,9 +131,78 @@ model User {
   authoredVariations    RecipeVariation[] @relation("RecipeVariationAuthor")
   /// PHASE 3A — B2B partner (one-to-one: the business owner account)
   partner               Partner?
+  adminSessions         AdminSession[]
+  adminMfaRecoveryCodes AdminMfaRecoveryCode[]
+  adminAuditEvents      AdminAuditEvent[] @relation("AdminAuditActor")
+  identities            UserIdentity[]
 
   @@index([role])
   @@index([referredBy])
+}
+
+/// A verified external login identity explicitly attached to one BYTE account.
+model UserIdentity {
+  id                String   @id @default(cuid())
+  userId            String
+  provider          String
+  providerAccountId String
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@unique([provider, userId])
+  @@index([userId, createdAt])
+}
+
+/// A revocable admin login session; JWTs are still the transport, while this
+/// row enables per-device revocation and a second-factor gate on admin APIs.
+model AdminSession {
+  id              String    @id @default(cuid())
+  userId          String
+  userAgent       String?
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  lastSeenAt      DateTime  @default(now())
+  revokedAt       DateTime?
+  mfaVerifiedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt, revokedAt])
+}
+
+/// Hashed, single-use recovery codes. Raw codes are returned once at setup.
+model AdminMfaRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String    @unique
+  createdAt DateTime  @default(now())
+  usedAt    DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
+
+/// Restricted audit trail for security and other sensitive admin mutations.
+/// Payloads must be allowlisted and must never contain credentials or tokens.
+model AdminAuditEvent {
+  id          String   @id @default(cuid())
+  actorId     String?
+  action      String
+  entityType  String
+  entityId    String?
+  beforeJson  Json?
+  afterJson   Json?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation("AdminAuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
 }
 
 /// Server-side mirror of the client favorites (byte:favs) — synced/migrated in C5-2.

@@ -8,7 +8,10 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { readFileSync } from "node:fs";
+import { assertDatabaseWriteTarget } from "./db-write-safety.mjs";
 import { resolveDatabaseUrl } from "./seed-env.mjs";
+
+assertDatabaseWriteTarget();
 
 const env = readFileSync(new URL("../.env", import.meta.url), "utf8");
 const url = resolveDatabaseUrl(process.env.DATABASE_URL, env);

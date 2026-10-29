@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { isPreviewPath } from "@/lib/editor/preview-access";
 import { creatorOnlyRedirect } from "@/lib/influencer-access";
+import { isCrossOriginMutation } from "@/lib/request-security";
 
 /**
  * BYTE — REQUEST-ID PROXY (MEGA P5; the Next 16 successor of the deprecated
@@ -40,8 +41,9 @@ function applySecurityHeaders(response: NextResponse, request: NextRequest): Nex
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  if (forwardedProto === "https" || request.nextUrl.protocol === "https:") {
+  // Do not let a caller manufacture HSTS by spoofing X-Forwarded-Proto. A
+  // TLS-terminating edge should add HSTS itself when its origin is HTTP.
+  if (process.env.NODE_ENV === "production" && request.nextUrl.protocol === "https:") {
     response.headers.set("Strict-Transport-Security", "max-age=31536000");
   }
   return response;
@@ -57,6 +59,15 @@ export async function proxy(request: NextRequest) {
      routes; editors and creator-enabled accounts are limited to recipe work.
      The live-role layout and API guards remain the security boundary. */
   const pathname = request.nextUrl.pathname;
+  if (
+    pathname.startsWith("/api/") &&
+    ["POST", "PUT", "PATCH", "DELETE"].includes(request.method.toUpperCase()) &&
+    isCrossOriginMutation(request.headers, request.nextUrl.origin)
+  ) {
+    const rejected = NextResponse.json({ error: "cross_origin_request" }, { status: 403 });
+    rejected.headers.set("x-request-id", id);
+    return applySecurityHeaders(rejected, request);
+  }
   // Overwrite any client-supplied value: server layouts use this trusted
   // request path with the LIVE database role to close stale-JWT page leaks.
   headers.set("x-byte-pathname", pathname);

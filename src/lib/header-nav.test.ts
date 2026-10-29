@@ -111,6 +111,10 @@ describe("D4 — drawer static contract", () => {
     path.join(process.cwd(), "src/components/layout/breadcrumbs.tsx"),
     "utf8",
   );
+  const globalStyles = fs.readFileSync(
+    path.join(process.cwd(), "src/app/globals.css"),
+    "utf8",
+  );
   const sheet = fs.readFileSync(
     path.join(process.cwd(), "src/components/ui/sheet.tsx"),
     "utf8",
@@ -124,10 +128,15 @@ describe("D4 — drawer static contract", () => {
     expect(drawer).toContain("<ByteIcon name={NAV_ICONS[item.key]}");
   });
 
-  it("9. the breadcrumb strip is the dark band with a mustard current page", () => {
-    expect(breadcrumbs).toContain("bg-ink-soft");
+  it("9. the breadcrumb uses theme-safe dark-rail tokens and a mustard current page", () => {
+    expect(breadcrumbs).toContain("byte-breadcrumb");
     expect(breadcrumbs).toContain("text-mustard");
     expect(breadcrumbs).toContain("font-bold text-mustard");
+    expect(globalStyles).toMatch(/\.byte-breadcrumb \{\s*background-color: var\(--color-breadcrumb-bg\);\s*color: var\(--color-breadcrumb-text\);/);
+    expect(globalStyles).toContain("--color-breadcrumb-bg: #211a12;");
+    expect(globalStyles).toContain("--color-breadcrumb-text: #fffdf6;");
+    expect(globalStyles).toContain("--color-breadcrumb-bg: #29241f;");
+    expect(globalStyles).toContain("--color-breadcrumb-text: #cfc4b4;");
   });
 
   it("positions the sheet close key at the logical end, away from the RTL brand", () => {

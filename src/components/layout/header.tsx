@@ -29,6 +29,7 @@ import type { AccountView } from "@/lib/account-nav";
 const HEADER_KEY =
   "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border-2 border-ink bg-surface px-2 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand hover:text-ink-on-accent";
 const HEADER_DROPDOWN = "byte-dropdown-panel min-w-52 max-w-[calc(100vw-1rem)] p-1 font-mono text-start";
+const BRAND_PALETTE_PIXELS = ["cooking", "mustard", "brand", "health", "blue", "crust"] as const;
 
 const NAV_ITEM_ICONS: Record<NonNullable<HeaderSubmenuItem["icon"]>, ByteIconName> = {
   recipes: "recipes",
@@ -159,8 +160,9 @@ function HeaderDropdown({
               <span className="truncate font-display text-base font-bold sm:text-lg">{label}</span>
             </div>
             <span aria-hidden className="hidden shrink-0 grid-cols-3 gap-0.5 sm:grid">
-              <i className="size-2 bg-[#c95c3c]" /><i className="size-2 bg-[#f3b62b]" /><i className="size-2 bg-[#ef4130]" />
-              <i className="size-2 bg-[#89c34a]" /><i className="size-2 bg-[#2d7894]" /><i className="size-2 bg-[#80502f]" />
+              {BRAND_PALETTE_PIXELS.map((token) => (
+                <i key={token} data-vertical={token} className="size-2 bg-[var(--vertical-primary)]" />
+              ))}
             </span>
           </div>
           {description && (

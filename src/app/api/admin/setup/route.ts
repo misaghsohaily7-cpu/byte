@@ -1,9 +1,11 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { countAdmins, createUserAdmin } from "@/lib/repositories/users";
+import { countAdmins, createUserAdmin, removeUnverifiedUser } from "@/lib/repositories/users";
 import { usernameSchema } from "@/lib/username";
 import { isValidNewPassword } from "@/lib/password-policy";
+import { emailTransport } from "@/lib/email/provider";
+import { requestEmailVerification } from "@/lib/repositories/email-verification";
 
 /**
  * POST /api/admin/setup — FIRST-RUN BOOTSTRAP (R4a).
@@ -44,6 +46,7 @@ function tokenMatches(provided: string): boolean {
 }
 
 export async function POST(request: Request) {
+  if (!emailTransport()) return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
   let body: unknown;
   try {
     body = await request.json();
@@ -66,6 +69,7 @@ export async function POST(request: Request) {
 
   const password = parsed.data.password;
 
+  let createdUserId: string | null = null;
   try {
     const user = await createUserAdmin({
       email: parsed.data.email.trim().toLowerCase(),
@@ -74,8 +78,26 @@ export async function POST(request: Request) {
       password,
       role: "admin",
     });
-    return NextResponse.json({ ok: true, user }, { status: 201 });
+    createdUserId = user.id;
+    const verification = await requestEmailVerification(user.id, user.email);
+    if (!verification.ok) {
+      await removeUnverifiedUser(user.id);
+      return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
+    }
+    return NextResponse.json({
+      ok: true,
+      user,
+      verificationRequired: true,
+      ...(process.env.NODE_ENV !== "production" && verification.localLink ? { verificationUrl: verification.localLink } : {}),
+    }, { status: 201 });
   } catch (error) {
+    if (createdUserId) {
+      try {
+        await removeUnverifiedUser(createdUserId);
+      } catch {
+        console.error("[api/admin/setup] unable to clean up unverified admin");
+      }
+    }
     if ((error as { code?: string }).code === "P2002") {
       const target = (error as { meta?: { target?: unknown } }).meta?.target;
       const field = Array.isArray(target) && target.includes("username") ? "username_taken" : "email_taken";

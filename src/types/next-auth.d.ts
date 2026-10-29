@@ -16,6 +16,8 @@ declare module "next-auth" {
       usernameRequired: boolean;
       /** session version — bumped on password change/reset (R5a) */
       sver: number;
+      /** Opaque, revocable server record for admin sessions. */
+      adminSessionId: string | null;
     } & DefaultSession["user"];
   }
 
@@ -24,6 +26,7 @@ declare module "next-auth" {
     creatorEnabled?: boolean;
     sessionVersion?: number;
     username?: string | null;
+    adminSessionId?: string;
   }
 }
 
@@ -36,5 +39,6 @@ declare module "next-auth/jwt" {
     username?: string | null;
     usernameRequired?: boolean;
     identityProvider?: "credentials" | "google";
+    adminSessionId?: string | null;
   }
 }

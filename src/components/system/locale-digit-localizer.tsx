@@ -59,30 +59,69 @@ export function LocaleDigitLocalizer() {
   useEffect(() => {
     const root = document.body;
     if (!root) return;
+    let observer: MutationObserver | null = null;
+    let idleHandle: number | null = null;
+    let timeoutHandle: number | null = null;
+    let started = false;
 
-    normalizeSubtree(root, lang);
-
-    const observer = new MutationObserver((records) => {
-      for (const record of records) {
-        if (record.type === "characterData") {
-          normalizeTextNode(record.target, lang);
-        } else if (record.type === "attributes" && record.target instanceof Element) {
-          normalizeAttributes(record.target, lang);
-        } else {
-          for (const node of record.addedNodes) normalizeSubtree(node, lang);
-        }
+    const start = () => {
+      if (started) return;
+      started = true;
+      if (idleHandle !== null) {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleHandle);
+        idleHandle = null;
       }
-    });
+      if (timeoutHandle !== null) {
+        window.clearTimeout(timeoutHandle);
+        timeoutHandle = null;
+      }
 
-    observer.observe(root, {
-      attributes: true,
-      attributeFilter: [...LOCALIZED_ATTRIBUTES],
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
+      // Do not rewrite server-rendered React text while streamed boundaries
+      // may still be hydrating. Waiting for load + an idle slot avoids
+      // changing the HTML React is currently reconciling.
+      normalizeSubtree(root, lang);
+      observer = new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type === "characterData") {
+            normalizeTextNode(record.target, lang);
+          } else if (record.type === "attributes" && record.target instanceof Element) {
+            normalizeAttributes(record.target, lang);
+          } else {
+            for (const node of record.addedNodes) normalizeSubtree(node, lang);
+          }
+        }
+      });
 
-    return () => observer.disconnect();
+      observer.observe(root, {
+        attributes: true,
+        attributeFilter: [...LOCALIZED_ATTRIBUTES],
+        characterData: true,
+        childList: true,
+        subtree: true,
+      });
+    };
+
+    const schedule = () => {
+      const idleWindow = window as Window & {
+        requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number;
+      };
+      if (idleWindow.requestIdleCallback) {
+        idleHandle = idleWindow.requestIdleCallback(start, { timeout: 1800 });
+      }
+      timeoutHandle = window.setTimeout(start, 1800);
+    };
+
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idleHandle !== null) {
+        (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idleHandle);
+      }
+      if (timeoutHandle !== null) window.clearTimeout(timeoutHandle);
+      observer?.disconnect();
+    };
   }, [lang]);
 
   return null;

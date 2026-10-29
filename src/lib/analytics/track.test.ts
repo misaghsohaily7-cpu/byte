@@ -54,13 +54,23 @@ describe("I4 — day parts + session hash", () => {
 
 describe("I4 — clientIpFromHeaders", () => {
   const h = (map: Record<string, string>) => ({ get: (k: string) => map[k] ?? null });
+  const previousHops = process.env.BYTE_TRUSTED_PROXY_HOPS;
 
-  it("prefers the first x-forwarded-for hop", () => {
-    expect(clientIpFromHeaders(h({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" }))).toBe("9.9.9.9");
+  it("ignores forwarded headers until a proxy chain is explicitly trusted", () => {
+    delete process.env.BYTE_TRUSTED_PROXY_HOPS;
+    expect(clientIpFromHeaders(h({ "x-forwarded-for": "9.9.9.9, 10.0.0.1" }))).toBe("unknown");
   });
-  it("falls back to x-real-ip then unknown", () => {
-    expect(clientIpFromHeaders(h({ "x-real-ip": "8.8.8.8" }))).toBe("8.8.8.8");
+  it("selects the rightmost client hop when the trusted proxy count is configured", () => {
+    process.env.BYTE_TRUSTED_PROXY_HOPS = "2";
+    expect(clientIpFromHeaders(h({ "x-forwarded-for": "9.9.9.9, 8.8.8.8, 10.0.0.1" }))).toBe("8.8.8.8");
+    process.env.BYTE_TRUSTED_PROXY_HOPS = previousHops;
+  });
+  it("does not accept x-real-ip without a trusted proxy declaration", () => {
+    delete process.env.BYTE_TRUSTED_PROXY_HOPS;
+    expect(clientIpFromHeaders(h({ "x-real-ip": "8.8.8.8" }))).toBe("unknown");
     expect(clientIpFromHeaders(h({}))).toBe("unknown");
+    if (previousHops === undefined) delete process.env.BYTE_TRUSTED_PROXY_HOPS;
+    else process.env.BYTE_TRUSTED_PROXY_HOPS = previousHops;
   });
 });
 

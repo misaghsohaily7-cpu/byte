@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { trustedClientIp } from "@/lib/request-security";
 
 /**
  * track.ts (I4) — PURE analytics primitives. No DB, no request context: the
@@ -62,14 +63,9 @@ export function dailySessionHash(ip: string, day: string, salt: string): string 
   return createHash("sha256").update(`${ip}|${day}|${salt}`).digest("hex");
 }
 
-/** Client IP from proxy headers. Prefers the first x-forwarded-for hop. */
+/** Client IP is accepted only when a trusted proxy hop count is configured. */
 export function clientIpFromHeaders(headers: {
   get(name: string): string | null;
 }): string {
-  const xff = headers.get("x-forwarded-for");
-  if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  return headers.get("x-real-ip")?.trim() || "unknown";
+  return trustedClientIp(headers as Headers) ?? "unknown";
 }

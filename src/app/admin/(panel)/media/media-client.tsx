@@ -51,7 +51,6 @@ export function MediaClient() {
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async (p: number) => {
-    setLoading(true);
     try {
       const res = await fetch(`/api/admin/media?page=${p}`);
       const data = (await res.json()) as {

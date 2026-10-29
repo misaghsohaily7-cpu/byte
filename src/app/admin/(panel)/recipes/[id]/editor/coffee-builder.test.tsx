@@ -160,7 +160,7 @@ describe("CoffeeBuilder render — the shared ratio core", () => {
 describe("CoffeeBuilder render — BREW readout", () => {
   it("grind · temp · time from brewParamsJson", () => {
     const html = render(cup());
-    expect(html).toContain("brew medium-fine · 93°C · 4m");
+    expect(html).toContain("brew medium-fine · 93°C · 4 min");
   });
   it("missing brew facts read —, never invented", () => {
     // false is not nullish, so it reaches the component as "no payload"

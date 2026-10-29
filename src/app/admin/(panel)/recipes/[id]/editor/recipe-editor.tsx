@@ -187,7 +187,9 @@ export function RecipeEditor({
   const [saveState, dispatchSave] = useReducer(saveReducer, INITIAL_SAVE_STATE);
   const saving = saveState.status === "saving";
   const saveStateRef = useRef(saveState);
-  saveStateRef.current = saveState;
+  useEffect(() => {
+    saveStateRef.current = saveState;
+  }, [saveState]);
   const [publishing, setPublishing] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [tagInput, setTagInput] = useState("");
@@ -200,16 +202,15 @@ export function RecipeEditor({
      the raw window.confirm in an effect is gone; rows are always
      preserved — the mode is interpretation, never destruction). The
      decision itself is pure (measure-mode-sync.ts, pinned by tests). */
-  const prevVerticalRef = useRef(initialRecipe.verticalId);
   const [pendingModeSync, setPendingModeSync] = useState<{
     def: string;
     filled: number;
   } | null>(null);
-  useEffect(() => {
-    if (prevVerticalRef.current === base.verticalId) return;
-    prevVerticalRef.current = base.verticalId;
-    const def = defaultMeasureMode(base.verticalId);
+  function changeVertical(verticalId: string) {
+    if (verticalId === base.verticalId) return;
+    const def = defaultMeasureMode(verticalId);
     const decision = syncMeasureModes(variations, def);
+    setBase((current) => ({ ...current, verticalId }));
     if (decision.kind === "confirm") {
       setPendingModeSync({ def: decision.def, filled: decision.filled });
       return;
@@ -224,7 +225,7 @@ export function RecipeEditor({
               : ({ ...v, measureMode: def, _formulaDirty: true } as typeof v),
           ),
     );
-  }, [base.verticalId]);
+  }
 
   function applyPendingModeSwitch() {
     if (!pendingModeSync) return;
@@ -264,9 +265,11 @@ export function RecipeEditor({
   const undoStackRef = useRef(new UndoStack(UNDO_STACK_MAX));
   const redoCacheRef = useRef<string[]>([]);
   const snapshotRef = useRef(snapshot);
-  snapshotRef.current = snapshot;
   const historyCbRef = useRef(onHistoryChange);
-  historyCbRef.current = onHistoryChange;
+  useEffect(() => {
+    snapshotRef.current = snapshot;
+    historyCbRef.current = onHistoryChange;
+  }, [snapshot, onHistoryChange]);
 
   function restoreFromSnapshot(json: string) {
     try {
@@ -316,7 +319,9 @@ export function RecipeEditor({
   }
 
   const bridgeCbRef = useRef(onHistoryBridge);
-  bridgeCbRef.current = onHistoryBridge;
+  useEffect(() => {
+    bridgeCbRef.current = onHistoryBridge;
+  }, [onHistoryBridge]);
   useEffect(() => {
     bridgeCbRef.current?.({
       undo: historyUndo,
@@ -330,7 +335,9 @@ export function RecipeEditor({
 
   /* U — report dirty state to the shared EditorShell save-status badge */
   const dirtyCbRef = useRef(onDirtyChange);
-  dirtyCbRef.current = onDirtyChange;
+  useEffect(() => {
+    dirtyCbRef.current = onDirtyChange;
+  }, [onDirtyChange]);
   useEffect(() => {
     dirtyCbRef.current?.(autosaveDirty);
   }, [autosaveDirty]);
@@ -476,9 +483,11 @@ export function RecipeEditor({
      the interval is stable for the component's lifetime (Rail F1). The
      cadence contract lives in the extracted, timer-tested helper. */
   const saveNowRef = useRef(saveNow);
-  saveNowRef.current = saveNow;
   const autosaveGuardRef = useRef({ autosaveDirty, saving });
-  autosaveGuardRef.current = { autosaveDirty, saving };
+  useEffect(() => {
+    saveNowRef.current = saveNow;
+    autosaveGuardRef.current = { autosaveDirty, saving };
+  }, [saveNow, autosaveDirty, saving]);
   useEffect(() => {
     return startAutosaveTicker({
       tick: () => void saveNowRef.current("autosave"),
@@ -516,7 +525,9 @@ export function RecipeEditor({
 
   /* Rail E6 — report the save lifecycle to the shell's indicator. */
   const saveStatusCbRef = useRef(onSaveStatusChange);
-  saveStatusCbRef.current = onSaveStatusChange;
+  useEffect(() => {
+    saveStatusCbRef.current = onSaveStatusChange;
+  }, [onSaveStatusChange]);
   useEffect(() => {
     saveStatusCbRef.current?.(saveState);
   }, [saveState]);
@@ -524,7 +535,9 @@ export function RecipeEditor({
   /* Rail E6 — hand the shell a retry verb for the error state (re-runs the
      explicit save, which re-checks the slug + full-sweeps). */
   const retryCbRef = useRef(onSaveRetryReady);
-  retryCbRef.current = onSaveRetryReady;
+  useEffect(() => {
+    retryCbRef.current = onSaveRetryReady;
+  }, [onSaveRetryReady]);
   useEffect(() => {
     retryCbRef.current?.(() => void saveNowRef.current("explicit"));
     return () => retryCbRef.current?.(null);
@@ -917,7 +930,7 @@ export function RecipeEditor({
               </div>
               <div className="space-y-1.5">
                 <Label className={labelCls} htmlFor="ed-vert">World</Label>
-                <Select value={base.verticalId} onValueChange={(v) => setBase((b) => ({ ...b, verticalId: v }))}>
+                <Select value={base.verticalId} onValueChange={changeVertical}>
                   <SelectTrigger id="ed-vert" className={cn(inputCls, "w-full font-mono text-xs uppercase")}><SelectValue /></SelectTrigger>
                   <SelectContent className="border-2 border-ink font-mono text-xs">
                     {(registries?.verticals ?? []).map((v) => (

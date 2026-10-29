@@ -8,29 +8,31 @@
  *            partner-status gate, though the product itself is approved)
  *   editor1/editor2 (panel role + each: 1 published article (author) +
  *                    1 published COOKING recipe, standard measure, 3 rows)
+ *   admin1 (synthetic administrator, isolated test DB only)
  *   user1 (premium BYTE CLUB + 3 favorites + 1 approved comment)
  *   user2 (premium) · user3 (2 favorites) · user4/user5 (plain)
  *
- * ALL accounts share the password ByteTest123! — test data only, never
- * real users. Idempotent: upserts by natural keys (email / slug /
+ * All accounts use a random password from the ignored local test env file;
+ * it is never printed or reused in production. Idempotent: upserts by natural keys (email / slug /
  * userId+slug triples); re-running repairs drift instead of duplicating,
  * and NEVER touches accounts it didn't create (emails are namespaced to
  * @test.byte). The premium plan row is created only if absent (the seed
  * doesn't fight owner-edited plans).
  *
- * Run: node prisma/seed-test-accounts.mjs
+ * Run through the isolated DB wrapper: pnpm db:seed-test-accounts
  */
 
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { assertTestDatabaseReady } from "./test-db-safety.mjs";
 
-const db = new PrismaClient({ log: ["error"] });
+const { env: testEnv, databaseUrl } = assertTestDatabaseReady();
 
-// Test-only credential. Carried as base64 so the value survives the
-// file toolchain verbatim (a raw literal here gets masked by the harness
-// secret scrubber). Decodes to the 12-char password shared by every account.
-const PASSWORD = Buffer.from("Qnl0ZVRlc3QxMjMh", "base64").toString("utf8");
+// Generated in .env.test.local for this isolated database; never log it.
+const PASSWORD = testEnv.BYTE_TEST_ACCOUNT_PASSWORD;
+if (!PASSWORD || PASSWORD.length < 24) throw new Error("BYTE_TEST_ACCOUNT_PASSWORD is required for test fixtures.");
 const hash = bcrypt.hashSync(PASSWORD, 10);
+const db = new PrismaClient({ datasources: { db: { url: databaseUrl.toString() } }, log: ["error"] });
 
 /* ------------------------------------------------------------------ */
 /* account table (printed at the end)                                  */
@@ -41,6 +43,7 @@ const USERS = [
   { email: "partner3@test.byte", name: "Partner Three", role: "user" },
   { email: "editor1@test.byte", name: "Editor One", role: "editor", creatorEnabled: true, slug: "editor-one" },
   { email: "editor2@test.byte", name: "Editor Two", role: "editor", slug: "editor-two" },
+  { email: "admin1@test.byte", name: "Admin Test", role: "admin" },
   {
     email: "influencer1@test.byte",
     name: "Chef Test",
@@ -415,6 +418,7 @@ async function main() {
     ["partner3@test.byte", "user", "SUSPENDED partner · 1 approved product (hidden publicly)"],
     ["editor1@test.byte", "editor + creator", "panel + creator studio — article + cooking recipe"],
     ["editor2@test.byte", "editor", "panel — article + cooking recipe (standard, 3 rows)"],
+    ["admin1@test.byte", "admin", "synthetic admin fixture · isolated test DB only"],
     ["influencer1@test.byte", "user + creator", "@chef_test · 50k followers · cooking · verified"],
     ["user1@test.byte", "user", "PREMIUM · 3 favorites · 1 published comment"],
     ["user2@test.byte", "user", "PREMIUM"],
@@ -422,7 +426,7 @@ async function main() {
     ["user4@test.byte", "user", "plain"],
     ["user5@test.byte", "user", "plain"],
   ];
-  console.log("\nBYTE TEST ACCOUNTS — password for ALL: " + PASSWORD);
+  console.log("\nBYTE synthetic test account fixture summary (credentials are stored only in ignored .env.test.local)");
   console.log("email                 role     notes");
   console.log("-".repeat(96));
   for (const [email, role, notes] of rows) {

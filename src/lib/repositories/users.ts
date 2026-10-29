@@ -7,6 +7,7 @@ import {
   type InfluencerProfileInput,
 } from "@/lib/schemas/influencer";
 import { checkInstagramHandle } from "@/lib/instagram/check-handle";
+import { authEmailLink, emailTransport, sendTransactionalEmail } from "@/lib/email/provider";
 
 /**
  * Admin repository — USERS (R4a).
@@ -316,21 +317,20 @@ export function hashJti(jti: string): string {
 }
 
 export type ForgotResult =
-  | { ok: true; emailed: false; devLink?: string }
+  | { ok: true; emailed: boolean; devLink?: string }
   | { ok: false; reason: "rate_limited" };
 
 /**
  * Forgot-password: rate-limited upstream (3/h/email). Generates a 30min
  * single-use signed JWT whose jti is stored (hashed) on the user — only
  * ONE active reset token per user; a newer request invalidates the older.
- * NO email service yet: the link is returned for the SERVER LOG only —
- * the API never claims an email was sent (honest UX, owner-ordered).
- * Passwordless accounts (Google-only) get no link (logged instead).
+ * A configured provider delivers the link. Non-production uses a private
+ * in-memory mail sink, never a log line. Production without delivery stays
+ * enumeration-safe and does not mint a recovery credential.
+ * Passwordless accounts (Google-only) get no link.
  */
 export async function requestPasswordReset(email: string): Promise<ForgotResult> {
-  // There is no configured mail transport yet. Do not mint a reset credential
-  // in production until it can be delivered through a private email channel.
-  if (process.env.NODE_ENV === "production") {
+  if (!emailTransport()) {
     return { ok: true, emailed: false };
   }
 
@@ -357,11 +357,22 @@ export async function requestPasswordReset(email: string): Promise<ForgotResult>
     },
   });
 
-  return {
-    ok: true,
-    emailed: false,
-    devLink: `/reset-password?token=${token}`,
-  };
+  try {
+    const link = authEmailLink("/reset-password", token);
+    const transport = await sendTransactionalEmail({
+      to: email,
+      subject: "بازیابی رمز BYTE / Reset your BYTE password",
+      text: `برای تغییر رمز، این لینک را باز کنید (اعتبار ۳۰ دقیقه):\n${link}\n\nOpen this link to reset your password (valid for 30 minutes):\n${link}`,
+      purpose: "password-reset",
+    });
+    return { ok: true, emailed: transport !== "local-sink", ...(transport === "local-sink" ? { devLink: link } : {}) };
+  } catch {
+    await db.user.updateMany({
+      where: { id: user.id, passwordResetJti: hashJti(jti) },
+      data: { passwordResetJti: null, passwordResetExpires: null },
+    });
+    return { ok: true, emailed: false };
+  }
 }
 
 export type ResetResult =
@@ -493,6 +504,11 @@ export async function createUserAdmin(input: {
     select: USER_SELECT,
   });
   return serialize(row);
+}
+
+/** Remove only the just-created account when its required verification mail failed. */
+export async function removeUnverifiedUser(id: string): Promise<void> {
+  await db.user.deleteMany({ where: { id, emailVerifiedAt: null } });
 }
 
 /** Role change with last-admin guard decided by the CALLER (API layer). */

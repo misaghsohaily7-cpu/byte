@@ -5,6 +5,9 @@ import { compare } from "bcryptjs";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
+import { trustedClientIp } from "@/lib/request-security";
+import { createAdminSessionId } from "@/lib/repositories/admin-security";
+import { getGoogleIdentityUser, resolveGoogleSignIn } from "@/lib/repositories/google-accounts";
 
 /**
  * BYTE.ID — auth config (CHANGE 5 / C5-1).
@@ -30,34 +33,6 @@ function googleProvider() {
   ];
 }
 
-/**
- * Google is an optional identity provider, while BYTE's authorization model
- * is rooted in the local User table. A verified Google address may create a
- * Google-only account or return to one, but it must never attach to an
- * existing password account: BYTE has no explicit account-linking flow.
- */
-async function resolveGoogleUser(email: string, name: string | null, image: string | null) {
-  const select = { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true, passwordHash: true } as const;
-  const existing = await db.user.findUnique({ where: { email }, select });
-  if (existing) {
-    if (!existing.isActive || existing.passwordHash) return null;
-    return existing;
-  }
-
-  try {
-    return await db.user.create({
-      data: { email, name, avatar: image, role: "user" },
-      select,
-    });
-  } catch (error) {
-    // A credentials signup can race the first Google sign-in. Re-read the
-    // unique email row and fail closed if the winner is a password account.
-    if ((error as { code?: string }).code !== "P2002") throw error;
-    const raced = await db.user.findUnique({ where: { email }, select });
-    return raced && raced.isActive && !raced.passwordHash ? raced : null;
-  }
-}
-
 export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
   session: {
@@ -78,11 +53,14 @@ export const authOptions: NextAuthOptions = {
         const password = credentials?.password;
         if (!identifier || !password) return null;
 
+        const headers = new Headers();
         const forwarded = req.headers?.["x-forwarded-for"];
-        const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim() || "unknown";
+        const forwardedValue = Array.isArray(forwarded) ? forwarded.join(",") : forwarded;
+        if (forwardedValue) headers.set("x-forwarded-for", forwardedValue);
+        const ip = trustedClientIp(headers);
         const accountKey = createHash("sha256").update(identifier).digest("hex");
         if (
-          !rateLimit(`login:ip:${ip}`, 30, 10 * 60_000) ||
+          (ip !== null && !rateLimit(`login:ip:${ip}`, 30, 10 * 60_000)) ||
           !rateLimit(`login:account:${accountKey}`, 10, 10 * 60_000)
         ) return null;
 
@@ -94,7 +72,23 @@ export const authOptions: NextAuthOptions = {
         if (!user.isActive) return null;
 
         const ok = await compare(password, user.passwordHash);
-        if (!ok) return null;
+        if (!ok || !user.emailVerifiedAt) return null;
+
+        let adminSessionId: string | undefined;
+        if (user.role === "admin") {
+          const forwardedAgent = req.headers?.["user-agent"];
+          const userAgent = Array.isArray(forwardedAgent) ? forwardedAgent.join(" ") : forwardedAgent;
+          const row = await db.adminSession.create({
+            data: {
+              id: createAdminSessionId(),
+              userId: user.id,
+              userAgent: userAgent?.slice(0, 256) ?? null,
+              expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60_000),
+            },
+            select: { id: true },
+          });
+          adminSessionId = row.id;
+        }
 
         return {
           id: user.id,
@@ -104,6 +98,7 @@ export const authOptions: NextAuthOptions = {
           role: user.role,
           creatorEnabled: user.creatorEnabled || user.role === "influencer",
           sessionVersion: user.sessionVersion,
+          adminSessionId,
         };
       },
     }),
@@ -114,28 +109,35 @@ export const authOptions: NextAuthOptions = {
       if (account?.provider !== "google") return true;
       const verifiedProfile = profile as { email_verified?: unknown } | undefined;
       const email = user.email?.trim().toLowerCase();
-      if (!email || verifiedProfile?.email_verified !== true) return false;
-      const local = await resolveGoogleUser(email, user.name ?? null, user.image ?? null);
+      const providerAccountId = account.providerAccountId;
+      if (!email || !providerAccountId || verifiedProfile?.email_verified !== true) return false;
+      const local = await resolveGoogleSignIn({ providerAccountId, email, name: user.name ?? null, avatar: user.image ?? null });
       return Boolean(local?.isActive);
     },
     async jwt({ token, user, account, trigger, session }) {
       if (user) {
         if (account?.provider === "google") {
-          const email = user.email?.trim().toLowerCase();
-          const local = email
-            ? await db.user.findUnique({
-                where: { email },
-              select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true, passwordHash: true },
-              })
-            : null;
-          const validGoogleOnlyAccount = local?.isActive && !local.passwordHash;
-          token.id = validGoogleOnlyAccount ? local.id : "";
-          token.role = validGoogleOnlyAccount ? local.role : "user";
-          token.creatorEnabled = validGoogleOnlyAccount ? (local.creatorEnabled || local.role === "influencer") : false;
-          token.sver = validGoogleOnlyAccount ? local.sessionVersion : -1;
-          token.username = validGoogleOnlyAccount ? local.username : null;
-          token.usernameRequired = Boolean(validGoogleOnlyAccount && !local.username);
+          const local = account.providerAccountId ? await getGoogleIdentityUser(account.providerAccountId) : null;
+          const validGoogleIdentity = local?.isActive && local.emailVerifiedAt;
+          token.id = validGoogleIdentity ? local.id : "";
+          token.role = validGoogleIdentity ? local.role : "user";
+          token.creatorEnabled = validGoogleIdentity ? (local.creatorEnabled || local.role === "influencer") : false;
+          token.sver = validGoogleIdentity ? local.sessionVersion : -1;
+          token.username = validGoogleIdentity ? local.username : null;
+          token.usernameRequired = Boolean(validGoogleIdentity && !local.username);
           token.identityProvider = "google";
+          token.adminSessionId = null;
+          if (validGoogleIdentity && local.role === "admin") {
+            const row = await db.adminSession.create({
+              data: {
+                id: createAdminSessionId(),
+                userId: local.id,
+                expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60_000),
+              },
+              select: { id: true },
+            });
+            token.adminSessionId = row.id;
+          }
         } else {
           token.id = user.id;
           token.role = user.role ?? "user";
@@ -144,6 +146,7 @@ export const authOptions: NextAuthOptions = {
           token.username = user.username ?? null;
           token.usernameRequired = false;
           token.identityProvider = "credentials";
+          token.adminSessionId = (user.adminSessionId as string | undefined) ?? null;
         }
       }
       // Never adopt the current database version from an arbitrary session
@@ -181,6 +184,7 @@ export const authOptions: NextAuthOptions = {
         session.user.sver = (token.sver as number) ?? 0;
         session.user.username = (token.username as string | null | undefined) ?? null;
         session.user.usernameRequired = token.usernameRequired === true;
+        session.user.adminSessionId = (token.adminSessionId as string | null | undefined) ?? null;
       }
       return session;
     },

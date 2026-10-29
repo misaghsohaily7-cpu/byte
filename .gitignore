@@ -90,6 +90,8 @@ download/
 
 /.next-performance/
 /.next-stage7/
+/.next-release/
+/.next-release-*/
 /.next-local-*/
 /.next-preview-*/
 

@@ -43,6 +43,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { usernameSchema, memberProfileHref } from "@/lib/username";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
+import { GoogleAccountLinkCard } from "@/components/auth/google-account-link-card";
 import { MembershipStatusChip } from "@/screens/club-screen";
 import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 import type { MembershipView } from "@/lib/repositories/members";
@@ -229,6 +230,7 @@ export function MeScreen() {
               />
               <MembershipCard />
               <ChangePasswordCard />
+              {process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true" && session?.user?.email && <GoogleAccountLinkCard />}
               <button
                 type="button"
                 onClick={() => void signOut({ callbackUrl: "/login" })}
@@ -801,7 +803,6 @@ function MembershipCard() {
   useEffect(() => {
     if (status !== "authenticated") return;
     let alive = true;
-    setLoading(true);
     void (async () => {
       try {
         const res = await fetch("/api/me/membership", { cache: "no-store" });

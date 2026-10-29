@@ -318,7 +318,10 @@ describe("UI5 — rowGrams unit truth table", () => {
   it("mass units convert, volume converts, count/ratio do not", () => {
     expect(rowGrams({ ingredientId: "x", amount: 100, unit: "g" }, "standard", 0, 0, 100)).toBe(100);
     expect(rowGrams({ ingredientId: "x", amount: 1, unit: "kg" }, "standard", 0, 0, 100)).toBe(1000);
-    expect(rowGrams({ ingredientId: "x", amount: 2, unit: "tbsp" }, "standard", 0, 0, 100)).toBe(30);
+    // Tablespoons are volume. Convert to mass only when this ingredient has
+    // measured density; a generic ingredient with no density stays unknown.
+    expect(rowGrams({ ingredientId: "x", amount: 2, unit: "tbsp" }, "standard", 0, 0, 100)).toBeNull();
+    expect(rowGrams({ ingredientId: "water", amount: 2, unit: "tbsp" }, "standard", 0, 0, 100, { densityGperMl: 1 })).toBe(30);
     expect(rowGrams({ ingredientId: "x", amount: 2, unit: "piece" }, "standard", 0, 0, 100)).toBeNull();
     expect(rowGrams({ ingredientId: "x", amount: 1, unit: "pct" }, "standard", 0, 0, 100)).toBeNull();
   });
@@ -366,7 +369,8 @@ describe("UI5 — summary + performance pins", () => {
       facts,
     });
     const elapsed = performance.now() - t0;
-    expect(r.coverage.covered).toBe(10);
+    expect(r.coverage).toEqual({ covered: 7, total: 10 });
+    expect(r.skipped).toHaveLength(3);
     expect(elapsed).toBeLessThan(10);
   });
 });

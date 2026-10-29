@@ -19,8 +19,8 @@ Run exactly one non-overlapping instance of each job and alert on a non-zero exi
 
 | Job | Cadence | Purpose and operating rule |
 | --- | --- | --- |
-| `bun run analytics:aggregate` | Daily, after UTC midnight | Rebuilds closed-day entity rollups from the retained raw window and purges raw events older than 90 days. Safe to rerun; alert on transaction failures. |
-| `bun run tiers:calculate` | Daily, after analytics aggregation | Recomputes creator tiers and grace deadlines. Record run start/end, processed/unchanged counts, and failures without logging personal data. |
+| `pnpm analytics:aggregate` | Daily, after UTC midnight | Rebuilds closed-day entity rollups from the retained raw window and purges raw events older than 90 days. Safe to rerun; alert on transaction failures. |
+| `pnpm tiers:calculate` | Daily, after analytics aggregation | Recomputes creator tiers and grace deadlines. Record run start/end, processed/unchanged counts, and failures without logging personal data. |
 
 Use the deployment scheduler rather than an unauthenticated public endpoint. Both scripts currently use PostgreSQL transaction advisory locks and serializable retry handling to prevent overlapping runs; they log structured success/retry events and exit non-zero on failure. The scheduler, cadence, execution identity, heartbeat alert, and failure notification still must be configured and verified on the selected host. Do not run the same job from multiple schedulers.
 

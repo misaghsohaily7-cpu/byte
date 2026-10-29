@@ -5,11 +5,19 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   hash: vi.fn(async () => "bcrypt-hash"),
   rateLimit: vi.fn(() => true),
+  deleteMany: vi.fn(async () => ({ count: 1 })),
+  emailTransport: vi.fn(() => "local-sink" as string | null),
+  requestEmailVerification: vi.fn(async (): Promise<
+    | { ok: true; localLink: string }
+    | { ok: false; reason: string }
+  > => ({ ok: true, localLink: "http://localhost:3000/verify-email?token=test" })),
 }));
 
-vi.mock("@/lib/db", () => ({ db: { user: { findUnique: mocks.findUnique, create: mocks.create } } }));
+vi.mock("@/lib/db", () => ({ db: { user: { findUnique: mocks.findUnique, create: mocks.create, deleteMany: mocks.deleteMany } } }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }));
 vi.mock("@/lib/repositories/referrals", () => ({ canReferToday: vi.fn(), findReferrerByCode: vi.fn() }));
+vi.mock("@/lib/repositories/email-verification", () => ({ requestEmailVerification: mocks.requestEmailVerification }));
+vi.mock("@/lib/email/provider", () => ({ emailTransport: mocks.emailTransport }));
 vi.mock("bcryptjs", () => ({ default: { hash: mocks.hash } }));
 
 import { POST } from "./route";
@@ -32,6 +40,9 @@ describe("POST /api/auth/register authorization defaults", () => {
     }));
     mocks.hash.mockReset().mockResolvedValue("bcrypt-hash");
     mocks.rateLimit.mockReset().mockReturnValue(true);
+    mocks.deleteMany.mockReset().mockResolvedValue({ count: 1 });
+    mocks.emailTransport.mockReset().mockReturnValue("local-sink");
+    mocks.requestEmailVerification.mockReset().mockResolvedValue({ ok: true, localLink: "http://localhost:3000/verify-email?token=test" });
   });
 
   it("ignores requested privilege fields and always stores a regular user", async () => {
@@ -58,6 +69,21 @@ describe("POST /api/auth/register authorization defaults", () => {
     const res = await POST(request({ email: "bad", username: "x", name: "N", password: "short" }));
     expect(res.status).toBe(400);
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("does not create accounts if no email transport is available", async () => {
+    mocks.emailTransport.mockReturnValue(null);
+    const res = await POST(request({ email: "new@example.com", username: "new_user", name: "New User", password: "password123" }));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "email_unavailable" });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("removes the new unverified account when delivery fails", async () => {
+    mocks.requestEmailVerification.mockResolvedValueOnce({ ok: false, reason: "unavailable" });
+    const res = await POST(request({ email: "new@example.com", username: "new_user", name: "New User", password: "password123" }));
+    expect(res.status).toBe(503);
+    expect(mocks.deleteMany).toHaveBeenCalledWith({ where: { id: "user-1", emailVerifiedAt: null } });
   });
 
   it("rejects whitespace-only passwords before account creation", async () => {

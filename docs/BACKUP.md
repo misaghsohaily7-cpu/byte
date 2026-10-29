@@ -1,7 +1,7 @@
 # Byte — Backup & Restore (BK1)
 
 A backup that cannot be restored is not a backup. Everything here is
-built around a restore drill (`bun run db:restore`) — run it, read
+built around a restore drill (`pnpm db:restore`) — run it, read
 the parity table, believe the backup.
 
 ## Current production-readiness status
@@ -39,12 +39,12 @@ scratch database in the primary local instance.
 
 | Script | What it does |
 | --- | --- |
-| `bun run db:backup` | (1) `pg_dump -Fc` → `backups/byte-YYYYMMDD-HHMM.dump` (written inside the container, `docker cp`-ed out); (2) content JSON snapshot → `backups/content-YYYYMMDD-HHMM.json` (verticals, categories, tags, recipes+variations+items, articles, products, **users count-only** — no password hashes in backups). Keeps the newest 10 of each. |
-| `bun run db:verify` | `pg_restore --list` on the newest `.dump` (or an explicit path argument): TOC must parse, version header 13–19.x, ≥1 TABLE + TABLE DATA entry. Proves the archive is intact. |
-| `bun run db:restore` | The drill: drop+recreate `byte_restore`, `pg_restore` the newest dump into it, then a **catalog-driven row-count diff of EVERY public table** live-vs-scratch. Prints the parity table; exits non-zero on any mismatch; drops `byte_restore` at the end (`KEEP_RESTORE=1` keeps it for inspection). Use only against a confirmed non-production instance. |
-| `bun run db:counts` | Quick row-count probe of the live DB (single source: `prisma/db-counts.ts`). |
-| `bun run db:backup-prisma` | Legacy pure-Prisma logical dump (`backup-pg.ts` → JSON + replayable SQL). Kept as an environment-independent fallback. |
-| `bun run db:backup-verify` | Legacy replay proof for the `.sql` artifact (scratch schema inside the live DB). |
+| `pnpm db:backup` | (1) `pg_dump -Fc` → `backups/byte-YYYYMMDD-HHMM.dump` (written inside the container, `docker cp`-ed out); (2) content JSON snapshot → `backups/content-YYYYMMDD-HHMM.json` (verticals, categories, tags, recipes+variations+items, articles, products, **users count-only** — no password hashes in backups). Keeps the newest 10 of each. |
+| `pnpm db:verify` | `pg_restore --list` on the newest `.dump` (or an explicit path argument): TOC must parse, version header 13–19.x, ≥1 TABLE + TABLE DATA entry. Proves the archive is intact. |
+| `pnpm db:restore` | The drill: drop+recreate `byte_restore`, `pg_restore` the newest dump into it, then a **catalog-driven row-count diff of EVERY public table** live-vs-scratch. Prints the parity table; exits non-zero on any mismatch; drops `byte_restore` at the end (`KEEP_RESTORE=1` keeps it for inspection). Use only against a confirmed non-production instance. |
+| `pnpm db:counts` | Quick row-count probe of the live DB (single source: `prisma/db-counts.ts`). |
+| `pnpm db:backup-prisma` | Legacy pure-Prisma logical dump (`backup-pg.ts` → JSON + replayable SQL). Kept as an environment-independent fallback. |
+| `pnpm db:backup-verify` | Legacy replay proof for the `.sql` artifact (scratch schema inside the live DB). |
 
 `db:verify` checks the PostgreSQL archive table of contents. It does not prove
 that a clean isolated database can be restored; `db:restore` is the end-to-end
@@ -53,20 +53,20 @@ PostgreSQL instance. Media files are not included in either database backup.
 
 ## Cadence (recommended)
 
-1. **Before every `prisma migrate` / deploy** — `bun run db:backup && bun run db:verify`.
-2. **Weekly** — `bun run db:backup` + rotate the newest `.dump` off-machine.
-3. **Monthly (or after any incident)** — full drill: `bun run db:restore` on
+1. **Before every `prisma migrate` / deploy** — `pnpm db:backup && pnpm db:verify`.
+2. **Weekly** — `pnpm db:backup` + rotate the newest `.dump` off-machine.
+3. **Monthly (or after any incident)** — full drill: `pnpm db:restore` on
    an isolated non-production Docker Postgres instance only.
    Verification without restore is a checksum, not a promise.
 
 ## Restore drill (the accepted procedure)
 
 ```
-bun run db:backup        # fresh artifact (or rely on an existing one)
-bun run db:verify        # archive integrity (TOC)
-bun run db:restore       # scratch restore + count parity — must print
+pnpm db:backup        # fresh artifact (or rely on an existing one)
+pnpm db:verify        # archive integrity (TOC)
+pnpm db:restore       # scratch restore + count parity — must print
                          # "RESTORE DRILL PASS — N tables, M rows, zero mismatches"
-bun run db:backup        # run twice in a row → two timestamped files,
+pnpm db:backup        # run twice in a row → two timestamped files,
                          # never overwrite an earlier backup
 ```
 
