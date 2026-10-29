@@ -313,7 +313,13 @@ function PlanCta({
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ planId: plan.id }),
             });
-            const payload = await response.json().catch(() => ({})) as { redirectUrl?: string; error?: string };
+            const payload = await response.json().catch(() => ({})) as { redirectUrl?: string; error?: string; orderRef?: string };
+            if (payload.error === "payment_status_unknown") {
+              setCheckoutError(isFa
+                ? `پاسخ درگاه نامشخص است؛ فعلاً دوباره پرداخت نکنید. شماره پیگیری: ${payload.orderRef ?? "نامشخص"}`
+                : `Gateway status is unknown; please do not retry yet. Reference: ${payload.orderRef ?? "unavailable"}`);
+              return;
+            }
             if (!response.ok || !payload.redirectUrl) throw new Error(payload.error ?? String(response.status));
             window.location.assign(payload.redirectUrl);
           } catch (error) {

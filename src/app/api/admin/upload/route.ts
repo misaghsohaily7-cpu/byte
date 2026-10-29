@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
-import { requirePanel } from "@/lib/admin-guard";
+import { requirePanelOrCreator } from "@/lib/admin-guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { validateUpload, validateUploadWithBytes } from "@/lib/upload/validate";
 import { getStorage, safeKey } from "@/lib/storage";
 
 /**
  * POST /api/admin/upload (B6) — minimal dependency-free image upload for
- * the editor primary-image fields. Guarded by requirePanel().
+ * the editor primary-image fields. Guarded by the authoring-role guard; this
+ * upload endpoint does not grant access to the shared media library.
  *
  * Validation (pure rules in @/lib/upload/validate — Rail 7 tested):
  * MIME (jpeg/png/webp) → size ≤5MB → extension → magic-byte cross-check
@@ -21,7 +22,7 @@ import { getStorage, safeKey } from "@/lib/storage";
  */
 
 export async function POST(request: Request) {
-  const guard = await requirePanel();
+  const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
 
   if (!rateLimit(`a-upload:${guard.userId}`, 40, 10 * 60_000)) {

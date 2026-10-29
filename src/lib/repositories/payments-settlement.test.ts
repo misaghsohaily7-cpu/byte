@@ -27,6 +27,9 @@ const h = vi.hoisted(() => {
         const rows = state.subscriptions.filter((row) => row.userId === where.userId && row.status === where.status);
         return where.status === "scheduled" ? rows.sort((a, b) => (b.expiresAt?.getTime() ?? 0) - (a.expiresAt?.getTime() ?? 0))[0] ?? null : rows.find((row) => row.expiresAt === null || row.expiresAt > new Date()) ?? null;
       }),
+      findMany: vi.fn(async ({ where }: { where: { userId: string; status: string; startedAt?: { gte?: Date } } }) => state.subscriptions
+        .filter((row) => row.userId === where.userId && row.status === where.status && (!where.startedAt?.gte || row.startedAt >= where.startedAt.gte))
+        .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime())),
       update: vi.fn(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
         const row = state.subscriptions.find((item) => item.id === where.id)!;
         Object.assign(row, data);
@@ -98,14 +101,18 @@ describe("settlePaymentFromPending", () => {
     h.state.events = [];
   });
 
-  it("activates a successful purchase in a serializable transaction", async () => {
+  it("activates a successful purchase after locking the user in a read-committed transaction", async () => {
     const result = await settlePaymentFromPending("BYTE-ORDER-1", { paid: true, providerRef: "receipt-1" });
     expect(result?.status).toBe("paid");
     expect(h.state.subscriptions).toHaveLength(1);
     expect(h.state.subscriptions[0].status).toBe("active");
     expect((h.state.subscriptions[0].expiresAt as Date).getTime() - (h.state.subscriptions[0].startedAt as Date).getTime()).toBe(30 * 86_400_000);
     expect(h.state.payment?.subscriptionId).toBe("subscription-1");
-    expect(h.db.$transaction.mock.calls[0]?.[1]).toMatchObject({ isolationLevel: "Serializable" });
+    expect(h.db.$transaction.mock.calls[0]?.[1]).toMatchObject({ isolationLevel: "ReadCommitted" });
+    expect(h.tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(h.tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      h.tx.subscription.findFirst.mock.invocationCallOrder[0],
+    );
   });
 
   it("records cancelled and failed outcomes without creating access", async () => {
@@ -135,6 +142,36 @@ describe("settlePaymentFromPending", () => {
     expect(active.expiresAt!.getTime()).toBe(oldExpiry + 30 * 86_400_000);
     expect(h.state.subscriptions).toHaveLength(1);
     expect(h.state.events.map((event) => event.event)).toContain("renewal");
+  });
+
+  it("shifts every queued period when renewing before a multi-tier schedule begins", async () => {
+    const activeExpiry = new Date(Date.now() + 5 * 86_400_000);
+    const firstExpiry = new Date(activeExpiry.getTime() + 30 * 86_400_000);
+    const active = subscription({ expiresAt: activeExpiry });
+    const firstFuture = subscription({
+      id: "scheduled-pro-1",
+      status: "scheduled",
+      planId: "pro-monthly",
+      startedAt: activeExpiry,
+      expiresAt: firstExpiry,
+    });
+    const secondFuture = subscription({
+      id: "scheduled-club-2",
+      status: "scheduled",
+      planId: "club-monthly",
+      startedAt: firstExpiry,
+      expiresAt: new Date(firstExpiry.getTime() + 30 * 86_400_000),
+    });
+    h.state.subscriptions = [active, firstFuture, secondFuture];
+
+    await settlePaymentFromPending("BYTE-ORDER-1", { paid: true, providerRef: "renewal-ref" });
+
+    const shift = 30 * 86_400_000;
+    expect(active.expiresAt!.getTime()).toBe(activeExpiry.getTime() + shift);
+    expect(firstFuture.startedAt.getTime()).toBe(activeExpiry.getTime() + shift);
+    expect(firstFuture.expiresAt!.getTime()).toBe(firstExpiry.getTime() + shift);
+    expect(secondFuture.startedAt.getTime()).toBe(firstExpiry.getTime() + shift);
+    expect(secondFuture.expiresAt!.getTime()).toBe(firstExpiry.getTime() + 2 * shift);
   });
 
   it("schedules a tier change for the end of the active term", async () => {

@@ -18,6 +18,7 @@ import { BookOpen, Eye, EyeOff, Handshake, Heart, House, LockKeyhole, Loader2 } 
 import { useLanguage } from "@/context/language-context";
 import { useSession } from "next-auth/react";
 import { UI } from "@/data/client";
+import { isValidNewPassword } from "@/lib/password-policy";
 import { RetroButton } from "@/components/retro/retro-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -133,7 +134,8 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
         next.identifier = FIELD_ERR_KEYS.identifier;
       }
     }
-    if (password.length < 8) next.password = FIELD_ERR_KEYS.password;
+    if (mode === "register" && !isValidNewPassword(password)) next.password = FIELD_ERR_KEYS.password;
+    if (mode === "login" && password.length === 0) next.password = FIELD_ERR_KEYS.password;
     return next;
   }
 

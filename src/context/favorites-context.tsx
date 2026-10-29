@@ -3,16 +3,16 @@
 /**
  * BYTE favorites — C5-2 shelf, now TYPED and ACCOUNT-AWARE.
  *
- * Storage: `byte:favs:v2` = { recipes, products, articles } (string slug arrays).
- * Decision D: legacy `byte:favs` (a plain string[] of recipe slugs) is
- * auto-upgraded on first read — its slugs land under `recipes`, the old key
- * is removed. Idempotent: a stray legacy key is union-merged, never lost.
+ * Storage: guest and each account have separate typed shelves
+ * (`byte:favs:v2:guest` and `byte:favs:v2:user:<id>`).
+ * Older shared keys are treated as guest data and transferred to the first
+ * account that signs in on this browser, then removed from the guest shelf.
  *
  * Sync policy (union-only, nothing is ever lost):
  * - Signed out → localStorage only (as before).
- * - Sign-in    → one-time per sign-in: server rows ∪ local shelf → written
- *                back to both (flag `byte:sync:favs:<userId>` in
- *                sessionStorage; retried on next load if the fetch failed).
+ * - Sign-in    → one-time per sign-in: server rows ∪ account shelf ∪ guest
+ *                shelf → account shelf and server; a failed request retries
+ *                on the next mount without exposing another account's shelf.
  * - Signed in  → favorites are mirrored as an idempotent desired state.
  *                Writes for the same item are serialized, so a late add
  *                cannot undo a newer remove. Local state remains the
@@ -30,6 +30,13 @@ import {
   type ReactNode,
 } from "react";
 import { useSession } from "next-auth/react";
+import {
+  favoritesStorageKey,
+  GUEST_FAVORITES_STORAGE_KEY,
+  LEGACY_FAVORITES_STORAGE_KEY,
+  LEGACY_TYPED_FAVORITES_STORAGE_KEY,
+  mergeFavoriteShelves,
+} from "@/lib/favorites-storage";
 
 export type FavType = "recipe" | "product" | "article";
 
@@ -38,9 +45,6 @@ export interface FavShelf {
   products: string[];
   articles: string[];
 }
-
-const STORAGE_KEY = "byte:favs:v2";
-const LEGACY_KEY = "byte:favs";
 
 const TYPE_KEYS: Record<FavType, keyof FavShelf> = {
   recipe: "recipes",
@@ -51,8 +55,8 @@ const TYPE_KEYS: Record<FavType, keyof FavShelf> = {
 const EMPTY_SHELF: FavShelf = { recipes: [], products: [], articles: [] };
 
 type Listener = () => void;
-const listeners = new Set<Listener>();
-let cached: FavShelf | null = null;
+const listeners = new Map<string, Set<Listener>>();
+const cached = new Map<string, FavShelf>();
 
 function asSlugs(x: unknown): string[] {
   return Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : [];
@@ -71,53 +75,71 @@ function parseShelf(parsed: unknown): FavShelf | null {
   };
 }
 
-function read(): FavShelf {
-  if (cached) return cached;
+function notify(storageKey: string) {
+  listeners.get(storageKey)?.forEach((listener) => listener());
+}
+
+function read(storageKey: string): FavShelf {
+  const existing = cached.get(storageKey);
+  if (existing) return existing;
   let shelf: FavShelf = { recipes: [], products: [], articles: [] };
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (raw) {
       shelf = parseShelf(JSON.parse(raw)) ?? shelf;
     }
-    /* Decision D — legacy auto-upgrade (union-merge, then drop the old key) */
-    const legacyRaw = localStorage.getItem(LEGACY_KEY);
-    if (legacyRaw) {
-      try {
-        const legacy = asSlugs(JSON.parse(legacyRaw));
-        if (legacy.length > 0) {
-          shelf.recipes = [...new Set([...shelf.recipes, ...legacy])];
+
+    // Old builds stored every signed-in account in one shared key. Keep that
+    // historic shelf as guest data only; never copy it into every account.
+    if (storageKey === GUEST_FAVORITES_STORAGE_KEY) {
+      const oldTypedRaw = localStorage.getItem(LEGACY_TYPED_FAVORITES_STORAGE_KEY);
+      if (oldTypedRaw) {
+        try {
+          shelf = mergeFavoriteShelves(shelf, parseShelf(JSON.parse(oldTypedRaw)) ?? EMPTY_SHELF);
+        } catch {
+          /* unreadable old typed entry — ignore it and continue migration */
         }
-      } catch {
-        /* unreadable legacy entry — ignore */
+        localStorage.removeItem(LEGACY_TYPED_FAVORITES_STORAGE_KEY);
       }
-      localStorage.removeItem(LEGACY_KEY);
+
+      const legacyRaw = localStorage.getItem(LEGACY_FAVORITES_STORAGE_KEY);
+      if (legacyRaw) {
+        try {
+          const legacy = asSlugs(JSON.parse(legacyRaw));
+          if (legacy.length > 0) {
+            shelf.recipes = [...new Set([...shelf.recipes, ...legacy])];
+          }
+        } catch {
+          /* unreadable legacy entry — ignore */
+        }
+        localStorage.removeItem(LEGACY_FAVORITES_STORAGE_KEY);
+      }
     }
   } catch {
-    /* private mode / corrupted v2 — start clean */
+    /* private mode / corrupted storage — start clean */
   }
-  cached = shelf;
+  cached.set(storageKey, shelf);
   return shelf;
 }
 
-function write(next: FavShelf) {
-  cached = next;
+function write(storageKey: string, next: FavShelf) {
+  cached.set(storageKey, next);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(storageKey, JSON.stringify(next));
   } catch {
     /* storage unavailable (private mode) — keep in-memory only */
   }
-  listeners.forEach((l) => l());
+  notify(storageKey);
 }
 
-function subscribe(listener: Listener) {
-  listeners.add(listener);
+function subscribe(storageKey: string, listener: Listener) {
+  const bucket = listeners.get(storageKey) ?? new Set<Listener>();
+  bucket.add(listener);
+  listeners.set(storageKey, bucket);
   return () => {
-    listeners.delete(listener);
+    bucket.delete(listener);
+    if (bucket.size === 0) listeners.delete(storageKey);
   };
-}
-
-function getSnapshot(): FavShelf {
-  return read();
 }
 
 /** Server render (and the ssr:false shell) starts with an empty shelf. */
@@ -125,14 +147,22 @@ function getServerSnapshot(): FavShelf {
   return EMPTY_SHELF;
 }
 
-/* Multi-tab live sync: when ANOTHER tab writes the shelf (or clears it),
-   the storage event fires here — drop the cache so the next read() pulls
+/* Multi-tab live sync: when ANOTHER tab writes a shelf (or clears it),
+   the storage event fires here — drop that cache so the next read() pulls
    the fresh shelf from localStorage, then wake every hook. */
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key !== null && e.key !== STORAGE_KEY && e.key !== LEGACY_KEY) return;
-    cached = null;
-    listeners.forEach((l) => l());
+    if (e.key === null) {
+      cached.clear();
+      for (const key of listeners.keys()) notify(key);
+      return;
+    }
+    const affectedKey =
+      e.key === LEGACY_FAVORITES_STORAGE_KEY || e.key === LEGACY_TYPED_FAVORITES_STORAGE_KEY
+        ? GUEST_FAVORITES_STORAGE_KEY
+        : e.key;
+    cached.delete(affectedKey);
+    notify(affectedKey);
   });
 }
 
@@ -165,12 +195,12 @@ function syncFavoriteState(userId: string, type: FavType, slug: string) {
   const queueKey = `${userId}:${type}:${slug}`;
   const previous = pendingFavoriteWrites.get(queueKey) ?? Promise.resolve();
   const next = previous.catch(() => {}).then(async () => {
-    const on = read()[TYPE_KEYS[type]].includes(slug);
+    const on = read(favoritesStorageKey(userId))[TYPE_KEYS[type]].includes(slug);
     try {
       await apiPost({ mode: "set", type, id: slug, on });
     } catch {
       // Retry with the latest local intent. Do not roll a newer click back.
-      const latestOn = read()[TYPE_KEYS[type]].includes(slug);
+      const latestOn = read(favoritesStorageKey(userId))[TYPE_KEYS[type]].includes(slug);
       await apiPost({ mode: "set", type, id: slug, on: latestOn });
     }
   });
@@ -196,9 +226,15 @@ interface FavoritesValue {
 const FavoritesContext = createContext<FavoritesValue | null>(null);
 
 export function FavoritesProvider({ children }: { children: ReactNode }) {
-  const shelf = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const { data: session, status } = useSession();
   const userId = status === "authenticated" ? session?.user?.id : null;
+  const storageKey = favoritesStorageKey(userId);
+  const subscribeShelf = useCallback(
+    (listener: Listener) => subscribe(storageKey, listener),
+    [storageKey],
+  );
+  const getShelfSnapshot = useCallback(() => read(storageKey), [storageKey]);
+  const shelf = useSyncExternalStore(subscribeShelf, getShelfSnapshot, getServerSnapshot);
   const mergeRanFor = useRef<string | null>(null);
 
   /* ---- one-time union merge on sign-in (per sign-in, per tab) ---- */
@@ -209,7 +245,17 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     void (async () => {
       try {
-        const beforePull = read();
+        const accountKey = favoritesStorageKey(userId);
+        const beforePull = read(accountKey);
+        const guestShelf = read(GUEST_FAVORITES_STORAGE_KEY);
+        // Transfer guest favorites to the first authenticated account that
+        // claims them, then clear the guest shelf so another account on this
+        // device cannot inherit them.
+        const initialLocal = mergeFavoriteShelves(beforePull, guestShelf);
+        if (shelfToItems(guestShelf).length > 0) {
+          write(accountKey, initialLocal);
+          write(GUEST_FAVORITES_STORAGE_KEY, EMPTY_SHELF);
+        }
         const res = await fetch("/api/me/favorites");
         if (!res.ok) throw new Error(`favs_pull_${res.status}`);
         const rows = (await res.json()) as Array<{ contentType: string; contentId: string }>;
@@ -223,7 +269,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
 
         if (cancelled) return;
 
-        const local = read();
+        const local = read(accountKey);
         // A removal made while GET was in flight is newer user intent than
         // the stale server row returned by that GET. Preserve it as a tombstone.
         const removedDuringPull = shelfToItems(beforePull).filter(
@@ -236,7 +282,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
           articles: [...new Set([...serverShelf.articles, ...local.articles])].filter((id) => !removedKeys.has(`article:${id}`)),
         };
 
-        write(union);
+        write(accountKey, union);
 
         // Merge first, then reconcile every row from the response and any
         // in-flight removal to the latest local state using idempotent writes.
@@ -267,9 +313,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const toggleFavorite = useCallback(
     (slug: string, type: FavType = "recipe") => {
       const key = TYPE_KEYS[type];
-      const current = read();
+      const current = read(storageKey);
       const has = current[key].includes(slug);
-      write({
+      write(storageKey, {
         ...current,
         [key]: has ? current[key].filter((s) => s !== slug) : [...current[key], slug],
       });
@@ -277,27 +323,27 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         syncFavoriteState(userId, type, slug);
       }
     },
-    [userId],
+    [storageKey, userId],
   );
 
   const clearAll = useCallback(() => {
-    const prev = read();
-    write({ recipes: [], products: [], articles: [] });
+    const prev = read(storageKey);
+    write(storageKey, EMPTY_SHELF);
     if (userId) {
       void apiPost({ mode: "clear" }).catch(() => {
-        const now = read();
+        const now = read(storageKey);
         // restore only if the shelf is still the cleared one
         if (now.recipes.length === 0 && now.products.length === 0 && now.articles.length === 0) {
-          write(prev);
+          write(storageKey, prev);
         }
       });
     }
-  }, [userId]);
+  }, [storageKey, userId]);
 
   /* Union-import both legacy recipe-only files and the typed v2 shelf. */
   const importFavorites = useCallback(
     (input: string[] | Partial<FavShelf>) => {
-      const current = read();
+      const current = read(storageKey);
       const incoming: FavShelf = Array.isArray(input)
         ? { recipes: input, products: [], articles: [] }
         : {
@@ -318,7 +364,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       };
       const added = addedItems.recipes.length + addedItems.products.length + addedItems.articles.length;
       if (added > 0) {
-        write(merged);
+        write(storageKey, merged);
         if (userId) {
           void apiPost({
             mode: "merge",
@@ -332,7 +378,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       }
       return added;
     },
-    [userId],
+    [storageKey, userId],
   );
 
   const count = shelf.recipes.length + shelf.products.length + shelf.articles.length;

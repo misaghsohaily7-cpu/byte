@@ -24,6 +24,7 @@ import {
 } from "@/lib/editor/publish-blockers";
 import type { UndoBridge } from "@/lib/editor/undo-stack";
 import type { SaveState } from "@/lib/editor/save-state";
+import { RegistryWriteAccessProvider } from "../editor/registry-write-access";
 
 type FamilyRecipe = React.ComponentProps<typeof RecipeEditClient>["recipe"];
 type FullRecipe = React.ComponentProps<typeof RecipeEditor>["initialRecipe"];
@@ -171,20 +172,22 @@ export function RecipeEditShell({
         />
       </div>
       <div hidden={isFamily}>
-        <RecipeEditor
-          initialRecipe={full}
-          embedded
-          forcedTab={builderTab}
-          onDirtyChange={setBuilderDirty}
-          initialRegistries={registries}
-          onPublishGate={setPublishBlockers}
-          onHistoryBridge={registerBuilderHistoryBridge}
-          onHistoryChange={refreshBuilderHistory}
-          onSaveStatusChange={setSaveState}
-          onSaveRetryReady={(retry) => {
-            saveRetryRef.current = retry;
-          }}
-        />
+        <RegistryWriteAccessProvider canWrite={canPublish}>
+          <RecipeEditor
+            initialRecipe={full}
+            embedded
+            forcedTab={builderTab}
+            onDirtyChange={setBuilderDirty}
+            initialRegistries={registries}
+            onPublishGate={setPublishBlockers}
+            onHistoryBridge={registerBuilderHistoryBridge}
+            onHistoryChange={refreshBuilderHistory}
+            onSaveStatusChange={setSaveState}
+            onSaveRetryReady={(retry) => {
+              saveRetryRef.current = retry;
+            }}
+          />
+        </RegistryWriteAccessProvider>
       </div>
     </EditorShell>
   );

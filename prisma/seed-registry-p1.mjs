@@ -100,13 +100,23 @@ export function selectTags(rec, knownSlugs) {
  *  an unverifiable "verified zero", a null is an honest "unknown". */
 export function nutritionOf(rec) {
   const n = rec.nutritionPer100 ?? {};
-  return {
+  const values = {
     caloriesPer100g: n.kcal == null ? null : n.kcal,
     proteinPer100g: n.protein == null ? null : n.protein,
     carbsPer100g: n.carbs == null ? null : n.carbs,
     fatPer100g: n.fat == null ? null : n.fat,
     fiberPer100g: n.fiber == null ? null : n.fiber,
   };
+  // Provenance is optional so old curated rows keep their existing source
+  // when the seed is re-run; audited rows can carry their source and date.
+  if (typeof rec.nutritionSource === "string") {
+    values.nutritionSource = rec.nutritionSource;
+  }
+  if (typeof rec.nutritionUpdatedAt === "string") {
+    const updatedAt = new Date(rec.nutritionUpdatedAt);
+    if (Number.isFinite(updatedAt.getTime())) values.nutritionUpdatedAt = updatedAt;
+  }
+  return values;
 }
 
 const isMainModule = pathToFileURL(process.argv[1]).href === import.meta.url;

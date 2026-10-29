@@ -5,8 +5,7 @@
  * live catalog: slugs that are no longer published are PRUNED on resolve
  * (dropped from storage, never rendered). Line = thumb + bilingual name +
  * editorial unit price + stepper (− qty +, shared AddToCart control) +
- * remove + exact BigInt line total. Subtotal via cart-math (formatToman is
- * the shared formatter). CHECKOUT is deliberately DISABLED — ordering is
+ * remove + exact BigInt line total. Subtotal via cart-math in Rial. CHECKOUT is deliberately DISABLED — ordering is
  * Phase 3B, the card says so honestly. Empty → the shelf doorway.
  */
 
@@ -16,7 +15,7 @@ import { ArrowLeft, ArrowRight, Package, ShoppingBag, Trash2 } from "lucide-reac
 import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product, useContent } from "@/data/client";
-import { formatToman, parsePriceDigits, totalFor } from "@/lib/cart-math";
+import { formatIranianRials, parsePriceRials, totalFor } from "@/lib/cart-math";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { AddToCart } from "@/components/retro/add-to-cart";
 import { useToast } from "@/hooks/use-toast";
@@ -48,10 +47,15 @@ export function CartScreen() {
     .map((item) => {
       const product = bySlug.get(item.slug);
       if (!product) return null; // unpublished → invisible (and pruned above)
-      const unit = parsePriceDigits(product.price_fa ?? product.price_en);
-      return { item, product, unit };
+      const preferredPrice = isFa ? product.price_fa : product.price_en;
+      const fallbackPrice = isFa ? product.price_en : product.price_fa;
+      const hasPreferredPrice = Boolean(preferredPrice?.trim());
+      const priceText = hasPreferredPrice ? preferredPrice! : fallbackPrice?.trim() ? fallbackPrice : "—";
+      const priceIsFa = hasPreferredPrice ? isFa : !isFa;
+      const unit = parsePriceRials(priceText, priceIsFa);
+      return { item, product, unit, priceText };
     })
-    .filter((l): l is { item: (typeof items)[number]; product: Product; unit: bigint | null } =>
+    .filter((l): l is { item: (typeof items)[number]; product: Product; unit: bigint | null; priceText: string } =>
       Boolean(l),
     );
 
@@ -100,10 +104,7 @@ export function CartScreen() {
                 </Link>
               </div>
             ) : (
-              lines.map(({ item, product, unit }) => {
-                const unitPrice = (isFa ? product.price_fa : product.price_en)
-                  ?? (isFa ? product.price_en : product.price_fa)
-                  ?? "—";
+              lines.map(({ item, product, unit, priceText }) => {
                 return (
                   <article
                     key={item.slug}
@@ -138,7 +139,7 @@ export function CartScreen() {
                         </p>
                       )}
                       <p dir="ltr" className="mt-1 font-mono text-[11px] tracking-wider text-ink-soft">
-                        {isFa ? ui.unit_fa : ui.unit_en}: {unitPrice}
+                        {isFa ? ui.unit_fa : ui.unit_en}: {priceText}
                         {unit === null && (
                           <span className="ms-2 text-brand-deep">·</span>
                         )}
@@ -146,14 +147,14 @@ export function CartScreen() {
                     </div>
 
                     {/* stepper (shared control) */}
-                    <AddToCart product={product} />
+                    <AddToCart product={product} showCartLink={false} />
 
                     <div className="text-end">
                       <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                         {t(ui, "line_total_fa")}
                       </p>
                       <p dir="ltr" className={cn("font-mono text-sm font-bold", !unit && "text-ink-soft")}>
-                        {unit === null ? "—" : formatToman(unit * BigInt(item.qty), isFa)}
+                        {unit === null ? "—" : formatIranianRials(unit * BigInt(item.qty), isFa)}
                       </p>
                     </div>
 
@@ -198,7 +199,7 @@ export function CartScreen() {
                 {t(ui, "subtotal_fa")}
               </p>
               <p dir="ltr" className="mt-1 font-mono text-2xl font-bold text-mustard">
-                {lines.length === 0 || (hasUnpriced && subtotal === BigInt(0)) ? "—" : formatToman(subtotal, isFa)}
+                {lines.length === 0 || hasUnpriced ? "—" : formatIranianRials(subtotal, isFa)}
               </p>
               {hasUnpriced && (
                 <p className="mt-2 font-mono text-[9px] uppercase leading-relaxed tracking-widest text-cream/50">

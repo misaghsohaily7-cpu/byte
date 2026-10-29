@@ -57,7 +57,7 @@ export function Footer() {
                   <Link
                     href={verticalPageHref(v.id)}
                     {...c.data}
-                    className="footer-world-link pressable-sm inline-flex h-16 w-full items-center justify-between gap-2 border-2 border-ink bg-surface px-2.5 text-sm font-semibold leading-none text-ink shadow-hard-xs transition-colors hover:bg-[var(--vertical-primary)] hover:text-[var(--vertical-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)]"
+                    className="footer-world-link pressable-sm inline-flex h-16 w-full items-center justify-between gap-2 border-2 border-ink bg-surface px-2.5 text-sm font-semibold leading-none text-ink shadow-hard-xs transition-colors hover:bg-[var(--vertical-primary)] hover:text-[var(--vertical-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   >
                     {isFa ? v.name_fa : v.name_en}
                     <span aria-hidden className={`inline-block size-2.5 shrink-0 border border-ink ${c.bg}`} />

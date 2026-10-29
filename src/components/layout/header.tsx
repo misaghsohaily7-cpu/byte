@@ -63,6 +63,8 @@ function HeaderDropdown({
   description?: { fa: string; en: string };
   className?: string;
 }) {
+  const [dismissed, setDismissed] = useState(false);
+  const triggerRef = useRef<HTMLAnchorElement>(null);
   const dir = isFa ? "rtl" : "ltr";
   const isToolsMenu = navKey === "tools";
   const isVerticalMenu = items.some((item) => item.verticalColor);
@@ -105,8 +107,28 @@ function HeaderDropdown({
   }
 
   return (
-    <div dir={dir} className="group/header-dropdown relative">
+    <div
+      dir={dir}
+      className="group/header-dropdown relative"
+      onPointerEnter={() => setDismissed(false)}
+      onFocusCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDismissed(false);
+      }}
+      onClickCapture={(event) => {
+        const target = event.target;
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !(target instanceof Element)) return;
+        const link = target.closest("a[href]");
+        if (link && link.getAttribute("target") !== "_blank" && !link.hasAttribute("download")) setDismissed(true);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !dismissed) {
+          setDismissed(true);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
       <Link
+        ref={triggerRef}
         href={href}
         aria-label={label}
         aria-current={active ? "page" : undefined}
@@ -125,10 +147,11 @@ function HeaderDropdown({
           className="size-3.5 transition-transform duration-200 group-hover/header-dropdown:rotate-180 group-focus-within/header-dropdown:rotate-180"
         />
       </Link>
-      <div style={{ perspective: "900px" }} className="invisible pointer-events-none fixed inset-x-3 top-[3.25rem] z-[60] mx-auto w-auto max-w-none opacity-0 transition-[opacity,visibility] duration-150 group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100">
+      <div aria-hidden={dismissed || undefined} style={{ perspective: "900px" }} className={cn("invisible pointer-events-none fixed inset-x-3 top-[3.25rem] z-[60] mx-auto w-auto max-w-none opacity-0 transition-[opacity,visibility] duration-150", !dismissed && "group-hover/header-dropdown:pointer-events-auto group-hover/header-dropdown:visible group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:pointer-events-auto group-focus-within/header-dropdown:visible group-focus-within/header-dropdown:opacity-100")}>
         <div className={cn(
           HEADER_DROPDOWN,
-          "origin-top max-h-[calc(100dvh-3.75rem)] w-full overflow-y-auto p-0 transform-gpu -translate-y-1 -rotate-x-2 scale-[0.99] opacity-0 transition-[transform,opacity] duration-200 ease-out group-hover/header-dropdown:translate-y-0 group-hover/header-dropdown:rotate-x-0 group-hover/header-dropdown:scale-100 group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:translate-y-0 group-focus-within/header-dropdown:rotate-x-0 group-focus-within/header-dropdown:scale-100 group-focus-within/header-dropdown:opacity-100 motion-reduce:transform-none motion-reduce:transition-none",
+          "origin-top max-h-[calc(100dvh-3.75rem)] w-full overflow-y-auto p-0 transform-gpu -translate-y-1 -rotate-x-2 scale-[0.99] opacity-0 transition-[transform,opacity] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none",
+          !dismissed && "group-hover/header-dropdown:translate-y-0 group-hover/header-dropdown:rotate-x-0 group-hover/header-dropdown:scale-100 group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:translate-y-0 group-focus-within/header-dropdown:rotate-x-0 group-focus-within/header-dropdown:scale-100 group-focus-within/header-dropdown:opacity-100",
         )} role="group" aria-label={`${label} submenu`}>
           <div className="flex min-h-14 items-center justify-between gap-4 border-b-2 border-ink bg-ink px-4 py-3 text-cream sm:px-6">
             <div className="flex min-w-0 items-center gap-3">

@@ -40,6 +40,7 @@ import { POST as POST_Upload } from "@/app/api/admin/upload/route";
 /* runtime seams (auth session + revalidate scope) */
 vi.mock("@/lib/admin-guard", () => ({
   requirePanel: async () => ({ ok: true, userId: "rail9-admin-id" }),
+  requirePanelOrCreator: async () => ({ ok: true, userId: "rail9-admin-id", role: "admin", isCreator: false, creatorOnly: false }),
   requireAdmin: async () => ({ ok: true, userId: "rail9-admin-id" }),
 }));
 

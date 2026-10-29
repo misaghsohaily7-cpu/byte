@@ -164,11 +164,13 @@ for (const part of PARTS) {
       }
       expect(bad).toEqual([]);
     });
-    it("nutrition, when curated, carries five per-100g keys as numbers (0 honoured)", () => {
+    it("nutrition, when curated, carries explicit numeric values or nulls for every per-100g key", () => {
       for (const r of records) {
         if (r.nutritionPer100 == null) continue;
         for (const k of ["kcal", "protein", "carbs", "fat", "fiber"]) {
-          expect(typeof r.nutritionPer100[k]).toBe("number");
+          expect(Object.hasOwn(r.nutritionPer100, k), `${r.slug}.${k} must be explicit`).toBe(true);
+          const value = r.nutritionPer100[k];
+          expect(value === null || (typeof value === "number" && Number.isFinite(value)), `${r.slug}.${k} must be a finite value or unknown (null)`).toBe(true);
         }
       }
     });
@@ -289,6 +291,17 @@ describe("the pure rules", () => {
     expect(nutritionOf({ nutritionPer100: { carbs: 0.0, fat: 0.0 } })).toMatchObject({
       carbsPer100g: 0,
       fatPer100g: 0,
+    });
+    expect(
+      nutritionOf({
+        nutritionPer100: { kcal: 42 },
+        nutritionSource: "USDA FoodData Central #123",
+        nutritionUpdatedAt: "2026-10-24T12:00:00.000Z",
+      }),
+    ).toMatchObject({
+      caloriesPer100g: 42,
+      nutritionSource: "USDA FoodData Central #123",
+      nutritionUpdatedAt: new Date("2026-10-24T12:00:00.000Z"),
     });
   });
 });

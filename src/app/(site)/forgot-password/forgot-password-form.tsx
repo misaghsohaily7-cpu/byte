@@ -9,16 +9,16 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 /**
- * /forgot-password (R5a) — HONEST flow: no email service exists yet, so the
- * page never claims an email was sent. The reset link is printed to the
- * SERVER LOG (dev.log) and the owner copies it from there. Rate limited
- * 3/hour/email.
+ * /forgot-password (R5a) — no email transport is configured yet. Development
+ * links are logged for local use; production fails closed and never claims
+ * that an email was sent. Rate limited 3/hour/email.
  */
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const production = process.env.NODE_ENV === "production";
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,16 +63,18 @@ export function ForgotPasswordForm() {
         {done ? (
           <div className="space-y-3 border-2 border-leaf-deep bg-surface p-6 shadow-hard">
             <h1 className="font-mono text-sm font-bold uppercase tracking-widest text-leaf-deep" dir="ltr">
-              RESET LINK GENERATED
+              {production ? "REQUEST RECEIVED" : "RESET LINK GENERATED"}
             </h1>
             <p className="text-sm leading-7 text-ink">
-              اگر ایمیل در سیستم ثبت شده باشد، <strong>لینک بازیابی در لاگ سرور ساخته شد</strong>.
-              فعلاً سرویس ایمیلی نداریم — مدیر سایت لینک را از لاگ برمی‌دارد
-              (<code dir="ltr" className="font-mono text-[11px]">dev.log</code>).
+              {production
+                ? "اگر این ایمیل در سیستم ثبت شده باشد، درخواست دریافت شد. سرویس ارسال ایمیل هنوز برای این محیط فعال نشده؛ برای بازیابی رمز با پشتیبانی سایت تماس بگیرید."
+                : <>اگر ایمیل در سیستم ثبت شده باشد، <strong>لینک بازیابی در لاگ سرور ساخته شد</strong>. فعلاً سرویس ایمیلی نداریم — مدیر سایت لینک را از لاگ برمی‌دارد (<code dir="ltr" className="font-mono text-[11px]">dev.log</code>).</>}
             </p>
-            <p className="font-mono text-[10px] leading-relaxed text-ink-soft">
-              لینک ۳۰ دقیقه اعتبار دارد و فقط یک بار قابل استفاده است.
-            </p>
+            {!production && (
+              <p className="font-mono text-[10px] leading-relaxed text-ink-soft">
+                لینک ۳۰ دقیقه اعتبار دارد و فقط یک بار قابل استفاده است.
+              </p>
+            )}
             <Link
               href="/login"
               className="inline-block border-2 border-ink bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
@@ -86,8 +88,9 @@ export function ForgotPasswordForm() {
               FORGOT PASSWORD
             </h1>
             <p className="text-xs leading-6 text-ink-soft">
-              ایمیل حساب را وارد کنید تا لینک بازیابی ساخته شود. لینک ۳۰ دقیقه
-              اعتبار دارد و فقط یک بار کار می‌کند.
+              {production
+                ? "ایمیل حساب را وارد کنید. تا زمان فعال‌شدن ارسال ایمیل، بازیابی خودکار در دسترس نیست و پیام موفقیت فقط برای جلوگیری از افشای وجود حساب نمایش داده می‌شود."
+                : "ایمیل حساب را وارد کنید تا لینک بازیابی ساخته شود. لینک ۳۰ دقیقه اعتبار دارد و فقط یک بار کار می‌کند."}
             </p>
             <div className="space-y-1.5">
               <Label htmlFor="fp-email" className="font-mono text-xs uppercase tracking-wider">

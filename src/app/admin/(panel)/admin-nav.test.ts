@@ -1,8 +1,6 @@
 /**
- * admin-nav.test.ts — Rail E2: pins the EDITOR nav deck against the
- * verified guard matrix. Every editor-nav destination must be an
- * editor-accessible surface (requirePanel API + no admin-only page gate),
- * and the OWNERS group must stay admin-only.
+ * Editor navigation is intentionally limited to recipe authoring. Admin
+ * registries, moderation, imports and user management stay admin-only.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -13,25 +11,21 @@ const chrome = readFileSync(
   "utf8",
 );
 
-/** the E2-widened editor deck from the source of truth */
-const EXPECTED_EDITOR_NAV = [
-  "/admin/content",
-  "/admin/recipes",
-  "/admin/approvals",
-  "/admin/ingredients",
-  "/admin/tags",
-  "/admin/media",
-  "/admin/import",
-];
+const EXPECTED_EDITOR_NAV = ["/admin/recipes"];
 
-describe("Rail E2 — editor nav exposes the hidden lists", () => {
-  it("EDITOR_NAV carries every editor-accessible list", () => {
+describe("Editor nav — least privilege", () => {
+  it("EDITOR_NAV exposes only the recipe-authoring surface", () => {
     for (const href of EXPECTED_EDITOR_NAV) {
       expect(chrome, `${href} missing from EDITOR_NAV`).toContain(`"${href}"`);
     }
+    const setSource = chrome.slice(
+      chrome.indexOf("const EDITOR_NAV"),
+      chrome.indexOf("]);", chrome.indexOf("const EDITOR_NAV")),
+    );
+    expect(setSource.match(/"\/admin\//g)).toHaveLength(1);
   });
 
-  it("admin-only OWNERS destinations never enter the editor set", () => {
+  it("global and moderation surfaces never enter the editor set", () => {
     const setSource = chrome.slice(
       chrome.indexOf("const EDITOR_NAV"),
       chrome.indexOf("]);", chrome.indexOf("const EDITOR_NAV")),
@@ -41,14 +35,12 @@ describe("Rail E2 — editor nav exposes the hidden lists", () => {
     }
   });
 
-  it("each editor-nav API is requirePanel (never requireAdmin)", () => {
-    for (const p of ["recipes", "tags", "media", "import", "ingredients"]) {
-      const api = readFileSync(
-        path.join(process.cwd(), `src/app/api/admin/${p}/route.ts`),
-        "utf8",
-      );
-      expect(api, `${p} API must be requirePanel`).toContain("requirePanel");
-      expect(api, `${p} API must NOT be requireAdmin`).not.toContain("requireAdmin");
-    }
+  it("recipe list and writes use the author-scoped guard", () => {
+    const api = readFileSync(
+      path.join(process.cwd(), "src/app/api/admin/recipes/route.ts"),
+      "utf8",
+    );
+    expect(api).toContain("requirePanelOrCreator");
+    expect(api).toContain("guard.creatorOnly ? { authorId: guard.userId }");
   });
 });

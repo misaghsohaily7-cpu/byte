@@ -41,21 +41,20 @@ describe("creator-only routing allow-list", () => {
     expect(isCreatorAllowedPath("/admin/recipes/abc123/classic/edit")).toBe(true);
   });
 
-  it("7/8. blocks other admin areas (redirected to the creator home)", () => {
+  it("blocks non-admins from global admin areas", () => {
     expect(creatorOnlyRedirect("user", "/admin/users", true)).toBe(CREATOR_HOME);
     expect(creatorOnlyRedirect("user", "/admin/ingredients", true)).toBe(CREATOR_HOME);
     expect(creatorOnlyRedirect("user", "/admin", true)).toBe(CREATOR_HOME);
-    expect(creatorOnlyRedirect("user", "/admin/recipes", true)).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin/recipes", true)).toBeNull();
     expect(creatorOnlyRedirect("user", "/admin/media", true)).toBe(CREATOR_HOME);
   });
 
-  it("never redirects non-influencers, login, or non-admin paths", () => {
-    expect(creatorOnlyRedirect("editor", "/admin/users")).toBeNull();
+  it("keeps admin and auth routes reachable while routing editors away from admin areas", () => {
     expect(creatorOnlyRedirect("admin", "/admin/users")).toBeNull();
     expect(creatorOnlyRedirect("user", "/admin/login", true)).toBeNull();
     expect(creatorOnlyRedirect("user", "/recipes/foo", true)).toBeNull();
     expect(creatorOnlyRedirect(null, "/admin/users")).toBeNull();
-    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBeNull();
+    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBe("/admin/recipes");
   });
 
   it("does not redirect a creator-only account already on an allowed path", () => {
@@ -64,11 +63,14 @@ describe("creator-only routing allow-list", () => {
     expect(creatorOnlyRedirect("user", "/admin/recipes/x/edit", true)).toBeNull();
   });
 
-  it("routes creator-only accounts into the studio while allowing creator-enabled editors to use the full panel", () => {
+  it("routes editors to recipe authoring and creator-enabled editors to their own studio", () => {
     expect(navModeFor("user", true)).toBe("creator");
     expect(creatorOnlyRedirect("user", "/admin/users", true)).toBe(CREATOR_HOME);
     expect(creatorOnlyRedirect("user", "/admin/creator", true)).toBeNull();
-    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBeNull();
+    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBe("/admin/recipes");
+    expect(creatorOnlyRedirect("editor", "/admin", false)).toBe("/admin/recipes");
+    expect(creatorOnlyRedirect("editor", "/admin/recipes", false)).toBeNull();
+    expect(creatorOnlyRedirect("editor", "/admin/creator", true)).toBeNull();
     expect(navModeFor("editor", true)).toBe("editor");
   });
 });

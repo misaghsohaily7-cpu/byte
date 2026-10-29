@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { randomBytes } from "crypto";
 import { usernameSchema } from "@/lib/username";
+import { isValidNewPassword } from "@/lib/password-policy";
 import { requireAdmin } from "@/lib/admin-guard";
 import {
   CREATABLE_ROLES,
@@ -51,7 +52,7 @@ const createSchema = z.object({
   /* Account access role is independent from creator participation. */
   role: z.enum(CREATABLE_ROLES),
   creatorEnabled: z.boolean().optional().default(false),
-  password: z.string().min(8).max(72).optional(),
+  password: z.string().refine(isValidNewPassword).optional(),
 });
 
 /** Strong auto-generated password (16 base64url chars ≈ 96 bits). */
@@ -76,11 +77,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const generatedPassword = parsed.data.password ? null : generatePassword();
-    const password = parsed.data.password?.trim() ?? generatedPassword;
-    if (!password || password.length < 8) {
-      return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-    }
+    const password = parsed.data.password ?? generatePassword();
+    const generatedPassword = parsed.data.password ? null : password;
 
     const user = await createUserAdmin({
       email: parsed.data.email.trim().toLowerCase(),

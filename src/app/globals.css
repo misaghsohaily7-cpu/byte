@@ -189,6 +189,9 @@
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
+  --color-breadcrumb-bg: #211a12;
+  --color-breadcrumb-text: #fffdf6;
+  --color-breadcrumb-muted: #b8a99a;
   /* CRUMB art (D1 six-color palette): ink · crust · bread · mustard ·
      leaf · brand. "bread" is the sprite interior — fixed bright, named
      for the art so PixelCrumb documents all six. */
@@ -442,16 +445,17 @@ html[lang="fa"] {
   --color-surface: #332c25;
   --color-surface-dim: #3d342b;
   --color-ink: #cfc4b4;
-  --color-frame: #685b4d;
+  /* Essential outlines must remain visible against the warm cocoa panels. */
+  --color-frame: #92816e;
   --color-ink-soft: #aa9d8b;
   --color-line: #51463b;
-  --color-brand: #d97964;
-  --color-brand-deep: #d97964;
+  --color-brand: #e29a87;
+  --color-brand-deep: #e29a87;
   --color-mustard: #d8aa49;
-  --color-leaf: #6b9f79;
-  --color-leaf-deep: #5f9470;
-  --color-crust: #b18b68;
-  --color-olive: #a19c65;
+  --color-leaf: #93bd9d;
+  --color-leaf-deep: #93bd9d;
+  --color-crust: #c99a6e;
+  --color-olive: #b7b56a;
 
   /* warm night accent — the amber that replaced phosphor */
   --color-amber: #d5aa5a;
@@ -459,6 +463,10 @@ html[lang="fa"] {
   --color-panel-dark: #332c25;
   --color-panel-text: #cfc4b4;
   --color-panel-muted: #aa9d8b;
+  --color-breadcrumb-bg: #29241f;
+  --color-breadcrumb-text: #cfc4b4;
+  --color-breadcrumb-muted: #aa9d8b;
+  --color-vertical-muted-text: #cfc4b4;
 
   /* the warm near-black, constant under the token flip — used by the
      contrast repairs below (dark text on bright warm fills) */
@@ -527,6 +535,30 @@ html[data-theme="dark"] .public-shell .byte-page-loading-cursor,
 html[data-theme="dark"] .public-shell .coffee-ratio-slider::-webkit-slider-thumb,
 html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
   box-shadow: 2px 2px 0 #1d1915;
+}
+
+/* Breadcrumbs use a deliberately dark rail in both themes. Links, separators,
+   current page and world-colored hover states each keep readable contrast. */
+.byte-breadcrumb {
+  background-color: var(--color-breadcrumb-bg);
+  color: var(--color-breadcrumb-text);
+}
+.byte-breadcrumb > ol > li > a,
+.byte-breadcrumb > ol > li > ol > li > a {
+  color: var(--color-breadcrumb-text);
+}
+.byte-breadcrumb li > span:not([aria-current="page"]) {
+  color: var(--color-breadcrumb-muted);
+}
+.byte-breadcrumb [aria-current="page"] {
+  color: var(--color-mustard);
+}
+.byte-breadcrumb a:hover,
+.byte-breadcrumb a:focus-visible {
+  color: var(--vertical-on-dark);
+}
+html[data-theme="dark"] .public-shell .byte-breadcrumb {
+  border-color: var(--color-frame);
 }
 
 /* ------------------------------------------------------------------ */
@@ -622,7 +654,7 @@ html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
 }
 [data-vertical="brand"] {
   --vertical-primary: #e8432d;
-  --vertical-text: #fffdf6;
+  --vertical-text: #1a1612;
   --vertical-accent: #ff7a5c;
   --vertical-muted: #fde4de;
 }
@@ -634,7 +666,7 @@ html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
 }
 [data-vertical="leaf"] {
   --vertical-primary: #2e9c5c;
-  --vertical-text: #fffdf6;
+  --vertical-text: #1a1612;
   --vertical-accent: #5cc284;
   --vertical-muted: #e3f6ec;
 }
@@ -645,14 +677,14 @@ html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
   --vertical-muted: #e5f2f7;
 }
 [data-vertical="olive"] {
-  --vertical-primary: #7e7c3f;
+  --vertical-primary: #6f6f38;
   --vertical-text: #fffdf6;
   --vertical-accent: #a3a15b;
   --vertical-muted: #f3f2e2;
 }
 [data-vertical="cooking"] {
-  --vertical-primary: #c65d3e; /* Phase 1.2 terracotta */
-  --vertical-text: #fffdf6;
+  --vertical-primary: #cb6345; /* terracotta tuned for dark text contrast */
+  --vertical-text: #1a1612;
   --vertical-accent: #e08a6b;
   --vertical-muted: #fae9e2;
 }
@@ -662,6 +694,9 @@ html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
   --vertical-accent: #b5d984;
   --vertical-muted: #eef7dd;
 }
+
+/* Muted world panels stay soft; their labels use a separately paired ink. */
+:root { --color-vertical-muted-text: var(--color-ink); }
 
 /* D5 — TEXT-ON-DARK variant: a light-enough accent to pass WCAG AA on the
    dark ink bar (header active/hover). crust is lightened (its base accent
@@ -678,9 +713,8 @@ html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
 [data-vertical="cooking"] { --vertical-on-dark: #e08a6b; }
 [data-vertical="health"]  { --vertical-on-dark: #b5d984; }
 
-/* dark scope: bright warm/green fills keep light-mode text intent (the
-   same discipline as the contrast repairs above) — dark ink on the fill,
-   muted tint dark-shaded so var chips don't glare */
+/* dark scope: keep readable foregrounds on bright world fills and shade
+   muted surfaces to suit the warm night palette. */
 [data-theme="dark"] [data-vertical="mustard"],
 [data-theme="dark"] [data-vertical="cooking"],
 [data-theme="dark"] [data-vertical="health"] {
@@ -762,10 +796,10 @@ html[data-theme="dark"][data-vertical="health"],
   --vertical-on-dark: #b5d28d;
 }
 
-/* the page-wide accent surfaces (set data-vertical on <html> via the
-   shell sync): focus ring follows the active world */
+/* Neutral focus indicators stay visible on every world color in either theme. */
 [data-vertical]:not([data-vertical="none"]) :focus-visible {
-  outline-color: var(--vertical-primary);
+  outline-color: var(--color-ink);
+  --tw-ring-color: var(--color-ink);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1115,6 +1149,21 @@ html[data-byte-page-loading="true"] *::after {
   ::-webkit-scrollbar-thumb {
     background: var(--color-frame);
     border: 2px solid var(--color-surface-dim);
+  }
+
+  /* A small pixel-style greeting when the homepage mascot is hovered. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .home-about-crumb:hover .home-about-crumb-mascot {
+      animation: home-crumb-greeting 800ms ease-in-out;
+      transform-origin: center bottom;
+    }
+  }
+  @keyframes home-crumb-greeting {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    20% { transform: translateY(-9px) rotate(-9deg); }
+    40% { transform: translateY(0) rotate(6deg); }
+    60% { transform: translateY(-5px) rotate(8deg); }
+    80% { transform: translateY(0) rotate(-4deg); }
   }
 
   /* Homepage card shelves: free scrolling and a mascot progress indicator. */
@@ -1860,3 +1909,7 @@ select:disabled {
     transition-duration: 0.01ms;
   }
 }
+[data-registry-write-access="false"] .registry-write-only {
+  display: none !important;
+}
+

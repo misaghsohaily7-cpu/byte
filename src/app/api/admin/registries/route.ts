@@ -3,7 +3,7 @@ import { requirePanel } from "@/lib/admin-guard";
 import { getRegistries } from "@/lib/repositories/recipes";
 
 /**
- * GET /api/admin/registries (R4b-1) — editor pickers bundle:
+ * GET /api/admin/registries (R4b-1) — admin editor pickers bundle:
  * verticals, tags, ingredients (with waterFactor), recipes/articles/products
  * light lists (related pickers). API-call scope — 6 queries per call, never
  * counted against a page render.

@@ -32,16 +32,30 @@ function googleProvider() {
 
 /**
  * Google is an optional identity provider, while BYTE's authorization model
- * is rooted in the local User table. Link by verified email and always
- * preserve an existing local role; a new OAuth account starts as a reader.
+ * is rooted in the local User table. A verified Google address may create a
+ * Google-only account or return to one, but it must never attach to an
+ * existing password account: BYTE has no explicit account-linking flow.
  */
 async function resolveGoogleUser(email: string, name: string | null, image: string | null) {
-  return db.user.upsert({
-    where: { email },
-    update: {},
-    create: { email, name, avatar: image, role: "user" },
-    select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true },
-  });
+  const select = { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true, passwordHash: true } as const;
+  const existing = await db.user.findUnique({ where: { email }, select });
+  if (existing) {
+    if (!existing.isActive || existing.passwordHash) return null;
+    return existing;
+  }
+
+  try {
+    return await db.user.create({
+      data: { email, name, avatar: image, role: "user" },
+      select,
+    });
+  } catch (error) {
+    // A credentials signup can race the first Google sign-in. Re-read the
+    // unique email row and fail closed if the winner is a password account.
+    if ((error as { code?: string }).code !== "P2002") throw error;
+    const raced = await db.user.findUnique({ where: { email }, select });
+    return raced && raced.isActive && !raced.passwordHash ? raced : null;
+  }
 }
 
 export const authOptions: NextAuthOptions = {
@@ -102,7 +116,7 @@ export const authOptions: NextAuthOptions = {
       const email = user.email?.trim().toLowerCase();
       if (!email || verifiedProfile?.email_verified !== true) return false;
       const local = await resolveGoogleUser(email, user.name ?? null, user.image ?? null);
-      return local.isActive;
+      return Boolean(local?.isActive);
     },
     async jwt({ token, user, account, trigger, session }) {
       if (user) {
@@ -111,15 +125,16 @@ export const authOptions: NextAuthOptions = {
           const local = email
             ? await db.user.findUnique({
                 where: { email },
-              select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true },
+              select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true, passwordHash: true },
               })
             : null;
-          token.id = local?.isActive ? local.id : "";
-          token.role = local?.isActive ? local.role : "user";
-          token.creatorEnabled = local?.isActive ? (local.creatorEnabled || local.role === "influencer") : false;
-          token.sver = local?.isActive ? local.sessionVersion : -1;
-          token.username = local?.isActive ? local.username : null;
-          token.usernameRequired = Boolean(local?.isActive && !local.username);
+          const validGoogleOnlyAccount = local?.isActive && !local.passwordHash;
+          token.id = validGoogleOnlyAccount ? local.id : "";
+          token.role = validGoogleOnlyAccount ? local.role : "user";
+          token.creatorEnabled = validGoogleOnlyAccount ? (local.creatorEnabled || local.role === "influencer") : false;
+          token.sver = validGoogleOnlyAccount ? local.sessionVersion : -1;
+          token.username = validGoogleOnlyAccount ? local.username : null;
+          token.usernameRequired = Boolean(validGoogleOnlyAccount && !local.username);
           token.identityProvider = "google";
         } else {
           token.id = user.id;

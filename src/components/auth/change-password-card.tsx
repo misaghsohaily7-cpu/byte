@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
+import { isValidNewPassword } from "@/lib/password-policy";
 
 /**
  * ChangePasswordCard (R5a) — shared by /me and /admin/settings.
@@ -34,7 +35,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (next.length < 8) {
+    if (!isValidNewPassword(next)) {
       setError(isFa ? ui.password_min_error_fa : ui.password_min_error_en);
       return;
     }
@@ -47,7 +48,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       const res = await fetch("/api/auth/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword: current, newPassword: next.trim() }),
+        body: JSON.stringify({ currentPassword: current, newPassword: next }),
       });
       const data = (await res.json()) as { error?: string; message_fa?: string; message_en?: string };
       if (res.ok) {

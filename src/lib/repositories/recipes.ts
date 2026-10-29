@@ -6,6 +6,7 @@ import { pruneDefaultGroups } from "@/lib/schemas/ingredient";
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 import { isRecipePublished, recipePublishBlockers } from "@/lib/recipe-publish-gate";
 import { sanitizeGuidedSteps } from "@/lib/schemas/content-json";
+import { registryPickerScope } from "@/lib/registry-picker-scope";
 
 /**
  * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
@@ -1600,7 +1601,10 @@ export type RegistryBundle = {
   productsLight: { id: string; slug: string; nameFa: string; nameEn: string }[];
 };
 
-export async function getRegistries(): Promise<RegistryBundle> {
+export async function getRegistries(options: { authorId?: string } = {}): Promise<RegistryBundle> {
+  // A recipe author gets public related content plus their own drafts. Shared
+  // taxonomy still needs to be available to assemble a recipe.
+  const scope = registryPickerScope(options.authorId);
   const [verticals, tags, ingredients, recipesLight, articlesLight, productsLight] =
     await Promise.all([
       db.vertical.findMany({
@@ -1652,14 +1656,17 @@ export async function getRegistries(): Promise<RegistryBundle> {
           })),
         ),
       db.recipe.findMany({
+        ...(scope.recipes ? { where: scope.recipes } : {}),
         orderBy: { createdAt: "asc" },
         select: { id: true, slug: true, titleFa: true, titleEn: true },
       }),
       db.article.findMany({
+        ...(scope.articles ? { where: scope.articles } : {}),
         orderBy: { createdAt: "asc" },
         select: { id: true, slug: true, titleFa: true, titleEn: true },
       }),
       db.product.findMany({
+        ...(scope.products ? { where: scope.products } : {}),
         orderBy: { createdAt: "asc" },
         select: { id: true, slug: true, nameFa: true, nameEn: true },
       }),

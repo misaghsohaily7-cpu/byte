@@ -107,12 +107,17 @@ export function HomeCardRail({ children, label, isFa, allHref, allLabel }: HomeC
     const gap = Number.parseFloat(getComputedStyle(rail).columnGap) || 0;
     const cardsPerPage = Math.max(1, Math.floor((rail.clientWidth + gap) / (cardWidth + gap)));
     const nextIndex = direction === "next"
-      ? firstVisible + cardsPerPage
+      ? Math.min(cards.length - 1, firstVisible + cardsPerPage)
       : Math.max(0, firstVisible - cardsPerPage);
     const target = cards[nextIndex];
     if (!target || target === firstCard) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest", inline: "start" });
+    const targetRect = target.getBoundingClientRect();
+    const style = getComputedStyle(rail);
+    const delta = isFa
+      ? targetRect.right - (railRect.right - (Number.parseFloat(style.paddingRight) || 0))
+      : targetRect.left - (railRect.left + (Number.parseFloat(style.paddingLeft) || 0));
+    rail.scrollBy({ left: delta, behavior: reducedMotion ? "auto" : "smooth" });
   }
 
   const progressStyle = {

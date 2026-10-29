@@ -199,7 +199,7 @@ export function GroupBlock({
             onChange={(e) => onCreateName(e.target.value)}
             placeholder="…or new name (creates)"
             aria-label={`new ${groupKey} ingredient name`}
-            className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+            className="registry-write-only h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
           />
         )}
         <Button
@@ -402,7 +402,7 @@ export function FlatFormulaRows({
             onChange={(e) => onCreateName(e.target.value)}
             placeholder="…or new name (creates)"
             aria-label="new formula ingredient name"
-            className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+            className="registry-write-only h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
           />
         )}
         <Button

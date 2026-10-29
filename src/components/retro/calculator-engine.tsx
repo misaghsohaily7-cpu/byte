@@ -1653,7 +1653,7 @@ function GeneralCalculatorEngine({
                   </dl>
                   {outcome.waterStatus === "usable-range" && <a
                     href={`/tools/ice-water?targetTemperature=${encodeURIComponent(String(outcome.waterTemp))}&unit=${outcome.unit}`}
-                    className="pressable-sm mt-4 inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-[var(--vertical-primary)] px-4 py-2 text-sm font-bold shadow-hard-sm hover:bg-mustard"
+                    className="pressable-sm mt-4 inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-[var(--vertical-primary)] px-4 py-2 text-sm font-bold text-[var(--vertical-text)] shadow-hard-sm hover:bg-mustard"
                   >
                     {isFa ? "انتقال دمای آب به محاسبهٔ آب و یخ" : "Use this target in the ice-water calculator"}
                     {isFa ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}

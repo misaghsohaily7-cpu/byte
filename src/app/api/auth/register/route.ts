@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { rateLimit } from "@/lib/rate-limit";
 import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals";
 import { usernameSchema } from "@/lib/username";
+import { isValidNewPassword } from "@/lib/password-policy";
 
 /**
  * POST /api/auth/register — BYTE.ID account creation (C5-1).
@@ -20,10 +21,10 @@ import { usernameSchema } from "@/lib/username";
  */
 
 const registerSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email().max(254),
   username: usernameSchema,
   name: z.string().trim().min(2).max(40),
-  password: z.string().min(8).max(72),
+  password: z.string().refine(isValidNewPassword),
   /* I7 — optional referral code (attaches the first verified referrer only) */
   ref: z.string().trim().max(32).optional(),
 });

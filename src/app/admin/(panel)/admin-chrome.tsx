@@ -114,19 +114,10 @@ const CREATOR_NAV: NavItem[] = [
 ];
 
 /**
- * P2/Rail-E2 — the editor-accessible subset (every entry is a requirePanel
- * route, never requireAdmin). OWNERS + per-type Articles/Products lists stay
- * admin-only in the nav.
+ * Editors can author recipes, but only admins can use global registries,
+ * moderation, imports, or other content management areas.
  */
-const EDITOR_NAV = new Set([
-  "/admin/content",
-  "/admin/recipes",
-  "/admin/approvals",
-  "/admin/ingredients",
-  "/admin/tags",
-  "/admin/media",
-  "/admin/import",
-]);
+const EDITOR_NAV = new Set(["/admin/recipes"]);
 
 /**
  * PendingBadge (R5a item 4) — hidden-comment count next to the Comments
@@ -361,7 +352,7 @@ export function AdminChrome({
      Creator-only accounts get the creator deck; creator-enabled staff also see it. */
   const mode = navModeFor(role, creatorEnabled);
   const isCreator = mode === "creator";
-  const approvalCounts = useApprovalCounts(!isCreator);
+  const approvalCounts = useApprovalCounts(role === "admin");
   return (
     <div
       dir="ltr"

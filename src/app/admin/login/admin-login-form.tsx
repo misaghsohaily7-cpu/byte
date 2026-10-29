@@ -12,11 +12,8 @@ import { Label } from "@/components/ui/label";
 /**
  * /admin/login form (R4a) — utilitarian, LTR, same design tokens.
  *
- * Owner-input hygiene (Task 32/32-c lineage): the password is TRIMMED
- * before submit and the eye toggle is one click away — the two failure
- * modes that parked the owner login (invisible trailing space, unread
- * password) are structurally removed on the admin surface. The public
- * /login is untouched.
+ * Passwords are submitted exactly as entered, matching registration,
+ * password changes and recovery. The eye toggle helps inspect pasted input.
  */
 export function AdminLoginForm({ notice }: { notice?: string }) {
   const router = useRouter();
@@ -33,7 +30,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
     const res = await signIn("credentials", {
       redirect: false,
       identifier: identifier.trim(),
-      password: password.trim(),
+      password,
     });
     setBusy(false);
     if (res?.ok) {

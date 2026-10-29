@@ -247,8 +247,7 @@ export function HomeDynamicSections({
       <section data-reveal aria-label={t(aboutUi, "title")} className="border-b-2 border-ink bg-surface">
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-12 sm:px-6 md:grid-cols-[minmax(0,1.35fr)_minmax(15rem,0.65fr)] md:py-14">
           <div className="relative overflow-hidden border-2 border-ink border-s-4 border-s-brand bg-cream p-6 shadow-hard sm:p-8">
-            <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">ABOUT.BYTE</p>
-            <h2 className="mt-2 font-display text-2xl font-bold sm:text-3xl">{t(aboutUi, "title")}</h2>
+            <h2 className="font-display text-2xl font-bold sm:text-3xl">{t(aboutUi, "title")}</h2>
             <p className="body-fa mt-4 max-w-[62ch] text-sm leading-7 text-ink-soft sm:text-base sm:leading-8">
               {t(aboutUi, "lede")}
             </p>
@@ -261,8 +260,8 @@ export function HomeDynamicSections({
               </RetroButton>
             </div>
           </div>
-          <div className="flex min-h-52 flex-col items-center justify-center gap-4 border-2 border-ink bg-ink p-6 text-center text-cream shadow-hard sm:min-h-64">
-            <PixelCrumb size={104} />
+          <div className="home-about-crumb flex min-h-52 flex-col items-center justify-center gap-4 border-2 border-ink bg-ink p-6 text-center text-cream shadow-hard sm:min-h-64">
+            <PixelCrumb size={104} className="home-about-crumb-mascot" />
             <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-mustard">
               FOOD × CULTURE × SYSTEMS
             </p>
@@ -295,10 +294,7 @@ export function HomeNewsletter() {
         <div className="border-2 border-ink bg-ink p-6 text-cream shadow-hard sm:p-10">
           <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
             <div>
-              <span aria-hidden className="inline-block border-2 border-mustard px-2 py-1 font-pixel text-[9px] leading-none text-mustard">
-                {ui.news_badge}
-              </span>
-              <h2 className="mt-3 font-display text-2xl font-bold sm:text-3xl">{t(ui, "news_title")}</h2>
+              <h2 className="font-display text-2xl font-bold sm:text-3xl">{t(ui, "news_title")}</h2>
               <p className="body-fa mt-2 max-w-[55ch] text-muted-on-dark">{t(ui, "news_text")}</p>
             </div>
             <form onSubmit={onSubscribe} className="flex w-full max-w-md gap-3 md:w-auto">

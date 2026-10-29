@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getAdminVariationForEdit } from "@/lib/repositories/recipes";
 import { getRegistries } from "@/lib/repositories/recipes";
 import { listAuthors } from "@/lib/repositories/users";
@@ -27,11 +27,14 @@ export default async function VariationEditPage({
 }) {
   const { id: recipeSlug, variation: variationSlug } = await params;
   const guard = await requireRecipeAuthor(recipeSlug);
-  if (!guard.ok) redirect("/admin/creator");
+  if (!guard.ok) notFound();
   const found = await getAdminVariationForEdit(recipeSlug, variationSlug);
   if (!found) redirect(`/admin/recipes/${encodeURIComponent(recipeSlug)}/edit`);
 
-  const [registries, authors] = await Promise.all([getRegistries(), listAuthors()]);
+  const [registries, authors] = await Promise.all([
+    getRegistries(guard.creatorOnly ? { authorId: guard.userId } : undefined),
+    guard.creatorOnly ? Promise.resolve([]) : listAuthors(),
+  ]);
 
   return (
     <div className="space-y-4" dir="ltr">

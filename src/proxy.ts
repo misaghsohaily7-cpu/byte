@@ -53,11 +53,13 @@ export async function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-request-id", id);
 
-  /* CREATOR-ONLY ROUTING GUARD. Creator-only accounts may reach /admin/creator
-     and the recipe authoring surfaces; every other /admin path bounces to the
-     creator home. The panel APIs stay gated by the live-role require* guards
-     (JWT role can be stale — this is UX routing, not the security boundary). */
+  /* Non-admin author routing is an early UX gate. Admins can reach all panel
+     routes; editors and creator-enabled accounts are limited to recipe work.
+     The live-role layout and API guards remain the security boundary. */
   const pathname = request.nextUrl.pathname;
+  // Overwrite any client-supplied value: server layouts use this trusted
+  // request path with the LIVE database role to close stale-JWT page leaks.
+  headers.set("x-byte-pathname", pathname);
   if (pathname.startsWith("/admin")) {
     const token = await getToken({
       req: request,

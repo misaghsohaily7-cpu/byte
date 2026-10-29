@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { isValidNewPassword } from "@/lib/password-policy";
 
 /**
  * /reset-password?token=… (R5a) — new password form. Single-use token is
@@ -26,7 +27,7 @@ function ResetForm() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (password.trim().length < 8) {
+    if (!isValidNewPassword(password)) {
       setError("رمز جدید حداقل ۸ کاراکتر است.");
       return;
     }

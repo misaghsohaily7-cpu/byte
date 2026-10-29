@@ -39,10 +39,7 @@ export function ProductCard({ product }: { product: Product }) {
       className="product-card group relative flex flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <Link href={`/shop/${product.slug}`} aria-label={isFa ? product.name_fa : product.name_en}>
-        <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
-          <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
-            {(product.sku ?? product.slug).toUpperCase()}.SKU
-          </span>
+        <div className="flex items-center justify-end border-b-2 border-ink bg-ink px-3 py-2">
           <VerticalPixelMark />
         </div>
         <div
@@ -53,7 +50,7 @@ export function ProductCard({ product }: { product: Product }) {
             aria-hidden
             className="h-14 w-14 text-[var(--vertical-primary)] transition-transform group-hover:scale-110"
           />
-          <span dir="rtl" className="ms-2 max-w-[16ch] font-mono text-[9px] uppercase tracking-widest text-[var(--vertical-text)] opacity-70">
+          <span dir="rtl" className="ms-2 max-w-[16ch] font-mono text-[9px] uppercase tracking-widest text-[var(--color-vertical-muted-text)]">
             {(product.vertical && getVerticalDisplayName(product.vertical, isFa ? "fa" : "en")) || ""}
           </span>
         </div>

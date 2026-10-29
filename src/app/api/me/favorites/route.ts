@@ -141,18 +141,20 @@ export async function POST(request: Request) {
         return NextResponse.json({ ok: true });
       }
       case "merge": {
-        /* SQLite createMany has no skipDuplicates — union-add via per-item
-           findUnique/create on the unique triple (items ≤ 500, local DB) */
-        for (const item of data.items) {
-          const where = {
-            userId_contentType_contentId: { userId, contentType: item.type, contentId: item.id },
-          };
-          const existing = await db.favorite.findUnique({ where });
-          if (!existing) {
-            await db.favorite.create({
-              data: { userId, contentType: item.type, contentId: item.id },
-            });
-          }
+        /* PostgreSQL supports skipDuplicates: one bulk insert is safe under
+           concurrent sign-ins because the unique key is enforced in the DB. */
+        const uniqueItems = [
+          ...new Map(data.items.map((item) => [`${item.type}\u0000${item.id}`, item])).values(),
+        ];
+        if (uniqueItems.length) {
+          await db.favorite.createMany({
+            data: uniqueItems.map((item) => ({
+              userId,
+              contentType: item.type,
+              contentId: item.id,
+            })),
+            skipDuplicates: true,
+          });
         }
         const rows = await db.favorite.findMany({
           where: { userId },

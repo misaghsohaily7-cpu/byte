@@ -735,7 +735,7 @@ export function BakeryBuilder({
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder="…or new name (creates)"
                       aria-label="new formula ingredient name"
-                      className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+                      className="registry-write-only h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
                     />
                   )}
                   <Button variant="outline" onClick={() => void addRow()} className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">

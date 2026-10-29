@@ -40,14 +40,25 @@ describe("POST /api/auth/change-password", () => {
     const response = await POST(new Request("http://byte.test/api/auth/change-password", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ currentPassword: "old-password", newPassword: "new-password" }),
+      body: JSON.stringify({ currentPassword: "old-password", newPassword: "  new-password  " }),
     }));
 
     expect(response.status).toBe(200);
     expect(harness.changeUserPassword).toHaveBeenCalledWith(
       "user-1",
       "old-password",
-      "new-password",
+      "  new-password  ",
     );
+  });
+
+  it("rejects whitespace-only new passwords", async () => {
+    const response = await POST(new Request("http://byte.test/api/auth/change-password", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ currentPassword: "old-password", newPassword: "        " }),
+    }));
+
+    expect(response.status).toBe(400);
+    expect(harness.changeUserPassword).not.toHaveBeenCalled();
   });
 });

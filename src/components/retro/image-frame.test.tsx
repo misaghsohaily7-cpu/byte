@@ -26,4 +26,17 @@ describe("D1 — ImageFrame label opt-in", () => {
     expect(html).not.toContain("<img");
     expect(html).not.toContain("X.SVG");
   });
+
+  it("uses responsive Next image variants for local raster images", () => {
+    const html = renderToString(<ImageFrame src="/uploads/pizza.webp" alt="pizza" />);
+    expect(html).toContain("/_next/image?");
+    expect(html).toContain("srcSet=");
+    expect(html).toContain("sizes=\"(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw\"");
+  });
+
+  it("keeps external images on the native image path without a remote optimizer", () => {
+    const html = renderToString(<ImageFrame src="https://images.example.test/pizza.webp" alt="pizza" />);
+    expect(html).toContain('src="https://images.example.test/pizza.webp"');
+    expect(html).not.toContain("/_next/image?");
+  });
 });

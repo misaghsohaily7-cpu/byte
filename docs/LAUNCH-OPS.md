@@ -8,7 +8,8 @@ This checklist is the release record for the first public launch. A green local 
 - `ANALYTICS_SALT` must be at least 32 characters and generated independently of passwords, auth secrets, and other deployments. Production analytics skips writes if the salt is missing; the app environment validator also fails startup.
 - Query logging is off by default. Set `BYTE_LOG_PRISMA_QUERIES=1` only in a controlled diagnostic environment; query output may reveal submitted values. Seed scripts must use an explicitly supplied runtime `DATABASE_URL` in preference to `.env`, and DB-backed tests/seeds belong on isolated databases only.
 - Creator analytics `uniqueVisitors` is the sum of unique session hashes per content entity and UTC day. A visitor who views both a creator page and a recipe can count once for each page that day; it is not a catalogue-wide person count.
-- Probe `GET /api/health` from the deployment monitor. `200 {"status":"ok"}` means the process can query Postgres; `503 {"status":"unavailable"}` is a readiness failure. The response deliberately excludes connection details.
+- Probe `GET /api/health/live` for process liveness. It returns `200 {"status":"ok"}` without contacting dependencies, so a database outage does not make a running process look dead.
+- Probe `GET /api/health` for readiness. `200 {"status":"ok"}` means the process can query Postgres; `503 {"status":"unavailable"}` is a readiness failure. The response deliberately excludes connection details. This probe does not verify payments, media storage, email, or jobs; monitor those separately once their providers are selected.
 - Configure the TLS-terminating proxy to overwrite `X-Forwarded-Proto` with the actual scheme and send traffic to the app only from the trusted network. Set `NEXTAUTH_URL` to the canonical HTTPS origin. Verify HTTPS redirect, certificate renewal, HSTS, security headers, and direct-upstream isolation from outside the deployment network.
 - Club remains off for launch one. Do not set `gating_enabled=1` until guest and active-member checks pass on recipe family, variation, writer/partner projections, JSON-LD, Cook Mode, and cached site snapshots. Guest response bodies must not contain the original text of locked steps or notes.
 
@@ -21,7 +22,13 @@ Run exactly one non-overlapping instance of each job and alert on a non-zero exi
 | `bun run analytics:aggregate` | Daily, after UTC midnight | Rebuilds closed-day entity rollups from the retained raw window and purges raw events older than 90 days. Safe to rerun; alert on transaction failures. |
 | `bun run tiers:calculate` | Daily, after analytics aggregation | Recomputes creator tiers and grace deadlines. Record run start/end, processed/unchanged counts, and failures without logging personal data. |
 
-Use the deployment scheduler rather than an unauthenticated public endpoint. Prevent overlapping tier runs; for larger deployments add a database/advisory lock and retry handling before increasing worker count.
+Use the deployment scheduler rather than an unauthenticated public endpoint. Both scripts currently use PostgreSQL transaction advisory locks and serializable retry handling to prevent overlapping runs; they log structured success/retry events and exit non-zero on failure. The scheduler, cadence, execution identity, heartbeat alert, and failure notification still must be configured and verified on the selected host. Do not run the same job from multiple schedulers.
+
+## Current infrastructure boundary
+
+The repository currently has local development configuration only: Compose defines PostgreSQL, while the Next.js app runs separately. `MEDIA_DRIVER=local` stores uploads in `public/uploads`; `MEDIA_DRIVER=s3` deliberately fails because no S3-compatible adapter or provider credentials are configured. No staging environment, deployment workflow, external object store, CDN, monitoring provider, or host-specific scheduler is configured. Keep payment provider in mock/sandbox mode until a staging merchant account and the production acceptance criteria are verified.
+
+Do not point a staging URL at production credentials or production data. Before enabling external deployment, choose a host, domain/TLS termination, staging and production databases, media object store and region, backup destination/retention/encryption key owner, monitoring/alert destination, and scheduler. Keep all credentials in the host's secret manager; do not add them to `.env.example`, image layers, or release artifacts.
 
 ## Database change and recovery sequence
 

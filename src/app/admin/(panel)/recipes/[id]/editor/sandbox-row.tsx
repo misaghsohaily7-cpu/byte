@@ -43,6 +43,7 @@ import {
 import { cn } from "@/lib/utils";
 import { toNumber } from "@/lib/bread-math";
 import { COOKING_UNIT_KEYS } from "@/lib/admin/builder-formula";
+import { useRegistryWriteAccess } from "./registry-write-access";
 import type { FormulaRow, PickerIngredient } from "./bread-builder";
 
 export type SandboxMode = "registry" | "sandbox";
@@ -68,6 +69,8 @@ export function SandboxToggle({
   mode: SandboxMode;
   onModeChange: (next: SandboxMode) => void;
 }) {
+  const canWrite = useRegistryWriteAccess();
+  if (!canWrite) return null;
   const on = mode === "sandbox";
   return (
     <button
@@ -124,6 +127,7 @@ export function SandboxAddRow({
   lockUnit?: string;
   onAdd: (draft: SandboxDraft) => Promise<void> | void;
 }) {
+  const canWrite = useRegistryWriteAccess();
   const [nameFa, setNameFa] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [amount, setAmount] = useState("");
@@ -132,6 +136,8 @@ export function SandboxAddRow({
     groups.find((g) => g.key === "OTHER")?.key ?? groups[0]?.key ?? "",
   );
   const [busy, setBusy] = useState(false);
+
+  if (!canWrite) return null;
 
   const unitLocked = typeof lockUnit === "string";
   const ready = nameFa.trim().length > 0 && nameEn.trim().length > 0 && !busy;
@@ -264,10 +270,13 @@ export function SandboxNameEdit({
   ingredient: PickerIngredient;
   onSaved: (next: { nameFa: string; nameEn: string }) => void;
 }) {
+  const canWrite = useRegistryWriteAccess();
   const [open, setOpen] = useState(false);
   const [fa, setFa] = useState(ingredient.nameFa);
   const [en, setEn] = useState(ingredient.nameEn);
   const [busy, setBusy] = useState(false);
+
+  if (!canWrite) return null;
 
   async function save() {
     if (!fa.trim() || !en.trim()) return;

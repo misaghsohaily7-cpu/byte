@@ -2,17 +2,18 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { rateLimit } from "@/lib/rate-limit";
 import { resetPassword } from "@/lib/repositories/users";
+import { isValidNewPassword } from "@/lib/password-policy";
 
 /**
  * POST /api/auth/reset-password (R5a) — public, single-use.
- * Body: { token, password (8..72, trimmed server-side) }.
+ * Body: { token, password (8..72 UTF-8 bytes, kept exactly as entered) }.
  * On success the reset jti is cleared (token dead) + sessionVersion bumps
  * (stale admin//me sessions bounce).
  * H2 — rate limit: 10 token attempts / 15 min / IP (token-probe hardening).
  */
 const schema = z.object({
   token: z.string().min(20),
-  password: z.string().min(8).max(72),
+  password: z.string().refine(isValidNewPassword),
 });
 
 /** first forwarded hop → best-effort client IP (dev: "local") */
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
   try {
     const result = await resetPassword(
       parsed.data.token.trim(),
-      parsed.data.password.trim(),
+      parsed.data.password,
     );
     if (result.ok) return NextResponse.json({ ok: true });
     return NextResponse.json(

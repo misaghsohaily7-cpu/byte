@@ -24,7 +24,7 @@ export default async function CreatorNewRecipePage() {
     return <AdminForbidden page="/admin/creator/recipes/new" role={viewer.role} />;
   }
 
-  const registries = await getRegistries();
+  const registries = await getRegistries({ authorId: viewer.userId });
   const ingredients = registries.ingredients.map((i) => ({
     id: i.id,
     nameFa: i.nameFa,

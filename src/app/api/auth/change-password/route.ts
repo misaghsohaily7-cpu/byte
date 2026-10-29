@@ -3,17 +3,18 @@ import { z } from "zod";
 import { rateLimit } from "@/lib/rate-limit";
 import { requireLiveMe } from "@/lib/me-guard";
 import { changeUserPassword } from "@/lib/repositories/users";
+import { isValidNewPassword } from "@/lib/password-policy";
 
 /**
  * POST /api/auth/change-password (R5a) — session required.
- * Body: { currentPassword, newPassword (8..72, trimmed server-side) }.
+ * Body: { currentPassword, newPassword (8..72 UTF-8 bytes, kept exactly as entered) }.
  * On success: re-hashed + sessionVersion bumps — every existing session,
  * including the current one, must sign in again with the new password.
  * H2 — rate limit: 5 attempts / 15 min / user (current-password brute force).
  */
 const schema = z.object({
   currentPassword: z.string().min(1).max(72),
-  newPassword: z.string().min(8).max(72),
+  newPassword: z.string().refine(isValidNewPassword),
 });
 
 export async function POST(request: Request) {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
     const result = await changeUserPassword(
       userId,
       parsed.data.currentPassword,
-      parsed.data.newPassword.trim(),
+      parsed.data.newPassword,
     );
     if (result.ok) return NextResponse.json({ ok: true });
     if (result.reason === "wrong_current") {

@@ -25,7 +25,7 @@ export function FacetOption({
         name={name}
         checked={checked}
         onChange={onChange}
-        className="size-4 shrink-0 cursor-pointer accent-[var(--vertical-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)] focus-visible:ring-offset-2"
+        className="size-4 shrink-0 cursor-pointer accent-[var(--vertical-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
       />
       <span className="min-w-0 flex-1 leading-5">{label}</span>
       {typeof count === "number" && <span dir="ltr" className="shrink-0 font-mono text-[10px] text-ink-soft">{count}</span>}

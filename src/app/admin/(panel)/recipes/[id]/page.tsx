@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getAdminRecipeByRef } from "@/lib/repositories/recipes";
+import { getPanelViewer } from "@/lib/panel-viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,9 @@ export default async function RecipeRedirectPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: ref } = await params;
-  const recipe = await getAdminRecipeByRef(ref);
+  const [recipe, viewer] = await Promise.all([getAdminRecipeByRef(ref), getPanelViewer()]);
   if (!recipe) notFound();
+  if ((viewer?.recipeOnly ?? true) && recipe.authorId !== viewer?.userId) notFound();
   redirect(
     recipe.id === ref
       ? `/admin/recipes/${recipe.slug}/edit?tab=base`

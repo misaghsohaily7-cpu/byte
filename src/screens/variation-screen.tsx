@@ -125,7 +125,7 @@ function formulaAmountDisplay(
  * Segmented pixel progress meter — one hard-edged cell per step,
  * filled with brand red (leaf when the checklist is complete).
  */
-function ProgressMeter({ done, total, complete }: { done: number; total: number; complete: boolean }) {
+function ProgressMeter({ done, total, complete, label, valueText }: { done: number; total: number; complete: boolean; label: string; valueText: string }) {
   return (
     <div
       dir="ltr"
@@ -133,6 +133,8 @@ function ProgressMeter({ done, total, complete }: { done: number; total: number;
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={done}
+      aria-valuetext={valueText}
+      aria-label={label}
       className="flex gap-0.5"
     >
       {Array.from({ length: total }, (_, i) => (
@@ -380,7 +382,7 @@ export function VariationScreen({
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-ink bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_300px] md:py-14">
-          <div>
+          <div className="min-w-0">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.kicker}
             </p>
@@ -465,7 +467,7 @@ export function VariationScreen({
           </div>
 
           {/* FERMENT.SYS side panel */}
-          <aside className="h-fit surface-raised-lg p-4">
+          <aside className="h-fit min-w-0 surface-raised-lg p-4">
             {hasFermentationDetails && <>
               <p className="font-pixel text-[9px] leading-relaxed text-ink">{ui.ferment_title_en}</p>
               <div className="mt-3 space-y-1.5">
@@ -503,7 +505,7 @@ export function VariationScreen({
               }</>}
 
             <p dir={isFa ? "rtl" : "ltr"} className={cn("break-words text-start text-xs leading-6 text-ink-soft", hasFermentationDetails && "mt-3 border-t-2 border-line pt-3")}>
-              {t(familyUi, "source_label")}: <bdi dir="auto">{variation.source}</bdi>
+              {t(familyUi, "source_label")}: <bdi dir="auto" className="[overflow-wrap:anywhere]">{variation.source}</bdi>
             </p>
           </aside>
         </div>
@@ -564,7 +566,7 @@ export function VariationScreen({
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} />
+                  <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} label={isFa ? "آمادگی مواد لازم" : "Ingredient readiness"} valueText={isFa ? `${ingredientsProgress.done} از ${ingredientsProgress.total} ماده` : `${ingredientsProgress.done} of ${ingredientsProgress.total} ingredients`} />
                   <button
                     type="button"
                     onClick={() => ingredientsProgress.setAll(true)}
@@ -700,7 +702,7 @@ export function VariationScreen({
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} />
+                  <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} label={isFa ? "آمادگی مواد لازم" : "Ingredient readiness"} valueText={isFa ? `${ingredientsProgress.done} از ${ingredientsProgress.total} ماده` : `${ingredientsProgress.done} of ${ingredientsProgress.total} ingredients`} />
                   <button
                     type="button"
                     onClick={() => ingredientsProgress.setAll(true)}
@@ -778,7 +780,7 @@ export function VariationScreen({
                   {String(steps.done).padStart(2, "0")}/{String(steps.total).padStart(2, "0")}
                 </span>
               </div>
-              <ProgressMeter done={steps.done} total={steps.total} complete={checklistComplete} />
+              <ProgressMeter done={steps.done} total={steps.total} complete={checklistComplete} label={isFa ? "پیشرفت مراحل اجرا" : "Method progress"} valueText={isFa ? `${steps.done} از ${steps.total} مرحله` : `${steps.done} of ${steps.total} steps`} />
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"

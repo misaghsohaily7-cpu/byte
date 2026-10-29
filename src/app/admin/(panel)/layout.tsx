@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { getServerSession } from "next-auth";
+import { headers } from "next/headers";
 import { authOptions } from "@/lib/auth";
+import { creatorOnlyRedirect } from "@/lib/influencer-access";
 import {
   getLiveUser,
   canAccessPanel,
@@ -72,11 +74,18 @@ export default async function AdminPanelLayout({
     redirect("/admin/login?expired=1");
   }
 
+  // Proxy routing uses the JWT for a fast UX redirect. Repeat its allow-list
+  // against the LIVE role here, so a stale admin cookie cannot render admin
+  // Server Components after the account has been demoted.
+  const pathname = (await headers()).get("x-byte-pathname");
+  if (pathname) {
+    const destination = creatorOnlyRedirect(role, pathname, creatorEnabled);
+    if (destination) redirect(destination);
+  }
+
   /* D2 — sidebar draft badges: ONE grouped count query, computed once per
      panel load (the layout IS the per-load cache). */
-  const drafts = creatorEnabled && !["admin", "editor", "staff"].includes(role ?? "")
-    ? undefined
-    : await getDraftCounts().catch(() => undefined);
+  const drafts = role === "admin" ? await getDraftCounts().catch(() => undefined) : undefined;
 
   return (
     /* force-light scope: the admin panel keeps its utilitarian style even

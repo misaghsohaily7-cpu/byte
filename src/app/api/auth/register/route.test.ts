@@ -48,6 +48,22 @@ afterAll(async () => {
 });
 
 describe("I7 — signup attaches the referrer", () => {
+  it("always creates a regular user even if a public request supplies a privileged role", async () => {
+    const res = await POST(req({
+      email: `${P}role@test.byte`,
+      username: "rail_i7_role",
+      name: "Regular User",
+      password: "password123",
+      role: "admin",
+      creatorEnabled: true,
+    }));
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    expect(body.role).toBe("user");
+    const stored = await db.user.findUnique({ where: { email: `${P}role@test.byte` }, select: { role: true, creatorEnabled: true } });
+    expect(stored).toEqual({ role: "user", creatorEnabled: false });
+  });
+
   it("8. a valid ref sets referredBy + referredAt", async () => {
     const res = await POST(req({ email: `${P}new1@test.byte`, username: "rail_i7_new1", name: "New One", password: "password123", ref: code }));
     expect(res.status).toBe(201);

@@ -128,12 +128,14 @@
     "matchQuality": "exact",
     "fdcId": 170280,
     "nutritionPer100": {
-      "kcal": 362,
+      "kcal": 358,
       "protein": 7.8,
       "carbs": 78.5,
       "fat": 0.8,
       "fiber": 1.6
-    }
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #1104913",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "water-drinking",
@@ -455,12 +457,14 @@
     "matchQuality": "none",
     "fdcId": null,
     "nutritionPer100": {
-      "kcal": 268,
+      "kcal": 300,
       "protein": 0.5,
       "carbs": 66,
       "fat": 0.1,
       "fiber": 0.5
-    }
+    },
+    "nutritionSource": "Al Wadi Al Akhdar, pomegranate molasses product nutrition label #per-100-g product label",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "grape-molasses-doushab",
@@ -576,12 +580,14 @@
     "matchQuality": "none",
     "fdcId": null,
     "nutritionPer100": {
-      "kcal": 115,
+      "kcal": 99.24,
       "protein": 13,
       "carbs": 8,
       "fat": 3.5,
       "fiber": 0
-    }
+    },
+    "nutritionSource": "Kambiz liquid kashk product label (retailer-hosted nutrition declaration) #230-g product label",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "qarehqoroot-qara",
@@ -612,12 +618,14 @@
     "matchQuality": "none",
     "fdcId": null,
     "nutritionPer100": {
-      "kcal": 240,
+      "kcal": null,
       "protein": 10,
       "carbs": 48,
       "fat": 0.8,
       "fiber": 0
-    }
+    },
+    "nutritionSource": "No traceable per-100-g energy value; prior value cleared (2026-10-24): No credible per-100-g value for this exact Iranian whey concentrate was found; generic whey powder is not equivalent.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "cheese-lighvan",
@@ -656,7 +664,9 @@
       "carbs": 4.1,
       "fat": 21.3,
       "fiber": 0
-    }
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #173435",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "verjuice-abghooreh",
@@ -883,12 +893,14 @@
     "matchQuality": "close",
     "fdcId": 168155,
     "nutritionPer100": {
-      "kcal": 156,
+      "kcal": null,
       "protein": 3.2,
       "carbs": 35,
       "fat": 0.8,
       "fiber": 12
-    }
+    },
+    "nutritionSource": "No traceable per-100-g energy value; prior value cleared (2026-10-24): No reliable energy value for Iranian dried lime in the cited food tables was found.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "sumac-powder",
@@ -920,12 +932,14 @@
     "matchQuality": "close",
     "fdcId": 170932,
     "nutritionPer100": {
-      "kcal": 250,
+      "kcal": null,
       "protein": 5,
       "carbs": 38,
       "fat": 8,
       "fiber": 14.5
-    }
+    },
+    "nutritionSource": "No traceable per-100-g energy value; prior value cleared (2026-10-24): Available sources disagree materially and often describe different species or salt-containing products; no exact reliable value found.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "golpar-hogweed-spice",
@@ -957,12 +971,14 @@
     "matchQuality": "none",
     "fdcId": null,
     "nutritionPer100": {
-      "kcal": 280,
+      "kcal": null,
       "protein": 8.5,
       "carbs": 52,
       "fat": 4,
       "fiber": 18
-    }
+    },
+    "nutritionSource": "No traceable per-100-g energy value; prior value cleared (2026-10-24): No credible per-100-g energy record for this exact Persian spice was found; previous number had no traceable source.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "barberry-zereshk-dried",
@@ -998,12 +1014,14 @@
     "matchQuality": "none",
     "fdcId": null,
     "nutritionPer100": {
-      "kcal": 285,
+      "kcal": 219,
       "protein": 3.6,
       "carbs": 63.9,
       "fat": 0.8,
       "fiber": 14.2
-    }
+    },
+    "nutritionSource": "Rybicka et al., Selected dried fruits as a source of nutrients, 2021; Iranian Berberis vulgaris sample #Iranian Berberis vulgaris sample",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-tareh-persian-leek",
@@ -1112,12 +1130,14 @@
     "matchQuality": "close",
     "fdcId": 170931,
     "nutritionPer100": {
-      "kcal": 42,
+      "kcal": null,
       "protein": 3.1,
       "carbs": 6.8,
       "fat": 0.9,
       "fiber": 3
-    }
+    },
+    "nutritionSource": "No traceable per-100-g energy value; prior value cleared (2026-10-24): No credible energy value for fresh summer savory was found; dried savory is not a valid replacement.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-geshniz-coriander",
@@ -1155,7 +1175,9 @@
       "carbs": 3.7,
       "fat": 0.5,
       "fiber": 2.8
-    }
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #169997",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-jafari-parsley",
@@ -1358,7 +1380,9 @@
       "carbs": 75,
       "fat": 0.2,
       "fiber": 6.7
-    }
+    },
+    "nutritionSource": "Mazafati date product specification #per-100-g specification",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "pistachio-kernel-iranian",
@@ -1550,12 +1574,14 @@
     "matchQuality": "close",
     "fdcId": 171891,
     "nutritionPer100": {
-      "kcal": 2,
+      "kcal": 406,
       "protein": 0.1,
       "carbs": 0,
       "fat": 0.2,
       "fiber": 0
-    }
+    },
+    "nutritionSource": "Philippine Food Composition Table Online Database, 2019 release #Q013",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "milk-whole-pasteurized",
@@ -1630,12 +1656,14 @@
     "matchQuality": "exact",
     "fdcId": 1097512,
     "nutritionPer100": {
-      "kcal": 43,
+      "kcal": 48.3,
       "protein": 1,
       "carbs": 7,
       "fat": 1.5,
       "fiber": 0.8
-    }
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2257046",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "ice-cubes",
@@ -1780,12 +1808,14 @@
     "matchQuality": "none",
     "fdcId": null,
     "nutritionPer100": {
-      "kcal": 390,
+      "kcal": null,
       "protein": 22,
       "carbs": 35,
       "fat": 18,
       "fiber": 22
-    }
+    },
+    "nutritionSource": "No traceable per-100-g energy value; prior value cleared (2026-10-24): No reliable food-composition value for the exact seed was found; other seeds are not a safe substitute.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "beef-ground-lean",
@@ -1816,12 +1846,14 @@
     "matchQuality": "exact",
     "fdcId": 174032,
     "nutritionPer100": {
-      "kcal": 215,
+      "kcal": 176,
       "protein": 19.2,
       "carbs": 0,
       "fat": 15,
       "fiber": 0
-    }
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #174030",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "chicken-breast-boneless",

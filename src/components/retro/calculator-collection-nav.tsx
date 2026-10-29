@@ -19,7 +19,7 @@ export function CalculatorCollectionNav({ def, isFa }: { def: CalculatorDefiniti
         const tool = getCalculator(slug);
         if (!tool || tool.status !== "live") return null;
         const active = slug === def.slug;
-        return <Link key={slug} href={`/tools/${slug}`} aria-current={active ? "page" : undefined} className={cn("pressable-sm min-h-10 shrink-0 border-2 border-ink px-3 py-2 text-sm font-bold shadow-hard-xs", active ? "bg-[var(--vertical-primary)] text-ink" : "bg-surface hover:bg-mustard")}>{isFa ? tool.nameFa : tool.nameEn}</Link>;
+        return <Link key={slug} href={`/tools/${slug}`} aria-current={active ? "page" : undefined} className={cn("pressable-sm min-h-10 shrink-0 border-2 border-ink px-3 py-2 text-sm font-bold shadow-hard-xs", active ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : "bg-surface hover:bg-mustard")}>{isFa ? tool.nameFa : tool.nameEn}</Link>;
       })}
     </nav>
   );

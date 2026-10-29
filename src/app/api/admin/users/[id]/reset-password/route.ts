@@ -3,6 +3,7 @@ import { z } from "zod";
 import { randomBytes } from "crypto";
 import { requireAdmin } from "@/lib/admin-guard";
 import { setUserPassword } from "@/lib/repositories/users";
+import { isValidNewPassword } from "@/lib/password-policy";
 
 /**
  * POST /api/admin/users/[id]/reset-password — ADMIN-ONLY.
@@ -20,7 +21,7 @@ import { setUserPassword } from "@/lib/repositories/users";
  */
 
 const bodySchema = z.object({
-  password: z.string().min(8).max(72).optional(),
+  password: z.string().refine(isValidNewPassword).optional(),
 });
 
 export async function POST(
@@ -44,10 +45,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
   if (parsed.data.password) {
-    password = parsed.data.password.trim();
-    if (password.length < 8) {
-      return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-    }
+    password = parsed.data.password;
   } else {
     generatedPassword = randomBytes(12).toString("base64url");
     password = generatedPassword;

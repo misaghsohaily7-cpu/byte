@@ -247,7 +247,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-2">
                   {(["syrup", "dilute"] as const).map((mode) => (
-                    <button key={mode} type="button" aria-pressed={syrupMode === mode} onClick={() => setSyrupMode(mode)} className={cn(CONTROL, syrupMode === mode ? "bg-[var(--vertical-primary)] text-ink" : "bg-cream text-ink")}>
+                    <button key={mode} type="button" aria-pressed={syrupMode === mode} onClick={() => setSyrupMode(mode)} className={cn(CONTROL, syrupMode === mode ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : "bg-cream text-ink")}>
                       {mode === "syrup" ? isFa ? "ساخت شربت" : "MAKE SYRUP" : isFa ? "رقیق‌سازی" : "DILUTE"}
                     </button>
                   ))}
@@ -307,7 +307,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
               <div className="tool-card space-y-4 border-2 border-ink bg-cream p-4 shadow-hard sm:p-5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                   <h2 className="font-display text-xl font-bold">{isFa ? "مقدار مواد" : "SCALED INGREDIENTS"}</h2>
-                  {scaledIngredients && <span className="border-2 border-ink bg-[var(--vertical-primary)] px-2 py-1 font-mono text-xs font-bold" dir="ltr">×{fmt(scaledIngredients.scale, isFa, 2)}</span>}
+                  {scaledIngredients && <span className="border-2 border-ink bg-[var(--vertical-primary)] px-2 py-1 font-mono text-xs font-bold text-[var(--vertical-text)]" dir="ltr">×{fmt(scaledIngredients.scale, isFa, 2)}</span>}
                 </div>
                 {scaledIngredients ? (
                   <div className="overflow-x-auto border-2 border-ink">
@@ -344,7 +344,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                     </RetroButton>
                     <RetroButton type="button" tone="ghost" className="min-h-12 justify-center gap-2" onClick={resetTimer}><RotateCcw size={17} /> {isFa ? "شروع از نو" : "Reset"}</RetroButton>
                   </div>
-                  {elapsed >= timerDuration && <p role="status" className="mt-4 border-2 border-ink bg-[var(--vertical-primary)] p-3 text-center font-bold">{isFa ? "دم‌آوری تمام شد؛ نوش جان!" : "Brew complete. Enjoy!"}</p>}
+                  {elapsed >= timerDuration && <p role="status" className="mt-4 border-2 border-ink bg-[var(--vertical-primary)] p-3 text-center font-bold text-[var(--vertical-text)]">{isFa ? "دم‌آوری تمام شد؛ نوش جان!" : "Brew complete. Enjoy!"}</p>}
                 </div>
                 <ol className="space-y-2">
                   {timerPreset.stages.map((stage, index) => (

@@ -82,7 +82,7 @@ const numberText = (value: number | string, isFa: boolean) =>
   isFa ? toPersianDigits(String(value)) : String(value);
 const clockText = (seconds: number, isFa: boolean) => numberText(formatClock(seconds), isFa);
 const buttonBase =
-  "inline-flex min-h-12 items-center justify-center gap-2 border-2 border-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider outline-none transition-[transform,background-color,color] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--vertical-primary)] active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-12 items-center justify-center gap-2 border-2 border-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider outline-none transition-[transform,background-color,color] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45";
 
 export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variation: Variation }) {
   return <GuidedModeScreen recipe={recipe} variation={variation} guidedMode="cook" availableModes={["cook"]} />;
@@ -670,7 +670,7 @@ export function PrepPanel({
                       type="button"
                       aria-pressed={availableMode === guidedMode}
                       onClick={() => onModeChange?.(availableMode)}
-                      className={cn(buttonBase, "min-h-10 px-2 text-[10px]", availableMode === guidedMode ? "bg-[var(--vertical-primary)] text-ink" : "bg-surface text-ink hover:bg-surface-dim")}
+                      className={cn(buttonBase, "min-h-10 px-2 text-[10px]", availableMode === guidedMode ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : "bg-surface text-ink hover:bg-surface-dim")}
                     >
                       {guidedModeLabel(availableMode, isFa)}
                     </button>
@@ -725,7 +725,7 @@ export function PrepPanel({
                   onClick={onCheckAll}
                   disabled={scaled.length === 0 || checked.size >= scaled.length}
                   aria-pressed={scaled.length > 0 && checked.size >= scaled.length}
-                  className={cn(buttonBase, "min-h-10 px-2.5 text-[10px]", checked.size >= scaled.length && scaled.length > 0 ? "bg-[var(--vertical-primary)] text-ink" : "bg-surface text-ink hover:bg-surface-dim")}
+                  className={cn(buttonBase, "min-h-10 px-2.5 text-[10px]", checked.size >= scaled.length && scaled.length > 0 ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : "bg-surface text-ink hover:bg-surface-dim")}
                 >
                   <CheckCheck size={16} aria-hidden />
                   {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
@@ -765,7 +765,7 @@ export function PrepPanel({
                         onClick={() => onToggle(index)}
                         aria-pressed={on}
                         className={cn(
-                          "group flex min-h-14 w-full items-center gap-3 border-2 border-ink px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vertical-primary)] focus-visible:ring-offset-2",
+                          "group flex min-h-14 w-full items-center gap-3 border-2 border-ink px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2",
                           on ? "bg-[var(--vertical-primary)]/15" : "bg-surface hover:bg-surface-dim",
                         )}
                       >
@@ -1068,7 +1068,7 @@ function TimerDock({
         aria-expanded={open}
         aria-controls="cook-timer-panel"
         onClick={onToggle}
-        className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-start hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--vertical-primary)] sm:px-6"
+        className="flex min-h-11 w-full items-center justify-between gap-3 px-4 text-start hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink sm:px-6"
       >
         <span className="flex min-w-0 items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
           <Timer size={16} aria-hidden />

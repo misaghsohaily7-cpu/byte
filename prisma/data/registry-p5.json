@@ -17,7 +17,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 23,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172232",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-mint-fresh",
@@ -37,7 +46,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 44,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #173475",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-tarragon-fresh",
@@ -55,7 +73,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 49,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "UK Composition of Foods Integrated Dataset (CoFID), 2021 #13-857",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-chives-fresh",
@@ -73,7 +100,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 30,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #169994",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-oregano-fresh",
@@ -91,7 +127,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 95,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Food Standards Australia New Zealand, Australian Food Composition Database Release 3 #F010452",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-sage-fresh",
@@ -109,7 +154,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 119,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "UK Composition of Foods Integrated Dataset (CoFID), 2021 #13-853",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-bay-leaf-dried",
@@ -127,7 +181,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 313,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170917",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "herb-fenugreek-fresh",
@@ -145,7 +208,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 35,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "UK Composition of Foods Integrated Dataset (CoFID), 2021 #13-243",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "spice-coriander-seed",
@@ -167,7 +239,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 298,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170922",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "spice-fennel-seed",
@@ -191,7 +272,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 345,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171323",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "spice-mustard-seed",
@@ -211,7 +301,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 508,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170929",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "spice-fenugreek-seed",
@@ -229,7 +328,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 323,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171324",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "nigella-seeds",
@@ -249,7 +357,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 387,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Turkish National Food Composition Database (TURKOMP), black cumin (Nigella sativa) #12.02.0003",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "star-anise",
@@ -273,7 +390,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 384,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Brazilian Food Composition Table (TBCA), imported star anise (Illicium verum) #BRC1108B",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "allspice",
@@ -295,7 +421,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 263,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171315",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "ginger-powder",
@@ -319,7 +454,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 335,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170926",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "garlic-powder",
@@ -337,7 +481,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 331,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171325",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "onion-powder",
@@ -355,7 +508,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 341,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171327",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "oregano-dried",
@@ -377,7 +539,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 265,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171328",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "basil-dried",
@@ -399,7 +570,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 233,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171317",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "ginger-root",
@@ -421,7 +601,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 80,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #169231",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "green-onion",
@@ -439,7 +628,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 32,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170005",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "lemon",
@@ -461,7 +659,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 29,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #167746",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "lime",
@@ -481,7 +688,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 30,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #168155",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "avocado",
@@ -499,7 +715,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 160,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171705",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "pineapple",
@@ -521,7 +746,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 50,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #169124",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "rice-flour",
@@ -543,7 +777,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 366,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #169714",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "chickpea-flour",
@@ -565,7 +808,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 387,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #174288",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "rye-flour",
@@ -587,7 +839,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 349,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #168886",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "oat-flour",
@@ -607,7 +868,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 389,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2261421",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "almond-flour",
@@ -629,7 +899,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 622,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2261420",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "cornmeal",
@@ -651,7 +930,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 370,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #168867",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "semolina-flour",
@@ -675,7 +963,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 360,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #168933",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "tapioca-starch",
@@ -697,7 +994,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 350.9,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Malaysian Food Composition Database, Ministry of Health Malaysia #102010",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "potato-starch",
@@ -719,7 +1025,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 338,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Japanese Standard Tables of Food Composition, 2023 #2_02034_7",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "vital-wheat-gluten",
@@ -741,7 +1056,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 370,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #168147",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "cream-cheese",
@@ -763,7 +1087,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 343,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2346385",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "sour-cream",
@@ -785,7 +1118,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 198,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171257",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "buttermilk",
@@ -809,7 +1151,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 62,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172225",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "parmesan-cheese",
@@ -831,7 +1182,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 392,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170848",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "paneer",
@@ -851,7 +1211,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 328,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "UK Composition of Foods Integrated Dataset (CoFID), 2021 #12-495",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "condensed-milk",
@@ -877,7 +1246,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 321,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171275",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "evaporated-milk",
@@ -903,7 +1281,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 134,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171276",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "greek-yogurt",
@@ -925,7 +1312,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 97,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171304",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "black-beans",
@@ -943,7 +1339,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 341,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #173734",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "cannellini-beans",
@@ -961,7 +1366,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 345,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2644281",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "black-eyed-peas",
@@ -979,7 +1393,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 336,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #173758",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "soybeans",
@@ -999,7 +1422,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 446,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #174270",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "tofu",
@@ -1019,7 +1451,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 76,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172476",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "tempeh",
@@ -1039,7 +1480,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 192,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #174272",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "peanuts",
@@ -1063,7 +1513,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 588,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2515376",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "pine-nuts",
@@ -1087,7 +1546,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 689,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2346392",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "pecans",
@@ -1111,7 +1579,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 691,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170182",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "chicken-stock",
@@ -1129,7 +1606,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 36,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172884",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "vegetable-stock",
@@ -1147,7 +1633,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 5,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171583",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "beef-stock",
@@ -1165,7 +1660,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 13,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172883",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "tomato-paste",
@@ -1183,7 +1687,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 82,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170459",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "tomato-passata",
@@ -1201,7 +1714,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 40.8,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2685582",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "miso-paste",
@@ -1221,7 +1743,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 198,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172442",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "mayonnaise",
@@ -1241,7 +1772,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 680,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #171009",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "ketchup",
@@ -1259,7 +1799,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 101,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #168556",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "rice-vinegar",
@@ -1277,7 +1826,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 46,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Japanese Standard Tables of Food Composition, 2023 #17_17016_7",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "red-wine-vinegar",
@@ -1295,7 +1853,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 19,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172240",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "hoisin-sauce",
@@ -1316,7 +1883,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 220,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172886",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "tamarind-paste",
@@ -1336,7 +1912,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 273,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "UK Composition of Foods Integrated Dataset (CoFID), 2021 #13-856",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "orange-blossom-water",
@@ -1356,7 +1941,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": null,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "No reliable per-100-g energy value; kept unknown (2026-10-24): No reliable specific energy record; do not treat an unrelated orange juice as a substitute.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "instant-yeast",
@@ -1376,7 +1970,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 325,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #175043",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "powdered-sugar",
@@ -1398,7 +2001,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 389,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #169656",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "vanilla-bean",
@@ -1422,7 +2034,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": null,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "No reliable per-100-g energy value; kept unknown (2026-10-24): No reliable exact record found; vanilla extract is not a substitute for whole bean.",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "chocolate-chips",
@@ -1442,7 +2063,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 546,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170271",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "white-chocolate",
@@ -1464,7 +2094,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 539,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #167571",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "egg-white",
@@ -1488,7 +2127,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 52,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172183",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "egg-yolk",
@@ -1512,7 +2160,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 322,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #172184",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "sweet-basil-seeds",
@@ -1530,7 +2187,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 328,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Mysore Journal of Agricultural Sciences 57(3), 2023, proximate composition of sweet basil seeds #Mysore J. Agric. Sci. 57(3):204-214, Table 1",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "matcha-powder",
@@ -1552,7 +2218,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 237,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Japanese Standard Tables of Food Composition, 2023 #16_16035_6",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "ground-coffee",
@@ -1572,7 +2247,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 406,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "Philippine Food Composition Table Online Database, 2019 release #Q013",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "coconut-cream",
@@ -1596,7 +2280,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 330,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170580",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "anchovies-canned",
@@ -1616,7 +2309,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 206,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, Foundation Foods #2747652",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "black-sesame-seeds",
@@ -1640,7 +2342,16 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 573,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #170150",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   },
   {
     "slug": "avocado-oil",
@@ -1658,6 +2369,15 @@
       "dietary": []
     },
     "unit": "g",
-    "densityGperMl": null
+    "densityGperMl": null,
+    "nutritionPer100": {
+      "kcal": 884,
+      "protein": null,
+      "carbs": null,
+      "fat": null,
+      "fiber": null
+    },
+    "nutritionSource": "USDA FoodData Central, SR Legacy #173573",
+    "nutritionUpdatedAt": "2026-10-24T12:00:00.000Z"
   }
 ]

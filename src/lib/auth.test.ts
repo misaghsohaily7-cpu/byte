@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const harness = vi.hoisted(() => ({
   upsert: vi.fn(),
+  create: vi.fn(),
   findUnique: vi.fn(),
   rateLimit: vi.fn(() => true),
   compare: vi.fn(() => Promise.resolve(true)),
 }));
 
-vi.mock("@/lib/db", () => ({ db: { user: { upsert: harness.upsert, findUnique: harness.findUnique } } }));
+vi.mock("@/lib/db", () => ({ db: { user: { upsert: harness.upsert, create: harness.create, findUnique: harness.findUnique } } }));
 vi.mock("@/lib/rate-limit", () => ({ rateLimit: harness.rateLimit }));
 vi.mock("bcryptjs", () => ({ compare: harness.compare }));
 vi.mock("next-auth/providers/credentials", () => ({ default: (config: object) => ({ id: "credentials", ...config }) }));
@@ -24,13 +25,15 @@ const googleUser = { id: "google-subject", email: "  Creator@Example.com ", name
 describe("optional Google authentication", () => {
   beforeEach(() => {
     harness.upsert.mockReset();
+    harness.create.mockReset();
     harness.findUnique.mockReset();
     harness.rateLimit.mockReset().mockReturnValue(true);
     harness.compare.mockReset().mockResolvedValue(true);
   });
 
   it("creates only a default user account for a verified Google email", async () => {
-    harness.upsert.mockResolvedValue({ id: "local-1", role: "user", isActive: true, sessionVersion: 0 });
+    harness.findUnique.mockResolvedValueOnce(null);
+    harness.create.mockResolvedValue({ id: "local-1", role: "user", isActive: true, sessionVersion: 0, passwordHash: null });
     const result = await callbacks.signIn!({
       user: googleUser,
       account: { provider: "google" },
@@ -38,16 +41,14 @@ describe("optional Google authentication", () => {
     } as never);
 
     expect(result).toBe(true);
-    expect(harness.upsert).toHaveBeenCalledWith({
-      where: { email: "creator@example.com" },
-      update: {},
-      create: {
+    expect(harness.create).toHaveBeenCalledWith({
+      data: {
         email: "creator@example.com",
         name: "Creator",
         avatar: "https://img.example/avatar.png",
         role: "user",
       },
-      select: { id: true, role: true, isActive: true, sessionVersion: true, username: true },
+      select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true, passwordHash: true },
     });
   });
 
@@ -68,9 +69,31 @@ describe("optional Google authentication", () => {
       account: { provider: "google" },
       profile: { email_verified: false },
     } as never)).resolves.toBe(false);
-    expect(harness.upsert).not.toHaveBeenCalled();
+    expect(harness.create).not.toHaveBeenCalled();
 
-    harness.upsert.mockResolvedValue({ id: "local-1", role: "user", isActive: false, sessionVersion: 0 });
+    harness.findUnique.mockResolvedValueOnce({ id: "local-1", role: "user", isActive: false, sessionVersion: 0, passwordHash: null });
+    await expect(callbacks.signIn!({
+      user: googleUser,
+      account: { provider: "google" },
+      profile: { email_verified: true },
+    } as never)).resolves.toBe(false);
+  });
+
+  it("does not link a verified Google email to an existing password account", async () => {
+    harness.findUnique.mockResolvedValue({ id: "local-password", role: "user", isActive: true, passwordHash: "bcrypt-hash" });
+    await expect(callbacks.signIn!({
+      user: googleUser,
+      account: { provider: "google" },
+      profile: { email_verified: true },
+    } as never)).resolves.toBe(false);
+    expect(harness.create).not.toHaveBeenCalled();
+  });
+
+  it("fails closed if a password signup wins the email race during Google account creation", async () => {
+    harness.findUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "local-password", role: "user", isActive: true, passwordHash: "bcrypt-hash" });
+    harness.create.mockRejectedValue({ code: "P2002" });
     await expect(callbacks.signIn!({
       user: googleUser,
       account: { provider: "google" },
@@ -88,7 +111,7 @@ describe("optional Google authentication", () => {
 
     expect(harness.findUnique).toHaveBeenCalledWith({
       where: { email: "creator@example.com" },
-      select: { id: true, role: true, isActive: true, sessionVersion: true, username: true },
+      select: { id: true, role: true, creatorEnabled: true, isActive: true, sessionVersion: true, username: true, passwordHash: true },
     });
     expect(token).toMatchObject({ id: "local-1", role: "editor", sver: 9, username: "bread_editor", usernameRequired: false });
   });

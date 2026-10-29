@@ -23,15 +23,17 @@ import { getAdminRecipeByRef, getRegistries } from "@/lib/repositories/recipes";
 import { listAuthors } from "@/lib/repositories/users";
 
 describe("Rail F3 — editor page load", () => {
-  it("page source batches the three reads in ONE Promise.all (a11 contract)", async () => {
+  it("page batches content reads and only fetches author identities for admins", async () => {
     const src = await readFile(
       path.join(process.cwd(), "src/app/admin/(panel)/recipes/[id]/edit/page.tsx"),
       "utf8",
     );
     expect(src).toContain("Promise.all([");
     expect(src).toContain("getAdminRecipeByRef(ref),");
-    expect(src).toContain("getRegistries(),");
-    expect(src).toContain("listAuthors(),");
+    expect(src).toContain("if (!viewer) redirect(\"/admin/login\")");
+    expect(src).toContain("getRegistries(viewer.recipeOnly ? { authorId: viewer.userId } : undefined),");
+    expect(src).toContain("!viewer.recipeOnly ? listAuthors() : Promise.resolve([])");
+    expect(src).toContain("if (authorScoped && recipe.authorId !== viewer.userId) notFound()");
     // no leftover sequential registries/authors awaits
     expect(src).not.toMatch(/const registries = await getRegistries\(\);\s*\n\s*const authors = await listAuthors\(\);/);
   });

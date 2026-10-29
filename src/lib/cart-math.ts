@@ -1,10 +1,9 @@
 /**
- * P1 — pure cart math (BigInt cents-of-toman, no floating point, no React).
+ * Pure cart math in Rial (BigInt, no floating point, no React).
  *
  * Product prices are EDITORIAL display strings ("۸۵۰٬۰۰۰ تومان"), so the
- * cart parses the digits (never re-invents them) and does every sum/× in
- * BigInt — safe for any length. formatToman is the single formatter shared
- * with the shop surfaces so a number never looks different in two places.
+ * cart accepts only one unambiguous amount, normalizes to Rial, and does
+ * every sum/× in BigInt. Unknown or ranged editorial prices stay unpriced.
  * No BigInt literals (target ES2017) — values arrive via BigInt(string).
  */
 
@@ -27,16 +26,27 @@ export function normalizeDigits(input: string): string {
 }
 
 /**
- * Parse an editorial price string to an integer amount (as BigInt), or null
- * when it carries no positive number ("تماس بگیرید", "0", junk). Grouping
- * marks ( , . ٬ ­_ and spaces) are stripped; ANY embedded digit run counts.
+ * Parse one unambiguous Iranian product amount into Rial (the smallest unit
+ * accepted by the current catalog). Persian prices without a unit are
+ * treated as Toman; English prices must state their currency. Ranges,
+ * decimal prices, mixed currencies, and prose never become guessed totals.
  */
-export function parsePriceDigits(input: string | null | undefined): bigint | null {
+export function parsePriceRials(
+  input: string | null | undefined,
+  allowBareToman = false,
+): bigint | null {
   if (!input) return null;
-  const digits = normalizeDigits(input).replace(/\D/g, "");
-  // positivity without BigInt literals: leading-zero strip, empty ⇒ 0/none
-  if (!digits.replace(/^0+/, "")) return null;
-  return BigInt(digits);
+  const normalized = normalizeDigits(input).trim();
+  const match = normalized.match(
+    /^((?:[0-9]{1,3}(?:[,٬\s][0-9]{3})+)|(?:[0-9]+))\s*(تومان|تومن|ریال|toman|tomans|rial|riyal|rials|irr)?$/i,
+  );
+  if (!match || (!match[2] && !allowBareToman)) return null;
+  const digits = match[1].replace(/[\s,٬]/g, "");
+  if (!digits || digits.length > 18 || !digits.replace(/^0+/, "")) return null;
+
+  const amount = BigInt(digits);
+  const isRial = /^(ریال|rial|riyal|rials|irr)$/i.test(match[2] ?? "");
+  return isRial ? amount : amount * BigInt(10);
 }
 
 /** Quantity clamp — integers 1–99 (NaN/undefined → 1). */
@@ -73,4 +83,19 @@ export function formatToman(value: bigint, isFa: boolean): string {
   if (!isFa) return `${grouped} Toman`;
   const faDigits = grouped.replace(/\d/g, (d) => FA_DIGITS[Number(d)]).replace(/,/g, "٬"); // ٬
   return `${faDigits} تومان`;
+}
+
+/** Format exact Rial totals, using Toman when divisible by ten. */
+export function formatIranianRials(value: bigint, isFa: boolean): string {
+  const toman = value / BigInt(10);
+  const remainder = value % BigInt(10);
+  if (remainder === BigInt(0)) return formatToman(toman, isFa);
+
+  const groupedRial = groupDigits(remainder.toString());
+  const rial = isFa
+    ? groupedRial.replace(/\d/g, (d) => FA_DIGITS[Number(d)])
+    : groupedRial;
+  return isFa
+    ? `${formatToman(toman, true)} و ${rial} ریال`
+    : `${formatToman(toman, false)} + ${rial} Rial`;
 }

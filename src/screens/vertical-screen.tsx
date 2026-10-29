@@ -212,10 +212,10 @@ export function VerticalScreen({ vertical }: { vertical: Vertical }) {
               {isFa ? profile.stampFa : profile.stampEn}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="#recipes" className="inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-[var(--vertical-primary)] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--vertical-text)] shadow-hard-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--vertical-primary)]">
+              <Link href="#recipes" className="inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-[var(--vertical-primary)] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--vertical-text)] shadow-hard-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink">
                 {isFa ? "دستورها" : "RECIPES"}<Arrow className="size-4" aria-hidden />
               </Link>
-              <Link href="#articles" className="inline-flex min-h-12 items-center gap-2 border-2 border-cream/40 bg-cream/5 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-cream transition-colors hover:bg-cream hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--vertical-primary)]">
+              <Link href="#articles" className="inline-flex min-h-12 items-center gap-2 border-2 border-cream/40 bg-cream/5 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-cream transition-colors hover:bg-cream hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink">
                 {isFa ? "مقاله‌ها" : "ARTICLES"}
               </Link>
             </div>

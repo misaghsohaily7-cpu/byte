@@ -8,7 +8,7 @@ import { getLiveUser } from "@/lib/repositories/users";
  * for server components (the (panel) layout already gates access; page-level
  * guards need the role to enforce owner scoping).
  */
-export type PanelViewer = { userId: string; role: string; creatorEnabled: boolean; creatorOnly: boolean };
+export type PanelViewer = { userId: string; role: string; creatorEnabled: boolean; creatorOnly: boolean; recipeOnly: boolean };
 
 export async function getPanelViewer(): Promise<PanelViewer | null> {
   const session = await getServerSession(authOptions).catch(() => null);
@@ -18,5 +18,6 @@ export async function getPanelViewer(): Promise<PanelViewer | null> {
   if (!live) return null;
   const creatorEnabled = live.creatorEnabled || live.role === "influencer";
   const creatorOnly = creatorEnabled && !["admin", "editor", "staff"].includes(live.role);
-  return { userId, role: live.role, creatorEnabled, creatorOnly };
+  const recipeOnly = live.role !== "admin";
+  return { userId, role: live.role, creatorEnabled, creatorOnly, recipeOnly };
 }

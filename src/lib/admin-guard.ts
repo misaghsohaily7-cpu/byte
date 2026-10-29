@@ -10,7 +10,7 @@ import {
 } from "@/lib/repositories/users";
 
 /**
- * Admin API guards (R4a/R4b) — session identity + LIVE role from the DB.
+ * Admin API guards — session identity + LIVE role from the DB.
  * The JWT role snapshot is never trusted (it can go stale after role edits).
  * Each guard costs 1 DB query — API calls, not renders.
  */
@@ -49,9 +49,10 @@ export async function requirePanel(): Promise<
     return { ok: false, res: NextResponse.json({ error: "username_required" }, { status: 428 }) };
   }
   const live = await getLiveUser(userId);
-  // R5a: session-version gate — a password change/reset elsewhere kills
+  // Site-wide administration is admin-only. Editors use the recipe-author
+  // guards instead. R5a: a password reset kills stale sensitive sessions.
   // this session on every sensitive surface
-  if (!live || !isPanelRole(live.role) || !sessionVersionMatches(session?.user?.sver, live)) {
+  if (!live || !isAdminRole(live.role) || !sessionVersionMatches(session?.user?.sver, live)) {
     return {
       ok: false,
       res: NextResponse.json({ error: "forbidden" }, { status: 403 }),
@@ -61,9 +62,9 @@ export async function requirePanel(): Promise<
 }
 
 /**
- * Panel roles OR creator-enabled users. Used by recipe authoring APIs: the
- * recipe LIST is scoped to the caller in those routes; the recipe-specific
- * routes use requireRecipeAuthor for the ownership check.
+ * Admins, recipe editors and creator-enabled users may enter the recipe
+ * authoring APIs. Every non-admin is author-scoped and cannot publish or
+ * modify another author's recipe.
  */
 export async function requirePanelOrCreator(): Promise<
   { ok: true; userId: string; role: string; isCreator: boolean; creatorOnly: boolean } | { ok: false; res: NextResponse }
@@ -80,14 +81,13 @@ export async function requirePanelOrCreator(): Promise<
     userId: viewer.userId,
     role: viewer.role,
     isCreator: viewer.creatorEnabled,
-    creatorOnly: viewer.creatorEnabled && !isPanelRole(viewer.role),
+    creatorOnly: !isAdminRole(viewer.role),
   };
 }
 
 /**
- * A recipe mutation is allowed for panel roles, OR for a creator-only user
- * who AUTHORED that recipe. Any other creator-only user gets 403 (the row is never
- * even revealed). Used by the recipe GET/PATCH/DELETE + variation routes.
+ * Admins can manage every recipe. Editors and creators may manage only a
+ * recipe they authored; foreign rows return 404 to avoid revealing them.
  */
 export async function requireRecipeAuthor(recipeRef: string): Promise<
   { ok: true; userId: string; role: string; isCreator: boolean; creatorOnly: boolean } | { ok: false; res: NextResponse }
@@ -96,8 +96,8 @@ export async function requireRecipeAuthor(recipeRef: string): Promise<
   if (!viewer) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
-  if (isPanelRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
-  if (!viewer.creatorEnabled) {
+  if (isAdminRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
+  if (!isPanelRole(viewer.role) && !viewer.creatorEnabled) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
   /* the [id] segment may be an id OR a slug (the panel editors use both) */
@@ -108,7 +108,7 @@ export async function requireRecipeAuthor(recipeRef: string): Promise<
   if (!recipe || recipe.authorId !== viewer.userId) {
     return { ok: false, res: NextResponse.json({ error: "not_found" }, { status: 404 }) };
   }
-  return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: true, creatorOnly: true };
+  return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: true };
 }
 
 /** Author scope for APIs addressed by a variation id rather than a recipe ref. */
@@ -119,8 +119,8 @@ export async function requireVariationAuthor(variationId: string): Promise<
   if (!viewer) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
-  if (isPanelRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
-  if (!viewer.creatorEnabled) {
+  if (isAdminRole(viewer.role)) return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: false };
+  if (!isPanelRole(viewer.role) && !viewer.creatorEnabled) {
     return { ok: false, res: NextResponse.json({ error: "forbidden" }, { status: 403 }) };
   }
   const variation = await db.recipeVariation.findFirst({
@@ -130,7 +130,7 @@ export async function requireVariationAuthor(variationId: string): Promise<
   if (!variation) {
     return { ok: false, res: NextResponse.json({ error: "not_found" }, { status: 404 }) };
   }
-  return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: true, creatorOnly: true };
+  return { ok: true, userId: viewer.userId, role: viewer.role, isCreator: viewer.creatorEnabled, creatorOnly: true };
 }
 
 export async function requireAdmin(): Promise<

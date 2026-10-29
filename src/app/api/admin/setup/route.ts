@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { countAdmins, createUserAdmin } from "@/lib/repositories/users";
 import { usernameSchema } from "@/lib/username";
+import { isValidNewPassword } from "@/lib/password-policy";
 
 /**
  * POST /api/admin/setup — FIRST-RUN BOOTSTRAP (R4a).
@@ -18,9 +19,8 @@ import { usernameSchema } from "@/lib/username";
  *      exists the endpoint locks PERMANENTLY — WordPress-style one-shot
  *      install page.
  *
- * Password hygiene: value is TRIMMED before hashing (the Task 32-c root
- * cause was an invisible trailing space in a pasted password — the admin
- * surface kills that class of failure at creation time).
+ * Passwords are stored exactly as entered and use the same byte/length policy
+ * as registration, reset and change-password. The login form preserves them.
  *
  * Error contract (JSON): { error: "code" }
  *   invalid_input | setup_token_invalid | setup_locked |
@@ -31,7 +31,7 @@ const setupSchema = z.object({
   name: z.string().trim().min(2).max(40),
   email: z.string().email(),
   username: usernameSchema,
-  password: z.string().min(8).max(72),
+  password: z.string().refine(isValidNewPassword),
   setupToken: z.string().min(16),
 });
 
@@ -64,11 +64,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "setup_locked" }, { status: 403 });
   }
 
-  // clipboard hygiene — see module docblock
-  const password = parsed.data.password.trim();
-  if (password.length < 8) {
-    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-  }
+  const password = parsed.data.password;
 
   try {
     const user = await createUserAdmin({

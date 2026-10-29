@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requirePanel } from "@/lib/admin-guard";
+import { requireVariationAuthor } from "@/lib/admin-guard";
 import { cloneVariation } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
 
@@ -11,9 +11,9 @@ export async function POST(
   _request: Request,
   { params }: { params: Promise<{ vid: string }> },
 ) {
-  const guard = await requirePanel();
-  if (!guard.ok) return guard.res;
   const { vid } = await params;
+  const guard = await requireVariationAuthor(vid);
+  if (!guard.ok) return guard.res;
   try {
     const copy = await cloneVariation(vid);
     revalidateContent();

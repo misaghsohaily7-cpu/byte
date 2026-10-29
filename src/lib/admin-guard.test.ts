@@ -64,9 +64,9 @@ describe("live role and ownership guards", () => {
     if (!reader.ok) expect(reader.res.status).toBe(403);
   });
 
-  it.each(["admin", "editor", "staff"])("allows the panel role %s, with user management restricted to admin", async (role) => {
+  it.each(["admin", "editor", "staff"])("allows %s only the intended admin surface", async (role) => {
     signIn(role);
-    expect((await requirePanel()).ok).toBe(true);
+    expect((await requirePanel()).ok).toBe(role === "admin");
     const userManagement = await requireAdmin();
     expect(userManagement.ok).toBe(role === "admin");
   });
@@ -93,22 +93,36 @@ describe("live role and ownership guards", () => {
     if (!foreignVariation.ok) expect(foreignVariation.res.status).toBe(404);
   });
 
-  it("lets staff access recipes without falling back to influencer ownership rules", async () => {
+  it("lets an editor access only their authored recipe", async () => {
     signIn("editor");
-    expect((await requireRecipeAuthor("any-recipe")).ok).toBe(true);
-    expect(harness.recipeFindFirst).not.toHaveBeenCalled();
-    expect((await requireVariationAuthor("any-variation")).ok).toBe(true);
-    expect(harness.variationFindFirst).not.toHaveBeenCalled();
+    harness.recipeFindFirst.mockResolvedValueOnce({ authorId: "viewer-1" });
+    const recipe = await requireRecipeAuthor("owned-recipe");
+    expect(recipe.ok && recipe.creatorOnly).toBe(true);
+    harness.variationFindFirst.mockResolvedValueOnce({ id: "owned-variation" });
+    const variation = await requireVariationAuthor("owned-variation");
+    expect(variation.ok && variation.creatorOnly).toBe(true);
+    harness.recipeFindFirst.mockResolvedValueOnce({ authorId: "other-user" });
+    const foreign = await requireRecipeAuthor("foreign-recipe");
+    expect(foreign.ok).toBe(false);
+    if (!foreign.ok) expect(foreign.res.status).toBe(404);
   });
 
-  it("keeps full editor access when the editor also has creator features", async () => {
+  it("keeps creator features separate while scoping an editor's recipe access", async () => {
     signIn("editor", 4, 4, true);
-    expect((await requirePanel()).ok).toBe(true);
+    expect((await requirePanel()).ok).toBe(false);
     const entry = await requirePanelOrCreator();
     expect(entry.ok && entry.isCreator).toBe(true);
-    expect(entry.ok && entry.creatorOnly).toBe(false);
-    const recipe = await requireRecipeAuthor("any-recipe");
-    expect(recipe.ok && recipe.creatorOnly).toBe(false);
+    expect(entry.ok && entry.creatorOnly).toBe(true);
+    harness.recipeFindFirst.mockResolvedValueOnce({ authorId: "viewer-1" });
+    const recipe = await requireRecipeAuthor("own-recipe");
+    expect(recipe.ok && recipe.creatorOnly).toBe(true);
+  });
+
+  it("lets admins manage any recipe without an ownership query", async () => {
+    signIn("admin");
+    expect((await requireRecipeAuthor("any-recipe")).ok).toBe(true);
+    expect((await requireVariationAuthor("any-variation")).ok).toBe(true);
     expect(harness.recipeFindFirst).not.toHaveBeenCalled();
+    expect(harness.variationFindFirst).not.toHaveBeenCalled();
   });
 });

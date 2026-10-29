@@ -7,12 +7,12 @@ import { requestPasswordReset } from "@/lib/repositories/users";
  * POST /api/auth/forgot-password (R5a) — public.
  *
  * ALWAYS answers { ok: true } for well-formed requests (no account
- * enumeration). The reset LINK goes to the SERVER LOG (dev.log) — there is
+ * enumeration). The reset LINK is logged only in development — there is
  * NO email service yet, and the response/page never claim one was sent
  * (owner-ordered honesty). Rate limit: 3 requests / hour / email
  * (in-memory — Redis swap point documented in rate-limit.ts).
  */
-const schema = z.object({ email: z.string().email() });
+const schema = z.object({ email: z.string().trim().email().max(254) });
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -40,15 +40,10 @@ export async function POST(request: Request) {
 
   try {
     const result = await requestPasswordReset(email);
-    if (result.ok && result.devLink) {
-      // server log ONLY — never shown as "email sent" anywhere (honest UX)
-      console.log(
-        `[auth] password reset link (30min, single-use) for ${email}: ${result.devLink}`,
-      );
-    } else {
-      console.log(
-        `[auth] forgot-password for ${email}: no reset link issued (unknown email or passwordless account)`,
-      );
+    if (process.env.NODE_ENV !== "production" && result.ok && result.devLink) {
+      // Development-only convenience. Credentials and addresses never enter
+      // production or centralized logs.
+      console.log(`[auth] development password reset link (30min, single-use): ${result.devLink}`);
     }
     return NextResponse.json({ ok: true });
   } catch (error) {

@@ -328,6 +328,12 @@ export type ForgotResult =
  * Passwordless accounts (Google-only) get no link (logged instead).
  */
 export async function requestPasswordReset(email: string): Promise<ForgotResult> {
+  // There is no configured mail transport yet. Do not mint a reset credential
+  // in production until it can be delivered through a private email channel.
+  if (process.env.NODE_ENV === "production") {
+    return { ok: true, emailed: false };
+  }
+
   const user = await db.user.findUnique({
     where: { email },
     select: { id: true, passwordHash: true },
@@ -400,8 +406,12 @@ export async function resetPassword(
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
-  await db.user.update({
-    where: { id: user.id },
+  const consumed = await db.user.updateMany({
+    where: {
+      id: user.id,
+      passwordResetJti: hashJti(jti),
+      passwordResetExpires: { gt: new Date() },
+    },
     data: {
       passwordHash,
       passwordResetJti: null,
@@ -409,6 +419,7 @@ export async function resetPassword(
       sessionVersion: { increment: 1 }, // stale admin//me sessions bounce
     },
   });
+  if (consumed.count !== 1) return { ok: false, reason: "invalid_or_expired" };
   return { ok: true };
 }
 

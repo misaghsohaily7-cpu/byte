@@ -207,8 +207,11 @@ export async function settlePaymentFromPending(
     const payment = await tx.payment.findUnique({ where: { orderRef } });
     if (!payment || payment.status !== "pending") return;
 
-    // Serialize successful checkouts for one account. This keeps two callbacks
-    // from both calculating a renewal from the same expiry timestamp.
+    // Serialize checkouts for one account. READ COMMITTED is intentional:
+    // after this lock is acquired, subsequent statements see the previous
+    // checkout's committed subscription writes before calculating the next
+    // renewal. A serializable snapshot taken before waiting on this lock could
+    // still be stale and force avoidable callback retries.
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${payment.userId} FOR UPDATE`;
     const claimed = await tx.payment.updateMany({
       where: { orderRef, status: "pending" },
@@ -237,19 +240,34 @@ export async function settlePaymentFromPending(
       const activePlan = await tx.membershipPlan.findUnique({ where: { id: active.planId }, select: { accessLevel: true } });
       if (activePlan?.accessLevel === payment.planAccessLevel) {
         isRenewal = true;
-        const base = active.expiresAt.getTime() > now.getTime() ? active.expiresAt : now;
+        const previousExpiry = active.expiresAt;
+        const base = previousExpiry.getTime() > now.getTime() ? previousExpiry : now;
         const newExpiry = new Date(base.getTime() + periodMs);
         await tx.subscription.update({
           where: { id: active.id },
           data: { planId: payment.planId, expiresAt: newExpiry, source: "gateway", gatewayRef: result.providerRef },
         });
         subscriptionId = active.id;
-        if (scheduled?.startedAt && scheduled.expiresAt) {
-          const delta = newExpiry.getTime() - active.expiresAt.getTime();
-          await tx.subscription.update({
-            where: { id: scheduled.id },
-            data: { startedAt: newExpiry, expiresAt: new Date(scheduled.expiresAt.getTime() + delta) },
+        const delta = newExpiry.getTime() - previousExpiry.getTime();
+        if (delta > 0) {
+          const futurePeriods = await tx.subscription.findMany({
+            where: {
+              userId: payment.userId,
+              status: "scheduled",
+              startedAt: { gte: previousExpiry },
+            },
+            orderBy: [{ startedAt: "asc" }, { createdAt: "asc" }],
+            select: { id: true, startedAt: true, expiresAt: true },
           });
+          for (const future of futurePeriods) {
+            await tx.subscription.update({
+              where: { id: future.id },
+              data: {
+                startedAt: new Date(future.startedAt.getTime() + delta),
+                expiresAt: future.expiresAt ? new Date(future.expiresAt.getTime() + delta) : null,
+              },
+            });
+          }
         }
       } else {
         subscriptionId = await scheduleTierChange(tx, payment, active.expiresAt, scheduled, periodMs, result.providerRef);
@@ -295,7 +313,7 @@ export async function settlePaymentFromPending(
         data: { userId: payment.userId, event: "renewal", tier: payment.planAccessLevel, planId: payment.planId },
       });
     }
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   return getPaymentByOrderRef(orderRef);
 }
 
@@ -344,14 +362,21 @@ async function scheduleTierChange(
  */
 export async function findActiveSubscription(userId: string) {
   const now = new Date();
-  const due = await db.subscription.findFirst({
-    where: { userId, status: "scheduled", startedAt: { lte: now } },
-    orderBy: [{ startedAt: "asc" }, { createdAt: "asc" }],
-    select: { id: true },
+  // Resolve every due row. Expired queued periods must not remain scheduled
+  // ahead of a later period that currently grants access.
+  await db.subscription.updateMany({
+    where: { userId, status: "scheduled", startedAt: { lte: now }, expiresAt: { lte: now } },
+    data: { status: "expired" },
   });
-  if (due) {
-    await db.subscription.updateMany({ where: { id: due.id, status: "scheduled" }, data: { status: "active" } });
-  }
+  await db.subscription.updateMany({
+    where: {
+      userId,
+      status: "scheduled",
+      startedAt: { lte: now },
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    },
+    data: { status: "active" },
+  });
   const active = await db.subscription.findMany({
     where: {
       userId,

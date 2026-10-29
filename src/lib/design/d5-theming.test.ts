@@ -44,7 +44,11 @@ describe("D5 — public surfaces consume the vertical tokens", () => {
 
 describe("D5 — semantic colors stay fixed", () => {
   it("9. the kcal badge keeps its leaf (semantic) palette, not the page world", () => {
-    expect(read("src/components/recipe/recipe-nutrition.tsx")).toContain('data-vertical="leaf"');
+    const source = read("src/components/recipe/recipe-nutrition.tsx");
+    // The shared helper emits the data-vertical attribute at runtime, so pin
+    // the semantic default rather than requiring an inline HTML attribute.
+    expect(source).toContain('verticalColor = "leaf"');
+    expect(source).toContain("...dataVertical(verticalColor)");
   });
 });
 

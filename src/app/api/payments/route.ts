@@ -7,7 +7,6 @@ import {
   createPendingPayment,
   getPaymentByOrderRef,
   setPaymentGatewayRef,
-  settlePaymentFromPending,
 } from "@/lib/repositories/payments";
 import { getSellablePlan, recordClubEvent } from "@/lib/repositories/members";
 
@@ -24,7 +23,7 @@ import { getSellablePlan, recordClubEvent } from "@/lib/repositories/members";
  *
  * Error contract (JSON): { error: "code" }
  *   unauthorized | session_expired | invalid_input | rate_limited |
- *   not_found | forbidden | provider_error | server_error
+ *   not_found | forbidden | provider_error | payment_status_unknown | server_error
  */
 
 const createSchema = z.object({ planId: z.string().min(1).max(64) });
@@ -102,15 +101,13 @@ export async function POST(request: Request) {
       status: payment.status,
     });
   } catch (err) {
-    // Provider setup failures must not leave a visible order stuck as pending.
-    if (pendingOrderRef) {
-      try {
-        await settlePaymentFromPending(pendingOrderRef, { paid: false, providerRef: null });
-      } catch (settleError) {
-        console.error("[payments] failed to close unsuccessful checkout:", settleError);
-      }
-    }
     console.error("[payments] create failed:", err);
+    // A timeout or lost response may hide a successful gateway request. Keep
+    // the row pending and surface its reference so the user does not blindly
+    // retry and create a second checkout. Ops reconciliation is still needed.
+    if (pendingOrderRef) {
+      return NextResponse.json({ error: "payment_status_unknown", orderRef: pendingOrderRef }, { status: 502 });
+    }
     return NextResponse.json({ error: "provider_error" }, { status: 502 });
   }
 }

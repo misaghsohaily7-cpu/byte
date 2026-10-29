@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   createPendingPayment: vi.fn(),
   setPaymentGatewayRef: vi.fn(),
   getPaymentByOrderRef: vi.fn(),
+  settlePaymentFromPending: vi.fn(),
   getSellablePlan: vi.fn(),
   recordClubEvent: vi.fn(),
   createPayment: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock("@/lib/repositories/payments", () => ({
   createPendingPayment: h.createPendingPayment,
   setPaymentGatewayRef: h.setPaymentGatewayRef,
   getPaymentByOrderRef: h.getPaymentByOrderRef,
+  settlePaymentFromPending: h.settlePaymentFromPending,
 }));
 vi.mock("@/lib/repositories/members", () => ({ getSellablePlan: h.getSellablePlan, recordClubEvent: h.recordClubEvent }));
 
@@ -67,5 +69,17 @@ describe("POST /api/payments", () => {
     expect(response.status).toBe(404);
     expect(h.createPendingPayment).not.toHaveBeenCalled();
     expect(h.createPayment).not.toHaveBeenCalled();
+  });
+
+  it("keeps an ambiguous gateway start pending and returns the order reference", async () => {
+    h.createPayment.mockRejectedValue(new Error("gateway timeout"));
+    const response = await POST(new Request("https://byte.test/api/payments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ planId: "club-monthly" }),
+    }));
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "payment_status_unknown", orderRef: "BYTE-ORDER-1" });
+    expect(h.settlePaymentFromPending).not.toHaveBeenCalled();
   });
 });

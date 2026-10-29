@@ -37,6 +37,7 @@ import {
   type SearchResult,
 } from "@/lib/admin/ingredient-search";
 import type { PickerIngredient } from "./bread-builder";
+import { useRegistryWriteAccess } from "./registry-write-access";
 
 export const MATCHTYPE_BADGE: Record<MatchType, string> = {
   exact: "exact",
@@ -72,19 +73,18 @@ export function PickerResults({
   results,
   onPick,
   groupOf,
+  canCreate = true,
 }: {
   results: SearchResult<PickerIngredient>[];
   onPick: (id: string) => void;
   groupOf: (i: PickerIngredient) => string;
+  canCreate?: boolean;
 }) {
   if (results.length === 0) {
     return (
       <div className="px-2 py-2 font-mono text-[10px] leading-relaxed text-ink-soft">
         <p className="font-bold">No matches · هیچ نتیجه‌ای</p>
-        <p className="mt-0.5">
-          type a new name in the field → to create it · نام تازه‌ای را در فیلد
-          تایپ کنید
-        </p>
+        <p className="mt-0.5">{canCreate ? "type a new name in the field → to create it · نام تازه‌ای را در فیلد تایپ کنید" : "Ask an administrator to add a missing ingredient · برای افزودن مادهٔ جدید با مدیر تماس بگیرید"}</p>
       </div>
     );
   }
@@ -145,6 +145,7 @@ export function IngredientSearchPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const canCreate = useRegistryWriteAccess();
 
   // verticalIds → verticals once, for the pure filter
   const mapped = useMemo(
@@ -214,7 +215,7 @@ export function IngredientSearchPicker({
           aria-label="search ingredients"
           className="w-full border-b-2 border-ink bg-cream px-2 py-1.5 font-mono text-[11px] outline-none"
         />
-        <PickerResults results={results} onPick={pick} groupOf={groupOf} />
+        <PickerResults results={results} onPick={pick} groupOf={groupOf} canCreate={canCreate} />
         {typed && results.length === MAX_RESULTS && (
           <p className="border-t-2 border-line px-2 py-0.5 text-[9px] uppercase tracking-wider text-ink-soft">
             first {MAX_RESULTS} matches — refine the query

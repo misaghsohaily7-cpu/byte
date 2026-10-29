@@ -7,7 +7,7 @@ import { RecipesClient } from "./recipes-client";
 /**
  * /admin/recipes — LIST (R4b-1). Server shell: 2 queries (page + count);
  * the client takes over for search/filter/pagination via the API.
- * I2 — influencers are redirected to their own scoped list.
+ * Every non-admin receives an author-scoped list.
  */
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,10 @@ export const metadata: Metadata = {
 export default async function AdminRecipesPage() {
   const viewer = await getPanelViewer();
   if (viewer?.creatorOnly) redirect("/admin/creator/recipes");
-  const initial = await listAdminRecipes({ page: 1, pageSize: 10 });
+  const initial = await listAdminRecipes({
+    page: 1,
+    pageSize: 10,
+    ...(viewer?.recipeOnly ? { authorId: viewer.userId } : {}),
+  });
   return <RecipesClient initial={initial} />;
 }

@@ -32,24 +32,25 @@ export default async function RecipeEditPage({
   params: Promise<{ id: string }>;
 }) {
   const { id: ref } = await params;
+  const viewer = await getPanelViewer();
+  if (!viewer) redirect("/admin/login");
   /* Rail F3 — the three independent server reads batch into ONE round:
      recipe exists check still short-circuits the redirect before render. */
   const [recipe, registries, authors] = await Promise.all([
     getAdminRecipeByRef(ref),
-    getRegistries(),
-    listAuthors(),
+    getRegistries(viewer.recipeOnly ? { authorId: viewer.userId } : undefined),
+    !viewer.recipeOnly ? listAuthors() : Promise.resolve([]),
   ]);
   if (!recipe) redirect("/admin/content");
 
-  /* I2 — an influencer may ONLY open their OWN recipe (404 otherwise). */
-  const viewer = await getPanelViewer();
-  const isCreator = viewer?.creatorOnly ?? false;
-  if (isCreator && recipe.authorId !== viewer?.userId) notFound();
+  /* Editors and creators may ONLY open their OWN recipe (404 otherwise). */
+  const authorScoped = viewer.recipeOnly;
+  if (authorScoped && recipe.authorId !== viewer.userId) notFound();
 
   return (
     <RecipeEditShell
       full={recipe}
-      canPublish={!isCreator}
+      canPublish={!authorScoped}
       family={{
         id: recipe.id,
         secondaryVerticalIds: recipe.secondaryVerticalIds,

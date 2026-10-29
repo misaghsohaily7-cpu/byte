@@ -12,6 +12,7 @@ node_modules
 
 # testing
 /coverage
+/.vitest-tmp/
 
 # next.js
 /.next/
@@ -88,5 +89,8 @@ download/
 !/public/uploads/.gitkeep
 
 /.next-performance/
+/.next-stage7/
+/.next-local-*/
+/.next-preview-*/
 
 /.next-preview/

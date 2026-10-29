@@ -67,6 +67,7 @@ import { BreadBuilder } from "./bread-builder";
 import type { RegistryBundle } from "./bread-builder-shared";
 import { builderSurfaceForVertical } from "@/lib/admin/builder-formula";
 import { StepsWizard } from "./steps-wizard";
+import { useRegistryWriteAccess } from "./registry-write-access";
 
 /* Rail F3 — the six dedicated builders are CODE-SPLIT: only one surface
    ever renders per vertical, so the other ~5× component code must not be
@@ -132,6 +133,7 @@ export function RecipeEditor({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const canManageRegistries = useRegistryWriteAccess();
 
   /* ── slices ─────────────────────────────────────────────── */
   const [base, setBase] = useState({
@@ -601,6 +603,10 @@ export function RecipeEditor({
       setTagInput("");
       return;
     }
+    if (!canManageRegistries) {
+      toast({ title: "Choose an existing tag", description: "Ask an administrator to add a new shared tag.", variant: "destructive" });
+      return;
+    }
     const res = await fetch("/api/admin/tags", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1002,7 +1008,7 @@ export function RecipeEditor({
               {base.tagSlugs.length === 0 && <span className="font-mono text-[10px] text-ink-soft">no tags yet</span>}
             </div>
             <div className="space-y-1.5">
-              <Label className={labelCls} htmlFor="ed-tag">Add tag (type + Enter — creates on the fly)</Label>
+              <Label className={labelCls} htmlFor="ed-tag">{canManageRegistries ? "Add tag (type + Enter — creates on the fly)" : "Choose an existing tag"}</Label>
               <Input
                 id="ed-tag"
                 value={tagInput}

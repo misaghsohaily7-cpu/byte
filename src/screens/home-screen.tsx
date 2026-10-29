@@ -205,7 +205,7 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSumm
                   key={v.id}
                   href={verticalPageHref(v.id)}
                   {...c.data}
-                  className="group isolate relative flex min-h-36 flex-col justify-between overflow-hidden surface-raised p-4 text-ink transition-colors duration-500 ease-out hover:text-cream focus-visible:text-cream hover-lift"
+                  className="group isolate relative flex min-h-36 flex-col justify-between overflow-hidden surface-raised p-4 text-ink transition-colors duration-500 ease-out hover:text-[var(--vertical-text)] focus-visible:text-[var(--vertical-text)] hover-lift"
                 >
                   <span
                     aria-hidden

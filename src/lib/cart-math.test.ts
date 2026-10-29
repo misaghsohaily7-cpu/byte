@@ -1,20 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
   clampQty,
+  formatIranianRials,
   formatToman,
   lineTotal,
-  parsePriceDigits,
+  parsePriceRials,
   totalFor,
 } from "./cart-math";
 
-describe("parsePriceDigits + clampQty", () => {
-  it("parses editorial strings (all digit scripts) and clamps 1–99", () => {
-    expect(parsePriceDigits("۸۵۰٬۰۰۰ تومان")).toBe(BigInt(850000));
-    expect(parsePriceDigits("850,000 IRR")).toBe(BigInt(850000));
-    expect(parsePriceDigits("٢٥٠٬٠٠٠")).toBe(BigInt(250000));
-    expect(parsePriceDigits("تماس بگیرید")).toBeNull();
-    expect(parsePriceDigits("000")).toBeNull();
-    expect(parsePriceDigits(null)).toBeNull();
+describe("parsePriceRials + clampQty", () => {
+  it("parses one supported amount in Persian and English without guessing ranges", () => {
+    expect(parsePriceRials("۸۵۰٬۰۰۰ تومان", true)).toBe(BigInt(8500000));
+    expect(parsePriceRials("850 000 Toman")).toBe(BigInt(8500000));
+    expect(parsePriceRials("850,000 IRR")).toBe(BigInt(850000));
+    expect(parsePriceRials("850 80 Toman")).toBeNull();
+    expect(parsePriceRials("٢٥٠٬٠٠٠", true)).toBe(BigInt(2500000));
+    expect(parsePriceRials("۲۵۰٬۰۰۰ تومان تا ۳۰۰٬۰۰۰ تومان", true)).toBeNull();
+    expect(parsePriceRials("۱۲.۵۰ تومان", true)).toBeNull();
+    expect(parsePriceRials("$12.50")).toBeNull();
+    expect(parsePriceRials("تماس بگیرید", true)).toBeNull();
+    expect(parsePriceRials("000", true)).toBeNull();
+    expect(parsePriceRials(null, true)).toBeNull();
 
     expect(clampQty(5)).toBe(5);
     expect(clampQty(0)).toBe(1);
@@ -47,5 +53,11 @@ describe("formatToman", () => {
     expect(formatToman(BigInt(850000), false)).toBe("850,000 Toman");
     expect(formatToman(BigInt(850000), true)).toBe("۸۵۰٬۰۰۰ تومان");
     expect(formatToman(BigInt("1222222211199"), true)).toBe("۱٬۲۲۲٬۲۲۲٬۲۱۱٬۱۹۹ تومان");
+  });
+
+  it("formats non-whole Toman totals without losing Rial", () => {
+    expect(formatIranianRials(BigInt(8500000), true)).toBe("۸۵۰٬۰۰۰ تومان");
+    expect(formatIranianRials(BigInt(850001), true)).toBe("۸۵٬۰۰۰ تومان و ۱ ریال");
+    expect(formatIranianRials(BigInt(850001), false)).toBe("85,000 Toman + 1 Rial");
   });
 });

@@ -4,6 +4,16 @@ A backup that cannot be restored is not a backup. Everything here is
 built around a restore drill (`bun run db:restore`) — run it, read
 the parity table, believe the backup.
 
+## Current production-readiness status
+
+The scripts below currently create local Docker backups under the gitignored
+`backups/` directory. They do not upload to another host, encrypt artifacts,
+back up `public/uploads`, schedule themselves, or send failure alerts. Treat
+them as local recovery tooling, not as a production backup policy. The
+production destination, retention, encryption key owner, schedule, and alert
+channel must be chosen and verified before launch. Do not point a restore drill
+at a database until its environment has been confirmed as isolated staging.
+
 ## Topology
 
 - Postgres 16 runs through Docker Compose in the container **`byte-postgres`**
@@ -35,6 +45,11 @@ scratch database in the primary local instance.
 | `bun run db:counts` | Quick row-count probe of the live DB (single source: `prisma/db-counts.ts`). |
 | `bun run db:backup-prisma` | Legacy pure-Prisma logical dump (`backup-pg.ts` → JSON + replayable SQL). Kept as an environment-independent fallback. |
 | `bun run db:backup-verify` | Legacy replay proof for the `.sql` artifact (scratch schema inside the live DB). |
+
+`db:verify` checks the PostgreSQL archive table of contents. It does not prove
+that a clean isolated database can be restored; `db:restore` is the end-to-end
+row-count drill, and it creates/drops a scratch database on the selected
+PostgreSQL instance. Media files are not included in either database backup.
 
 ## Cadence (recommended)
 

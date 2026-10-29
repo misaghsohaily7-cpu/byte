@@ -9,6 +9,7 @@
  */
 
 import { Minus, Plus, ShoppingBag } from "lucide-react";
+import Link from "next/link";
 import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product } from "@/data/client";
@@ -25,10 +26,12 @@ const BTN =
 export function AddToCart({
   product,
   nested = false,
+  showCartLink = true,
   className,
 }: {
   product: Product;
   nested?: boolean;
+  showCartLink?: boolean;
   className?: string;
 }) {
   const { isFa } = useLanguage();
@@ -111,6 +114,16 @@ export function AddToCart({
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
       </button>
+      {showCartLink && (
+        <Link
+          href="/cart"
+          onClick={nested ? (event) => event.stopPropagation() : undefined}
+          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s-2 border-ink bg-cream px-2 py-2 text-center text-xs font-bold text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ink"
+        >
+          <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
+          <span>{isFa ? "رفتن به سبد" : "VIEW CART"}</span>
+        </Link>
+      )}
     </div>
   );
 }

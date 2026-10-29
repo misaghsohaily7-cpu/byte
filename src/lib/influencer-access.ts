@@ -3,9 +3,10 @@
  * panel. Kept dependency-free so the allow-list and nav selection are
  * unit-tested without a session, middleware runtime or DB.
  *
- * ACCESS MODEL: a creator-only account may ONLY reach the creator home and
- * recipe authoring surfaces; creator-enabled editors/admins keep full panel
- * access. Legacy `influencer` roles are supported until the DB migration runs.
+ * ACCESS MODEL: admins have full panel access. Editors/staff are limited to
+ * recipe authoring and, when enabled, their creator studio. Creator-only
+ * accounts may reach the creator home and recipe authoring surfaces. Legacy
+ * `influencer` roles are supported until the DB migration runs.
  */
 
 export const CREATOR_HOME = "/admin/creator";
@@ -25,8 +26,8 @@ export function navModeFor(role: string | null | undefined, creatorEnabled = fal
 }
 
 /**
- * Paths a creator-only account may open (the recipe EDITOR is reused; ownership is
- * enforced by the page/API, not here — this is only the routing allow-list):
+ * Paths a non-admin author may open (the recipe EDITOR is reused; ownership
+ * is enforced by the page/API, not here — this is only the routing allow-list):
  *   /admin/creator[/…]                     the creator home + its pages
  *   /admin/recipes/new                     create a recipe
  *   /admin/recipes/<ref>                   legacy redirect → the editor
@@ -35,6 +36,7 @@ export function navModeFor(role: string | null | undefined, creatorEnabled = fal
  */
 export function isCreatorAllowedPath(pathname: string): boolean {
   if (pathname === CREATOR_HOME || pathname.startsWith(`${CREATOR_HOME}/`)) return true;
+  if (pathname === "/admin/recipes") return true;
   if (pathname === "/admin/recipes/new") return true;
   if (/^\/admin\/recipes\/[^/]+$/.test(pathname)) return true;
   if (/^\/admin\/recipes\/[^/]+\/edit$/.test(pathname)) return true;
@@ -43,7 +45,7 @@ export function isCreatorAllowedPath(pathname: string): boolean {
 }
 
 /**
- * The redirect a creator-only account should get for `pathname`, or null when the
+ * The redirect a non-admin author should get for `pathname`, or null when the
  * path is allowed / the account has full panel access. Login + setup are always
  * allowed (they must be able to sign in).
  */
@@ -52,13 +54,16 @@ export function creatorOnlyRedirect(
   pathname: string,
   creatorEnabled = false,
 ): string | null {
-  const panelRole = role === "admin" || role === "editor" || role === "staff";
-  if (role !== "influencer" && (!creatorEnabled || panelRole)) return null;
+  const admin = role === "admin";
+  const editor = role === "editor" || role === "staff";
+  const creatorOnly = role === "influencer" || (creatorEnabled && !admin && !editor);
+  if (admin || (!editor && !creatorOnly)) return null;
   if (!pathname.startsWith("/admin")) return null;
   if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) return null;
   if (pathname === "/admin/setup" || pathname.startsWith("/admin/setup/")) return null;
+  if (editor && creatorEnabled && (pathname === CREATOR_HOME || pathname.startsWith(`${CREATOR_HOME}/`))) return null;
   if (isCreatorAllowedPath(pathname)) return null;
-  return CREATOR_HOME;
+  return creatorOnly ? CREATOR_HOME : "/admin/recipes";
 }
 
 /**
