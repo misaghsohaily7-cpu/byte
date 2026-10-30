@@ -94,7 +94,7 @@ export function ProductScreen({ slug }: { slug: string }) {
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const name = isFa ? product.name_fa : product.name_en;
   const blurb = isFa ? product.blurb_fa : product.blurb_en;
-  const priceMain = (isFa ? product.price_fa : product.price_en) ?? "—";
+  const priceMain = (isFa ? product.price_fa : product.price_en) ?? (isFa ? "قیمت نیازمند بررسی" : "Price needs review");
   const priceAlt = isFa ? product.price_en : product.price_fa;
   const why = (isFa ? product.why_chose_fa : product.why_chose_en) ?? null;
   const whyParagraphs = (why ?? "")

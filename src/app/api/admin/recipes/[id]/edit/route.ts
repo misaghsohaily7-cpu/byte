@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireRecipeAuthor } from "@/lib/admin-guard";
+import { isSafeExternalUrl } from "@/lib/safe-external-url";
 import {
   BrewParamsSchema,
   CareBlocksSchema,
@@ -103,7 +104,7 @@ const editSchema = z.object({
      (null clears → Prisma.DbNull in the repo layer). H2: minutes capped
      0–600 (10 h) — no semantic recipe needs more. */
   restMin: z.number().int().min(0).max(600).nullable(),
-  videoUrl: z.string().max(500).nullable(),
+    videoUrl: z.string().trim().max(500).refine(isSafeExternalUrl, "Must be an absolute HTTP(S) URL").nullable(),
   safetyFa: z.string().max(4000).nullable(),
   safetyEn: z.string().max(4000).nullable(),
   whyWorksFa: z.string().max(8000).nullable(),

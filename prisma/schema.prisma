@@ -123,6 +123,9 @@ model User {
   /// BYTE CLUB (R5b) — membership + payment ledger
   subscriptions         Subscription[]
   payments              Payment[]
+  membershipPeriods    MembershipPeriod[]
+  shopOrders            ShopOrder[]
+  shopCart              ShopCart?
   membershipAuditEvents MembershipAuditEvent[] @relation("MembershipAuditActor")
   clubEvents            ClubEvent[]
   /// C1 — content authored by this user
@@ -681,12 +684,17 @@ model Product {
   blurbEn           String
   priceFa           String?
   priceEn           String?
+  /// Canonical storefront price in whole Iranian Toman; null means not reviewed/priced.
+  priceAmountToman  BigInt?
   image             String?
   /// "why we chose it" — editorial field (R4b-2), admin-managed
   whyChoseFa        String?
   whyChoseEn        String?
   /// storefront flags (R4b-2)
   inStock           Boolean   @default(true)
+  /// Null means inventory is not quantity-tracked. Tracked availability is stockQuantity - reservedQuantity.
+  stockQuantity     Int?
+  reservedQuantity  Int       @default(0)
   sku               String?   @unique
   /// gallery beyond the primary image (R4b-2)
   imagesJson        Json?
@@ -711,6 +719,9 @@ model Product {
 
   tags           Tag[]
   variants       ProductVariant[]
+  shopOrderItems ShopOrderItem[]
+  shopCartItems  ShopCartItem[]
+  inventoryReservations ShopInventoryReservationItem[]
   /// PHASE 3A — partner-submitted product (null = BYTE-owned editorial)
   partnerId      String?
   partner        Partner?         @relation(fields: [partnerId], references: [id], onDelete: SetNull)
@@ -733,6 +744,11 @@ model ProductVariant {
   sku       String?  @unique
   priceFa   String?
   priceEn   String?
+  /// Canonical storefront price in whole Iranian Toman; null means not reviewed/priced.
+  priceAmountToman BigInt?
+  /// Null means this variant uses product-level tracking or is not quantity-tracked.
+  stockQuantity Int?
+  reservedQuantity Int @default(0)
   meta      Json?
   published Boolean  @default(true)
   isPro     Boolean  @default(false)
@@ -740,8 +756,190 @@ model ProductVariant {
   statusEn  String   @default("published")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  shopOrderItems ShopOrderItem[]
+  inventoryReservations ShopInventoryReservationItem[]
 
   @@index([productId])
+}
+
+/// Product-order ledger. Drafts can be priced before store shipping policies
+/// are configured; a null total means the payable amount is not yet quoted.
+enum ShopOrderStatus {
+  DRAFT
+  AWAITING_PAYMENT
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURN_REQUESTED
+  RETURNED
+}
+
+/// Kept independent from fulfillment state so payment callbacks cannot
+/// silently advance or rewind the shipping lifecycle.
+enum ShopOrderPaymentStatus {
+  NOT_STARTED
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+  UNKNOWN
+  REFUNDED
+}
+
+model ShopOrder {
+  id                  String                 @id @default(cuid())
+  orderRef            String                 @unique
+  userId              String
+  status              ShopOrderStatus        @default(DRAFT)
+  paymentStatus       ShopOrderPaymentStatus @default(NOT_STARTED)
+  currency            String                 @default("TOMAN")
+  subtotalAmountToman BigInt
+  /// Null until a real shipping quote/policy is selected.
+  shippingAmountToman BigInt?
+  /// Null until every payable component has a server-authoritative value.
+  totalAmountToman    BigInt?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items ShopOrderItem[]
+  inventoryReservation ShopInventoryReservation?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([paymentStatus, createdAt])
+}
+
+/// Immutable item facts captured when an order draft is created. Nullable
+/// catalog FKs preserve the snapshot if a product/variant is later removed.
+model ShopOrderItem {
+  id                   String   @id @default(cuid())
+  orderId              String
+  productId            String?
+  variantId            String?
+  productSlug          String
+  productNameFa        String
+  productNameEn        String
+  productSku           String?
+  variantNameFa        String?
+  variantNameEn        String?
+  variantSku           String?
+  unitPriceAmountToman BigInt
+  quantity             Int
+  lineTotalAmountToman BigInt
+  currency             String   @default("TOMAN")
+  createdAt            DateTime @default(now())
+
+  order   ShopOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  inventoryReservationItem ShopInventoryReservationItem?
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+enum ShopInventoryReservationStatus {
+  ACTIVE
+  EXPIRED
+  RELEASED
+  COMMITTED
+}
+
+enum ShopInventoryReservationTarget {
+  PRODUCT
+  VARIANT
+}
+
+/// Temporary inventory hold associated with one non-payable order draft.
+/// Holds are short-lived and do not authorize checkout/payment.
+model ShopInventoryReservation {
+  id        String                           @id @default(cuid())
+  orderId   String                           @unique
+  status    ShopInventoryReservationStatus   @default(ACTIVE)
+  expiresAt DateTime
+  createdAt DateTime                         @default(now())
+  updatedAt DateTime                         @updatedAt
+
+  order ShopOrder                          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items ShopInventoryReservationItem[]
+
+  @@index([status, expiresAt])
+}
+
+/// One row for each tracked order line. Target and quantity are immutable
+/// snapshots so an expiry worker can release exactly what was reserved.
+model ShopInventoryReservationItem {
+  id            String                         @id @default(cuid())
+  reservationId String
+  orderItemId   String                         @unique
+  productId     String?
+  variantId     String?
+  target        ShopInventoryReservationTarget
+  quantity      Int
+  createdAt     DateTime                       @default(now())
+
+  reservation ShopInventoryReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  orderItem   ShopOrderItem             @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  product     Product?                  @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant     ProductVariant?           @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([reservationId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+/// One durable product cart per account. Guest carts remain browser-local and
+/// are merged through idempotent request receipts after authentication.
+model ShopCart {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  revision  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items   ShopCartItem[]
+  requests ShopCartRequest[]
+
+  @@index([updatedAt])
+}
+
+model ShopCartItem {
+  id                     String   @id @default(cuid())
+  cartId                 String
+  productId              String
+  quantity               Int
+  /// Informational server snapshot used to detect cart price changes; order totals always use current server prices.
+  unitPriceSnapshotToman BigInt?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  cart    ShopCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, productId])
+  @@index([productId])
+  @@index([cartId, createdAt])
+}
+
+/// Bounded-lifetime idempotency receipts protect add/merge requests from
+/// duplicate delivery. Entries older than 30 days are safe to purge.
+model ShopCartRequest {
+  id          String   @id @default(cuid())
+  cartId      String
+  requestId   String
+  payloadHash String
+  ignoredSlugs Json    @default("[]")
+  createdAt   DateTime @default(now())
+
+  cart ShopCart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@unique([cartId, requestId])
+  @@index([createdAt])
 }
 
 /**
@@ -916,6 +1114,7 @@ model Subscription {
   user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan     MembershipPlan @relation(fields: [planId], references: [id])
   payments Payment[]
+  periods  MembershipPeriod[]
 
   @@index([userId, status])
   @@index([planId])
@@ -948,16 +1147,71 @@ model Payment {
   providerRef    String?
   /// Checkout authority from the PSP, separate from its final receipt id.
   gatewayRef     String?
+  /// Durable retry state for provider outcomes that cannot yet be confirmed.
+  reconciliationAttempts    Int       @default(0)
+  reconciliationLastAttemptAt DateTime?
+  reconciliationNextAttemptAt DateTime?
+  reconciliationError        String?
+  reconciliationLeaseToken   String?
+  reconciliationLeaseUntil   DateTime?
   createdAt      DateTime @default(now())
 
   user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   subscription Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   plan         MembershipPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  membershipPeriod MembershipPeriod?
 
   @@index([userId])
   @@index([planId])
   @@index([status])
   @@index([provider, createdAt])
+  @@index([status, reconciliationNextAttemptAt])
+}
+
+/// Immutable ledger entry for one successfully purchased membership term.
+/// Subscription rows describe current/future access; this table preserves
+/// each paid term even when same-tier renewals extend one Subscription row.
+model MembershipPeriod {
+  id             String   @id @default(cuid())
+  userId         String
+  subscriptionId String?
+  paymentId      String   @unique
+  planId         String?
+  planNameFa     String?
+  planNameEn     String?
+  planInterval   String?
+  accessLevel    String?
+  periodDays     Int
+  amount         Int
+  currency       String
+  startedAt      DateTime
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  payment      Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  adjustments  MembershipPeriodAdjustment[]
+
+  @@index([userId, startedAt])
+  @@index([subscriptionId, startedAt])
+}
+
+/// Append-only audit of a paid term's effective dates changing because a prior
+/// purchase extended an earlier period. Purchase amount/plan facts stay fixed.
+model MembershipPeriodAdjustment {
+  id                 String   @id @default(cuid())
+  membershipPeriodId String
+  previousStartedAt  DateTime
+  previousExpiresAt  DateTime
+  nextStartedAt      DateTime
+  nextExpiresAt      DateTime
+  reason             String
+  createdAt          DateTime @default(now())
+
+  membershipPeriod MembershipPeriod @relation(fields: [membershipPeriodId], references: [id], onDelete: Cascade)
+
+  @@index([membershipPeriodId, createdAt])
 }
 
 /// Immutable audit trail for plan edits and manual membership changes.

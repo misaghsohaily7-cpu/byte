@@ -96,6 +96,17 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                   </span>
                 </p>
 
+                {payment.membershipPeriod && (
+                  <div className="mt-4 border-2 border-line bg-cream px-4 py-3 text-center">
+                    <p className="font-display text-sm font-bold">
+                      {isFa ? payment.planNameFa : payment.planNameEn}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-ink-soft">
+                      {isFa ? "دورهٔ عضویت" : "Membership term"}: {new Date(payment.membershipPeriod.startedAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")} – {new Date(payment.membershipPeriod.expiresAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}
+                    </p>
+                  </div>
+                )}
+
                 <dl className="mt-5 divide-y divide-dashed divide-line border-t border-dashed border-line">
                   {(
                     [

@@ -29,6 +29,9 @@ describe("account payment history", () => {
         currency: "IRR",
         status: "paid",
         createdAt: "2026-10-20T10:00:00.000Z",
+        planNameFa: undefined,
+        planNameEn: undefined,
+        membershipPeriod: null,
       },
     ]);
     expect(findMany).toHaveBeenCalledWith({
@@ -41,6 +44,9 @@ describe("account payment history", () => {
         currency: true,
         status: true,
         createdAt: true,
+        planNameFa: true,
+        planNameEn: true,
+        membershipPeriod: { select: { startedAt: true, expiresAt: true } },
       },
     });
   });

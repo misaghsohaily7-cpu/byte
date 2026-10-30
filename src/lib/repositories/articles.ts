@@ -435,10 +435,11 @@ export async function setArticlePublish(
   id: string,
   locale: "fa" | "en" | "all",
   action: "publish" | "unpublish",
+  actorId?: string,
 ): Promise<PublishOutcome | null> {
   const article = await db.article.findUnique({
     where: { id },
-    select: { tagSlugs: true, statusFa: true, statusEn: true },
+    select: { tagSlugs: true, statusFa: true, statusEn: true, published: true },
   });
   if (!article) return null;
 
@@ -449,22 +450,40 @@ export async function setArticlePublish(
   const published =
     action === "publish" ? true : !(statusFa === "published" || statusEn === "published");
 
-  await db.article.update({ where: { id }, data: { statusFa, statusEn, published } });
+  await db.$transaction(async (tx) => {
+    await tx.article.update({ where: { id }, data: { statusFa, statusEn, published } });
+    if (actorId) await tx.adminAuditEvent.create({ data: {
+      actorId,
+      action: "content_publication_changed",
+      entityType: "article",
+      entityId: id,
+      beforeJson: { published: article.published, statusFa: article.statusFa, statusEn: article.statusEn },
+      afterJson: { published, statusFa, statusEn },
+    } });
+  });
   const touched = revalidateContent({
     tags: (article.tagSlugs as string[] | null) ?? [],
   });
   return { published, statusFa, statusEn, touched };
 }
 
-export async function deleteAdminArticle(id: string): Promise<boolean> {
+export async function deleteAdminArticle(id: string, actorId?: string): Promise<boolean> {
   const article = await db.article.findUnique({
     where: { id },
-    select: { slug: true, tagSlugs: true },
+    select: { slug: true, tagSlugs: true, titleFa: true, published: true, statusFa: true, statusEn: true },
   });
   if (!article) return false;
 
   await db.$transaction(
     async (tx) => {
+      if (actorId) await tx.adminAuditEvent.create({ data: {
+        actorId,
+        action: "content_deleted",
+        entityType: "article",
+        entityId: id,
+        beforeJson: { slug: article.slug, titleFa: article.titleFa, published: article.published, statusFa: article.statusFa, statusEn: article.statusEn },
+        afterJson: { deleted: true },
+      } });
       await tx.article.delete({ where: { id } });
       // scrub reverse links off recipes («مقالات مرتبط» must not ghost)
       const backLinks = await tx.recipe.findMany({

@@ -3,6 +3,8 @@ import { canonicalVerticalColor } from "@/lib/vertical-colors";
 import { projectVerticalSubtitle } from "@/lib/schemas/ingredient";
 import { resolveViewer } from "@/lib/membership";
 import { projectArticleForAccess, projectRecipeForAccess } from "@/lib/recipe-visibility";
+import { formatProductPrice } from "@/lib/product-pricing";
+import { isProductAvailable } from "@/lib/product-availability";
 import type { ContentAccessLevel } from "@/data/types";
 import type { ArticleLd, RecipeLdFamily, RecipeLdVariation } from "@/lib/seo/jsonld";
 import type { Prisma } from "@prisma/client";
@@ -584,8 +586,9 @@ function mapProduct(row: FullProduct): Product {
     name_en: row.nameEn,
     blurb_fa: row.blurbFa,
     blurb_en: row.blurbEn,
-    price_fa: row.priceFa ?? undefined,
-    price_en: row.priceEn ?? undefined,
+    price_fa: formatProductPrice(row.priceAmountToman, true),
+    price_en: formatProductPrice(row.priceAmountToman, false),
+    price_toman: row.priceAmountToman?.toString() ?? undefined,
     image: row.image ?? undefined,
     vertical: row.verticalId ?? undefined,
     published: row.published,
@@ -596,7 +599,7 @@ function mapProduct(row: FullProduct): Product {
     /* /shop/:slug detail surface (R5a item 2) */
     why_chose_fa: row.whyChoseFa,
     why_chose_en: row.whyChoseEn,
-    in_stock: row.inStock,
+    in_stock: isProductAvailable(row.inStock, row.stockQuantity, row.reservedQuantity),
     sku: row.sku,
     images: sanitizeImageList(row.imagesJson),
     // PHASE 3A — partner attribution (absent for BYTE-owned editorial)

@@ -27,10 +27,13 @@ describe("Rail E8 — previewAccessDecision", () => {
     expect(previewAccessDecision("viewer")).toBe("forbidden");
   });
 
-  it("Test 1: panel roles (admin/editor/staff) → allow", () => {
+  it("eligible panel and creator roles may continue to the ownership guard", () => {
     expect(previewAccessDecision("admin")).toBe("allow");
     expect(previewAccessDecision("editor")).toBe("allow");
     expect(previewAccessDecision("staff")).toBe("allow");
+    expect(previewAccessDecision("user", true)).toBe("allow");
+    expect(previewAccessDecision("user", false)).toBe("forbidden");
+    expect(previewAccessDecision("influencer")).toBe("allow");
   });
 });
 

@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
   // Keep production output separate from development output and route types.
   distDir: process.env.NODE_ENV === "production"
     ? process.env.BYTE_NEXT_DIST_DIR ?? ".next-release"
-    : ".next",
+    : process.env.BYTE_DEV_NEXT_DIST_DIR ?? ".next",
   /* H1 — hygiene flip: type errors fail the build; StrictMode ON in dev. */
   typescript: {
     ignoreBuildErrors: false,

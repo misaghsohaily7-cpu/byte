@@ -105,7 +105,7 @@ export async function PUT(
     return NextResponse.json({ error: "last_admin" }, { status: 400 });
   }
 
-  const user = await updateUserAdmin(id, { role: role as Parameters<typeof updateUserAdmin>[1]["role"], creatorEnabled, isActive });
+  const user = await updateUserAdmin(id, { role: role as Parameters<typeof updateUserAdmin>[1]["role"], creatorEnabled, isActive }, guard.userId);
   if (!user.ok) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
@@ -139,7 +139,7 @@ export async function DELETE(
     return NextResponse.json({ error: "last_admin" }, { status: 400 });
   }
 
-  const user = await updateUserAdmin(id, { isActive: false });
+  const user = await updateUserAdmin(id, { isActive: false }, guard.userId);
   if (!user.ok) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }

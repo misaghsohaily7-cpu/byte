@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
+import { formatProductPrice, parseTomanPrice } from "@/lib/product-pricing";
 
 /**
  * Admin repository — PRODUCTS (R4b-2).
@@ -128,8 +129,10 @@ export type AdminProductListItem = {
   statusEn: string;
   published: boolean;
   inStock: boolean;
+  stockQuantity: number | null;
   priceFa: string | null;
   priceEn: string | null;
+  priceAmountToman: string | null;
   updatedAt: string;
 };
 
@@ -144,11 +147,14 @@ export type AdminProductFull = {
   whyChoseEn: string | null;
   priceFa: string | null;
   priceEn: string | null;
+  priceAmountToman: string | null;
   image: string | null;
   images: string[];
   verticalId: string | null;
   category: string | null;
   inStock: boolean;
+  stockQuantity: number | null;
+  reservedQuantity: number;
   sku: string | null;
   tagSlugs: string[];
   relatedRecipeIds: string[];
@@ -205,8 +211,10 @@ export async function listAdminProducts(opts: {
       statusEn: p.statusEn,
       published: p.published,
       inStock: p.inStock,
+      stockQuantity: p.stockQuantity,
       priceFa: p.priceFa,
       priceEn: p.priceEn,
+      priceAmountToman: p.priceAmountToman?.toString() ?? null,
       updatedAt: p.updatedAt.toISOString(),
     })),
     total,
@@ -228,13 +236,16 @@ export async function getAdminProduct(id: string): Promise<AdminProductFull | nu
     blurbEn: p.blurbEn,
     whyChoseFa: p.whyChoseFa,
     whyChoseEn: p.whyChoseEn,
-    priceFa: p.priceFa,
-    priceEn: p.priceEn,
+    priceFa: formatProductPrice(p.priceAmountToman, true) ?? p.priceFa,
+    priceEn: formatProductPrice(p.priceAmountToman, false) ?? p.priceEn,
+    priceAmountToman: p.priceAmountToman?.toString() ?? null,
     image: p.image,
     images: (p.imagesJson as string[] | null) ?? [],
     verticalId: p.verticalId,
     category: p.category ?? null,
     inStock: p.inStock,
+    stockQuantity: p.stockQuantity,
+    reservedQuantity: p.reservedQuantity,
     sku: p.sku,
     tagSlugs: (p.tagSlugs as string[] | null) ?? p.tags.map((t) => t.slug),
     relatedRecipeIds: (p.relatedRecipeIds as string[]) ?? [],
@@ -332,11 +343,13 @@ export type ProductUpdateData = {
   whyChoseEn?: string | null;
   priceFa?: string | null;
   priceEn?: string | null;
+  priceAmountToman?: bigint | null;
   image?: string | null;
   images?: string[];
   verticalId?: string | null;
   category?: string | null;
   inStock?: boolean;
+  stockQuantity?: number | null;
   sku?: string | null;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
@@ -351,8 +364,8 @@ export type ProductUpdateData = {
   metaDescriptionEn?: string | null;
 };
 
-export async function updateAdminProduct(id: string, data: ProductUpdateData): Promise<boolean> {
-  const { images, ...rest } = data;
+export async function updateAdminProduct(id: string, data: ProductUpdateData, actorId?: string): Promise<boolean> {
+  const { images, stockQuantity, ...rest } = data;
   const patch: Record<string, unknown> = {
     ...rest,
     // client shape (images) → DB column (imagesJson)
@@ -373,12 +386,57 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData): P
     }
   }
   const newSlug = typeof patch.slug === "string" ? patch.slug : current.slug;
-  if (Object.keys(patch).length === 0 && !data.relatedRecipeIds) return true;
+  if (data.priceAmountToman !== undefined) {
+    patch.priceAmountToman = data.priceAmountToman;
+    patch.priceFa = formatProductPrice(data.priceAmountToman, true) ?? null;
+    patch.priceEn = formatProductPrice(data.priceAmountToman, false) ?? null;
+  } else if (data.priceFa !== undefined || data.priceEn !== undefined) {
+    // Backward-compatible callers may submit the old localized fields. Only
+    // an explicit single Toman amount from the Persian field can be adopted.
+    const parsedToman = parseTomanPrice(data.priceFa);
+    patch.priceAmountToman = parsedToman;
+    if (parsedToman !== null) {
+      patch.priceFa = formatProductPrice(parsedToman, true);
+      patch.priceEn = formatProductPrice(parsedToman, false);
+    }
+  }
+  if (Object.keys(patch).length === 0 && !data.relatedRecipeIds && stockQuantity === undefined) return true;
   try {
     await db.$transaction(
       async (tx) => {
+        const before = actorId && (data.priceAmountToman !== undefined || data.priceFa !== undefined || data.priceEn !== undefined)
+          ? await tx.product.findUnique({ where: { id }, select: { priceFa: true, priceEn: true, priceAmountToman: true } })
+          : null;
         if (Object.keys(patch).length > 0) {
           await tx.product.update({ where: { id }, data: patch });
+        }
+        if (stockQuantity !== undefined) {
+          const stockUpdate = await tx.product.updateMany({
+            where: {
+              id,
+              reservedQuantity: stockQuantity === null ? 0 : { lte: stockQuantity },
+            },
+            data: { stockQuantity },
+          });
+          if (stockUpdate.count !== 1) throw new Error("stock_below_reserved");
+        }
+        if (actorId && before && (
+          data.priceAmountToman !== undefined || data.priceFa !== before.priceFa || data.priceEn !== before.priceEn
+        )) {
+          await tx.adminAuditEvent.create({ data: {
+            actorId,
+            action: "product_price_changed",
+            entityType: "product",
+            entityId: id,
+            beforeJson: { priceFa: before.priceFa, priceEn: before.priceEn, priceAmountToman: before.priceAmountToman?.toString() ?? null },
+            afterJson: {
+              priceFa: patch.priceFa !== undefined ? patch.priceFa : before.priceFa,
+              priceEn: patch.priceEn !== undefined ? patch.priceEn : before.priceEn,
+              priceAmountToman: patch.priceAmountToman !== undefined
+                ? (patch.priceAmountToman as bigint | null)?.toString() ?? null
+                : before.priceAmountToman?.toString() ?? null,
+            },
+          } });
         }
         if (data.tagSlugs) {
           // B4: keep the implicit m2m in sync with the tagSlugs JSON cache —
@@ -413,10 +471,11 @@ export async function setProductPublish(
   id: string,
   locale: "fa" | "en" | "all",
   action: "publish" | "unpublish",
+  actorId?: string,
 ): Promise<{ published: boolean; statusFa: string; statusEn: string; touched: string[] } | null> {
   const product = await db.product.findUnique({
     where: { id },
-    select: { tagSlugs: true, statusFa: true, statusEn: true },
+    select: { tagSlugs: true, statusFa: true, statusEn: true, published: true },
   });
   if (!product) return null;
 
@@ -427,19 +486,37 @@ export async function setProductPublish(
   const published =
     action === "publish" ? true : !(statusFa === "published" || statusEn === "published");
 
-  await db.product.update({ where: { id }, data: { statusFa, statusEn, published } });
+  await db.$transaction(async (tx) => {
+    await tx.product.update({ where: { id }, data: { statusFa, statusEn, published } });
+    if (actorId) await tx.adminAuditEvent.create({ data: {
+      actorId,
+      action: "content_publication_changed",
+      entityType: "product",
+      entityId: id,
+      beforeJson: { published: product.published, statusFa: product.statusFa, statusEn: product.statusEn },
+      afterJson: { published, statusFa, statusEn },
+    } });
+  });
   const touched = revalidateContent({ tags: (product.tagSlugs as string[] | null) ?? [] });
   return { published, statusFa, statusEn, touched };
 }
 
-export async function deleteAdminProduct(id: string): Promise<boolean> {
+export async function deleteAdminProduct(id: string, actorId?: string): Promise<boolean> {
   const product = await db.product.findUnique({
     where: { id },
-    select: { slug: true, tagSlugs: true },
+    select: { slug: true, tagSlugs: true, nameFa: true, published: true, statusFa: true, statusEn: true, priceFa: true, priceEn: true },
   });
   if (!product) return false;
   await db.$transaction(
     async (tx) => {
+      if (actorId) await tx.adminAuditEvent.create({ data: {
+        actorId,
+        action: "content_deleted",
+        entityType: "product",
+        entityId: id,
+        beforeJson: { slug: product.slug, nameFa: product.nameFa, published: product.published, statusFa: product.statusFa, statusEn: product.statusEn, priceFa: product.priceFa, priceEn: product.priceEn },
+        afterJson: { deleted: true },
+      } });
       await tx.product.delete({ where: { id } }); // variants cascade
       // scrub the reverse links — no orphan «related product» chips
       const backLinks = await tx.recipe.findMany({

@@ -7,7 +7,6 @@ import {
   listMembershipsAdmin,
   listMembershipAudit,
   membershipStats,
-  recordMembershipAudit,
   clubFunnelStats,
   getClubLaunchReadiness,
 } from "@/lib/repositories/members";
@@ -65,17 +64,11 @@ export async function POST(request: Request) {
     userId: parsed.data.userId,
     planId: target.id,
     days: parsed.data.days,
+    actorId: guard.userId,
   });
   if (!result.ok) {
     const status = result.code === "already_active" ? 409 : 400;
     return NextResponse.json({ error: result.code }, { status });
   }
-  await recordMembershipAudit({
-    actorId: guard.userId,
-    targetUserId: parsed.data.userId,
-    action: "manual_membership_granted",
-    entityType: "subscription",
-    after: { planId: target.id, days: parsed.data.days },
-  });
   return NextResponse.json({ ok: true }, { status: 201 });
 }

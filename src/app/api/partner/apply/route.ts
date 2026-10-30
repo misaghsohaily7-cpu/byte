@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSessionUser } from "@/lib/partner-guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { applyPartner, getPartnerByUserId } from "@/lib/repositories/partners";
+import { isSafeExternalUrl } from "@/lib/safe-external-url";
 
 /**
  * POST /api/partner/apply (PHASE 3A) — submit a partner application.
@@ -19,7 +20,7 @@ const applySchema = z.object({
   bioEn: z.string().trim().max(500).optional().nullable(),
   storyFa: z.string().trim().max(5000).optional().nullable(),
   storyEn: z.string().trim().max(5000).optional().nullable(),
-  website: z.string().trim().max(200).optional().nullable(),
+  website: z.string().trim().max(200).refine(isSafeExternalUrl, "Must be an absolute HTTP(S) URL").optional().nullable(),
   instagram: z.string().trim().max(100).optional().nullable(),
   logoUrl: z.string().trim().max(300).optional().nullable(),
   verticalIds: z.array(z.string().trim().min(1)).max(10).default([]),

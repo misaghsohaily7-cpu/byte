@@ -77,6 +77,9 @@ type MyPayment = {
   currency: string;
   status: string;
   createdAt: string;
+  planNameFa?: string | null;
+  planNameEn?: string | null;
+  membershipPeriod?: { startedAt: string; expiresAt: string } | null;
 };
 
 export function MeScreen() {
@@ -751,6 +754,11 @@ export function MeScreen() {
                   <div>
                     <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? ui.payment_date_fa : ui.payment_date_en}</p>
                     <p dir="ltr" className="mt-1 font-mono text-xs font-bold">{new Date(payment.createdAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}</p>
+                    {payment.membershipPeriod && (
+                      <p className="mt-1 text-[10px] leading-5 text-ink-soft">
+                        {isFa ? "اعتبار" : "Term"}: {new Date(payment.membershipPeriod.startedAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")} – {new Date(payment.membershipPeriod.expiresAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}
+                      </p>
+                    )}
                   </div>
                   <Link href={`/payments/result?ref=${encodeURIComponent(payment.orderRef)}`} className="inline-flex min-h-10 items-center gap-1 self-end font-mono text-[9px] font-bold uppercase tracking-wider text-brand-deep underline underline-offset-4 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
                     {isFa ? "نمایش رسید" : "VIEW RECEIPT"}

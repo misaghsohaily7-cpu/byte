@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bufferRequestBodyBounded, hasMultipartBoundary, isCrossOriginMutation, trustedClientIp } from "./request-security";
+import { bufferRequestBodyBounded, hasMultipartBoundary, isCrossOriginMutation, readJsonBodyBounded, trustedClientIp } from "./request-security";
 
 describe("trusted client address", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -61,5 +61,13 @@ describe("bounded request body", () => {
     const buffered = await bufferRequestBodyBounded(request, 10);
     expect(buffered.ok).toBe(true);
     if (buffered.ok) expect(await buffered.request.text()).toBe("abc");
+  });
+
+  it("caps JSON before parsing and rejects malformed JSON", async () => {
+    const tooLarge = new Request("http://localhost/auth", { method: "POST", body: JSON.stringify({ value: "x".repeat(20) }) });
+    await expect(readJsonBodyBounded(tooLarge, 16)).resolves.toMatchObject({ ok: false, status: 413, error: "too_large" });
+
+    const malformed = new Request("http://localhost/auth", { method: "POST", body: "{" });
+    await expect(readJsonBodyBounded(malformed, 16)).resolves.toMatchObject({ ok: false, status: 400, error: "invalid_body" });
   });
 });

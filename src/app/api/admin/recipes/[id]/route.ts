@@ -241,7 +241,7 @@ export async function DELETE(
   const { id } = await params;
   const guard = await requireRecipeAuthor(id);
   if (!guard.ok) return guard.res;
-  const ok = await deleteAdminRecipe(id);
+  const ok = await deleteAdminRecipe(id, guard.userId);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

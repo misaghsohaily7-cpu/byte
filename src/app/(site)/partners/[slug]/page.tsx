@@ -6,6 +6,7 @@ import { getPartnerBySlug } from "@/data";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { serializeJsonLd } from "@/lib/seo/jsonld";
+import { safeExternalUrl } from "@/lib/safe-external-url";
 
 export const revalidate = 60;
 
@@ -41,13 +42,14 @@ export default async function PartnerProfilePage({
   if (!data) notFound();
 
   const { profile, story_fa, story_en, products, recipes } = data;
+  const websiteUrl = safeExternalUrl(profile.website);
 
   const orgLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: profile.name,
     ...(profile.logo ? { logo: profile.logo.startsWith("http") ? profile.logo : `https://byte.food${profile.logo}` } : {}),
-    ...(profile.website ? { url: profile.website } : {}),
+    ...(websiteUrl ? { url: websiteUrl } : {}),
   };
 
   return (
@@ -81,8 +83,8 @@ export default async function PartnerProfilePage({
                     {id}
                   </span>
                 ))}
-                {profile.website && (
-                  <a href={profile.website} target="_blank" rel="noopener noreferrer"
+                {websiteUrl && (
+                  <a href={websiteUrl} target="_blank" rel="noopener noreferrer"
                     className="inline-flex min-h-[28px] items-center gap-1 surface-raised-sm px-2 font-mono text-[10px] font-bold uppercase">
                     <Globe className="h-3 w-3" aria-hidden /> website
                   </a>

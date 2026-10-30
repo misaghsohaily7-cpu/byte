@@ -35,7 +35,7 @@ export async function POST(
   }
 
   try {
-    const outcome = await setRecipePublish(id, parsed.data.locale, parsed.data.action);
+    const outcome = await setRecipePublish(id, parsed.data.locale, parsed.data.action, guard.userId);
     if (!outcome) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json(outcome);
   } catch (error) {

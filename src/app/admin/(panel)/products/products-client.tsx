@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { formatProductPrice } from "@/lib/product-pricing";
 
 type ListItem = {
   id: string;
@@ -19,6 +20,7 @@ type ListItem = {
   published: boolean;
   inStock: boolean;
   priceEn: string | null;
+  priceAmountToman: string | null;
 };
 
 const PAGE_SIZE = 10;
@@ -241,7 +243,7 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
                 <span className={cn("ms-auto border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest", product.inStock ? "border-leaf-deep bg-leaf/10 text-leaf-deep" : "border-brand bg-brand/10 text-brand-deep")}>
                   {product.inStock ? "in stock" : "sold out"}
                 </span>
-                <span className="w-full text-right font-mono text-xs">{product.priceEn ?? "—"}</span>
+                <span className="w-full text-right font-mono text-xs">{product.priceAmountToman ? formatProductPrice(BigInt(product.priceAmountToman), false) : "Needs price review"}</span>
               </span>
             </Link>
             <div className="mt-3 border-t border-line pt-2">
@@ -288,7 +290,7 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
                       <span className="block truncate font-mono text-[10px] text-ink-soft">{p.nameEn} · /shop/{p.slug}</span>
                     </Link>
                   </td>
-                  <td className="hidden px-4 py-2.5 font-mono text-xs md:table-cell">{p.priceEn ?? "—"}</td>
+                  <td className="hidden px-4 py-2.5 font-mono text-xs md:table-cell">{p.priceAmountToman ? formatProductPrice(BigInt(p.priceAmountToman), false) : "Needs price review"}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex flex-wrap gap-1">
                       {([["FA", p.statusFa], ["EN", p.statusEn]] as const).map(([label, st]) => (

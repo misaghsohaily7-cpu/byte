@@ -30,7 +30,7 @@ describe("Editor nav — least privilege", () => {
       chrome.indexOf("const EDITOR_NAV"),
       chrome.indexOf("]);", chrome.indexOf("const EDITOR_NAV")),
     );
-    for (const adminOnly of ["/admin/settings", "/admin/users", "/admin/members", "/admin/partners", "/admin/comments"]) {
+    for (const adminOnly of ["/admin/settings", "/admin/users", "/admin/members", "/admin/payments", "/admin/partners", "/admin/comments"]) {
       expect(setSource).not.toContain(adminOnly);
     }
   });

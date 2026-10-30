@@ -27,7 +27,7 @@ export function ProductCard({ product }: { product: Product }) {
   const pUi = UI.product as Record<string, string>;
   const vertical = product.vertical ? getVertical(product.vertical) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
-  const price = (isFa ? product.price_fa : product.price_en) ?? "";
+  const price = (isFa ? product.price_fa : product.price_en) ?? (isFa ? "نیازمند بررسی" : "Needs review");
   const inStock = product.in_stock;
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 

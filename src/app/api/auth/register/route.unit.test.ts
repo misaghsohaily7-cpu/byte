@@ -71,6 +71,18 @@ describe("POST /api/auth/register authorization defaults", () => {
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
+  it("rejects oversized registration JSON before querying or writing users", async () => {
+    const res = await POST(new Request("http://localhost/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "large@example.com", username: "large_user", name: "Large User", password: "password123", extra: "x".repeat(20 * 1024) }),
+    }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
   it("does not create accounts if no email transport is available", async () => {
     mocks.emailTransport.mockReturnValue(null);
     const res = await POST(request({ email: "new@example.com", username: "new_user", name: "New User", password: "password123" }));

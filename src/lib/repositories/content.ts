@@ -122,12 +122,13 @@ export async function setContentPublished(
   kind: ContentKind,
   id: string,
   published: boolean,
+  actorId?: string,
 ): Promise<PublishResult | null> {
   try {
     if (kind === "recipe") {
       // Keep locale intent and master visibility consistent, and reuse the
       // stored-content completeness gate used by the recipe publish route.
-      const outcome = await setRecipePublish(id, "all", published ? "publish" : "unpublish");
+      const outcome = await setRecipePublish(id, "all", published ? "publish" : "unpublish", actorId);
       if (!outcome) return null;
       return {
         id,
@@ -137,22 +138,42 @@ export async function setContentPublished(
       };
     }
     if (kind === "article") {
-      const row = await db.article.update({
-        where: { id },
-        data: { published },
-        select: { id: true, published: true, tagSlugs: true },
+      const row = await db.$transaction(async (tx) => {
+        const before = await tx.article.findUnique({ where: { id }, select: { published: true } });
+        if (!before) return null;
+        const updated = await tx.article.update({
+          where: { id },
+          data: { published },
+          select: { id: true, published: true, tagSlugs: true },
+        });
+        if (actorId && before.published !== updated.published) await tx.adminAuditEvent.create({ data: {
+          actorId, action: "content_publication_changed", entityType: "article", entityId: id,
+          beforeJson: { published: before.published }, afterJson: { published: updated.published },
+        } });
+        return updated;
       });
+      if (!row) return null;
       return {
         id: row.id,
         published: row.published,
         tagSlugs: (row.tagSlugs as string[] | null) ?? [],
       };
     }
-    const row = await db.product.update({
-      where: { id },
-      data: { published },
-      select: { id: true, published: true, tagSlugs: true },
+    const row = await db.$transaction(async (tx) => {
+      const before = await tx.product.findUnique({ where: { id }, select: { published: true } });
+      if (!before) return null;
+      const updated = await tx.product.update({
+        where: { id },
+        data: { published },
+        select: { id: true, published: true, tagSlugs: true },
+      });
+      if (actorId && before.published !== updated.published) await tx.adminAuditEvent.create({ data: {
+        actorId, action: "content_publication_changed", entityType: "product", entityId: id,
+        beforeJson: { published: before.published }, afterJson: { published: updated.published },
+      } });
+      return updated;
     });
+    if (!row) return null;
     return {
       id: row.id,
       published: row.published,

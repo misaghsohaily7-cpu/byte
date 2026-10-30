@@ -81,6 +81,29 @@ describe("public site snapshot cache", () => {
     expect(mocks.buildContentSnapshot).toHaveBeenCalledTimes(3);
   });
 
+  it("never reuses a warmed member snapshot for a guest after logout or expiry", async () => {
+    const byTier = {
+      public: { ...emptySnapshot, marker: "PUBLIC_ONLY" },
+      club: { ...emptySnapshot, marker: "CLUB_ONLY" },
+      pro: { ...emptySnapshot, marker: "PRO_ONLY" },
+    };
+    mocks.buildContentSnapshot.mockImplementation(async ({ accessLevel }: { accessLevel: keyof typeof byTier }) => byTier[accessLevel]);
+    mocks.resolveViewer
+      .mockResolvedValueOnce({ userId: "club-user", accessLevel: "club", unlocked: true, via: "member" })
+      .mockResolvedValueOnce({ userId: null, accessLevel: "public", unlocked: false, via: "anonymous" }) // logout
+      .mockResolvedValueOnce({ userId: "pro-user", accessLevel: "pro", unlocked: true, via: "member" })
+      .mockResolvedValueOnce({ userId: null, accessLevel: "public", unlocked: false, via: "anonymous" }) // expiry
+      .mockResolvedValueOnce({ userId: "club-user", accessLevel: "club", unlocked: true, via: "member" });
+
+    const sequence = await Promise.all([
+      buildSiteSnapshot(), buildSiteSnapshot(), buildSiteSnapshot(), buildSiteSnapshot(), buildSiteSnapshot(),
+    ]);
+
+    const markers = sequence.map((snapshot) => (snapshot as unknown as { marker: string }).marker);
+    expect(markers).toEqual(["CLUB_ONLY", "PUBLIC_ONLY", "PRO_ONLY", "PUBLIC_ONLY", "CLUB_ONLY"]);
+    expect(mocks.buildContentSnapshot).toHaveBeenCalledTimes(3);
+  });
+
   it("expires the shared snapshot when published content is revalidated", () => {
     revalidateContent();
 

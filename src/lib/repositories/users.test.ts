@@ -10,6 +10,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { assertUserEdit } from "@/lib/users/rules";
+import { db } from "@/lib/db";
 import {
   createUserAdmin,
 } from "@/lib/repositories/users";
@@ -19,14 +20,7 @@ const FIXTURE_EMAIL_ALT = "rail8-admin-alt@test.byte";
 const FIXTURE_PASSWORD = "rail8-fixture-pass-123";
 
 afterAll(async () => {
-  /* cleanup: Prisma is lazily imported so late destructors can use it. */
-  const { PrismaClient } = await import("@prisma/client");
-  const cleanup = new PrismaClient({ log: [] });
-  try {
-    await cleanup.user.deleteMany({ where: { email: { contains: "rail8-" } } });
-  } finally {
-    await cleanup.$disconnect();
-  }
+  await db.user.deleteMany({ where: { email: { in: [FIXTURE_EMAIL, FIXTURE_EMAIL_ALT] } } });
 });
 
 describe("Rail 8 — createUserAdmin (live DB)", () => {
@@ -58,15 +52,9 @@ describe("Rail 8 — createUserAdmin (live DB)", () => {
   });
 
   it("the stored hash is bcrypt cost-10 (password NEVER in flight)", async () => {
-    const { PrismaClient } = await import("@prisma/client");
-    const cleanup = new PrismaClient({ log: [] });
-    try {
-      const row = await cleanup.user.findUnique({ where: { email: FIXTURE_EMAIL } });
-      if (!row || !row.passwordHash) throw new Error("fixture missing");
-      expect(row.passwordHash.startsWith("$2b$10$")).toBe(true);
-    } finally {
-      await cleanup.$disconnect();
-    }
+    const row = await db.user.findUnique({ where: { email: FIXTURE_EMAIL } });
+    if (!row || !row.passwordHash) throw new Error("fixture missing");
+    expect(row.passwordHash.startsWith("$2b$10$")).toBe(true);
   });
 });
 

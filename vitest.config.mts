@@ -1,6 +1,8 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
+const projectRoot = import.meta.dirname;
+
 /**
  * H3 — unit tests for the pure core modules (dough/coffee/bread math,
  * units registry, nutrition calculator, JSON registry, rate limiter).
@@ -13,7 +15,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "src"),
+      "@": path.resolve(projectRoot, "src"),
     },
   },
   // R2b: .tsx component tests render via react-dom/server (node env) —
@@ -22,5 +24,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Every suite uses the same fail-closed database gate. `pnpm test` sets
+    // this only after validating the isolated PostgreSQL container/target.
+    setupFiles: [path.resolve(projectRoot, "scripts/vitest-test-db-guard.mjs")],
   },
 });

@@ -293,15 +293,15 @@ export async function updatePartnerProduct(
     if (input[key] !== undefined) patch[key] = input[key] === null ? null : input[key]!.trim() || null;
   }
   if (input.inStock !== undefined) patch.inStock = input.inStock;
-  await db.product.update({ where: { id }, data: patch });
+  const updated = await db.product.updateMany({ where: { id, partnerId }, data: patch });
+  if (!updated.count) return { ok: false, error: "not_found" };
   revalidateContent();
   return { ok: true };
 }
 
 export async function deletePartnerProduct(partnerId: string, id: string): Promise<boolean> {
-  const owned = await db.product.findFirst({ where: { id, partnerId }, select: { id: true } });
-  if (!owned) return false;
-  await db.product.delete({ where: { id } });
+  const deleted = await db.product.deleteMany({ where: { id, partnerId } });
+  if (!deleted.count) return false;
   revalidateContent();
   return true;
 }
@@ -393,15 +393,15 @@ export async function updatePartnerRecipe(
   if (input.difficulty !== undefined) patch.difficulty = input.difficulty;
   if (input.prepMin !== undefined) patch.prepMin = Math.max(0, Math.round(input.prepMin));
   if (input.cookMin !== undefined) patch.cookMin = Math.max(0, Math.round(input.cookMin));
-  await db.recipe.update({ where: { id }, data: patch });
+  const updated = await db.recipe.updateMany({ where: { id, partnerId }, data: patch });
+  if (!updated.count) return { ok: false, error: "not_found" };
   revalidateContent();
   return { ok: true };
 }
 
 export async function deletePartnerRecipe(partnerId: string, id: string): Promise<boolean> {
-  const owned = await db.recipe.findFirst({ where: { id, partnerId }, select: { id: true } });
-  if (!owned) return false;
-  await db.recipe.delete({ where: { id } });
+  const deleted = await db.recipe.deleteMany({ where: { id, partnerId } });
+  if (!deleted.count) return false;
   revalidateContent();
   return true;
 }

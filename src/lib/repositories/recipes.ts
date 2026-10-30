@@ -1490,11 +1490,12 @@ export async function setRecipePublish(
   id: string,
   locale: "fa" | "en" | "all",
   action: "publish" | "unpublish",
+  actorId?: string,
 ): Promise<PublishOutcome | null> {
   const outcome = await db.$transaction(async (tx) => {
     const recipe = await tx.recipe.findUnique({
       where: { id },
-      select: { tagSlugs: true, statusFa: true, statusEn: true },
+      select: { tagSlugs: true, statusFa: true, statusEn: true, published: true },
     });
     if (!recipe) return null;
     if (action === "publish") await assertRecipePublishable(tx, id);
@@ -1507,6 +1508,14 @@ export async function setRecipePublish(
       : recipe.statusEn;
     const published = isRecipePublished(statusFa, statusEn);
     await tx.recipe.update({ where: { id }, data: { statusFa, statusEn, published } });
+    if (actorId) await tx.adminAuditEvent.create({ data: {
+      actorId,
+      action: "content_publication_changed",
+      entityType: "recipe",
+      entityId: id,
+      beforeJson: { published: recipe.published, statusFa: recipe.statusFa, statusEn: recipe.statusEn },
+      afterJson: { published, statusFa, statusEn },
+    } });
     return {
       published,
       statusFa,
@@ -1525,13 +1534,21 @@ export async function setRecipePublish(
 /* Delete recipe                                                       */
 /* ------------------------------------------------------------------ */
 
-export async function deleteAdminRecipe(id: string): Promise<boolean> {
+export async function deleteAdminRecipe(id: string, actorId?: string): Promise<boolean> {
   const recipe = await db.recipe.findUnique({
     where: { id },
-    select: { slug: true, tagSlugs: true },
+    select: { slug: true, tagSlugs: true, statusFa: true, statusEn: true, published: true },
   });
   if (!recipe) return false;
   await db.$transaction(async (tx) => {
+    if (actorId) await tx.adminAuditEvent.create({ data: {
+      actorId,
+      action: "content_deleted",
+      entityType: "recipe",
+      entityId: id,
+      beforeJson: { slug: recipe.slug, published: recipe.published, statusFa: recipe.statusFa, statusEn: recipe.statusEn },
+      afterJson: { deleted: true },
+    } });
     await tx.recipe.delete({ where: { id } }); // variations+items cascade
     for (const article of await tx.article.findMany({
       where: { OR: [

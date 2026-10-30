@@ -4,15 +4,19 @@
  *
  * Preview is an EDITOR tool: an unauthenticated visitor is sent to the admin
  * login; any authenticated-but-not-panel role gets the retro 403 (nothing
- * about the draft leaks); panel roles (admin/editor/staff) may preview.
+ * about the draft leaks). Eligible panel/creator roles still pass the
+ * authoritative recipe-owner guard before the draft is loaded.
  */
-export type PreviewAccess = "allow" | "login" | "forbidden";
+export type PreviewAccess = "allow" | "login" | "forbidden" | "not_found";
 
 const PANEL_ROLES: ReadonlySet<string> = new Set(["admin", "editor", "staff"]);
 
-export function previewAccessDecision(role: string | null | undefined): PreviewAccess {
+export function previewAccessDecision(
+  role: string | null | undefined,
+  creatorEnabled = false,
+): PreviewAccess {
   if (!role) return "login";
-  return PANEL_ROLES.has(role) ? "allow" : "forbidden";
+  return PANEL_ROLES.has(role) || creatorEnabled || role === "influencer" ? "allow" : "forbidden";
 }
 
 /** The public preview URL for a draft (query-free, own route namespace). */

@@ -21,6 +21,7 @@ import {
   MessageSquare,
   Newspaper,
   Package,
+  ReceiptText,
   Shapes,
   ShieldCheck,
   Tags,
@@ -95,6 +96,7 @@ const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
       { href: "/admin/settings", label: "Settings", icon: Settings, enabled: true },
       { href: "/admin/users", label: "Users", icon: Users, enabled: true },
       { href: "/admin/members", label: "Members", icon: Crown, enabled: true },
+      { href: "/admin/payments", label: "Payment queue", icon: ReceiptText, enabled: true },
     ],
   },
 ];

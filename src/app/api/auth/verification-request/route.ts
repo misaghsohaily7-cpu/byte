@@ -4,14 +4,15 @@ import { rateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { emailTransport } from "@/lib/email/provider";
 import { requestEmailVerification } from "@/lib/repositories/email-verification";
+import { readJsonBodyBounded } from "@/lib/request-security";
 
 const schema = z.object({ email: z.string().trim().email().max(254) });
+const MAX_AUTH_BODY = 2 * 1024;
 
 export async function POST(request: Request) {
-  let body: unknown;
-  try { body = await request.json(); } catch {
-    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-  }
+  const bounded = await readJsonBodyBounded(request, MAX_AUTH_BODY);
+  if (!bounded.ok) return NextResponse.json({ error: bounded.error === "too_large" ? "too_large" : "invalid_input" }, { status: bounded.status });
+  const body = bounded.value;
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   const email = parsed.data.email.toLowerCase();

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-guard";
-import { extendMembership, revokeMembership, recordMembershipAudit } from "@/lib/repositories/members";
+import { extendMembership, revokeMembership } from "@/lib/repositories/members";
 
 /**
  * /api/admin/members/[id] (R5b Phase 4) — row actions, ADMIN-ONLY.
@@ -34,18 +34,16 @@ export async function PATCH(
   }
 
   if (parsed.data.action === "revoke") {
-    const changed = await revokeMembership(id);
+    const changed = await revokeMembership(id, guard.userId);
     if (!changed) {
       return NextResponse.json({ error: "already_cancelled" }, { status: 409 });
     }
-    await recordMembershipAudit({ actorId: guard.userId, action: "membership_revoked", entityType: "subscription", entityId: id });
     return NextResponse.json({ ok: true });
   }
 
-  const result = await extendMembership(id, parsed.data.days);
+  const result = await extendMembership(id, parsed.data.days, guard.userId);
   if (!result.ok) {
     return NextResponse.json({ error: result.code }, { status: 409 });
   }
-  await recordMembershipAudit({ actorId: guard.userId, action: "membership_extended", entityType: "subscription", entityId: id, after: { days: parsed.data.days } });
   return NextResponse.json({ ok: true });
 }

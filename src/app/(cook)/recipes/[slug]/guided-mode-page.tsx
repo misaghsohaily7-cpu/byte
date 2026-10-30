@@ -6,6 +6,7 @@ import {
   availableGuidedModes,
   defaultGuidedMode,
   guidedModeHref,
+  isGuidedContentLocked,
   type GuidedMode,
   shouldRedirectLegacyCook,
 } from "@/lib/cook/guided-mode";
@@ -26,6 +27,9 @@ export async function GuidedModePage({
 
   const selectedVariation = Array.isArray(searchParams.variation) ? searchParams.variation[0] : searchParams.variation;
   const variation = (selectedVariation && recipe.variations.find((item) => item.slug === selectedVariation)) || recipe.variations[0];
+  if (isGuidedContentLocked(recipe, variation)) {
+    redirect(`/recipes/${encodeURIComponent(recipe.slug)}/${encodeURIComponent(variation.slug)}`);
+  }
   const defaultMode = defaultGuidedMode(recipe.vertical);
 
   // A URL written before BYTE introduced four modes used `/cook` for every

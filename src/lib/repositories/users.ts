@@ -233,19 +233,31 @@ export async function countActiveAdmins(): Promise<number> {
 export async function updateUserAdmin(
   id: string,
   data: { role?: AssignableRole; creatorEnabled?: boolean; isActive?: boolean },
+  actorId?: string,
 ): Promise<{ ok: true; user: AdminUserRow } | { ok: false; code: "not_found" }> {
-  const current = await db.user.findUnique({ where: { id }, select: { role: true, creatorEnabled: true, isActive: true } });
-  if (!current) return { ok: false, code: "not_found" };
-  const roleChanged = data.role !== undefined && data.role !== current.role;
-  const creatorChanged = data.creatorEnabled !== undefined && data.creatorEnabled !== current.creatorEnabled;
-  const deactivate = data.isActive === false && current.isActive;
-  const patch: Record<string, unknown> = { ...data };
-  if (roleChanged || creatorChanged || deactivate) {
-    patch.sessionVersion = { increment: 1 };
-  }
   try {
-    const row = await db.user.update({ where: { id }, data: patch, select: USER_SELECT });
-    return { ok: true, user: serialize(row) };
+    return await db.$transaction(async (tx) => {
+      const current = await tx.user.findUnique({ where: { id }, select: { role: true, creatorEnabled: true, isActive: true } });
+      if (!current) return { ok: false as const, code: "not_found" as const };
+      const roleChanged = data.role !== undefined && data.role !== current.role;
+      const creatorChanged = data.creatorEnabled !== undefined && data.creatorEnabled !== current.creatorEnabled;
+      const activeChanged = data.isActive !== undefined && data.isActive !== current.isActive;
+      const deactivate = data.isActive === false && current.isActive;
+      const patch: Record<string, unknown> = { ...data };
+      if (roleChanged || creatorChanged || deactivate) patch.sessionVersion = { increment: 1 };
+      const row = await tx.user.update({ where: { id }, data: patch, select: USER_SELECT });
+      if (actorId && (roleChanged || creatorChanged || activeChanged)) {
+        await tx.adminAuditEvent.create({ data: {
+          actorId,
+          action: "user_admin_access_updated",
+          entityType: "user",
+          entityId: id,
+          beforeJson: { role: current.role, creatorEnabled: current.creatorEnabled, isActive: current.isActive },
+          afterJson: { role: row.role, creatorEnabled: row.creatorEnabled, isActive: row.isActive },
+        } });
+      }
+      return { ok: true as const, user: serialize(row) };
+    });
   } catch {
     // P2025 — record vanished between the reads
     return { ok: false, code: "not_found" };
@@ -467,6 +479,37 @@ export async function changeUserPassword(
 
 export async function countAdmins(): Promise<number> {
   return db.user.count({ where: { role: "admin" } });
+}
+
+/**
+ * Atomically claim the one-time first-admin bootstrap. A PostgreSQL advisory
+ * transaction lock serializes requests before the admin count, so parallel
+ * setup requests cannot both observe an empty installation and create owners.
+ */
+export async function createInitialAdmin(input: {
+  email: string;
+  username: string;
+  name: string;
+  password: string;
+}): Promise<AdminUserRow | null> {
+  const passwordHash = await bcrypt.hash(input.password, 10);
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`WITH bootstrap_lock AS (
+      SELECT pg_advisory_xact_lock(1112884293, 1096041801)
+    ) SELECT 1 AS locked FROM bootstrap_lock`;
+    if (await tx.user.count({ where: { role: "admin" } })) return null;
+    const row = await tx.user.create({
+      data: {
+        email: input.email,
+        username: input.username,
+        name: input.name,
+        passwordHash,
+        role: "admin",
+      },
+      select: USER_SELECT,
+    });
+    return serialize(row);
+  });
 }
 
 export async function getUserByEmail(

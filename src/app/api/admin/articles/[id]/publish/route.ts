@@ -26,7 +26,7 @@ export async function POST(
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
   try {
-    const outcome = await setArticlePublish(id, parsed.data.locale, parsed.data.action);
+    const outcome = await setArticlePublish(id, parsed.data.locale, parsed.data.action, guard.userId);
     if (!outcome) return NextResponse.json({ error: "not_found" }, { status: 404 });
     return NextResponse.json(outcome);
   } catch (error) {

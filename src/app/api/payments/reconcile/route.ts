@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (!row) return NextResponse.json({ error: "not_found" }, { status: 404 });
   if (row.userId !== me.userId) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   try {
-    const result = await reconcilePayment(parsed.data.ref);
+    const result = await reconcilePayment(parsed.data.ref, undefined, { force: true });
     if (result.error) return NextResponse.json({ error: result.error }, { status: 409 });
     return NextResponse.json({ payment: result.payment }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

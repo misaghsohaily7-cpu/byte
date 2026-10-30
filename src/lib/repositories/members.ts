@@ -375,49 +375,47 @@ export async function grantMembership(input: {
   userId: string;
   planId: string;
   days: number | null;
+  actorId?: string;
 }): Promise<GrantResult> {
-  const user = await db.user.findUnique({
-    where: { id: input.userId },
-    select: { id: true },
+  return db.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: input.userId }, select: { id: true } });
+    if (!user) return { ok: false as const, code: "bad_user" as const };
+    const plan = await tx.membershipPlan.findUnique({ where: { id: input.planId }, select: { id: true } });
+    if (!plan) return { ok: false as const, code: "bad_plan" as const };
+    const existing = await tx.subscription.findFirst({
+      where: { userId: input.userId, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+      select: { id: true },
+    });
+    if (existing) return { ok: false as const, code: "already_active" as const };
+    const expiresAt = input.days === null ? null : new Date(Date.now() + input.days * 86_400_000);
+    const created = await tx.subscription.create({
+      data: { userId: input.userId, planId: input.planId, status: "active", source: "manual", expiresAt },
+      select: { id: true, status: true, startedAt: true, expiresAt: true },
+    });
+    if (input.actorId) await tx.membershipAuditEvent.create({ data: {
+      actorId: input.actorId, targetUserId: input.userId, action: "manual_membership_granted",
+      entityType: "subscription", entityId: created.id,
+      beforeJson: { activeMembership: false },
+      afterJson: { planId: input.planId, days: input.days, status: created.status, startedAt: created.startedAt.toISOString(), expiresAt: created.expiresAt?.toISOString() ?? null },
+    } });
+    return { ok: true as const };
   });
-  if (!user) return { ok: false, code: "bad_user" };
-
-  const plan = await db.membershipPlan.findUnique({
-    where: { id: input.planId },
-    select: { id: true },
-  });
-  if (!plan) return { ok: false, code: "bad_plan" };
-
-  const existing = await db.subscription.findFirst({
-    where: {
-      userId: input.userId,
-      status: "active",
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-    },
-    select: { id: true },
-  });
-  if (existing) return { ok: false, code: "already_active" };
-
-  await db.subscription.create({
-    data: {
-      userId: input.userId,
-      planId: input.planId,
-      status: "active",
-      source: "manual",
-      expiresAt:
-        input.days === null ? null : new Date(Date.now() + input.days * 86_400_000),
-    },
-  });
-  return { ok: true };
 }
 
 /** Revoke — guarded updateMany; revoking a cancelled row reports false. */
-export async function revokeMembership(id: string): Promise<boolean> {
-  const res = await db.subscription.updateMany({
-    where: { id, status: { not: "cancelled" } },
-    data: { status: "cancelled" },
+export async function revokeMembership(id: string, actorId?: string): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    const before = await tx.subscription.findUnique({ where: { id }, select: { userId: true, planId: true, status: true, source: true, startedAt: true, expiresAt: true } });
+    if (!before || before.status === "cancelled") return false;
+    const res = await tx.subscription.updateMany({ where: { id, status: { not: "cancelled" } }, data: { status: "cancelled" } });
+    if (res.count !== 1) return false;
+    if (actorId) await tx.membershipAuditEvent.create({ data: {
+      actorId, targetUserId: before.userId, action: "membership_revoked", entityType: "subscription", entityId: id,
+      beforeJson: { planId: before.planId, status: before.status, source: before.source, startedAt: before.startedAt.toISOString(), expiresAt: before.expiresAt?.toISOString() ?? null },
+      afterJson: { status: "cancelled" },
+    } });
+    return true;
   });
-  return res.count > 0;
 }
 
 export type ExtendResult = { ok: true } | { ok: false; code: "not_extendable" };
@@ -427,21 +425,20 @@ export type ExtendResult = { ok: true } | { ok: false; code: "not_extendable" };
  * later of current expiry and now: extending an expired row re-activates
  * it from today; extending an active row stacks forward.
  */
-export async function extendMembership(id: string, days: number): Promise<ExtendResult> {
-  const row = await db.subscription.findUnique({
-    where: { id },
-    select: { status: true, expiresAt: true },
+export async function extendMembership(id: string, days: number, actorId?: string): Promise<ExtendResult> {
+  return db.$transaction(async (tx) => {
+    const row = await tx.subscription.findUnique({ where: { id }, select: { userId: true, planId: true, status: true, source: true, startedAt: true, expiresAt: true } });
+    if (!row || row.status === "cancelled" || row.expiresAt === null) return { ok: false as const, code: "not_extendable" as const };
+    const beforeExpiresAt = row.expiresAt;
+    const base = beforeExpiresAt.getTime() > Date.now() ? beforeExpiresAt : new Date();
+    const nextExpiresAt = new Date(base.getTime() + days * 86_400_000);
+    const res = await tx.subscription.updateMany({ where: { id, status: { not: "cancelled" } }, data: { status: "active", expiresAt: nextExpiresAt } });
+    if (res.count !== 1) return { ok: false as const, code: "not_extendable" as const };
+    if (actorId) await tx.membershipAuditEvent.create({ data: {
+      actorId, targetUserId: row.userId, action: "membership_extended", entityType: "subscription", entityId: id,
+      beforeJson: { planId: row.planId, status: row.status, source: row.source, expiresAt: beforeExpiresAt.toISOString() },
+      afterJson: { days, status: "active", expiresAt: nextExpiresAt.toISOString() },
+    } });
+    return { ok: true as const };
   });
-  if (!row || row.status === "cancelled" || row.expiresAt === null) {
-    return { ok: false, code: "not_extendable" };
-  }
-  const base = row.expiresAt.getTime() > Date.now() ? row.expiresAt : new Date();
-  const res = await db.subscription.updateMany({
-    where: { id, status: { not: "cancelled" } },
-    data: {
-      status: "active",
-      expiresAt: new Date(base.getTime() + days * 86_400_000),
-    },
-  });
-  return res.count > 0 ? { ok: true } : { ok: false, code: "not_extendable" };
 }

@@ -27,19 +27,27 @@ export function AddToCart({
   product,
   nested = false,
   showCartLink = true,
+  disableIncrement = false,
   className,
 }: {
   product: Product;
   nested?: boolean;
   showCartLink?: boolean;
+  disableIncrement?: boolean;
   className?: string;
 }) {
   const { isFa } = useLanguage();
   const ui = UI.cart as Record<string, string>;
-  const { qtyOf, add, setQty } = useCart();
+  const { items, qtyOf, add, setQty } = useCart();
   const { toast } = useToast();
 
   const qty = qtyOf(product.slug);
+  const cartItem = items.find((item) => item.slug === product.slug);
+  const currentPrice = product.price_toman && /^[0-9]{1,15}$/.test(product.price_toman)
+    ? product.price_toman
+    : null;
+  const needsPriceReview = qty > 0 && (!currentPrice || cartItem?.unitPriceToman !== currentPrice);
+  const incrementDisabled = qty >= 99 || disableIncrement || needsPriceReview || !product.in_stock;
   const swallow = (e: React.MouseEvent) => {
     if (nested) {
       e.preventDefault();
@@ -57,7 +65,7 @@ export function AddToCart({
           swallow(e);
           if (!product.in_stock) return;
           void pixelBurst(e.currentTarget);
-          add(product.slug);
+          add(product.slug, 1, product.price_toman ?? null);
           toast({
             description: isFa
               ? `${ui.added_fa} ${isFa ? product.name_fa : product.name_en}`
@@ -105,12 +113,14 @@ export function AddToCart({
       <button
         type="button"
         aria-label={isFa ? ui.inc_aria_fa : ui.inc_aria_en}
-        disabled={qty >= 99}
+        disabled={incrementDisabled}
+        title={needsPriceReview ? (isFa ? "ابتدا قیمت را در سبد بررسی و تأیید کنید" : "Review and confirm the price in your cart first") : undefined}
         onClick={(e) => {
           swallow(e);
+          if (incrementDisabled) return;
           setQty(product.slug, Math.min(99, qty + 1));
         }}
-        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface hover:bg-surface-dim disabled:opacity-40")}
+        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-40")}
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
       </button>

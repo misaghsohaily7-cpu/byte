@@ -1,11 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { countAdmins, createUserAdmin, removeUnverifiedUser } from "@/lib/repositories/users";
+import { createInitialAdmin, removeUnverifiedUser } from "@/lib/repositories/users";
 import { usernameSchema } from "@/lib/username";
 import { isValidNewPassword } from "@/lib/password-policy";
 import { emailTransport } from "@/lib/email/provider";
 import { requestEmailVerification } from "@/lib/repositories/email-verification";
+import { rateLimit } from "@/lib/rate-limit";
+import { trustedClientIp, bufferRequestBodyBounded } from "@/lib/request-security";
 
 /**
  * POST /api/admin/setup — FIRST-RUN BOOTSTRAP (R4a).
@@ -47,9 +49,17 @@ function tokenMatches(provided: string): boolean {
 
 export async function POST(request: Request) {
   if (!emailTransport()) return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
+  const ip = trustedClientIp(request.headers);
+  const key = ip ? `admin-setup:${ip}` : "admin-setup:unattributed";
+  if (!rateLimit(key, 5, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+  const bounded = await bufferRequestBodyBounded(request, 16 * 1024);
+  if (!bounded.ok) return NextResponse.json({ error: bounded.error }, { status: bounded.status });
+
   let body: unknown;
   try {
-    body = await request.json();
+    body = await bounded.request.json();
   } catch {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
@@ -63,21 +73,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "setup_token_invalid" }, { status: 401 });
   }
 
-  if ((await countAdmins()) !== 0) {
-    return NextResponse.json({ error: "setup_locked" }, { status: 403 });
-  }
-
   const password = parsed.data.password;
 
   let createdUserId: string | null = null;
   try {
-    const user = await createUserAdmin({
+    const user = await createInitialAdmin({
       email: parsed.data.email.trim().toLowerCase(),
       username: parsed.data.username,
       name: parsed.data.name.trim(),
       password,
-      role: "admin",
     });
+    if (!user) return NextResponse.json({ error: "setup_locked" }, { status: 403 });
     createdUserId = user.id;
     const verification = await requestEmailVerification(user.id, user.email);
     if (!verification.ok) {

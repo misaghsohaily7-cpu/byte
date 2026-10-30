@@ -5,6 +5,7 @@ import { resetPassword } from "@/lib/repositories/users";
 import { isValidNewPassword } from "@/lib/password-policy";
 import { createHash } from "node:crypto";
 import { trustedClientIp } from "@/lib/request-security";
+import { readJsonBodyBounded } from "@/lib/request-security";
 
 /**
  * POST /api/auth/reset-password (R5a) — public, single-use.
@@ -17,14 +18,12 @@ const schema = z.object({
   token: z.string().min(20),
   password: z.string().refine(isValidNewPassword),
 });
+const MAX_RESET_BODY = 8 * 1024;
 
 export async function POST(request: Request) {
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-  }
+  const bounded = await readJsonBodyBounded(request, MAX_RESET_BODY);
+  if (!bounded.ok) return NextResponse.json({ error: bounded.error === "too_large" ? "too_large" : "invalid_input" }, { status: bounded.status });
+  const body = bounded.value;
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });

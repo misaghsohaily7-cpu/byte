@@ -4,7 +4,9 @@ import sharp from "sharp";
 import { requirePanelOrCreator } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { getStorage, safeKey } from "@/lib/storage";
-import { validateUploadWithBytes } from "@/lib/upload/validate";
+import { validateUploadWithBytes, MAX_UPLOAD_SIZE } from "@/lib/upload/validate";
+import { rateLimit } from "@/lib/rate-limit";
+import { bufferRequestBodyBounded, hasMultipartBoundary } from "@/lib/request-security";
 
 /**
  * /api/admin/media (R4c-1) — media library API. Panel gated.
@@ -15,7 +17,8 @@ import { validateUploadWithBytes } from "@/lib/upload/validate";
  *       Local adapter (ephemeral — banner disclosed in the UI).
  */
 
-const MAX_SIZE = 5 * 1024 * 1024;
+const MAX_SIZE = MAX_UPLOAD_SIZE;
+const MAX_MULTIPART_BODY = MAX_SIZE + 128 * 1024;
 
 export async function GET(request: Request) {
   const guard = await requirePanelOrCreator();
@@ -52,9 +55,23 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
+  if (!rateLimit(`a-upload:${guard.userId}`, 40, 10 * 60_000)) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
+  if (!hasMultipartBoundary(request.headers.get("content-type"))) {
+    return NextResponse.json({ error: "invalid_type" }, { status: 415 });
+  }
+  const bounded = await bufferRequestBodyBounded(request, MAX_MULTIPART_BODY);
+  if (!bounded.ok) return NextResponse.json({ error: bounded.error }, { status: bounded.status });
+
   let orphanedUpload: { storage: ReturnType<typeof getStorage>; key: string } | undefined;
   try {
-    const form = await request.formData();
+    let form: FormData;
+    try {
+      form = await bounded.request.formData();
+    } catch {
+      return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+    }
     const file = form.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "invalid_input" }, { status: 400 });

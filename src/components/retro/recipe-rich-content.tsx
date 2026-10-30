@@ -20,13 +20,15 @@ import { useLanguage } from "@/context/language-context";
 import { SpecBadge } from "@/components/retro/spec-badge";
 import type { RecipeFamily } from "@/data/types";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
+import { safeExternalUrl } from "@/lib/safe-external-url";
 
 export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
   const { isFa } = useLanguage();
   const why = isFa ? recipe.why_works_fa : recipe.why_works_en;
   const safety = isFa ? recipe.safety_fa : recipe.safety_en;
+  const videoUrl = safeExternalUrl(recipe.video_url);
   const hasTimes =
-    recipe.rest_min != null || recipe.video_url != null;
+    recipe.rest_min != null || videoUrl != null;
 
   return (
     <div className="space-y-10">
@@ -42,9 +44,9 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
             label={isFa ? "مجموع" : "TOTAL"}
             value={formatRecipeDuration(recipe.prep_min + recipe.cook_min + (recipe.rest_min ?? 0), isFa)}
           />
-          {recipe.video_url && (
+          {videoUrl && (
             <a
-              href={recipe.video_url}
+              href={videoUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-[38px] items-center gap-2 border-2 border-ink bg-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"

@@ -7,6 +7,7 @@ import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals"
 import { usernameSchema } from "@/lib/username";
 import { isValidNewPassword } from "@/lib/password-policy";
 import { trustedClientIp } from "@/lib/request-security";
+import { readJsonBodyBounded } from "@/lib/request-security";
 import { emailTransport } from "@/lib/email/provider";
 import { requestEmailVerification } from "@/lib/repositories/email-verification";
 
@@ -32,6 +33,8 @@ const registerSchema = z.object({
   ref: z.string().trim().max(32).optional(),
 });
 
+const MAX_REGISTRATION_BODY = 16 * 1024;
+
 export async function POST(request: Request) {
   if (!emailTransport()) return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
   const ip = trustedClientIp(request.headers);
@@ -44,13 +47,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
-  let body: unknown;
-  let createdUserId: string | null = null;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  const bounded = await readJsonBodyBounded(request, MAX_REGISTRATION_BODY);
+  if (!bounded.ok) {
+    return NextResponse.json({ error: bounded.error === "too_large" ? "too_large" : "invalid_input" }, { status: bounded.status });
   }
+  const body = bounded.value;
+  let createdUserId: string | null = null;
 
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {

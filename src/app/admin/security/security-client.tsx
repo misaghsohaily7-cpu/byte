@@ -15,6 +15,12 @@ type SecurityStatus = {
   sessions: Array<{ id: string; userAgent: string | null; createdAt: string; lastSeenAt: string; expiresAt: string; mfaVerifiedAt: string | null }>;
 };
 
+async function fetchSecurityStatus(signal?: AbortSignal): Promise<SecurityStatus> {
+  const response = await fetch("/api/admin/security/mfa", { cache: "no-store", signal });
+  if (!response.ok) throw new Error("Could not load admin security status.");
+  return response.json();
+}
+
 export function AdminSecurityClient() {
   const router = useRouter();
   const [status, setStatus] = useState<SecurityStatus | null>(null);
@@ -29,12 +35,22 @@ export function AdminSecurityClient() {
   const [notice, setNotice] = useState("");
 
   const loadStatus = useCallback(async () => {
-    const response = await fetch("/api/admin/security/mfa", { cache: "no-store" });
-    if (!response.ok) throw new Error("Could not load admin security status.");
-    setStatus(await response.json());
+    setStatus(await fetchSecurityStatus());
   }, []);
 
-  useEffect(() => { void loadStatus().catch((e) => setError(e.message)); }, [loadStatus]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchSecurityStatus(controller.signal)
+      .then((nextStatus) => {
+        if (!controller.signal.aborted) setStatus(nextStatus);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          setError(error instanceof Error ? error.message : "Could not load admin security status.");
+        }
+      });
+    return () => controller.abort();
+  }, []);
 
   async function submit(action: "begin" | "confirm" | "verify" | "disable" | "recover", extra: Record<string, string> = {}) {
     setBusy(true); setError(""); setNotice("");

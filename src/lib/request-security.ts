@@ -37,6 +37,10 @@ export type BoundedBodyResult =
   | { ok: true; request: Request }
   | { ok: false; status: 400 | 413; error: "invalid_body" | "too_large" };
 
+export type BoundedJsonResult =
+  | { ok: true; value: unknown }
+  | { ok: false; status: 400 | 413; error: "invalid_body" | "too_large" };
+
 export function hasMultipartBoundary(contentType: string | null): boolean {
   if (!contentType || !/^multipart\/form-data\s*;/i.test(contentType)) return false;
   return /(?:^|;)\s*boundary\s*=\s*(?:"[^"\r\n]+"|[^;\s]+)/i.test(contentType);
@@ -88,6 +92,17 @@ export async function bufferRequestBodyBounded(request: Request, maxBytes: numbe
         body: bytes,
       }),
     };
+  } catch {
+    return { ok: false, status: 400, error: "invalid_body" };
+  }
+}
+
+/** Parse JSON only after the request body has passed the same hard byte cap. */
+export async function readJsonBodyBounded(request: Request, maxBytes: number): Promise<BoundedJsonResult> {
+  const buffered = await bufferRequestBodyBounded(request, maxBytes);
+  if (!buffered.ok) return buffered;
+  try {
+    return { ok: true, value: await buffered.request.json() };
   } catch {
     return { ok: false, status: 400, error: "invalid_body" };
   }

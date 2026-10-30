@@ -90,6 +90,11 @@ export function availableGuidedModes(recipe: RecipeFamily, variation: Variation)
   return GUIDED_MODES.filter((mode) => isGuidedModeCompatible(recipe, variation, mode));
 }
 
+/** Locked previews should resolve to the recipe paywall, never an empty cook UI. */
+export function isGuidedContentLocked(recipe: RecipeFamily, variation: Variation): boolean {
+  return Boolean(recipe.content_locked || variation.content_locked);
+}
+
 export function stepDurationSeconds(step: StepBlock): number | undefined {
   if (typeof step.duration_seconds === "number" && Number.isFinite(step.duration_seconds) && step.duration_seconds > 0) {
     return Math.floor(step.duration_seconds);

@@ -34,4 +34,14 @@ describe("POST /api/auth/reset-password password policy", () => {
     expect(response.status).toBe(200);
     expect(harness.resetPassword).toHaveBeenCalledWith("valid-test-reset-token-long-enough", password);
   });
+
+  it("rejects an oversized request before attempting to consume a reset token", async () => {
+    const response = await POST(new Request("http://byte.test/api/auth/reset-password", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token: "x".repeat(9 * 1024), password: "new-strong-password-123" }),
+    }));
+    expect(response.status).toBe(413);
+    expect(harness.resetPassword).not.toHaveBeenCalled();
+  });
 });

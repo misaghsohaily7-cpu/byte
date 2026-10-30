@@ -8,6 +8,7 @@ import {
   type ProductUpdateData,
 } from "@/lib/repositories/products";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { parseTomanAmountInput } from "@/lib/product-pricing";
 
 /**
  * PUT /api/admin/products/[id]/edit (B4) — simple product editor save.
@@ -43,10 +44,12 @@ const editSchema = z.object({
   blurbEn: z.string().max(2000),
   priceFa: z.string().max(200).nullable(),
   priceEn: z.string().max(200).nullable(),
+  priceAmountToman: z.string().max(32).nullable().optional(),
   image: z.string().max(500).nullable(),
   whyChoseFa: z.string().max(2000).nullable(),
   whyChoseEn: z.string().max(2000).nullable(),
   inStock: z.boolean(),
+  stockQuantity: z.number().int().min(0).max(2_147_483_647).nullable().optional(),
   sku: z.string().max(80).nullable(),
   images: z.array(z.string().min(1).max(500)).max(20),
   category: z.string().max(200).nullable(),
@@ -97,6 +100,12 @@ export async function PUT(
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
+  const priceAmountToman = parsed.data.priceAmountToman === undefined
+    ? undefined
+    : parseTomanAmountInput(parsed.data.priceAmountToman);
+  if (parsed.data.priceAmountToman?.trim() && priceAmountToman === null) {
+    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+  }
 
   try {
     const d = parsed.data;
@@ -113,10 +122,12 @@ export async function PUT(
       blurbEn: d.blurbEn,
       priceFa: d.priceFa,
       priceEn: d.priceEn,
+      ...(priceAmountToman !== undefined ? { priceAmountToman } : {}),
       image: d.image,
       whyChoseFa: d.whyChoseFa,
       whyChoseEn: d.whyChoseEn,
       inStock: d.inStock,
+      ...(d.stockQuantity !== undefined ? { stockQuantity: d.stockQuantity } : {}),
       sku: d.sku,
       images: sanitizeGallery(d.images),
       category: d.category,
@@ -130,7 +141,7 @@ export async function PUT(
       metaDescriptionEn: d.metaDescriptionEn,
     };
 
-    const ok = await updateAdminProduct(product.id, data);
+    const ok = await updateAdminProduct(product.id, data, guard.userId);
     if (!ok) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
@@ -146,6 +157,9 @@ export async function PUT(
   } catch (error) {
     if ((error as Error).message === "sku_taken") {
       return NextResponse.json({ error: "sku_conflict" }, { status: 409 });
+    }
+    if ((error as Error).message === "stock_below_reserved") {
+      return NextResponse.json({ error: "stock_below_reserved" }, { status: 409 });
     }
     console.error("[api/admin/products/[id]/edit PUT]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });

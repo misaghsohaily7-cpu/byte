@@ -30,7 +30,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const viewer = await resolvePreviewViewer();
+  const viewer = await resolvePreviewViewer(slug);
   if (viewer.access !== "allow") return { title: "پیش‌نمایش", robots: { index: false, follow: false } };
   const preview = await buildPreviewSnapshot(slug);
   return {
@@ -46,10 +46,11 @@ export default async function RecipePreviewPage({
 }) {
   const { slug } = await params;
 
-  const viewer = await resolvePreviewViewer();
+  const viewer = await resolvePreviewViewer(slug);
   if (viewer.access === "login") {
     redirect(`/admin/login?next=${encodeURIComponent(previewRecipeHref(slug))}`);
   }
+  if (viewer.access === "not_found") notFound();
   if (viewer.access === "forbidden") {
     return <AdminForbidden page="preview" role={viewer.role} />;
   }

@@ -1,10 +1,12 @@
 import type { Product } from "@/data/types";
-import { normalizeDigits, parsePriceRials } from "@/lib/cart-math";
+import { normalizeDigits } from "@/lib/cart-math";
 import { normalizeFa } from "@/data/shared";
 
 /** Prices are editorial strings. Only accept a single unambiguous amount. */
-export function productPriceRials(product: Pick<Product, "price_fa" | "price_en">): bigint | null {
-  return parsePriceRials(product.price_fa, true) ?? parsePriceRials(product.price_en);
+export function productPriceRials(product: Pick<Product, "price_toman">): bigint | null {
+  const amount = product.price_toman;
+  if (!amount || !/^[0-9]{1,15}$/.test(amount) || !amount.replace(/^0+/, "")) return null;
+  return BigInt(amount) * BigInt(10);
 }
 
 export function parseTomanBound(value: string | null): bigint | null {

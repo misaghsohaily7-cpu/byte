@@ -41,6 +41,7 @@ export type ProductEditData = {
   blurbEn: string;
   priceFa: string | null;
   priceEn: string | null;
+  priceAmountToman: string | null;
   image: string | null;
   whyChoseFa: string | null;
   whyChoseEn: string | null;
@@ -48,6 +49,8 @@ export type ProductEditData = {
   verticalId: string | null;
   category: string | null;
   inStock: boolean;
+  stockQuantity: number | null;
+  reservedQuantity: number;
   sku: string | null;
   tagSlugs: string[];
   published: boolean;
@@ -134,8 +137,7 @@ export function ProductEditClient({
   const [nameEn, setNameEn] = useState(product.nameEn);
   const [blurbFa, setBlurbFa] = useState(product.blurbFa);
   const [blurbEn, setBlurbEn] = useState(product.blurbEn);
-  const [priceFa, setPriceFa] = useState(product.priceFa ?? "");
-  const [priceEn, setPriceEn] = useState(product.priceEn ?? "");
+  const [priceToman, setPriceToman] = useState(product.priceAmountToman ?? "");
   const [image, setImage] = useState(product.image ?? "");
   const [whyChoseFa, setWhyChoseFa] = useState(product.whyChoseFa ?? "");
   const [whyChoseEn, setWhyChoseEn] = useState(product.whyChoseEn ?? "");
@@ -143,6 +145,7 @@ export function ProductEditClient({
   const [verticalId, setVerticalId] = useState(product.verticalId ?? "");
   const [category, setCategory] = useState(product.category ?? "");
   const [inStock, setInStock] = useState(product.inStock);
+  const [stockQuantity, setStockQuantity] = useState(product.stockQuantity?.toString() ?? "");
   const [sku, setSku] = useState(product.sku ?? "");
   const [isPro, setIsPro] = useState(product.isPro);
   const [metaTitleFa, setMetaTitleFa] = useState(product.metaTitleFa ?? "");
@@ -157,7 +160,7 @@ export function ProductEditClient({
   const [errors, setErrors] = useState<{ nameFa?: string; nameEn?: string }>({});
 
   const dirtyCbRef = useRef(onDirtyChange);
-  const snapshot = JSON.stringify({ nameFa, nameEn, blurbFa, blurbEn, priceFa, priceEn, image, whyChoseFa, whyChoseEn, imagesText, verticalId, category, inStock, sku, isPro, tags: [...selectedTags], metaTitleFa, metaTitleEn, metaDescriptionFa, metaDescriptionEn });
+  const snapshot = JSON.stringify({ nameFa, nameEn, blurbFa, blurbEn, priceToman, image, whyChoseFa, whyChoseEn, imagesText, verticalId, category, inStock, stockQuantity, sku, isPro, tags: [...selectedTags], metaTitleFa, metaTitleEn, metaDescriptionFa, metaDescriptionEn });
   const snapshotRef = useRef(snapshot);
   const cleanRef = useRef(snapshot);
 
@@ -222,12 +225,14 @@ export function ProductEditClient({
           nameEn: nameEn.trim(),
           blurbFa,
           blurbEn,
-          priceFa: priceFa.trim() || null,
-          priceEn: priceEn.trim() || null,
+          priceFa: null,
+          priceEn: null,
+          priceAmountToman: priceToman.trim() || null,
           image: image.trim() || null,
           whyChoseFa: whyChoseFa.trim() || null,
           whyChoseEn: whyChoseEn.trim() || null,
           inStock,
+          stockQuantity: stockQuantity.trim() === "" ? null : Number(stockQuantity),
           sku: sku.trim() || null,
           images: imagesText
             .split("\n")
@@ -263,6 +268,8 @@ export function ProductEditClient({
             ? "Your role cannot edit products."
             : msg === "sku_conflict"
               ? "That SKU is already used by another product."
+              : msg === "stock_below_reserved"
+                ? "Stock cannot be lower than active reservations."
               : "The product was NOT saved — try again.",
         variant: "destructive",
       });
@@ -372,27 +379,16 @@ export function ProductEditClient({
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           PRICING.SYS
         </p>
-        <BilingualGroup
-          fa="Price"
-          en="Price"
-          faNode={
-            <Input
-              value={priceFa}
-              onChange={(e) => setPriceFa(e.target.value)}
-              dir="rtl"
-              placeholder="۹۵٬۰۰۰ تومان"
-            />
-          }
-          enNode={
-            <Input
-              value={priceEn}
-              onChange={(e) => setPriceEn(e.target.value)}
-              dir="ltr"
-              placeholder="95,000 IRR"
-              className="font-mono"
-            />
-          }
-        />
+        <Field label="قیمت (تومان)" hint={`عدد صحیح وارد کن؛ مبلغ انگلیسی خودکار به ریال محاسبه می‌شود. ${!product.priceAmountToman && (product.priceFa || product.priceEn) ? `قیمت‌های متنی قبلی برای بررسی: ${product.priceFa ?? "—"} · ${product.priceEn ?? "—"}` : ""}`}>
+          <Input
+            value={priceToman}
+            onChange={(e) => setPriceToman(e.target.value)}
+            inputMode="numeric"
+            dir="ltr"
+            placeholder="۹۵۰۰۰۰"
+            className="font-mono"
+          />
+        </Field>
         <Field label="SKU" hint="must be unique across products">
           <Input value={sku} onChange={(e) => setSku(e.target.value)} dir="ltr" className="font-mono" />
         </Field>
@@ -410,6 +406,17 @@ export function ProductEditClient({
             <Switch checked={inStock} onCheckedChange={setInStock} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">In stock</span>
           </label>
+          <Field label="موجودی عددی" hint={`خالی = موجودی عددی پیگیری نمی‌شود؛ عدد صفر یعنی ناموجود. رزرو فعال: ${product.reservedQuantity} عدد. موجودی کمتر از رزرو پذیرفته نمی‌شود.`}>
+            <Input
+              value={stockQuantity}
+              onChange={(event) => setStockQuantity(event.target.value.replace(/[^0-9]/g, ""))}
+              inputMode="numeric"
+              dir="ltr"
+              max={2_147_483_647}
+              placeholder="بدون پیگیری عددی"
+              className="font-mono"
+            />
+          </Field>
           <label className="flex items-center gap-3">
             <Switch checked={isPro} onCheckedChange={setIsPro} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">BYTE CLUB (pro)</span>

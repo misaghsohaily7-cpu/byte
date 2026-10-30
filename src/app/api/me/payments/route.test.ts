@@ -32,7 +32,7 @@ describe("GET /api/me/payments", () => {
   it("returns only the authenticated user's payment history without caching", async () => {
     harness.requireLiveMe.mockResolvedValue({ ok: true, userId: "account-7", sver: 2 });
     harness.listMyPayments.mockResolvedValue([
-      { orderRef: "BYTE-ACCOUNT-7", amount: 25000, currency: "IRR", status: "paid", createdAt: "2026-10-21T10:00:00.000Z" },
+      { orderRef: "BYTE-ACCOUNT-7", amount: 25000, currency: "IRR", status: "paid", createdAt: "2026-10-21T10:00:00.000Z", planNameFa: "کلاب", planNameEn: "Club", membershipPeriod: { startedAt: "2026-10-21T10:00:00.000Z", expiresAt: "2026-11-20T10:00:00.000Z" } },
     ]);
 
     const response = await GET();
@@ -42,7 +42,7 @@ describe("GET /api/me/payments", () => {
     expect(harness.listMyPayments).toHaveBeenCalledWith("account-7");
     expect(await response.json()).toEqual({
       payments: [
-        { orderRef: "BYTE-ACCOUNT-7", amount: 25000, currency: "IRR", status: "paid", createdAt: "2026-10-21T10:00:00.000Z" },
+        { orderRef: "BYTE-ACCOUNT-7", amount: 25000, currency: "IRR", status: "paid", createdAt: "2026-10-21T10:00:00.000Z", planNameFa: "کلاب", planNameEn: "Club", membershipPeriod: { startedAt: "2026-10-21T10:00:00.000Z", expiresAt: "2026-11-20T10:00:00.000Z" } },
       ],
     });
   });

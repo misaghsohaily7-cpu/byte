@@ -74,6 +74,7 @@ const STATIC_TITLES: Record<string, BilingualTitle> = {
   "/log": { fa: "لاگ | BYTE", en: "THE LOG | BYTE" },
   "/tools": { fa: "آزمایشگاه بایت — BYTE LAB | BYTE", en: "THE LAB | BYTE" },
   "/shop": { fa: "قفسه‌ی بایت | BYTE", en: "THE PANTRY | BYTE" },
+  "/cart": { fa: "سبد خرید | BYTE", en: "YOUR CART | BYTE" },
   "/search": { fa: "جستجو | BYTE", en: "SEARCH | BYTE" },
   "/favorites": { fa: "علاقه‌مندی‌ها | BYTE", en: "FAVORITES | BYTE" },
   "/about": { fa: "درباره | BYTE", en: "WHAT IS BYTE? | BYTE" },

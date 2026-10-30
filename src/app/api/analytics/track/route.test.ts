@@ -8,17 +8,19 @@ import { db } from "@/lib/db";
 import { POST } from "./route";
 
 const CREATOR_EMAIL = "rail-i4-creator@test.byte";
+const previousTrustedHops = process.env.BYTE_TRUSTED_PROXY_HOPS;
 let creatorId = "";
 let recipeId = "";
 
 const req = (body: unknown, ip: string) =>
   new Request("http://localhost/api/analytics/track", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+    headers: { "Content-Type": "application/json", "x-forwarded-for": `${ip}, 10.0.0.1` },
     body: JSON.stringify(body),
   });
 
 beforeAll(async () => {
+  process.env.BYTE_TRUSTED_PROXY_HOPS = "1";
   await db.pageView.deleteMany({ where: { entityId: { startsWith: "rail-i4" } } });
   await db.user.deleteMany({ where: { email: CREATOR_EMAIL } });
   await db.recipe.deleteMany({ where: { slug: "rail-i4-recipe" } });
@@ -55,6 +57,8 @@ afterAll(async () => {
   await db.pageView.deleteMany({ where: { entityId: { in: [creatorId, recipeId] } } });
   await db.recipe.deleteMany({ where: { slug: "rail-i4-recipe" } });
   await db.user.deleteMany({ where: { email: CREATOR_EMAIL } });
+  if (previousTrustedHops === undefined) delete process.env.BYTE_TRUSTED_PROXY_HOPS;
+  else process.env.BYTE_TRUSTED_PROXY_HOPS = previousTrustedHops;
 });
 
 describe("I4 — POST /api/analytics/track", () => {

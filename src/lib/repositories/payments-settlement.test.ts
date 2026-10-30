@@ -44,6 +44,12 @@ const h = vi.hoisted(() => {
     membershipPlan: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => ({ accessLevel: state.planLevels[where.id] ?? "club" })),
     },
+    membershipPeriod: {
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => data),
+      findMany: vi.fn(async () => []),
+      update: vi.fn(async ({ data }: { where: { id: string }; data: Record<string, unknown> }) => data),
+    },
+    membershipPeriodAdjustment: { create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => data) },
     clubEvent: { create: vi.fn(async ({ data }: { data: Record<string, any> }) => { state.events.push(data); return data; }) },
   };
   const db = {

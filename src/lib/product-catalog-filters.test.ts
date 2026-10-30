@@ -10,11 +10,12 @@ const base: ProductFilters = { query: "", vertical: "", availability: "", minTom
 
 describe("product price and filters", () => {
   it("converts clear Persian toman and English rial prices without guessing ranges or currencies", () => {
-    expect(productPriceRials(product("a", "۸۵۰٬۰۰۰ تومان"))).toBe(BigInt(8500000));
-    expect(productPriceRials(product("b", undefined, { price_en: "850,000 IRR" }))).toBe(BigInt(850000));
+    expect(productPriceRials(product("a", "۸۵۰٬۰۰۰ تومان", { price_toman: "850000" }))).toBe(BigInt(8500000));
+    expect(productPriceRials(product("b", "850,000 IRR", { price_toman: "85000" }))).toBe(BigInt(850000));
     expect(productPriceRials(product("c", "۱۰۰ تا ۲۰۰ تومان"))).toBeNull();
-    expect(productPriceRials(product("d", undefined, { price_en: "$12.50" }))).toBeNull();
+    expect(productPriceRials(product("d", "$12.50"))).toBeNull();
     expect(productPriceRials(product("e", "تماس بگیرید"))).toBeNull();
+    expect(productPriceRials(product("legacy", "۸۵۰٬۰۰۰ تومان", { price_en: "850,000 IRR" }))).toBeNull();
     expect(parseTomanBound("۱٬۲۵۰٬۰۰۰")).toBe(BigInt(1250000));
     expect(parseTomanBound("850 000")).toBe(BigInt(850000));
     expect(parseTomanBound("850 80")).toBeNull();
@@ -22,13 +23,13 @@ describe("product price and filters", () => {
   });
 
   it("combines price, stock and world filters and excludes unknown prices", () => {
-    const items = [product("one", "۱۰۰ تومان", { vertical: "cooking" }), product("two", "۲۰۰ تومان", { vertical: "cooking", in_stock: false }), product("unknown", "تماس بگیرید", { vertical: "cooking" }), product("other", "۱۰۰ تومان", { vertical: "bakery" })];
+    const items = [product("one", "۱۰۰ تومان", { price_toman: "100", vertical: "cooking" }), product("two", "۲۰۰ تومان", { price_toman: "200", vertical: "cooking", in_stock: false }), product("unknown", "تماس بگیرید", { vertical: "cooking" }), product("other", "۱۰۰ تومان", { price_toman: "100", vertical: "bakery" })];
     const result = filterProducts(items, { ...base, vertical: "cooking", availability: "available", minToman: BigInt(50), maxToman: BigInt(150) });
     expect(result.map((item) => item.slug)).toEqual(["one"]);
   });
 
   it("sorts numeric prices correctly, keeps unknown prices last and searches Persian tags", () => {
-    const items = [product("unknown", "تماس بگیرید"), product("expensive", "۱٬۰۰۰ تومان"), product("cheap", "۲۰۰ تومان", { tags: ["coffee"] })];
+    const items = [product("unknown", "تماس بگیرید"), product("expensive", "۱٬۰۰۰ تومان", { price_toman: "1000" }), product("cheap", "۲۰۰ تومان", { price_toman: "200", tags: ["coffee"] })];
     expect(filterProducts(items, { ...base, sort: "price-desc" }).map((item) => item.slug)).toEqual(["expensive", "cheap", "unknown"]);
     expect(filterProducts(items, { ...base, query: "قهوه" }, new Map([["coffee", "قهوه coffee"]])).map((item) => item.slug)).toEqual(["cheap"]);
   });

@@ -48,13 +48,13 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
     blurbEn: initial.blurbEn,
     whyChoseFa: initial.whyChoseFa ?? "",
     whyChoseEn: initial.whyChoseEn ?? "",
-    priceFa: initial.priceFa ?? "",
-    priceEn: initial.priceEn ?? "",
+    priceToman: initial.priceAmountToman ?? "",
     image: initial.image ?? "",
     imagesText: initial.images.join("\n"),
     verticalId: initial.verticalId ?? "",
     category: initial.category ?? "",
     inStock: initial.inStock,
+    stockQuantity: initial.stockQuantity?.toString() ?? "",
     sku: initial.sku ?? "",
     tagSlugs: initial.tagSlugs,
     relatedRecipeIds: initial.relatedRecipeIds,
@@ -85,13 +85,15 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
       blurbEn: base.blurbEn,
       whyChoseFa: base.whyChoseFa || null,
       whyChoseEn: base.whyChoseEn || null,
-      priceFa: base.priceFa || null,
-      priceEn: base.priceEn || null,
+      priceFa: null,
+      priceEn: null,
+      priceAmountToman: base.priceToman || null,
       image: base.image || null,
       images: base.imagesText.split("\n").map((s) => s.trim()).filter(Boolean),
       verticalId: base.verticalId && base.verticalId !== "none" ? base.verticalId : null,
       category: base.category || null,
       inStock: base.inStock,
+      stockQuantity: base.stockQuantity.trim() === "" ? null : Number(base.stockQuantity),
       sku: base.sku || null,
       tagSlugs: base.tagSlugs,
       relatedRecipeIds: base.relatedRecipeIds,
@@ -113,7 +115,14 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
         if (res.status === 409) {
           if (mode === "explicit") {
             toast({
-              title: data.error === "sku_taken" ? "SKU taken" : "Slug taken",
+              title:
+                data.error === "sku_taken"
+                  ? "SKU taken"
+                  : data.error === "stock_below_reserved"
+                    ? "Stock cannot be lower than active reservations"
+                    : data.error === "slug_taken"
+                      ? "Slug taken"
+                      : "Product conflict",
               variant: "destructive",
             });
           }
@@ -266,15 +275,11 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
             <Label className={labelCls} htmlFor="pe-slug">Slug</Label>
             <Input id="pe-slug" value={base.slug} onChange={(e) => setBase((b) => ({ ...b, slug: e.target.value }))} className={cn(inputCls, "font-mono")} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className={labelCls} htmlFor="pe-price-fa">قیمت (FA)</Label>
-              <Input id="pe-price-fa" dir="rtl" value={base.priceFa} onChange={(e) => setBase((b) => ({ ...b, priceFa: e.target.value }))} placeholder="۹۵٬۰۰۰ تومان" className={cn(inputCls, "text-right")} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className={labelCls} htmlFor="pe-price-en">Price + currency (EN)</Label>
-              <Input id="pe-price-en" value={base.priceEn} onChange={(e) => setBase((b) => ({ ...b, priceEn: e.target.value }))} placeholder="95,000 IRR" className={cn(inputCls, "font-mono")} />
-            </div>
+          <div className="space-y-1.5">
+            <Label className={labelCls} htmlFor="pe-price-toman">قیمت (تومان)</Label>
+            <Input id="pe-price-toman" inputMode="numeric" dir="ltr" value={base.priceToman} onChange={(e) => setBase((b) => ({ ...b, priceToman: e.target.value }))} placeholder="۹۵۰۰۰۰" className={cn(inputCls, "font-mono")} />
+            <p className="font-mono text-[9px] text-ink-soft">عدد صحیح وارد کن؛ مبلغ انگلیسی خودکار به ریال محاسبه می‌شود.</p>
+            {!initial.priceAmountToman && (initial.priceFa || initial.priceEn) && <p className="font-mono text-[9px] leading-relaxed text-brand-deep">قیمت‌های متنی قبلی نیازمند بررسی‌اند و تا ثبت مبلغ عددی در سایت نمایش داده نمی‌شوند: {initial.priceFa ?? "—"} · {initial.priceEn ?? "—"}</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -302,6 +307,21 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
             <Switch checked={base.inStock} onCheckedChange={(c) => setBase((b) => ({ ...b, inStock: c }))} />
             IN STOCK
           </label>
+          <div className="space-y-1.5">
+            <Label className={labelCls} htmlFor="pe-stock-quantity">موجودی عددی</Label>
+            <Input
+              id="pe-stock-quantity"
+              inputMode="numeric"
+              dir="ltr"
+              value={base.stockQuantity}
+              onChange={(event) => setBase((b) => ({ ...b, stockQuantity: event.target.value.replace(/[^0-9]/g, "") }))}
+              max={2_147_483_647}
+              placeholder="بدون پیگیری عددی"
+              className={cn(inputCls, "font-mono")}
+            />
+            <p className="font-mono text-[9px] text-ink-soft">خالی = پیگیری عددی خاموش؛ صفر = ناموجود. موجودی کمتر از رزروهای فعال پذیرفته نمی‌شود.</p>
+            <p className="font-mono text-[9px] text-ink-soft">رزرو موقت فعال: {initial.reservedQuantity} عدد.</p>
+          </div>
         </div>
 
         <div className="space-y-3 surface-raised p-4">

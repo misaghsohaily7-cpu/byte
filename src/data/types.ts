@@ -416,6 +416,8 @@ export interface Product {
   /** display strings — localized prices are editorial, not computed */
   price_fa?: string;
   price_en?: string;
+    /** canonical verified whole Toman amount; absent/null means not reviewed */
+    price_toman?: string;
   image?: string;
   vertical?: VerticalId;
   published: boolean;

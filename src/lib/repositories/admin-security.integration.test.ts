@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { clearLocalEmailSink } from "@/lib/email/provider";
-import { createTotpCode, decryptTotpSecret } from "@/lib/admin-mfa";
-import { beginAdminMfaSetup, confirmAdminMfaSetup, disableAdminMfa, getAdminSecurityStatus, revokeAdminSession, verifyAdminMfaSession } from "./admin-security";
+import { createTotpCode, decryptTotpSecret, encryptTotpSecret, generateTotpSecret, hashRecoveryCode } from "@/lib/admin-mfa";
+import { beginAdminMfaSetup, confirmAdminMfaSetup, disableAdminMfa, getAdminSecurityStatus, recoverAdminMfa, revokeAdminSession, verifyAdminMfaSession } from "./admin-security";
 
 const EMAIL = "bw025-mfa@byte.test";
 const PASSWORD = "ByteAdminStrongPass123";
@@ -104,5 +104,45 @@ describe("admin MFA and revocable sessions on isolated PostgreSQL", () => {
     }
     await expect(verifyAdminMfaSession({ userId, sessionId: challenge.id, code: wrongTotp(setup.secret) })).resolves.toMatchObject({ ok: false, reason: "locked" });
     await expect(verifyAdminMfaSession({ userId, sessionId: challenge.id, code: createTotpCode(setup.secret, step + 1) })).resolves.toMatchObject({ ok: false, reason: "locked" });
+  });
+
+  it("uses a configured recovery secret, clears MFA, revokes sessions, and writes a safe audit event", async () => {
+    const previousRecoveryToken = process.env.ADMIN_MFA_RECOVERY_TOKEN;
+    process.env.ADMIN_MFA_RECOVERY_TOKEN = "test-only-admin-recovery-token";
+    try {
+      const secret = generateTotpSecret();
+      const before = await db.user.update({
+        where: { id: userId },
+        data: {
+          adminMfaSecretEncrypted: encryptTotpSecret(secret),
+          adminMfaEnabledAt: new Date(),
+          adminMfaLastStep: BigInt(Math.floor(Date.now() / 30_000)),
+          adminMfaFailedAttempts: 0,
+          adminMfaLockedUntil: null,
+          sessionVersion: { increment: 1 },
+        },
+        select: { sessionVersion: true },
+      });
+      await db.adminMfaRecoveryCode.deleteMany({ where: { userId } });
+      await db.adminMfaRecoveryCode.create({ data: { userId, codeHash: hashRecoveryCode("test-recovery-code") } });
+      const activeSession = await createSession();
+
+      await expect(recoverAdminMfa({ userId, password: PASSWORD, recoveryToken: "wrong-token" })).resolves.toMatchObject({ ok: false, reason: "unavailable" });
+      await expect(recoverAdminMfa({ userId, password: "wrong-password", recoveryToken: process.env.ADMIN_MFA_RECOVERY_TOKEN })).resolves.toMatchObject({ ok: false, reason: "invalid" });
+      await expect(recoverAdminMfa({ userId, password: PASSWORD, recoveryToken: process.env.ADMIN_MFA_RECOVERY_TOKEN })).resolves.toMatchObject({ ok: true });
+
+      const after = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { adminMfaEnabledAt: true, adminMfaSecretEncrypted: true, adminMfaLastStep: true, sessionVersion: true } });
+      expect(after).toMatchObject({ adminMfaEnabledAt: null, adminMfaSecretEncrypted: null, adminMfaLastStep: null, sessionVersion: before.sessionVersion + 1 });
+      await expect(db.adminSession.findUniqueOrThrow({ where: { id: activeSession.id }, select: { revokedAt: true } })).resolves.toMatchObject({ revokedAt: expect.any(Date) });
+      await expect(db.adminMfaRecoveryCode.count({ where: { userId, usedAt: null } })).resolves.toBe(0);
+      const audit = await db.adminAuditEvent.findFirstOrThrow({ where: { actorId: userId, action: "admin_mfa_recovered", entityId: userId }, orderBy: { createdAt: "desc" } });
+      expect(audit.beforeJson).toEqual({ mfaCleared: true });
+      expect(audit.afterJson).toEqual({ mfaEnabled: false, sessionsRevoked: true });
+      expect(JSON.stringify(audit)).not.toContain("test-only-admin-recovery-token");
+      expect(JSON.stringify(audit)).not.toContain(PASSWORD);
+    } finally {
+      if (previousRecoveryToken === undefined) delete process.env.ADMIN_MFA_RECOVERY_TOKEN;
+      else process.env.ADMIN_MFA_RECOVERY_TOKEN = previousRecoveryToken;
+    }
   });
 });

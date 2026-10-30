@@ -4,6 +4,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { requireLiveMe } from "@/lib/me-guard";
 import { changeUserPassword } from "@/lib/repositories/users";
 import { isValidNewPassword } from "@/lib/password-policy";
+import { readJsonBodyBounded } from "@/lib/request-security";
 
 /**
  * POST /api/auth/change-password (R5a) — session required.
@@ -16,6 +17,7 @@ const schema = z.object({
   currentPassword: z.string().min(1).max(72),
   newPassword: z.string().refine(isValidNewPassword),
 });
+const MAX_AUTH_BODY = 2 * 1024;
 
 export async function POST(request: Request) {
   const gate = await requireLiveMe();
@@ -26,12 +28,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-  }
+  const bounded = await readJsonBodyBounded(request, MAX_AUTH_BODY);
+  if (!bounded.ok) return NextResponse.json({ error: bounded.error === "too_large" ? "too_large" : "invalid_input" }, { status: bounded.status });
+  const body = bounded.value;
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });

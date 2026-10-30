@@ -112,7 +112,7 @@ export async function DELETE(
   const guard = await requirePanel();
   if (!guard.ok) return guard.res;
   const { id } = await params;
-  const ok = await deleteAdminArticle(id);
+  const ok = await deleteAdminArticle(id, guard.userId);
   if (!ok) return NextResponse.json({ error: "not_found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

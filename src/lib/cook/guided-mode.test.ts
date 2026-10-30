@@ -5,6 +5,7 @@ import {
   defaultGuidedMode,
   guidedModeHref,
   guidedScaleFactor,
+  isGuidedContentLocked,
   isGuidedModeCompatible,
   scaledWaterAdd,
   shouldRedirectLegacyCook,
@@ -50,6 +51,14 @@ describe("guided mode selection", () => {
 
     const mixVariation = variation({ steps: [{ text_fa: "هم بزن", text_en: "Stir", mode_stage: "stir" }] });
     expect(isGuidedModeCompatible(recipe("cooking", mixVariation, { serve_params: { ice: true } }), mixVariation, "mix")).toBe(true);
+  });
+
+  it("recognizes tier-locked family and variation content before showing cook mode", () => {
+    const plain = variation();
+    const cooking = recipe("cooking", plain);
+    expect(isGuidedContentLocked({ ...cooking, content_locked: true }, plain)).toBe(true);
+    expect(isGuidedContentLocked(cooking, { ...plain, content_locked: true })).toBe(true);
+    expect(isGuidedContentLocked(cooking, plain)).toBe(false);
   });
 
   it("keeps the chosen mode and variation in the URL", () => {

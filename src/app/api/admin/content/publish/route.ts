@@ -56,6 +56,7 @@ export async function POST(request: Request) {
       entityType as ContentKind,
       id,
       published,
+      guard.userId,
     );
     if (!result) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
