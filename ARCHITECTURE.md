@@ -272,8 +272,11 @@ Use `bunx tsc` so the project-local compiler runs.
   rows could clobber curation. Only `recipes.json` and `articles.json` remain
   as test fixtures; `ui.json` supplies bilingual UI copy. Old ingredient,
   product, tag, and vertical snapshots are not runtime or test inputs.
-- DB recovery is DB-first: `bun run db:backup` / `db:restore` / `db:verify`
-  plus the seed replay path documented in `docs/BACKUP.md`.
+- DB recovery uses a guarded Prisma JSON/SQL snapshot. `pnpm db:backup` and
+  `pnpm db:verify` operate on the Neon development target; `pnpm db:restore`
+  replays data only into a temporary schema in the isolated Neon `byte_test`
+  database. This is not a complete provider/DDL/media disaster-recovery drill;
+  see `docs/BACKUP.md`.
 
 ### 8b. Cleanup rails (Rail 1–11 — the hardening pass)
 
@@ -297,8 +300,10 @@ next build) and committed separately. They are additive except where noted.
 
 ## 9. Ops notes (Windows-local reality)
 
-- PostgreSQL runs through local Docker Compose; `DATABASE_URL`/`DIRECT_URL`
-  point at its `byte` database. Migrations: `bunx prisma migrate dev` — ONLY when a
+- PostgreSQL development and the isolated integration-test database run on
+  separate Neon projects. Docker Compose is not part of the active Byte path.
+  `DATABASE_URL`/`DIRECT_URL` point at the selected PostgreSQL environment.
+  Migrations: `pnpm db:migrate` — ONLY when a
   plan explicitly calls for one (data-only changes use idempotent `node
   prisma/seed-*.mjs` scripts).
 - `prisma generate` can fail with **ETXTBSY** while the dev server holds
@@ -417,10 +422,11 @@ edit, not a schema change.**
 
 ### Ops
 
-Backups predate every migration: `bun run db:backup && bun run db:verify`
-per [docs/BACKUP.md](docs/BACKUP.md) cadence (the `ont1_master_ingredient`
-migration ran against a verified custom-format dump). `bun run db:restore`
-proves a dump restores into a scratch DB with a full-table row-count diff.
+Current development backups are logical data snapshots. `pnpm db:backup`,
+`pnpm db:verify`, and `pnpm db:restore` follow the Docker-free workflow in
+[docs/BACKUP.md](docs/BACKUP.md). Restore verification proves data replay and
+row-count parity in the isolated test database; it does not prove provider,
+schema, extension, role, or media recovery.
 
 ### Registry seed (REG1a / REG1b / REG1d / REG1e — final)
 

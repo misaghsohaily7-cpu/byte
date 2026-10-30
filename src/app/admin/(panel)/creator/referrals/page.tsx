@@ -6,6 +6,7 @@ import { getInfluencerReferrals } from "@/lib/repositories/referrals";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { TIER_LABEL, TIER_THRESHOLDS } from "@/lib/referral/referral-tiers";
 import { CopyLink } from "./copy-link";
+import { ReferralList } from "./referral-list";
 
 /**
  * /admin/creator/referrals (I7) — the influencer's invite link, stats,
@@ -121,31 +122,7 @@ export default async function CreatorReferralsPage() {
         <h2 className="border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
           👥 People you&apos;ve invited
         </h2>
-        {data.referrals.length === 0 ? (
-          <p className="p-4 font-mono text-xs text-ink-soft">No referrals yet — share your link!</p>
-        ) : (
-          <ul className="divide-y-2 divide-line">
-            {data.referrals.map((r) => (
-              <li key={r.user.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
-                <span dir="rtl" className="min-w-0 flex-1 truncate text-sm font-semibold">
-                  {r.user.name ?? (r.user.instagramHandle ? `@${r.user.instagramHandle}` : "Creator")}
-                </span>
-                <span className="font-mono text-[10px] text-ink-soft">
-                  joined {r.joinedAt ? r.joinedAt.slice(0, 10) : "—"}
-                </span>
-                <span
-                  className={
-                    r.status === "successful"
-                      ? "border-2 border-leaf-deep bg-leaf/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-leaf-deep"
-                      : "border-2 border-mustard bg-mustard/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-crust"
-                  }
-                >
-                  {r.status === "successful" ? "✓ approved" : "⏳ pending"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ReferralList referrals={data.referrals} />
       </section>
     </div>
   );

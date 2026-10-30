@@ -34,18 +34,34 @@ async function liveRole(): Promise<
   };
 }
 
-/** A live admin role is necessary but insufficient: each admin API also
- * requires an enabled second factor and a non-revoked, verified admin login. */
-async function adminMfaGate(userId: string, sessionId: string | null | undefined): Promise<NextResponse | null> {
+/** A live admin role is necessary but insufficient: admin surfaces require
+ * an enabled second factor and a non-revoked, verified admin login. */
+export async function getAdminMfaStatus(
+  userId: string,
+  sessionId: string | null | undefined,
+): Promise<"not_admin" | "session_required" | "verification_required" | "verified"> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { role: true, adminMfaEnabledAt: true } });
-  if (!user || user.role !== "admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  if (!user.adminMfaEnabledAt) return NextResponse.json({ error: "admin_mfa_setup_required" }, { status: 428 });
-  if (!sessionId) return NextResponse.json({ error: "admin_mfa_required" }, { status: 428 });
+  if (!user || user.role !== "admin") return "not_admin";
+  if (!sessionId) return "session_required";
   const active = await db.adminSession.findFirst({
-    where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() }, mfaVerifiedAt: { not: null } },
-    select: { id: true },
+    where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } },
+    select: { id: true, mfaVerifiedAt: true },
   });
-  return active ? null : NextResponse.json({ error: "admin_mfa_required" }, { status: 428 });
+  if (!active) return "session_required";
+  // MFA is opt-in for admins. A valid, revocable admin session is sufficient
+  // until the account enrolls; once enabled, the current session must verify.
+  if (!user.adminMfaEnabledAt) return "verified";
+  return active.mfaVerifiedAt ? "verified" : "verification_required";
+}
+
+async function adminMfaGate(userId: string, sessionId: string | null | undefined): Promise<NextResponse | null> {
+  const status = await getAdminMfaStatus(userId, sessionId);
+  if (status === "verified") return null;
+  if (status === "not_admin") return NextResponse.json({ error: "forbidden" }, { status: 403 });
+  return NextResponse.json(
+    { error: status === "session_required" ? "admin_session_refresh_required" : "admin_mfa_required" },
+    { status: 428 },
+  );
 }
 
 export async function requirePanel(): Promise<

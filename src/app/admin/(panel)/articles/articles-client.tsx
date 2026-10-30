@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { AdminListPagination } from "@/components/admin/admin-list-pagination";
 
 type ListItem = {
   id: string;
@@ -29,7 +30,7 @@ type ListItem = {
 
 type VerticalOpt = { id: string; nameFa: string; nameEn: string };
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 
 function StatusChip({ label, on }: { label: string; on: boolean }) {
   return (
@@ -59,12 +60,12 @@ function ArticleRowActions({
   onVisibility: (article: ListItem) => void;
   onDelete: (article: ListItem) => void;
 }) {
-  const buttonClass = "flex h-10 min-w-0 w-full items-center justify-center gap-1 whitespace-nowrap border-2 border-ink bg-surface px-1 font-mono text-[10px] font-bold uppercase leading-none";
+  const buttonClass = cn("flex h-10 min-w-0 w-full items-center justify-center gap-1 border-2 border-ink bg-surface px-0 font-mono text-[10px] font-bold uppercase leading-none has-[>svg]:px-0 sm:px-1 sm:has-[>svg]:px-1", mobile && "whitespace-nowrap");
   return (
-    <div className={cn("grid grid-cols-3 gap-1.5", mobile ? "w-full" : "ms-auto w-[252px]")}>
+    <div className="grid w-full min-w-0 grid-cols-2 gap-1 sm:grid-cols-3">
       <Button asChild variant="outline" className={buttonClass}>
-        <Link href={`/admin/articles/${article.slug}/edit`} aria-label={`Edit ${article.titleEn}`}>
-          <Pencil className="h-3.5 w-3.5" aria-hidden /><span>Edit</span>
+        <Link href={`/admin/articles/${article.slug}/edit`} aria-label={`Edit ${article.titleEn}`} title="Edit">
+          <Pencil className="h-3.5 w-3.5" aria-hidden />{mobile && <span>Edit</span>}
         </Link>
       </Button>
       <Button
@@ -74,9 +75,10 @@ function ArticleRowActions({
         onClick={() => onVisibility(article)}
         className={cn(buttonClass, "border-mustard text-ink")}
         aria-label={`${article.published ? "Hide" : "Publish"} ${article.titleEn}`}
+        title={article.published ? "Hide" : "Publish"}
       >
         {busy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : article.published ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
-        <span>{article.published ? "Hide" : "Publish"}</span>
+        {mobile && <span>{article.published ? "Hide" : "Publish"}</span>}
       </Button>
       <Button
         type="button"
@@ -85,8 +87,9 @@ function ArticleRowActions({
         onClick={() => onDelete(article)}
         className={cn(buttonClass, "border-brand text-brand-deep")}
         aria-label={`Delete ${article.titleEn}`}
+        title="Delete"
       >
-        <Trash2 className="h-3.5 w-3.5" aria-hidden /><span>Delete</span>
+        <Trash2 className="h-3.5 w-3.5" aria-hidden />{mobile && <span>Delete</span>}
       </Button>
     </div>
   );
@@ -97,6 +100,7 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [query, setQuery] = useState("");
   const [vertical, setVertical] = useState("all");
   const [verticals, setVerticals] = useState<VerticalOpt[]>([]);
@@ -112,10 +116,10 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
   }, []);
 
   const load = useCallback(
-    async (p: number, q: string, v: string) => {
+    async (p: number, size: number, q: string, v: string) => {
       setLoading(true);
       try {
-        const params = new URLSearchParams({ page: String(p) });
+        const params = new URLSearchParams({ page: String(p), pageSize: String(size) });
         if (q) params.set("q", q);
         if (v !== "all") params.set("vertical", v);
         const res = await fetch(`/api/admin/articles?${params}`);
@@ -134,13 +138,11 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
 
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = setTimeout(() => void load(page, query, vertical), query ? 300 : 0);
+    debounce.current = setTimeout(() => void load(page, pageSize, query, vertical), query ? 300 : 0);
     return () => {
       if (debounce.current) clearTimeout(debounce.current);
     };
-  }, [page, query, vertical, load]);
-
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  }, [page, pageSize, query, vertical, load]);
 
   async function setVisibility(article: ListItem) {
     setBusyId(article.id);
@@ -238,7 +240,9 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
         </Select>
       </div>
 
-      <ul className="space-y-3 md:hidden" data-mobile-article-cards>
+      <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+
+      <ul className="hidden" data-mobile-article-cards>
         {items.length === 0 && !loading && (
           <li className="border-2 border-dashed border-line bg-surface p-6 text-center shadow-hard">
             <Newspaper className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
@@ -278,23 +282,25 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
         ))}
       </ul>
 
-      <div className="hidden surface-raised md:block">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+      <div className="min-w-0 surface-raised">
+        <div>
+          <table className="w-full table-fixed border-collapse text-sm">
+            <colgroup><col className="w-[52%] sm:w-[34%]" /><col className="hidden sm:table-column sm:w-[12%]" /><col className="w-[26%] sm:w-[16%]" /><col className="hidden sm:table-column sm:w-[14%]" /><col className="w-[22%] sm:w-[24%]" /></colgroup>
             <caption className="sr-only">Articles</caption>
             <thead>
               <tr className="border-b-2 border-ink bg-surface-dim text-left">
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Article</th>
-                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest md:table-cell">World</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Status</th>
-                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest lg:table-cell">Publish date</th>
-                <th scope="col" className="px-4 py-2.5 text-right font-mono text-[10px] font-bold uppercase tracking-widest">Actions</th>
+                <th scope="col" className="px-1 py-2.5 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:text-[10px]">Article</th>
+                <th scope="col" className="hidden px-3 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">World</th>
+                <th scope="col" className="px-1 py-2.5 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:text-[10px]">Status</th>
+                <th scope="col" className="hidden px-3 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Publish date</th>
+                <th scope="col" className="px-1 py-2.5 text-right font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:text-[10px]">Actions</th>
               </tr>
             </thead>
           </table>
         </div>
-        <div className="max-h-[32rem] overflow-y-auto">
-          <table className="w-full border-collapse text-sm">
+        <div>
+          <table className="w-full table-fixed border-collapse text-sm">
+            <colgroup><col className="w-[52%] sm:w-[34%]" /><col className="hidden sm:table-column sm:w-[12%]" /><col className="w-[26%] sm:w-[16%]" /><col className="hidden sm:table-column sm:w-[14%]" /><col className="w-[22%] sm:w-[24%]" /></colgroup>
             <tbody>
               {items.length === 0 && !loading && (
                 <tr>
@@ -306,16 +312,16 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
               )}
               {items.map((a) => (
                 <tr key={a.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
-                  <td className="px-4 py-2.5">
+                  <td className="break-words px-1 py-2 sm:px-3 sm:py-2.5">
                     <Link href={`/admin/articles/${a.slug}/edit`} className="group block min-h-[36px]">
-                      <span dir="rtl" className="block truncate text-sm font-semibold group-hover:underline">{a.titleFa}</span>
-                      <span className="block truncate font-mono text-[10px] text-ink-soft">{a.titleEn} · /log/{a.slug}</span>
+                      <span dir="rtl" className="block break-words text-xs font-semibold group-hover:underline sm:truncate sm:text-sm">{a.titleFa}</span>
+                      <span className="hidden truncate font-mono text-[10px] text-ink-soft sm:block">{a.titleEn} · /log/{a.slug}</span>
                     </Link>
                   </td>
-                  <td className="hidden px-4 py-2.5 md:table-cell">
+                  <td className="hidden px-3 py-2.5 sm:table-cell">
                     <span className="border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest">{a.verticalNameEn}</span>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-1 py-2 sm:px-4 sm:py-2.5">
                     <div className="flex flex-wrap gap-1">
                       <StatusChip label="FA" on={a.statusFa === "published"} />
                       <StatusChip label="EN" on={a.statusEn === "published"} />
@@ -324,8 +330,8 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
                       )}
                     </div>
                   </td>
-                  <td className="hidden px-4 py-2.5 font-mono text-[10px] text-ink-soft lg:table-cell">{a.publishDate.slice(0, 10)}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="hidden px-3 py-2.5 font-mono text-[10px] text-ink-soft sm:table-cell">{a.publishDate.slice(0, 10)}</td>
+                  <td className="px-1 py-2 sm:px-2 sm:py-2.5">
                     <ArticleRowActions
                       article={a}
                       busy={busyId === a.id}
@@ -346,13 +352,7 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
         )}
       </div>
 
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-2" dir="ltr">
-          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase">← prev</Button>
-          <span className="font-mono text-xs text-ink-soft">{String(page).padStart(2, "0")} / {String(pages).padStart(2, "0")}</span>
-          <Button variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase">next →</Button>
-        </div>
-      )}
+      <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     </div>
   );
 }

@@ -47,7 +47,7 @@ describe("live role and ownership guards", () => {
     harness.recipeFindFirst.mockReset();
     harness.variationFindFirst.mockReset();
     harness.userFindUnique.mockReset().mockResolvedValue({ role: "admin", adminMfaEnabledAt: new Date() });
-    harness.adminSessionFindFirst.mockReset().mockResolvedValue({ id: "session-1" });
+    harness.adminSessionFindFirst.mockReset().mockResolvedValue({ id: "session-1", mfaVerifiedAt: new Date() });
   });
 
   it("rejects guests, inactive accounts, stale sessions, and plain readers from panel APIs", async () => {
@@ -132,25 +132,28 @@ describe("live role and ownership guards", () => {
     expect(harness.variationFindFirst).not.toHaveBeenCalled();
   });
 
-  it("requires MFA for admin access to variation author APIs too", async () => {
+  it("allows admins who opted out of MFA when their admin session is active", async () => {
     signIn("admin");
     harness.userFindUnique.mockResolvedValueOnce({ role: "admin", adminMfaEnabledAt: null });
-    const setupRequired = await requireVariationAuthor("any-variation");
-    expect(setupRequired.ok).toBe(false);
-    if (!setupRequired.ok) expect(setupRequired.res.status).toBe(428);
+    const allowed = await requireVariationAuthor("any-variation");
+    expect(allowed.ok).toBe(true);
     expect(harness.variationFindFirst).not.toHaveBeenCalled();
   });
 
-  it("blocks an admin without enrolled MFA or a verified, active admin session", async () => {
+  it("allows MFA opt-out but requires verification when MFA is enabled", async () => {
     signIn("admin");
     harness.userFindUnique.mockResolvedValueOnce({ role: "admin", adminMfaEnabledAt: null });
     const unenrolled = await requireAdmin();
-    expect(unenrolled.ok).toBe(false);
-    if (!unenrolled.ok) expect(unenrolled.res.status).toBe(428);
+    expect(unenrolled.ok).toBe(true);
 
+    harness.adminSessionFindFirst.mockResolvedValueOnce({ id: "session-1", mfaVerifiedAt: null });
     harness.adminSessionFindFirst.mockResolvedValueOnce(null);
     const unverified = await requireAdmin();
     expect(unverified.ok).toBe(false);
     if (!unverified.ok) expect(unverified.res.status).toBe(428);
+
+    const missingSession = await requireAdmin();
+    expect(missingSession.ok).toBe(false);
+    if (!missingSession.ok) expect(missingSession.res.status).toBe(428);
   });
 });

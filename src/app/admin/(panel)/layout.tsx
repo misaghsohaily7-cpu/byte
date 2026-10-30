@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import { headers } from "next/headers";
 import { authOptions } from "@/lib/auth";
 import { creatorOnlyRedirect } from "@/lib/influencer-access";
+import { getAdminMfaStatus } from "@/lib/admin-guard";
 import {
   getLiveUser,
   canAccessPanel,
@@ -72,6 +73,15 @@ export default async function AdminPanelLayout({
 
   if (!sessionVersionMatches(session?.user?.sver, live!)) {
     redirect("/admin/login?expired=1");
+  }
+
+  // Admin APIs enforce MFA independently. Gate the rendered pages too, so an
+  // unenrolled or unverified admin never receives sensitive SSR page data.
+  // /admin/security lives outside this route group and remains the enrollment
+  // and verification entry point.
+  if (role === "admin") {
+    const mfaStatus = await getAdminMfaStatus(userId, session.user.adminSessionId);
+    if (mfaStatus !== "verified") redirect("/admin/security");
   }
 
   // Proxy routing uses the JWT for a fast UX redirect. Repeat its allow-list

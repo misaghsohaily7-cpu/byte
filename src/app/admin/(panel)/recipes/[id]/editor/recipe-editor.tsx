@@ -776,7 +776,7 @@ export function RecipeEditor({
       {/* ── tabs (hidden in embedded mode — the shell owns them) ── */}
       {!embedded && (
       <div
-        className="flex gap-1 overflow-x-auto border-b-2 border-ink"
+        className="flex flex-wrap gap-1 border-b-2 border-ink"
         role="tablist"
         aria-label="Editor sections"
         onKeyDown={(e) => {

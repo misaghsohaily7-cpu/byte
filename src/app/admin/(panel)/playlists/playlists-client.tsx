@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import type { AdminPlaylist, AdminPlaylistSetup } from "@/lib/repositories/playlists";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type EntryDraft = { type: "recipe" | "article"; contentId: string };
 type PlaylistDraft = {
@@ -49,6 +50,10 @@ export function PlaylistsClient({ initial }: { initial: AdminPlaylistSetup }) {
   const [kind, setKind] = useState<"recipe" | "article">("recipe");
   const [contentId, setContentId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [playlistPage, setPlaylistPage] = useState(1);
+  const [playlistPageSize, setPlaylistPageSize] = useState(10);
+
+  const safePlaylistPage = Math.min(playlistPage, Math.max(1, Math.ceil(setup.playlists.length / playlistPageSize)));
 
   const options = kind === "recipe" ? setup.recipes : setup.articles;
   const draftItems = useMemo(() => draft?.items.map((entry) => {
@@ -170,8 +175,10 @@ export function PlaylistsClient({ initial }: { initial: AdminPlaylistSetup }) {
             <span className="font-mono text-[10px] text-ink-soft">{setup.playlists.length}</span>
           </div>
           {setup.playlists.length ? (
+            <>
+            <AdminListPagination page={safePlaylistPage} pageSize={playlistPageSize} total={setup.playlists.length} onPageChange={setPlaylistPage} onPageSizeChange={(size) => { setPlaylistPage(1); setPlaylistPageSize(size); }} />
             <ul className="space-y-1">
-              {setup.playlists.map((playlist) => (
+              {sliceAdminPage(setup.playlists, safePlaylistPage, playlistPageSize).map((playlist) => (
                 <li key={playlist.id}>
                   <button
                     type="button"
@@ -188,6 +195,8 @@ export function PlaylistsClient({ initial }: { initial: AdminPlaylistSetup }) {
                 </li>
               ))}
             </ul>
+            <AdminListPagination page={safePlaylistPage} pageSize={playlistPageSize} total={setup.playlists.length} onPageChange={setPlaylistPage} onPageSizeChange={(size) => { setPlaylistPage(1); setPlaylistPageSize(size); }} />
+            </>
           ) : (
             <p className="py-7 text-center font-mono text-xs text-ink-soft">No playlists yet.</p>
           )}

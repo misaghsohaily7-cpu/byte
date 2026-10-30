@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { TAG_GROUPS, tagGroupLabel } from "@/lib/tag-groups";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type TagRow = {
   id: string;
@@ -30,7 +31,7 @@ type TagDraft = { id: string; nameFa: string; nameEn: string; group: string };
 type GroupFilter = "all" | "unassigned" | string;
 
 const fieldClass = "h-9 border-2 border-ink bg-cream text-sm";
-const selectClass = "h-9 min-w-44 border-2 border-ink bg-cream px-2 font-mono text-[11px] font-bold";
+const selectClass = "h-9 w-full min-w-0 border-2 border-ink bg-cream px-2 font-mono text-[11px] font-bold";
 
 function TagGroupSelect({
   value,
@@ -62,6 +63,8 @@ function TagGroupSelect({
 export function TagsClient() {
   const { toast } = useToast();
   const [tags, setTags] = useState<TagRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [editing, setEditing] = useState<TagDraft | null>(null);
@@ -121,6 +124,8 @@ export function TagsClient() {
       return matchesGroup && matchesQuery;
     });
   }, [groupFilter, query, tags]);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filteredTags.length / pageSize)));
+  const visibleTags = useMemo(() => sliceAdminPage(filteredTags, safePage, pageSize), [filteredTags, safePage, pageSize]);
 
   async function create(event: FormEvent<HTMLFormElement> | FormEvent) {
     event.preventDefault();
@@ -252,7 +257,7 @@ export function TagsClient() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
             <Input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => { setPage(1); setQuery(event.target.value); }}
               placeholder="Search Persian, English, or slug…"
               className="h-10 border-2 border-ink bg-cream pl-9 font-mono text-xs"
             />
@@ -262,7 +267,7 @@ export function TagsClient() {
             <select
               aria-label="Filter tags by group"
               value={groupFilter}
-              onChange={(event) => setGroupFilter(event.target.value)}
+              onChange={(event) => { setPage(1); setGroupFilter(event.target.value); }}
               className={selectClass}
             >
               <option value="all">All groups · {tags.length}</option>
@@ -285,17 +290,41 @@ export function TagsClient() {
         )}
       </section>
 
+      <AdminListPagination page={safePage} pageSize={pageSize} total={filteredTags.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+
+      <ul className="hidden" aria-label="Tag registry">
+        {loading && <li className="surface-raised p-5 text-center"><LoaderCircle className="mx-auto h-5 w-5 animate-spin text-ink-soft" aria-label="Loading tags" /></li>}
+        {!loading && !loadError && visibleTags.map((tag) => (
+          <li key={tag.id} className="surface-raised-sm min-w-0 space-y-3 p-3">
+            {editing?.id === tag.id ? (
+              <div className="space-y-2">
+                <Input dir="rtl" value={editing.nameFa} onChange={(event) => setEditing({ ...editing, nameFa: event.target.value })} aria-label={`Persian name for ${tag.slug}`} className="h-9 w-full border-2 border-ink bg-cream text-right text-xs" />
+                <Input value={editing.nameEn} onChange={(event) => setEditing({ ...editing, nameEn: event.target.value })} aria-label={`English name for ${tag.slug}`} className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs" />
+                <TagGroupSelect value={editing.group} onChange={(group) => setEditing({ ...editing, group })} label={`Tag group for ${tag.slug}`} />
+              </div>
+            ) : <div dir="rtl" className="break-words text-sm font-semibold">{tag.nameFa}<span dir="ltr" className="ms-2 font-mono text-[10px] text-ink-soft">/ {tag.nameEn}</span></div>}
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-line py-2 text-xs">
+              <div><dt className="text-[10px] text-ink-soft">Slug</dt><dd dir="ltr" className="break-all font-mono">/{tag.slug}</dd></div>
+              <div><dt className="text-[10px] text-ink-soft">Group</dt><dd>{editing?.id === tag.id ? "Editing" : tagGroupLabel(tag.group)}</dd></div>
+              <div className="col-span-2"><dt className="text-[10px] text-ink-soft">Used in</dt><dd className="mt-1 flex flex-wrap gap-1 font-mono text-[9px] font-bold uppercase"><span className="border border-ink px-1 py-0.5">rec {String(tag.usage.recipes).padStart(2, "0")}</span><span className="border border-ink px-1 py-0.5">log {String(tag.usage.articles).padStart(2, "0")}</span><span className="border border-ink px-1 py-0.5">shop {String(tag.usage.products).padStart(2, "0")}</span></dd></div>
+            </dl>
+            <div className="flex flex-wrap gap-2">
+              {editing?.id === tag.id ? <><Button variant="outline" onClick={() => void saveEdit()} disabled={busy === "edit"} className="min-h-9 flex-1 font-mono text-[10px] font-bold uppercase">Save</Button><Button variant="outline" onClick={() => setEditing(null)} className="min-h-9 flex-1 font-mono text-[10px] uppercase"><X className="h-3.5 w-3.5" aria-hidden />Cancel</Button></> : <><Button variant="outline" onClick={() => setEditing({ id: tag.id, nameFa: tag.nameFa, nameEn: tag.nameEn, group: tag.group ?? "" })} className="min-h-9 flex-1 font-mono text-[10px] font-bold uppercase">Edit</Button><Button variant="destructive" onClick={() => setPendingDelete(tag)} aria-label={`Delete ${tag.nameEn}`} className="min-h-9 flex-1 font-mono text-[10px] font-bold uppercase">Delete</Button></>}
+            </div>
+          </li>
+        ))}
+      </ul>
       <div className="surface-raised">
-        <div className="max-h-[min(70vh,48rem)] overflow-auto">
-          <table className="w-full min-w-[900px] border-collapse text-sm">
+          <table className="w-full table-fixed border-collapse text-sm">
+            <colgroup><col className="w-[57%] sm:w-[27%]" /><col className="hidden sm:table-column sm:w-[23%]" /><col className="w-[20%] sm:w-[17%]" /><col className="hidden sm:table-column sm:w-[17%]" /><col className="w-[23%] sm:w-[16%]" /></colgroup>
             <caption className="sr-only">Tag registry</caption>
             <thead>
               <tr className="sticky top-0 border-b-2 border-ink bg-surface-dim text-left">
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Name (fa / en)</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Slug</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Group</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Used in</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Actions</th>
+                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Name (fa / en)</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Slug</th>
+                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Group</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Used in</th>
+                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -310,20 +339,20 @@ export function TagsClient() {
                       {tags.length ? "No tags match these filters." : "The tag registry is empty."}
                     </p>
                     {(query || groupFilter !== "all") && (
-                      <Button variant="link" onClick={() => { setQuery(""); setGroupFilter("all"); }} className="mt-2 font-mono text-[10px]">
+                      <Button variant="link" onClick={() => { setPage(1); setQuery(""); setGroupFilter("all"); }} className="mt-2 font-mono text-[10px]">
                         Clear filters
                       </Button>
                     )}
                   </td>
                 </tr>
               )}
-              {filteredTags.map((tag) => (
+              {visibleTags.map((tag) => (
                 <tr key={tag.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
-                  <td className="px-4 py-2.5">
+                  <td className="px-1 py-2 sm:px-4 sm:py-2.5">
                     {editing?.id === tag.id ? (
-                      <div className="flex gap-1.5">
-                        <Input dir="rtl" value={editing.nameFa} onChange={(event) => setEditing({ ...editing, nameFa: event.target.value })} aria-label={`Persian name for ${tag.slug}`} className="h-8 w-36 border-2 border-ink bg-cream text-right text-xs" />
-                        <Input value={editing.nameEn} onChange={(event) => setEditing({ ...editing, nameEn: event.target.value })} aria-label={`English name for ${tag.slug}`} className="h-8 w-36 border-2 border-ink bg-cream font-mono text-xs" />
+                      <div className="grid min-w-0 grid-cols-2 gap-1.5">
+                        <Input dir="rtl" value={editing.nameFa} onChange={(event) => setEditing({ ...editing, nameFa: event.target.value })} aria-label={`Persian name for ${tag.slug}`} className="h-8 w-full min-w-0 border-2 border-ink bg-cream text-right text-xs" />
+                        <Input value={editing.nameEn} onChange={(event) => setEditing({ ...editing, nameEn: event.target.value })} aria-label={`English name for ${tag.slug}`} className="h-8 w-full min-w-0 border-2 border-ink bg-cream font-mono text-xs" />
                       </div>
                     ) : (
                       <span dir="rtl" className="text-sm font-semibold">
@@ -331,8 +360,8 @@ export function TagsClient() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-xs">/{tag.slug}</td>
-                  <td className="px-4 py-2.5">
+                <td className="hidden break-all px-3 py-2.5 font-mono text-xs sm:table-cell">/{tag.slug}</td>
+                  <td className="px-1 py-2 sm:px-4 sm:py-2.5">
                     {editing?.id === tag.id ? (
                       <TagGroupSelect
                         value={editing.group}
@@ -345,25 +374,25 @@ export function TagsClient() {
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="hidden px-4 py-2.5 sm:table-cell">
                     <div className="flex flex-wrap gap-1 font-mono text-[9px] font-bold uppercase tracking-wider">
                       <span className="border border-ink px-1 py-0.5">rec {String(tag.usage.recipes).padStart(2, "0")}</span>
                       <span className="border border-ink px-1 py-0.5">log {String(tag.usage.articles).padStart(2, "0")}</span>
                       <span className="border border-ink px-1 py-0.5">shop {String(tag.usage.products).padStart(2, "0")}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-1 py-2 sm:px-2 sm:py-2.5">
                     {editing?.id === tag.id ? (
-                      <div className="flex gap-1.5">
-                        <Button variant="outline" onClick={() => void saveEdit()} disabled={busy === "edit"} className="h-8 min-h-8 min-w-[72px] px-2 font-mono text-[10px] font-bold uppercase">Save</Button>
-                        <Button variant="outline" onClick={() => setEditing(null)} className="h-8 min-h-8 min-w-[72px] px-2 font-mono text-[10px] uppercase"><X className="h-3.5 w-3.5" aria-hidden />Cancel</Button>
+                      <div className="grid grid-cols-1 gap-1 sm:flex sm:gap-1.5">
+                        <Button variant="outline" onClick={() => void saveEdit()} disabled={busy === "edit"} className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] font-bold uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]">Save</Button>
+                        <Button variant="outline" onClick={() => setEditing(null)} className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]"><X className="h-3 w-3" aria-hidden />Cancel</Button>
                       </div>
                     ) : (
-                      <div className="flex gap-1.5">
+                      <div className="grid grid-cols-1 gap-1 sm:flex sm:gap-1.5">
                         <Button
                           variant="outline"
                           onClick={() => setEditing({ id: tag.id, nameFa: tag.nameFa, nameEn: tag.nameEn, group: tag.group ?? "" })}
-                          className="h-8 min-h-8 min-w-[72px] px-2 font-mono text-[10px] font-bold uppercase"
+                          className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] font-bold uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]"
                         >
                           Edit
                         </Button>
@@ -371,7 +400,7 @@ export function TagsClient() {
                           variant="destructive"
                           onClick={() => setPendingDelete(tag)}
                           aria-label={`Delete ${tag.nameEn}`}
-                          className="h-8 min-h-8 min-w-[72px] px-2 font-mono text-[10px] font-bold uppercase"
+                          className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] font-bold uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]"
                         >
                           Delete
                         </Button>
@@ -381,9 +410,10 @@ export function TagsClient() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </table>
       </div>
+
+      <AdminListPagination page={safePage} pageSize={pageSize} total={filteredTags.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       <AlertDialog open={createOpen} onOpenChange={setCreateOpen}>
         <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">

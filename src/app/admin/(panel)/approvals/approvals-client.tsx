@@ -10,6 +10,7 @@ import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type ApprovalRow = {
   id: string;
@@ -32,9 +33,13 @@ export function ApprovalsClient({
   const { toast } = useToast();
   const [tab, setTab] = useState<"products" | "recipes">("products");
   const [rows, setRows] = useState<{ products: ApprovalRow[]; recipes: ApprovalRow[] }>({ products, recipes });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const list = rows[tab];
+  const safePage = Math.min(page, Math.max(1, Math.ceil(list.length / pageSize)));
+  const visible = sliceAdminPage(list, safePage, pageSize);
 
   async function decide(id: string, approvalStatus: "approved" | "rejected") {
     setBusyId(id);
@@ -65,7 +70,7 @@ export function ApprovalsClient({
           <button
             key={t}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => { setPage(1); setTab(t); }}
             aria-pressed={tab === t}
             className={cn(
               "pressable-sm min-h-[36px] border-2 px-3 font-mono text-[11px] font-bold uppercase tracking-widest",
@@ -77,6 +82,8 @@ export function ApprovalsClient({
         ))}
       </div>
 
+      <AdminListPagination page={safePage} pageSize={pageSize} total={list.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+
       <div className="surface-raised">
         {list.length === 0 ? (
           <p className="px-4 py-10 text-center font-mono text-xs text-ink-soft">
@@ -84,7 +91,7 @@ export function ApprovalsClient({
           </p>
         ) : (
           <ul className="divide-y-2 divide-line">
-            {list.map((row) => (
+            {visible.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 {row.image ? (
                   <img src={row.image} alt="" className="h-12 w-12 border-2 border-ink object-cover" />
@@ -126,6 +133,8 @@ export function ApprovalsClient({
           </ul>
         )}
       </div>
+
+      <AdminListPagination page={safePage} pageSize={pageSize} total={list.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       <p className="font-mono text-[10px] text-ink-soft">
         tip: approved items appear on <Link href="/shop" className="underline">/shop</Link> and{" "}

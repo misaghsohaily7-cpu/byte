@@ -1,128 +1,105 @@
 /**
- * BYTE — R3-M Step 4: BACKUP RESTORE PROOF.
- *
- * Proves the SQL artifact actually restores:
- *   1. pick the newest backups/pg/byte-pg-*.sql (or pass a path as argv[2])
- *   2. CREATE SCHEMA scratch_pgproof + CREATE TABLE (LIKE public.T INCLUDING ALL)
- *      — LIKE copies columns/defaults/NOT NULL (FKs are intentionally NOT
- *        copied: the proof validates ROW fidelity, not the FK graph)
- *   3. replay every INSERT rewritten "public". → "scratch_pgproof". in ONE tx
- *   4. compare row counts public vs scratch per table
- *   5. DROP SCHEMA scratch_pgproof CASCADE — zero residue in public
- *
- * Run: bun run db:backup-verify            (newest dump)
- *      bun prisma/verify-backup-pg.ts backups/pg/byte-pg-<ts>.sql
+ * Restore the data-only Prisma snapshot into a temporary schema on the
+ * isolated Neon `byte_test` database and compare every table row count with
+ * its paired JSON manifest. This is a data replay proof, not a full DDL/role,
+ * extension, media, or provider disaster-recovery drill.
  */
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { assertTestDatabaseReady } from "./test-db-safety.mjs";
 
-const SCRATCH = "scratch_pgproof";
-const BACKUP_DIR = join(process.cwd(), "backups", "pg");
-
-const url = process.env.DIRECT_URL || process.env.DATABASE_URL || "";
-if (!url.startsWith("postgresql")) {
-  console.error("FATAL: DATABASE_URL/DIRECT_URL is not postgresql — refusing to run.");
-  process.exit(1);
-}
-const db = new PrismaClient({
-  datasources: { db: { url } },
-  log: ["error"],
-});
-
+const BACKUP_DIR = resolve(process.cwd(), "backups", "pg");
 const q = (id: string) => `"${id.replace(/"/g, '""')}"`;
+const { directUrl } = assertTestDatabaseReady();
+const url = new URL(directUrl);
+if (process.env.BYTE_DB_TARGET !== "test" || decodeURIComponent(url.pathname.slice(1)) !== "byte_test") {
+  throw new Error("Restore verification is allowed only on the dedicated Neon byte_test database.");
+}
+const db = new PrismaClient({ datasources: { db: { url: directUrl } }, log: ["error"] });
 
 async function main() {
-  const started = Date.now();
+  const arg = process.argv[2];
+  const sqlPath = arg ? resolve(arg) : join(BACKUP_DIR, (readdirSync(BACKUP_DIR)
+    .filter((file) => /^byte-pg-.+\.sql$/.test(file)).sort().reverse()[0] ?? ""));
+  if (!sqlPath || !sqlPath.startsWith(BACKUP_DIR + "\\") || !existsSync(sqlPath)) {
+    throw new Error("No matching logical SQL backup found under backups/pg; run pnpm db:backup first.");
+  }
+  const jsonPath = sqlPath.replace(/\.sql$/i, ".json");
+  if (!existsSync(jsonPath)) throw new Error("Matching JSON backup is missing.");
+  const snapshot = JSON.parse(readFileSync(jsonPath, "utf8")) as { rows?: Record<string, unknown[]>; meta?: { tables?: Record<string, number> } };
+  if (!snapshot.rows || !snapshot.meta?.tables) throw new Error("Backup JSON is missing its data or table counts.");
 
-  /* 1 — dump file ------------------------------------------------------ */
-  const argPath = process.argv[2];
-  const sqlPath =
-    argPath ??
-    join(
-      BACKUP_DIR,
-      readdirSync(BACKUP_DIR)
-        .filter((f) => f.startsWith("byte-pg-") && f.endsWith(".sql"))
-        .sort()
-        .reverse()[0] ?? "",
-    );
-  if (!argPath && !sqlPath.endsWith(".sql")) throw new Error("no byte-pg-*.sql found in backups/pg");
-  console.log(`restore-proof target: ${sqlPath}`);
-
-  /* 2 — catalog inventory ---------------------------------------------- */
-  const tables = (
-    await db.$queryRawUnsafe<{ name: string }[]>(
-      `SELECT c.relname AS name
-         FROM pg_class c
-         JOIN pg_namespace n ON n.oid = c.relnamespace
-        WHERE n.nspname = 'public' AND c.relkind = 'r'
-        ORDER BY c.relname`,
-    )
-  ).map((r) => r.name);
-
-  /* 3 — scratch schema with LIKE-clones --------------------------------- */
-  await db.$executeRawUnsafe(`DROP SCHEMA IF EXISTS ${q(SCRATCH)} CASCADE`);
-  await db.$executeRawUnsafe(`CREATE SCHEMA ${q(SCRATCH)}`);
-  for (const t of tables) {
-    await db.$executeRawUnsafe(
-      `CREATE TABLE ${q(SCRATCH)}.${q(t)} (LIKE ${q("public")}.${q(t)} INCLUDING ALL)`,
-    );
+  const actualDb = await db.$queryRaw<{ database: string; role: string }[]>`SELECT current_database() AS database, current_user AS role`;
+  const expectedRole = decodeURIComponent(url.username);
+  if (actualDb[0]?.database !== "byte_test" || actualDb[0]?.role !== expectedRole) {
+    throw new Error("Restore verification connected to an unexpected database or role.");
   }
 
-  /* 4 — replay in ONE transaction --------------------------------------- */
-  const stmts = readFileSync(sqlPath, "utf8")
-    .split("\n")
-    .filter((l) => l.startsWith("INSERT "))
-    .map((l) => l.replace(`INSERT INTO ${q("public")}.`, `INSERT INTO ${q(SCRATCH)}.`));
-  if (stmts.length === 0) throw new Error("dump contains zero INSERT statements");
-  await db.$transaction(
-    async (tx) => {
-      for (let i = 0; i < stmts.length; i++) {
-        await tx.$executeRawUnsafe(stmts[i]);
-      }
-    },
-    {
-      // same Neon-RTT rationale as the dump script (default 5s → P2028)
-      maxWait: 30_000,
-      timeout: 180_000,
-    },
-  );
+  const backupTables = Object.keys(snapshot.rows).sort();
+  const liveTables = (await db.$queryRaw<{ name: string }[]>`
+    SELECT c.relname AS name
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public' AND c.relkind = 'r'
+     ORDER BY c.relname
+  `).map((row) => row.name);
+  const missing = backupTables.filter((name) => !liveTables.includes(name));
+  if (missing.length) throw new Error(`Test schema is missing migrated tables: ${missing.join(", ")}`);
 
-  /* 5 — row-count parity public vs scratch ------------------------------- */
-  let fails = 0;
-  console.log(`--- row counts (public vs ${SCRATCH}) ---`);
-  for (const t of tables) {
-    const a = (
-      await db.$queryRawUnsafe<{ n: bigint }[]>(
-        `SELECT count(*) AS n FROM ${q("public")}.${q(t)}`,
-      )
-    )[0].n;
-    const b = (
-      await db.$queryRawUnsafe<{ n: bigint }[]>(
-        `SELECT count(*) AS n FROM ${q(SCRATCH)}.${q(t)}`,
-      )
-    )[0].n;
-    const ok = a === b;
-    if (!ok) fails++;
-    console.log(
-      `  ${t.padEnd(16)} ${String(a).padStart(4)} vs ${String(b).padStart(4)}  ${ok ? "OK" : "MISMATCH"}`,
+  const scratch = `byte_restore_${process.pid}_${Date.now()}`;
+  const scratchQ = q(scratch);
+  let created = false;
+  try {
+    await db.$executeRawUnsafe(`CREATE SCHEMA ${scratchQ}`);
+    created = true;
+    for (const table of backupTables) {
+      await db.$executeRawUnsafe(`CREATE TABLE ${scratchQ}.${q(table)} (LIKE ${q("public")}.${q(table)} INCLUDING ALL)`);
+    }
+
+    const statements = readFileSync(sqlPath, "utf8").split(/\r?\n/)
+      .filter((line) => line.startsWith('INSERT INTO "public".'))
+      .map((line) => line.replace('INSERT INTO "public".', `INSERT INTO ${scratchQ}.`));
+    const expectedTotal = Object.values(snapshot.meta.tables).reduce((sum, count) => sum + count, 0);
+    if (statements.length !== expectedTotal) throw new Error(`SQL artifact has ${statements.length} INSERTs; JSON expects ${expectedTotal} rows.`);
+
+    // Keep one network round-trip instead of one per row. On a remote Neon
+    // endpoint thousands of individual INSERT calls would turn this proof
+    // into a multi-hour drill. A uniquely delimited DO block still executes
+    // each checked logical-backup statement transactionally on PostgreSQL.
+    const delimiter = `$byte_restore_${process.pid}_${Date.now()}$`;
+    const replay = `DO ${delimiter} BEGIN\n${statements.join("\n")}\nEND ${delimiter};`;
+    await db.$transaction(
+      async (tx) => { await tx.$executeRawUnsafe(replay); },
+      { maxWait: 30_000, timeout: 600_000 },
     );
+
+    let failures = 0;
+    let totalRows = 0;
+    for (const table of backupTables) {
+      const expected = snapshot.meta.tables[table];
+      if (expected !== snapshot.rows[table].length) throw new Error(`JSON row manifest is inconsistent for ${table}.`);
+      const count = await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT count(*) AS n FROM ${scratchQ}.${q(table)}`);
+      const restored = Number(count[0].n);
+      totalRows += expected;
+      if (restored !== expected) failures++;
+      console.log(`  ${table.padEnd(28)} ${String(expected).padStart(5)} expected / ${String(restored).padStart(5)} restored ${restored === expected ? "OK" : "MISMATCH"}`);
+    }
+    if (failures) throw new Error(`${failures} table counts did not match the backup manifest.`);
+    console.log(`DATA RESTORE PROOF PASS — ${backupTables.length} tables, ${totalRows} rows replayed into isolated schema.`);
+    console.log("Scope: data and table row counts only; full provider/DDL/media disaster recovery is not proven by this check.");
+  } finally {
+    if (created && process.env.KEEP_RESTORE !== "1") {
+      await db.$executeRawUnsafe(`DROP SCHEMA IF EXISTS ${scratchQ} CASCADE`);
+      const residue = await db.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM pg_namespace WHERE nspname = ${scratch}`;
+      if (residue[0]?.n !== BigInt(0)) throw new Error("Temporary restore schema cleanup left residue.");
+      console.log("Temporary restore schema removed; no test database tables were overwritten.");
+    } else if (created) {
+      console.log(`KEEP_RESTORE=1; retained temporary schema ${scratch} for inspection.`);
+    }
   }
-
-  /* 6 — zero-residue teardown -------------------------------------------- */
-  await db.$executeRawUnsafe(`DROP SCHEMA IF EXISTS ${q(SCRATCH)} CASCADE`);
-  const residue = await db.$queryRawUnsafe<{ n: bigint }[]>(
-    `SELECT count(*) AS n FROM pg_namespace WHERE nspname = '${SCRATCH}'`,
-  );
-  console.log(`scratch schema dropped (residue check: ${residue[0].n === BigInt(0) ? "clean" : "RESIDUE!"})`);
-
-  if (fails > 0) throw new Error(`${fails} table(s) mismatched — backup artifact is NOT trustworthy`);
-  console.log(`RESTORE PROOF PASS (${stmts.length} statements, ${((Date.now() - started) / 1000).toFixed(1)}s)`);
 }
 
-main()
-  .catch((e) => {
-    console.error("RESTORE PROOF FAIL:", e);
-    process.exitCode = 1;
-  })
-  .finally(() => db.$disconnect());
+main().catch((error) => {
+  console.error("DATA RESTORE PROOF FAILED:", error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}).finally(() => db.$disconnect());

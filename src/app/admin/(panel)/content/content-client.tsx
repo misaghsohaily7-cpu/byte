@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/table";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type Kind = "recipes" | "articles" | "products";
 type EntityType = "recipe" | "article" | "product";
@@ -86,54 +87,84 @@ function ContentTable({
   busyId: string | null;
   onToggle: (row: ContentOverviewRow) => void;
 }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const meta = KIND_META[kind];
+  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
   if (rows.length === 0) return <EmptyState label={meta.label.toLowerCase()} />;
 
   return (
-    <div className="surface-raised">
-      <Table>
+    <div className="space-y-3">
+      <AdminListPagination page={safePage} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+      <ul className="hidden" aria-label={`${meta.label} content`}>
+        {sliceAdminPage(rows, safePage, pageSize).map((row) => (
+          <li key={row.id} className="surface-raised-sm min-w-0 space-y-3 p-3">
+            <div className="min-w-0"><TitleCell row={row} /><p dir="ltr" className="mt-1 break-all font-mono text-[10px] text-ink-soft">/{row.slug}</p></div>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-line py-2 text-xs">
+              <div><dt className="text-[10px] text-ink-soft">Vertical</dt><dd dir="ltr" className="break-all font-mono">{row.verticalId ?? "—"}</dd></div>
+              {kind === "recipes" && <div><dt className="text-[10px] text-ink-soft">Variations</dt><dd className="font-mono font-bold">{String(row.variationCount ?? 0).padStart(2, "0")}</dd></div>}
+              {kind === "products" && <div><dt className="text-[10px] text-ink-soft">Stock</dt><dd className={cn("font-mono text-[10px] font-bold uppercase", row.inStock ? "text-leaf-deep" : "text-crust")}>{row.inStock ? "In stock" : "Out"}</dd></div>}
+              <div><dt className="text-[10px] text-ink-soft">Status</dt><dd><PublishBadge published={row.published} /></dd></div>
+            </dl>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Link href={`/admin/${kind}/${row.slug}/edit`} className="inline-flex min-h-9 items-center gap-2 border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase"><Pencil className="h-3.5 w-3.5" aria-hidden /> Edit</Link>
+              <label className="flex min-h-9 items-center gap-2 font-mono text-[10px] font-bold uppercase"><span>{row.published ? "Published" : "Draft"}</span><Switch checked={row.published} disabled={busyId === row.id} aria-label={`Toggle publish for ${row.slug}`} onCheckedChange={() => onToggle(row)} className="data-[state=checked]:bg-leaf data-[state=unchecked]:bg-input" />{busyId === row.id && <Loader2 className="h-3.5 w-3.5 animate-spin text-ink-soft" aria-hidden />}</label>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="min-w-0 surface-raised">
+      <Table className="table-fixed">
+        <colgroup>
+          <col className="w-[56%] sm:w-[28%]" />
+          <col className="hidden sm:table-column sm:w-[22%]" />
+          <col className="hidden sm:table-column sm:w-[18%]" />
+          {meta.extraHead && <col className="hidden sm:table-column sm:w-[8%]" />}
+          <col className="w-[20%] sm:w-[12%]" />
+          <col className="w-[24%] sm:w-[16%]" />
+        </colgroup>
         <TableHeader>
           <TableRow className="border-b-2 border-ink hover:bg-transparent">
-            <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            <TableHead className="px-1 font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft sm:px-2 sm:text-[10px]">
               Title
             </TableHead>
-            <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            <TableHead className="hidden font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:table-cell">
               Slug
             </TableHead>
-            <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            <TableHead className="hidden font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:table-cell">
               Vertical
             </TableHead>
             {meta.extraHead && (
-              <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              <TableHead className="hidden font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft sm:table-cell">
                 {meta.extraHead}
               </TableHead>
             )}
-            <TableHead className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            <TableHead className="px-1 font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft sm:px-2 sm:text-[10px]">
               Status
             </TableHead>
-            <TableHead className="text-right font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            <TableHead className="px-1 text-right font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft sm:px-2 sm:text-[10px]">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => (
+          {sliceAdminPage(rows, safePage, pageSize).map((row) => (
             <TableRow key={row.id} className="border-b border-line hover:bg-surface-dim/60">
-              <TableCell className="max-w-[260px]">
+              <TableCell className="w-[56%] max-w-[260px] whitespace-normal px-1 sm:w-[28%] sm:px-2">
                 <TitleCell row={row} />
               </TableCell>
-              <TableCell>
-                <span dir="ltr" className="font-mono text-xs">
+              <TableCell className="hidden w-[22%] whitespace-normal sm:table-cell">
+                <span dir="ltr" className="break-all font-mono text-xs">
                   {row.slug}
                 </span>
               </TableCell>
-              <TableCell>
-                <span dir="ltr" className="font-mono text-xs text-ink-soft">
+              <TableCell className="hidden w-[18%] whitespace-normal sm:table-cell">
+                <span dir="ltr" className="break-all font-mono text-xs text-ink-soft">
                   {row.verticalId ?? "—"}
                 </span>
               </TableCell>
               {kind === "recipes" && (
-                <TableCell>
+                <TableCell className="hidden sm:table-cell">
                   <span dir="ltr" className="font-mono text-xs font-bold">
                     {String(row.variationCount ?? 0).padStart(2, "0")}
                   </span>
@@ -151,11 +182,12 @@ function ContentTable({
                   </span>
                 </TableCell>
               )}
-              <TableCell>
-                <PublishBadge published={row.published} />
+              <TableCell className="px-1 sm:px-2">
+                <span className="font-mono text-[8px] font-bold uppercase sm:hidden">{row.published ? "Published" : "Draft"}</span>
+                <span className="hidden sm:inline"><PublishBadge published={row.published} /></span>
               </TableCell>
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
+              <TableCell className="w-[24%] whitespace-normal px-1 text-right sm:w-[16%] sm:px-2">
+                <div className="flex flex-wrap items-center justify-start gap-1 sm:justify-end sm:gap-2">
                   {/* Edit Button */}
                   <Link
                     href={`/admin/${kind}/${row.slug}/edit`}
@@ -184,6 +216,8 @@ function ContentTable({
           ))}
         </TableBody>
       </Table>
+      </div>
+      <AdminListPagination page={safePage} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     </div>
   );
 }

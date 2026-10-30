@@ -7,7 +7,6 @@ process.env.BYTE_TEST_DATABASE_URL = databaseUrl.toString();
 process.env.BYTE_TEST_DIRECT_URL = directUrl;
 process.env.DATABASE_URL = databaseUrl.toString();
 process.env.DIRECT_URL = directUrl;
-process.env.BYTE_TEST_POSTGRES_PASSWORD = testEnv.BYTE_TEST_POSTGRES_PASSWORD;
 process.env.BYTE_TEST_ACCOUNT_PASSWORD = testEnv.BYTE_TEST_ACCOUNT_PASSWORD;
 const jobs = [
   [process.execPath, ["prisma/seed-taxonomy.mjs"]],

@@ -26,7 +26,7 @@ Use the deployment scheduler rather than an unauthenticated public endpoint. Bot
 
 ## Current infrastructure boundary
 
-The repository currently has local development configuration only: Compose defines PostgreSQL, while the Next.js app runs separately. `MEDIA_DRIVER=local` stores uploads in `public/uploads`; `MEDIA_DRIVER=s3` deliberately fails because no S3-compatible adapter or provider credentials are configured. No staging environment, deployment workflow, external object store, CDN, monitoring provider, or host-specific scheduler is configured. Keep payment provider in mock/sandbox mode until a staging merchant account and the production acceptance criteria are verified.
+Byte development and its dedicated integration-test database use separate Neon PostgreSQL projects. The active app, test, migration, seed, backup, and restore paths do not require Docker. `MEDIA_DRIVER=local` stores uploads in `public/uploads`; `MEDIA_DRIVER=s3` deliberately fails because no S3-compatible adapter or provider credentials are configured. No staging environment, deployment workflow, external object store, CDN, monitoring provider, or host-specific scheduler is configured. Keep payment provider in mock/sandbox mode until a staging merchant account and the production acceptance criteria are verified.
 
 Do not point a staging URL at production credentials or production data. Before enabling external deployment, choose a host, domain/TLS termination, staging and production databases, media object store and region, backup destination/retention/encryption key owner, monitoring/alert destination, and scheduler. Keep all credentials in the host's secret manager; do not add them to `.env.example`, image layers, or release artifacts.
 

@@ -305,7 +305,7 @@ function NavLinks({
   if (compact) {
     /* mobile strip stays FLAT (kickers would eat the row height) */
     return (
-      <nav aria-label="Admin sections" className="flex items-center gap-1 overflow-x-auto">
+      <nav aria-label="Admin sections" className="flex flex-wrap items-center gap-1">
         {groups.flatMap((g) => g.items).map((item) => (
           <NavLinkItem key={item.href} item={item} compact drafts={drafts} approvalCounts={approvalCounts} />
         ))}

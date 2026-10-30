@@ -10,6 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminProductsPage() {
-  const initial = await listAdminProducts({ page: 1 });
+  const initial = await listAdminProducts({ page: 1, pageSize: 10 });
   return <ProductsClient initial={initial} />;
 }

@@ -14,12 +14,12 @@ export default async function AdminSecurityPage() {
   const live = await getLiveUser(userId);
   if (!live || !isAdminRole(live.role) || !sessionVersionMatches(session.user.sver, live)) redirect("/admin/login?expired=1");
   const sessionId = session.user.adminSessionId;
-  if (!sessionId) redirect("/admin/login?expired=1");
+  if (!sessionId) redirect("/admin/login?refresh=1");
   const current = await db.adminSession.findFirst({
     where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: new Date() } },
     select: { mfaVerifiedAt: true },
   });
-  if (!current) redirect("/admin/login?expired=1");
+  if (!current) redirect("/admin/login?refresh=1");
   if (current.mfaVerifiedAt) redirect("/admin");
   return <AdminSecurityClient />;
 }

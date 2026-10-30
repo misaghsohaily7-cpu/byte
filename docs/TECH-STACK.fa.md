@@ -115,13 +115,13 @@ metadata، canonical، sitemap، robots و JSON-LD در پروژه وجود دا
 
 ## ۶. راه‌اندازی محلی و تنظیم محیط
 
-پیش‌نیازهای تأییدشدهٔ این checkout: Node.js 24، pnpm 11.25.0، Next.js 16.3.5، Prisma 6.12.0، PostgreSQL 16 و Docker Desktop. `pnpm-lock.yaml` تنها lockfile مرجع است؛ نصب تکرارپذیر با `pnpm install --frozen-lockfile` انجام می‌شود. Bun فقط در چند ابزار نگهداری TypeScript استفاده می‌شود.
+پیش‌نیازهای تأییدشدهٔ این checkout: Node.js 24، pnpm 11.25.0، Next.js 16.4.3 و Prisma 6.12.0. توسعه و تست از PostgreSQL مدیریت‌شدهٔ Neon استفاده می‌کنند؛ Docker Desktop یا PostgreSQL محلی پیش‌نیاز اجرای Byte نیست. `pnpm-lock.yaml` تنها lockfile مرجع است؛ نصب تکرارپذیر با `pnpm install --frozen-lockfile` انجام می‌شود. Bun فقط در چند ابزار نگهداری TypeScript استفاده می‌شود.
 
 1. dependencies را با `pnpm install --frozen-lockfile` نصب کنید.
 2. از [`.env.example`](../.env.example) فایل محلی بسازید و مقادیر را از کانال امن تنظیم کنید. فایل env در Git یا بستهٔ تحویل عمومی قرار نگیرد.
 3. `DATABASE_URL` و `DIRECT_URL` به یک DB منطقی همان محیط اشاره کنند. بدون pooler می‌توانند یکسان باشند؛ اتصال مستقیم برای migration لازم است. لوکال و سرور DB مستقل دارند.
 4. روی DB موجود ابتدا وضعیت schema/migration را فقط بررسی کنید؛ پس از هر تغییر schema کلاینت را با `pnpm db:generate` بسازید و پس از آماده‌بودن schema، سایت را با `pnpm dev` اجرا کنید.
-5. سایت محلی در آدرس `http://localhost:3000` عرضه می‌شود. Docker دیتابیس به‌تنهایی سرور Next را اجرا نمی‌کند.
+5. سایت محلی در آدرس `http://localhost:3000` عرضه می‌شود. دیتابیس از `.env.local` و بدون اجرای Docker تأمین می‌شود.
 
 | متغیر | نقش و شرط |
 | --- | --- |

@@ -15,6 +15,7 @@ export async function GET(request: Request) {
     const result = await listAdminProducts({
       q: url.searchParams.get("q") ?? undefined,
       page: Number(url.searchParams.get("page") ?? 1) || 1,
+      pageSize: [10, 20, 50].includes(Number(url.searchParams.get("pageSize"))) ? Number(url.searchParams.get("pageSize")) : undefined,
     });
     return NextResponse.json(result);
   } catch (error) {

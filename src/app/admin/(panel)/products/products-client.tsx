@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { formatProductPrice } from "@/lib/product-pricing";
+import { AdminListPagination } from "@/components/admin/admin-list-pagination";
 
 type ListItem = {
   id: string;
@@ -23,7 +24,7 @@ type ListItem = {
   priceAmountToman: string | null;
 };
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 
 type BusyAction = { id: string; action: "visibility" | "stock" | "delete" } | null;
 
@@ -45,16 +46,17 @@ function ProductRowActions({
   onDelete: (product: ListItem) => void;
 }) {
   const buttonClass = cn(
-    "flex h-10 min-w-0 w-full items-center justify-center gap-1 whitespace-nowrap border-2 border-ink bg-surface px-1 font-mono text-[10px] font-bold uppercase leading-none",
+    "flex min-w-0 items-center justify-center gap-1 border-2 border-ink bg-surface px-0 font-mono text-[10px] font-bold uppercase leading-none has-[>svg]:px-0 sm:px-1 sm:has-[>svg]:px-1",
+    mobile ? "h-10 w-full whitespace-nowrap" : "h-9 w-full",
   );
   const busyFor = (action: NonNullable<BusyAction>["action"]) =>
     busyAction?.id === product.id && busyAction.action === action;
 
   return (
-    <div className={cn("grid grid-cols-2 gap-1.5", mobile ? "w-full" : "ms-auto w-[360px] grid-cols-4")}>
+    <div className={cn("grid w-full min-w-0 grid-cols-2 gap-1 sm:gap-1.5 sm:grid-cols-4", mobile && "max-w-[260px]")}>
       <Button asChild variant="outline" className={buttonClass}>
         <Link href={`/admin/products/${product.slug}/edit`} aria-label={`Edit ${product.nameEn}`}>
-          <Pencil className="h-3.5 w-3.5" aria-hidden /><span>Edit</span>
+          <Pencil className="h-3.5 w-3.5" aria-hidden />{mobile && <span>Edit</span>}
         </Link>
       </Button>
       <Button
@@ -66,7 +68,7 @@ function ProductRowActions({
         aria-label={`${product.published ? "Hide" : "Publish"} ${product.nameEn}`}
       >
         {busyFor("visibility") ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : product.published ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
-        <span>{product.published ? "Hide" : "Publish"}</span>
+        {mobile && <span>{product.published ? "Hide" : "Publish"}</span>}
       </Button>
       <Button
         type="button"
@@ -77,7 +79,7 @@ function ProductRowActions({
         aria-label={`${product.inStock ? "Mark sold out" : "Restock"} ${product.nameEn}`}
       >
         {busyFor("stock") ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Package className="h-3.5 w-3.5" aria-hidden />}
-        <span>{product.inStock ? "Sold out" : "Restock"}</span>
+        {mobile && <span>{product.inStock ? "Sold out" : "Restock"}</span>}
       </Button>
       <Button
         type="button"
@@ -88,7 +90,7 @@ function ProductRowActions({
         aria-label={`Delete ${product.nameEn}`}
       >
         {busyFor("delete") ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
-        <span>Delete</span>
+        {mobile && <span>Delete</span>}
       </Button>
     </div>
   );
@@ -99,16 +101,17 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [busyAction, setBusyAction] = useState<BusyAction>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(
-    async (p: number, q: string) => {
+    async (p: number, size: number, q: string) => {
       setLoading(true);
       try {
-        const params = new URLSearchParams({ page: String(p) });
+        const params = new URLSearchParams({ page: String(p), pageSize: String(size) });
         if (q) params.set("q", q);
         const res = await fetch(`/api/admin/products?${params}`);
         if (!res.ok) throw new Error();
@@ -126,13 +129,11 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
 
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = setTimeout(() => void load(page, query), query ? 300 : 0);
+    debounce.current = setTimeout(() => void load(page, pageSize, query), query ? 300 : 0);
     return () => {
       if (debounce.current) clearTimeout(debounce.current);
     };
-  }, [page, query, load]);
-
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  }, [page, pageSize, query, load]);
 
   async function setVisibility(product: ListItem) {
     const action = product.published ? "unpublish" : "publish";
@@ -219,7 +220,9 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
           className="h-10 surface-raised-sm pl-9 font-mono text-sm" />
       </div>
 
-      <ul className="space-y-3 md:hidden" data-mobile-product-cards>
+      <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+
+      <ul className="hidden" data-mobile-product-cards>
         {items.length === 0 && !loading && (
           <li className="border-2 border-dashed border-line bg-surface p-6 text-center shadow-hard">
             <Package className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
@@ -261,18 +264,18 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
         ))}
       </ul>
 
-      <div className="hidden surface-raised md:block">
-        <div className="overflow-x-auto">
-        <div className="max-h-[32rem] overflow-y-auto">
-          <table className="w-full min-w-[780px] border-collapse text-sm">
+      <div className="min-w-0 surface-raised">
+        <div>
+          <table className="w-full table-fixed border-collapse text-sm">
+            <colgroup><col className="w-[47%] sm:w-[35%]" /><col className="w-[22%] sm:w-[17%]" /><col className="hidden sm:table-column sm:w-[22%]" /><col className="w-[13%] sm:w-[12%]" /><col className="w-[18%] sm:w-[14%]" /></colgroup>
             <caption className="sr-only">Products</caption>
             <thead>
               <tr className="border-b-2 border-ink bg-surface-dim text-left">
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Product</th>
-                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest md:table-cell">Price</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Status</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Stock</th>
-                <th scope="col" className="px-4 py-2.5 text-right font-mono text-[10px] font-bold uppercase tracking-widest">Actions</th>
+                <th scope="col" className="px-1 py-2.5 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:text-[10px]">Product</th>
+                <th scope="col" className="px-1 py-2.5 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-3 sm:text-[10px]">Price</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Status</th>
+                <th scope="col" className="px-0.5 py-2.5 text-center font-mono text-[7px] font-bold uppercase tracking-widest sm:px-4 sm:text-[10px]">Stock</th>
+                <th scope="col" className="px-1 py-2.5 text-right font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:text-[10px]">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -284,14 +287,20 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
               )}
               {items.map((p) => (
                 <tr key={p.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
-                  <td className="px-4 py-2.5">
+                  <td className="break-words px-1 py-2 sm:px-3 sm:py-2.5">
                     <Link href={`/admin/products/${p.slug}/edit`} className="group block min-h-[36px]">
-                      <span dir="rtl" className="block truncate text-sm font-semibold group-hover:underline">{p.nameFa}</span>
-                      <span className="block truncate font-mono text-[10px] text-ink-soft">{p.nameEn} · /shop/{p.slug}</span>
+                      <span dir="rtl" className="block break-words text-xs font-semibold group-hover:underline sm:truncate sm:text-sm">{p.nameFa}</span>
+                      <span className="hidden truncate font-mono text-[10px] text-ink-soft sm:block">{p.nameEn} · /shop/{p.slug}</span>
                     </Link>
+                    <div className="mt-1 flex flex-wrap gap-1 sm:hidden">
+                      {([["FA", p.statusFa], ["EN", p.statusEn]] as const).map(([label, status]) => (
+                        <span key={label} className={cn("font-mono text-[8px] font-bold uppercase", status === "published" ? "text-leaf-deep" : "text-ink-soft")}>{label} {status === "published" ? "●" : "○"}</span>
+                      ))}
+                      {!p.published && <span className="font-mono text-[8px] font-bold uppercase text-crust">hidden</span>}
+                    </div>
                   </td>
-                  <td className="hidden px-4 py-2.5 font-mono text-xs md:table-cell">{p.priceAmountToman ? formatProductPrice(BigInt(p.priceAmountToman), false) : "Needs price review"}</td>
-                  <td className="px-4 py-2.5">
+                  <td className="break-words px-1 py-2 font-mono text-[9px] leading-tight sm:px-3 sm:py-2.5 sm:text-xs">{p.priceAmountToman ? formatProductPrice(BigInt(p.priceAmountToman), false) : "Needs price review"}</td>
+                  <td className="hidden px-4 py-2.5 sm:table-cell">
                     <div className="flex flex-wrap gap-1">
                       {([["FA", p.statusFa], ["EN", p.statusEn]] as const).map(([label, st]) => (
                         <span key={label} className={cn("border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest", st === "published" ? "border-leaf-deep bg-leaf/10 text-leaf-deep" : "border-line bg-surface-dim text-ink-soft")}>
@@ -301,12 +310,13 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
                       {!p.published && <span className="border-2 border-mustard bg-mustard/20 px-1 py-0.5 font-mono text-[9px] font-bold uppercase text-crust">hidden</span>}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-0.5 py-2 text-center sm:px-4 sm:py-2.5 sm:text-left">
                     <span className={cn("border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest", p.inStock ? "border-leaf-deep bg-leaf/10 text-leaf-deep" : "border-brand bg-brand/10 text-brand-deep")}>
-                      {p.inStock ? "in stock" : "sold out"}
+                      <span className="sm:hidden">{p.inStock ? "in" : "out"}</span>
+                      <span className="hidden sm:inline">{p.inStock ? "in stock" : "sold out"}</span>
                     </span>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-1 py-2 sm:px-2 sm:py-2.5">
                     <ProductRowActions
                       product={p}
                       busyAction={busyAction}
@@ -321,17 +331,10 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
             </tbody>
           </table>
         </div>
-        </div>
         {loading && <div className="flex justify-center border-t-2 border-line p-2"><LoaderCircle className="h-4 w-4 animate-spin text-ink-soft" aria-hidden /></div>}
       </div>
 
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-2" dir="ltr">
-          <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase">← prev</Button>
-          <span className="font-mono text-xs text-ink-soft">{String(page).padStart(2, "0")} / {String(pages).padStart(2, "0")}</span>
-          <Button variant="outline" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase">next →</Button>
-        </div>
-      )}
+      <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     </div>
   );
 }

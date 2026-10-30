@@ -5,6 +5,7 @@ import { CheckCircle2, FileJson, LoaderCircle, TriangleAlert, Upload, XCircle } 
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 /**
  * IMPORT JSON (R4c-2) — upload zones for recipes/articles/products (+tags/
@@ -33,6 +34,8 @@ export function ImportClient() {
   const [rows, setRows] = useState<unknown[] | null>(null);
   const [filename, setFilename] = useState("");
   const [results, setResults] = useState<RowResult[] | null>(null);
+  const [previewPage, setPreviewPage] = useState(1);
+  const [previewPageSize, setPreviewPageSize] = useState(10);
   const [summary, setSummary] = useState<CommitSummary | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -44,6 +47,7 @@ export function ImportClient() {
 
   const parseFile = useCallback(async (file: File) => {
     setResults(null);
+    setPreviewPage(1);
     setSummary(null);
     setFilename(file.name);
     try {
@@ -126,6 +130,7 @@ export function ImportClient() {
               setType(z.type);
               setRows(null);
               setResults(null);
+              setPreviewPage(1);
               setSummary(null);
               setFilename("");
             }}
@@ -194,8 +199,9 @@ export function ImportClient() {
               {type} · {filename}
             </span>
           </div>
-          <ul className="max-h-72 divide-y divide-line overflow-y-auto">
-            {results.map((r) => (
+          <AdminListPagination page={previewPage} pageSize={previewPageSize} total={results.length} onPageChange={setPreviewPage} onPageSizeChange={(size) => { setPreviewPage(1); setPreviewPageSize(size); }} />
+          <ul className="divide-y divide-line">
+            {sliceAdminPage(results, previewPage, previewPageSize).map((r) => (
               <li key={r.index} className="flex items-start gap-2 px-4 py-2">
                 {r.ok ? (
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-leaf-deep" aria-hidden />
@@ -209,6 +215,7 @@ export function ImportClient() {
               </li>
             ))}
           </ul>
+          <AdminListPagination page={previewPage} pageSize={previewPageSize} total={results.length} onPageChange={setPreviewPage} onPageSizeChange={(size) => { setPreviewPage(1); setPreviewPageSize(size); }} />
           <div className="flex flex-wrap gap-2 border-t-2 border-ink p-3">
             <Button
               onClick={() => void commit()}

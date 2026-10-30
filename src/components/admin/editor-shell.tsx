@@ -389,7 +389,7 @@ export function EditorShell({
       </div>
 
       {/* ── tab bar (?tab= is the ONE URL convention) ──────────── */}
-      <div className="flex gap-1 overflow-x-auto border-b-2 border-ink" role="tablist" aria-label="Editor sections">
+      <div className="flex flex-wrap gap-1 border-b-2 border-ink" role="tablist" aria-label="Editor sections">
         {tabs.map((t) => (
           <button
             key={t.key}

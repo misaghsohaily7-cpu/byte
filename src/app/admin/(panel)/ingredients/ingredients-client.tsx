@@ -56,6 +56,7 @@ import { PromotionQueue } from "./promotion-queue";
 import { IngredientCreateDialog, IngredientEditDialog } from "./ingredient-dialog";
 import { UsagePreview } from "@/components/admin/ingredient-usage-list";
 import { BulkBar } from "./bulk-bar";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 import { useIngredientUsage } from "./use-ingredient-usage";
 import {
   createPayloadFromState,
@@ -90,6 +91,8 @@ function normalizeIngredientSearch(value: string): string {
 export function IngredientsClient() {
   const { toast } = useToast();
   const [rows, setRows] = useState<IngredientRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<EditDraft | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -130,6 +133,7 @@ export function IngredientsClient() {
   const query = searchParams.get("q") ?? "";
   const missingUnitOnly = searchParams.get("unit") === "missing";
   function setFilter(key: "vertical" | "tag" | "type" | "q" | "unit", value: string) {
+    setPage(1);
     const next = new URLSearchParams(searchParams.toString());
     if (!value || value === "all" || (key === "unit" && value !== "missing")) next.delete(key);
     else next.set(key, value);
@@ -138,6 +142,7 @@ export function IngredientsClient() {
     router.replace(next.toString() ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
   }
   function clearFilters() {
+    setPage(1);
     const next = new URLSearchParams(searchParams.toString());
     for (const key of ["vertical", "tag", "type", "q", "unit"]) next.delete(key);
     router.replace(next.toString() ? `${pathname}?${next.toString()}` : pathname, { scroll: false });
@@ -302,6 +307,8 @@ export function IngredientsClient() {
    * A promoted row gains ≥1 vertical on save and leaves this list on the
    * reload that follows every successful PATCH. */
   const sandboxRows = useMemo(() => rows.filter(needsMapping), [rows]);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(visibleRows.length / pageSize)));
+  const pageRows = useMemo(() => sliceAdminPage(visibleRows, safePage, pageSize), [visibleRows, safePage, pageSize]);
 
   /* UI4 — slug → tag group (the facet split the bulk tag op needs), the
    * group palette for the chosen worlds, and the selected-row helpers. */
@@ -329,18 +336,18 @@ export function IngredientsClient() {
     });
   }, []);
 
-  const allVisibleSelected = visibleRows.length > 0 && visibleRows.every((r) => selected.has(r.id));
+  const allVisibleSelected = pageRows.length > 0 && pageRows.every((r) => selected.has(r.id));
   const toggleAllVisible = useCallback(() => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (visibleRows.every((r) => next.has(r.id))) {
-        for (const r of visibleRows) next.delete(r.id);
+      if (pageRows.every((r) => next.has(r.id))) {
+        for (const r of pageRows) next.delete(r.id);
       } else {
-        for (const r of visibleRows) next.add(r.id);
+        for (const r of pageRows) next.add(r.id);
       }
       return next;
     });
-  }, [visibleRows]);
+  }, [pageRows]);
 
   function toggleBulkVertical(id: string) {
     setBulk((b) => ({
@@ -556,8 +563,10 @@ export function IngredientsClient() {
         />
       )}
 
+      <AdminListPagination page={safePage} pageSize={pageSize} total={visibleRows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+
       <IngredientTable
-        visibleRows={visibleRows}
+        visibleRows={pageRows}
         totalRows={rows.length}
         loading={loading}
         selected={selected}
@@ -569,6 +578,7 @@ export function IngredientsClient() {
         onDelete={(g) => setPendingDelete(g)}
         onClearFilters={clearFilters}
       />
+      <AdminListPagination page={safePage} pageSize={pageSize} total={visibleRows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
       </>
       )}
 

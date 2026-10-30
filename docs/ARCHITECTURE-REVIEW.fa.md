@@ -1,6 +1,8 @@
-# معماری فعلی BYTE — بستهٔ بررسی فنی
+# معماری BYTE — snapshot تاریخی بررسی فنی
 
-تاریخ: ۲۲ اکتبر ۲۰۲۶
+تاریخ snapshot: ۲۲ اکتبر ۲۰۲۶؛ به‌روزرسانی وضعیت عملیات: ۳۰ اکتبر ۲۰۲۶
+
+> بخش‌های این snapshot، وضعیت کد در ۲۲ اکتبر را ثبت می‌کنند و منبع وضعیت اجرایی امروز نیستند. از ۳۰ اکتبر، توسعه و تست به Neon متصل شده‌اند و Compose و فایل env نمونهٔ Docker از مسیر Byte حذف شده‌اند. وضعیت کنونی در [DATABASE-DEPLOY](DATABASE-DEPLOY.md) و [PROJECT-INVENTORY](PROJECT-INVENTORY.fa.md) است.
 
 این سند برای بررسی معماری از روی workspace فعلی تهیه شده است؛ تغییرات ثبت‌نشده هم جزو مبنا هستند و نسخهٔ مستقر روی سرور یا یک commit ثابت را نمایندگی نمی‌کند. توصیف ساختار با کد تطبیق داده شده، اما این کار ممیزی خط‌به‌خط تمام پروژه یا تأیید امنیت جامع نیست. در پیگیری ۲۲ اکتبر، هویت حساب از پوستهٔ سروری جدا، خواندن تکراری فهرست‌ها از دیتابیس حذف و payload کاتالوگ عمومی سبک‌تر شد؛ schema و دیتابیس تغییر نکردند.
 
@@ -39,16 +41,16 @@ flowchart TD
 | آیکن/حرکت | Lucide `^0.525.0`، CSS و Web Animations API | آیکن خطی و حرکت بومی مرورگر؛ Crumb پیکسلی باقی است |
 | اعتبارسنجی | Zod `^4.0.2` | اعتبارسنجی ورودی و JSON دامنه |
 | ORM | Prisma/Client `6.12.0` | query، مدل داده و migration |
-| DB | PostgreSQL؛ Compose محلی `postgres:16-alpine` | داده‌های پایدار برنامه |
+| DB در snapshot | PostgreSQL؛ Compose محلی `postgres:16-alpine` (دیگر در مخزن نیست) | داده‌های پایدار برنامه |
 | احراز هویت | NextAuth `^4.24.11`، bcryptjs | JWT، Credentials و Google اختیاری |
 | آزمون | Vitest `^5.0.0`، ESLint `^9` | تست و بررسی کد |
 | اجرا | Bun و برخی اسکریپت‌های Node | مدیریت وابستگی، build و job |
 
 این اعداد محدودهٔ وابستگی‌اند؛ برای بازتولید نسخه‌ها باید lockfile و runtime یکسان باشند. وجود Zustand در dependencies به معنی آن نیست که state اصلی سایت با Zustand مدیریت می‌شود؛ Context و hookها بخش اصلی این مسئولیت را دارند.
 
-خروجی Next با `output: standalone` ساخته می‌شود. `scripts/copy-standalone-assets.mjs` فایل‌های static و public را برای خروجی پیش‌فرض بسته‌بندی می‌کند. PostgreSQL در Compose جدا از فرایند Next اجرا می‌شود؛ Compose فعلی کل برنامه را containerize نمی‌کند.
+خروجی Next با `output: standalone` ساخته می‌شود. `scripts/copy-standalone-assets.mjs` فایل‌های static و public را برای خروجی پیش‌فرض بسته‌بندی می‌کند. در snapshot آن زمان PostgreSQL در Compose جدا از فرایند Next اجرا می‌شد؛ مسیر فعلی از Neon استفاده می‌کند.
 
-منابع: [package.json](../package.json)، [next.config.ts](../next.config.ts)، [compose.yaml](../compose.yaml).
+منابع زمان snapshot: [package.json](../package.json)، [next.config.ts](../next.config.ts). راهنمای فعلی عملیات دیتابیس در [DATABASE-DEPLOY](DATABASE-DEPLOY.md) است.
 
 ## ۳. نقشهٔ پوشه‌ها و مرز مسئولیت
 
@@ -196,11 +198,11 @@ Prisma Client در `src/lib/db.ts` ساخته می‌شود. در توسعه ins
 
 اگر URL مقدار صریح `connection_limit` نداشته باشد، helper فعلی سقف پیش‌فرض ۵ را اضافه می‌کند. `BYTE_DB_CONNECTION_LIMIT` قابل تنظیم است و URL صریح اولویت دارد. این عدد تضمین کارایی بهینهٔ هر سرور نیست؛ یک بودجهٔ محافظه‌کارانه است. workerهای build با `experimental.cpus=2` محدود شده‌اند.
 
-Compose دیتابیس محلی پورت را به loopback محدود می‌کند، healthcheck و restart policy دارد و volume خارجی `byte-pgdata` را انتظار دارد. برنامه و دیتابیس محلی/production مستقل‌اند. وضعیت migrationهای هر محیط باید جدا بررسی شود.
+در snapshot آن زمان Compose دیتابیس محلی پورت را به loopback محدود می‌کرد، healthcheck و restart policy داشت و volume خارجی `byte-pgdata` را انتظار داشت. این فایل دیگر در مخزن نیست؛ برنامه و هر محیط دیتابیس همچنان مستقل‌اند و migration هر محیط باید جدا بررسی شود.
 
 مجموع اتصال‌های برنامه، workerها، jobها و ابزارهای مدیریتی باید زیر سقف عملی PostgreSQL بماند. PgBouncer یا سرویس pooler مستقل در این بررسی به‌عنوان سرویس فعال تأیید نشده است؛ وجود توضیح pooled در schema اثبات نصب آن نیست.
 
-منابع: [DB](../src/lib/db.ts)، [pool](../src/lib/db-pool.ts)، [Compose](../compose.yaml)، [migrationها](../prisma/migrations).
+منابع: [DB](../src/lib/db.ts)، [pool](../src/lib/db-pool.ts)، [migrationها](../prisma/migrations). Compose یادشده در snapshot حذف شده است.
 
 ## ۱۲. رسانه، SEO، آمار و عملیات
 

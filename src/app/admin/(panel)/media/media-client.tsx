@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, LoaderCircle, Trash2, Upload, TriangleAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { AdminListPagination } from "@/components/admin/admin-list-pagination";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -41,7 +42,7 @@ export function MediaClient() {
   const [items, setItems] = useState<MediaRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [driver, setDriver] = useState("local");
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -49,19 +50,18 @@ export function MediaClient() {
   const [pendingDelete, setPendingDelete] = useState<MediaRow | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(total / pageSize)));
 
-  const load = useCallback(async (p: number) => {
+  const load = useCallback(async (p: number, size: number) => {
     try {
-      const res = await fetch(`/api/admin/media?page=${p}`);
+      const res = await fetch(`/api/admin/media?page=${p}&pageSize=${size}`);
       const data = (await res.json()) as {
         items?: MediaRow[];
         total?: number;
-        pages?: number;
         driver?: string;
       };
       setItems(data.items ?? []);
       setTotal(data.total ?? 0);
-      setPages(data.pages ?? 1);
       if (data.driver) setDriver(data.driver);
     } finally {
       setLoading(false);
@@ -69,8 +69,8 @@ export function MediaClient() {
   }, []);
 
   useEffect(() => {
-    void load(page);
-  }, [page, load]);
+    void load(page, pageSize);
+  }, [page, pageSize, load]);
 
   async function upload(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -91,7 +91,7 @@ export function MediaClient() {
         title: `${ok} فایل آپلود شد`,
         description: failed ? `${failed} فایل رد شد` : undefined,
       });
-      await load(page);
+      await load(page, pageSize);
     } else {
       toast({
         title: "Upload failed",
@@ -111,7 +111,7 @@ export function MediaClient() {
     if (res.ok) {
       toast({ title: "Alt texts saved" });
       setEditing(null);
-      await load(page);
+      await load(page, pageSize);
     } else {
       toast({ title: "Save failed", variant: "destructive" });
     }
@@ -123,7 +123,8 @@ export function MediaClient() {
     if (res.ok) {
       toast({ title: "Media deleted" });
       setPendingDelete(null);
-      await load(page);
+      if (items.length === 1 && page > 1) setPage((current) => current - 1);
+      else await load(page, pageSize);
     } else {
       toast({ title: "Delete failed", variant: "destructive" });
     }
@@ -182,6 +183,8 @@ export function MediaClient() {
           آپلودهای فعلی موقتی هستند — قبل از لانش، استوریج دائمی وصل می‌شود
         </p>
       </div>
+
+      <AdminListPagination page={safePage} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       {items.length === 0 && !loading ? (
         <div className="border-2 border-dashed border-line bg-surface p-10 text-center shadow-hard">
@@ -249,29 +252,7 @@ export function MediaClient() {
         </div>
       )}
 
-      {pages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-            className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase"
-          >
-            ← prev
-          </Button>
-          <span className="font-mono text-xs text-ink-soft">
-            {String(page).padStart(2, "0")} / {String(pages).padStart(2, "0")}
-          </span>
-          <Button
-            variant="outline"
-            disabled={page >= pages}
-            onClick={() => setPage((p) => p + 1)}
-            className="min-h-[36px] surface-raised-sm font-mono text-xs uppercase"
-          >
-            next →
-          </Button>
-        </div>
-      )}
+      <AdminListPagination page={safePage} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       {/* alt editor */}
       <AlertDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, LoaderCircle, MessageSquare, Trash2, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 /**
  * COMMENTS moderation (R5a item 4) — status filter tabs (ALL / PUBLISHED /
@@ -53,6 +54,8 @@ export function CommentsClient() {
   const [rows, setRows] = useState<CommentRow[]>([]);
   const [counts, setCounts] = useState<Counts>({ all: 0, published: 0, hidden: 0 });
   const [filter, setFilter] = useState<Filter>("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CommentRow | null>(null);
@@ -71,6 +74,9 @@ export function CommentsClient() {
   useEffect(() => {
     void load(filter);
   }, [filter, load]);
+
+  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
+  const visibleRows = useMemo(() => sliceAdminPage(rows, safePage, pageSize), [rows, safePage, pageSize]);
 
   /** optimistic-free status flip; API revalidates the public surface */
   async function flip(row: CommentRow, status: "published" | "hidden") {
@@ -137,7 +143,7 @@ export function CommentsClient() {
             type="button"
             role="tab"
             aria-selected={filter === f.key}
-            onClick={() => setFilter(f.key)}
+            onClick={() => { setPage(1); setFilter(f.key); }}
             className={cn(
               "pressable-sm border-2 px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider",
               filter === f.key
@@ -153,6 +159,8 @@ export function CommentsClient() {
         ))}
       </div>
 
+      <AdminListPagination page={safePage} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+
       {/* list */}
       {loading ? (
         <p className="flex items-center gap-2 py-10 font-mono text-xs text-ink/60">
@@ -164,7 +172,7 @@ export function CommentsClient() {
         </p>
       ) : (
         <ul className="space-y-3">
-          {rows.map((c) => (
+          {visibleRows.map((c) => (
             <li key={c.id} className="border-2 border-ink bg-cream shadow-hard">
               <div className="flex flex-wrap items-center gap-2 border-b-2 border-ink/15 px-4 py-2.5">
                 <span
@@ -232,6 +240,8 @@ export function CommentsClient() {
           ))}
         </ul>
       )}
+
+      <AdminListPagination page={safePage} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       {/* delete confirm modal */}
       <AlertDialog open={pendingDelete !== null} onOpenChange={(o) => !o && setPendingDelete(null)}>

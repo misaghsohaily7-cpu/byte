@@ -21,6 +21,7 @@ const listQuery = z.object({
   q: z.string().optional(),
   vertical: z.string().optional(),
   page: z.coerce.number().int().min(1).optional(),
+  pageSize: z.coerce.number().int().refine((value) => [10, 20, 50].includes(value)).optional(),
 });
 
 export async function GET(request: Request) {
@@ -34,6 +35,7 @@ export async function GET(request: Request) {
       q: p.q,
       verticalId: p.vertical,
       page: p.page,
+      pageSize: p.pageSize,
       /* I2 — an influencer only ever lists their OWN recipes */
       ...(guard.creatorOnly ? { authorId: guard.userId } : {}),
     });

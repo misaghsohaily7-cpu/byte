@@ -9,7 +9,7 @@ const { env: testEnv, databaseUrl: testUrl, directUrl: testDirectUrl } = assertT
 
 const args = process.argv.slice(2);
 const [command, ...commandArgs] = args;
-console.log("Using isolated PostgreSQL test database at 127.0.0.1:5433/byte_test.");
+console.log("Using the dedicated Neon test database byte_test.");
 const childEnv = { ...testEnv, DATABASE_URL: testUrl, DIRECT_URL: testDirectUrl, BYTE_DB_TARGET: "test", BYTE_DB_CONNECTION_LIMIT: "2" };
 if (!(commandArgs.includes("migrate") && commandArgs.includes("deploy"))) {
   const prismaCli = path.join(root, "node_modules", "prisma", "build", "index.js");

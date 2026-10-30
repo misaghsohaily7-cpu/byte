@@ -217,7 +217,7 @@ export default async function AdminDashboardPage() {
               No content rows yet.
             </p>
           ) : (
-            <ul className="max-h-96 divide-y-2 divide-line overflow-y-auto">
+            <ul className="divide-y-2 divide-line">
               {recent.map((row) => (
                 <li key={`${row.kind}-${row.slug}`}>
                   <Link

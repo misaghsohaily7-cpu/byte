@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type PickerUser = { id: string; email: string; name: string | null; role: string };
 
@@ -63,8 +64,11 @@ function fmtDate(iso: string | null): string {
 export function MembersClient() {
   const { toast } = useToast();
   const [data, setData] = useState<MembersPayload | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const safePage = Math.min(page, Math.max(1, Math.ceil((data?.rows.length ?? 0) / pageSize)));
 
   /* ---- grant form ---- */
   const [q, setQ] = useState("");
@@ -431,13 +435,25 @@ export function MembersClient() {
       </div>
 
       {/* ---------- members table ---------- */}
-      <div className="surface-raised">
-        <div className="max-h-[32rem] overflow-y-auto scrollbar-thin scrollbar-thumb-ink/30">
-          <table className="w-full border-collapse font-mono text-xs">
-            <thead className="sticky top-0 bg-ink text-cream">
+      <AdminListPagination page={safePage} pageSize={pageSize} total={data.rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+      <ul className="hidden" aria-label="Memberships">
+        {data.rows.length === 0 && <li className="surface-raised p-5 text-center font-mono text-xs text-ink-soft">No memberships yet — grant the first one above.</li>}
+        {sliceAdminPage(data.rows, safePage, pageSize).map((r) => {
+          const extendable = r.status !== "cancelled" && r.expiresAt !== null;
+          return <li key={r.id} className="surface-raised-sm min-w-0 space-y-3 p-3">
+            <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><p className="break-all font-mono text-xs font-bold">{r.userEmail}</p><p className="break-words text-[10px] text-ink-soft">{r.userName ?? "—"} · {r.userRole}</p></div><span className={cn("shrink-0 border border-ink px-1.5 py-0.5 text-[10px] font-bold uppercase", statusChipClass(r.status))}>{r.status}</span></div>
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-line py-2 text-xs"><div><dt className="text-[10px] text-ink-soft">Plan</dt><dd className="break-words">{r.planNameEn}</dd></div><div><dt className="text-[10px] text-ink-soft">Source</dt><dd className="break-words">{r.source}</dd></div><div><dt className="text-[10px] text-ink-soft">Started</dt><dd>{fmtDate(r.startedAt)}</dd></div><div><dt className="text-[10px] text-ink-soft">Expiry</dt><dd>{r.expiresAt ? <>{fmtDate(r.expiresAt)}{r.status === "active" && r.daysLeft !== null && r.daysLeft <= 7 && <span className="ms-1 bg-mustard px-1 py-px text-[9px] font-bold">{r.daysLeft}d</span>}</> : <span className="font-bold uppercase text-brand-deep">lifetime</span>}</dd></div></dl>
+            <div className="flex flex-wrap gap-2">{extendable && <><button type="button" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 30 }, `Extended +30d — ${r.userEmail}`)} className="min-h-9 flex-1 border border-ink bg-cream px-2 text-[10px] font-bold uppercase hover:bg-mustard disabled:opacity-40">+30d</button><button type="button" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 365 }, `Extended +1y — ${r.userEmail}`)} className="min-h-9 flex-1 border border-ink bg-cream px-2 text-[10px] font-bold uppercase hover:bg-mustard disabled:opacity-40">+1y</button></>}{r.status !== "cancelled" && <button type="button" disabled={busyId === r.id} onClick={() => setRevokeTarget(r)} className="min-h-9 flex-1 border border-ink bg-surface-dim px-2 text-[10px] font-bold uppercase text-brand hover:bg-brand-deep hover:text-cream disabled:opacity-40">revoke</button>}</div>
+          </li>;
+        })}
+      </ul>
+      <div className="min-w-0 surface-raised">
+          <table className="w-full table-fixed border-collapse font-mono text-xs">
+            <colgroup><col className="w-[36%] sm:w-[25%]" /><col className="w-[16%] sm:w-[13%]" /><col className="w-[14%] sm:w-[11%]" /><col className="hidden sm:table-column sm:w-[11%]" /><col className="w-[16%] sm:w-[13%]" /><col className="hidden sm:table-column sm:w-[10%]" /><col className="w-[18%] sm:w-[17%]" /></colgroup>
+            <thead className="bg-ink text-cream">
               <tr>
                 {["USER", "PLAN", "STATUS", "STARTED", "EXPIRY", "SOURCE", "ACTIONS"].map((h) => (
-                  <th key={h} className="border-b-2 border-ink px-3 py-2 text-left font-bold uppercase tracking-wider">
+                    <th key={h} className={cn("border-b-2 border-ink px-1 py-2 text-left font-bold uppercase tracking-wider sm:px-3", (h === "STARTED" || h === "SOURCE") && "hidden sm:table-cell", h === "ACTIONS" && "text-[8px] sm:text-[10px]")}>
                     {h}
                   </th>
                 ))}
@@ -451,24 +467,24 @@ export function MembersClient() {
                   </td>
                 </tr>
               )}
-              {data.rows.map((r) => {
+              {sliceAdminPage(data.rows, safePage, pageSize).map((r) => {
                 const extendable = r.status !== "cancelled" && r.expiresAt !== null;
                 return (
                   <tr key={r.id} className="border-b border-line last:border-b-0">
-                    <td className="px-3 py-2">
-                      <div className="font-bold">{r.userEmail}</div>
-                      <div className="text-[10px] text-ink-soft">
+                    <td className="break-words px-1 py-2 sm:px-3">
+                      <div className="break-all font-bold text-[9px] sm:text-xs">{r.userEmail}</div>
+                      <div className="break-words text-[8px] text-ink-soft sm:text-[10px]">
                         {r.userName ?? "—"} · {r.userRole}
                       </div>
                     </td>
-                    <td className="px-3 py-2">{r.planNameEn}</td>
-                    <td className="px-3 py-2">
-                      <span className={cn("border border-ink px-1.5 py-0.5 text-[10px] font-bold uppercase", statusChipClass(r.status))}>
+                    <td className="break-words px-1 py-2 text-[9px] sm:px-2 sm:text-xs">{r.planNameEn}</td>
+                    <td className="px-1 py-2 sm:px-2">
+                      <span className={cn("break-all border border-ink px-0.5 py-0.5 text-[8px] font-bold uppercase leading-tight sm:px-1.5 sm:text-[10px]", statusChipClass(r.status))}>
                         {r.status}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-[11px]">{fmtDate(r.startedAt)}</td>
-                    <td className="px-3 py-2 text-[11px]">
+                    <td className="hidden px-2 py-2 text-[11px] sm:table-cell">{fmtDate(r.startedAt)}</td>
+                    <td className="px-1 py-2 text-[9px] sm:px-2 sm:text-[11px]">
                       {r.expiresAt ? (
                         <span className="flex flex-wrap items-center gap-1.5">
                           {fmtDate(r.expiresAt)}
@@ -482,13 +498,13 @@ export function MembersClient() {
                         <span className="font-bold uppercase text-brand-deep">lifetime</span>
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="hidden px-2 py-2 sm:table-cell">
                       <span className="border border-ink bg-surface-dim px-1.5 py-0.5 text-[9px] font-bold uppercase">
                         {r.source}
                       </span>
                     </td>
-                    <td className="px-3 py-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <td className="px-1 py-2 sm:px-2">
+                      <div className="grid grid-cols-1 items-start gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
                         {extendable && (
                           <>
                             <button
@@ -527,8 +543,8 @@ export function MembersClient() {
               })}
             </tbody>
           </table>
-        </div>
       </div>
+      <AdminListPagination page={safePage} pageSize={pageSize} total={data.rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       {/* ---------- revoke confirm ---------- */}
       <AlertDialog open={revokeTarget !== null} onOpenChange={(open) => !open && setRevokeTarget(null)}>

@@ -25,7 +25,13 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
     // Every suite uses the same fail-closed database gate. `pnpm test` sets
-    // this only after validating the isolated PostgreSQL container/target.
+    // this only after validating the isolated Neon test database.
     setupFiles: [path.resolve(projectRoot, "scripts/vitest-test-db-guard.mjs")],
+    // Remote Neon round-trips are much slower than a local PostgreSQL process.
+    // Keep ordinary unit tests on Vitest defaults; use bounded concurrency and
+    // a realistic timeout only for the guarded database-backed test run.
+    ...(process.env.BYTE_DB_TARGET === "test"
+      ? { maxWorkers: 4, testTimeout: 30_000, hookTimeout: 30_000 }
+      : {}),
   },
 });

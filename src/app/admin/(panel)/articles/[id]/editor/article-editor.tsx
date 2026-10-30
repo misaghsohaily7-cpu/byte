@@ -311,7 +311,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
       </div>
 
       {/* tabs */}
-      <div className="flex gap-1 overflow-x-auto border-b-2 border-ink" role="tablist" aria-label="Editor sections">
+      <div className="flex flex-wrap gap-1 border-b-2 border-ink" role="tablist" aria-label="Editor sections">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={cn("min-h-[40px] shrink-0 border-2 border-b-0 px-4 font-mono text-[11px] font-bold uppercase tracking-widest", tab === t ? "border-ink bg-ink text-cream" : "border-transparent text-ink-soft hover:text-ink")}>

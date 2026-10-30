@@ -45,6 +45,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type UserRow = {
   id: string;
@@ -178,7 +179,7 @@ function UserRoleControl({
         <Select value={user.role} onValueChange={onChange}>
           <SelectTrigger
             aria-label={`Role for ${user.email}`}
-            className={cn("h-8 w-28 border-2 font-mono text-[10px] font-bold uppercase tracking-widest", ROLE_BADGE[user.role] ?? ROLE_BADGE.user)}
+            className={cn("h-8 w-full min-w-0 max-w-[82px] border-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:w-28 sm:max-w-none sm:text-[10px]", ROLE_BADGE[user.role] ?? ROLE_BADGE.user)}
           >
             <SelectValue />
           </SelectTrigger>
@@ -260,6 +261,8 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const { data: session } = useSession();
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRow[]>(initialUsers);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [tierFilter, setTierFilter] = useState<TierFilter>("all");
@@ -326,6 +329,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         .filter((u) => tierFilter === "all" || (u.creatorEnabled && (u.activityTier ?? "bronze") === tierFilter)),
     [users, roleFilter, tierFilter],
   );
+  const safePage = Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize)));
 
   const selfRoleNote = useMemo(
     () => "Your own role cannot be changed from here (self-lockout guard).",
@@ -510,7 +514,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
           <Input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setPage(1); setQuery(e.target.value); }}
             placeholder="Search name, email, username or partner…"
             aria-label="Search users"
             className="h-10 surface-raised-sm pl-9 font-mono text-sm"
@@ -519,7 +523,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             <LoaderCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-soft" aria-hidden />
           )}
         </div>
-        <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v as RoleFilter)}>
+        <Select value={roleFilter} onValueChange={(v) => { setPage(1); setRoleFilter(v as RoleFilter); }}>
           <SelectTrigger aria-label="Filter by role"
             className="h-10 w-full border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest">
             <SelectValue />
@@ -531,7 +535,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
           </SelectContent>
         </Select>
         {/* I8 — activity-tier filter */}
-        <Select value={tierFilter} onValueChange={(v) => setTierFilter(v as TierFilter)}>
+        <Select value={tierFilter} onValueChange={(v) => { setPage(1); setTierFilter(v as TierFilter); }}>
           <SelectTrigger aria-label="Filter by activity tier"
             className="h-10 w-full border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-widest">
             <SelectValue />
@@ -544,14 +548,16 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         </Select>
       </div>
 
+      <AdminListPagination page={safePage} pageSize={pageSize} total={filtered.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+
       {filtered.length === 0 && (
         <div className="surface-raised p-8 text-center font-mono text-xs text-ink-soft" role="status">
           No accounts match “{query}”.
         </div>
       )}
 
-      <ul className="space-y-3 md:hidden" aria-label="User accounts">
-        {filtered.map((user) => {
+      <ul className="hidden" aria-label="User accounts">
+        {sliceAdminPage(filtered, safePage, pageSize).map((user) => {
           const isSelf = user.id === meId;
           return (
             <li key={user.id} className="surface-raised-sm space-y-3 p-3 sm:p-4">
@@ -597,33 +603,32 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         })}
       </ul>
 
-      <div className="hidden surface-raised md:block">
-        <div className="max-h-[34rem] overflow-auto">
-          <table className="w-full min-w-[900px] table-fixed border-collapse text-sm">
+      <div className="min-w-0 surface-raised">
+          <table className="w-full table-fixed border-collapse text-sm">
             <caption className="sr-only">User accounts, partner status and access management</caption>
             <colgroup>
-              <col className="w-[38%]" />
-              <col className="w-[24%]" />
-              <col className="w-[9%]" />
-              <col className="w-[12%]" />
-              <col className="w-[17%]" />
+              <col className="w-[29%] sm:w-[34%]" />
+              <col className="w-[36%] sm:w-[22%]" />
+              <col className="w-[16%] sm:w-[8%]" />
+              <col className="hidden sm:table-column sm:w-[12%]" />
+              <col className="w-[19%] sm:w-[24%]" />
             </colgroup>
             <thead className="sticky top-0 z-10">
               <tr className="border-b-2 border-ink bg-surface-dim text-left">
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Account</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Role / partner</th>
-                <th scope="col" className="px-4 py-2.5 text-center font-mono text-[10px] font-bold uppercase tracking-widest">Active</th>
-                <th scope="col" className="px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest">Joined</th>
-                <th scope="col" className="px-4 py-2.5 text-right font-mono text-[10px] font-bold uppercase tracking-widest">Actions</th>
+                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Account</th>
+                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Role / partner</th>
+                <th scope="col" className="px-0 py-2 text-center font-mono text-[7px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]"><span className="sm:hidden">On</span><span className="hidden sm:inline">Active</span></th>
+                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Joined</th>
+                <th scope="col" className="px-1 py-2 text-right font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((user) => {
+              {sliceAdminPage(filtered, safePage, pageSize).map((user) => {
                 const isSelf = user.id === meId;
                 return (
                   <tr key={user.id} className="border-b border-line last:border-b-0 transition-colors hover:bg-surface-dim/70">
-                    <td className="px-4 py-3 align-top"><UserIdentity user={user} isSelf={isSelf} /></td>
-                    <td className="px-4 py-3 align-top">
+                    <td className="px-1 py-2 align-top sm:px-4 sm:py-3"><UserIdentity user={user} isSelf={isSelf} /></td>
+                    <td className="break-words px-1 py-2 align-top sm:px-4 sm:py-3">
                       <UserRoleControl
                         user={user}
                         isSelf={isSelf}
@@ -632,7 +637,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                         onCreatorChange={(creatorEnabled) => onToggleCreator(user, creatorEnabled)}
                       />
                     </td>
-                    <td className="px-4 py-3 text-center align-top">
+                    <td className="px-0 py-2 text-center align-top sm:px-4 sm:py-3">
                       <Switch
                         checked={user.isActive}
                         onCheckedChange={(value) => onToggleActive(user, value)}
@@ -640,8 +645,8 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                         aria-label={`Active for ${user.email}`}
                       />
                     </td>
-                    <td className="px-4 py-3 align-top font-mono text-[10px] text-ink-soft">{user.createdAt.slice(0, 10)}</td>
-                    <td className="px-4 py-3 align-top">
+                    <td className="hidden px-4 py-3 align-top font-mono text-[10px] text-ink-soft sm:table-cell">{user.createdAt.slice(0, 10)}</td>
+                    <td className="px-1 py-2 align-top sm:px-4 sm:py-3">
                       <UserRowActions
                         user={user}
                         isSelf={isSelf}
@@ -656,8 +661,9 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
               })}
             </tbody>
           </table>
-        </div>
       </div>
+
+      <AdminListPagination page={safePage} pageSize={pageSize} total={filtered.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       {/* role/active CONFIRM MODAL */}
       <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>

@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { CreatorStatusBadge } from "@/components/admin/creator-status-badge";
 import { creatorRecipeStatus } from "@/lib/influencer-access";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -33,8 +34,11 @@ export type CreatorRecipeRow = {
 export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] }) {
   const { toast } = useToast();
   const [items, setItems] = useState(initial);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CreatorRecipeRow | null>(null);
+  const safePage = Math.min(page, Math.max(1, Math.ceil(items.length / pageSize)));
 
   async function submitForApproval(r: CreatorRecipeRow) {
     if (busyId) return;
@@ -92,8 +96,10 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
           <p className="font-mono text-sm text-ink-soft">No recipes yet. Create your first one!</p>
         </div>
       ) : (
+        <>
+        <AdminListPagination page={safePage} pageSize={pageSize} total={items.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
         <ul className="space-y-3">
-          {items.map((r) => {
+          {sliceAdminPage(items, safePage, pageSize).map((r) => {
             const status = creatorRecipeStatus(r);
             const canSubmit = status === "draft" || status === "rejected";
             return (
@@ -170,6 +176,8 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
             );
           })}
         </ul>
+        <AdminListPagination page={safePage} pageSize={pageSize} total={items.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+        </>
       )}
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>

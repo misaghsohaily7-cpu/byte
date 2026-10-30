@@ -177,7 +177,7 @@ export async function listAdminProducts(opts: {
   pageSize?: number;
 }): Promise<{ items: AdminProductListItem[]; total: number }> {
   const page = Math.max(1, opts.page ?? 1);
-  const pageSize = Math.min(50, Math.max(5, opts.pageSize ?? 20));
+  const pageSize = Math.min(50, Math.max(10, opts.pageSize ?? 20));
   const q = opts.q?.trim();
   const where = q
     ? {

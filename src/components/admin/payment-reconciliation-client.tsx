@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, ShieldAlert } from "lucide-react";
 import type { PaymentReconciliationQueueRow } from "@/lib/repositories/payments";
 import { RetroButton } from "@/components/retro/retro-button";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type Payload = { payments: PaymentReconciliationQueueRow[] };
 
@@ -13,8 +14,11 @@ function formatDate(value: string | null): string {
 
 export function PaymentReconciliationClient() {
   const [payments, setPayments] = useState<PaymentReconciliationQueueRow[] | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const safePage = Math.min(page, Math.max(1, Math.ceil((payments?.length ?? 0) / pageSize)));
 
   const load = useCallback(async () => {
     const response = await fetch("/api/admin/payments/reconciliation", { cache: "no-store" });
@@ -72,8 +76,10 @@ export function PaymentReconciliationClient() {
       ) : payments.length === 0 ? (
         <p role="status" className="border-2 border-dashed border-line px-4 py-8 text-center text-sm text-ink-soft">No unresolved checkouts.</p>
       ) : (
+        <>
+        <AdminListPagination page={safePage} pageSize={pageSize} total={payments.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
         <ul className="space-y-3">
-          {payments.map((row) => {
+          {sliceAdminPage(payments, safePage, pageSize).map((row) => {
             const retryDisabled = busy !== null || row.isBeingChecked || !row.hasGatewayReference || row.reconciliationAttempts >= 8;
             return (
               <li key={row.orderRef} className="border-2 border-ink bg-surface p-4 shadow-hard-sm">
@@ -103,6 +109,8 @@ export function PaymentReconciliationClient() {
             );
           })}
         </ul>
+        <AdminListPagination page={safePage} pageSize={pageSize} total={payments.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+        </>
       )}
     </section>
   );

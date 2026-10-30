@@ -26,7 +26,8 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const page = Math.max(1, Number(url.searchParams.get("page") ?? 1) || 1);
-    const pageSize = 24;
+    const requestedPageSize = Number(url.searchParams.get("pageSize") ?? 10);
+    const pageSize = [10, 20, 50].includes(requestedPageSize) ? requestedPageSize : 10;
     // Influencers can use their own uploads while authoring, but the API is
     // also callable directly; never expose the staff-wide media library.
     const where = guard.creatorOnly ? { createdBy: guard.userId } : undefined;

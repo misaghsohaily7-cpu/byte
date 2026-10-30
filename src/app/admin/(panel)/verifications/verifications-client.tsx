@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, ExternalLink, LoaderCircle, X } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
+import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 export type VerificationRow = {
   id: string;
@@ -29,9 +30,12 @@ const CHECK_STYLE: Record<string, string> = {
 export function VerificationsClient({ initial }: { initial: VerificationRow[] }) {
   const { toast } = useToast();
   const [rows, setRows] = useState(initial);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const safePage = Math.min(page, Math.max(1, Math.ceil(rows.length / pageSize)));
 
   async function act(id: string, action: "verify" | "reject", rejectNote?: string) {
     if (busyId) return;
@@ -63,8 +67,10 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
   }
 
   return (
+    <div className="space-y-3">
+    <AdminListPagination page={safePage} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
     <ul className="space-y-3">
-      {rows.map((r) => (
+      {sliceAdminPage(rows, safePage, pageSize).map((r) => (
         <li key={r.id} className="surface-raised p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -142,5 +148,7 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
         </li>
       ))}
     </ul>
+    <AdminListPagination page={safePage} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+    </div>
   );
 }

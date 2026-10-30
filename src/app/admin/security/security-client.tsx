@@ -83,6 +83,11 @@ export function AdminSecurityClient() {
     finally { setBusy(false); }
   }
 
+  function continueWithoutMfa() {
+    router.replace("/admin");
+    router.refresh();
+  }
+
   if (!status) return <main dir="rtl" className="mx-auto min-h-screen max-w-3xl p-6"><p>در حال بارگذاری تنظیمات امنیت...</p></main>;
   const currentVerified = status.sessions.some((item) => item.id === status.currentSessionId && item.mfaVerifiedAt);
 
@@ -91,7 +96,7 @@ export function AdminSecurityClient() {
       <header className="mb-6 border-2 border-ink bg-surface p-5 shadow-hard-sm">
         <div className="flex items-center gap-3"><ShieldCheck aria-hidden className="h-6 w-6 text-brand" /><p className="font-mono text-xs tracking-widest">BYTE / SECURITY</p></div>
         <h1 className="mt-3 text-2xl font-extrabold">امنیت پنل مدیریت</h1>
-        <p className="mt-2 text-sm text-ink-soft">برای دسترسی به پنل، ورود مدیر با نشست قابل لغو و تأیید دومرحله‌ای محافظت می‌شود.</p>
+        <p className="mt-2 text-sm text-ink-soft">ورود مدیر با نشست امن و قابل لغو محافظت می‌شود. تأیید دومرحله‌ای اختیاری است و می‌توانی هر زمان فعالش کنی.</p>
       </header>
 
       {(error || notice) && <p role={error ? "alert" : "status"} className={`mb-4 border-2 p-3 text-sm ${error ? "border-brand bg-brand/10 text-brand-deep" : "border-mustard bg-mustard/15 text-ink"}`}>{error || notice}</p>}
@@ -105,7 +110,7 @@ export function AdminSecurityClient() {
 
       {!status.enabled ? <section className="border-2 border-ink bg-surface p-5 shadow-hard-sm">
         <h2 className="text-lg font-bold">فعال‌سازی تأیید دومرحله‌ای</h2>
-        <p className="my-2 text-sm text-ink-soft">از یک برنامهٔ رمزساز سازگار با TOTP استفاده کن. BYTE کلید را رمزگذاری‌شده ذخیره می‌کند.</p>
+        <p className="my-2 text-sm text-ink-soft">اگر می‌خواهی امنیت بیشتری داشته باشی، از یک برنامهٔ رمزساز سازگار با TOTP استفاده کن. BYTE کلید را رمزگذاری‌شده ذخیره می‌کند.</p>
         {!secret ? <form onSubmit={(event) => { event.preventDefault(); void submit("begin", { password }); }} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <div><Label htmlFor="mfa-password">رمز فعلی مدیر</Label><Input id="mfa-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></div>
           <Button disabled={busy}>{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : "شروع راه‌اندازی"}</Button>
@@ -118,6 +123,10 @@ export function AdminSecurityClient() {
             <Button disabled={busy}>{busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : "تأیید و فعال‌سازی"}</Button>
           </form>
         </div>}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-ink/15 pt-4">
+          <p className="text-sm text-ink-soft">می‌توانی بدون فعال‌کردن تأیید دومرحله‌ای هم وارد پنل شوی.</p>
+          <Button type="button" variant="outline" onClick={continueWithoutMfa}>ادامه بدون تأیید دومرحله‌ای</Button>
+        </div>
       </section> : !currentVerified ? <section className="border-2 border-ink bg-surface p-5 shadow-hard-sm">
         <h2 className="text-lg font-bold">تأیید ورود مدیر</h2>
         <p className="my-2 text-sm text-ink-soft">کد برنامهٔ رمزساز یا یکی از کدهای بازیابی استفاده‌نشده را وارد کن.</p>
