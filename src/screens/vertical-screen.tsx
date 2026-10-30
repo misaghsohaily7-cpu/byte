@@ -26,6 +26,7 @@ import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { Surface } from "@/components/ui/surface";
+import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 
 type VerticalProfile = {
   code: string;
@@ -167,9 +168,9 @@ function ContentSection({
   );
 }
 
-export function VerticalScreen({ vertical }: { vertical: Vertical }) {
+export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertical; playlists?: PublicPlaylistSummary[] }) {
   const { isFa } = useLanguage();
-  const { getArticles, getPlaylists, getProducts, getRecipes } = useContent();
+  const { getArticles, getProducts, getRecipes } = useContent();
   const color = getVerticalColor(vertical.color);
   const profile = PROFILES[vertical.id] ?? {
     code: `BYTE / ${vertical.id.toUpperCase()}`,
@@ -184,11 +185,6 @@ export function VerticalScreen({ vertical }: { vertical: Vertical }) {
   const articles = getArticles(vertical.id);
   const products = getProducts(vertical.id);
   const tools = CALCULATORS.filter((tool) => tool.vertical === vertical.id && tool.status === "live");
-  const recipeSlugs = new Set(recipes.map((recipe) => recipe.slug));
-  const articleSlugs = new Set(articles.map((article) => article.slug));
-  const playlists = getPlaylists().filter((playlist) => playlist.items.some((item) =>
-    item.kind === "recipe" ? recipeSlugs.has(item.slug) : articleSlugs.has(item.slug),
-  ));
   const title = isFa ? vertical.name_fa : vertical.name_en;
   const description = isFa ? profile.fa : profile.en;
   const Arrow = isFa ? ArrowLeft : ArrowRight;
@@ -294,7 +290,7 @@ export function VerticalScreen({ vertical }: { vertical: Vertical }) {
                 <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">05 / CURATED PATHS</p>
                 <h2 className="mt-2 font-display text-2xl font-bold">{isFa ? "مسیرهای پیشنهادی" : "Curated paths"}</h2>
                 <ul className="mt-5 space-y-2">
-                  {playlists.slice(0, 5).map((playlist) => <li key={playlist.id}><Link className="flex min-h-12 items-center justify-between gap-3 border-2 border-line px-3 py-2 font-semibold transition-colors hover:border-ink hover:bg-[var(--vertical-muted)]" href={`/playlists/${playlist.slug}`}><span>{isFa ? playlist.title_fa : playlist.title_en}</span><ArrowLeft className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden /></Link></li>)}
+                  {playlists.slice(0, 5).map((playlist) => <li key={playlist.id}><Link className="flex min-h-12 items-center justify-between gap-3 border-2 border-line px-3 py-2 font-semibold transition-colors hover:border-ink hover:bg-[var(--vertical-muted)]" href={`/playlists/${playlist.slug}`}><span>{isFa ? playlist.titleFa : playlist.titleEn}</span><ArrowLeft className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden /></Link></li>)}
                 </ul>
               </Surface>
             )}

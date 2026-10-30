@@ -116,10 +116,11 @@ const CREATOR_NAV: NavItem[] = [
 ];
 
 /**
- * Editors can author recipes, but only admins can use global registries,
- * moderation, imports, or other content management areas.
+ * Editors can author recipes and manage their own thematic collections. Only
+ * admins can use global registries, moderation, imports, or other content
+ * management areas.
  */
-const EDITOR_NAV = new Set(["/admin/recipes"]);
+const EDITOR_NAV = new Set(["/admin/recipes", "/admin/playlists"]);
 
 /**
  * PendingBadge (R5a item 4) — hidden-comment count next to the Comments

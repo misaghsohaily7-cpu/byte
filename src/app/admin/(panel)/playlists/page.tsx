@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 export default async function AdminPlaylistsPage() {
   const viewer = await getPanelViewer();
-  if (!isAdminRole(viewer?.role)) redirect("/admin");
-  const initial = await getAdminPlaylistSetup();
-  return <PlaylistsClient initial={initial} />;
+  if (!viewer || !["admin", "editor", "staff"].includes(viewer.role)) redirect("/admin");
+  const isAdmin = isAdminRole(viewer.role);
+  const initial = await getAdminPlaylistSetup(viewer.userId, isAdmin);
+  return <PlaylistsClient initial={initial} canPublish={isAdmin} />;
 }

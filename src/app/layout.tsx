@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "@fontsource/estedad/400.css";
 import "@fontsource/estedad/500.css";
 import "@fontsource/estedad/600.css";
@@ -63,8 +64,7 @@ export const viewport: Viewport = {
 };
 
 /**
- * Theme boot script — runs as the FIRST element of <body>, during parse,
- * so <html data-theme> is set BEFORE first paint (zero flash). Priority:
+ * Theme boot script — loaded before hydration to set the initial theme. Priority:
  * stored choice ("byte-theme") → system preference → light. Visuals are
  * CSS-driven off [data-theme]; this only paints the attribute early.
  * (KEY HYGIENE: "byte-theme" is a NEW storage key — existing keys untouched.)
@@ -93,8 +93,7 @@ export default function RootLayout({
     // FA is the default language: lang="fa" dir="rtl" until the client says otherwise
     <html lang="fa" dir="rtl" suppressHydrationWarning>
       <body className="antialiased">
-        {/* theme boot — MUST stay the first body child (pre-paint, no flash) */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        <Script id="byte-theme-boot" strategy="beforeInteractive" dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* App Router shell: providers are surface-agnostic (the admin panel
             uses the same NextAuth session context); chrome is per-surface. */}
         <Providers>

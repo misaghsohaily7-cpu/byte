@@ -90,6 +90,7 @@ async function ensureUser(spec) {
       role: spec.role,
       passwordHash: hash,
       isActive: true,
+      emailVerifiedAt: new Date(),
       ...optional,
     },
     update: {
@@ -97,6 +98,7 @@ async function ensureUser(spec) {
       role: spec.role,
       passwordHash: hash,
       isActive: true,
+      emailVerifiedAt: new Date(),
       ...optional,
     },
     select: { id: true, email: true, role: true },

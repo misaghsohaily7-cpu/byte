@@ -204,7 +204,7 @@ async function main() {
 
   /* 5 — rotation (keep last KEEP per extension) ----------------------- */
   let pruned = 0;
-  for (const ext of [".json", ".sql"]) {
+  for (const ext of process.env.BYTE_BACKUP_PRESERVE_ALL === "1" ? [] : [".json", ".sql"]) {
     const files = readdirSync(BACKUP_DIR)
       .filter((f) => f.startsWith("byte-pg-") && f.endsWith(ext))
       .sort()

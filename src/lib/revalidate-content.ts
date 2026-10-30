@@ -66,6 +66,7 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
   purgeAll("/recipes/[slug]/[variation]");
   purgeAll("/log/[slug]");
   purgeAll("/playlists/[slug]");
+  purgeAll("/worlds/[slug]");
   purgeAll("/shop/[slug]");
   // C1 — author profile pages (badges change on content writes; profiles
   // change on profile edits — one sweep covers both)

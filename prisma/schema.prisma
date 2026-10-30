@@ -132,6 +132,7 @@ model User {
   articles              Article[]
   recipes               Recipe[]
   authoredVariations    RecipeVariation[] @relation("RecipeVariationAuthor")
+  contentPlaylists      ContentPlaylist[] @relation("ContentPlaylistOwner")
   /// PHASE 3A — B2B partner (one-to-one: the business owner account)
   partner               Partner?
   adminSessions         AdminSession[]
@@ -302,6 +303,7 @@ model Vertical {
   partners         Partner[]
   /// ONT1 — worlds where this ingredient is at home (implicit IngredientVertical)
   ingredients      Ingredient[]
+  playlistPlacements ContentPlaylistPlacement[]
 
   @@index([nameEn])
 }
@@ -635,42 +637,88 @@ model Article {
   @@index([seriesName])
 }
 
-/// Editorial playlists can chain recipe families and articles in one order.
+/// Editorial thematic collections can chain recipes, articles, and products in a curated order.
 /// Content publication and approval are re-checked when building public views.
 model ContentPlaylist {
-  id            String   @id @default(cuid())
-  slug          String   @unique
-  titleFa       String
-  titleEn       String
-  descriptionFa String?
-  descriptionEn String?
-  published     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                String   @id @default(cuid())
+  slug              String   @unique
+  titleFa           String
+  titleEn           String
+  descriptionFa     String?
+  descriptionEn     String?
+  kind              String   @default("mixed") // recipe | article | product | mixed
+  layout            String   @default("ordered") // ordered | grouped
+  coverImage        String?
+  coverAltFa        String?
+  coverAltEn        String?
+  metaTitleFa       String?
+  metaTitleEn       String?
+  metaDescriptionFa String?
+  metaDescriptionEn String?
+  socialImage       String?
+  showPageAfterEnd  Boolean  @default(true)
+  published         Boolean  @default(false)
+  createdById       String?
+  createdBy         User?    @relation("ContentPlaylistOwner", fields: [createdById], references: [id], onDelete: SetNull)
+  pendingData       Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
-  items ContentPlaylistItem[]
+  items      ContentPlaylistItem[]
+  placements ContentPlaylistPlacement[]
 
   @@index([published, updatedAt])
+  @@index([createdById, published, updatedAt])
 }
 
-/// Exactly one content target is required; the DB check is added in migration
-/// and the API validates the same invariant before writing.
+/// One public target is linked at a time. The stable identity remains when
+/// the linked target is removed, so editors can see and remove a tombstone.
 model ContentPlaylistItem {
-  id         String          @id @default(cuid())
-  playlistId String
-  playlist   ContentPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
-  position   Int
-  recipeId   String?
-  recipe     Recipe?         @relation(fields: [recipeId], references: [id], onDelete: Cascade)
-  articleId  String?
-  article    Article?        @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  createdAt  DateTime        @default(now())
+  id          String          @id @default(cuid())
+  playlistId  String
+  playlist    ContentPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  position    Int
+  /// Stable identity and type retained if the linked content is hard-deleted.
+  contentType String
+  contentId   String
+  recipeId    String?
+  recipe      Recipe?         @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  articleId   String?
+  article     Article?        @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  productId   String?
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
 
   @@unique([playlistId, position])
   @@unique([playlistId, recipeId])
   @@unique([playlistId, articleId])
+  @@unique([playlistId, productId])
+  @@unique([playlistId, contentType, contentId])
   @@index([recipeId])
   @@index([articleId])
+  @@index([productId])
+}
+
+/// Editorial placement of a collection in a supported site location.
+model ContentPlaylistPlacement {
+  id         String          @id @default(cuid())
+  playlistId String
+  playlist   ContentPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  slot       String // home | index | vertical
+  placementKey String
+  verticalId String?
+  vertical   Vertical?       @relation(fields: [verticalId], references: [id], onDelete: Cascade)
+  position   Int             @default(0)
+  enabled    Boolean         @default(true)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([playlistId, placementKey])
+  @@index([slot, enabled, position])
+  @@index([verticalId, slot, enabled, position])
+  @@index([startsAt, endsAt])
 }
 
 model Product {
@@ -720,6 +768,7 @@ model Product {
   tags           Tag[]
   variants       ProductVariant[]
   shopOrderItems ShopOrderItem[]
+  playlistItems  ContentPlaylistItem[]
   shopCartItems  ShopCartItem[]
   inventoryReservations ShopInventoryReservationItem[]
   /// PHASE 3A — partner-submitted product (null = BYTE-owned editorial)

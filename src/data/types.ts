@@ -382,7 +382,15 @@ export interface Article {
 }
 
 /** A mixed editorial playlist, ordered by its stable database position. */
-export type ContentPlaylistKind = "recipe" | "article";
+export type ContentPlaylistKind = "recipe" | "article" | "product";
+export type ContentPlaylistCollectionKind = ContentPlaylistKind | "mixed";
+export interface ContentPlaylistPlacement {
+  slot: "home" | "index" | "vertical";
+  vertical_id: string | null;
+  position: number;
+  starts_at: string | null;
+  ends_at: string | null;
+}
 
 export interface ContentPlaylistEntry {
   id: string;
@@ -398,6 +406,18 @@ export interface ContentPlaylist {
   title_en: string;
   description_fa: string | null;
   description_en: string | null;
+  kind: ContentPlaylistCollectionKind;
+  layout: "ordered" | "grouped";
+  cover_image: string | null;
+  cover_alt_fa: string | null;
+  cover_alt_en: string | null;
+  meta_title_fa: string | null;
+  meta_title_en: string | null;
+  meta_description_fa: string | null;
+  meta_description_en: string | null;
+  social_image: string | null;
+  show_page_after_end: boolean;
+  placements: ContentPlaylistPlacement[];
   items: ContentPlaylistEntry[];
 }
 

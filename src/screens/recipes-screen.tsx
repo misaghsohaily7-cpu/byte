@@ -21,7 +21,6 @@ import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
-import { PlaylistShelf } from "@/components/retro/playlist-shelf";
 import { FacetOption } from "@/components/retro/facet-option";
 import {
   Select,
@@ -249,7 +248,6 @@ export function RecipesScreen({
 
       <CatalogStatusStrip kind="recipes" count={allRecipes.length} lastUpdated={lastUpdated} />
 
-      <PlaylistShelf kind="recipe" />
 
       {/* Shareable filters; only the clean directory URLs are canonical. */}
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 px-4 py-5 sm:px-6 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">

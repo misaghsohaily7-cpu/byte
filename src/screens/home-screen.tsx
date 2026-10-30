@@ -21,6 +21,8 @@ import { RetroButton } from "@/components/retro/retro-button";
 import { Badge } from "@/components/ui/badge";
 import type { RecipeCardSummary } from "@/data/types";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
+import { PlaylistShelf } from "@/components/retro/playlist-shelf";
+import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 
 function SectionHeading({ title }: { title: string }) {
   return (
@@ -30,7 +32,7 @@ function SectionHeading({ title }: { title: string }) {
   );
 }
 
-export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSummary }) {
+export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?: RecipeCardSummary; playlists?: PublicPlaylistSummary[] }) {
   const { getDataStats, getRecipes, getVertical, getRandomVariation, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
@@ -233,6 +235,8 @@ export function HomeScreen({ featuredRecipe }: { featuredRecipe?: RecipeCardSumm
           </div>
         </div>
       </section>
+
+      <PlaylistShelf slot="home" playlists={playlists} />
 
       {/* The public recipe spotlight is rendered inside the opening hero. */}
 

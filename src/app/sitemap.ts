@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getArticles, getProducts, getRecipes, getTags, getVerticals } from "@/data";
-import { listPublicPlaylists } from "@/lib/repositories/playlists";
+import { listIndexablePublicPlaylistPages } from "@/lib/repositories/playlists";
 import { liveCalculatorSlugs } from "@/lib/tools/calculator-registry";
 
 /**
@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getArticles(),
     getTags(),
     getProducts(),
-    listPublicPlaylists(),
+    listIndexablePublicPlaylistPages(),
     getVerticals(),
   ]);
 

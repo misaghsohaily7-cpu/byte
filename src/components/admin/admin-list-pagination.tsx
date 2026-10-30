@@ -30,16 +30,16 @@ export function AdminListPagination({
   const end = Math.min(total, page * pageSize);
 
   return (
-    <nav aria-label="List pagination" className={`flex flex-wrap items-center justify-between gap-3 border-y-2 border-line py-3 ${className}`}>
-      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-soft" dir="ltr">
-        <span aria-live="polite">Showing {start}–{end} of {total}</span>
+    <nav aria-label="List pagination" className={`admin-list-pagination flex flex-col gap-3 border-y-2 border-line bg-surface px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4 ${className}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] text-ink-soft" dir="ltr">
+        <span aria-live="polite" className="font-semibold text-ink">Showing <strong>{start}–{end}</strong> of <strong>{total}</strong></span>
         <label className="flex items-center gap-2">
-          <span>Rows per page</span>
+          <span className="font-semibold text-ink-soft">Rows per page</span>
           <select
             aria-label="Rows per page"
             value={pageSize}
             onChange={(event) => onPageSizeChange(Number(event.target.value))}
-            className="h-9 min-w-[4.5rem] border-2 border-ink bg-surface px-2 font-mono text-xs font-bold text-ink shadow-hard-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="h-10 min-w-[4.5rem] border-2 border-ink bg-surface px-2 font-mono text-xs font-bold text-ink shadow-hard-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             {ADMIN_PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
           </select>
@@ -47,13 +47,13 @@ export function AdminListPagination({
       </div>
 
       {pages > 1 && (
-        <div className="flex items-center gap-2" dir="ltr">
-          <Button type="button" variant="outline" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="min-h-[36px] surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase">
-            ← Prev
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex" dir="ltr">
+          <Button type="button" variant="outline" aria-label="Previous page" disabled={page <= 1} onClick={() => onPageChange(page - 1)} className="min-h-11 w-full px-3 font-mono text-[10px] font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto">
+            <span aria-hidden="true">←</span> Prev
           </Button>
-          <span className="min-w-[4rem] text-center font-mono text-[11px] text-ink-soft" aria-live="polite">{page} / {pages}</span>
-          <Button type="button" variant="outline" disabled={page >= pages} onClick={() => onPageChange(page + 1)} className="min-h-[36px] surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase">
-            Next →
+          <span className="min-w-[4.5rem] border-2 border-line bg-surface-dim px-3 py-2 text-center font-mono text-[11px] font-bold tabular-nums text-ink" aria-live="polite" aria-label={`Page ${page} of ${pages}`}>{page} / {pages}</span>
+          <Button type="button" variant={page >= pages ? "outline" : "mustard"} aria-label="Next page" disabled={page >= pages} onClick={() => onPageChange(page + 1)} className="min-h-11 w-full px-3 font-mono text-[10px] font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:w-auto">
+            Next <span aria-hidden="true">→</span>
           </Button>
         </div>
       )}

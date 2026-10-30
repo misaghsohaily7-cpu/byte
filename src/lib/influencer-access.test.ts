@@ -9,6 +9,7 @@ import {
   creatorStats,
   creatorOnlyRedirect,
   isCreatorAllowedPath,
+  isEditorAllowedPath,
   navModeFor,
 } from "./influencer-access";
 
@@ -39,6 +40,13 @@ describe("creator-only routing allow-list", () => {
     expect(isCreatorAllowedPath("/admin/recipes/new")).toBe(true);
     expect(isCreatorAllowedPath("/admin/recipes/abc123/edit")).toBe(true);
     expect(isCreatorAllowedPath("/admin/recipes/abc123/classic/edit")).toBe(true);
+  });
+
+  it("allows editors to open thematic collections, but not creator-only accounts", () => {
+    expect(isEditorAllowedPath("/admin/playlists")).toBe(true);
+    expect(creatorOnlyRedirect("editor", "/admin/playlists")).toBeNull();
+    expect(creatorOnlyRedirect("staff", "/admin/playlists")).toBeNull();
+    expect(creatorOnlyRedirect("user", "/admin/playlists", true)).toBe(CREATOR_HOME);
   });
 
   it("blocks non-admins from global admin areas", () => {

@@ -7,6 +7,7 @@ import { buildSiteSnapshot } from "@/lib/site-content";
 import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { FeaturedCreators } from "@/components/creator/featured-creators";
 import { pickRandomFeatured } from "@/lib/homepage-featured";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -31,7 +32,7 @@ const EXPLORE_VERTICALS = ["cooking", "coffee", "bakery", "pastry", "drinks", "h
 export default async function HomePage() {
   // The site layout already needs this public catalog. Reuse its request/data
   // cache instead of issuing three more full-recipe queries for home cards.
-  const snapshot = await buildSiteSnapshot();
+  const [snapshot, playlists] = await Promise.all([buildSiteSnapshot(), listPublicPlaylists("home")]);
   const recipes = snapshot.recipes;
   const featuredRecipes = recipes.filter((recipe) => recipe.featured).slice(0, 12);
   const recentRecipes = [...recipes].reverse().slice(0, 12);
@@ -73,7 +74,7 @@ export default async function HomePage() {
           dangerouslySetInnerHTML={{ __html: serializeJsonLd(featuredLd) }}
         />
       )}
-      <HomeScreen featuredRecipe={featuredRecipe} />
+      <HomeScreen featuredRecipe={featuredRecipe} playlists={playlists} />
       <HomeDynamicSections
         recentRecipes={otherRecentRecipes}
         exploreVerticals={exploreVerticals}

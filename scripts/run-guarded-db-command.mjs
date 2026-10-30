@@ -50,6 +50,11 @@ switch (commandName) {
     break;
   }
   case "migrate-deploy": {
+    if (target === "development") {
+      assertConfiguredNeonTarget("development", databaseUrl, directUrl, loadNeonConfig(root));
+      args = [prismaCli, "migrate", "deploy"];
+      break;
+    }
     if (!["staging", "production"].includes(target)) throw new Error("Deployment migrations require explicit BYTE_DB_TARGET=staging or production.");
     if (!beforeEnvLoad.databaseUrl || !beforeEnvLoad.directUrl) throw new Error("Deployment migration URLs must be supplied by the environment, not loaded implicitly from local env files.");
     const pooled = parsePostgresUrl(databaseUrl, "DATABASE_URL");

@@ -20,7 +20,6 @@ import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { ArticleCard } from "@/components/retro/article-card";
-import { PlaylistShelf } from "@/components/retro/playlist-shelf";
 import { FacetOption } from "@/components/retro/facet-option";
 import { matchesArticleFilters } from "@/lib/public-content-filters";
 import { latestContentUpdate } from "@/lib/catalog-last-updated";
@@ -185,7 +184,6 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
 
       <CatalogStatusStrip kind="articles" count={all.length} lastUpdated={lastUpdated} />
 
-      <PlaylistShelf kind="article" />
 
       {/* Search the full article text; facets remain URL-shareable. */}
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 px-4 py-5 sm:px-6 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">

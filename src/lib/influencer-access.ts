@@ -4,7 +4,7 @@
  * unit-tested without a session, middleware runtime or DB.
  *
  * ACCESS MODEL: admins have full panel access. Editors/staff are limited to
- * recipe authoring and, when enabled, their creator studio. Creator-only
+ * recipe authoring, their own thematic collections, and (when enabled) their creator studio. Creator-only
  * accounts may reach the creator home and recipe authoring surfaces. Legacy
  * `influencer` roles are supported until the DB migration runs.
  */
@@ -44,6 +44,12 @@ export function isCreatorAllowedPath(pathname: string): boolean {
   return false;
 }
 
+/** Editors may also manage their own thematic collections; API/repository
+ * checks enforce ownership and only admins can publish them. */
+export function isEditorAllowedPath(pathname: string): boolean {
+  return isCreatorAllowedPath(pathname) || pathname === "/admin/playlists";
+}
+
 /**
  * The redirect a non-admin author should get for `pathname`, or null when the
  * path is allowed / the account has full panel access. Login + setup are always
@@ -62,7 +68,8 @@ export function creatorOnlyRedirect(
   if (pathname === "/admin/login" || pathname.startsWith("/admin/login/")) return null;
   if (pathname === "/admin/setup" || pathname.startsWith("/admin/setup/")) return null;
   if (editor && creatorEnabled && (pathname === CREATOR_HOME || pathname.startsWith(`${CREATOR_HOME}/`))) return null;
-  if (isCreatorAllowedPath(pathname)) return null;
+  if (editor && isEditorAllowedPath(pathname)) return null;
+  if (creatorOnly && isCreatorAllowedPath(pathname)) return null;
   return creatorOnly ? CREATOR_HOME : "/admin/recipes";
 }
 

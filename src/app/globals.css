@@ -1544,6 +1544,14 @@ a:active > .hover-lift-lg {
 .admin-nav-link:hover:not([aria-disabled="true"]) {
   box-shadow: 3px 3px 0 0 var(--color-muted-on-dark);
 }
+.admin-list-pagination [data-slot="button"]:disabled {
+  opacity: 1;
+  border-color: var(--color-line);
+  background-color: var(--color-surface-dim);
+  color: var(--color-ink-soft);
+  box-shadow: var(--shadow-hard-xs);
+  transform: none;
+}
 .admin-shell .admin-nav-link[aria-current="page"],
 .admin-shell .admin-nav-link[aria-current="page"]:hover {
   box-shadow: 1px 1px 0 0 var(--color-muted-on-dark);

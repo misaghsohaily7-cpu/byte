@@ -5,6 +5,7 @@ import { buildSiteSnapshot } from "@/lib/site-content";
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { VerticalScreen } from "@/screens/vertical-screen";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 
 const SITE_URL = "https://byte.food";
 
@@ -42,7 +43,7 @@ export default async function VerticalPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const snapshot = await buildSiteSnapshot();
+  const [snapshot, playlists] = await Promise.all([buildSiteSnapshot(), listPublicPlaylists("vertical", slug)]);
   const vertical = snapshot.verticals.find((item) => item.id === slug);
   if (!vertical) notFound();
 
@@ -77,7 +78,7 @@ export default async function VerticalPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(pageLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
-      <VerticalScreen vertical={vertical} />
+      <VerticalScreen vertical={vertical} playlists={playlists} />
     </>
   );
 }

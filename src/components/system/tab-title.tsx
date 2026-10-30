@@ -85,6 +85,7 @@ const STATIC_TITLES: Record<string, BilingualTitle> = {
   "/reset-password": { fa: "تعیین رمز جدید | BYTE", en: "PASSWORD RESET | BYTE" },
   "/me": { fa: "حساب من | BYTE", en: "MY ACCOUNT | BYTE" },
   "/club": { fa: "بایت کلاب | BYTE", en: "BYTE CLUB | BYTE" },
+  "/playlists": { fa: "مجموعه‌ها | BYTE", en: "BYTE Collections | BYTE" },
 };
 
 /* Dynamic prefixes — shown until a detail screen publishes its entity. */

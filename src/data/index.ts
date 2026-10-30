@@ -54,7 +54,6 @@ import type {
   BrewParams,
   CareBlocks,
   ContentPlaylist,
-  ContentPlaylistEntry,
   Difficulty,
   EquipmentRow,
   FaqRow,
@@ -77,7 +76,6 @@ import type {
   Vertical,
 } from "./types";
 import { normalizeFa, resolveVerticalName } from "./shared";
-import { isPlaylistSchemaMissing, visiblePlaylistEntries } from "@/lib/playlists";
 import { catalogRecipe } from "./catalog-snapshot";
 import { effectiveServings } from "@/lib/recipe-portions";
 import { getRecipeNutrition } from "@/lib/repositories/nutrition";
@@ -1148,41 +1146,8 @@ export async function buildContentSnapshot(
 ): Promise<ContentSnapshot> {
   const accessLevel = viewer?.accessLevel ?? "public";
   const includeProNotes = accessLevel !== "public";
-  // Keep the public site available during a code-first rollout when the
-  // generated Prisma client predates playlists. A missing table is handled
-  // below as well; neither condition should take every public route offline.
-  const playlistDelegate = db.contentPlaylist;
-  const playlistRowsPromise = (async () => {
-    if (!playlistDelegate || typeof playlistDelegate.findMany !== "function") return [];
-    try {
-      return await playlistDelegate.findMany({
-        where: { published: true },
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-        select: {
-          id: true,
-          slug: true,
-          titleFa: true,
-          titleEn: true,
-          descriptionFa: true,
-          descriptionEn: true,
-          items: {
-            orderBy: [{ position: "asc" }, { id: "asc" }],
-            select: {
-              id: true,
-              position: true,
-              recipe: { select: { slug: true } },
-              article: { select: { slug: true } },
-            },
-          },
-        },
-      });
-    } catch (error: unknown) {
-      if (isPlaylistSchemaMissing(error)) return [];
-      throw error;
-    }
-  })();
 
-  const [verticalRows, ingredientRows, tagRows, recipeRows, articleRows, productRows, playlistRows] =
+  const [verticalRows, ingredientRows, tagRows, recipeRows, articleRows, productRows] =
     await Promise.all([
       db.vertical.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       db.ingredient.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
@@ -1202,38 +1167,11 @@ export async function buildContentSnapshot(
         include: FULL_PRODUCT_INCLUDE,
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }),
-      playlistRowsPromise,
     ]);
   const recipes = recipeRows.map((row) =>
     projectRecipeForAccess(mapRecipe(row, includeProNotes), accessLevel),
   );
   const articles = articleRows.map((row) => projectArticleForAccess(mapArticle(row), accessLevel));
-
-  const publicRecipeSlugs = new Set(recipes.map((recipe) => recipe.slug));
-  const publicArticleSlugs = new Set(articles.map((article) => article.slug));
-  const playlists: ContentPlaylist[] = playlistRows
-    .map((playlist) => {
-      const entries: ContentPlaylistEntry[] = [];
-      for (const item of playlist.items) {
-        if (item.recipe?.slug) {
-          entries.push({ id: item.id, position: item.position, kind: "recipe", slug: item.recipe.slug });
-          continue;
-        }
-        if (item.article?.slug) {
-          entries.push({ id: item.id, position: item.position, kind: "article", slug: item.article.slug });
-        }
-      }
-      return {
-        id: playlist.id,
-        slug: playlist.slug,
-        title_fa: playlist.titleFa,
-        title_en: playlist.titleEn,
-        description_fa: playlist.descriptionFa,
-        description_en: playlist.descriptionEn,
-        items: visiblePlaylistEntries(entries, publicRecipeSlugs, publicArticleSlugs),
-      };
-    })
-    .filter((playlist) => playlist.items.length > 0);
 
   return {
     verticals: verticalRows.map(mapVertical),
@@ -1242,7 +1180,10 @@ export async function buildContentSnapshot(
     recipes,
     articles,
     products: productRows.map(mapProduct),
-    playlists,
+    // Collections are fetched by placement or slug on the server; keeping the
+    // global client snapshot empty prevents every page from serializing the
+    // whole curated catalog and all of its item references.
+    playlists: [],
   };
 }
 
