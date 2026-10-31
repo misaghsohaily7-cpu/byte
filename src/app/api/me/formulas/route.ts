@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireLiveMe } from "@/lib/me-guard";
 import { db } from "@/lib/db";
+import { canUseClubFeature, getClubPolicy, getFeaturePolicy } from "@/lib/club-policy";
+import { resolveViewer } from "@/lib/membership";
 
 /**
  * /api/me/formulas — server copy of MY_FORMULAS.DAT (C5-2).
@@ -14,7 +16,7 @@ import { db } from "@/lib/db";
  * Error contract (JSON): { error: "code" } — invalid_input | server_error
  */
 
-const CAP = 24;
+const DEFAULT_CAP = 24;
 
 const anchorSchema = z
   .object({
@@ -44,7 +46,7 @@ const formulaSchema = z.object({
 
 const postSchema = z.object({
   mode: z.literal("merge"),
-  formulas: z.array(formulaSchema).max(CAP),
+  formulas: z.array(formulaSchema).max(100),
 });
 
 /** Serialize one client formula into a SavedFormula row payload. */
@@ -90,12 +92,12 @@ function fromRow(row: {
   }
 }
 
-async function listRows(userId: string) {
-  const rows = await db.savedFormula.findMany({ where: { userId }, orderBy: { ts: "desc" } });
+async function listRows(userId: string, cap = DEFAULT_CAP) {
+  const rows = await db.savedFormula.findMany({ where: { userId }, orderBy: { ts: "desc" }, take: cap });
   return rows
     .map(fromRow)
     .filter((f): f is NonNullable<ReturnType<typeof fromRow>> => f !== null)
-    .slice(0, CAP);
+    .slice(0, cap);
 }
 
 async function guard() {
@@ -109,7 +111,8 @@ export async function GET() {
   if (!userId) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   try {
-    return NextResponse.json(await listRows(userId));
+    const policy = await getClubPolicy();
+    return NextResponse.json(await listRows(userId, policy.savedFormulaLimit));
   } catch (error) {
     console.error("[api/me/formulas GET]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
@@ -132,22 +135,40 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
+  const [policy, viewer] = await Promise.all([getClubPolicy(), resolveViewer()]);
+  const feature = getFeaturePolicy(policy, "saved-formulas");
+  if (viewer.userId !== userId || !canUseClubFeature(feature, viewer.accessLevel, viewer.entitlementSnapshot, { type: "feature", key: "saved-formulas" })) {
+    return NextResponse.json({ error: "membership_required" }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+  }
+  const cap = policy.savedFormulaLimit;
+
   try {
-    for (const f of parsed.data.formulas) {
-      const existing = await db.savedFormula.findUnique({
-        where: { userId_key: { userId, key: f.key } },
-      });
-      // newest-wins: only overwrite when the incoming save is fresher
-      if (!existing || f.ts > existing.ts) {
-        await db.savedFormula.upsert({
-          where: { userId_key: { userId, key: f.key } },
-          create: toRow(userId, f),
-          update: toRow(userId, f),
-        });
+    await db.$transaction(async (tx) => {
+      const existingRows = await tx.savedFormula.findMany({ where: { userId }, select: { key: true, ts: true } });
+      const existingByKey = new Map(existingRows.map((row) => [row.key, row.ts]));
+      const newKeys = new Set(parsed.data.formulas.map((f) => f.key).filter((key) => !existingByKey.has(key)));
+      // Owners can still refresh an existing shelf after an admin lowers the
+      // cap. The cap only blocks adding new keys once the account is at it.
+      if (newKeys.size > 0 && existingRows.length + newKeys.size > cap) throw new Error("formula_limit_reached");
+
+      for (const f of parsed.data.formulas) {
+        const currentTs = existingByKey.get(f.key);
+        // Newest-wins remains unchanged; updating existing formulas is allowed
+        // even when the owner lowers the cap below the current shelf size.
+        if (currentTs === undefined || f.ts > currentTs) {
+          await tx.savedFormula.upsert({
+            where: { userId_key: { userId, key: f.key } },
+            create: toRow(userId, f),
+            update: toRow(userId, f),
+          });
+        }
       }
-    }
-    return NextResponse.json(await listRows(userId));
+    }, { isolationLevel: "Serializable" });
+    return NextResponse.json(await listRows(userId, cap), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
+    if (error instanceof Error && error.message === "formula_limit_reached") {
+      return NextResponse.json({ error: "formula_limit_reached", limit: cap }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
+    }
     console.error("[api/me/formulas POST]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
@@ -164,7 +185,8 @@ export async function DELETE(request: Request) {
 
   try {
     await db.savedFormula.deleteMany({ where: { userId, key } });
-    return NextResponse.json(await listRows(userId));
+    const policy = await getClubPolicy();
+    return NextResponse.json(await listRows(userId, policy.savedFormulaLimit), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("[api/me/formulas DELETE]", error);
     return NextResponse.json({ error: "server_error" }, { status: 500 });

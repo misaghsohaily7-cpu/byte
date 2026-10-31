@@ -54,6 +54,7 @@ export interface CheckoutPlanSnapshot {
   planInterval: string;
   planAccessLevel: string;
   periodDays: number;
+  entitlementSnapshot: Prisma.InputJsonValue;
 }
 
 /** Narrow, owner-scoped payment history for the account dashboard. */
@@ -257,6 +258,7 @@ export async function createPendingPayment(input: {
       planInterval: input.plan.planInterval,
       planAccessLevel: input.plan.planAccessLevel,
       periodDays: input.plan.periodDays,
+      entitlementSnapshot: input.plan.entitlementSnapshot,
     },
   });
   return toView(row);
@@ -415,7 +417,7 @@ export async function settlePaymentFromPending(
         periodExpiresAt = newExpiry;
         await tx.subscription.update({
           where: { id: active.id },
-          data: { planId: payment.planId, expiresAt: newExpiry, source: "gateway", gatewayRef: result.providerRef },
+          data: { planId: payment.planId, expiresAt: newExpiry, source: "gateway", gatewayRef: result.providerRef, entitlementSnapshot: payment.entitlementSnapshot ?? Prisma.JsonNull },
         });
         subscriptionId = active.id;
         const delta = newExpiry.getTime() - previousExpiry.getTime();
@@ -482,6 +484,7 @@ export async function settlePaymentFromPending(
           expiresAt: new Date(now.getTime() + periodMs),
           source: "gateway",
           gatewayRef: result.providerRef,
+          entitlementSnapshot: payment.entitlementSnapshot ?? Prisma.JsonNull,
         },
       });
       subscriptionId = created.id;
@@ -505,6 +508,7 @@ export async function settlePaymentFromPending(
           expiresAt: periodExpiresAt,
           source: "gateway",
           gatewayRef: result.providerRef,
+          entitlementSnapshot: payment.entitlementSnapshot ?? Prisma.JsonNull,
         },
       });
       subscriptionId = created.id;
@@ -520,6 +524,7 @@ export async function settlePaymentFromPending(
         planNameEn: payment.planNameEn,
         planInterval: payment.planInterval,
         accessLevel: payment.planAccessLevel,
+        entitlementSnapshot: payment.entitlementSnapshot ?? Prisma.JsonNull,
         periodDays: payment.periodDays,
         amount: payment.amount,
         currency: payment.currency,
@@ -541,7 +546,7 @@ export async function settlePaymentFromPending(
 
 async function scheduleTierChange(
   tx: Prisma.TransactionClient,
-  payment: { userId: string; planId: string | null; planAccessLevel: string | null; planNameFa: string | null; planNameEn: string | null },
+  payment: { userId: string; planId: string | null; planAccessLevel: string | null; planNameFa: string | null; planNameEn: string | null; entitlementSnapshot: Prisma.JsonValue | null },
   startsAt: Date,
   previous: { id: string; planId: string; startedAt: Date; expiresAt: Date | null } | null,
   periodMs: number,
@@ -555,7 +560,7 @@ async function scheduleTierChange(
       const nextExpiry = new Date(nextStart.getTime() + periodMs);
       await tx.subscription.update({
         where: { id: previous.id },
-        data: { planId: payment.planId!, startedAt: nextStart, expiresAt: nextExpiry, gatewayRef: providerRef },
+        data: { planId: payment.planId!, startedAt: nextStart, expiresAt: nextExpiry, gatewayRef: providerRef, entitlementSnapshot: payment.entitlementSnapshot ?? Prisma.JsonNull },
       });
       return { subscriptionId: previous.id, startedAt: nextStart, expiresAt: nextExpiry };
     }
@@ -570,6 +575,7 @@ async function scheduleTierChange(
       expiresAt: new Date(startsAt.getTime() + periodMs),
       source: "gateway",
       gatewayRef: providerRef,
+      entitlementSnapshot: payment.entitlementSnapshot ?? Prisma.JsonNull,
     },
   });
   return { subscriptionId: created.id, startedAt: startsAt, expiresAt: new Date(startsAt.getTime() + periodMs) };
@@ -606,7 +612,15 @@ export async function findActiveSubscription(userId: string, clock: () => Date =
       OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
     },
     orderBy: [{ createdAt: "desc" }],
-    include: { plan: { select: { accessLevel: true } } },
+    include: {
+      plan: { select: { accessLevel: true } },
+      periods: {
+        where: { startedAt: { lte: now }, expiresAt: { gt: now } },
+        orderBy: [{ startedAt: "desc" }],
+        take: 1,
+        select: { entitlementSnapshot: true },
+      },
+    },
   });
   const rank = (level: string) => level === "pro" ? 2 : level === "club" ? 1 : 0;
   return active.sort((a, b) => rank(b.plan.accessLevel) - rank(a.plan.accessLevel))[0] ?? null;

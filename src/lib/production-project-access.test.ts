@@ -4,6 +4,12 @@ const h = vi.hoisted(() => ({ requireLiveMe: vi.fn(), resolveViewer: vi.fn() }))
 
 vi.mock("@/lib/me-guard", () => ({ requireLiveMe: h.requireLiveMe }));
 vi.mock("@/lib/membership", () => ({ resolveViewer: h.resolveViewer }));
+vi.mock("@/lib/club-policy", () => ({
+  getClubPolicy: async () => ({}),
+  getFeaturePolicy: () => ({ status: "active", usageEnabled: true, minAccessLevel: "pro" }),
+  canUseClubFeature: (policy: { status: string; usageEnabled: boolean; minAccessLevel: string }, level: string) =>
+    policy.status === "active" && policy.usageEnabled && (level === "pro" || policy.minAccessLevel === "public"),
+}));
 
 import { requireProductionProjectAccess } from "./production-project-access";
 
@@ -22,6 +28,10 @@ describe("production project tier access", () => {
     const result = await requireProductionProjectAccess(true);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.res.status).toBe(403);
+  });
+
+  it("allows owners to delete their personal projects after membership expiry", async () => {
+    await expect(requireProductionProjectAccess(true, true)).resolves.toMatchObject({ ok: true, userId: "owner-1", canEdit: false });
   });
 
   it("allows a current Pro member to edit", async () => {

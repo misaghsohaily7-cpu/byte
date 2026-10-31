@@ -600,11 +600,18 @@ function MembershipPlanRow({
 }) {
   const [price, setPrice] = useState(String(plan.currency === "IRR" ? Math.round(plan.priceAmount / 10) : plan.priceAmount));
   const [active, setActive] = useState(plan.isActive);
+  const [nameFa, setNameFa] = useState(plan.nameFa);
+  const [nameEn, setNameEn] = useState(plan.nameEn);
+  const [descriptionFa, setDescriptionFa] = useState(plan.descriptionFa);
+  const [descriptionEn, setDescriptionEn] = useState(plan.descriptionEn);
+  const [badgeFa, setBadgeFa] = useState(plan.badgeFa ?? "");
+  const [badgeEn, setBadgeEn] = useState(plan.badgeEn ?? "");
+  const [sortOrder, setSortOrder] = useState(String(plan.sortOrder));
+  const [featuresFa, setFeaturesFa] = useState(plan.featuresFa.join("\n"));
+  const [featuresEn, setFeaturesEn] = useState(plan.featuresEn.join("\n"));
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const legacy = plan.currency !== "IRT" || plan.interval === "lifetime";
-  const proBlocked = plan.accessLevel === "pro" && !readiness.proReady;
-  const cannotActivatePro = proBlocked && !plan.isActive;
 
   async function save() {
     const priceToman = Number(price.replace(/,/g, ""));
@@ -618,7 +625,19 @@ function MembershipPlanRow({
       const response = await fetch(`/api/admin/membership-plans/${encodeURIComponent(plan.id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ priceToman, isActive: active }),
+        body: JSON.stringify({
+          priceToman,
+          isActive: active,
+          nameFa,
+          nameEn,
+          descriptionFa,
+          descriptionEn,
+          badgeFa: badgeFa.trim() || null,
+          badgeEn: badgeEn.trim() || null,
+          sortOrder: Number(sortOrder) || 0,
+          featuresFa: featuresFa.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+          featuresEn: featuresEn.split(/\r?\n/).map((item) => item.trim()).filter(Boolean),
+        }),
       });
       const payload = await response.json().catch(() => ({})) as { error?: string };
       if (!response.ok) throw new Error(payload.error ?? String(response.status));
@@ -637,14 +656,14 @@ function MembershipPlanRow({
     <div className="border-2 border-ink bg-surface p-3 shadow-hard-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-display text-sm font-bold">{plan.nameEn}</p>
+          <p className="font-display text-sm font-bold">{nameEn}</p>
           <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">{plan.accessLevel} · {plan.interval}</p>
         </div>
         <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase">
           <input
             type="checkbox"
             checked={active}
-            disabled={legacy || saving || cannotActivatePro}
+            disabled={legacy || saving}
             onChange={(event) => setActive(event.target.checked)}
             className="h-4 w-4 accent-[var(--brand)]"
           />
@@ -662,13 +681,42 @@ function MembershipPlanRow({
             className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-mono text-xs text-ink"
           />
         </label>
-        <RetroButton tone="secondary" onClick={() => void save()} disabled={legacy || (proBlocked && active) || saving} className="h-9 px-3 font-mono text-[10px]">
+        <RetroButton tone="secondary" onClick={() => void save()} disabled={legacy || saving} className="h-9 px-3 font-mono text-[10px]">
           {saving ? "SAVING…" : "SAVE"}
         </RetroButton>
       </div>
-      {(legacy || proBlocked || message) && (
+      <div className="mt-3 grid gap-2 md:grid-cols-2">
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Plan name · فارسی
+          <Input value={nameFa} onChange={(event) => setNameFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={100} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Plan name · English
+          <Input value={nameEn} onChange={(event) => setNameEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={100} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Description · فارسی
+          <textarea value={descriptionFa} onChange={(event) => setDescriptionFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={500} rows={2} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Description · English
+          <textarea value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={500} rows={2} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Badge · فارسی
+          <Input value={badgeFa} onChange={(event) => setBadgeFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={40} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Badge · English
+          <Input value={badgeEn} onChange={(event) => setBadgeEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={40} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Card order
+          <Input type="number" min={0} max={1000} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} disabled={legacy} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-mono text-xs text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Included features · فارسی (one per line)
+          <textarea value={featuresFa} onChange={(event) => setFeaturesFa(event.target.value)} disabled={legacy} dir="rtl" rows={4} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+        </label>
+        <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Included features · English (one per line)
+          <textarea value={featuresEn} onChange={(event) => setFeaturesEn(event.target.value)} disabled={legacy} dir="ltr" rows={4} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+        </label>
+      </div>
+      {(legacy || (plan.accessLevel === "pro" && !readiness.proReady) || message) && (
         <p className="mt-2 font-mono text-[9px] text-ink-soft">
-          {message || (legacy ? "Legacy/lifetime record retained for existing memberships; not for new sales." : "Pro launch requirements are incomplete; sales cannot be enabled.")}
+          {message || (legacy ? "Legacy/lifetime record retained for existing memberships; not for new sales." : "STUDIO can be listed; sale remains blocked until launch checks pass.")}
         </p>
       )}
     </div>

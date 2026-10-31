@@ -11,6 +11,7 @@ import {
 } from "@/lib/repositories/users";
 import { verticalExists } from "@/lib/repositories/taxonomy";
 import { instagramHandleSchema } from "@/lib/schemas/influencer";
+import { editorialProfileSchema } from "@/lib/schemas/editorial-profile";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { revalidatePath } from "next/cache";
 
@@ -52,6 +53,7 @@ const profileSchema = z.object({
   instagramHandle: instagramHandleSchema.optional(),
   specialty: z.string().max(40).nullable().optional(),
   isVerified: z.boolean().optional(),
+  editorProfile: editorialProfileSchema.optional(),
 });
 
 export async function PUT(
@@ -105,6 +107,7 @@ export async function PUT(
       instagramHandle: handle,
       ...(d.specialty !== undefined ? { specialty: d.specialty } : {}),
       ...(d.isVerified !== undefined ? { isVerified: d.isVerified } : {}),
+      ...(d.editorProfile !== undefined ? { editorProfile: d.editorProfile } : {}),
     });
     if (!updated) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -133,6 +136,7 @@ export async function PUT(
         name: updated.name,
         bioFa: updated.bioFa,
         bioEn: updated.bioEn,
+        editorProfile: updated.editorProfile,
         avatar: updated.avatar,
         title: updated.title,
         slug: updated.slug,

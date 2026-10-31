@@ -6,6 +6,9 @@ import { buildCalcPayload } from "@/lib/tools/calc-payload";
 import { CalculatorEngine } from "@/components/retro/calculator-engine";
 import { UI } from "@/data";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { canUseTool, getClubPolicy, getToolPolicy } from "@/lib/club-policy";
+import { resolveViewer } from "@/lib/membership";
+import { ToolAccessGate } from "@/components/club/tool-access-gate";
 
 /**
  * /tools/[slug] — MEGA P3: the ONE calculator route. Every entry of the
@@ -67,6 +70,12 @@ export default async function CalculatorPage({
 
   const def = getCalculator(slug);
   if (!def || def.status !== "live") notFound();
+
+  const [policy, viewer] = await Promise.all([getClubPolicy(), resolveViewer()]);
+  const access = getToolPolicy(policy, def.slug);
+  if (access.status !== "active" || !access.usageEnabled || !canUseTool(policy, def.slug, viewer.accessLevel, viewer.entitlementSnapshot)) {
+    return <ToolAccessGate policy={access} title={def.nameFa} />;
+  }
 
   const payload = await buildCalcPayload(def);
   const ui = UI.tools as Record<string, string>;

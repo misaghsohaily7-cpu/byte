@@ -45,7 +45,7 @@ function intervalMonths(interval: string): number {
 }
 
 export function bestValuePlanId(plans: PlanView[]): string {
-  const priced = plans.filter((p) => p.priceAmount > 0 && Number.isFinite(p.priceAmount));
+  const priced = plans.filter((p) => p.canPurchase && p.priceAmount > 0 && Number.isFinite(p.priceAmount));
   if (priced.length === 0) return "";
   let best = priced[0];
   let bestPerMonth = best.priceAmount / intervalMonths(best.interval);
@@ -181,75 +181,80 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
             {isFa ? ui.plans_title_fa : ui.plans_title_en}
           </h2>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            {(() => {
-              const bestId = bestValuePlanId(plans);
-              return plans.map((plan) => {
-                // Rail F5 — dynamic best-value badge (computed per price-per-month)
-                const best = plan.id === bestId;
-                return (
-                <article
-                  key={plan.id}
-                  className={cn(
-                    "relative flex flex-col border-2 border-ink p-6 shadow-hard",
-                    best ? "bg-cream" : "bg-surface",
-                  )}
-                >
-                  {best && (
-                    <span
-                      dir={isFa ? "rtl" : "ltr"}
-                      className={cn(
-                        "absolute -top-3 end-4 z-10 rotate-2 whitespace-nowrap border-2 border-ink bg-mustard px-3 py-1 text-center font-bold leading-5 text-ink-on-accent shadow-hard-sm",
-                        isFa ? "font-display text-xs" : "font-mono text-[10px] tracking-wider",
-                      )}
-                    >
-                      {isFa ? ui.badge_best_fa : ui.badge_best_en}
-                    </span>
-                  )}
-                  <h3 className="font-display text-xl font-bold">
-                    {isFa ? plan.nameFa : plan.nameEn}
-                  </h3>
-                  <p dir="ltr" className="mt-3 font-mono text-2xl font-bold tracking-tight">
-                    {displayPriceToman(plan).toLocaleString(isFa ? "fa-IR" : "en-US")}
-                    <span className="ms-1.5 text-xs text-ink-soft">{isFa ? "تومان" : "Toman"}</span>
-                    <span className="ms-1 text-xs font-bold uppercase text-brand-deep">
-                      {intervalSuffix(plan.interval, isFa, ui)}
-                    </span>
-                  </p>
-                  <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">
-                    {(isFa ? plan.featuresFa : plan.featuresEn).map((feature, i) => (
-                      <li key={i} className="flex items-start gap-2">
-                        <span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-brand" />
-                        <span className="text-start">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-6 border-t-2 border-line pt-4">
-                    <PlanCta
-                      best={best}
-                      isMember={isMember}
-                      loading={loading}
-                      failed={failed}
-                      plan={plan}
-                       isFa={isFa}
-                       ui={ui}
-                       authed={status === "authenticated"}
-                     />
-                   </div>
-                 </article>
-               );
-               });
-            })()}
+          <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            <article className="flex flex-col border-2 border-ink bg-surface p-6 shadow-hard">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-leaf-deep">BYTE · FREE</p>
+              <h3 className="mt-2 font-display text-xl font-bold">{isFa ? "بایت" : "BYTE"}</h3>
+              <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? "برای کشف دنیای غذا و استفاده از امکانات پایهٔ بایت." : "Discover food culture and use BYTE’s everyday essentials."}</p>
+              <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">
+                {(isFa
+                  ? ["محتوای عمومی در شش دنیای بایت", "ابزارهای پایه، تبدیل واحد و محاسبهٔ سروینگ", "علاقه‌مندی، نظر، تایمر و حالت پخت", "فرمول‌های فعلی و محتوای ذخیره‌شدهٔ کاربر"]
+                  : ["Public content across BYTE’s six worlds", "Core tools, unit conversion and serving math", "Favorites, comments, timers and cook mode", "Existing saved formulas and personal content"]
+                ).map((feature) => <li key={feature} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-leaf" /><span>{feature}</span></li>)}
+              </ul>
+              <Link href="/recipes" className="pressable mt-6 inline-flex min-h-11 items-center justify-center border-2 border-ink bg-leaf px-4 py-2 text-center font-bold text-ink">{isFa ? "دیدن محتوای رایگان" : "Explore free content"}</Link>
+            </article>
+            {(["club", "pro"] as const).map((level) => {
+              const tierPlans = plans.filter((plan) => plan.accessLevel === level);
+              if (tierPlans.length === 0) return <ComingSoonTier key={`${level}-coming-soon`} level={level} isFa={isFa} />;
+              return <PlanTierCard key={level} plans={tierPlans} isFa={isFa} ui={ui} bestValueId={bestValuePlanId(plans)} isMember={isMember} loading={loading} failed={failed} authed={status === "authenticated"} />;
+            })}
           </div>
 
           <p className="mt-8 border-2 border-line bg-surface-dim px-4 py-3 text-center text-sm leading-7 text-ink-soft">
             {isFa
-              ? "قیمت‌ها فرض اولیهٔ آزمون فروش‌اند؛ بعد از ۴ تا ۶ هفته و دست‌کم ۳۰ خرید، با توجه به خرید، استفاده و تمدید بازبینی می‌شوند. ابزارهای حرفه‌ای آماده‌اند؛ فروش Pro به انتشار دست‌کم دو پروندهٔ فنی کامل و فعال‌شدن دسترسی محتوای اشتراکی بستگی دارد."
-              : "Launch prices are an initial sales hypothesis. We will review them after 4–6 weeks and at least 30 purchases, based on sales, use and renewals. Pro tools are ready; launch still requires two complete, published technical dossiers and enabled content access."}
+              ? "قیمت‌ها فرض اولیهٔ آزمون فروش‌اند؛ بعد از ۴ تا ۶ هفته و دست‌کم ۳۰ خرید، با توجه به خرید، استفاده و تمدید بازبینی می‌شوند. فروش LAB و STUDIO تا تکمیل ابزارها و امکانات واقعی، محتوای لازم، قیمت، درگاه و آزمون آمادگی بسته می‌ماند."
+              : "Launch prices are an initial sales hypothesis. We will review them after 4–6 weeks and at least 30 purchases. LAB and STUDIO sales remain closed until their actual tools and features, required content, pricing, payment gateway and readiness checks are complete."}
           </p>
         </div>
       </section>
     </div>
+  );
+}
+
+function ComingSoonTier({ level, isFa }: { level: "club" | "pro"; isFa: boolean }) {
+  const isLab = level === "club";
+  return (
+    <article className="flex flex-col border-2 border-ink bg-surface-dim p-6 shadow-hard">
+      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">{isLab ? "BYTE LAB" : "BYTE STUDIO"}</p>
+      <h3 className="mt-2 font-display text-xl font-bold">{isFa ? (isLab ? "آزمایشگاه بایت" : "استودیوی بایت") : (isLab ? "BYTE LAB" : "BYTE STUDIO")}</h3>
+      <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa
+        ? (isLab ? "ابزارها و امکانات آزمایشگاه پس از تکمیل و بررسی، با اعلام قیمت و زمان عرضه در دسترس قرار می‌گیرند." : "قابلیت‌های تخصصی تولید و مدیریت فرمول پس از تکمیل و تأیید برای عرضه فعال می‌شوند.")
+        : (isLab ? "LAB tools and features will open after implementation and review, with pricing and launch timing announced." : "Advanced production and formula-management features will open after implementation and release review.")}</p>
+      <p className="mt-5 border-t-2 border-line pt-4 font-mono text-xs font-bold uppercase text-ink-soft">{isFa ? "به‌زودی · فروش بسته است" : "Coming soon · Sales closed"}</p>
+    </article>
+  );
+}
+
+function PlanTierCard({ plans, isFa, ui, bestValueId, isMember, loading, failed, authed }: {
+  plans: PlanView[];
+  isFa: boolean;
+  ui: Record<string, string>;
+  bestValueId: string;
+  isMember: boolean;
+  loading: boolean;
+  failed: boolean;
+  authed: boolean;
+}) {
+  const preferred = plans.find((plan) => plan.interval === "yearly") ?? plans[0];
+  const [selectedId, setSelectedId] = useState(preferred.id);
+  const plan = plans.find((item) => item.id === selectedId) ?? preferred;
+  const best = plan.id === bestValueId;
+  const isStudio = plan.accessLevel === "pro";
+  return (
+    <article className={cn("relative flex flex-col border-2 border-ink p-6 shadow-hard", best ? "bg-cream" : "bg-surface")}>
+      {best && <span dir={isFa ? "rtl" : "ltr"} className={cn("absolute -top-3 end-4 z-10 rotate-2 whitespace-nowrap border-2 border-ink bg-mustard px-3 py-1 text-center font-bold leading-5 text-ink-on-accent shadow-hard-sm", isFa ? "font-display text-xs" : "font-mono text-[10px] tracking-wider")}>{isFa ? ui.badge_best_fa : ui.badge_best_en}</span>}
+      <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">{isStudio ? "BYTE STUDIO" : "BYTE LAB"}</p>
+      <h3 className="mt-2 font-display text-xl font-bold">{isFa ? plan.nameFa : plan.nameEn}</h3>
+      {(isFa ? plan.descriptionFa : plan.descriptionEn) && <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? plan.descriptionFa : plan.descriptionEn}</p>}
+      {(isFa ? plan.badgeFa : plan.badgeEn) && <p className="mt-3 w-fit border-2 border-ink bg-mustard px-2 py-1 font-mono text-[9px] font-bold uppercase text-ink-on-accent">{isFa ? plan.badgeFa : plan.badgeEn}</p>}
+      <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label={isFa ? "دورهٔ عضویت" : "Membership period"}>
+        {plans.map((option) => <button key={option.id} type="button" aria-pressed={option.id === plan.id} onClick={() => setSelectedId(option.id)} className={cn("pressable min-h-10 border-2 border-ink px-2 py-2 font-mono text-[10px] font-bold", option.id === plan.id ? "bg-mustard text-ink-on-accent shadow-hard-xs" : "bg-surface text-ink")}>{option.interval === "yearly" ? (isFa ? "۳۶۵ روز" : "365 days") : (isFa ? "۳۰ روز" : "30 days")}</button>)}
+      </div>
+      <p dir="ltr" className="mt-4 font-mono text-2xl font-bold tracking-tight">{displayPriceToman(plan).toLocaleString(isFa ? "fa-IR" : "en-US")}<span className="ms-1.5 text-xs text-ink-soft">{isFa ? "تومان" : "Toman"}</span><span className="ms-1 text-xs font-bold uppercase text-brand-deep">{intervalSuffix(plan.interval, isFa, ui)}</span></p>
+      <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">{(isFa ? plan.featuresFa : plan.featuresEn).map((feature, i) => <li key={i} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-brand" /><span className="text-start">{feature}</span></li>)}</ul>
+      <div className="mt-6 border-t-2 border-line pt-4"><PlanCta best={best} isMember={isMember} loading={loading} failed={failed} plan={plan} isFa={isFa} ui={ui} authed={authed} /></div>
+    </article>
   );
 }
 
@@ -275,6 +280,16 @@ function PlanCta({
 }) {
   const [starting, setStarting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
+  if (!plan.canPurchase) {
+    const closedText = plan.saleBlockReason === "sales_closed_by_admin"
+      ? (isFa ? "فروش فعلاً توسط مدیر بسته است." : "Sales are currently closed by the administrator.")
+      : plan.saleBlockReason === "plan_hidden_by_admin"
+        ? (isFa ? "این دوره فعلاً برای فروش فهرست نشده است." : "This billing period is currently not listed for sale.")
+      : plan.saleBlockReason === "gateway_not_configured"
+        ? (isFa ? "فروش پس از آماده‌شدن درگاه پرداخت فعال می‌شود." : "Sales open when payment setup is ready.")
+        : (isFa ? "این سطح پس از تکمیل شرایط عرضه فعال می‌شود." : "This tier opens after its launch requirements are met.");
+    return <div className="border-2 border-dashed border-line bg-surface-dim p-3 text-center"><span className="block font-mono text-[10px] font-bold uppercase text-ink-soft">{isFa ? "به‌زودی" : "Coming soon"}</span><p className="mt-1 text-xs leading-5 text-ink-soft">{closedText}</p></div>;
+  }
   if (!authed) {
     return (
       <RetroButton asChild tone={best ? "primary" : "secondary"} className="w-full justify-center font-mono text-xs">
@@ -335,15 +350,6 @@ function PlanCta({
           ? (isFa ? "تمدید یا تغییر پلن" : "Renew or change plan")
           : (isFa ? ui.cta_join_fa : ui.cta_join_en)}
       </RetroButton>
-      {!plan.canPurchase && (
-        <p className="mt-2 font-mono text-[10px] font-bold text-brand">
-          {plan.saleBlockReason === "gateway_not_configured"
-            ? (isFa ? "فروش پس از اتصال درگاه فعال می‌شود." : "Sales open after payment gateway setup.")
-            : plan.saleBlockReason === "club_content_not_ready"
-              ? (isFa ? "پس از آماده‌شدن ۶ پروندهٔ کلاب و ۲ نمونهٔ رایگان فعال می‌شود." : "Opens after six Club dossiers and two free samples are ready.")
-              : (isFa ? "به‌زودی" : "Coming soon")}
-        </p>
-      )}
       {(failed || checkoutError) && <p className="mt-2 font-mono text-[10px] font-bold text-brand">{checkoutError || (isFa ? "وضعیت عضویت دریافت نشد." : "Membership status could not load.")}</p>}
     </div>
   );

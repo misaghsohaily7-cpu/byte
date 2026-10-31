@@ -22,6 +22,7 @@ import {
   Newspaper,
   Package,
   ReceiptText,
+  SlidersHorizontal,
   Shapes,
   ShieldCheck,
   Tags,
@@ -94,6 +95,7 @@ const NAV_GROUPS: { kicker: string; items: NavItem[] }[] = [
     kicker: "OWNERS",
     items: [
       { href: "/admin/settings", label: "Settings", icon: Settings, enabled: true },
+      { href: "/admin/club", label: "BYTE CLUB access", icon: SlidersHorizontal, enabled: true },
       { href: "/admin/users", label: "Users", icon: Users, enabled: true },
       { href: "/admin/members", label: "Members", icon: Crown, enabled: true },
       { href: "/admin/payments", label: "Payment queue", icon: ReceiptText, enabled: true },

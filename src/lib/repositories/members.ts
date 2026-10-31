@@ -21,6 +21,7 @@
 import { db } from "@/lib/db";
 import { canAcceptPayments } from "@/lib/payments";
 import { isGatingEnabled } from "@/lib/settings";
+import { createClubEntitlementSnapshot, getClubPolicy, getFeaturePolicy } from "@/lib/club-policy";
 
 export type SubscriptionStatus = "active" | "scheduled" | "expired" | "cancelled";
 
@@ -30,6 +31,11 @@ export interface PlanView {
   slug: string;
   nameFa: string;
   nameEn: string;
+  descriptionFa: string;
+  descriptionEn: string;
+  badgeFa: string | null;
+  badgeEn: string | null;
+  sortOrder: number;
   priceAmount: number;
   currency: string;
   interval: string;
@@ -63,6 +69,11 @@ function toPlanView(row: {
   slug: string;
   nameFa: string;
   nameEn: string;
+  descriptionFa: string;
+  descriptionEn: string;
+  badgeFa: string | null;
+  badgeEn: string | null;
+  sortOrder: number;
   priceAmount: number;
   currency: string;
   interval: string;
@@ -76,6 +87,11 @@ function toPlanView(row: {
     slug: row.slug,
     nameFa: row.nameFa,
     nameEn: row.nameEn,
+    descriptionFa: row.descriptionFa,
+    descriptionEn: row.descriptionEn,
+    badgeFa: row.badgeFa,
+    badgeEn: row.badgeEn,
+    sortOrder: row.sortOrder,
     priceAmount: row.priceAmount,
     currency: row.currency,
     interval: row.interval,
@@ -99,45 +115,74 @@ function effectiveStatus(status: string, expiresAt: Date | null): SubscriptionSt
   return status as SubscriptionStatus;
 }
 
-/** Public plan cards — only plans enabled for sale, ordered Club then Pro. */
+/** Public catalog cards — purchase eligibility is evaluated separately below. */
 export async function listActivePlans(): Promise<PlanView[]> {
   const rows = await db.membershipPlan.findMany({
-    where: { isActive: true },
-    orderBy: [{ accessLevel: "asc" }, { priceAmount: "asc" }],
+    where: { accessLevel: { in: ["club", "pro"] }, interval: { in: ["monthly", "yearly"] } },
+    orderBy: [{ accessLevel: "asc" }, { sortOrder: "asc" }, { priceAmount: "asc" }],
   });
-  const readiness = await getClubLaunchReadiness();
-  const localMockCheckout = process.env.NODE_ENV !== "production" && process.env.PAYMENT_PROVIDER === "mock";
-  const gatewayReady = localMockCheckout || canAcceptPayments();
-  return rows
-    .filter((row) => row.accessLevel !== "pro" || readiness.proReady)
-    .map((row) => ({
-      ...toPlanView(row),
-      canPurchase: gatewayReady && ((row.accessLevel === "club" && (readiness.clubReady || localMockCheckout)) || (row.accessLevel === "pro" && readiness.proReady)),
-      saleBlockReason: row.accessLevel === "club"
-        ? !(readiness.clubReady || localMockCheckout) ? "club_content_not_ready" : gatewayReady ? null : "gateway_not_configured"
-        : readiness.proReady ? null : "pro_tools_not_ready",
-    }));
+  const [readiness, policy] = await Promise.all([getClubLaunchReadiness(), getClubPolicy()]);
+  const gatewayReady = canAcceptPayments();
+  return rows.map((row) => {
+    const plan = toPlanView(row);
+    return {
+      ...plan,
+      priceAmount: row.isActive ? row.priceAmount : 0,
+      featuresFa: row.isActive ? plan.featuresFa : [],
+      featuresEn: row.isActive ? plan.featuresEn : [],
+      canPurchase: row.isActive && policy.salesOpen && gatewayReady && (row.accessLevel === "club" ? readiness.clubReady : row.accessLevel === "pro" && readiness.proReady),
+      saleBlockReason: !row.isActive ? "plan_hidden_by_admin"
+        : !policy.salesOpen ? "sales_closed_by_admin"
+        : !gatewayReady ? "gateway_not_configured"
+        : row.accessLevel === "club" && !readiness.clubReady ? "club_not_ready"
+        : row.accessLevel === "pro" && !readiness.proReady ? "studio_not_ready"
+        : null,
+    };
+  });
 }
 
 /** Minimum public launch checklist from the product plan. */
 export async function getClubLaunchReadiness() {
-  const [clubDossiers, proDossiers, freeSamples, gatingEnabled] = await Promise.all([
+  const [clubDossiers, proDossiers, freeSamples, gatingEnabled, policy] = await Promise.all([
     db.article.count({ where: { published: true, accessLevel: "club" } }),
     db.article.count({ where: { published: true, accessLevel: "pro" } }),
     db.article.count({ where: { published: true, accessLevel: "public", isSample: true } }),
     isGatingEnabled(),
+    getClubPolicy(),
   ]);
-  // Production comparison, costing, private saved projects and printable/CSV
-  // worksheets are now implemented. Pro remains unsellable until at least two
-  // published Pro dossiers are ready (and membership gating is enabled).
-  const proToolsReady = true;
+  const requiredLabTools = [
+    "dough-temperature", "ice-water", "hydration-adjuster", "recipe-schedule",
+    "nutrition-from-ingredients", "ingredient-yield", "beverage-batch", "syrup-dilution", "coffee-extraction",
+  ];
+  const labToolsReady = requiredLabTools.every((slug) => {
+    const feature = policy.tools[slug];
+    return feature?.status === "active" && feature.usageEnabled && feature.minAccessLevel === "club";
+  });
+  const labProductFeatures = ["private-notebook", "tool-presets", "meal-planner", "shopping-list", "learning-path"];
+  // These named capabilities are not implemented yet. Policy activation by
+  // itself must never count as evidence that a product feature exists.
+  const implementedLabFeatures = new Set<string>();
+  const labProductFeaturesReady = labProductFeatures.every((key) => {
+    const feature = getFeaturePolicy(policy, key);
+    return implementedLabFeatures.has(key) && feature.status === "active" && feature.usageEnabled && feature.minAccessLevel === "club";
+  });
+  const studioProductFeatures = ["formula-versioning", "scenario-comparison", "recipe-costing", "multi-component-projects", "production-exports"];
+  const implementedStudioFeatures = new Set<string>();
+  const studioProductFeaturesReady = studioProductFeatures.every((key) => {
+    const feature = getFeaturePolicy(policy, key);
+    return implementedStudioFeatures.has(key) && feature.status === "active" && feature.usageEnabled && feature.minAccessLevel === "pro";
+  });
+  const productionPolicy = getFeaturePolicy(policy, "production-workbench");
+  const proToolsReady = productionPolicy.status === "active" && productionPolicy.usageEnabled && productionPolicy.minAccessLevel === "pro" && studioProductFeaturesReady;
   return {
     clubDossiers,
     proDossiers,
     freeSamples,
     gatingEnabled,
     proToolsReady,
-    clubReady: gatingEnabled && clubDossiers >= 6 && freeSamples >= 2,
+    clubToolsReady: labToolsReady && labProductFeaturesReady,
+    proFeaturesReady: studioProductFeaturesReady,
+    clubReady: gatingEnabled && labToolsReady && labProductFeaturesReady && clubDossiers >= 6 && freeSamples >= 2,
     proReady: gatingEnabled && proToolsReady && proDossiers >= 2,
   };
 }
@@ -145,7 +190,7 @@ export async function getClubLaunchReadiness() {
 /** Admin catalog includes inactive legacy lifetime and not-yet-launched Pro rows. */
 export async function listPlansAdmin(): Promise<PlanView[]> {
   const rows = await db.membershipPlan.findMany({
-    orderBy: [{ accessLevel: "asc" }, { interval: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ accessLevel: "asc" }, { sortOrder: "asc" }, { interval: "asc" }, { createdAt: "asc" }],
   });
   return rows.map(toPlanView);
 }
@@ -154,12 +199,11 @@ export async function listPlansAdmin(): Promise<PlanView[]> {
 export async function getSellablePlan(id: string) {
   const row = await db.membershipPlan.findFirst({ where: { id, isActive: true } });
   if (!row) return null;
-  const readiness = await getClubLaunchReadiness();
-  const localMockCheckout = process.env.NODE_ENV !== "production" && process.env.PAYMENT_PROVIDER === "mock";
-  if (!localMockCheckout && (!canAcceptPayments() || !readiness.gatingEnabled)) return null;
+  const [readiness, policy] = await Promise.all([getClubLaunchReadiness(), getClubPolicy()]);
+  if (!policy.salesOpen || !canAcceptPayments() || !readiness.gatingEnabled) return null;
   if (row.accessLevel === "pro" && !readiness.proReady) return null;
-  if (row.accessLevel === "club" && !readiness.clubReady && !localMockCheckout) return null;
-  return toPlanView(row);
+  if (row.accessLevel === "club" && !readiness.clubReady) return null;
+  return { ...toPlanView(row), entitlementSnapshot: createClubEntitlementSnapshot(policy, row.accessLevel) };
 }
 
 export async function recordClubEvent(input: {
@@ -188,13 +232,34 @@ export async function updatePlanForAdmin(input: {
   actorId: string;
   priceAmount: number;
   isActive: boolean;
+  nameFa: string;
+  nameEn: string;
+  descriptionFa?: string;
+  descriptionEn?: string;
+  badgeFa?: string | null;
+  badgeEn?: string | null;
+  sortOrder?: number;
+  featuresFa: string[];
+  featuresEn: string[];
 }): Promise<boolean> {
   const before = await db.membershipPlan.findUnique({ where: { id: input.id } });
   if (!before) return false;
   await db.$transaction([
     db.membershipPlan.update({
       where: { id: input.id },
-      data: { priceAmount: input.priceAmount, isActive: input.isActive },
+      data: {
+        priceAmount: input.priceAmount,
+        isActive: input.isActive,
+        nameFa: input.nameFa,
+        nameEn: input.nameEn,
+        descriptionFa: input.descriptionFa,
+        descriptionEn: input.descriptionEn,
+        badgeFa: input.badgeFa,
+        badgeEn: input.badgeEn,
+        sortOrder: input.sortOrder,
+        featuresFa: input.featuresFa,
+        featuresEn: input.featuresEn,
+      },
     }),
     db.membershipAuditEvent.create({
       data: {
@@ -202,8 +267,8 @@ export async function updatePlanForAdmin(input: {
         action: "plan_updated",
         entityType: "membership_plan",
         entityId: input.id,
-        beforeJson: { priceAmount: before.priceAmount, isActive: before.isActive },
-        afterJson: { priceAmount: input.priceAmount, isActive: input.isActive },
+        beforeJson: { priceAmount: before.priceAmount, isActive: before.isActive, nameFa: before.nameFa, nameEn: before.nameEn, descriptionFa: before.descriptionFa, descriptionEn: before.descriptionEn, badgeFa: before.badgeFa, badgeEn: before.badgeEn, sortOrder: before.sortOrder, featuresFa: before.featuresFa, featuresEn: before.featuresEn },
+        afterJson: { priceAmount: input.priceAmount, isActive: input.isActive, nameFa: input.nameFa, nameEn: input.nameEn, descriptionFa: input.descriptionFa ?? before.descriptionFa, descriptionEn: input.descriptionEn ?? before.descriptionEn, badgeFa: input.badgeFa === undefined ? before.badgeFa : input.badgeFa, badgeEn: input.badgeEn === undefined ? before.badgeEn : input.badgeEn, sortOrder: input.sortOrder ?? before.sortOrder, featuresFa: input.featuresFa, featuresEn: input.featuresEn },
       },
     }),
   ]);
@@ -377,10 +442,11 @@ export async function grantMembership(input: {
   days: number | null;
   actorId?: string;
 }): Promise<GrantResult> {
+  const policy = await getClubPolicy();
   return db.$transaction(async (tx) => {
     const user = await tx.user.findUnique({ where: { id: input.userId }, select: { id: true } });
     if (!user) return { ok: false as const, code: "bad_user" as const };
-    const plan = await tx.membershipPlan.findUnique({ where: { id: input.planId }, select: { id: true } });
+    const plan = await tx.membershipPlan.findUnique({ where: { id: input.planId }, select: { id: true, accessLevel: true } });
     if (!plan) return { ok: false as const, code: "bad_plan" as const };
     const existing = await tx.subscription.findFirst({
       where: { userId: input.userId, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
@@ -388,15 +454,16 @@ export async function grantMembership(input: {
     });
     if (existing) return { ok: false as const, code: "already_active" as const };
     const expiresAt = input.days === null ? null : new Date(Date.now() + input.days * 86_400_000);
+    const entitlementSnapshot = createClubEntitlementSnapshot(policy, plan.accessLevel);
     const created = await tx.subscription.create({
-      data: { userId: input.userId, planId: input.planId, status: "active", source: "manual", expiresAt },
+      data: { userId: input.userId, planId: input.planId, status: "active", source: "manual", expiresAt, entitlementSnapshot },
       select: { id: true, status: true, startedAt: true, expiresAt: true },
     });
     if (input.actorId) await tx.membershipAuditEvent.create({ data: {
       actorId: input.actorId, targetUserId: input.userId, action: "manual_membership_granted",
       entityType: "subscription", entityId: created.id,
       beforeJson: { activeMembership: false },
-      afterJson: { planId: input.planId, days: input.days, status: created.status, startedAt: created.startedAt.toISOString(), expiresAt: created.expiresAt?.toISOString() ?? null },
+      afterJson: { planId: input.planId, days: input.days, status: created.status, startedAt: created.startedAt.toISOString(), expiresAt: created.expiresAt?.toISOString() ?? null, entitlementSnapshot },
     } });
     return { ok: true as const };
   });

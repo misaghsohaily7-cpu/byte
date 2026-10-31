@@ -9,9 +9,9 @@ import { memberProfileHref } from "@/lib/username";
  * Bilingual-safe: layout follows the page's dir; text flows inline.
  */
 export function AuthorBadge({ author }: { author: PublicAuthor }) {
-  const href = author.username
-    ? memberProfileHref(author.username)
-    : `/writers/${encodeURIComponent(author.slug ?? "")}`;
+  const href = author.slug
+    ? "/writers/" + encodeURIComponent(author.slug)
+    : author.username ? memberProfileHref(author.username) : "/writers";
   return (
     <Link
       href={href}

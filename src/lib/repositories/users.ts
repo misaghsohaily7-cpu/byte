@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash, randomUUID } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
@@ -615,6 +616,7 @@ export type UserProfileRow = {
   name: string | null;
   bioFa: string | null;
   bioEn: string | null;
+  editorProfile: unknown | null;
   avatar: string | null;
   title: string | null;
   slug: string | null;
@@ -646,6 +648,7 @@ const PROFILE_SELECT = {
   name: true,
   bioFa: true,
   bioEn: true,
+  editorProfile: true,
   avatar: true,
   title: true,
   slug: true,
@@ -702,6 +705,7 @@ export type UserProfileUpdate = {
   username?: string | null;
   bioFa?: string | null;
   bioEn?: string | null;
+  editorProfile?: Prisma.InputJsonValue;
   avatar?: string | null;
   title?: string | null;
   slug?: string | null;

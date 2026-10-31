@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { canonicalVerticalColor } from "@/lib/vertical-colors";
 import { projectVerticalSubtitle } from "@/lib/schemas/ingredient";
+import { parseEditorialProfile } from "@/lib/schemas/editorial-profile";
 import { resolveViewer } from "@/lib/membership";
 import { projectArticleForAccess, projectRecipeForAccess } from "@/lib/recipe-visibility";
 import { formatProductPrice } from "@/lib/product-pricing";
@@ -1042,8 +1043,10 @@ export interface AuthorProfile {
   slug: string;
   bio_fa: string | null;
   bio_en: string | null;
-  articles: Article[];
-  recipes: RecipeFamily[];
+  editor_profile: ReturnType<typeof parseEditorialProfile>;
+  articles: Array<{ slug: string; title_fa: string; title_en: string; publish_date: string }>;
+  recipes: Array<{ slug: string; title_fa: string; title_en: string; variation_count: number }>;
+  authored_variations: Array<{ family_slug: string; family_title_fa: string; family_title_en: string; slug: string; name_fa: string; name_en: string }>;
 }
 
 /**
@@ -1052,8 +1055,8 @@ export interface AuthorProfile {
  * articles/recipes, newest articles first, seed-order recipes.
  */
 export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfile | undefined> {
-  const user = await db.user.findUnique({
-    where: { slug },
+  const user = await db.user.findFirst({
+    where: { slug, isActive: true },
     select: {
       name: true,
       username: true,
@@ -1062,23 +1065,31 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
       avatar: true,
       bioFa: true,
       bioEn: true,
+      editorProfile: true,
       articles: {
-        where: { published: true },
+        where: { published: true, statusFa: "published", statusEn: "published" },
         orderBy: [{ publishDate: "desc" }],
-        include: {
-          tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
-          ...AUTHOR_INCLUDE,
-        },
+        select: { slug: true, titleFa: true, titleEn: true, publishDate: true },
       },
       recipes: {
-        where: { published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
+        where: { published: true, statusFa: "published", statusEn: "published", ...PUBLIC_APPROVAL, variations: { some: { published: true, statusFa: "published", statusEn: "published" } } },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        include: FULL_RECIPE_INCLUDE,
+        select: {
+          slug: true, titleFa: true, titleEn: true,
+          variations: { where: { published: true, statusFa: "published", statusEn: "published" }, select: { id: true } },
+        },
+      },
+      authoredVariations: {
+        where: {
+          published: true, statusFa: "published", statusEn: "published",
+          recipe: { is: { published: true, statusFa: "published", statusEn: "published", ...PUBLIC_APPROVAL } },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        select: { slug: true, nameFa: true, nameEn: true, recipe: { select: { slug: true, titleFa: true, titleEn: true } } },
       },
     },
   });
   if (!user) return undefined;
-  const viewer = await resolveViewer();
 
   return {
     name: user.name?.trim() || (user.username ? `@${user.username}` : "BYTE"),
@@ -1089,8 +1100,11 @@ export async function getAuthorProfileBySlug(slug: string): Promise<AuthorProfil
     slug,
     bio_fa: user.bioFa,
     bio_en: user.bioEn,
-    articles: user.articles.map((row) => projectArticleForAccess(mapArticle(row), viewer.accessLevel)),
-    recipes: await mapPublicRecipeRows(user.recipes, viewer.accessLevel),
+    editor_profile: parseEditorialProfile(user.editorProfile),
+    articles: user.articles.map((row) => ({ slug: row.slug, title_fa: row.titleFa, title_en: row.titleEn, publish_date: ISO_DAY(row.publishDate) })),
+    // The public résumé needs catalogue labels only; never serialize full recipe bodies here.
+    recipes: user.recipes.map((row) => ({ slug: row.slug, title_fa: row.titleFa, title_en: row.titleEn, variation_count: row.variations.length })),
+    authored_variations: user.authoredVariations.map((row) => ({ family_slug: row.recipe.slug, family_title_fa: row.recipe.titleFa, family_title_en: row.recipe.titleEn, slug: row.slug, name_fa: row.nameFa, name_en: row.nameEn })),
   };
 }
 
@@ -1326,6 +1340,7 @@ export async function getRecipeSeoContext(
       image: family.image,
       authorName: vView.author?.name ?? null,
       authorUsername: vView.author?.username ?? null,
+      authorSlug: vView.author?.slug ?? null,
       datePublished: row?.createdAt.toISOString() ?? null,
       dateModified: row?.updatedAt.toISOString() ?? null,
       prep_min: family.prep_min,

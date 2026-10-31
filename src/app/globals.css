@@ -1922,3 +1922,35 @@ select:disabled {
   display: none !important;
 }
 
+
+/* Shared mascot rig: no layout animation, no continuous idle motion. */
+.byte-crumb { overflow: visible; flex-shrink: 0; }
+.byte-crumb image { image-rendering: pixelated; pointer-events: none; }
+.crumb-arm-left { transform-origin: 104px 241px; }
+.crumb-arm-right { transform-origin: 280px 254px; }
+.crumb-leg-left { transform-origin: 163px 340px; }
+.crumb-leg-right { transform-origin: 211px 340px; }
+.crumb-rig { transform-origin: 192px 340px; }
+@media (prefers-reduced-motion: no-preference) {
+  .byte-crumb:hover .crumb-arm-right,
+  .home-about-crumb:hover .crumb-arm-right,
+  .theme-switch:focus-visible .crumb-arm-right { animation: crumb-wave 850ms ease-in-out; }
+  .byte-crumb:hover .crumb-rig,
+  .home-about-crumb:hover .crumb-rig { animation: crumb-greet 850ms ease-in-out; }
+  .home-card-rail-runner .crumb-arm-left,
+  .home-card-rail-runner .crumb-leg-right { animation: crumb-stride 440ms ease-in-out infinite alternate; }
+  .home-card-rail-runner .crumb-arm-right,
+  .home-card-rail-runner .crumb-leg-left { animation: crumb-stride 440ms ease-in-out infinite alternate-reverse; }
+  .home-card-rail-runner .crumb-rig { animation: crumb-bob 440ms steps(2,end) infinite; }
+}
+/* The rig supplies real feet, replacing the old extra pseudo-element feet. */
+.home-card-rail-runner { animation: none; }
+.home-card-rail-runner::before, .home-card-rail-runner::after { content: none; }
+.home-about-crumb:hover .home-about-crumb-mascot { animation: none; }
+@keyframes crumb-wave { 0%,100% { transform: rotate(0); } 25%,65% { transform: rotate(-28deg); } 45%,80% { transform: rotate(8deg); } }
+@keyframes crumb-greet { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-7px) rotate(-2deg); } 70% { transform: translateY(-2px) rotate(1deg); } }
+@keyframes crumb-stride { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+@keyframes crumb-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) {
+  svg, svg * { animation: none !important; transition: none !important; }
+}

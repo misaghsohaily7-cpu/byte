@@ -46,7 +46,8 @@ export async function PATCH(request: Request, { params }: Context) {
 }
 
 export async function DELETE(_request: Request, { params }: Context) {
-  const gate = await requireProductionProjectAccess(true);
+  // Owners retain the right to remove their own personal data after expiry.
+  const gate = await requireProductionProjectAccess(true, true);
   if (!gate.ok) return gate.res;
   if (!rateLimit(`production-projects:${gate.userId}`, 20, 60_000)) {
     return privateJson({ error: "rate_limited" }, 429);

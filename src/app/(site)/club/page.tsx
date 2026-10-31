@@ -40,7 +40,7 @@ export default async function ClubPage() {
     name: "BYTE CLUB",
     description: ui.ld_desc_fa ?? "",
     url: "https://byte.food/club",
-    itemListElement: plans.map((plan) => ({
+    itemListElement: plans.filter((plan) => plan.canPurchase).map((plan) => ({
       "@type": "Offer",
       name: plan.nameFa,
       description: plan.interval,

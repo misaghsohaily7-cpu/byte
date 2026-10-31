@@ -1,13 +1,23 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-guard";
-import { getClubLaunchReadiness, updatePlanForAdmin } from "@/lib/repositories/members";
+import { updatePlanForAdmin } from "@/lib/repositories/members";
 import { db } from "@/lib/db";
 
 const patchSchema = z.object({
   priceToman: z.number().int().min(10_000).max(100_000_000),
   isActive: z.boolean(),
-});
+  nameFa: z.string().trim().min(1).max(100),
+  nameEn: z.string().trim().min(1).max(100),
+  descriptionFa: z.string().trim().max(500).optional(),
+  descriptionEn: z.string().trim().max(500).optional(),
+  badgeFa: z.string().trim().max(40).nullable().optional(),
+  badgeEn: z.string().trim().max(40).nullable().optional(),
+  sortOrder: z.number().int().min(0).max(1000).optional(),
+  featuresFa: z.array(z.string().trim().min(1).max(180)).max(20),
+  featuresEn: z.array(z.string().trim().min(1).max(180)).max(20),
+}).strict();
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireAdmin();
@@ -22,15 +32,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const plan = await db.membershipPlan.findUnique({ where: { id }, select: { accessLevel: true } });
   if (!plan) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  const readiness = await getClubLaunchReadiness();
-  if (parsed.data.isActive && plan.accessLevel === "pro" && !readiness.proReady) {
-    return NextResponse.json({ error: "pro_tools_not_ready" }, { status: 409 });
-  }
   const saved = await updatePlanForAdmin({
     id,
     actorId: guard.userId,
     priceAmount: parsed.data.priceToman,
     isActive: parsed.data.isActive,
+    nameFa: parsed.data.nameFa,
+    nameEn: parsed.data.nameEn,
+    descriptionFa: parsed.data.descriptionFa,
+    descriptionEn: parsed.data.descriptionEn,
+    badgeFa: parsed.data.badgeFa,
+    badgeEn: parsed.data.badgeEn,
+    sortOrder: parsed.data.sortOrder,
+    featuresFa: parsed.data.featuresFa,
+    featuresEn: parsed.data.featuresEn,
   });
-  return saved ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (!saved) return NextResponse.json({ error: "not_found" }, { status: 404 });
+  revalidatePath("/club");
+  return NextResponse.json({ ok: true });
 }

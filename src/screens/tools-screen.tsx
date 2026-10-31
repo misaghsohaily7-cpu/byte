@@ -20,8 +20,13 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
+import type { ClubFeaturePolicy, ClubTier } from "@/lib/club-policy";
 
-export function ToolsScreen() {
+export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
+  toolPolicies: Record<string, ClubFeaturePolicy>;
+  featurePolicies: Record<string, ClubFeaturePolicy>;
+  accessLevel: string;
+}) {
   const { getVertical } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
@@ -49,25 +54,33 @@ export function ToolsScreen() {
             {CALCULATOR_CATEGORIES.map((category) => <a key={category.key} href={`#tools-${category.key}`} className="pressable-sm min-h-10 shrink-0 border-2 border-ink bg-surface px-3 py-2 text-sm font-bold shadow-hard-xs hover:bg-mustard">{isFa ? category.labelFa : category.labelEn}</a>)}
           </nav>
           {CALCULATOR_CATEGORIES.map((category) => {
-            const tools = CALCULATORS.filter((tool) => getCalculatorCategoryKey(tool) === category.key);
-            if (category.key === "professional") return <section key={category.key} id="tools-professional" aria-labelledby="tools-title-professional" className="scroll-mt-24 border-t-2 border-line py-7">
-              <h2 id="tools-title-professional" className="mb-4 font-display text-xl font-bold">{isFa ? category.labelFa : category.labelEn}</h2>
-              <Link href="/tools/production" className="group flex flex-wrap items-center justify-between gap-4 border-2 border-ink bg-surface p-5 shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent">
+            const tools = CALCULATORS.filter((tool) => getCalculatorCategoryKey(tool) === category.key && toolPolicies[tool.slug]?.showInHub);
+            const studioPolicy = featurePolicies["production-workbench"];
+            if (category.key === "professional") {
+              if (!studioPolicy?.showInHub) return null;
+              const studioActive = studioPolicy.status === "active" && studioPolicy.usageEnabled;
+              const studioCard = <div className="flex flex-wrap items-center justify-between gap-4 p-5">
                 <span>
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep group-hover:text-ink-on-accent">BYTE PRO · WORKSHOP</span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep">BYTE STUDIO · WORKSHOP</span>
                   <span className="mt-1 block font-display text-xl font-bold">{isFa ? "کارگاه هزینه و تولید" : "Production & costing workshop"}</span>
-                  <span className="mt-1 block text-sm text-ink-soft group-hover:text-ink-on-accent">{isFa ? "مقایسهٔ سه سناریو، هزینهٔ مواد، برگهٔ تولید و پروژه‌های ذخیره‌شده" : "Compare three scenarios, cost materials, prepare production sheets and save projects"}</span>
+                  <span className="mt-1 block text-sm text-ink-soft">{isFa ? "نسخه‌بندی فرمول، مقایسهٔ سناریو، هزینهٔ مواد و برگهٔ تولید" : "Formula versioning, scenario comparison, ingredient costing and production sheets"}</span>
                 </span>
-                <span className="border-2 border-ink bg-mustard px-4 py-2 font-bold text-ink-on-accent group-hover:bg-surface group-hover:text-ink">{isFa ? "ورود به کارگاه" : "Open workshop"}</span>
-              </Link>
-            </section>;
+                <span className="border-2 border-ink bg-mustard px-4 py-2 font-bold text-ink-on-accent">{studioActive ? (isFa ? "ورود به کارگاه" : "Open workshop") : studioPolicy.status === "soon" ? (isFa ? "به‌زودی" : "Coming soon") : (isFa ? "موقتاً غیرفعال" : "Temporarily unavailable")}</span>
+              </div>;
+              return <section key={category.key} id="tools-professional" aria-labelledby="tools-title-professional" className="scroll-mt-24 border-t-2 border-line py-7">
+                <h2 id="tools-title-professional" className="mb-4 font-display text-xl font-bold">{isFa ? category.labelFa : category.labelEn}</h2>
+                {studioActive ? <Link href="/tools/production" className="group block border-2 border-ink bg-surface shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent">{studioCard}</Link> : <div aria-disabled="true" className="border-2 border-ink bg-surface opacity-85 shadow-hard-sm">{studioCard}</div>}
+              </section>;
+            }
             if (tools.length === 0) return null;
             return <section key={category.key} id={`tools-${category.key}`} aria-labelledby={`tools-title-${category.key}`} className="scroll-mt-24 border-t-2 border-line py-7 first:border-t-0 first:pt-0">
               <h2 id={`tools-title-${category.key}`} className="mb-4 font-display text-xl font-bold">{isFa ? category.labelFa : category.labelEn}<span className="ms-2 font-mono text-xs text-ink-soft">{String(tools.length).padStart(2, "0")}</span></h2>
               <div className="grid gap-5 sm:grid-cols-2">
           {tools.map((m: CalculatorDefinition) => {
             const Icon = CALCULATOR_ICONS[m.icon];
-            const active = m.status === "live";
+            const itemPolicy = toolPolicies[m.slug];
+            const active = m.status === "live" && itemPolicy?.status === "active" && itemPolicy.usageEnabled;
+            const allowed = active && isAccessAllowed(accessLevel, itemPolicy.minAccessLevel);
             const vertical = getVertical(m.vertical);
             const color = getVerticalColor(vertical?.color ?? "mustard");
 
@@ -84,7 +97,7 @@ export function ToolsScreen() {
                     active ? "bg-mustard text-ink-on-accent" : "text-cream/70",
                   )}
                 >
-                  {active ? t(ui, "status_active") : t(ui, "status_soon")}
+                  {active ? (allowed ? t(ui, "status_active") : (isFa ? "عضویت لازم است" : "Membership required")) : itemPolicy?.status === "disabled" ? (isFa ? "موقتاً غیرفعال" : "Temporarily unavailable") : t(ui, "status_soon")}
                 </span>
               </div>
             );
@@ -118,11 +131,14 @@ export function ToolsScreen() {
                     />
                     {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : m.vertical}
                   </span>
-                  {active && (
+                  {active && allowed && (
                     <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-deep">
                       {t(ui, "status_active")}
                       <Arrow className="h-3.5 w-3.5" aria-hidden />
                     </span>
+                  )}
+                  {active && !allowed && (
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-ink-soft">{isFa ? itemPolicy.ctaFa || "BYTE LAB" : itemPolicy.ctaEn || "BYTE LAB"}</span>
                   )}
                 </div>
               </>
@@ -155,4 +171,9 @@ export function ToolsScreen() {
       </section>
     </div>
   );
+}
+
+function isAccessAllowed(actual: string, required: ClubTier): boolean {
+  const rank: Record<ClubTier, number> = { public: 0, club: 1, pro: 2 };
+  return actual in rank && rank[actual as ClubTier] >= rank[required];
 }

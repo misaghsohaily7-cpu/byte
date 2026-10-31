@@ -1,0 +1,6 @@
+ALTER TABLE "MembershipPlan"
+  ADD COLUMN "descriptionFa" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "descriptionEn" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "badgeFa" TEXT,
+  ADD COLUMN "badgeEn" TEXT,
+  ADD COLUMN "sortOrder" INTEGER NOT NULL DEFAULT 0;

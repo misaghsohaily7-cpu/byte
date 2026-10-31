@@ -9,7 +9,7 @@
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Save } from "lucide-react";
+import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import type { UserProfileRow } from "@/lib/repositories/users";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { normalizeHandleInput } from "@/lib/schemas/influencer";
+import { parseEditorialProfile, type EditorialProfile } from "@/lib/schemas/editorial-profile";
 
 export type VerticalOption = { id: string; nameFa: string; nameEn: string };
 
@@ -60,6 +61,7 @@ export function UserProfileEditClient({
   const [handle, setHandle] = useState(profile.instagramHandle ?? "");
   const [specialty, setSpecialty] = useState(profile.specialty ?? "");
   const [isVerified, setIsVerified] = useState(profile.isVerified);
+  const [resume, setResume] = useState<EditorialProfile>(() => parseEditorialProfile(profile.editorProfile));
 
   const [saving, setSaving] = useState(false);
 
@@ -98,6 +100,7 @@ export function UserProfileEditClient({
           instagramHandle: handle.trim().toLowerCase(),
           specialty: specialty || null,
           isVerified,
+          editorProfile: resume,
         }),
       });
       const payload = (await res.json().catch(() => ({}))) as {
@@ -126,7 +129,7 @@ export function UserProfileEditClient({
               : msg === "handle_conflict"
                 ? "That Instagram handle is already used by another account."
                 : msg === "invalid_input"
-                  ? "Check the fields (handle format / specialty)."
+                  ? "Check the profile fields, HTTPS links, handle format and specialty."
                   : "The profile was NOT saved — try again.",
         variant: "destructive",
       });
@@ -193,6 +196,47 @@ export function UserProfileEditClient({
             public page: <span dir="ltr">/writers/{slug}</span>
           </p>
         )}
+      </section>
+
+      {/* ---- editorial resume ---- */}
+      <section className="space-y-4 surface-raised p-4">
+        <div>
+          <h2 className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">EDITORIAL RESUME · PUBLIC</h2>
+          <p className="mt-2 max-w-3xl text-xs leading-6 text-ink-soft">این اطلاعات در صفحهٔ عمومی نویسنده نمایش داده می‌شود. ایمیل، شماره تماس و اطلاعات خصوصی را اینجا وارد نکنید. رزومه فقط با داشتن نشانی عمومی نویسنده (slug) قابل مشاهده است.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field label="Professional headline (FA)"><Input value={resume.headlineFa} onChange={(e) => setResume((v) => ({ ...v, headlineFa: e.target.value }))} dir="rtl" maxLength={140} /></Field>
+          <Field label="Professional headline (EN)"><Input value={resume.headlineEn} onChange={(e) => setResume((v) => ({ ...v, headlineEn: e.target.value }))} dir="ltr" maxLength={140} /></Field>
+          <Field label="Location (FA) · optional"><Input value={resume.locationFa} onChange={(e) => setResume((v) => ({ ...v, locationFa: e.target.value }))} dir="rtl" maxLength={80} /></Field>
+          <Field label="Location (EN) · optional"><Input value={resume.locationEn} onChange={(e) => setResume((v) => ({ ...v, locationEn: e.target.value }))} dir="ltr" maxLength={80} /></Field>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Field label="Expertise (FA)" hint="یک تخصص در هر خط · حداکثر ۱۲ مورد"><Textarea value={resume.expertiseFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, expertiseFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="rtl" rows={4} /></Field>
+          <Field label="Expertise (EN)" hint="One item per line · max 12"><Textarea value={resume.expertiseEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, expertiseEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="ltr" rows={4} /></Field>
+          <Field label="Experience / career highlights (FA)" hint="یک مورد در هر خط · حداکثر ۱۲ مورد"><Textarea value={resume.experienceFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, experienceFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="rtl" rows={5} /></Field>
+          <Field label="Experience / career highlights (EN)" hint="One item per line · max 12"><Textarea value={resume.experienceEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, experienceEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="ltr" rows={5} /></Field>
+          <Field label="Education & certifications (FA)" hint="یک مدرک یا گواهی در هر خط · حداکثر ۱۰ مورد"><Textarea value={resume.educationFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, educationFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="rtl" rows={4} /></Field>
+          <Field label="Education & certifications (EN)" hint="One degree or certification per line · max 10"><Textarea value={resume.educationEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, educationEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="ltr" rows={4} /></Field>
+          <Field label="Languages (FA)" hint="یک زبان در هر خط · حداکثر ۱۰ مورد"><Textarea value={resume.languagesFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, languagesFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="rtl" rows={3} /></Field>
+          <Field label="Languages (EN)" hint="One language per line · max 10"><Textarea value={resume.languagesEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, languagesEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="ltr" rows={3} /></Field>
+        </div>
+        <div className="space-y-3 border-t-2 border-line pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><h3 className="font-mono text-xs font-bold uppercase tracking-wider">Public links</h3><p className="mt-1 text-xs text-ink-soft">فقط نشانی امن HTTPS نمایش داده می‌شود؛ اطلاعات تماس خصوصی وارد نکنید.</p></div>
+            <Button type="button" variant="outline" onClick={() => setResume((v) => ({ ...v, socialLinks: [...v.socialLinks, { labelFa: "", labelEn: "", url: "" }].slice(0, 8) }))} disabled={resume.socialLinks.length >= 8} className="min-h-10 surface-raised-sm font-mono text-[10px] font-bold uppercase tracking-wider"><Plus className="me-2 h-4 w-4" aria-hidden /> Add link</Button>
+          </div>
+          <div className="space-y-2">
+            {resume.socialLinks.map((link, index) => (
+              <div key={index} className="grid gap-2 border-2 border-line p-3 sm:grid-cols-[1fr_1fr_minmax(180px,2fr)_auto] sm:items-end">
+                <Field label="Label (FA)"><Input value={link.labelFa} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, labelFa: e.target.value } : row) }))} dir="rtl" maxLength={40} /></Field>
+                <Field label="Label (EN)"><Input value={link.labelEn} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, labelEn: e.target.value } : row) }))} dir="ltr" maxLength={40} /></Field>
+                <Field label="HTTPS URL"><Input value={link.url} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, url: e.target.value } : row) }))} dir="ltr" placeholder="https://…" className="font-mono text-xs" /></Field>
+                <Button type="button" variant="outline" aria-label={"Remove link " + (index + 1)} onClick={() => setResume((v) => ({ ...v, socialLinks: v.socialLinks.filter((_, i) => i !== index) }))} className="h-10 w-10 border-2 border-ink p-0 text-brand-deep hover:bg-brand/10"><Trash2 className="h-4 w-4" aria-hidden /></Button>
+              </div>
+            ))}
+            {resume.socialLinks.length === 0 && <p className="border-2 border-dashed border-line px-3 py-4 text-xs text-ink-soft">No public links added.</p>}
+          </div>
+        </div>
       </section>
 
       {/* ---- influencer profile (I1) ---- */}

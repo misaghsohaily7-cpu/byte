@@ -144,6 +144,7 @@ export const RecipeLdFamilySchema = z.object({
   image: z.string().min(1),
   authorName: z.string().nullish(),
   authorUsername: z.string().nullish(),
+  authorSlug: z.string().nullish(),
   /** ISO strings — caller maps row.createdAt / row.updatedAt */
   datePublished: z.string().nullish(),
   dateModified: z.string().nullish(),
@@ -282,7 +283,7 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
       ? {
           "@type": "Person",
           name: f.authorUsername ? `@${f.authorUsername}` : f.authorName.trim(),
-          ...(f.authorUsername ? { url: `${base}/members/${encodeURIComponent(f.authorUsername)}` } : {}),
+          ...(f.authorSlug ? { url: `${base}/writers/${f.authorSlug}` } : f.authorUsername ? { url: `${base}/members/${encodeURIComponent(f.authorUsername)}` } : {}),
         }
       : { "@type": "Organization", name: "BYTE", url: base },
     datePublished: f.datePublished ?? undefined,
@@ -377,9 +378,9 @@ export function buildArticleJsonLd({ article, lang, baseUrl }: ArticleJsonLdInpu
           "@type": "Person",
           name: a.author.username ? `@${a.author.username}` : a.author.name,
           ...(a.author.title?.trim() ? { jobTitle: a.author.title.trim() } : {}),
-          ...(a.author.username
-            ? { url: `${base}/members/${encodeURIComponent(a.author.username)}` }
-            : a.author.slug ? { url: `${base}/writers/${a.author.slug}` } : {}),
+          ...(a.author.slug
+            ? { url: `${base}/writers/${a.author.slug}` }
+            : a.author.username ? { url: `${base}/members/${encodeURIComponent(a.author.username)}` } : {}),
         }
       : { "@type": "Organization", name: "BYTE" },
     publisher: { "@type": "Organization", name: "BYTE", url: base },

@@ -60,7 +60,11 @@ function validateEnv(): Env {
     }
   }
 
-  if (parsed.data.NODE_ENV === "production" && !parsed.data.ANALYTICS_SALT) {
+  // Analytics salt is runtime-only: it is read by the tracking API, not by static pages.
+  // Keep production runtime fail-fast while allowing a release build before the
+  // final host injects its runtime secrets.
+  const isNextProductionBuild = process.env.NEXT_PHASE === "phase-production-build";
+  if (parsed.data.NODE_ENV === "production" && !parsed.data.ANALYTICS_SALT && !isNextProductionBuild) {
     throw new Error("ANALYTICS_SALT is required in production");
   }
 

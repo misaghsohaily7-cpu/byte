@@ -76,6 +76,7 @@ export async function POST(request: Request) {
         planInterval: plan.interval,
         planAccessLevel: plan.accessLevel,
         periodDays,
+        entitlementSnapshot: plan.entitlementSnapshot,
       },
     });
     pendingOrderRef = payment.orderRef;
