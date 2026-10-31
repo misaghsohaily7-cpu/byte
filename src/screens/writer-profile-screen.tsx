@@ -53,7 +53,7 @@ export function WriterProfileScreen({ author }: { author: WriterViewModel }) {
       <section className="mx-auto w-full max-w-6xl px-4 pb-8 pt-4 sm:px-6 lg:px-8 lg:pb-12">
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(260px,0.78fr)_minmax(0,1.65fr)]">
           <aside className="surface-raised overflow-hidden border-s-4 border-brand-deep">
-            <div className="bg-ink px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-mustard">BYTE · EDITOR PROFILE</div>
+            <div dir="auto" className="bg-ink px-5 py-3 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-mustard">{isFa ? "پروفایل نویسنده · BYTE" : "BYTE · EDITOR PROFILE"}</div>
             <div className="p-5 sm:p-7">
               <div className="flex items-center gap-4 lg:flex-col lg:items-start">
                 {author.avatar ? <img src={author.avatar} alt={author.name} width={112} height={112} className="h-24 w-24 shrink-0 rounded-full border-2 border-ink object-cover shadow-hard sm:h-28 sm:w-28" /> : <span aria-hidden className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-mustard font-display text-4xl font-bold text-ink shadow-hard sm:h-28 sm:w-28">{author.name.slice(0, 1)}</span>}
@@ -71,7 +71,7 @@ export function WriterProfileScreen({ author }: { author: WriterViewModel }) {
 
           <div className="space-y-5">
             <section className="surface-raised p-5 sm:p-7" aria-labelledby="writer-about-heading">
-              <div className="flex items-center gap-2 text-brand-deep"><Sparkles className="h-4 w-4" aria-hidden /><p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em]">ABOUT THE EDITOR</p></div>
+              <div className="flex items-center gap-2 text-brand-deep"><Sparkles className="h-4 w-4" aria-hidden /><p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em]">{isFa ? "معرفی نویسنده" : "ABOUT THE EDITOR"}</p></div>
               <h2 id="writer-about-heading" className="mt-3 font-display text-xl font-bold">{isFa ? "دربارهٔ نویسنده" : "About"}</h2>
               {bio ? <p dir={isFa ? "rtl" : "ltr"} className="mt-3 whitespace-pre-line text-base leading-8 text-ink-soft">{bio}</p> : <p className="mt-3 text-sm leading-7 text-ink-soft">{isFa ? "این نویسنده محتوای آموزشی و دستورهای بایت را آماده می‌کند." : "This editor contributes recipes and editorial stories to BYTE."}</p>}
             </section>
