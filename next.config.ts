@@ -9,6 +9,7 @@ if (!Number.isInteger(buildCpus) || buildCpus < 1) {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: ["127.0.0.1"],
   // Bound prerender workers: each worker owns a database pool.
   experimental: {
     cpus: buildCpus,
