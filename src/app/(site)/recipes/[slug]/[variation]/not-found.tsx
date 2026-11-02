@@ -6,10 +6,11 @@ export const metadata: Metadata = { title: "روایت پیدا نشد" };
 export default function VariationNotFound() {
   return (
     <ContentNotFound
-      message="روایت پیدا نشد"
-      errCode="ERR_NO_VARIATION"
+      messageFa="روایت پیدا نشد"
+      messageEn="Variation not found"
       backHref="/recipes"
-      backLabel="همهٔ دستورها"
+      backLabelFa="همهٔ دستورها"
+      backLabelEn="All recipes"
     />
   );
 }

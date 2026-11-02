@@ -96,8 +96,12 @@ export function MeScreen() {
 
   /* -------- guard: bounce signed-out visitors to /login -------- */
   useEffect(() => {
-    if (status === "unauthenticated") router.push("/login");
-  }, [status, router]);
+    if (status === "unauthenticated") {
+      const query = searchParams.toString();
+      const requestedPath = pathname + (query ? "?" + query : "");
+      router.replace("/login?next=" + encodeURIComponent(requestedPath));
+    }
+  }, [status, router, pathname, searchParams]);
 
   /* -------- profile payload (counts + member since) -------- */
   const [me, setMe] = useState<MePayload | null>(null);

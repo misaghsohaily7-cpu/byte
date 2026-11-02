@@ -32,7 +32,7 @@ import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 export type AuthMode = "login" | "register";
 
 type FieldErrors = { name?: string; email?: string; identifier?: string; username?: string; password?: string };
-type ServerCode = "invalid_input" | "email_taken" | "username_taken" | "credentials" | "generic";
+type ServerCode = "invalid_input" | "email_taken" | "username_taken" | "credentials" | "rate_limited" | "email_unavailable" | "generic";
 
 /**
  * Errors are stored as UI-STRING KEYS (never rendered strings) so they
@@ -62,6 +62,10 @@ function codeToKey(code: ServerCode): string {
       return "err_username_taken";
     case "credentials":
       return "err_credentials";
+    case "rate_limited":
+      return "err_rate_limited";
+    case "email_unavailable":
+      return "err_email_unavailable";
     default:
       return "err_generic";
   }
@@ -174,6 +178,10 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                 ? "username_taken"
               : data?.error === "invalid_input"
                 ? "invalid_input"
+              : data?.error === "rate_limited"
+                ? "rate_limited"
+              : data?.error === "email_unavailable"
+                ? "email_unavailable"
                 : "generic";
           setFormErrorKey(code);
           setBusy(false);
@@ -367,7 +375,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                     dir="ltr"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t(c, "password_ph")}
+                    placeholder={mode === "register" ? t(c, "password_ph") : undefined}
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
                     aria-invalid={Boolean(errors.password)}
                     aria-describedby={errors.password ? "auth-password-err" : undefined}
@@ -483,10 +491,6 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
             </div>
           </div>
 
-          {/* module meta */}
-          <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-widest text-ink-soft/70">
-            BYTE.ID · CREDENTIALS.AUTH · JWT.SESSION
-          </p>
         </section>
         </div>
       </div>

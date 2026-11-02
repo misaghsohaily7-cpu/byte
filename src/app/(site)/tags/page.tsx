@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { TagsIndexScreen } from "@/screens/tags-index-screen";
 
 /**
@@ -22,5 +23,9 @@ export const metadata: Metadata = {
 };
 
 export default function TagsIndexPage() {
-  return <TagsIndexScreen />;
+  return (
+    <Suspense fallback={<div aria-busy="true" className="min-h-[45vh] flex-1 bg-cream" />}>
+      <TagsIndexScreen />
+    </Suspense>
+  );
 }

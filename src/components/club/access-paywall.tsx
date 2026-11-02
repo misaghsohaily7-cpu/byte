@@ -13,7 +13,7 @@ export function AccessPaywall({ level = "club", isFa }: { level?: ContentAccessL
         </span>
         <div>
           <p className="font-display text-xl font-bold">
-            {isFa ? (pro ? "محتوای بایت حرفه‌ای" : "محتوای بایت‌کلاب") : (pro ? "BYTE Pro content" : "BYTE Club content")}
+            {isFa ? (pro ? "محتوای BYTE STUDIO" : "محتوای BYTE LAB") : (pro ? "BYTE STUDIO content" : "BYTE LAB content")}
           </p>
           <p className="mt-2 leading-7 text-ink-soft">
             {isFa

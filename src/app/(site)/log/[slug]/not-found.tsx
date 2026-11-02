@@ -6,10 +6,11 @@ export const metadata: Metadata = { title: "یادداشت پیدا نشد" };
 export default function ArticleNotFound() {
   return (
     <ContentNotFound
-      message="یادداشت پیدا نشد"
-      errCode="ERR_NO_ARTICLE"
+      messageFa="یادداشت پیدا نشد"
+      messageEn="Article not found"
       backHref="/log"
-      backLabel="همهٔ یادداشت‌ها"
+      backLabelFa="همهٔ یادداشت‌ها"
+      backLabelEn="All articles"
     />
   );
 }

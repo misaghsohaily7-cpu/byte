@@ -29,4 +29,9 @@ describe("catalog paging controls", () => {
     expect(html).not.toContain('aria-label="Results pagination"');
     expect(renderToString(<CatalogPagination pagination={{ ...pagination, pageCount: 1 }} showPageSize={false} />)).toBe("");
   });
+  it("can render inline for pages with several independent result sections", () => {
+    const html = renderToString(<CatalogPagination pagination={pagination} sticky={false} />);
+    expect(html).not.toContain(" sticky ");
+    expect(html).toContain('aria-label="Results pagination"');
+  });
 });

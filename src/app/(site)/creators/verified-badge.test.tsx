@@ -1,6 +1,6 @@
 /**
- * verified-badge.test.tsx (I6) — the public "Verified Creator" badge shows
- * only for admin-verified (Level 3) creators.
+ * The public badge accurately describes the reviewed Instagram profile and
+ * appears only when BYTE has reviewed the submitted profile evidence.
  */
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -47,29 +47,29 @@ const render = (
     </ContentProvider>,
   ).replace(/<!-- -->/g, "");
 
-describe("I6 — public Verified Creator badge", () => {
-  it("17. shows the badge for an admin-verified creator", () => {
-    expect(render(true)).toContain("Verified Creator");
+describe("public Instagram review badge", () => {
+  it("shows the specific reviewed account status when BYTE reviewed it", () => {
+    expect(render(true)).toContain("حساب اینستاگرام بررسی‌شده توسط بایت");
   });
-  it("18. no badge for Level 1/2 (isVerified=false)", () => {
-    expect(render(false)).not.toContain("Verified Creator");
+  it("does not imply review when the profile was not reviewed", () => {
+    expect(render(false)).not.toContain("حساب اینستاگرام بررسی‌شده توسط بایت");
   });
 });
 
 describe("I7 — public referral tier badge", () => {
   it("25. shows the earned tier label; 'none' shows nothing", () => {
-    expect(render(false, "community_builder")).toContain("Community Builder");
-    expect(render(false, "platform_ambassador")).toContain("Platform Ambassador");
-    expect(render(false, "none")).not.toContain("Community Builder");
-    expect(render(false)).not.toContain("Top Creator");
+    expect(render(false, "community_builder")).toContain("سازندهٔ جامعه");
+    expect(render(false, "platform_ambassador")).toContain("سفیر پلتفرم");
+    expect(render(false, "none")).not.toContain("سازندهٔ جامعه");
+    expect(render(false)).not.toContain("سازندهٔ برتر");
   });
 });
 
 describe("I8 — public activity tier badge", () => {
   it("14/15/16/17. Silver/Gold/Platinum show; Bronze does not", () => {
-    expect(render(false, undefined, "silver")).toContain("Silver Creator");
-    expect(render(false, undefined, "gold")).toContain("Gold Creator");
-    expect(render(false, undefined, "platinum")).toContain("Platinum Creator");
-    expect(render(false, undefined, "bronze")).not.toContain("Bronze Creator");
+    expect(render(false, undefined, "silver")).toContain("نشان فعالیت: نقره‌ای");
+    expect(render(false, undefined, "gold")).toContain("نشان فعالیت: طلایی");
+    expect(render(false, undefined, "platinum")).toContain("نشان فعالیت: پلاتینیوم");
+    expect(render(false, undefined, "bronze")).not.toContain("نشان فعالیت: برنزی");
   });
 });

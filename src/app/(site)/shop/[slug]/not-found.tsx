@@ -6,10 +6,11 @@ export const metadata: Metadata = { title: "محصول پیدا نشد" };
 export default function ShopProductNotFound() {
   return (
     <ContentNotFound
-      message="این محصول پیدا نشد"
-      errCode="ERR_NO_PRODUCT"
+      messageFa="این محصول پیدا نشد"
+      messageEn="This product could not be found."
       backHref="/shop"
-      backLabel="بازگشت به قفسه"
+      backLabelFa="بازگشت به قفسه"
+      backLabelEn="Back to products"
     />
   );
 }

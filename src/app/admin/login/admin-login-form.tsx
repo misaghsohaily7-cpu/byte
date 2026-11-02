@@ -42,8 +42,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
   }
 
   return (
-    <div
-      dir="ltr"
+    <div lang="en" dir="ltr"
       className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-grotesk),sans-serif]"
     >
       <div className="w-full max-w-sm">
@@ -55,7 +54,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
         </div>
 
         {notice && (
-          <p role="status" className="border-2 border-mustard bg-mustard/20 p-2 font-mono text-xs text-crust">
+          <p role="status" lang="fa" dir="rtl" className="border-2 border-mustard bg-mustard/20 p-2 font-mono text-xs text-crust">
             {notice}
           </p>
         )}
@@ -108,13 +107,13 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
-            <p className="font-mono text-[10px] leading-relaxed text-ink-soft">
+            <p className="font-mono text-xs leading-relaxed text-ink-soft">
               Pasted values are trimmed automatically. Eye icon = read what you submit.
             </p>
             {/* R5a item 1 follow-up — shared reset flow (public retro page) */}
             <Link
               href="/forgot-password"
-              className="inline-block font-mono text-[10px] uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="inline-block font-mono text-xs uppercase tracking-widest text-ink-soft underline decoration-dotted underline-offset-4 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Forgot your password?
             </Link>

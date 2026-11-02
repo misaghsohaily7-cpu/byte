@@ -79,6 +79,7 @@ const STATIC_TITLES: Record<string, BilingualTitle> = {
   "/favorites": { fa: "علاقه‌مندی‌ها | BYTE", en: "FAVORITES | BYTE" },
   "/about": { fa: "درباره | BYTE", en: "WHAT IS BYTE? | BYTE" },
   "/contact": { fa: "تماس | BYTE", en: "PING BYTE | BYTE" },
+  "/partners": { fa: "همکاران بایت — BYTE Partners", en: "BYTE Partners" },
   "/login": { fa: "ورود | BYTE", en: "SIGN IN | BYTE" },
   "/register": { fa: "ثبت‌نام | BYTE", en: "REGISTER | BYTE" },
   "/forgot-password": { fa: "بازیابی رمز عبور | BYTE", en: "PASSWORD RECOVER | BYTE" },
@@ -90,6 +91,10 @@ const STATIC_TITLES: Record<string, BilingualTitle> = {
 
 /* Dynamic prefixes — shown until a detail screen publishes its entity. */
 const SECTION_TITLES: ReadonlyArray<readonly [string, BilingualTitle]> = [
+  ["/writers", { fa: "نویسندگان | BYTE", en: "WRITERS | BYTE" }],
+  ["/members", { fa: "پروفایل اعضا | BYTE", en: "MEMBER PROFILES | BYTE" }],
+  ["/creators", { fa: "سازندگان | BYTE", en: "CREATORS | BYTE" }],
+  ["/partners", { fa: "همکاران بایت — BYTE Partners", en: "BYTE Partners" }],
   ["/recipes", { fa: "دستورها | BYTE", en: "RECIPES | BYTE" }],
   ["/log", { fa: "لاگ | BYTE", en: "THE LOG | BYTE" }],
   ["/tags", { fa: "برچسب | BYTE", en: "TAG | BYTE" }],
@@ -99,13 +104,10 @@ const SECTION_TITLES: ReadonlyArray<readonly [string, BilingualTitle]> = [
   ["/tools", { fa: "آزمایشگاه بایت — BYTE LAB | BYTE", en: "THE LAB | BYTE" }],
 ];
 
-/* Unknown paths are 404s — same strings the not-found shell serves. */
-const FALLBACK: BilingualTitle = {
-  fa: "صفحه پیدا نشد | BYTE",
-  en: "THIS PAGE GOT EATEN. | BYTE",
-};
-
-function resolveTabTitle(pathname: string, lang: Lang): string {
+/* Unknown paths retain the route's server-rendered metadata. A prefix match
+   cannot prove that an arbitrary path is a 404, so not-found boundaries
+   publish their own title instead of guessing here. */
+function resolveTabTitle(pathname: string, lang: Lang): string | null {
   if (liveTitle) {
     const base = lang === "fa" ? liveTitle.fa : liveTitle.en;
     return `${base} | BYTE`;
@@ -116,7 +118,7 @@ function resolveTabTitle(pathname: string, lang: Lang): string {
     ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
   if (section) return lang === "fa" ? section[1].fa : section[1].en;
-  return lang === "fa" ? FALLBACK.fa : FALLBACK.en;
+  return null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -136,7 +138,7 @@ export function TabTitleSync() {
     if (!pathname) return;
     const apply = () => {
       const next = resolveTabTitle(pathname, lang);
-      if (document.title !== next) document.title = next;
+      if (next && document.title !== next) document.title = next;
     };
     apply();
     // Next.js re-commits route metadata after hydration (deferred metadata

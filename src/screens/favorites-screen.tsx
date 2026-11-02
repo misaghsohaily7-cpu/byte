@@ -47,7 +47,7 @@ export function FavoritesScreen() {
     ...saved.article.map((article) => ({ key: article.slug, type: "article" as const, card: <ArticleCard article={article} /> })),
   ];
   const visibleCards = type === "all" ? cards : cards.filter((item) => item.type === type);
-  const accountHref = status === "authenticated" ? "/me" : "/login?next=%2Fme";
+  const accountHref = status === "authenticated" ? "/me" : "/login?next=%2Ffavorites";
 
   function onClearAll() {
     clearAll();

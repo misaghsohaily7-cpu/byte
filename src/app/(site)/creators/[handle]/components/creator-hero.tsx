@@ -16,7 +16,7 @@ import { memberProfileHref } from "@/lib/username";
 
 /**
  * CREATOR HERO (I3) — the page's first impression, tuned for the Instagram
- * in-app browser: big avatar, verified badge, bilingual name, handle link,
+ * in-app browser: big avatar, reviewed-profile badge, bilingual name, handle link,
  * followers, specialty chip, both bios, and the PRIMARY "Follow on
  * Instagram" CTA (full-width on mobile).
  */
@@ -37,6 +37,14 @@ export function CreatorHero({
   const followers = formatFollowers(creator.instagramFollowers);
   const displayName = creator.name ?? `@${creator.instagramHandle}`;
   const instagramUrl = `https://instagram.com/${creator.instagramHandle}`;
+  const referralLabel = tier && tier !== "none"
+    ? isFa
+      ? ({ community_builder: "سازندهٔ جامعه", top_creator: "سازندهٔ برتر", platform_ambassador: "سفیر پلتفرم" } as const)[tier]
+      : TIER_LABEL[tier]
+    : "";
+  const activityLabel = isFa
+    ? ({ bronze: "برنزی", silver: "نقره‌ای", gold: "طلایی", platinum: "پلاتینیوم" } as const)[creator.activityTier as keyof typeof TIER_CONFIG]
+    : (isActivityTier(creator.activityTier) ? TIER_CONFIG[creator.activityTier].label : "");
 
   return (
     <section className="border-b-2 border-ink bg-cream">
@@ -61,18 +69,16 @@ export function CreatorHero({
             )}
             {creator.isVerified && (
               <BadgeCheck
-                aria-label="Verified creator"
+                aria-hidden="true"
                 className="absolute -bottom-1 end-0 h-7 w-7 rounded-full bg-cream text-brand sm:h-9 sm:w-9"
               />
             )}
           </div>
 
           <div className="min-w-0">
-            {creator.name && (
-              <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl" dir="rtl">
-                {creator.name}
-              </h1>
-            )}
+            <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl" dir="auto">
+              {displayName}
+            </h1>
             <p className="mt-1 flex flex-wrap items-center justify-center gap-2 font-mono text-xs text-ink-soft sm:justify-start">
               {creator.username && (
                 <Link href={memberProfileHref(creator.username)} dir="ltr" className="inline-flex min-h-[32px] items-center font-bold text-brand-deep underline decoration-dotted underline-offset-4 hover:text-brand">
@@ -91,7 +97,7 @@ export function CreatorHero({
               {followers && (
                 <>
                   <span aria-hidden>·</span>
-                  <span>{followers} followers</span>
+                  <span dir="ltr">{followers} {isFa ? "دنبال‌کننده" : "followers"}</span>
                 </>
               )}
               {vertical && (
@@ -99,20 +105,22 @@ export function CreatorHero({
                   {...color.data}
                   className={`inline-flex items-center gap-1 border-2 border-ink px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
                 >
+                  <span>{isFa ? "حوزهٔ اعلام‌شده:" : "SELF-REPORTED:"}</span>
                   {isFa ? vertical.name_fa : vertical.name_en}
                 </span>
               )}
             </p>
-            {/* I6 — admin-verified creators get the prominent public badge */}
+            {/* An admin review confirms the submitted Instagram profile, not a professional qualification. */}
             {showVerifiedBadge(creator.isVerified) && (
-              <span className="mt-2 inline-flex items-center gap-1 border-2 border-leaf-deep bg-leaf/15 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-leaf-deep">
-                ✓ Verified Creator
+              <span className="mt-2 inline-flex items-center gap-1 border-2 border-leaf-deep bg-leaf/15 px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-leaf-deep">
+                <BadgeCheck className="size-3.5" aria-hidden />
+                {isFa ? "حساب اینستاگرام بررسی‌شده توسط بایت" : "Instagram profile reviewed by BYTE"}
               </span>
             )}
             {/* I7 — referral tier badge */}
             {tier && tier !== "none" && (
               <span className="ms-2 mt-2 inline-flex items-center gap-1 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent">
-                🏆 {TIER_LABEL[tier]}
+                🏆 {isFa ? `سطح دعوت: ${referralLabel}` : `Invite tier: ${referralLabel}`}
               </span>
             )}
             {/* I8 — activity tier badge (bronze is the default → no badge) */}
@@ -120,7 +128,7 @@ export function CreatorHero({
               <span
                 className={`ms-2 mt-2 inline-flex items-center gap-1 border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest ${TIER_CONFIG[creator.activityTier].chip}`}
               >
-                {TIER_CONFIG[creator.activityTier].icon} {TIER_CONFIG[creator.activityTier].label}
+                {TIER_CONFIG[creator.activityTier].icon} {isFa ? `نشان فعالیت: ${activityLabel}` : `Activity badge: ${activityLabel}`}
               </span>
             )}
           </div>
@@ -135,7 +143,7 @@ export function CreatorHero({
               </p>
             )}
             {creator.bioEn && (
-              <p className="body-fa mx-auto max-w-[65ch] text-ink-soft sm:mx-0">{creator.bioEn}</p>
+              <p dir="ltr" className="body-fa mx-auto max-w-[65ch] text-ink-soft sm:mx-0">{creator.bioEn}</p>
             )}
           </div>
         )}
@@ -146,9 +154,9 @@ export function CreatorHero({
             href={instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-ink px-5 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
+            className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-ink px-5 font-mono text-xs font-bold tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
           >
-            <Instagram className="h-4 w-4" aria-hidden /> Follow on Instagram
+            <Instagram className="h-4 w-4" aria-hidden /> {isFa ? "دیدن صفحهٔ اینستاگرام" : "View Instagram profile"}
           </a>
           <a
             href="#recipes"
@@ -156,7 +164,7 @@ export function CreatorHero({
             className="flex min-h-[48px] items-center justify-center gap-2 surface-raised-sm px-5 font-mono text-xs font-bold uppercase tracking-widest transition-colors hover:bg-surface-dim"
           >
             <Utensils className="h-4 w-4" aria-hidden />
-            View all {toLatinDigits(recipeCount)} recipe{recipeCount === 1 ? "" : "s"}
+            {isFa ? `دیدن ${toLatinDigits(recipeCount)} دستور` : `View ${toLatinDigits(recipeCount)} recipe${recipeCount === 1 ? "" : "s"}`}
           </a>
         </div>
       </div>

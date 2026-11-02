@@ -42,7 +42,7 @@ function ResultRow({ hit }: { hit: SearchHit }) {
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 surface-raised p-4 hover-lift"
+      className="group flex min-w-0 w-full items-center gap-4 surface-raised p-4 hover-lift"
     >
       <span
         dir="ltr"
@@ -288,7 +288,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                           {localizeDigits(String(list.length).padStart(2, "0"), isFa ? "fa" : "en")}
                         </span>
                       </h2>
-                      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                      <div className="mt-4 grid min-w-0 gap-3 lg:grid-cols-2">
                         {list.map((hit) => (
                           <ResultRow key={`${hit.type}-${hit.slug}`} hit={hit} />
                         ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Instagram } from "lucide-react";
+import { useLanguage } from "@/context/language-context";
 
 import { formatFollowers } from "@/lib/creator-format";
 import type { CreatorPublic } from "../creator-types";
@@ -10,15 +11,16 @@ import type { CreatorPublic } from "../creator-types";
  * is the creator's primary platform, so it is the ONLY action here.
  */
 export function BottomCta({ creator }: { creator: CreatorPublic }) {
+  const { isFa } = useLanguage();
   const followers = formatFollowers(creator.instagramFollowers);
   const instagramUrl = `https://instagram.com/${creator.instagramHandle}`;
   return (
     <section className="border-t-2 border-ink bg-cream">
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-12 text-center sm:px-6">
         
-        <h2 dir="ltr" className="font-display text-2xl font-bold sm:text-3xl">Love these recipes?</h2>
-        <p dir="ltr" className="max-w-[50ch] text-ink-soft">
-          Follow{" "}
+        <h2 dir={isFa ? "rtl" : "ltr"} className="font-display text-2xl font-bold sm:text-3xl">{isFa ? "دستورهای بیشتر این سازنده" : "More from this creator"}</h2>
+        <p dir={isFa ? "rtl" : "ltr"} className="max-w-[50ch] text-ink-soft">
+          {isFa ? "برای دیدن محتوای تازه، صفحهٔ اینستاگرام " : "Follow "}
           <a
             href={instagramUrl}
             target="_blank"
@@ -27,15 +29,15 @@ export function BottomCta({ creator }: { creator: CreatorPublic }) {
           >
             @{creator.instagramHandle}
           </a>{" "}
-          on Instagram{followers ? ` (${followers})` : ""} for daily inspiration.
+          {isFa ? ` را دنبال کنید${followers ? ` (${followers} دنبال‌کننده)` : ""}.` : ` on Instagram${followers ? ` (${followers})` : ""} for updates.`}
         </p>
         <a
           href={instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-ink px-6 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
+          className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-ink px-6 font-mono text-xs font-bold tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
         >
-          <Instagram className="h-4 w-4" aria-hidden /> Follow on Instagram
+          <Instagram className="h-4 w-4" aria-hidden /> {isFa ? "دیدن صفحهٔ اینستاگرام" : "View Instagram profile"}
         </a>
       </div>
     </section>

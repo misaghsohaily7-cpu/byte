@@ -45,18 +45,39 @@ function intervalMonths(interval: string): number {
 }
 
 export function bestValuePlanId(plans: PlanView[]): string {
-  const priced = plans.filter((p) => p.canPurchase && p.priceAmount > 0 && Number.isFinite(p.priceAmount));
+  const priced = plans.filter((plan) => plan.canPurchase && displayPriceToman(plan) !== null);
   if (priced.length === 0) return "";
   let best = priced[0];
-  let bestPerMonth = best.priceAmount / intervalMonths(best.interval);
-  for (const p of priced) {
-    const perMonth = p.priceAmount / intervalMonths(p.interval);
+  let bestPerMonth = displayPriceToman(best)! / intervalMonths(best.interval);
+  for (const plan of priced) {
+    const priceToman = displayPriceToman(plan);
+    if (priceToman === null) continue;
+    const perMonth = priceToman / intervalMonths(plan.interval);
     if (perMonth < bestPerMonth) {
-      best = p;
+      best = plan;
       bestPerMonth = perMonth;
     }
   }
   return best.id;
+}
+
+function uniqueTierPlans(plans: PlanView[], level: "club" | "pro"): PlanView[] {
+  const order = (interval: string) => interval === "monthly" ? 0 : interval === "yearly" ? 1 : 2;
+  const candidates = plans
+    .filter((plan) => plan.accessLevel === level)
+    .sort((a, b) => {
+      if (Boolean(a.canPurchase) !== Boolean(b.canPurchase)) return a.canPurchase ? -1 : 1;
+      const aKnownPrice = displayPriceToman(a) !== null;
+      const bKnownPrice = displayPriceToman(b) !== null;
+      if (aKnownPrice !== bKnownPrice) return aKnownPrice ? -1 : 1;
+      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+      if (a.currency === b.currency && a.priceAmount !== b.priceAmount) return a.priceAmount - b.priceAmount;
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return a.id.localeCompare(b.id);
+    });
+  const byInterval = new Map<string, PlanView>();
+  for (const plan of candidates) if (!byInterval.has(plan.interval)) byInterval.set(plan.interval, plan);
+  return [...byInterval.values()].sort((a, b) => order(a.interval) - order(b.interval) || a.sortOrder - b.sortOrder);
 }
 
 export function ClubScreen({ plans }: { plans: PlanView[] }) {
@@ -195,7 +216,7 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
               <Link href="/recipes" className="pressable mt-6 inline-flex min-h-11 items-center justify-center border-2 border-ink bg-leaf px-4 py-2 text-center font-bold text-ink">{isFa ? "دیدن محتوای رایگان" : "Explore free content"}</Link>
             </article>
             {(["club", "pro"] as const).map((level) => {
-              const tierPlans = plans.filter((plan) => plan.accessLevel === level);
+              const tierPlans = uniqueTierPlans(plans, level);
               if (tierPlans.length === 0) return <ComingSoonTier key={`${level}-coming-soon`} level={level} isFa={isFa} />;
               return <PlanTierCard key={level} plans={tierPlans} isFa={isFa} ui={ui} bestValueId={bestValuePlanId(plans)} isMember={isMember} loading={loading} failed={failed} authed={status === "authenticated"} />;
             })}
@@ -210,6 +231,19 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
       </section>
     </div>
   );
+}
+
+function publicPlanName(plan: PlanView, isFa: boolean): string {
+  const raw = (isFa ? plan.nameFa : plan.nameEn).trim();
+  const normalized = raw.toLowerCase().replace(/[\u200c\u200d]/g, "").replace(/\s+/g, " ").split(/[·|]/, 1)[0].trim();
+  const compact = normalized.replace(/\s+/g, "");
+  if (plan.accessLevel === "club" && (!raw || ["byteclub", "club", "بایتکلاب", "بایتباشگاه"].includes(compact))) {
+    return isFa ? "آزمایشگاه بایت" : "BYTE LAB";
+  }
+  if (plan.accessLevel === "pro" && (!raw || ["bytepro", "pro", "بایتپرو", "بایتحرفه‌ای", "بایتحرفهای"].includes(compact))) {
+    return isFa ? "استودیوی بایت" : "BYTE STUDIO";
+  }
+  return raw;
 }
 
 function ComingSoonTier({ level, isFa }: { level: "club" | "pro"; isFa: boolean }) {
@@ -236,22 +270,27 @@ function PlanTierCard({ plans, isFa, ui, bestValueId, isMember, loading, failed,
   failed: boolean;
   authed: boolean;
 }) {
-  const preferred = plans.find((plan) => plan.interval === "yearly") ?? plans[0];
+  const preferred = plans.find((plan) => plan.interval === "monthly") ?? plans[0];
   const [selectedId, setSelectedId] = useState(preferred.id);
   const plan = plans.find((item) => item.id === selectedId) ?? preferred;
+  const priceToman = displayPriceToman(plan);
   const best = plan.id === bestValueId;
   const isStudio = plan.accessLevel === "pro";
   return (
     <article className={cn("relative flex flex-col border-2 border-ink p-6 shadow-hard", best ? "bg-cream" : "bg-surface")}>
       {best && <span dir={isFa ? "rtl" : "ltr"} className={cn("absolute -top-3 end-4 z-10 rotate-2 whitespace-nowrap border-2 border-ink bg-mustard px-3 py-1 text-center font-bold leading-5 text-ink-on-accent shadow-hard-sm", isFa ? "font-display text-xs" : "font-mono text-[10px] tracking-wider")}>{isFa ? ui.badge_best_fa : ui.badge_best_en}</span>}
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">{isStudio ? "BYTE STUDIO" : "BYTE LAB"}</p>
-      <h3 className="mt-2 font-display text-xl font-bold">{isFa ? plan.nameFa : plan.nameEn}</h3>
+      <h3 className="mt-2 font-display text-xl font-bold">{publicPlanName(plan, isFa)}</h3>
       {(isFa ? plan.descriptionFa : plan.descriptionEn) && <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? plan.descriptionFa : plan.descriptionEn}</p>}
       {(isFa ? plan.badgeFa : plan.badgeEn) && <p className="mt-3 w-fit border-2 border-ink bg-mustard px-2 py-1 font-mono text-[9px] font-bold uppercase text-ink-on-accent">{isFa ? plan.badgeFa : plan.badgeEn}</p>}
       <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label={isFa ? "دورهٔ عضویت" : "Membership period"}>
         {plans.map((option) => <button key={option.id} type="button" aria-pressed={option.id === plan.id} onClick={() => setSelectedId(option.id)} className={cn("pressable min-h-10 border-2 border-ink px-2 py-2 font-mono text-[10px] font-bold", option.id === plan.id ? "bg-mustard text-ink-on-accent shadow-hard-xs" : "bg-surface text-ink")}>{option.interval === "yearly" ? (isFa ? "۳۶۵ روز" : "365 days") : (isFa ? "۳۰ روز" : "30 days")}</button>)}
       </div>
-      <p dir="ltr" className="mt-4 font-mono text-2xl font-bold tracking-tight">{displayPriceToman(plan).toLocaleString(isFa ? "fa-IR" : "en-US")}<span className="ms-1.5 text-xs text-ink-soft">{isFa ? "تومان" : "Toman"}</span><span className="ms-1 text-xs font-bold uppercase text-brand-deep">{intervalSuffix(plan.interval, isFa, ui)}</span></p>
+      <p dir={isFa ? "rtl" : "ltr"} className="mt-4 font-mono text-2xl font-bold tracking-tight">
+        {priceToman === null
+          ? (isFa ? "قیمت اعلام نشده" : "Price not announced")
+          : <>{priceToman.toLocaleString(isFa ? "fa-IR" : "en-US")}<span className="ms-1.5 text-xs text-ink-soft">{isFa ? "تومان" : "Toman"}</span><span className="ms-1 text-xs font-bold uppercase text-brand-deep">{intervalSuffix(plan.interval, isFa, ui)}</span></>}
+      </p>
       <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">{(isFa ? plan.featuresFa : plan.featuresEn).map((feature, i) => <li key={i} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-brand" /><span className="text-start">{feature}</span></li>)}</ul>
       <div className="mt-6 border-t-2 border-line pt-4"><PlanCta best={best} isMember={isMember} loading={loading} failed={failed} plan={plan} isFa={isFa} ui={ui} authed={authed} /></div>
     </article>
@@ -355,8 +394,11 @@ function PlanCta({
   );
 }
 
-function displayPriceToman(plan: PlanView): number {
-  return plan.currency === "IRR" ? Math.round(plan.priceAmount / 10) : plan.priceAmount;
+function displayPriceToman(plan: PlanView): number | null {
+  if (!Number.isSafeInteger(plan.priceAmount) || plan.priceAmount <= 0) return null;
+  if (plan.currency === "IRT" || plan.currency === "TOMAN") return plan.priceAmount;
+  if (plan.currency === "IRR") return Math.round(plan.priceAmount / 10);
+  return null;
 }
 
 /** Shared labels for the /me card + club badge rows (kept colocated). */

@@ -17,6 +17,13 @@ import { cn } from "@/lib/utils";
 
 const ui = UI.payments as Bilingual & Record<string, string>;
 
+const STATUS_DESCRIPTION: Record<PaymentView["status"], string> = {
+  paid: "result_paid_sub",
+  pending: "result_pending_sub",
+  failed: "result_failed_sub",
+  cancelled: "result_cancelled_sub",
+};
+
 const STATUS_TONE: Record<string, string> = {
   paid: "bg-leaf-deep text-surface",
   cancelled: "bg-mustard text-ink-on-accent",
@@ -47,7 +54,7 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
           <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">
             {t(ui, "result_title")}
           </h1>
-          <p className="mt-4 max-w-[65ch] leading-7 text-ink-soft">{t(ui, "result_sub")}</p>
+          {payment && <p className="mt-4 max-w-[65ch] leading-7 text-ink-soft">{t(ui, STATUS_DESCRIPTION[payment.status])}</p>}
         </div>
       </section>
 
@@ -60,8 +67,9 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
               <p className="mt-5 font-display text-lg font-bold leading-relaxed">
                 {t(ui, "missing")}
               </p>
+              <p className="mt-3 text-sm leading-6 text-ink-soft">{t(ui, "missing_next")}</p>
               <RetroButton asChild tone="secondary" className="mt-6">
-                <Link href="/payments/mock/new">{t(ui, "back_console")}</Link>
+                <Link href="/me?tab=payments">{t(ui, "history")}</Link>
               </RetroButton>
             </div>
           ) : (
@@ -142,9 +150,9 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                     </Link>
                   </RetroButton>
                   <RetroButton asChild tone="secondary">
-                    <Link href="/payments/mock/new">
+                    <Link href="/me?tab=payments">
                       <ReceiptText className="me-2 h-4 w-4" aria-hidden />
-                      {t(ui, "back_console")}
+                      {t(ui, "history")}
                     </Link>
                   </RetroButton>
                 </div>

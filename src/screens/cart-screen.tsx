@@ -146,9 +146,9 @@ export function CartScreen() {
             {ui.kicker}
           </p>
           <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
-            {t(ui, "title_fa")}
+            {t(ui, "title")}
           </h1>
-          <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">{t(ui, "sub_fa")}</p>
+          <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">{t(ui, "sub")}</p>
           {lines.length > 0 && (
             <p dir="ltr" className="mt-3 inline-block surface-raised-sm px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest">
               {lines.reduce((s, l) => s + l.item.qty, 0)} {isFa ? ui.items_count_fa : ui.items_count_en}
@@ -165,7 +165,7 @@ export function CartScreen() {
             {lines.length === 0 ? (
               <div className="flex min-h-[280px] flex-col items-center justify-center border-2 border-dashed border-line bg-cream p-8 text-center">
                 <ShoppingBag className="h-8 w-8 text-ink-soft" aria-hidden />
-                <p className="mt-3 font-pixel text-[10px] leading-relaxed text-ink-soft">{ui.err_code}</p>
+
                 <p className="mt-3 max-w-[42ch] text-sm leading-6 text-ink-soft">
                   {isFa ? ui.empty_fa : ui.empty_en}
                 </p>
@@ -363,7 +363,7 @@ export function CartScreen() {
           <aside className="h-fit md:sticky md:top-24">
             <div className="border-2 border-ink bg-ink p-5 text-cream shadow-hard-lg">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
-                TOTAL.SYS
+                {isFa ? ui.summary_title_fa : ui.summary_title_en}
               </p>
               <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-cream/60">
                 {t(ui, "subtotal_fa")}

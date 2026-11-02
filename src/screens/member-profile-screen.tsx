@@ -1,11 +1,18 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/context/language-context";
 import type { PublicMemberProfile } from "@/lib/repositories/usernames";
+import { setLiveTabTitle } from "@/components/system/tab-title";
 
 export function MemberProfileScreen({ member }: { member: PublicMemberProfile }) {
   const { isFa } = useLanguage();
+  const browserTitle = member.name?.trim() || `@${member.username}`;
+  useEffect(() => {
+    setLiveTabTitle({ fa: browserTitle, en: browserTitle });
+    return () => setLiveTabTitle(null);
+  }, [browserTitle]);
   const recipes = member.recipes;
   const articles = member.articles;
 
@@ -41,7 +48,7 @@ export function MemberProfileScreen({ member }: { member: PublicMemberProfile })
         <div className="mx-auto grid w-full max-w-4xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:py-10">
           <div>
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">{isFa ? "دستورهای منتشرشده" : "Published recipes"} <span dir="ltr">({recipes.length})</span></h2>
-            {recipes.length === 0 ? <p className="mt-4 font-mono text-xs text-ink-soft">—</p> : (
+            {recipes.length === 0 ? <div className="mt-4 border-2 border-dashed border-line bg-surface px-4 py-5"><p className="text-sm leading-6 text-ink-soft">{isFa ? "هنوز دستور عمومی برای نمایش در این پروفایل منتشر نشده است." : "No public recipes are available on this profile yet."}</p><Link href="/recipes" className="mt-3 inline-flex min-h-10 items-center font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep underline underline-offset-4">{isFa ? "رفتن به دستورها" : "Browse recipes"}</Link></div> : (
               <ul className="mt-4 space-y-2">{recipes.map((recipe) => (
                 <li key={recipe.slug}><Link href={`/recipes/${recipe.slug}`} className="block min-h-12 surface-raised-sm px-3 py-3 text-sm font-semibold hover:bg-surface-dim">
                   {isFa ? recipe.titleFa : recipe.titleEn}
@@ -51,7 +58,7 @@ export function MemberProfileScreen({ member }: { member: PublicMemberProfile })
           </div>
           <div>
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">{isFa ? "مقاله‌های منتشرشده" : "Published articles"} <span dir="ltr">({articles.length})</span></h2>
-            {articles.length === 0 ? <p className="mt-4 font-mono text-xs text-ink-soft">—</p> : (
+            {articles.length === 0 ? <div className="mt-4 border-2 border-dashed border-line bg-surface px-4 py-5"><p className="text-sm leading-6 text-ink-soft">{isFa ? "هنوز مقالهٔ عمومی برای نمایش در این پروفایل منتشر نشده است." : "No public articles are available on this profile yet."}</p><Link href="/log" className="mt-3 inline-flex min-h-10 items-center font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep underline underline-offset-4">{isFa ? "رفتن به یادداشت‌ها" : "Browse articles"}</Link></div> : (
               <ul className="mt-4 space-y-2">{articles.map((article) => (
                 <li key={article.slug}><Link href={`/log/${article.slug}`} className="block min-h-12 surface-raised-sm px-3 py-3 text-sm font-semibold hover:bg-surface-dim">
                   {isFa ? article.titleFa : article.titleEn}

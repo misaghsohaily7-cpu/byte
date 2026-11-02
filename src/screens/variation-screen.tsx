@@ -195,8 +195,8 @@ export function VariationScreen({
     ? "نکته‌های اعضای بایت‌کلاب دربارهٔ تکنیک‌ها، خطاهای رایج و جزئیات تخصصی این حوزه."
     : "Member-only notes on techniques, common pitfalls and the details of this field.";
   const lockedProNotes = isFa
-    ? `این یادداشت‌های تخصصی دنیای ${vertical?.name_fa || "این دستور"} فقط برای اعضای بایت‌کلاب در دسترس است. با عضویت بازش کن.`
-    : `These professional notes for ${proNoteRole.en} cover ${vertical?.name_en || "this recipe"} and are available to BYTE CLUB members. Unlock them with a membership.`;
+    ? `این یادداشت‌های تخصصی دنیای ${vertical?.name_fa || "این دستور"} فقط برای اعضای BYTE STUDIO در دسترس است. با عضویت بازش کن.`
+    : `These professional notes for ${proNoteRole.en} cover ${vertical?.name_en || "this recipe"} and are available to BYTE STUDIO members. Unlock them with a membership.`;
 
   /* live tab title — flips with the language toggle (server metadata stays FA) */
   useEffect(() => {
@@ -239,7 +239,7 @@ export function VariationScreen({
   if (recipe.content_locked || variation.content_locked) {
     return (
       <div className="flex flex-1 flex-col">
-        <Breadcrumbs items={[
+        <Breadcrumbs className="no-print" items={[
           { label: isFa ? recipesUi.title_fa : recipesUi.title_en, to: "/recipes" },
           { label: isFa ? recipe.title_fa : recipe.title_en, to: `/recipes/${recipe.slug}` },
           { label: isFa ? variation.name_fa : variation.name_en },
@@ -371,8 +371,7 @@ export function VariationScreen({
         </p>
       </div>
 
-      <Breadcrumbs
-        items={[
+      <Breadcrumbs className="no-print" items={[
           { label: isFa ? recipesUi.title_fa : recipesUi.title_en, to: "/recipes" },
           { label: isFa ? recipe.title_fa : recipe.title_en, to: `/recipes/${recipe.slug}` },
           { label: isFa ? variation.name_fa : variation.name_en },
@@ -823,7 +822,7 @@ export function VariationScreen({
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <LockedBlock text={isFa ? block.text_fa : block.text_en} />
+                        <LockedBlock text={isFa ? block.text_fa : block.text_en} level={block.access_level ?? "club"} />
                       </div>
                     </div>
                   </li>
@@ -870,7 +869,7 @@ export function VariationScreen({
           </section>
         )}
 
-      {/* ---------------- PRO NOTES (BYTE CLUB, R5b Phase 3) ----------------
+      {/* ---------------- PRO NOTES (BYTE STUDIO, R5b Phase 3) ----------------
           Rendered ONLY while gating is ON: members see the baker's notes,
           locked viewers see a server-sanitized lock block, gating OFF
           renders NOTHING here (pre-Club pages, byte for byte). */}
@@ -890,7 +889,7 @@ export function VariationScreen({
             {variation.pro_notes ? (
               <div className="mt-8 max-w-3xl surface-raised-sm p-5 sm:p-6">
                 <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
-                  PRO
+                  STUDIO
                 </span>
                 <p className="mt-4 whitespace-pre-line leading-8 text-ink">
                   {isFa
@@ -903,6 +902,7 @@ export function VariationScreen({
                 <LockedBlock
                   variant="panel"
                   text={lockedProNotes}
+                  level="pro"
                 />
               </div>
             )}
@@ -910,7 +910,9 @@ export function VariationScreen({
         </section>
       )}
 
-      <RecipeRelatedSections recipe={recipe} variation={variation} />
+      <div className="no-print">
+        <RecipeRelatedSections recipe={recipe} variation={variation} />
+      </div>
 
       {/* ---------------- prev / next variation ---------------- */}
       {hasNav && (
@@ -944,7 +946,9 @@ export function VariationScreen({
       )}
 
       {/* ---------------- comments (R5a item 4) ---------------- */}
-      <CommentsSection contentType="variation" contentId={variation.id} />
+      <div className="no-print">
+        <CommentsSection contentType="variation" contentId={variation.id} />
+      </div>
     </div>
   );
 }

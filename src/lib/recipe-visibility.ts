@@ -1,8 +1,8 @@
 import type { Article, ContentAccessLevel, RecipeFamily, Variation } from "@/data/types";
 
 export const LOCKED_STEP_TEXT = {
-  fa: "این بخش برای اعضای بایت‌کلاب در دسترس است.",
-  en: "This section is locked and available to BYTE Club members.",
+  fa: "این بخش برای اعضای BYTE LAB در دسترس است.",
+  en: "This section is available to BYTE LAB members.",
 } as const;
 
 const rank: Record<ContentAccessLevel, number> = { public: 0, club: 1, pro: 2 };
@@ -13,8 +13,8 @@ export function canAccess(required: ContentAccessLevel | undefined, actual: Cont
 
 function lockStep(required: ContentAccessLevel): Variation["steps"][number] {
   return {
-    text_fa: required === "pro" ? "این بخش برای اعضای بایت حرفه‌ای در دسترس است." : LOCKED_STEP_TEXT.fa,
-    text_en: required === "pro" ? "This section is available to BYTE Pro members." : LOCKED_STEP_TEXT.en,
+    text_fa: required === "pro" ? "این بخش برای اعضای BYTE STUDIO در دسترس است." : LOCKED_STEP_TEXT.fa,
+    text_en: required === "pro" ? "This section is available to BYTE STUDIO members." : LOCKED_STEP_TEXT.en,
     locked: true,
     ...(required === "club" ? { is_pro_tip: true } : {}),
     access_level: required,

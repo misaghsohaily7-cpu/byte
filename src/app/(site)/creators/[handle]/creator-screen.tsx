@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useLanguage } from "@/context/language-context";
 import { type RecipeFamily, useContent } from "@/data/client";
@@ -17,6 +17,7 @@ import { CreatorRecipes } from "./components/creator-recipes";
 import { BottomCta } from "./components/bottom-cta";
 import type { ReferralTier } from "@/lib/referral/referral-tiers";
 import type { CreatorPublic } from "./creator-types";
+import { setLiveTabTitle } from "@/components/system/tab-title";
 
 const PAGE_SIZE = 12;
 type ScreenSort = "newest" | "az" | Extract<RecipeSort, "calories" | "calories-desc">;
@@ -40,6 +41,11 @@ export function CreatorScreen({
 }) {
   const { getVertical } = useContent();
   const { isFa } = useLanguage();
+  const browserTitle = creator.name ?? `@${creator.instagramHandle}`;
+  useEffect(() => {
+    setLiveTabTitle({ fa: browserTitle, en: browserTitle });
+    return () => setLiveTabTitle(null);
+  }, [browserTitle]);
   const [vertical, setVertical] = useState<string>("all");
   const [sort, setSort] = useState<ScreenSort>("newest");
   const [page, setPage] = useState(1);
@@ -94,11 +100,11 @@ export function CreatorScreen({
       <section id="recipes" className="mx-auto w-full max-w-5xl scroll-mt-20 px-4 py-10 sm:px-6">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 dir="ltr" className="font-display text-2xl font-bold">
-              Recipes by {creator.name ?? `@${creator.instagramHandle}`}
+            <h2 dir={isFa ? "rtl" : "ltr"} className="font-display text-2xl font-bold">
+              {isFa ? `دستورهای ${creator.name ?? `@${creator.instagramHandle}`}` : `Recipes by ${creator.name ?? `@${creator.instagramHandle}`}`}
             </h2>
-            <p dir="ltr" className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-              {String(filtered.length).padStart(2, "0")} published
+            <p dir={isFa ? "rtl" : "ltr"} className="font-mono text-[10px] tracking-widest text-ink-soft">
+              {String(filtered.length).padStart(2, "0")} {isFa ? "دستور منتشرشده" : "published"}
             </p>
           </div>
 

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { UI, getTagBySlug, getTaggables, getTags } from "@/data";
 import { TagsScreen } from "@/screens/tags-screen";
@@ -80,7 +81,9 @@ export default async function TagPage({
       {collectionLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionLd) }} />
       )}
-      <TagsScreen slug={slug} />
+      <Suspense fallback={<div aria-busy="true" className="min-h-[55vh] flex-1 bg-cream" />}>
+        <TagsScreen slug={slug} />
+      </Suspense>
     </>
   );
 }

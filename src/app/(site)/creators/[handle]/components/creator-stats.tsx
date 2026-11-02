@@ -54,15 +54,15 @@ export function CreatorStats({
   const vertical = creator.specialty ? getVertical(creator.specialty) : undefined;
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const followers = formatFollowers(creator.instagramFollowers);
-  const specialtyLabel = vertical ? (isFa ? vertical.name_fa : vertical.name_en) : "—";
+  const specialtyLabel = vertical ? (isFa ? vertical.name_fa : vertical.name_en) : (isFa ? "اعلام نشده" : "Not provided");
 
   return (
-    <section aria-label="Creator stats" className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
+    <section aria-label={isFa ? "اطلاعات سازنده" : "Creator information"} className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatCard icon={Utensils} label="Recipes" value={String(recipeCount).padStart(2, "0")} />
-        <StatCard icon={Users} label="Followers" value={followers ?? "—"} />
+        <StatCard icon={Utensils} label={isFa ? "دستورهای منتشرشده" : "Published recipes"} value={String(recipeCount).padStart(2, "0")} />
+        {followers && <StatCard icon={Users} label={isFa ? "دنبال‌کننده‌ها" : "Followers"} value={followers} />}
         <div className="col-span-2 lg:col-span-1" {...(vertical ? color.data : {})}>
-          <StatCard icon={Tags} label="Specialty" value={specialtyLabel} accent />
+          <StatCard icon={Tags} label={isFa ? "حوزهٔ اعلام‌شده" : "Self-reported specialty"} value={specialtyLabel} accent />
         </div>
       </div>
     </section>

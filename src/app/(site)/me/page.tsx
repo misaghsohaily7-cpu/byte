@@ -26,9 +26,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function MePage() {
+export default async function MePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const session = await getServerSession(authOptions).catch(() => null);
-  if (!session?.user) redirect("/login");
+  if (!session?.user) {
+    const { tab } = await searchParams;
+    const requestedTab = Array.isArray(tab) ? tab[0] : tab;
+    const returnPath = requestedTab && ["formulas", "comments", "payments"].includes(requestedTab)
+      ? `/me?tab=${encodeURIComponent(requestedTab)}`
+      : "/me";
+    redirect(`/login?next=${encodeURIComponent(returnPath)}`);
+  }
 
   return (
     <Suspense

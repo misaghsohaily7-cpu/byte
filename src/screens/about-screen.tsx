@@ -3,7 +3,7 @@
 /**
  * /about — the BYTE origin story (R2: real server route — metadata lives in the page).
  * Editorial-retro layout: hero with pixel CRUMB · MANIFESTO (4 principles) ·
- * STATS.SYS live content counters (data layer) · BUILD.LOG step timeline ·
+ * live content counters · practical starting points ·
  * KEYS.SYS keyboard shortcuts · CTA keys to recipes/log.
  */
 
@@ -13,25 +13,13 @@ import { UI, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
-import { cn } from "@/lib/utils";
-
-/** The 8-step build order — mirrored from worklog.md, status: steps 1–7 done. */
-const BUILD_STEPS = [
-  { n: "01", key: "s1", done: true },
-  { n: "02", key: "s2", done: true },
-  { n: "03", key: "s3", done: true },
-  { n: "04", key: "s4", done: true },
-  { n: "05", key: "s5", done: true },
-  { n: "06", key: "s6", done: true },
-  { n: "07", key: "s7", done: true },
-  { n: "08", key: "s8", done: true },
-] as const;
+import { ArrowUpLeft, ArrowUpRight, BookOpen, Calculator, NotebookPen } from "lucide-react";
 
 const MANIFESTO = ["m1", "m2", "m3", "m4"] as const;
 
 export function AboutScreen() {
   const { getDataStats } = useContent();
-  const { t } = useLanguage();
+  const { t, isFa } = useLanguage();
   const ui = UI.about as Record<string, string>;
   const stats = getDataStats();
 
@@ -41,6 +29,7 @@ export function AboutScreen() {
     { label: t(ui, "stat_articles"), value: stats.articles },
     { label: t(ui, "stat_worlds"), value: stats.worlds },
   ];
+  const DirectionalArrow = isFa ? ArrowUpLeft : ArrowUpRight;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -129,14 +118,10 @@ export function AboutScreen() {
               </div>
             ))}
           </dl>
-          <p className="mt-4 font-mono text-[10px] tracking-widest text-cream/50" dir="ltr">
-            <span className="text-mustard">$</span> stats --live --from=src/data{" "}
-            <span className="inline-block h-3 w-1.5 animate-blink bg-mustard align-middle" />
-          </p>
         </div>
       </section>
 
-      {/* ---------------- build log timeline ---------------- */}
+      {/* ---------------- useful starting points ---------------- */}
       <section aria-label={t(ui, "build_title")} className="border-b-2 border-ink bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
@@ -147,34 +132,22 @@ export function AboutScreen() {
           </h2>
           <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">{t(ui, "build_sub")}</p>
 
-          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {BUILD_STEPS.map((step) => (
-              <li
-                key={step.n}
-                className={cn(
-                  "relative border-2 border-ink bg-surface p-4 shadow-hard-sm",
-                  !step.done && "bg-surface-dim",
-                )}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold tracking-widest text-ink-soft" dir="ltr">
-                    STEP_{step.n}
-                  </span>
-                  <span
-                    className={cn(
-                      "border px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-widest",
-                      step.done
-                        ? "border-leaf-deep bg-leaf-deep text-surface"
-                        : "border-ink bg-mustard text-ink-on-accent",
-                    )}
-                  >
-                    {step.done ? t(ui, "step_done") : t(ui, "step_active")}
-                  </span>
-                </div>
-                <p className="mt-3 text-sm font-bold leading-6">{t(ui, step.key)}</p>
-              </li>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {[
+              { href: "/recipes", icon: BookOpen, title: t(ui, "start_recipes"), text: t(ui, "start_recipes_text") },
+              { href: "/tools", icon: Calculator, title: t(ui, "start_tools"), text: t(ui, "start_tools_text") },
+              { href: "/log", icon: NotebookPen, title: t(ui, "start_log"), text: t(ui, "start_log_text") },
+            ].map(({ href, icon: Icon, title, text }) => (
+              <Link key={href} href={href} className="group flex min-h-36 items-start gap-4 border-2 border-ink bg-surface p-5 shadow-hard-sm transition-transform hover:-translate-y-1 hover:shadow-hard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                <span className="flex size-11 shrink-0 items-center justify-center border-2 border-ink bg-mustard text-ink"><Icon className="size-5" aria-hidden /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-lg font-bold">{title}</span>
+                  <span className="mt-1 block text-sm leading-6 text-ink-soft">{text}</span>
+                </span>
+                <DirectionalArrow className="mt-1 size-4 shrink-0 text-brand-deep transition-transform group-hover:-translate-y-1" aria-hidden />
+              </Link>
             ))}
-          </ol>
+          </div>
         </div>
       </section>
 

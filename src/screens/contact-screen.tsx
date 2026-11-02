@@ -2,10 +2,8 @@
 
 /**
  * /contact — PING.BYTE (R2: real server route — metadata lives in the page;
- * this screen stays the client half: form state, validation, toasts).
- * Channels grid (real mailto + demo social keys) · PING.SYS demo form with
- * inline validation + fake async + toast · META.SYS side panel.
- * No backend per spec — the form honestly says so.
+ * this screen stays the client half: form state and validation).
+ * The email form creates a mailto draft; it does not claim BYTE received it.
  * R5a item 2: ?product=slug (from the pantry detail CTA) prefills the
  * message with an honest order intent — the chip is clearable and the
  * prefill never clobbers typed text.
@@ -13,17 +11,15 @@
 
 import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Instagram, Mail, Package, Twitter, X, Youtube } from "lucide-react";
+import { ArrowLeft, ArrowRight, Mail, Package, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product, useContent } from "@/data/client";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
-import { SpecBadge } from "@/components/retro/spec-badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 const EMAIL_TO = "hello@byte.food";
@@ -35,7 +31,6 @@ export function ContactScreen() {
   const { getProductBySlug } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.contact as Record<string, string>;
-  const { toast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -43,8 +38,7 @@ export function ContactScreen() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [errors, setErrors] = useState<Errors>({});
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [draftPrepared, setDraftPrepared] = useState(false);
 
   /* ---- order prefill (?product=slug from /shop/:slug CTA) ----
      Derived during RENDER (no effect-setState): the chip is a pure
@@ -85,6 +79,7 @@ export function ContactScreen() {
     if (!name.trim()) next.name = t(ui, "form_err_name");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = t(ui, "form_err_email");
     if (message.trim().length < 10) next.message = t(ui, "form_err_message");
+    else if (message.trim().length > MESSAGE_MAX) next.message = t(ui, "form_err_message_long");
     return next;
   }
 
@@ -94,34 +89,11 @@ export function ContactScreen() {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
-    setSending(true);
-    // demo pipeline: no backend per spec — pretend to ping, then clear.
-    window.setTimeout(() => {
-      setSending(false);
-      setSent(true);
-      toast({ description: t(ui, "form_ok") });
-      setName("");
-      setEmail("");
-      setMessage("");
-      window.setTimeout(() => setSent(false), 2500);
-    }, 600);
+    const subject = encodeURIComponent("PING // BYTE");
+    const body = encodeURIComponent(`${name.trim()} <${email.trim()}>\n\n${message.trim()}`);
+    window.location.href = `mailto:${EMAIL_TO}?subject=${subject}&body=${body}`;
+    setDraftPrepared(true);
   }
-
-  function socialPing(label: string) {
-    toast({ description: `${label} — ${t(ui, "social_soon")}` });
-  }
-
-  const socials = [
-    { id: "instagram", icon: Instagram },
-    { id: "twitter", icon: Twitter },
-    { id: "youtube", icon: Youtube },
-  ] as const;
-
-  const metaRows = [
-    { value: ui.reply_value, label: t(ui, "reply_label") },
-    { value: ui.lang_value, label: t(ui, "lang_label") },
-    { value: ui.tz_value, label: t(ui, "tz_label") },
-  ];
 
   return (
     <div className="flex flex-1 flex-col">
@@ -139,11 +111,6 @@ export function ContactScreen() {
           <p className="mt-5 max-w-[62ch] text-base leading-8 text-ink-soft sm:text-lg sm:leading-9">
             {t(ui, "sub")}
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {metaRows.map((row) => (
-              <SpecBadge key={row.label} label={row.label} value={row.value} />
-            ))}
-          </div>
         </div>
       </section>
 
@@ -157,7 +124,7 @@ export function ContactScreen() {
             {t(ui, "channels_title")}
           </h2>
 
-          <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-7 max-w-xl">
             {/* email — the real channel */}
             <a
               href={`mailto:${EMAIL_TO}?subject=${encodeURIComponent("PING // BYTE")}`}
@@ -183,41 +150,13 @@ export function ContactScreen() {
               />
             </a>
 
-            {/* socials — demo keys */}
-            {socials.map(({ id, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => socialPing(t(ui, `social_${id}`))}
-                className="group flex cursor-pointer flex-col border-2 border-ink bg-cream p-5 text-start shadow-hard hover-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                <span
-                  aria-hidden
-                  className="inline-flex h-10 w-10 items-center justify-center border-2 border-ink bg-surface"
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="mt-4 font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
-                  @BYTE
-                </span>
-                <span className="mt-1 font-display text-sm font-bold">
-                  {t(ui, `social_${id}`)}
-                </span>
-                <span
-                  aria-hidden
-                  className="mt-auto self-end font-mono text-[9px] tracking-widest text-ink-soft/60"
-                >
-                  DEMO.SYS
-                </span>
-              </button>
-            ))}
           </div>
         </div>
       </section>
 
       {/* ---------------- ping form + meta panel ---------------- */}
       <section aria-label={t(ui, "form_title")} className="bg-cream">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-[1fr_280px]">
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_220px]">
           <div className="min-w-0">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.form_kicker}
@@ -335,20 +274,9 @@ export function ContactScreen() {
                 <RetroButton
                   type="submit"
                   tone="primary"
-                  disabled={sending}
                   className="font-mono text-xs"
                 >
-                  {sending ? (
-                    <span className="inline-flex items-center gap-2">
-                      {t(ui, "form_sending")}
-                      <span aria-hidden className="inline-block h-3 w-1.5 animate-blink bg-surface" />
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-2">
-                      {sent ? <Check className="h-4 w-4" aria-hidden /> : null}
-                      {t(ui, "form_send")}
-                    </span>
-                  )}
+                  {t(ui, "form_send")}
                 </RetroButton>
                 <RetroButton
                   type="button"
@@ -360,6 +288,7 @@ export function ContactScreen() {
                     setMessage("");
                     setErrors({});
                     setMessageDirty(false);
+                    setDraftPrepared(false);
                   }}
                 >
                   {t(ui, "form_reset")}
@@ -369,32 +298,16 @@ export function ContactScreen() {
               <p className="border-2 border-dashed border-ink/30 bg-surface px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                 {t(ui, "form_demo_note")}
               </p>
+              {draftPrepared && (
+                <p role="status" aria-live="polite" className="border-2 border-leaf-deep bg-leaf/15 px-3 py-2 text-sm font-semibold text-ink">
+                  {t(ui, "form_ok")}
+                </p>
+              )}
             </form>
           </div>
 
-          {/* meta side panel */}
-          <aside className="no-print lg:sticky lg:top-24 lg:self-start">
-            <div className="border-2 border-ink bg-ink p-5 text-cream shadow-hard-lg">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
-                {ui.meta_kicker}
-              </p>
-              <dl className="mt-4 space-y-3">
-                {metaRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="flex items-baseline justify-between gap-3 border-b border-cream/15 pb-2 last:border-0 last:pb-0"
-                  >
-                    <dt className="font-mono text-[10px] uppercase tracking-widest text-cream/60">
-                      {row.label}
-                    </dt>
-                    <dd dir="ltr" className="font-mono text-sm font-bold text-mustard">
-                      {row.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-            <div aria-hidden className="mt-6 hidden justify-center lg:flex">
+          <aside aria-hidden className="no-print hidden items-start justify-center pt-12 lg:flex">
+            <div className="border-2 border-ink bg-ink p-8 shadow-hard-lg">
               <PixelCrumb size={96} />
             </div>
           </aside>

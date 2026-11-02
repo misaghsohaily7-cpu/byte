@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { RetroButton } from "@/components/retro/retro-button";
 import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 
-type ErrorCode = "invalid_input" | "username_taken" | "network" | null;
+type ErrorCode = "invalid_input" | "username_taken" | "session_expired" | "server" | "network" | null;
 
 export function CompleteUsernameScreen() {
   const { isFa } = useLanguage();
@@ -49,7 +49,10 @@ export function CompleteUsernameScreen() {
       });
       const payload = (await response.json().catch(() => ({}))) as { username?: string; error?: string };
       if (!response.ok || !payload.username) {
-        setError(payload.error === "username_taken" ? "username_taken" : "invalid_input");
+        if (payload.error === "username_taken") setError("username_taken");
+        else if (payload.error === "session_expired" || payload.error === "unauthorized" || response.status === 401) setError("session_expired");
+        else if (payload.error === "invalid_input" || response.status === 400) setError("invalid_input");
+        else setError("server");
         return;
       }
       await update({ username: payload.username });
@@ -72,6 +75,8 @@ export function CompleteUsernameScreen() {
         saving: "در حال ذخیره…",
         invalid: "نام کاربری باید ۳ تا ۳۰ نویسه و شامل حروف انگلیسی کوچک، عدد یا زیرخط باشد.",
         taken: "این نام کاربری قبلاً انتخاب شده است.",
+        sessionExpired: "نشستت منقضی شده است. دوباره وارد شو و ادامه بده.",
+        server: "نام کاربری ذخیره نشد. کمی بعد دوباره تلاش کن.",
         network: "ذخیره انجام نشد. اتصال را بررسی و دوباره تلاش کن.",
         logout: "خروج از حساب",
       }
@@ -84,6 +89,8 @@ export function CompleteUsernameScreen() {
         saving: "Saving…",
         invalid: "Use 3–30 lowercase English letters, numbers, or underscores.",
         taken: "That username is already taken.",
+        sessionExpired: "Your session expired. Sign in again to continue.",
+        server: "The username was not saved. Please try again shortly.",
         network: "Could not save. Check your connection and try again.",
         logout: "Sign out",
       };
@@ -125,7 +132,7 @@ export function CompleteUsernameScreen() {
             </div>
             <p className="font-mono text-[10px] leading-relaxed text-ink-soft">{copy.help}</p>
           </div>
-          {error && <p role="alert" className="border-2 border-brand bg-brand/10 p-3 font-mono text-xs text-brand-deep">{error === "username_taken" ? copy.taken : error === "network" ? copy.network : copy.invalid}</p>}
+          {error && <p role="alert" className="border-2 border-brand bg-brand/10 p-3 font-mono text-xs text-brand-deep">{error === "username_taken" ? copy.taken : error === "session_expired" ? copy.sessionExpired : error === "server" ? copy.server : error === "network" ? copy.network : copy.invalid}</p>}
           <div className="flex flex-wrap gap-3">
             <RetroButton type="submit" tone="primary" disabled={busy} className="font-mono text-xs">
               {busy ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />{copy.saving}</> : copy.save}

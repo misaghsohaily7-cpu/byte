@@ -43,7 +43,7 @@ export function AddToCart({
 
   const qty = qtyOf(product.slug);
   const cartItem = items.find((item) => item.slug === product.slug);
-  const currentPrice = product.price_toman && /^[0-9]{1,15}$/.test(product.price_toman)
+  const currentPrice = product.price_toman && /^[1-9][0-9]{0,14}$/.test(product.price_toman)
     ? product.price_toman
     : null;
   const needsPriceReview = qty > 0 && (!currentPrice || cartItem?.unitPriceToman !== currentPrice);
@@ -59,29 +59,33 @@ export function AddToCart({
     return (
       <button
         type="button"
-        disabled={!product.in_stock}
-        aria-disabled={!product.in_stock}
+        disabled={!product.in_stock || !currentPrice}
+        aria-disabled={!product.in_stock || !currentPrice}
         onClick={(e) => {
           swallow(e);
-          if (!product.in_stock) return;
+          if (!product.in_stock || !currentPrice) return;
           void pixelBurst(e.currentTarget);
-          add(product.slug, 1, product.price_toman ?? null);
+          add(product.slug, 1, currentPrice);
           toast({
             description: isFa
               ? `${ui.added_fa} ${isFa ? product.name_fa : product.name_en}`
               : `${ui.added_en} — ${product.name_en}`,
           });
         }}
-        title={!product.in_stock ? (isFa ? "ناموجود" : "Out of stock") : undefined}
+        title={!product.in_stock
+          ? (isFa ? "ناموجود" : "Out of stock")
+          : !currentPrice
+            ? (isFa ? "قیمت عددی تأییدشده ثبت نشده" : "No verified numeric price")
+            : undefined}
         className={cn(
           BTN,
           "pressable-sm flex min-h-[var(--sp-10)] items-center justify-center gap-1.5 px-3 py-1.5",
-          product.in_stock ? "bg-mustard text-ink-on-accent" : "cursor-not-allowed bg-surface-dim text-ink-soft",
+          product.in_stock && currentPrice ? "bg-mustard text-ink-on-accent" : "cursor-not-allowed bg-surface-dim text-ink-soft",
           className,
         )}
       >
         <ShoppingBag className="h-3.5 w-3.5" aria-hidden />
-        {isFa ? "افزودن به سبد" : "ADD TO CART"}
+        {!product.in_stock ? (isFa ? "ناموجود" : "OUT OF STOCK") : !currentPrice ? (isFa ? "قیمت اعلام نشده" : "PRICE NOT SET") : (isFa ? "افزودن به سبد" : "ADD TO CART")}
       </button>
     );
   }

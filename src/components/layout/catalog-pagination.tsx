@@ -14,7 +14,7 @@ export type CatalogPaginationState = {
   setPageSize: (size: number) => void;
 };
 
-export function CatalogPagination({ pagination, showPageSize = true }: { pagination: CatalogPaginationState; showPageSize?: boolean }) {
+export function CatalogPagination({ pagination, showPageSize = true, sticky = true }: { pagination: CatalogPaginationState; showPageSize?: boolean; sticky?: boolean }) {
   const { isFa } = useLanguage();
   const id = useId();
   const number = (value: number) => value.toLocaleString(isFa ? "fa-IR" : "en-US");
@@ -24,7 +24,7 @@ export function CatalogPagination({ pagination, showPageSize = true }: { paginat
   const Next = isFa ? ChevronLeft : ChevronRight;
   const buttonClass = "inline-flex min-h-10 min-w-10 items-center justify-center gap-1 border-2 border-ink bg-surface px-2 text-sm font-bold text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep";
   return (
-    <div dir={isFa ? "rtl" : "ltr"} className="catalog-pagination-bleed sticky top-[68px] z-30 my-4 flex min-w-0 flex-col items-stretch gap-3 border-y-2 border-line bg-cream py-3 lg:top-20 lg:my-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-4">
+    <div dir={isFa ? "rtl" : "ltr"} className={cn("catalog-pagination-bleed my-4 flex min-w-0 flex-col items-stretch gap-3 border-y-2 border-line bg-cream py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-4", sticky && "sticky top-[68px] z-30 lg:top-20 lg:my-5")}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p role="status" aria-live="polite" aria-atomic="true" className="text-xs leading-6 text-ink-soft">
           {isFa ? `نمایش ${number(start)} تا ${number(end)} از ${number(total)}` : `Showing ${number(start)}–${number(end)} of ${number(total)}`}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ConstructionScreen } from "@/screens/construction-screen";
 import { ContentProvider } from "@/data/client";
 import { buildSiteSnapshot } from "@/lib/site-content";
@@ -11,7 +12,7 @@ import { buildSiteSnapshot } from "@/lib/site-content";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "صفحه پیدا نشد",
+  title: "صفحه پیدا نشد · Page not found",
   robots: { index: false, follow: false },
 };
 
@@ -24,23 +25,22 @@ export default async function NotFound() {
     content = null;
   }
 
-  // Fallback if DB is completely down or snapshot fails
+  // Static bilingual fallback if the public snapshot itself is unavailable.
   if (!content) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-cream text-ink">
-        <div className="border-4 border-ink bg-surface p-8 text-center shadow-hard">
-          <h1 className="font-mono text-6xl font-bold text-brand">404</h1>
-          <p className="mt-4 font-mono text-lg" dir="rtl">
-            صفحه مورد نظر پیدا نشد.
+      <main className="flex min-h-[70vh] flex-col items-center justify-center bg-cream px-4 py-16 text-ink">
+        <div className="w-full max-w-xl border-2 border-ink border-e-4 border-e-brand bg-surface p-6 text-center shadow-hard sm:p-9">
+          <p className="font-mono text-5xl font-bold text-brand-deep" dir="ltr">404</p>
+          <h1 className="mt-4 font-display text-2xl font-bold">صفحه پیدا نشد · Page not found</h1>
+          <p className="mt-3 text-sm leading-7 text-ink-soft" dir="auto">
+            نشانی صفحه پیدا نشد؛ جست‌وجو کنید یا به خانه برگردید. / We couldn’t find this page. Search BYTE or return home.
           </p>
-          <a 
-            href="/" 
-            className="mt-6 inline-block rounded border-2 border-ink bg-ink px-6 py-2 font-mono text-sm font-bold uppercase tracking-widest text-cream transition-colors hover:bg-ink-soft"
-          >
-            بازگشت به خانه
-          </a>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link href="/" className="inline-flex min-h-11 items-center justify-center border-2 border-ink bg-mustard px-4 font-bold text-ink shadow-hard-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep">خانه · Home</Link>
+            <Link href="/search" className="inline-flex min-h-11 items-center justify-center border-2 border-ink bg-surface px-4 font-bold text-ink shadow-hard-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep">جست‌وجو · Search</Link>
+          </div>
         </div>
-      </div>
+      </main>
     );
   }
 

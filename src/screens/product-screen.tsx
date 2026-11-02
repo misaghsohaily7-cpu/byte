@@ -82,7 +82,6 @@ export function ProductScreen({ slug }: { slug: string }) {
       <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center">
         <PixelCrumb size={120} />
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
-        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">{ui.err_code}</p>
         <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
           <Link href="/shop">{t(ui, "back_all")}</Link>
         </RetroButton>

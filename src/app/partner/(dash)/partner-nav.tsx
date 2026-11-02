@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { ChefHat, ExternalLink, Handshake, LayoutDashboard, LogOut, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/context/language-context";
 
 const LINKS = [
   { href: "/partner", labelFa: "داشبورد", labelEn: "Dashboard", icon: LayoutDashboard },
@@ -22,16 +23,17 @@ const LINKS = [
 
 export function PartnerNav({ slug, status }: { slug: string | null; status: string | null }) {
   const pathname = usePathname();
+  const { isFa, dir } = useLanguage();
   const isActive = (href: string) =>
     href === "/partner" ? pathname === "/partner" : pathname.startsWith(href);
   const publicUrl = slug ? `/partners/${slug}` : null;
 
   return (
-    <nav aria-label="Partner sections" className="border-b-2 border-ink bg-ink text-cream">
+    <nav dir={dir} aria-label={isFa ? "بخش‌های پنل همکار" : "Partner sections"} className="border-b-2 border-ink bg-ink text-cream">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-1 px-3 py-2 sm:px-6">
         <span className="me-3 inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">
           <Handshake className="h-4 w-4" aria-hidden />
-          PARTNER.SYS
+          {isFa ? "پنل همکار" : "PARTNER.SYS"}
         </span>
         {LINKS.map((l) => {
           const Icon = l.icon;
@@ -48,7 +50,7 @@ export function PartnerNav({ slug, status }: { slug: string | null; status: stri
               )}
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              {l.labelEn}
+              {isFa ? l.labelFa : l.labelEn}
             </Link>
           );
         })}
@@ -60,16 +62,17 @@ export function PartnerNav({ slug, status }: { slug: string | null; status: stri
             className="flex min-h-[38px] items-center gap-1.5 border-2 border-transparent px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cream/70 transition-colors hover:border-cream/60 hover:text-cream"
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            پروفایل عمومی · Public Profile
+            {isFa ? "پروفایل عمومی" : "Public profile"}
           </a>
         )}
         <button
           type="button"
           onClick={() => void signOut({ callbackUrl: "/" })}
+          aria-label={isFa ? "خروج از حساب" : "Sign out"}
           className="ms-auto flex min-h-[38px] items-center gap-1.5 border-2 border-transparent px-2.5 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cream/70 transition-colors hover:border-brand hover:text-brand"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          خروج · Logout
+          {isFa ? "خروج" : "Sign out"}
         </button>
       </div>
     </nav>

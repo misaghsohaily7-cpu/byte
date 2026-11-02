@@ -200,7 +200,8 @@ export function HomeCardRail({ children, label, isFa, allHref, allLabel }: HomeC
       event.currentTarget.setPointerCapture(event.pointerId);
       event.currentTarget.dataset.dragging = "true";
     }
-    event.currentTarget.scrollLeft -= event.clientX - drag.lastX;
+    const deltaX = event.clientX - drag.lastX;
+    event.currentTarget.scrollLeft += isFa ? deltaX : -deltaX;
     drag.lastX = event.clientX;
     event.preventDefault();
   }

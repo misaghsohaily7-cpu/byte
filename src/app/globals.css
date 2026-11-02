@@ -1264,6 +1264,9 @@ html[data-byte-page-loading="true"] *::after {
      continues to the viewport edge away from the filters. */
   .catalog-pagination-bleed {
     --catalog-pagination-bleed: max(1rem, calc((100vw - 72rem) / 2 + 1.5rem));
+    /* Keep non-sticky pagination bands as the positioning context for their
+       edge fills; otherwise the far-edge pseudo-element can escape the page. */
+    position: relative;
     isolation: isolate;
   }
   .catalog-pagination-bleed::after {

@@ -1,6 +1,7 @@
 "use client";
 
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { useLanguage } from "@/context/language-context";
 import type { RecipeFamily } from "@/data/client";
 import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 
@@ -16,11 +17,12 @@ export function CreatorRecipes({
   recipes: RecipeFamily[];
   nutritionIndex: Record<string, RecipeFamilyCalorieSummary>;
 }) {
+  const { isFa } = useLanguage();
   if (recipes.length === 0) {
     return (
       <div className="border-2 border-dashed border-line bg-surface p-10 text-center shadow-hard">
-        <p dir="ltr" className="font-mono text-sm text-ink-soft">
-          No recipes published yet — check back soon.
+        <p dir={isFa ? "rtl" : "ltr"} className="text-sm leading-7 text-ink-soft">
+          {isFa ? "هنوز دستوری برای نمایش منتشر نشده است." : "No recipes have been published here yet."}
         </p>
       </div>
     );

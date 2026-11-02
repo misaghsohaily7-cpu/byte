@@ -6,10 +6,11 @@ export const metadata: Metadata = { title: "دستور پیدا نشد" };
 export default function RecipeNotFound() {
   return (
     <ContentNotFound
-      message="دستور پیدا نشد"
-      errCode="ERR_NO_RECIPE"
+      messageFa="دستور پیدا نشد"
+      messageEn="Recipe not found"
       backHref="/recipes"
-      backLabel="همهٔ دستورها"
+      backLabelFa="همهٔ دستورها"
+      backLabelEn="All recipes"
     />
   );
 }

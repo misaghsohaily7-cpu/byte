@@ -6,10 +6,11 @@ export const metadata: Metadata = { title: "برچسب پیدا نشد" };
 export default function TagNotFound() {
   return (
     <ContentNotFound
-      message="برچسب پیدا نشد"
-      errCode="ERR_NO_TAG"
-      backHref="/"
-      backLabel="بازگشت"
+      messageFa="برچسب پیدا نشد"
+      messageEn="Tag not found"
+      backHref="/tags"
+      backLabelFa="دیدن برچسب‌ها"
+      backLabelEn="Browse tags"
     />
   );
 }

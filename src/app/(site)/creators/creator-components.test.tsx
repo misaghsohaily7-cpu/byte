@@ -81,7 +81,7 @@ describe("I3 — CreatorHero (SSR)", () => {
     expect(out).toContain("/uploads/avatar.jpg");
     expect(out).toContain("Chef Test");
     expect(out).toContain("@chef_test");
-    expect(out).toContain("Verified creator");
+    expect(out).toContain("حساب اینستاگرام بررسی‌شده توسط بایت");
     expect(out).toContain("50K followers");
   });
 
@@ -96,7 +96,7 @@ describe("I3 — CreatorHero (SSR)", () => {
     expect(out).toContain("https://instagram.com/chef_test");
     expect(out).toContain('target="_blank"');
     expect(out).toContain('rel="noopener noreferrer"');
-    expect(out).toContain("View all 3 recipes");
+    expect(out).toContain("دیدن 3 دستور");
   });
 });
 
@@ -105,9 +105,9 @@ describe("I3 — CreatorStats (SSR)", () => {
     const out = render(<CreatorStats creator={creator} recipeCount={24} />);
     expect(out).toContain("24");
     expect(out).toContain("50K");
-    expect(out).toContain("Recipes");
-    expect(out).toContain("Followers");
-    expect(out).toContain("Specialty");
+    expect(out).toContain("دستورهای منتشرشده");
+    expect(out).toContain("دنبال‌کننده‌ها");
+    expect(out).toContain("حوزهٔ اعلام‌شده");
     expect(out).toContain("آشپزی"); // FA specialty label
   });
 });
@@ -124,14 +124,14 @@ describe("I3 — CreatorRecipes (SSR)", () => {
 
   it("renders an empty state when there are no published recipes", () => {
     const out = render(<CreatorRecipes recipes={[]} nutritionIndex={{}} />);
-    expect(out).toContain("No recipes published yet");
+    expect(out).toContain("هنوز دستوری برای نمایش منتشر نشده است.");
   });
 });
 
 describe("I3 — BottomCta (SSR)", () => {
   it("7. renders the Instagram follow link in a new tab", () => {
     const out = render(<BottomCta creator={creator} />);
-    expect(out).toContain("Follow on Instagram");
+    expect(out).toContain("دیدن صفحهٔ اینستاگرام");
     expect(out).toContain("https://instagram.com/chef_test");
     expect(out).toContain('target="_blank"');
     expect(out).toContain('rel="noopener noreferrer"');
@@ -146,16 +146,16 @@ describe("I3 — vertical theming token", () => {
   });
 });
 
-describe("D1 — bidi direction on English-only blocks", () => {
-  it("BottomCta English copy is isolated dir=ltr (no leading punctuation)", () => {
+describe("bidi direction on bilingual profile copy", () => {
+  it("uses the selected Persian locale for the creator's closing action", () => {
     const out = render(<BottomCta creator={creator} />);
-    expect(out).toContain('dir="ltr"');
-    expect(out).toContain("Love these recipes?");
+    expect(out).toContain('dir="rtl"');
+    expect(out).toContain("دستورهای بیشتر این سازنده");
   });
 
-  it("the creator grid empty state is dir=ltr", () => {
+  it("the creator grid empty state follows the selected Persian locale", () => {
     const out = render(<CreatorRecipes recipes={[]} nutritionIndex={{}} />);
-    expect(out).toContain('dir="ltr"');
-    expect(out).toContain("No recipes published yet");
+    expect(out).toContain('dir="rtl"');
+    expect(out).toContain("هنوز دستوری برای نمایش منتشر نشده است.");
   });
 });

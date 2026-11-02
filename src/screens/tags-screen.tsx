@@ -11,6 +11,7 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
@@ -20,6 +21,10 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { ArticleCard } from "@/components/retro/article-card";
+import { ProductCard } from "@/components/retro/product-card";
+import { CatalogPagination } from "@/components/layout/catalog-pagination";
+import { DEFAULT_CATALOG_PAGE_SIZE, paginateCatalog } from "@/lib/catalog-pagination";
+import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 export function TagsScreen({ slug }: { slug: string }) {
@@ -27,12 +32,43 @@ export function TagsScreen({ slug }: { slug: string }) {
   const { t, isFa } = useLanguage();
   const ui = UI.tags as Record<string, string>;
   const Arrow = isFa ? ArrowLeft : ArrowRight;
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
+  const sharedPageSize = searchParams.get("pageSize");
 
   const tag = getTagBySlug(slug);
   const taggables = tag
     ? getTaggables(slug)
     : { recipes: [], articles: [], products: [] };
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : (slug ?? "");
+
+  function sectionPagination<T>(items: readonly T[], pageParam: string, anchor: string) {
+    const page = paginateCatalog(items, searchParams.get(pageParam), sharedPageSize);
+    const pageHref = (nextPage: number, nextPageSize = page.pageSize) => {
+      const next = new URLSearchParams(searchKey);
+      if (nextPage > 1) next.set(pageParam, String(nextPage));
+      else next.delete(pageParam);
+      if (nextPageSize !== DEFAULT_CATALOG_PAGE_SIZE) next.set("pageSize", String(nextPageSize));
+      else next.delete("pageSize");
+      const query = next.toString();
+      return `${pathname}${query ? `?${query}` : ""}#${anchor}`;
+    };
+    const setPageSize = (size: number) => {
+      const next = new URLSearchParams(searchKey);
+      ["recipePage", "articlePage", "productPage"].forEach((key) => next.delete(key));
+      if (size !== DEFAULT_CATALOG_PAGE_SIZE) next.set("pageSize", String(size));
+      else next.delete("pageSize");
+      const query = next.toString();
+      router.push(`${pathname}${query ? `?${query}` : ""}#${anchor}`);
+    };
+    return { ...page, pageHref, setPageSize };
+  }
+
+  const recipePagination = sectionPagination(taggables.recipes, "recipePage", "tag-recipes");
+  const articlePagination = sectionPagination(taggables.articles, "articlePage", "tag-articles");
+  const productPagination = sectionPagination(taggables.products, "productPage", "tag-products");
 
   /* live tab title — flips with the language toggle (server metadata stays FA) */
   useEffect(() => {
@@ -52,18 +88,19 @@ export function TagsScreen({ slug }: { slug: string }) {
         </h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_TAG</p>
         <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
-          <Link href="/log">{t(ui, "back")}</Link>
+          <Link href="/tags">{t(ui, "browse")}</Link>
         </RetroButton>
       </div>
     );
   }
 
   const groups = [
-    { key: "recipes" as const, items: taggables.recipes, title: t(ui, "recipes") },
-    { key: "notes" as const, items: taggables.articles, title: t(ui, "notes") },
-    { key: "pantry" as const, items: taggables.products, title: t(ui, "pantry") },
+    { key: "recipes" as const, title: t(ui, "recipes"), count: taggables.recipes.length },
+    { key: "notes" as const, title: t(ui, "notes"), count: taggables.articles.length },
+    { key: "pantry" as const, title: t(ui, "pantry"), count: taggables.products.length },
   ];
   const pad2 = (n: number) => String(n).padStart(2, "0");
+  const visibleGroups = groups.filter((group) => group.count > 0);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -99,7 +136,7 @@ export function TagsScreen({ slug }: { slug: string }) {
             {groups.map((g) => (
               <span key={g.key} className="inline-flex items-center gap-1.5">
                 <span aria-hidden className="inline-block h-2 w-2 bg-brand" />
-                <span dir="ltr">{pad2(g.items.length)}</span>
+                <span dir="ltr">{pad2(g.count)}</span>
                 {g.title}
               </span>
             ))}
@@ -117,66 +154,42 @@ export function TagsScreen({ slug }: { slug: string }) {
       </section>
 
       {/* ---------------- content groups ---------------- */}
-      {groups.map(
-        (g, gi) =>
-          g.items.length > 0 && (
-            <section
-              key={g.key}
-              aria-label={g.title}
-              className={cn(
-                "border-b-2 border-ink",
-                gi % 2 === 0 ? "bg-surface" : "bg-cream",
-              )}
-            >
-              <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]" dir="ltr">
-                  {`${g.key.toUpperCase()}.SYS`}
-                </p>
-                <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-                  {g.title}
-                </h2>
-
-                {g.key === "pantry" ? (
-                  /* pantry rows: name + blurb + mono price */
-                  <div className="mt-8 grid gap-4 md:grid-cols-2">
-                    {taggables.products.map((p) => {
-                      const name = isFa ? p.name_fa : p.name_en;
-                      const blurb = isFa ? p.blurb_fa : p.blurb_en;
-                      const price = (isFa ? p.price_fa : p.price_en) ?? "";
-                      return (
-                        <div
-                          key={p.slug}
-                          className="flex items-center justify-between gap-4 surface-raised p-4 hover-lift"
-                        >
-                          <div className="min-w-0">
-                            <p className="font-display text-lg font-bold leading-snug">{name}</p>
-                            <p className="mt-1 text-sm leading-6 text-ink-soft">{blurb}</p>
-                          </div>
-                          <div className="shrink-0 text-end">
-                            {price && (
-                              <p className="font-mono text-sm font-bold">{price}</p>
-                            )}
-                            <p
-                              className="mt-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft"
-                              dir="ltr"
-                            >
-                              {p.slug.toUpperCase()}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {g.key === "recipes"
-                      ? taggables.recipes.map((r) => <RecipeCard key={r.slug} recipe={r} />)
-                      : taggables.articles.map((a) => <ArticleCard key={a.slug} article={a} />)}
-                  </div>
-                )}
+      {visibleGroups.length > 0 ? visibleGroups.map((g, gi) => {
+        const pagination = g.key === "recipes" ? recipePagination : g.key === "notes" ? articlePagination : productPagination;
+        return (
+          <section
+            key={g.key}
+            id={g.key === "recipes" ? "tag-recipes" : g.key === "notes" ? "tag-articles" : "tag-products"}
+            aria-label={g.title}
+            className={cn("border-b-2 border-ink", gi % 2 === 0 ? "bg-surface" : "bg-cream")}
+          >
+            <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]" dir="ltr">
+                {`${g.key.toUpperCase()}.SYS`}
+              </p>
+              <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{g.title}</h2>
+              <CatalogPagination pagination={pagination} showPageSize={gi === 0} sticky={false} />
+              <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {g.key === "recipes" && recipePagination.items.map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}
+                {g.key === "notes" && articlePagination.items.map((article) => <ArticleCard key={article.slug} article={article} />)}
+                {g.key === "pantry" && productPagination.items.map((product) => <ProductCard key={product.slug} product={product} />)}
               </div>
-            </section>
-          ),
+              <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
+            </div>
+          </section>
+        );
+      }) : (
+        <section className="bg-cream px-4 py-8 sm:px-6" aria-label={t(ui, "title")}>
+          <div className="mx-auto max-w-6xl">
+            <Surface variant="dashed" className="flex min-h-64 flex-col items-center justify-center p-6 text-center sm:p-10">
+              <PixelCrumb size={88} />
+              <h2 className="mt-4 max-w-[45ch] font-display text-xl font-bold leading-relaxed">{t(ui, "no_content")}</h2>
+              <RetroButton asChild tone="secondary" className="mt-5">
+                <Link href="/tags">{t(ui, "browse")}</Link>
+              </RetroButton>
+            </Surface>
+          </div>
+        </section>
       )}
     </div>
   );
