@@ -95,3 +95,8 @@ download/
 /.next-preview-*/
 
 /.next-preview/
+
+/.next-*/
+/.tmp-*/
+/.codex-*
+site-dev-*
