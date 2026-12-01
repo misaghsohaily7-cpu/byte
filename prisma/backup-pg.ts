@@ -138,7 +138,7 @@ async function main() {
     },
     // Neon RTT × ~20 catalog+data round-trips blows past Prisma's 5s default
     // (P2028 "Transaction not found") — generous explicit limits instead.
-    { maxWait: 30_000, timeout: 120_000 },
+    { isolationLevel: "RepeatableRead", maxWait: 30_000, timeout: 120_000 },
   );
 
   /* 4 — artifacts ----------------------------------------------------- */

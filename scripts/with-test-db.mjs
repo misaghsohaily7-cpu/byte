@@ -15,7 +15,7 @@ if (!(commandArgs.includes("migrate") && commandArgs.includes("deploy"))) {
   const prismaCli = path.join(root, "node_modules", "prisma", "build", "index.js");
   const status = spawnSync(process.execPath, [prismaCli, "migrate", "status"], { cwd: root, env: childEnv, stdio: "inherit", windowsHide: true });
   if (status.error) throw status.error;
-  if (status.status !== 0) throw new Error("Test database migration status is not clean; run pnpm db:test:prepare before tests.");
+  if (status.status !== 0) throw new Error("Test database preflight failed. Resolve the Prisma error above before retrying; the requested command did not run.");
 }
 const result = spawnSync(command, commandArgs, {
   cwd: root,
