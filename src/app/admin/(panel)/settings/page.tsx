@@ -11,6 +11,10 @@ import {
 import { isGatingEnabled } from "@/lib/settings";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
 import { GatingToggleCard } from "@/components/admin/gating-toggle-card";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 
 export const dynamic = "force-dynamic";
 
@@ -35,29 +39,27 @@ export default async function AdminSettingsPage() {
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Settings</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          account · security
-        </p>
-      </div>
+    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+      <AdminPageHeader
+        title="Settings"
+        subtitle="account · security"
+      />
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-3">
           <ChangePasswordCard tone="admin" />
           {/* BYTE CLUB gating — the owner's runtime switch (R5b Phase 3) */}
           <GatingToggleCard initialEnabled={await isGatingEnabled()} />
         </div>
-        <div className="space-y-3 surface-raised p-4">
+        <Surface variant="raised" className="space-y-3 p-4">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Account</h2>
           <dl className="space-y-2 font-mono text-xs">
             <div className="flex justify-between gap-2">
               <dt className="uppercase tracking-wider text-ink-soft">email</dt>
               <dd>{session?.user?.email ?? "—"}</dd>
             </div>
-            <div className="flex justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <dt className="uppercase tracking-wider text-ink-soft">role</dt>
-              <dd className="uppercase">{live?.role}</dd>
+              <dd><Badge variant="muted" size="xs" className="font-mono uppercase">{live?.role}</Badge></dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt className="uppercase tracking-wider text-ink-soft">session version</dt>
@@ -68,10 +70,12 @@ export default async function AdminSettingsPage() {
             password change bumps the session version — every existing
             admin//me session must sign in again with the new password.
           </p>
-          <Link href="/admin/users" className="inline-block border-2 border-ink bg-cream px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-sm">
-            user management →
-          </Link>
-        </div>
+          <Button asChild variant="outline" size="xs" className="font-mono text-[10px] uppercase tracking-wider">
+            <Link href="/admin/users">
+              user management →
+            </Link>
+          </Button>
+        </Surface>
       </div>
     </div>
   );

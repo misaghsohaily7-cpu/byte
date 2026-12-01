@@ -1,7 +1,7 @@
 import { RecipeContentProvider } from "@/data/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { getRecipes, getRecipeSeoContext } from "@/data";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { VariationScreen } from "@/screens/variation-screen";
@@ -10,16 +10,17 @@ import { buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildRecipeJsonLd,
   type JsonObject, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 /** SEO1b — the canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
 
-async function getSnapshotVariation(slug: string, variationSlug: string) {
+const getSnapshotVariation = cache(async (slug: string, variationSlug: string) => {
   const snapshot = await buildSiteSnapshot();
   const recipe = snapshot.recipes.find((item) => item.slug === slug);
   const variation = recipe?.variations.find((item) => item.slug === variationSlug);
   return recipe && variation ? { snapshot, recipe, variation } : undefined;
-}
+});
 
 /**
  * /recipes/:slug/:variation — VARIATION, real server route (R2 Batch B).
@@ -50,21 +51,19 @@ export async function generateMetadata({
   const { slug, variation: variationSlug } = await params;
   const found = await getSnapshotVariation(slug, variationSlug);
   if (!found) {
-    return { title: "روایت پیدا نشد" };
+    notFound();
   }
   const { recipe, variation } = found;
-  const title = `${variation.name_fa} — ${recipe.title_fa}`;
-  return {
+  const title = recipe.meta_title_fa ?? `${variation.name_fa} — ${recipe.title_fa}`;
+  return buildPageMetadata({
     title,
-    description: recipe.description_fa,
-    alternates: { canonical: `/recipes/${recipe.slug}/${variation.slug}` },
-    openGraph: {
-      title: `${title} | BYTE`,
-      description: recipe.description_fa,
-      url: `/recipes/${recipe.slug}/${variation.slug}`,
-      images: [{ url: recipe.image, alt: recipe.title_fa }],
-    },
-  };
+    description: recipe.meta_description_fa ?? recipe.description_fa,
+    fallbackDescription: `${variation.name_fa} برای ${recipe.title_fa} — فرمول دقیق، نسبت مواد و مراحل پخت در بایت.`,
+    canonical: `/recipes/${recipe.slug}/${variation.slug}`,
+    image: recipe.image,
+    imageAlt: recipe.title_fa,
+    ogType: "article",
+  });
 }
 
 export default async function VariationPage({
@@ -75,13 +74,15 @@ export default async function VariationPage({
   const { slug, variation: variationSlug } = await params;
   const found = await getSnapshotVariation(slug, variationSlug);
   if (!found) notFound();
-  const computedNutrition = await getRecipeNutrition(slug, variationSlug);
   /* SEO1b — the JSON-LD is built from the resolved repo context through the
      SINGLE source @/lib/seo/jsonld (ARCHITECTURE §11): Recipe + 4-item
      BreadcrumbList (Home → Recipes → Family → Variation) + FAQPage. Gating
      honesty lives in getRecipeSeoContext — while gating is ON the steps
      mirror the FREE view and locked blocks are dropped by the builder. */
-  const seo = await getRecipeSeoContext(slug, variationSlug, found.recipe, found.snapshot);
+  const [computedNutrition, seo] = await Promise.all([
+    getRecipeNutrition(slug, variationSlug),
+    getRecipeSeoContext(slug, variationSlug, found.recipe, found.snapshot),
+  ]);
   if (!seo) notFound(); // R4c-1: real 404 status
   const recipeLd: JsonObject | null = buildRecipeJsonLd({
     family: seo.family,

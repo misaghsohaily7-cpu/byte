@@ -89,14 +89,15 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
 
   if (!open) {
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
         onClick={() => setOpen(true)}
-        className="flex min-h-[44px] w-full items-center gap-2 border-2 border-ink bg-surface px-3 py-2 text-sm shadow-hard-sm transition-colors hover:bg-surface-dim"
+        className="w-full justify-start font-body text-sm font-semibold normal-case tracking-normal"
       >
         <KeyRound className="h-4 w-4 text-brand" aria-hidden />
         {isFa ? ui.password_change_fa : ui.password_change_en}
-      </button>
+      </Button>
     );
   }
 
@@ -111,9 +112,16 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
           <KeyRound className="h-4 w-4 text-brand" aria-hidden />
           {isFa ? ui.password_change_fa : ui.password_change_en}
         </h3>
-        <button type="button" onClick={() => setOpen(false)} aria-label={isFa ? "بستن" : "Close"} className="font-mono text-xs text-ink-soft hover:text-ink">
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => setOpen(false)}
+          aria-label={isFa ? "بستن" : "Close"}
+          className="min-h-8 min-w-8 px-2 font-mono text-xs"
+        >
           ✕
-        </button>
+        </Button>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor={`cp-current-${tone}`} className={labelCls}>
@@ -143,19 +151,21 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
             required
             minLength={8}
             maxLength={72}
-            className={cn(inputCls, tone === "admin" ? "pl-9" : "pl-10")}
+            className={cn(inputCls, "pe-12")}
           />
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={() => setShowPw((v) => !v)}
+            aria-pressed={showPw}
             aria-label={showPw ? (isFa ? "پنهان‌کردن گذرواژه" : "Hide password") : (isFa ? "نمایش گذرواژه" : "Show password")}
             className={cn(
-              "absolute top-1/2 -translate-y-1/2 p-3 text-ink-soft hover:text-ink",
-              tone === "admin" ? "left-2" : "left-2.5",
+              "absolute inset-y-0 my-auto size-10 border-0 p-0 text-ink-soft no-underline hover:text-ink hover:no-underline",
+              tone === "admin" ? "end-1" : "end-1.5",
             )}
           >
-            {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
+            {showPw ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+          </Button>
         </div>
       </div>
       <div className="space-y-1.5">

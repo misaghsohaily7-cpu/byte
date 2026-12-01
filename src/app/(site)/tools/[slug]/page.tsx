@@ -5,7 +5,8 @@ import { getCalculator } from "@/lib/tools/calculator-registry";
 import { buildCalcPayload } from "@/lib/tools/calc-payload";
 import { CalculatorEngine } from "@/components/retro/calculator-engine";
 import { UI } from "@/data";
-import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, buildWebApplicationJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata, normalizeMetaDescription } from "@/lib/seo/metadata";
 import { canUseTool, getClubPolicy, getToolPolicy } from "@/lib/club-policy";
 import { resolveViewer } from "@/lib/membership";
 import { ToolAccessGate } from "@/components/club/tool-access-gate";
@@ -30,18 +31,13 @@ export async function generateMetadata({
   const { slug } = await params;
   if (slug === "dough") return { title: "BYTE LAB" }; // redirects — metadata unused
   const def = getCalculator(slug);
-  if (!def || def.status !== "live") return {};
-  const description = `${def.descFa} ${def.descEn}`;
-  return {
+  if (!def || def.status !== "live") notFound();
+  return buildPageMetadata({
     title: `${def.nameFa} | ${def.metaEn}`,
-    description,
-    alternates: { canonical: `/tools/${def.slug}` },
-    openGraph: {
-      title: `${def.nameFa} | ${def.metaEn}`,
-      description: def.descFa,
-      url: `/tools/${def.slug}`,
-    },
-  };
+    description: def.descFa,
+    fallbackDescription: def.descEn,
+    canonical: `/tools/${def.slug}`,
+  });
 }
 
 const LOADING_FALLBACK = (
@@ -79,6 +75,14 @@ export default async function CalculatorPage({
 
   const payload = await buildCalcPayload(def);
   const ui = UI.tools as Record<string, string>;
+  const appLd = buildWebApplicationJsonLd({
+    name: `${def.nameFa} | ${def.metaEn}`,
+    alternateName: def.nameEn,
+    description: normalizeMetaDescription(def.descFa, def.descEn),
+    url: `/tools/${def.slug}`,
+    baseUrl: "https://byte.food",
+    isFree: access.minAccessLevel === "public",
+  });
   const breadcrumbLd = buildBreadcrumbJsonLd(
     [
       { name: "خانه", url: "/" },
@@ -90,6 +94,7 @@ export default async function CalculatorPage({
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(appLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       <Suspense fallback={LOADING_FALLBACK}>
         <CalculatorEngine def={def} payload={payload} />

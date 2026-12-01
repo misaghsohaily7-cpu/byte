@@ -99,9 +99,6 @@ const SECTION_TITLES: ReadonlyArray<readonly [string, BilingualTitle]> = [
   ["/log", { fa: "لاگ | BYTE", en: "THE LOG | BYTE" }],
   ["/tags", { fa: "برچسب | BYTE", en: "TAG | BYTE" }],
   ["/shop", { fa: "قفسه‌ی بایت | BYTE", en: "THE PANTRY | BYTE" }],
-  /* MEGA P3 — /tools/<slug> calculators share the LAB title until their own
-     metadata streams in; the old dead /tools/dough static entry is gone. */
-  ["/tools", { fa: "آزمایشگاه بایت — BYTE LAB | BYTE", en: "THE LAB | BYTE" }],
 ];
 
 /* Unknown paths retain the route's server-rendered metadata. A prefix match

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { buildPreviewSnapshot } from "@/data";
 import { ContentProvider } from "@/data/client";
 import { resolvePreviewViewer } from "@/lib/preview-guard";
@@ -17,15 +17,18 @@ import { VariationScreen } from "@/screens/variation-screen";
  */
 export const dynamic = "force-dynamic";
 
+const readPreviewViewer = cache(resolvePreviewViewer);
+const readPreviewSnapshot = cache(buildPreviewSnapshot);
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string; variation: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const viewer = await resolvePreviewViewer(slug);
+  const viewer = await readPreviewViewer(slug);
   if (viewer.access !== "allow") return { title: "پیش‌نمایش", robots: { index: false, follow: false } };
-  const preview = await buildPreviewSnapshot(slug);
+  const preview = await readPreviewSnapshot(slug);
   return {
     title: preview ? `پیش‌نمایش — ${preview.draft.title_fa}` : "پیش‌نمایش",
     robots: { index: false, follow: false },
@@ -39,7 +42,7 @@ export default async function VariationPreviewPage({
 }) {
   const { slug, variation } = await params;
 
-  const viewer = await resolvePreviewViewer(slug);
+  const viewer = await readPreviewViewer(slug);
   if (viewer.access === "login") {
     redirect(`/admin/login?next=${encodeURIComponent(previewVariationHref(slug, variation))}`);
   }
@@ -48,7 +51,7 @@ export default async function VariationPreviewPage({
     return <AdminForbidden page="preview" role={viewer.role} />;
   }
 
-  const preview = await buildPreviewSnapshot(slug);
+  const preview = await readPreviewSnapshot(slug);
   if (!preview) notFound();
   const exists = preview.draft.variations.some((v) => v.slug === variation);
   if (!exists) notFound();

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { UI } from "@/data";
 import { ToolsScreen } from "@/screens/tools-screen";
-import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { getClubPolicy } from "@/lib/club-policy";
 import { resolveViewer } from "@/lib/membership";
 
@@ -14,21 +15,25 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = UI.tools as Record<string, string>;
-  return {
+  return buildPageMetadata({
     title: "آزمایشگاه بایت — BYTE LAB",
     description: ui.sub_fa ?? ui.sub_en,
-    alternates: { canonical: "/tools" },
-    openGraph: {
-      title: "آزمایشگاه بایت — BYTE LAB | BYTE",
-      description: ui.sub_fa ?? ui.sub_en,
-      url: "/tools",
-    },
-  };
+    fallbackDescription:
+      "مجموعه ماشین‌حساب‌های تخصصی آشپزی و نانوایی بایت: درصد نانوایی، هیدراتاسیون، زمان‌بندی تخمیر، تبدیل واحدها و دم‌آوری قهوه.",
+    canonical: "/tools",
+  });
 }
 
 export default async function ToolsPage() {
   const ui = UI.tools as Record<string, string>;
   const [policy, viewer] = await Promise.all([getClubPolicy(), resolveViewer()]);
+  const pageLd = buildWebPageJsonLd({
+    type: "CollectionPage",
+    name: "آزمایشگاه بایت — BYTE LAB",
+    description: ui.sub_fa ?? ui.sub_en ?? "",
+    url: "/tools",
+    baseUrl: "https://byte.food",
+  });
   const breadcrumbLd = buildBreadcrumbJsonLd(
     [
       { name: "خانه", url: "/" },
@@ -38,6 +43,7 @@ export default async function ToolsPage() {
   );
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(pageLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       <ToolsScreen toolPolicies={policy.tools} featurePolicies={policy.features} accessLevel={viewer.accessLevel} />
     </>

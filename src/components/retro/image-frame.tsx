@@ -4,6 +4,7 @@ import { Package } from "lucide-react";
 import Image from "next/image";
 
 import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { cn } from "@/lib/utils";
 
 interface ImageFrameProps {
   src: string;
@@ -21,6 +22,20 @@ interface ImageFrameProps {
 }
 
 const DEFAULT_IMAGE_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
+const ASPECT_DIMENSIONS: Record<string, { width: number; height: number }> = {
+  "aspect-[16/10]": { width: 800, height: 500 },
+  "aspect-[4/3]": { width: 800, height: 600 },
+  "aspect-[16/9]": { width: 1280, height: 720 },
+  "aspect-video": { width: 1280, height: 720 },
+  "aspect-square": { width: 800, height: 800 },
+};
+
+function resolveAspectDimensions(aspect: string): { width: number; height: number } {
+  for (const [token, dims] of Object.entries(ASPECT_DIMENSIONS)) {
+    if (aspect.includes(token)) return dims;
+  }
+  return { width: 800, height: 600 };
+}
 
 function isOptimizableLocalRaster(src: string): boolean {
   if (!src.startsWith("/") || src.startsWith("//")) return false;
@@ -40,17 +55,18 @@ export function ImageFrame({
   aspect = "aspect-[4/3]",
   sizes = DEFAULT_IMAGE_SIZES,
 }: ImageFrameProps) {
+  const { width, height } = resolveAspectDimensions(aspect);
   return (
-    <div className={`relative border-2 border-ink bg-surface-dim ${className ?? ""}`}>
-      <div className={`${aspect} relative w-full overflow-hidden`}>
+    <div className={cn("relative overflow-hidden rounded-base border-2 border-border bg-surface-dim", className)}>
+      <div className={cn("relative w-full overflow-hidden", aspect)}>
         {isPlaceholderImage(src) ? (
           <div className="flex h-full w-full items-center justify-center bg-surface-dim">
             <Package aria-hidden className="h-10 w-10 text-ink-soft/40" />
           </div>
         ) : isOptimizableLocalRaster(src) ? (
-          <Image src={src} alt={alt} fill sizes={sizes} loading="lazy" className="object-cover" />
+          <Image src={src} alt={alt} width={width} height={height} sizes={sizes} loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <img src={src} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         )}
       </div>
       {showLabel && label && <span className="sticker absolute top-2 start-2 max-w-[80%] truncate">{label}</span>}

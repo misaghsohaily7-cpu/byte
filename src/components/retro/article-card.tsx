@@ -29,15 +29,16 @@ export function ArticleCard({ article }: { article: Article }) {
   ])];
 
   return (
-    <Surface {...color.data} variant="raised" interactive className="article-card group relative flex h-full min-w-0 flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors">
+    <Surface {...color.data} variant="raised" interactive className="article-card group relative flex h-full min-w-0 flex-col overflow-hidden border-s-4 border-s-[var(--vertical-primary)] transition-colors">
       <Link href={`/log/${article.slug}`} aria-label={isFa ? article.title_fa : article.title_en} className="block w-full min-w-0">
         <ImageFrame
           src={article.cover}
           alt={isFa ? article.title_fa : article.title_en}
           label={`${article.slug.toUpperCase()}.SVG`}
           aspect="aspect-[16/10]"
-          className="border-0 border-b-2"
+          className="rounded-none border-0 border-b-2 border-border"
         />
+        <span className="sr-only">{isFa ? article.title_fa : article.title_en}</span>
       </Link>
       <FavoriteButton slug={article.slug} type="article" />
       <div className="flex min-w-0 flex-1 flex-col p-4">

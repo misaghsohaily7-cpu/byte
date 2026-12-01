@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
 import {
   Select,
   SelectContent,
@@ -79,17 +80,18 @@ export function NewArticleForm() {
     }
   }
 
-  const inputCls = "h-10 border-2 border-ink bg-cream text-sm";
   return (
     <div className="mx-auto max-w-xl space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">New article</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">starts as a private draft</p>
-      </div>
-      <form onSubmit={onSubmit} className="kb-aware space-y-4 surface-raised p-6" aria-label="Create article">
+      <AdminPageHeader
+        kicker="CREATE.SYS"
+        title="New article"
+        subtitle="starts as a private draft"
+      />
+      <Surface variant="raised" asChild className="kb-aware space-y-4 p-6">
+      <form onSubmit={onSubmit} aria-label="Create article">
         <div className="space-y-1.5">
           <Label htmlFor="na-fa" className="font-mono text-xs uppercase tracking-wider">عنوان فارسی *</Label>
-          <Input id="na-fa" dir="rtl" value={titleFa} onChange={(e) => setTitleFa(e.target.value)} required minLength={2} className={cn(inputCls, "text-right")} />
+          <Input id="na-fa" dir="rtl" value={titleFa} onChange={(e) => setTitleFa(e.target.value)} required minLength={2} className="text-right" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="na-en" className="font-mono text-xs uppercase tracking-wider">English title *</Label>
@@ -98,16 +100,16 @@ export function NewArticleForm() {
             setTitleEn(next);
             setSlugState(null);
             if (!slugTouched) setSlug(next.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, ""));
-          }} required minLength={2} className={cn(inputCls, "font-mono")} />
+          }} required minLength={2} className="font-mono" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="na-slug" className="font-mono text-xs uppercase tracking-wider">Slug (/log/…) *</Label>
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs text-ink-soft">/log/</span>
-            <Input id="na-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlugState(null); setSlug(e.target.value); }} required className={cn(inputCls, "flex-1 font-mono")} />
+            <Input id="na-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlugState(null); setSlug(e.target.value); }} required className="flex-1 font-mono" />
           </div>
           {slugState?.taken && (
-            <p role="status" className="border-2 border-brand bg-brand/10 p-1.5 font-mono text-[10px] text-brand-deep">
+            <p role="status" className="rounded-base border-2 border-brand-deep bg-brand/10 p-2 font-mono text-[10px] text-brand-deep">
               taken — suggestion: <strong>{slugState.suggestion}</strong>
             </p>
           )}
@@ -115,8 +117,8 @@ export function NewArticleForm() {
         <div className="space-y-1.5">
           <Label htmlFor="na-vert" className="font-mono text-xs uppercase tracking-wider">World *</Label>
           <Select value={verticalId} onValueChange={setVerticalId}>
-            <SelectTrigger id="na-vert" className={cn(inputCls, "w-full font-mono text-xs uppercase")}><SelectValue placeholder="pick a world" /></SelectTrigger>
-            <SelectContent className="border-2 border-ink font-mono text-xs">
+            <SelectTrigger id="na-vert" className="w-full font-mono text-xs uppercase"><SelectValue placeholder="pick a world" /></SelectTrigger>
+            <SelectContent className="font-mono text-xs">
               {verticals.map((v) => (
                 <SelectItem key={v.id} value={v.id}>{v.nameEn} — {v.nameFa}</SelectItem>
               ))}
@@ -124,14 +126,15 @@ export function NewArticleForm() {
           </Select>
         </div>
         <div className="flex gap-2 pt-2">
-          <Button type="submit" disabled={!can || busy} className="h-10 flex-1 border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
+          <Button type="submit" disabled={!can || busy} className="flex-1">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create draft → open editor"}
           </Button>
-          <Button asChild variant="outline" className="h-10 surface-raised-sm font-mono text-xs uppercase">
+          <Button asChild variant="neutral">
             <Link href="/admin/articles">Cancel</Link>
           </Button>
         </div>
       </form>
+      </Surface>
     </div>
   );
 }

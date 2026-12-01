@@ -18,9 +18,14 @@ import { Crown, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import type { MembershipView, PlanView } from "@/lib/repositories/members";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
+import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 function intervalSuffix(interval: string, isFa: boolean, ui: Record<string, string>): string {
@@ -125,110 +130,96 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: isFa ? ui.title_fa : ui.title_en }]} />
-
-      {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:py-16">
-          <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-              {ui.kicker}
-            </p>
-            <h1 className="mt-2 font-display text-5xl font-bold leading-tight sm:text-6xl">
-              {isFa ? ui.title_fa : ui.title_en}
-            </h1>
-            <p className="mt-4 max-w-[60ch] text-start text-lg leading-8 text-ink-soft">
-              {t(ui, "sub")}
-            </p>
-            <p className="mt-4 flex items-start gap-2 font-mono text-[11px] leading-relaxed text-ink-soft">
-              <span aria-hidden className="mt-1.5 h-2 w-2 shrink-0 animate-blink bg-leaf" />
-              {t(ui, "status_line")}
-            </p>
+      <PageHero
+        breadcrumbs={[{ label: isFa ? ui.title_fa : ui.title_en }]}
+        kicker={ui.kicker}
+        title={isFa ? ui.title_fa : ui.title_en}
+        description={t(ui, "sub")}
+        aside={
+          <div className="relative">
+            <PixelCrumb variant="chef" size={128} title={isFa ? "کرامب سرآشپز" : "CRUMB the chef"} />
+            <Badge
+              variant="mustard"
+              size="sm"
+              dir={isFa ? "rtl" : "ltr"}
+              aria-hidden
+              className={cn(
+                "absolute -bottom-2 -start-3 -rotate-6 font-bold shadow-hard-sm",
+                isFa ? "font-body text-xs" : "font-pixel text-[10px] leading-normal",
+              )}
+            >
+              {isFa ? "سرآشپز" : "CHEF"}
+            </Badge>
           </div>
-          <div className="flex items-center justify-center md:justify-end">
-            <div className="relative">
-              <PixelCrumb variant="chef" size={128} title={isFa ? "کرامب سرآشپز" : "CRUMB the chef"} />
-              <span
-                aria-hidden
-                className="absolute -bottom-2 -start-3 -rotate-6 border-2 border-ink bg-mustard px-2 py-0.5 font-pixel text-[10px] leading-none text-ink-on-accent shadow-hard-sm"
-              >
-                {isFa ? "سرآشپز" : "CHEF"}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
+        }
+      >
+        <p className={cn("mt-4 flex items-start gap-2 text-ink-soft", isFa ? "body-fa" : "font-mono text-[11px] leading-relaxed")}>
+          <span aria-hidden className={cn("h-2 w-2 shrink-0 animate-blink bg-leaf", isFa ? "mt-2.5" : "mt-1.5")} />
+          {t(ui, "status_line")}
+        </p>
+      </PageHero>
 
       {/* ---------------- benefits ---------------- */}
-      <section className="bg-surface-dim">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.benefits_kicker}
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-            {isFa ? ui.benefits_title_fa : ui.benefits_title_en}
-          </h2>
-          <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-            {(["ben1", "ben2", "ben3", "ben4"] as const).map((key, i) => (
-              <li
-                key={key}
-                className="flex items-start gap-3 surface-raised-sm p-4"
-              >
+      <PageSection tone="dim" border="bottom">
+        <SectionHeader kicker={ui.benefits_kicker} title={isFa ? ui.benefits_title_fa : ui.benefits_title_en} className="mb-6" />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {(["ben1", "ben2", "ben3", "ben4"] as const).map((key, i) => (
+            <Surface asChild key={key} variant="raised-sm">
+              <li className="flex items-start gap-3 p-4">
                 <span
                   dir="ltr"
                   aria-hidden
-                  className="mt-0.5 shrink-0 border border-ink bg-ink px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-mustard"
+                  className="mt-0.5 shrink-0 rounded-base border-2 border-border bg-ink px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-mustard"
                 >
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="body-fa text-start">{t(ui, key)}</span>
               </li>
-            ))}
-          </ul>
-          <p className="mt-6 flex items-start gap-2 border-2 border-dashed border-line bg-cream px-4 py-3 text-sm leading-7 text-ink-soft">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-leaf-deep" aria-hidden />
+            </Surface>
+          ))}
+        </ul>
+        <Alert className="mt-6 border-dashed bg-cream shadow-none">
+          <ShieldCheck className="size-4 text-leaf-deep" aria-hidden />
+          <AlertDescription className="text-sm leading-7 text-ink-soft">
             {t(ui, "ben_honest")}
-          </p>
-        </div>
-      </section>
+          </AlertDescription>
+        </Alert>
+      </PageSection>
 
       {/* ---------------- plans ---------------- */}
-      <section id="membership" data-reveal className="flex-1 border-t-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.plans_kicker}
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-            {isFa ? ui.plans_title_fa : ui.plans_title_en}
-          </h2>
+      <PageSection id="membership" tone="cream" border="none" reveal className="flex-1">
+        <SectionHeader kicker={ui.plans_kicker} title={isFa ? ui.plans_title_fa : ui.plans_title_en} />
 
-          <div className="mt-8 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            <article className="flex flex-col border-2 border-ink bg-surface p-6 shadow-hard">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-leaf-deep">BYTE · FREE</p>
-              <h3 className="mt-2 font-display text-xl font-bold">{isFa ? "بایت" : "BYTE"}</h3>
-              <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? "برای کشف دنیای غذا و استفاده از امکانات پایهٔ بایت." : "Discover food culture and use BYTE’s everyday essentials."}</p>
-              <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">
-                {(isFa
-                  ? ["محتوای عمومی در شش دنیای بایت", "ابزارهای پایه، تبدیل واحد و محاسبهٔ سروینگ", "علاقه‌مندی، نظر، تایمر و حالت پخت", "فرمول‌های فعلی و محتوای ذخیره‌شدهٔ کاربر"]
-                  : ["Public content across BYTE’s six worlds", "Core tools, unit conversion and serving math", "Favorites, comments, timers and cook mode", "Existing saved formulas and personal content"]
-                ).map((feature) => <li key={feature} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-leaf" /><span>{feature}</span></li>)}
-              </ul>
-              <Link href="/recipes" className="pressable mt-6 inline-flex min-h-11 items-center justify-center border-2 border-ink bg-leaf px-4 py-2 text-center font-bold text-ink">{isFa ? "دیدن محتوای رایگان" : "Explore free content"}</Link>
-            </article>
-            {(["club", "pro"] as const).map((level) => {
-              const tierPlans = uniqueTierPlans(plans, level);
-              if (tierPlans.length === 0) return <ComingSoonTier key={`${level}-coming-soon`} level={level} isFa={isFa} />;
-              return <PlanTierCard key={level} plans={tierPlans} isFa={isFa} ui={ui} bestValueId={bestValuePlanId(plans)} isMember={isMember} loading={loading} failed={failed} authed={status === "authenticated"} />;
-            })}
-          </div>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <Card className="gap-0 p-6">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-leaf-deep">BYTE · FREE</p>
+            <h3 className="mt-2 font-display text-xl font-bold">{isFa ? "بایت" : "BYTE"}</h3>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? "برای کشف دنیای غذا و استفاده از امکانات پایهٔ بایت." : "Discover food culture and use BYTE’s everyday essentials."}</p>
+            <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">
+              {(isFa
+                ? ["محتوای عمومی در شش دنیای بایت", "ابزارهای پایه، تبدیل واحد و محاسبهٔ سروینگ", "علاقه‌مندی، نظر، تایمر و حالت پخت", "فرمول‌های فعلی و محتوای ذخیره‌شدهٔ کاربر"]
+                : ["Public content across BYTE’s six worlds", "Core tools, unit conversion and serving math", "Favorites, comments, timers and cook mode", "Existing saved formulas and personal content"]
+              ).map((feature) => <li key={feature} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-leaf" /><span>{feature}</span></li>)}
+            </ul>
+            <Button asChild variant="success" className="mt-6 w-full text-ink">
+              <Link href="/recipes">{isFa ? "دیدن محتوای رایگان" : "Explore free content"}</Link>
+            </Button>
+          </Card>
+          {(["club", "pro"] as const).map((level) => {
+            const tierPlans = uniqueTierPlans(plans, level);
+            if (tierPlans.length === 0) return <ComingSoonTier key={`${level}-coming-soon`} level={level} isFa={isFa} />;
+            return <PlanTierCard key={level} plans={tierPlans} isFa={isFa} ui={ui} bestValueId={bestValuePlanId(plans)} isMember={isMember} loading={loading} failed={failed} authed={status === "authenticated"} />;
+          })}
+        </div>
 
-          <p className="mt-8 border-2 border-line bg-surface-dim px-4 py-3 text-center text-sm leading-7 text-ink-soft">
+        <Alert className="mt-8 bg-surface-dim shadow-none">
+          <AlertDescription className="w-full text-center text-sm leading-7 text-ink-soft">
             {isFa
               ? "قیمت‌ها فرض اولیهٔ آزمون فروش‌اند؛ بعد از ۴ تا ۶ هفته و دست‌کم ۳۰ خرید، با توجه به خرید، استفاده و تمدید بازبینی می‌شوند. فروش LAB و STUDIO تا تکمیل ابزارها و امکانات واقعی، محتوای لازم، قیمت، درگاه و آزمون آمادگی بسته می‌ماند."
               : "Launch prices are an initial sales hypothesis. We will review them after 4–6 weeks and at least 30 purchases. LAB and STUDIO sales remain closed until their actual tools and features, required content, pricing, payment gateway and readiness checks are complete."}
-          </p>
-        </div>
-      </section>
+          </AlertDescription>
+        </Alert>
+      </PageSection>
     </div>
   );
 }
@@ -249,14 +240,14 @@ function publicPlanName(plan: PlanView, isFa: boolean): string {
 function ComingSoonTier({ level, isFa }: { level: "club" | "pro"; isFa: boolean }) {
   const isLab = level === "club";
   return (
-    <article className="flex flex-col border-2 border-ink bg-surface-dim p-6 shadow-hard">
+    <Card className="gap-0 bg-surface-dim p-6">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">{isLab ? "BYTE LAB" : "BYTE STUDIO"}</p>
       <h3 className="mt-2 font-display text-xl font-bold">{isFa ? (isLab ? "آزمایشگاه بایت" : "استودیوی بایت") : (isLab ? "BYTE LAB" : "BYTE STUDIO")}</h3>
       <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa
         ? (isLab ? "ابزارها و امکانات آزمایشگاه پس از تکمیل و بررسی، با اعلام قیمت و زمان عرضه در دسترس قرار می‌گیرند." : "قابلیت‌های تخصصی تولید و مدیریت فرمول پس از تکمیل و تأیید برای عرضه فعال می‌شوند.")
         : (isLab ? "LAB tools and features will open after implementation and review, with pricing and launch timing announced." : "Advanced production and formula-management features will open after implementation and release review.")}</p>
       <p className="mt-5 border-t-2 border-line pt-4 font-mono text-xs font-bold uppercase text-ink-soft">{isFa ? "به‌زودی · فروش بسته است" : "Coming soon · Sales closed"}</p>
-    </article>
+    </Card>
   );
 }
 
@@ -277,14 +268,14 @@ function PlanTierCard({ plans, isFa, ui, bestValueId, isMember, loading, failed,
   const best = plan.id === bestValueId;
   const isStudio = plan.accessLevel === "pro";
   return (
-    <article className={cn("relative flex flex-col border-2 border-ink p-6 shadow-hard", best ? "bg-cream" : "bg-surface")}>
-      {best && <span dir={isFa ? "rtl" : "ltr"} className={cn("absolute -top-3 end-4 z-10 rotate-2 whitespace-nowrap border-2 border-ink bg-mustard px-3 py-1 text-center font-bold leading-5 text-ink-on-accent shadow-hard-sm", isFa ? "font-display text-xs" : "font-mono text-[10px] tracking-wider")}>{isFa ? ui.badge_best_fa : ui.badge_best_en}</span>}
+    <Card className={cn("relative gap-0 p-6", best ? "bg-cream" : "bg-secondary-background")}>
+      {best && <Badge variant="mustard" dir={isFa ? "rtl" : "ltr"} className={cn("absolute -top-3 end-4 z-10 rotate-2 px-3 py-1 text-center font-bold leading-5 shadow-hard-sm", isFa ? "font-display text-xs" : "font-mono text-[10px] tracking-wider")}>{isFa ? ui.badge_best_fa : ui.badge_best_en}</Badge>}
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep">{isStudio ? "BYTE STUDIO" : "BYTE LAB"}</p>
       <h3 className="mt-2 font-display text-xl font-bold">{publicPlanName(plan, isFa)}</h3>
       {(isFa ? plan.descriptionFa : plan.descriptionEn) && <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? plan.descriptionFa : plan.descriptionEn}</p>}
-      {(isFa ? plan.badgeFa : plan.badgeEn) && <p className="mt-3 w-fit border-2 border-ink bg-mustard px-2 py-1 font-mono text-[9px] font-bold uppercase text-ink-on-accent">{isFa ? plan.badgeFa : plan.badgeEn}</p>}
+      {(isFa ? plan.badgeFa : plan.badgeEn) && <Badge variant="mustard" size="sm" dir={isFa ? "rtl" : "ltr"} className="mt-3 w-fit font-bold">{isFa ? plan.badgeFa : plan.badgeEn}</Badge>}
       <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label={isFa ? "دورهٔ عضویت" : "Membership period"}>
-        {plans.map((option) => <button key={option.id} type="button" aria-pressed={option.id === plan.id} onClick={() => setSelectedId(option.id)} className={cn("pressable min-h-10 border-2 border-ink px-2 py-2 font-mono text-[10px] font-bold", option.id === plan.id ? "bg-mustard text-ink-on-accent shadow-hard-xs" : "bg-surface text-ink")}>{option.interval === "yearly" ? (isFa ? "۳۶۵ روز" : "365 days") : (isFa ? "۳۰ روز" : "30 days")}</button>)}
+        {plans.map((option) => <Button key={option.id} type="button" size="sm" variant={option.id === plan.id ? "mustard" : "outline"} aria-pressed={option.id === plan.id} onClick={() => setSelectedId(option.id)} className="min-h-11 text-[10px] sm:min-h-[38px]">{option.interval === "yearly" ? (isFa ? "۳۶۵ روز" : "365 days") : (isFa ? "۳۰ روز" : "30 days")}</Button>)}
       </div>
       <p dir={isFa ? "rtl" : "ltr"} className="mt-4 font-mono text-2xl font-bold tracking-tight">
         {priceToman === null
@@ -293,7 +284,7 @@ function PlanTierCard({ plans, isFa, ui, bestValueId, isMember, loading, failed,
       </p>
       <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">{(isFa ? plan.featuresFa : plan.featuresEn).map((feature, i) => <li key={i} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-brand" /><span className="text-start">{feature}</span></li>)}</ul>
       <div className="mt-6 border-t-2 border-line pt-4"><PlanCta best={best} isMember={isMember} loading={loading} failed={failed} plan={plan} isFa={isFa} ui={ui} authed={authed} /></div>
-    </article>
+    </Card>
   );
 }
 
@@ -331,14 +322,14 @@ function PlanCta({
   }
   if (!authed) {
     return (
-      <RetroButton asChild tone={best ? "primary" : "secondary"} className="w-full justify-center font-mono text-xs">
+      <Button asChild variant={best ? "default" : "outline"} className="w-full text-xs">
         <Link href="/login?next=/club">{isFa ? ui.cta_anon_fa : ui.cta_anon_en}</Link>
-      </RetroButton>
+      </Button>
     );
   }
   if (loading || starting) {
     return (
-      <span className="flex items-center justify-center gap-2 border-2 border-dashed border-line px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+      <span className="flex items-center justify-center gap-2 rounded-base border-2 border-dashed border-line px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
         <span aria-hidden className="h-2 w-2 animate-blink bg-brand" />
         {starting ? (isFa ? "در حال انتقال به درگاه…" : "Opening checkout…") : (isFa ? ui.loading_fa : ui.loading_en)}
       </span>
@@ -352,10 +343,10 @@ function PlanCta({
           {isFa ? ui.badge_member_fa : ui.badge_member_en}
         </p>
       )}
-      <RetroButton
+      <Button
         type="button"
-        tone={best ? "primary" : "secondary"}
-        className="w-full justify-center font-mono text-xs"
+        variant={best ? "default" : "outline"}
+        className="w-full text-xs"
         disabled={!plan.canPurchase || starting}
         onClick={async () => {
           setStarting(true);
@@ -388,7 +379,7 @@ function PlanCta({
         {isMember
           ? (isFa ? "تمدید یا تغییر پلن" : "Renew or change plan")
           : (isFa ? ui.cta_join_fa : ui.cta_join_en)}
-      </RetroButton>
+      </Button>
       {(failed || checkoutError) && <p className="mt-2 font-mono text-[10px] font-bold text-brand">{checkoutError || (isFa ? "وضعیت عضویت دریافت نشد." : "Membership status could not load.")}</p>}
     </div>
   );
@@ -426,16 +417,13 @@ export function MembershipStatusChip({ status, isFa }: { status: MembershipView[
     isFa,
   );
   return (
-    <span
-      dir="ltr"
-      className={cn(
-        "border border-ink px-1.5 py-0.5 font-pixel text-[8px] leading-none",
-        status === "active" && "bg-leaf-deep text-surface",
-        status === "expired" && "bg-mustard text-ink-on-accent",
-        status === "cancelled" && "bg-surface-dim text-ink-soft",
-      )}
+    <Badge
+      dir={isFa ? "rtl" : "ltr"}
+      size="sm"
+      variant={status === "active" ? "solidLeaf" : status === "expired" ? "mustard" : "muted"}
+      className="font-bold"
     >
       {labels.statusLabel}
-    </span>
+    </Badge>
   );
 }

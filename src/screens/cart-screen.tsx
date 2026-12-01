@@ -16,8 +16,14 @@ import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product, useContent } from "@/data/client";
 import { formatIranianRials, formatToman, totalFor } from "@/lib/cart-math";
+import { PageHero } from "@/components/layout/page-hero";
+import { PageSection } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { AddToCart } from "@/components/retro/add-to-cart";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Surface } from "@/components/ui/surface";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -138,45 +144,42 @@ export function CartScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* ---------------- header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <PixelCrumb />
-          <p className="mt-4 font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
-            {t(ui, "title")}
-          </h1>
-          <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">{t(ui, "sub")}</p>
-          {lines.length > 0 && (
-            <p dir="ltr" className="mt-3 inline-block surface-raised-sm px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest">
-              {lines.reduce((s, l) => s + l.item.qty, 0)} {isFa ? ui.items_count_fa : ui.items_count_en}
-            </p>
-          )}
-        </div>
-      </section>
+      <PageHero
+        breadcrumbs={[{ label: t(ui, "title") }]}
+        kicker={ui.kicker}
+        title={t(ui, "title")}
+        description={t(ui, "sub")}
+        aside={
+          <Card className="items-center justify-center p-5">
+            <PixelCrumb size={104} />
+          </Card>
+        }
+      >
+        {lines.length > 0 && (
+          <Badge dir={isFa ? "rtl" : "ltr"} variant="outline" className="mt-4 shadow-hard-sm">
+            {lines.reduce((s, l) => s + l.item.qty, 0)} {isFa ? ui.items_count_fa : ui.items_count_en}
+          </Badge>
+        )}
+      </PageHero>
 
       {/* ---------------- body ---------------- */}
-      <section className="bg-surface-dim">
-        <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[1fr_320px] md:py-14">
+      <PageSection tone="dim" border="none" className="flex-1" containerClassName="grid gap-6 md:grid-cols-[1fr_320px]">
           {/* lines */}
           <div className="min-w-0 space-y-3">
             {lines.length === 0 ? (
-              <div className="flex min-h-[280px] flex-col items-center justify-center border-2 border-dashed border-line bg-cream p-8 text-center">
+              <Surface variant="dashed" className="flex min-h-[280px] flex-col items-center justify-center p-8 text-center">
                 <ShoppingBag className="h-8 w-8 text-ink-soft" aria-hidden />
 
                 <p className="mt-3 max-w-[42ch] text-sm leading-6 text-ink-soft">
                   {isFa ? ui.empty_fa : ui.empty_en}
                 </p>
-                <Link
-                  href="/shop"
-                  className="mt-5 inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-mustard px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-ink-on-accent pressable-sm hover:bg-mustard/90"
-                >
-                  {isFa ? ui.browse_fa : ui.browse_en}
-                  <Arrow className="h-4 w-4" aria-hidden />
-                </Link>
-              </div>
+                <Button asChild variant="mustard" className="mt-5 text-xs">
+                  <Link href="/shop">
+                    {isFa ? ui.browse_fa : ui.browse_en}
+                    <Arrow className="h-4 w-4" aria-hidden />
+                  </Link>
+                </Button>
+              </Surface>
             ) : (
               lines.map(({ item, product, unit, priceText, currentPriceToman, needsPriceConfirmation, available, hasFreshStatus, isChecking, statusFailed }) => {
                 const nameFa = product?.name_fa ?? item.slug;
@@ -193,18 +196,19 @@ export function CartScreen() {
                       <Link
                         href={`/shop/${product.slug}`}
                         aria-label={name}
-                        className="h-16 w-16 shrink-0 overflow-hidden border-2 border-ink bg-cream"
+                        className="h-16 w-16 shrink-0 overflow-hidden rounded-base border-2 border-border bg-cream"
                       >
                         {product.image ? (
-                          <img src={product.image} alt="" className="h-full w-full object-cover" />
+                          <img src={product.image} alt="" width={64} height={64} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                         ) : (
                           <span className="flex h-full w-full items-center justify-center">
                             <Package className="h-6 w-6 text-ink-soft" aria-hidden />
                           </span>
                         )}
+                        <span className="sr-only">{name}</span>
                       </Link>
                     ) : (
-                      <span className="flex h-16 w-16 shrink-0 items-center justify-center border-2 border-ink bg-cream">
+                      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-base border-2 border-border bg-cream">
                         <Package className="h-6 w-6 text-ink-soft" aria-hidden />
                       </span>
                     )}
@@ -265,7 +269,7 @@ export function CartScreen() {
                                 ? `Price changed from ${formatToman(BigInt(item.unitPriceToman), false)} to ${formatToman(BigInt(currentPriceToman), false)}.`
                                 : `The added price was not recorded. Current price: ${formatToman(BigInt(currentPriceToman), false)}.`}
                           </p>
-                          <button
+                          <Button
                             type="button"
                             disabled={confirmingSlug === item.slug}
                             onClick={async () => {
@@ -279,12 +283,14 @@ export function CartScreen() {
                                   ? (isFa ? "قیمت دوباره تغییر کرده؛ مبلغ تازه را بررسی و تأیید کن." : "The price changed again. Review and confirm the new amount.")
                                   : (isFa ? "قیمت تأیید نشد؛ موجودی یا وضعیت محصول تغییر کرده است." : "Price was not confirmed; availability may have changed.") });
                             }}
-                            className="mt-2 min-h-9 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold text-ink-on-accent pressable-sm disabled:cursor-wait disabled:opacity-60"
+                            variant="mustard"
+                            size="sm"
+                            className="mt-2 min-h-9 h-9 text-[10px] disabled:cursor-wait disabled:opacity-60"
                           >
                             {confirmingSlug === item.slug
                               ? (isFa ? "در حال بررسی…" : "CHECKING…")
                               : (isFa ? "قیمت جدید را می‌پذیرم" : "ACCEPT NEW PRICE")}
-                          </button>
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -297,76 +303,84 @@ export function CartScreen() {
                         disableIncrement={!hasFreshStatus || !available || needsPriceConfirmation || currentPriceToman === null}
                       />
                     ) : (
-                      <div className="flex min-h-[var(--sp-10)] items-stretch border-2 border-ink bg-cream shadow-hard-sm">
-                        <button
+                      <div className="flex min-h-[var(--sp-10)] items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm">
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon"
                           aria-label={isFa ? ui.dec_aria_fa : ui.dec_aria_en}
                           onClick={() => item.qty <= 1 ? remove(item.slug) : setQty(item.slug, item.qty - 1)}
-                          className="flex w-[var(--sp-10)] items-center justify-center bg-surface hover:bg-surface-dim"
-                        >−</button>
-                        <span dir="ltr" className="flex min-w-9 items-center justify-center border-x-2 border-ink bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent">{item.qty}</span>
-                        <button type="button" disabled aria-label={isFa ? ui.inc_aria_fa : ui.inc_aria_en} className="flex w-[var(--sp-10)] cursor-not-allowed items-center justify-center opacity-40">+</button>
+                          className="h-auto min-h-[var(--sp-10)] w-[var(--sp-10)] rounded-none border-0 bg-surface shadow-none hover:bg-surface-dim"
+                        >−</Button>
+                        <span dir="ltr" className="flex min-w-9 items-center justify-center border-x-2 border-border bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent">{item.qty}</span>
+                        <Button type="button" variant="ghost" size="icon" disabled aria-label={isFa ? ui.inc_aria_fa : ui.inc_aria_en} className="h-auto min-h-[var(--sp-10)] w-[var(--sp-10)] rounded-none border-0 shadow-none">＋</Button>
                       </div>
                     )}
 
                     <div className="text-end">
                       <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
-                        {t(ui, "line_total_fa")}
+                        {t(ui, "line_total")}
                       </p>
                       <p dir="ltr" className={cn("font-mono text-sm font-bold", !unit && "text-ink-soft")}>
                         {unit === null ? "—" : formatIranianRials(unit * BigInt(item.qty), isFa)}
                       </p>
                     </div>
 
-                    <button
+                    <Button
                       type="button"
+                      size="icon"
+                      variant="outline"
                       onClick={() => {
                         remove(item.slug);
                         toast({ description: isFa ? ui.removed_fa : ui.removed_en });
                       }}
                       aria-label={`${isFa ? ui.remove_aria_fa : ui.remove_aria_en}: ${name}`}
-                      className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-ink bg-cream text-brand-deep pressable-sm hover:bg-brand-deep hover:text-cream"
+                      className="h-9 w-9 min-h-9 shrink-0 bg-cream text-brand-deep hover:bg-brand-deep hover:text-cream"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
-                    </button>
+                    </Button>
                   </article>
                 );
               })
             )}
 
             {lines.length > 0 && (
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => {
                   clear();
                   toast({ description: isFa ? ui.cleared_fa : ui.cleared_en });
                 }}
-                className="inline-flex min-h-10 items-center gap-1.5 surface-raised-sm px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface-dim"
+                className="text-[10px]"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
                 {isFa ? ui.clear_fa : ui.clear_en}
-              </button>
+              </Button>
             )}
 
             {lines.length > 0 && currentStatus.key === cartSlugsKey && currentStatus.phase === "error" && (
-              <button
+              <Button
                 type="button"
+                variant="mustard"
+                size="sm"
                 onClick={() => setStatusRefresh((value) => value + 1)}
-                className="min-h-10 border-2 border-ink bg-mustard px-3 text-xs font-bold pressable-sm"
+                className="text-xs"
               >
                 {isFa ? "بررسی دوبارهٔ قیمت و موجودی" : "RECHECK PRICE AND STOCK"}
-              </button>
+              </Button>
             )}
           </div>
 
           {/* summary rail */}
           <aside className="h-fit md:sticky md:top-24">
-            <div className="border-2 border-ink bg-ink p-5 text-cream shadow-hard-lg">
+            <Card className="gap-0 bg-ink p-5 text-cream shadow-hard-lg">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
                 {isFa ? ui.summary_title_fa : ui.summary_title_en}
               </p>
               <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-cream/60">
-                {t(ui, "subtotal_fa")}
+                {t(ui, "subtotal")}
               </p>
               <p dir="ltr" className="mt-1 font-mono text-2xl font-bold text-mustard">
                 {lines.length === 0 || hasUnpriced ? "—" : formatIranianRials(subtotal, isFa)}
@@ -380,33 +394,35 @@ export function CartScreen() {
               )}
 
               {/* 3B gate — honest, disabled, no fake flow */}
-              <button
+              <Button
                 type="button"
                 disabled
                 aria-disabled="true"
-                className="mt-5 flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 border-2 border-cream/40 bg-cream/10 px-4 font-mono text-xs font-bold uppercase tracking-widest text-cream/50"
+                className="mt-5 min-h-12 w-full cursor-not-allowed border-cream/40 bg-cream/10 text-xs text-cream/50 shadow-none hover:translate-x-0 hover:translate-y-0"
               >
                 <ShoppingBag className="h-4 w-4" aria-hidden />
                 {isFa ? ui.checkout_fa : ui.checkout_en}
-              </button>
+              </Button>
               <p className="mt-2 text-center font-mono text-[9px] uppercase tracking-widest text-mustard">
                 {isFa ? ui.checkout_note_fa : ui.checkout_note_en}
               </p>
 
-              <Link
-                href="/shop"
-                className="mt-5 flex min-h-11 items-center justify-center gap-2 border-2 border-ink bg-cream px-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink hover:bg-surface-dim"
+              <Button
+                asChild
+                variant="outline"
+                className="mt-5 w-full bg-cream text-[10px] text-ink"
               >
-                <Arrow className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
-                {isFa ? ui.back_shop_fa : ui.back_shop_en}
-              </Link>
-            </div>
+                <Link href="/shop">
+                  <Arrow className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />
+                  {isFa ? ui.back_shop_fa : ui.back_shop_en}
+                </Link>
+              </Button>
+            </Card>
             <p className="mt-3 font-mono text-[9px] uppercase leading-relaxed tracking-widest text-ink-soft">
               {t(shopUi, "kicker")} · {isFa ? "حداکثر ۹۹ از هر قلم" : "MAX 99 PER ITEM"}
             </p>
           </aside>
-        </div>
-      </section>
+      </PageSection>
     </div>
   );
 }

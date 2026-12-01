@@ -14,14 +14,9 @@ import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product } from "@/data/client";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { pixelBurst } from "@/lib/motion";
-
-/* D1: chip FLOOR 40px (steppers ride the --sp-10 step — never a value
-   between steps). R1/P4: press physics come from the canonical
-   .pressable-sm utility (see globals.css) — never ad-hoc translate. */
-const BTN =
-  "border-2 border-ink font-mono text-[10px] font-bold uppercase tracking-widest";
 
 export function AddToCart({
   product,
@@ -57,8 +52,10 @@ export function AddToCart({
 
   if (qty === 0) {
     return (
-      <button
+      <Button
         type="button"
+        size="sm"
+        variant={product.in_stock && currentPrice ? "mustard" : "outline"}
         disabled={!product.in_stock || !currentPrice}
         aria-disabled={!product.in_stock || !currentPrice}
         onClick={(e) => {
@@ -78,56 +75,59 @@ export function AddToCart({
             ? (isFa ? "قیمت عددی تأییدشده ثبت نشده" : "No verified numeric price")
             : undefined}
         className={cn(
-          BTN,
-          "pressable-sm flex min-h-[var(--sp-10)] items-center justify-center gap-1.5 px-3 py-1.5",
-          product.in_stock && currentPrice ? "bg-mustard text-ink-on-accent" : "cursor-not-allowed bg-surface-dim text-ink-soft",
+          "min-h-11 px-3 text-[10px] sm:min-h-[var(--sp-10)]",
+          !(product.in_stock && currentPrice) && "bg-surface-dim text-ink-soft",
           className,
         )}
       >
         <ShoppingBag className="h-3.5 w-3.5" aria-hidden />
         {!product.in_stock ? (isFa ? "ناموجود" : "OUT OF STOCK") : !currentPrice ? (isFa ? "قیمت اعلام نشده" : "PRICE NOT SET") : (isFa ? "افزودن به سبد" : "ADD TO CART")}
-      </button>
+      </Button>
     );
   }
 
   return (
     <div
-      className={cn("flex min-h-[var(--sp-10)] items-stretch border-2 border-ink bg-cream shadow-hard-sm", className)}
+      className={cn("flex min-h-11 items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm sm:min-h-[var(--sp-10)]", className)}
       onClick={nested ? (e) => e.stopPropagation() : undefined}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label={isFa ? ui.dec_aria_fa : ui.dec_aria_en}
         onClick={(e) => {
           swallow(e);
           if (qty <= 1) setQty(product.slug, 0); // − at 1 → line out
           else setQty(product.slug, qty - 1);
         }}
-        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface hover:bg-surface-dim")}
+        className="h-auto min-h-[var(--sp-10)] w-[var(--sp-10)] rounded-none border-0 bg-surface shadow-none hover:bg-surface-dim"
       >
         <Minus className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </Button>
       <span
         dir="ltr"
         aria-label={`${isFa ? ui.qty_aria_fa : ui.qty_aria_en}: ${qty}`}
-        className="flex min-w-9 items-center justify-center border-x-2 border-ink bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent"
+        className="flex min-w-9 items-center justify-center border-x-2 border-border bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent"
       >
         {qty}
       </span>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label={isFa ? ui.inc_aria_fa : ui.inc_aria_en}
         disabled={incrementDisabled}
-        title={needsPriceReview ? (isFa ? "ابتدا قیمت را در سبد بررسی و تأیید کنید" : "Review and confirm the price in your cart first") : undefined}
+        title={needsPriceReview ? (isFa ? "ابتدا قیمت را در سبد بررسی و تأید کنید" : "Review and confirm the price in your cart first") : undefined}
         onClick={(e) => {
           swallow(e);
           if (incrementDisabled) return;
           setQty(product.slug, Math.min(99, qty + 1));
         }}
-        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-40")}
+        className="h-auto min-h-[var(--sp-10)] w-[var(--sp-10)] rounded-none border-0 bg-surface shadow-none hover:bg-surface-dim"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </Button>
       {showCartLink && (
         <Link
           href="/cart"

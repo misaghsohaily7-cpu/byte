@@ -20,7 +20,8 @@ import { verticalPageHref } from "@/lib/vertical-routes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { useToast } from "@/hooks/use-toast";
@@ -58,7 +59,7 @@ export function HomeDynamicSections({
     <>
       {/* ---------------- recently added (PHASE 1.3) ---------------- */}
       {recentRecipes.length > 0 && (
-        <section data-reveal aria-label={isFa ? "تازه اضافه‌شده‌ها" : "Recently Added"} className="border-b-2 border-ink bg-cream">
+        <section data-reveal aria-label={isFa ? "تازه اضافه‌شده‌ها" : "Recently Added"} className="border-b-2 border-border bg-cream">
           <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
             <SectionHeading title={isFa ? "تازه اضافه‌شده‌ها" : "Recently Added"} />
             <HomeCardRail
@@ -77,13 +78,13 @@ export function HomeDynamicSections({
 
       {/* ---------------- explore categories (PHASE 1.3) ---------------- */}
       {exploreVerticals.length > 0 && (
-        <section data-reveal aria-label={isFa ? "کاوش دسته‌ها" : "Explore Categories"} className="border-b-2 border-ink bg-surface">
+        <section data-reveal aria-label={isFa ? "کاوش دسته‌ها" : "Explore Categories"} className="border-b-2 border-border bg-surface">
           <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
             <SectionHeading title={isFa ? "کاوش دسته‌ها" : "Explore Categories"} />
             <Tabs dir={isFa ? "rtl" : "ltr"} defaultValue={exploreVerticals[0].vertical.id}>
               <TabsList
                 aria-label={isFa ? "انتخاب ورتیکال برای کاوش دستورها" : "Choose a vertical to explore recipes"}
-                className="h-auto w-full max-w-full justify-start gap-1 overflow-x-auto rounded-none border-b-2 border-ink bg-transparent p-0 pb-1"
+                className="h-auto w-full max-w-full justify-start gap-2 overflow-x-auto border-0 border-b-2 border-border bg-transparent p-0 pb-2 shadow-none"
               >
                 {exploreVerticals.map(({ vertical, recipes }) => {
                   const color = getVerticalColor(vertical.color);
@@ -92,7 +93,7 @@ export function HomeDynamicSections({
                       key={vertical.id}
                       value={vertical.id}
                       {...color.data}
-                      className="min-h-11 min-w-24 flex-none justify-center gap-2 border-2 border-ink bg-surface px-3 py-2 font-body text-sm font-bold text-ink shadow-hard-xs transition-colors data-[state=active]:bg-[var(--vertical-primary)] data-[state=active]:text-[var(--vertical-text)] data-[state=active]:shadow-hard-sm"
+                      className="min-h-11 min-w-24 flex-none justify-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-body text-sm font-bold text-foreground shadow-hard-xs transition-colors data-[state=active]:border-border data-[state=active]:bg-[var(--vertical-primary)] data-[state=active]:text-[var(--vertical-text)] data-[state=active]:shadow-hard-sm"
                     >
                       <span>{isFa ? vertical.name_fa : vertical.name_en}</span>
                       <span dir="ltr" className="font-mono text-[10px] opacity-75">
@@ -109,7 +110,7 @@ export function HomeDynamicSections({
                   <TabsContent key={vertical.id} value={vertical.id} className="mt-5">
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3">
-                        <span aria-hidden {...color.data} className={`inline-block size-3 shrink-0 border-2 border-ink ${color.bg}`} />
+                        <span aria-hidden {...color.data} className={`inline-block size-3 shrink-0 rounded-[2px] border-2 border-border ${color.bg}`} />
                         <div className="min-w-0">
                           <h3 className="font-display text-xl font-bold uppercase">
                             {isFa ? vertical.name_fa : vertical.name_en}
@@ -137,7 +138,7 @@ export function HomeDynamicSections({
                         {recipes.map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}
                       </HomeCardRail>
                     ) : (
-                      <p className="border-2 border-line bg-surface-dim px-4 py-6 text-sm text-ink-soft">
+                      <p className="rounded-base border-2 border-line bg-surface-dim px-4 py-6 text-sm text-ink-soft">
                         {isFa ? "فعلاً دستوری برای نمایش در این بخش نداریم." : "No recipes to show in this section yet."}
                       </p>
                     )}
@@ -151,7 +152,7 @@ export function HomeDynamicSections({
 
       {/* ---------------- latest articles ---------------- */}
       {latestArticles.length > 0 && (
-        <section data-reveal aria-label={t(ui, "latest")} className="border-b-2 border-ink bg-cream">
+        <section data-reveal aria-label={t(ui, "latest")} className="border-b-2 border-border bg-cream">
           <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
             <div className="mb-6">
               <SectionHeading title={t(ui, "latest")} />
@@ -169,7 +170,7 @@ export function HomeDynamicSections({
       )}
 
       {/* ---------------- products ---------------- */}
-      <section data-reveal aria-label={t(shopUi, "title")} className="border-b-2 border-ink bg-surface-dim">
+      <section data-reveal aria-label={t(shopUi, "title")} className="border-b-2 border-border bg-surface-dim">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <div className="mb-6">
             <div>
@@ -187,7 +188,7 @@ export function HomeDynamicSections({
               {featuredProducts.map((product) => <ProductCard key={product.slug} product={product} />)}
             </HomeCardRail>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-4 border-2 border-line bg-surface px-5 py-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-base border-2 border-line bg-surface px-5 py-6">
               <p className="text-sm leading-6 text-ink-soft">{t(shopUi, "empty")}</p>
               <Link href="/shop" className="font-mono text-xs font-bold uppercase tracking-widest text-brand-deep">
                 {isFa ? "مشاهدهٔ قفسه" : "OPEN THE PANTRY"}
@@ -198,7 +199,7 @@ export function HomeDynamicSections({
       </section>
 
       {/* ---------------- tools ---------------- */}
-      <section data-reveal aria-label={t(toolsUi, "title")} className="border-b-2 border-ink bg-cream">
+      <section data-reveal aria-label={t(toolsUi, "title")} className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <div className="mb-6">
             <div>
@@ -221,9 +222,9 @@ export function HomeDynamicSections({
                   key={tool.id}
                   href={`/tools/${tool.slug}`}
                   {...color.data}
-                  className="group flex min-h-44 flex-col border-2 border-ink border-s-4 border-s-[var(--vertical-primary)] bg-surface p-4 shadow-hard-sm transition-colors hover:bg-[var(--vertical-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="hover-lift group flex min-h-44 flex-col rounded-base border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-secondary-background p-4 shadow-shadow transition-colors hover:bg-[var(--vertical-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
-                  <span className="flex size-10 items-center justify-center border-2 border-ink bg-[var(--vertical-muted)] text-[var(--vertical-primary)]">
+                  <span className="flex size-10 items-center justify-center rounded-base border-2 border-border bg-[var(--vertical-muted)] text-[var(--vertical-primary)]">
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <h3 className="mt-3 font-display text-base font-bold leading-snug">
@@ -244,28 +245,28 @@ export function HomeDynamicSections({
       </section>
 
       {/* ---------------- about BYTE ---------------- */}
-      <section data-reveal aria-label={t(aboutUi, "title")} className="border-b-2 border-ink bg-surface">
+      <section data-reveal aria-label={t(aboutUi, "title")} className="border-b-2 border-border bg-surface">
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 py-12 sm:px-6 md:grid-cols-[minmax(0,1.35fr)_minmax(15rem,0.65fr)] md:py-14">
-          <div className="relative overflow-hidden border-2 border-ink border-s-4 border-s-brand bg-cream p-6 shadow-hard sm:p-8">
+          <Card className="relative gap-0 overflow-hidden border-s-4 border-s-brand-deep bg-cream p-6 sm:p-8">
             <h2 className="font-display text-2xl font-bold sm:text-3xl">{t(aboutUi, "title")}</h2>
             <p className="body-fa mt-4 max-w-[62ch] text-sm leading-7 text-ink-soft sm:text-base sm:leading-8">
               {t(aboutUi, "lede")}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <RetroButton asChild tone="primary">
+              <Button asChild>
                 <Link href="/about">{isFa ? "بیشتر دربارهٔ BYTE" : "MORE ABOUT BYTE"}</Link>
-              </RetroButton>
-              <RetroButton asChild tone="secondary">
+              </Button>
+              <Button asChild variant="outline">
                 <Link href="/contact">{isFa ? "تماس با ما" : "CONTACT US"}</Link>
-              </RetroButton>
+              </Button>
             </div>
-          </div>
-          <div className="home-about-crumb flex min-h-52 flex-col items-center justify-center gap-4 border-2 border-ink bg-ink p-6 text-center text-cream shadow-hard sm:min-h-64">
+          </Card>
+          <Card className="home-about-crumb min-h-52 items-center justify-center gap-4 bg-ink p-6 text-center text-cream sm:min-h-64">
             <PixelCrumb size={104} className="home-about-crumb-mascot" />
             <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-mustard">
               FOOD × CULTURE × SYSTEMS
             </p>
-          </div>
+          </Card>
         </div>
       </section>
     </>
@@ -289,9 +290,9 @@ export function HomeNewsletter() {
   }
 
   return (
-    <section data-reveal aria-label={t(ui, "news_title")} className="border-t-2 border-ink bg-cream">
+    <section data-reveal aria-label={t(ui, "news_title")} className="border-t-2 border-border bg-cream">
       <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
-        <div className="border-2 border-ink bg-ink p-6 text-cream shadow-hard sm:p-10">
+        <Card className="gap-0 bg-ink p-6 text-cream sm:p-10">
           <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
             <div>
               <h2 className="font-display text-2xl font-bold sm:text-3xl">{t(ui, "news_title")}</h2>
@@ -305,14 +306,14 @@ export function HomeNewsletter() {
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder={t(ui, "news_placeholder")}
                 aria-label={t(ui, "news_placeholder")}
-                className="h-12 rounded-none border-2 border-cream bg-surface font-mono text-sm shadow-hard-sm focus-visible:ring-mustard"
+                className="h-12 border-cream bg-surface text-ink focus-visible:ring-mustard"
               />
-              <RetroButton type="submit" tone="mustard" className="h-12 shrink-0 px-4 font-mono text-sm">
+              <Button type="submit" variant="mustard" size="lg" className="shrink-0">
                 {t(ui, "news_button")}
-              </RetroButton>
+              </Button>
             </form>
           </div>
-        </div>
+        </Card>
       </div>
     </section>
   );

@@ -146,13 +146,30 @@ function computeFor(
   });
 }
 
+function variationFacts(
+  variation: NutritionVariation,
+  factsById: ReadonlyMap<string, NutritionFacts>,
+): NutritionFacts[] {
+  const seen = new Set<string>();
+  const subset: NutritionFacts[] = [];
+  for (const item of variation.items) {
+    if (seen.has(item.ingredientId)) continue;
+    seen.add(item.ingredientId);
+    const fact = factsById.get(item.ingredientId);
+    if (fact) subset.push(fact);
+  }
+  return subset;
+}
+
 /** One recipe (detail page) — null when the slug is unpublished/unknown. */
 export const getRecipeNutrition = cache(async (slug: string, variationSlug?: string): Promise<RecipeNutrition | null> => {
-  const viewer = await resolveViewer();
-  const recipe = await db.recipe.findFirst({
-    where: { slug, ...PUBLIC_RECIPE_WHERE },
-    select: { servings: true, accessLevel: true, variations: { ...FIRST_VARIATION_WITH_FACTS_SELECT, where: { published: true, ...(variationSlug ? { slug: variationSlug } : {}) } } },
-  });
+  const [viewer, recipe] = await Promise.all([
+    resolveViewer(),
+    db.recipe.findFirst({
+      where: { slug, ...PUBLIC_RECIPE_WHERE },
+      select: { servings: true, accessLevel: true, variations: { ...FIRST_VARIATION_WITH_FACTS_SELECT, where: { published: true, ...(variationSlug ? { slug: variationSlug } : {}) } } },
+    }),
+  ]);
   const variation = recipe?.variations[0];
   if (!recipe || !variation) return null;
   if (!canAccess(recipe.accessLevel === "club" || recipe.accessLevel === "pro" ? recipe.accessLevel : "public", viewer.accessLevel)) return null;
@@ -179,9 +196,10 @@ export const getRecipeFamilyNutrition = cache(async (slug: string): Promise<Reci
   });
   if (!recipe) return null;
   const facts = await factsFor(recipe.variations.flatMap((v) => v.items.map((i) => i.ingredientId)));
+  const factsById = new Map(facts.map((f) => [f.id, f]));
   return summarizeFamilyNutrition(recipe.variations.map((variation) => ({
     slug: variation.slug,
-    nutrition: computeFor(variation, recipe.servings, facts),
+    nutrition: computeFor(variation, recipe.servings, variationFacts(variation, factsById)),
   })), recipe._count.variations);
 });
 
@@ -198,9 +216,10 @@ export async function getRecipePreviewNutrition(slug: string): Promise<RecipeFam
   });
   if (!recipe) return null;
   const facts = await factsFor(recipe.variations.flatMap((v) => v.items.map((i) => i.ingredientId)));
+  const factsById = new Map(facts.map((f) => [f.id, f]));
   return summarizeFamilyNutrition(recipe.variations.map((variation) => ({
     slug: variation.slug,
-    nutrition: computeFor(variation, recipe.servings, facts),
+    nutrition: computeFor(variation, recipe.servings, variationFacts(variation, factsById)),
   })));
 }
 
@@ -233,12 +252,13 @@ async function buildRecipeNutritionIndexForAccess(accessLevel: ContentAccessLeve
     }
   }
   const facts = await factsFor(allIds);
+  const factsById = new Map(facts.map((f) => [f.id, f]));
 
   const index: Record<string, RecipeFamilyCalorieSummary> = {};
   for (const r of recipes) {
     index[r.slug] = summarizeFamilyNutrition(r.variations.map((variation) => ({
       slug: variation.slug,
-      nutrition: computeFor(variation, r.servings, facts),
+      nutrition: computeFor(variation, r.servings, variationFacts(variation, factsById)),
     })), r._count.variations).summary;
   }
   return index;
@@ -254,7 +274,7 @@ const getCachedRecipeNutritionIndex = unstable_cache(
   { revalidate: 60, tags: [PUBLIC_CONTENT_SNAPSHOT_TAG] },
 );
 
-export async function getRecipeNutritionIndex(): Promise<Record<string, RecipeFamilyCalorieSummary>> {
+export const getRecipeNutritionIndex = cache(async (): Promise<Record<string, RecipeFamilyCalorieSummary>> => {
   const viewer = await resolveViewer();
   return getCachedRecipeNutritionIndex(viewer.accessLevel);
-}
+});

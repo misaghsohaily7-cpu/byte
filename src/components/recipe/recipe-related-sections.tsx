@@ -86,7 +86,7 @@ export function RecipeRelatedSections({
                 <Link
                   key={tool.slug}
                   href={`/tools/${tool.slug}`}
-                  className="group flex min-h-32 flex-col border-2 border-ink bg-surface p-4 shadow-hard-sm transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-surface-dim hover:shadow-hard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  className="hover-lift group flex min-h-32 flex-col rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow transition-colors hover:bg-surface-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   <span className="flex items-center justify-between gap-3">
                     <Wrench className="size-5 text-brand-deep" aria-hidden />
@@ -160,7 +160,7 @@ function SeeAll({ href, isFa }: { href: string; isFa: boolean }) {
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   return (
     <div className="mt-5 flex justify-end">
-      <Link href={href} className="inline-flex min-h-10 items-center gap-2 border-2 border-ink bg-surface px-3 font-mono text-xs font-bold shadow-hard-xs transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+      <Link href={href} className="pressable-sm inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 font-mono text-xs font-bold shadow-hard-xs hover:bg-mustard hover:text-ink-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         {isFa ? "دیدن همه" : "View all"}<Arrow className="size-3.5" aria-hidden />
       </Link>
     </div>

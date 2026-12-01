@@ -11,8 +11,8 @@
 
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
+import { PageHero } from "@/components/layout/page-hero";
 import { ProductCatalog } from "@/components/retro/product-catalog";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { CatalogStatusStrip } from "@/components/layout/catalog-status-strip";
 import { latestContentUpdate } from "@/lib/catalog-last-updated";
 
@@ -25,18 +25,13 @@ export function ShopScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: t(ui, "title") }]} />
-      {/* ---------------- header + filter console ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">{t(ui, "title")}</h1>
-          <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">{t(ui, "sub")}</p>
-
-        </div>
-      </section>
+      <PageHero
+        breadcrumbs={[{ label: t(ui, "title") }]}
+        kicker={ui.kicker}
+        title={t(ui, "title")}
+        description={t(ui, "sub")}
+        className="[&>div]:2xl:max-w-[1280px]"
+      />
 
       <CatalogStatusStrip kind="products" count={all.length} lastUpdated={lastUpdated} />
 

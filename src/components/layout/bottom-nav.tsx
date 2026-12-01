@@ -57,8 +57,12 @@ export function BottomNav() {
     setHidden(false);
   }
 
-  /* dock on scroll-down, return on scroll-up (8px thresholds) */
+  /* dock on scroll-down, return on scroll-up (8px thresholds), mobile only */
   useEffect(() => {
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    const vv = window.visualViewport;
+    let listening = false;
+
     const onScroll = () => {
       const y = window.scrollY;
       const dy = y - lastY.current;
@@ -67,15 +71,9 @@ export function BottomNav() {
       else if (dy < -8) setHidden(false);
       lastY.current = y;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
-  /* the keyboard covers the deck — dock while a field is focused */
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
     const onVV = () => {
+      if (!vv) return;
       if (window.innerHeight - vv.height > 120) {
         setHidden(true);
       } else {
@@ -83,15 +81,40 @@ export function BottomNav() {
         lastY.current = window.scrollY;
       }
     };
-    vv.addEventListener("resize", onVV);
-    return () => vv.removeEventListener("resize", onVV);
+
+    const attach = () => {
+      if (listening) return;
+      listening = true;
+      lastY.current = window.scrollY;
+      window.addEventListener("scroll", onScroll, { passive: true });
+      vv?.addEventListener("resize", onVV, { passive: true });
+    };
+
+    const detach = () => {
+      if (!listening) return;
+      listening = false;
+      window.removeEventListener("scroll", onScroll);
+      vv?.removeEventListener("resize", onVV);
+    };
+
+    const syncViewport = () => {
+      if (mobileQuery.matches) attach();
+      else detach();
+    };
+
+    syncViewport();
+    mobileQuery.addEventListener("change", syncViewport);
+    return () => {
+      mobileQuery.removeEventListener("change", syncViewport);
+      detach();
+    };
   }, []);
 
   return (
     <nav
       aria-label={t(footerUi, "menu")}
       className={cn(
-        "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-cream transition-transform duration-200 md:hidden",
+        "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-cream transition-transform duration-200 md:hidden",
         hidden ? "translate-y-full" : "translate-y-0",
       )}
     >

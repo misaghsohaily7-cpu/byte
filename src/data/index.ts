@@ -486,6 +486,10 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
     related_tool_ids: (row.relatedToolIds as string[] | null) ?? [],
+    ...(optStr(row.metaTitleFa) ? { meta_title_fa: optStr(row.metaTitleFa) } : {}),
+    ...(optStr(row.metaTitleEn) ? { meta_title_en: optStr(row.metaTitleEn) } : {}),
+    ...(optStr(row.metaDescriptionFa) ? { meta_description_fa: optStr(row.metaDescriptionFa) } : {}),
+    ...(optStr(row.metaDescriptionEn) ? { meta_description_en: optStr(row.metaDescriptionEn) } : {}),
     // PHASE 3A — partner attribution (absent for BYTE-owned editorial)
     ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
   };
@@ -557,6 +561,10 @@ function mapArticle(row: FullArticle): Article {
     takeaways: sanitizeTakeaways(row.takeawaysJson),
     ...(optStr(row.seriesName) ? { series_name: optStr(row.seriesName) } : {}),
     ...(row.seriesPosition != null ? { series_position: row.seriesPosition } : {}),
+    ...(optStr(row.metaTitleFa) ? { meta_title_fa: optStr(row.metaTitleFa) } : {}),
+    ...(optStr(row.metaTitleEn) ? { meta_title_en: optStr(row.metaTitleEn) } : {}),
+    ...(optStr(row.metaDescriptionFa) ? { meta_description_fa: optStr(row.metaDescriptionFa) } : {}),
+    ...(optStr(row.metaDescriptionEn) ? { meta_description_en: optStr(row.metaDescriptionEn) } : {}),
   };
 }
 
@@ -601,6 +609,10 @@ function mapProduct(row: FullProduct): Product {
     in_stock: isProductAvailable(row.inStock, row.stockQuantity, row.reservedQuantity),
     sku: row.sku,
     images: sanitizeImageList(row.imagesJson),
+    ...(optStr(row.metaTitleFa) ? { meta_title_fa: optStr(row.metaTitleFa) } : {}),
+    ...(optStr(row.metaTitleEn) ? { meta_title_en: optStr(row.metaTitleEn) } : {}),
+    ...(optStr(row.metaDescriptionFa) ? { meta_description_fa: optStr(row.metaDescriptionFa) } : {}),
+    ...(optStr(row.metaDescriptionEn) ? { meta_description_en: optStr(row.metaDescriptionEn) } : {}),
     // PHASE 3A — partner attribution (absent for BYTE-owned editorial)
     ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
   };
@@ -805,11 +817,43 @@ export async function getTaggables(slug: string): Promise<{
   articles: Article[];
   products: Product[];
 }> {
-  const [recipes, articles, products] = await Promise.all([
-    getRecipes(),
-    getArticles(),
-    getProducts(),
+  const [viewer, recipeRows, articleRows, productRows] = await Promise.all([
+    resolveViewer(),
+    db.recipe.findMany({
+      where: {
+        published: true,
+        ...PUBLIC_APPROVAL,
+        ...PUBLIC_RECIPE_HAS_VARIATION,
+        tags: { some: { slug } },
+      },
+      include: FULL_RECIPE_INCLUDE,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+    db.article.findMany({
+      where: {
+        published: true,
+        OR: [{ tagSlugs: { array_contains: slug } }, { tags: { some: { slug } } }],
+      },
+      include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+    db.product.findMany({
+      where: {
+        published: true,
+        ...PUBLIC_APPROVAL,
+        AND: [{ OR: [{ tagSlugs: { array_contains: slug } }, { tags: { some: { slug } } }] }],
+      },
+      include: FULL_PRODUCT_INCLUDE,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
   ]);
+  const [recipes, articles, products] = [
+    await mapPublicRecipeRows(recipeRows, viewer.accessLevel),
+    articleRows
+      .map((row) => projectArticleForAccess(mapArticle(row), viewer.accessLevel))
+      .sort((a, b) => b.publish_date.localeCompare(a.publish_date)),
+    productRows.map(mapProduct),
+  ];
   return {
     recipes: recipes.filter((r) => r.tags.includes(slug)),
     articles: articles.filter((a) => a.tags.includes(slug)),

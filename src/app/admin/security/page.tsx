@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -6,6 +7,7 @@ import { getLiveUser, isAdminRole, sessionVersionMatches } from "@/lib/repositor
 import { AdminSecurityClient } from "./security-client";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Admin Security", robots: { index: false, follow: false } };
 
 export default async function AdminSecurityPage() {
   const session = await getServerSession(authOptions).catch(() => null);

@@ -14,11 +14,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Mail, Package, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product, useContent } from "@/data/client";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
+import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -97,222 +101,202 @@ export function ContactScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: t(ui, "title") }]} />
-
-      {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink">
-        <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 md:py-16">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
-            {t(ui, "title")}
-          </h1>
-          <p className="mt-5 max-w-[62ch] text-base leading-8 text-ink-soft sm:text-lg sm:leading-9">
-            {t(ui, "sub")}
-          </p>
-        </div>
-      </section>
+      <PageHero
+        breadcrumbs={[{ label: t(ui, "title") }]}
+        kicker={ui.kicker}
+        title={t(ui, "title")}
+        description={t(ui, "sub")}
+      />
 
       {/* ---------------- channels ---------------- */}
-      <section aria-label={t(ui, "channels_title")} className="border-b-2 border-ink bg-surface">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.channels_kicker}
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-            {t(ui, "channels_title")}
-          </h2>
+      <PageSection tone="surface" ariaLabel={t(ui, "channels_title")}>
+        <SectionHeader kicker={ui.channels_kicker} title={t(ui, "channels_title")} />
 
-          <div className="mt-7 max-w-xl">
-            {/* email — the real channel */}
-            <a
-              href={`mailto:${EMAIL_TO}?subject=${encodeURIComponent("PING // BYTE")}`}
-              aria-label={t(ui, "email_aria")}
-              className="group flex flex-col border-2 border-ink bg-cream p-5 shadow-hard hover-lift focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        <div className="max-w-xl">
+          <a
+            href={`mailto:${EMAIL_TO}?subject=${encodeURIComponent("PING // BYTE")}`}
+            aria-label={t(ui, "email_aria")}
+            className="hover-lift group flex flex-col rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            <span
+              aria-hidden
+              className="inline-flex size-10 items-center justify-center rounded-base border-2 border-border bg-brand-deep text-surface"
             >
-              <span
-                aria-hidden
-                className="inline-flex h-10 w-10 items-center justify-center border-2 border-ink bg-brand-deep text-surface"
-              >
-                <Mail className="h-5 w-5" />
-              </span>
-              <span className="mt-4 font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
-                {t(ui, "email_label")}
-              </span>
-              <span dir="ltr" className="mt-1 font-mono text-sm font-bold text-start">
-                {EMAIL_TO}
-              </span>
-              <span className="mt-2 text-xs leading-5 text-ink-soft">{t(ui, "email_desc")}</span>
-              <Arrow
-                aria-hidden
-                className="mt-auto size-4 self-end text-brand transition-transform duration-150 group-hover:scale-125"
-              />
-            </a>
-
-          </div>
+              <Mail className="h-5 w-5" />
+            </span>
+            <span className="mt-4 font-mono text-[10px] uppercase tracking-[0.25em] text-ink-soft">
+              {t(ui, "email_label")}
+            </span>
+            <span dir="ltr" className="mt-1 text-start font-mono text-sm font-bold">
+              {EMAIL_TO}
+            </span>
+            <span className="mt-2 text-xs leading-5 text-ink-soft">{t(ui, "email_desc")}</span>
+            <Arrow
+              aria-hidden
+              className="mt-auto size-4 self-end text-brand-deep transition-transform duration-150 group-hover:scale-125"
+            />
+          </a>
         </div>
-      </section>
+      </PageSection>
 
       {/* ---------------- ping form + meta panel ---------------- */}
-      <section aria-label={t(ui, "form_title")} className="bg-cream">
-        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 md:py-14 lg:grid-cols-[minmax(0,1fr)_220px]">
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-              {ui.form_kicker}
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-              {t(ui, "form_title")}
-            </h2>
+      <PageSection
+        tone="cream"
+        border="none"
+        ariaLabel={t(ui, "form_title")}
+        containerClassName="grid gap-10 lg:grid-cols-[minmax(0,1fr)_220px]"
+      >
+        <div className="min-w-0">
+          <SectionHeader kicker={ui.form_kicker} title={t(ui, "form_title")} className="mb-5" />
 
-            {/* order chip — the ?product= prefill source, always clearable */}
-            {orderProduct && (
-              <div
-                role="status"
-                className="mt-4 flex max-w-2xl flex-wrap items-center gap-2 border-2 border-ink bg-mustard/25 px-3 py-2"
+          {/* order chip — the ?product= prefill source, always clearable */}
+          {orderProduct && (
+            <Surface
+              role="status"
+              variant="raised-sm"
+              className="mt-4 flex max-w-2xl flex-wrap items-center gap-2 bg-mustard/25 px-3 py-2"
+            >
+              <Package className="h-4 w-4 shrink-0 text-crust" aria-hidden />
+              <span className="font-mono text-[10px] uppercase tracking-widest text-crust">
+                {t(ui, "order_chip")}:
+              </span>
+              <span className="font-display text-sm font-bold">
+                {isFa ? orderProduct.name_fa : orderProduct.name_en}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={clearOrder}
+                aria-label={t(ui, "order_clear")}
+                className="ms-auto"
               >
-                <Package className="h-4 w-4 shrink-0 text-crust" aria-hidden />
-                <span className="font-mono text-[10px] uppercase tracking-widest text-crust">
-                  {t(ui, "order_chip")}:
-                </span>
-                <span className="font-display text-sm font-bold">
-                  {isFa ? orderProduct.name_fa : orderProduct.name_en}
-                </span>
-                <button
-                  type="button"
-                  onClick={clearOrder}
-                  aria-label={t(ui, "order_clear")}
-                  className="ms-auto inline-flex items-center gap-1 border-2 border-ink bg-surface px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  <X className="h-3 w-3" aria-hidden />
-                  {t(ui, "order_clear")}
-                </button>
-              </div>
-            )}
+                <X className="h-3 w-3" aria-hidden />
+                {t(ui, "order_clear")}
+              </Button>
+            </Surface>
+          )}
 
-            <form onSubmit={onSubmit} noValidate className="mt-7 max-w-2xl space-y-5">
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="ping-name" className="font-mono text-[11px] uppercase tracking-widest">
-                    {t(ui, "form_name")}
-                  </Label>
-                  <Input
-                    id="ping-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={t(ui, "form_name_ph")}
-                    aria-invalid={Boolean(errors.name)}
-                    aria-describedby={errors.name ? "ping-name-err" : undefined}
-                    className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
-                  />
-                  {errors.name && (
-                    <p id="ping-name-err" className="font-mono text-[11px] font-bold text-brand">
-                      {errors.name}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="ping-email" className="font-mono text-[11px] uppercase tracking-widest">
-                    {t(ui, "form_email")}
-                  </Label>
-                  <Input
-                    id="ping-email"
-                    type="email"
-                    dir="ltr"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t(ui, "form_email_ph")}
-                    aria-invalid={Boolean(errors.email)}
-                    aria-describedby={errors.email ? "ping-email-err" : undefined}
-                    className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
-                  />
-                  {errors.email && (
-                    <p id="ping-email-err" className="font-mono text-[11px] font-bold text-brand">
-                      {errors.email}
-                    </p>
-                  )}
-                </div>
-              </div>
-
+          <form onSubmit={onSubmit} noValidate className="mt-6 max-w-2xl space-y-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <Label htmlFor="ping-message" className="font-mono text-[11px] uppercase tracking-widest">
-                    {t(ui, "form_message")}
-                  </Label>
-                  <span
-                    dir="ltr"
-                    className={cn(
-                      "font-mono text-[10px] tracking-widest",
-                      message.length > MESSAGE_MAX ? "font-bold text-brand" : "text-ink-soft",
-                    )}
-                  >
-                    {message.length}/{MESSAGE_MAX}
-                  </span>
-                </div>
-                <Textarea
-                  id="ping-message"
-                  value={message}
-                  onChange={(e) => {
-                    setMessageDirty(true);
-                    setMessage(e.target.value.slice(0, MESSAGE_MAX + 40));
-                  }}
-                  placeholder={t(ui, "form_message_ph")}
-                  rows={6}
-                  maxLength={MESSAGE_MAX + 40}
-                  aria-invalid={Boolean(errors.message)}
-                  aria-describedby={errors.message ? "ping-message-err" : undefined}
-                  className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                <Label htmlFor="ping-name" className="font-mono text-[11px] uppercase tracking-widest">
+                  {t(ui, "form_name")}
+                </Label>
+                <Input
+                  id="ping-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder={t(ui, "form_name_ph")}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? "ping-name-err" : undefined}
                 />
-                {errors.message && (
-                  <p id="ping-message-err" className="font-mono text-[11px] font-bold text-brand">
-                    {errors.message}
+                {errors.name && (
+                  <p id="ping-name-err" className="font-mono text-[11px] font-bold text-brand-deep">
+                    {errors.name}
                   </p>
                 )}
               </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <RetroButton
-                  type="submit"
-                  tone="primary"
-                  className="font-mono text-xs"
-                >
-                  {t(ui, "form_send")}
-                </RetroButton>
-                <RetroButton
-                  type="button"
-                  tone="ghost"
-                  className="font-mono text-xs"
-                  onClick={() => {
-                    setName("");
-                    setEmail("");
-                    setMessage("");
-                    setErrors({});
-                    setMessageDirty(false);
-                    setDraftPrepared(false);
-                  }}
-                >
-                  {t(ui, "form_reset")}
-                </RetroButton>
+              <div className="space-y-2">
+                <Label htmlFor="ping-email" className="font-mono text-[11px] uppercase tracking-widest">
+                  {t(ui, "form_email")}
+                </Label>
+                <Input
+                  id="ping-email"
+                  type="email"
+                  dir="ltr"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t(ui, "form_email_ph")}
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "ping-email-err" : undefined}
+                  className="text-start font-mono text-sm"
+                />
+                {errors.email && (
+                  <p id="ping-email-err" className="font-mono text-[11px] font-bold text-brand-deep">
+                    {errors.email}
+                  </p>
+                )}
               </div>
+            </div>
 
-              <p className="border-2 border-dashed border-ink/30 bg-surface px-3 py-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                {t(ui, "form_demo_note")}
-              </p>
-              {draftPrepared && (
-                <p role="status" aria-live="polite" className="border-2 border-leaf-deep bg-leaf/15 px-3 py-2 text-sm font-semibold text-ink">
-                  {t(ui, "form_ok")}
+            <div className="space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <Label htmlFor="ping-message" className="font-mono text-[11px] uppercase tracking-widest">
+                  {t(ui, "form_message")}
+                </Label>
+                <span
+                  dir="ltr"
+                  className={cn(
+                    "font-mono text-[10px] tracking-widest",
+                    message.length > MESSAGE_MAX ? "font-bold text-brand-deep" : "text-ink-soft",
+                  )}
+                >
+                  {message.length}/{MESSAGE_MAX}
+                </span>
+              </div>
+              <Textarea
+                id="ping-message"
+                value={message}
+                onChange={(e) => {
+                  setMessageDirty(true);
+                  setMessage(e.target.value.slice(0, MESSAGE_MAX + 40));
+                }}
+                placeholder={t(ui, "form_message_ph")}
+                rows={6}
+                maxLength={MESSAGE_MAX + 40}
+                aria-invalid={Boolean(errors.message)}
+                aria-describedby={errors.message ? "ping-message-err" : undefined}
+                className="text-sm"
+              />
+              {errors.message && (
+                <p id="ping-message-err" className="font-mono text-[11px] font-bold text-brand-deep">
+                  {errors.message}
                 </p>
               )}
-            </form>
-          </div>
-
-          <aside aria-hidden className="no-print hidden items-start justify-center pt-12 lg:flex">
-            <div className="border-2 border-ink bg-ink p-8 shadow-hard-lg">
-              <PixelCrumb size={96} />
             </div>
-          </aside>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Button type="submit">
+                {t(ui, "form_send")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setName("");
+                  setEmail("");
+                  setMessage("");
+                  setErrors({});
+                  setMessageDirty(false);
+                  setDraftPrepared(false);
+                }}
+              >
+                {t(ui, "form_reset")}
+              </Button>
+            </div>
+
+            <Alert className="border-dashed bg-secondary-background shadow-none">
+              <AlertDescription className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                {t(ui, "form_demo_note")}
+              </AlertDescription>
+            </Alert>
+            {draftPrepared && (
+              <Alert variant="success" role="status" aria-live="polite">
+                <AlertDescription className="font-semibold">
+                  {t(ui, "form_ok")}
+                </AlertDescription>
+              </Alert>
+            )}
+          </form>
         </div>
-      </section>
+
+        <aside aria-hidden className="no-print hidden items-start justify-center pt-12 lg:flex">
+          <Card className="items-center justify-center bg-ink p-8 text-cream shadow-hard-lg">
+            <PixelCrumb size={96} />
+          </Card>
+        </aside>
+      </PageSection>
     </div>
   );
 }

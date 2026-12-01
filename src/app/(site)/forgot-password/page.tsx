@@ -3,7 +3,8 @@ import { ForgotPasswordForm } from "./forgot-password-form";
 
 export const metadata: Metadata = {
   title: "بازیابی رمز عبور",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/forgot-password" },
+  robots: { index: false, follow: true },
 };
 
 export default function ForgotPasswordPage() {

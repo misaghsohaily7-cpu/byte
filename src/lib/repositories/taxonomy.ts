@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
@@ -116,27 +117,31 @@ async function resolveOntology(input: IngredientOntologyWrite) {
       ? pruneDefaultGroups(input.defaultGroupJson, INGREDIENT_GROUP_VOCAB)
       : null;
   }
-  if (input.verticalIds !== undefined) {
-    const want = [...new Set(input.verticalIds.map((s) => s.trim()).filter(Boolean))];
-    const rows = want.length
-      ? await db.vertical.findMany({ where: { id: { in: want } }, select: { id: true } })
-      : [];
-    out.verticalConnect = rows.map((r) => ({ id: r.id }));
-  }
-  if (input.allergenTagSlugs !== undefined) {
-    const want = [...new Set(input.allergenTagSlugs.map((s) => s.trim()).filter(Boolean))];
-    const rows = want.length
-      ? await db.tag.findMany({ where: { slug: { in: want }, group: "allergen" }, select: { id: true } })
-      : [];
-    out.allergenConnect = rows.map((r) => ({ id: r.id }));
-  }
-  if (input.dietaryTagSlugs !== undefined) {
-    const want = [...new Set(input.dietaryTagSlugs.map((s) => s.trim()).filter(Boolean))];
-    const rows = want.length
-      ? await db.tag.findMany({ where: { slug: { in: want }, group: "dietary" }, select: { id: true } })
-      : [];
-    out.dietaryConnect = rows.map((r) => ({ id: r.id }));
-  }
+  const wantVerticals = input.verticalIds !== undefined
+    ? [...new Set(input.verticalIds.map((s) => s.trim()).filter(Boolean))]
+    : null;
+  const wantAllergens = input.allergenTagSlugs !== undefined
+    ? [...new Set(input.allergenTagSlugs.map((s) => s.trim()).filter(Boolean))]
+    : null;
+  const wantDietary = input.dietaryTagSlugs !== undefined
+    ? [...new Set(input.dietaryTagSlugs.map((s) => s.trim()).filter(Boolean))]
+    : null;
+
+  const [verticalRows, allergenRows, dietaryRows] = await Promise.all([
+    wantVerticals && wantVerticals.length
+      ? db.vertical.findMany({ where: { id: { in: wantVerticals } }, select: { id: true } })
+      : Promise.resolve([] as { id: string }[]),
+    wantAllergens && wantAllergens.length
+      ? db.tag.findMany({ where: { slug: { in: wantAllergens }, group: "allergen" }, select: { id: true } })
+      : Promise.resolve([] as { id: string }[]),
+    wantDietary && wantDietary.length
+      ? db.tag.findMany({ where: { slug: { in: wantDietary }, group: "dietary" }, select: { id: true } })
+      : Promise.resolve([] as { id: string }[]),
+  ]);
+
+  if (wantVerticals !== null) out.verticalConnect = verticalRows.map((r) => ({ id: r.id }));
+  if (wantAllergens !== null) out.allergenConnect = allergenRows.map((r) => ({ id: r.id }));
+  if (wantDietary !== null) out.dietaryConnect = dietaryRows.map((r) => ({ id: r.id }));
   return out;
 }
 
@@ -268,12 +273,12 @@ export async function verticalExists(id: string): Promise<boolean> {
 /** I1 — the specialty picker's options (registry verticals, name-ordered). */
 export type VerticalOption = { id: string; nameFa: string; nameEn: string };
 
-export async function listVerticals(): Promise<VerticalOption[]> {
+export const listVerticals = cache(async (): Promise<VerticalOption[]> => {
   return db.vertical.findMany({
     orderBy: { nameEn: "asc" },
     select: { id: true, nameFa: true, nameEn: true },
   });
-}
+});
 
 export async function listIngredientsWithUsage(): Promise<IngredientWithUsage[]> {
   const rows = await db.ingredient.findMany({
@@ -478,31 +483,53 @@ const TX_OPTS = { maxWait: 30_000, timeout: 120_000 } as const;
 /* TAGS                                                                */
 /* ------------------------------------------------------------------ */
 
+function countTagSlugs(rows: Array<{ tagSlugs: unknown }>): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!Array.isArray(row.tagSlugs)) continue;
+    const unique = new Set<string>();
+    for (const slug of row.tagSlugs) {
+      if (typeof slug === "string" && slug) unique.add(slug);
+    }
+    for (const slug of unique) {
+      counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
 export async function listTagsWithUsage(): Promise<TagWithUsage[]> {
-  const rows = await db.tag.findMany({ orderBy: { createdAt: "asc" } });
+  // Usage comes from the tagSlugs JSON caches — the SAME source the public
+  // mapper and tag pages read. Four parallel queries replace the old 3×N
+  // per-tag count fan-out while preserving exact distinct-row semantics.
+  const [rows, recipeRows, articleRows, productRows] = await Promise.all([
+    db.tag.findMany({
+      orderBy: { createdAt: "asc" },
+      select: { id: true, slug: true, nameFa: true, nameEn: true, group: true, createdAt: true },
+    }),
+    db.recipe.findMany({ select: { tagSlugs: true } }),
+    db.article.findMany({ select: { tagSlugs: true } }),
+    db.product.findMany({ select: { tagSlugs: true } }),
+  ]);
 
-  // usage = tagSlugs JSON caches — the SAME source the public mapper and
-  // tag pages read (the implicit m2m is seed-era and NOT authoritative)
-  const usageFor = async (slug: string) => {
-    const [recipes, articles, products] = await Promise.all([
-      db.recipe.count({ where: { tagSlugs: { array_contains: slug } } }),
-      db.article.count({ where: { tagSlugs: { array_contains: slug } } }),
-      db.product.count({ where: { tagSlugs: { array_contains: slug } } }),
-    ]);
-    return { recipes, articles, products, total: recipes + articles + products };
-  };
+  const recipeCounts = countTagSlugs(recipeRows);
+  const articleCounts = countTagSlugs(articleRows);
+  const productCounts = countTagSlugs(productRows);
 
-  return Promise.all(
-    rows.map(async (t) => ({
+  return rows.map((t) => {
+    const recipes = recipeCounts.get(t.slug) ?? 0;
+    const articles = articleCounts.get(t.slug) ?? 0;
+    const products = productCounts.get(t.slug) ?? 0;
+    return {
       id: t.id,
       slug: t.slug,
       nameFa: t.nameFa,
       nameEn: t.nameEn,
       group: t.group,
-      usage: await usageFor(t.slug),
+      usage: { recipes, articles, products, total: recipes + articles + products },
       createdAt: t.createdAt.toISOString(),
-    })),
-  );
+    };
+  });
 }
 
 /** Apply the canonical bilingual taxonomy without touching content links. */
@@ -602,36 +629,40 @@ export async function deleteTag(id: string, force: boolean): Promise<
     async (tx) => {
       await tx.tag.delete({ where: { id } });
       // scrub the ordered tagSlugs caches on every content row
-      const recipeRows = await tx.recipe.findMany({
-        where: { tagSlugs: { array_contains: slug } },
-        select: { id: true, tagSlugs: true },
-      });
-      for (const row of recipeRows) {
-        await tx.recipe.update({
-          where: { id: row.id },
-          data: { tagSlugs: ((row.tagSlugs as string[] | null) ?? []).filter((s) => s !== slug) },
-        });
-      }
-      const articleRows = await tx.article.findMany({
-        where: { tagSlugs: { array_contains: slug } },
-        select: { id: true, tagSlugs: true },
-      });
-      for (const row of articleRows) {
-        await tx.article.update({
-          where: { id: row.id },
-          data: { tagSlugs: ((row.tagSlugs as string[] | null) ?? []).filter((s) => s !== slug) },
-        });
-      }
-      const productRows = await tx.product.findMany({
-        where: { tagSlugs: { array_contains: slug } },
-        select: { id: true, tagSlugs: true },
-      });
-      for (const row of productRows) {
-        await tx.product.update({
-          where: { id: row.id },
-          data: { tagSlugs: ((row.tagSlugs as string[] | null) ?? []).filter((s) => s !== slug) },
-        });
-      }
+      const [recipeRows, articleRows, productRows] = await Promise.all([
+        tx.recipe.findMany({
+          where: { tagSlugs: { array_contains: slug } },
+          select: { id: true, tagSlugs: true },
+        }),
+        tx.article.findMany({
+          where: { tagSlugs: { array_contains: slug } },
+          select: { id: true, tagSlugs: true },
+        }),
+        tx.product.findMany({
+          where: { tagSlugs: { array_contains: slug } },
+          select: { id: true, tagSlugs: true },
+        }),
+      ]);
+      await Promise.all([
+        ...recipeRows.map((row) =>
+          tx.recipe.update({
+            where: { id: row.id },
+            data: { tagSlugs: ((row.tagSlugs as string[] | null) ?? []).filter((s) => s !== slug) },
+          }),
+        ),
+        ...articleRows.map((row) =>
+          tx.article.update({
+            where: { id: row.id },
+            data: { tagSlugs: ((row.tagSlugs as string[] | null) ?? []).filter((s) => s !== slug) },
+          }),
+        ),
+        ...productRows.map((row) =>
+          tx.product.update({
+            where: { id: row.id },
+            data: { tagSlugs: ((row.tagSlugs as string[] | null) ?? []).filter((s) => s !== slug) },
+          }),
+        ),
+      ]);
     },
     TX_OPTS,
   );

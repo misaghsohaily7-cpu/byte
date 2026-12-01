@@ -9,7 +9,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminEmptyState } from "@/components/admin/admin-ui";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type ApprovalRow = {
@@ -64,39 +68,33 @@ export function ApprovalsClient({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex gap-1">
-        {(["products", "recipes"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => { setPage(1); setTab(t); }}
-            aria-pressed={tab === t}
-            className={cn(
-              "pressable-sm min-h-[36px] border-2 px-3 font-mono text-[11px] font-bold uppercase tracking-widest",
-              tab === t ? "border-ink bg-ink text-cream" : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
-            )}
-          >
-            {t} ({rows[t].length})
-          </button>
-        ))}
-      </div>
+    <div className="space-y-3" data-number-locale="latin">
+      <Tabs value={tab} onValueChange={(value) => { setPage(1); setTab(value as "products" | "recipes"); }}>
+        <TabsList>
+          {(["products", "recipes"] as const).map((t) => (
+            <TabsTrigger key={t} value={t} className="gap-1.5 font-mono text-[11px] uppercase tracking-widest">
+              {t}
+              <Badge variant={tab === t ? "default" : "muted"} size="xs">
+                {rows[t].length}
+              </Badge>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <AdminListPagination page={safePage} pageSize={pageSize} total={list.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
-      <div className="surface-raised">
-        {list.length === 0 ? (
-          <p className="px-4 py-10 text-center font-mono text-xs text-ink-soft">
-            No products or recipes are waiting for approval.
-          </p>
-        ) : (
+      {list.length === 0 ? (
+        <AdminEmptyState message="No products or recipes are waiting for approval." />
+      ) : (
+        <Surface variant="raised" className="overflow-hidden">
           <ul className="divide-y-2 divide-line">
             {visible.map((row) => (
               <li key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 {row.image ? (
-                  <img src={row.image} alt="" className="h-12 w-12 border-2 border-ink object-cover" />
+                  <img src={row.image} alt="" loading="lazy" decoding="async" className="h-12 w-12 rounded-base border-2 border-border object-cover" />
                 ) : (
-                  <span aria-hidden className="h-12 w-12 border-2 border-dashed border-line bg-cream" />
+                  <span aria-hidden className="h-12 w-12 rounded-base border-2 border-dashed border-line bg-cream" />
                 )}
                 <div className="min-w-0 flex-1">
                   <p dir="rtl" className="truncate text-sm font-semibold">{row.nameFa}</p>
@@ -105,34 +103,38 @@ export function ApprovalsClient({
                     {row.priceFa ? ` · ${row.priceFa}` : ""}
                   </p>
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-brand-deep">
+                <Badge variant="brand" size="xs" className="font-mono uppercase tracking-wider">
                   by {row.partnerName}
-                </span>
+                </Badge>
                 <span className="font-mono text-[10px] text-ink-soft">{row.createdAt.slice(0, 10)}</span>
                 <div className="flex items-center gap-1.5">
-                  <button
+                  <Button
                     type="button"
+                    size="xs"
+                    variant="success"
                     disabled={busyId === row.id}
                     onClick={() => void decide(row.id, "approved")}
-                    className="border-2 border-leaf-deep bg-leaf/10 px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase text-leaf-deep shadow-hard-sm disabled:opacity-40"
+                    className="font-mono uppercase"
                   >
                     approve
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="xs"
+                    variant="destructive"
                     disabled={busyId === row.id}
                     onClick={() => void decide(row.id, "rejected")}
-                    className="border-2 border-brand bg-brand/10 px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase text-brand-deep shadow-hard-sm disabled:opacity-40"
+                    className="font-mono uppercase"
                   >
                     reject
-                  </button>
+                  </Button>
                   {busyId === row.id && <LoaderCircle className="h-3.5 w-3.5 animate-spin text-ink-soft" aria-hidden />}
                 </div>
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </Surface>
+      )}
 
       <AdminListPagination page={safePage} pageSize={pageSize} total={list.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 

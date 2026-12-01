@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Copy, LoaderCircle, Trash2, Upload, TriangleAlert } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { AdminEmptyState, AdminErrorCard, AdminLoadingCard, AdminPageHeader } from "@/components/admin/admin-ui";
 import { AdminListPagination } from "@/components/admin/admin-list-pagination";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -45,6 +47,7 @@ export function MediaClient() {
   const [pageSize, setPageSize] = useState(10);
   const [driver, setDriver] = useState("local");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [editing, setEditing] = useState<MediaRow | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MediaRow | null>(null);
@@ -55,22 +58,58 @@ export function MediaClient() {
   const load = useCallback(async (p: number, size: number) => {
     try {
       const res = await fetch(`/api/admin/media?page=${p}&pageSize=${size}`);
+      if (!res.ok) throw new Error(`Failed to load media (${res.status})`);
       const data = (await res.json()) as {
         items?: MediaRow[];
         total?: number;
         driver?: string;
       };
+      setLoadError(null);
       setItems(data.items ?? []);
       setTotal(data.total ?? 0);
       if (data.driver) setDriver(data.driver);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to load media");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/admin/media?page=${page}&pageSize=${pageSize}`, { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Failed to load media (${res.status})`);
+        return (await res.json()) as {
+          items?: MediaRow[];
+          total?: number;
+          driver?: string;
+        };
+      })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setLoadError(null);
+        setItems(data.items ?? []);
+        setTotal(data.total ?? 0);
+        if (data.driver) setDriver(data.driver);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setLoadError(err instanceof Error ? err.message : "Failed to load media");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [page, pageSize]);
+
+  function retryLoad() {
+    setLoading(true);
+    setLoadError(null);
     void load(page, pageSize);
-  }, [page, pageSize, load]);
+  }
 
   async function upload(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -143,64 +182,67 @@ export function MediaClient() {
   const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
 
   return (
-    <div className="space-y-4" dir="ltr">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Media</h1>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            {String(total).padStart(2, "0")} assets · driver: {driver}
-          </p>
-        </div>
-        <div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            onChange={(e) => void upload(e.target.files)}
-            className="hidden"
-            aria-label="upload images"
-          />
-          <Button
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading}
-            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
-          >
-            {uploading ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
-            ) : (
-              <Upload className="h-4 w-4" aria-hidden />
-            )}
-            Upload (jpg/png/webp ≤5MB)
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+      <AdminPageHeader
+        title="Media"
+        subtitle={`${String(total).padStart(2, "0")} assets · driver: ${driver}`}
+        actions={
+          <div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => void upload(e.target.files)}
+              className="hidden"
+              aria-label="upload images"
+            />
+            <Button
+              size="sm"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="gap-2 font-mono text-[11px] uppercase tracking-wider"
+            >
+              {uploading ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Upload className="h-4 w-4" aria-hidden />
+              )}
+              Upload (jpg/png/webp ≤5MB)
+            </Button>
+          </div>
+        }
+      />
 
       {/* PERMANENT EPHEMERAL WARNING — owner instruction, never remove */}
-      <div role="alert" className="flex items-start gap-2 border-2 border-mustard bg-mustard/15 p-3">
+      <Surface variant="flat" role="alert" className="flex items-start gap-2 border-mustard bg-mustard/15 p-3">
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-crust" aria-hidden />
         <p dir="rtl" className="text-right text-sm font-semibold text-crust">
           آپلودهای فعلی موقتی هستند — قبل از لانش، استوریج دائمی وصل می‌شود
         </p>
-      </div>
+      </Surface>
 
-      <AdminListPagination page={safePage} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+      {loadError && <AdminErrorCard message={loadError} onRetry={retryLoad} />}
 
-      {items.length === 0 && !loading ? (
-        <div className="border-2 border-dashed border-line bg-surface p-10 text-center shadow-hard">
-          <Upload className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
-          <p className="font-mono text-xs text-ink-soft">empty — upload the first image</p>
-        </div>
+      <AdminListPagination page={safePage} pageSize={pageSize} total={total} onPageChange={(p) => { setLoading(true); setPage(p); }} onPageSizeChange={(size) => { setLoading(true); setPage(1); setPageSize(size); }} />
+
+      {loading ? (
+        <AdminLoadingCard label="Loading media…" />
+      ) : items.length === 0 ? (
+        <AdminEmptyState
+          icon={<Upload className="mx-auto h-6 w-6 text-ink-soft" aria-hidden />}
+          message="empty — upload the first image"
+        />
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((m) => (
-            <div key={m.id} className="surface-raised">
-              { }
+            <Surface key={m.id} variant="raised" className="overflow-hidden">
               <img
                 src={m.url}
                 alt={m.altEn ?? m.altFa ?? m.filename}
-                className="h-36 w-full border-b-2 border-ink object-cover"
+                className="h-36 w-full border-b-2 border-border object-cover"
                 loading="lazy"
+                decoding="async"
               />
               <div className="space-y-1.5 p-2.5">
                 <p className="truncate font-mono text-[10px] text-ink-soft" title={m.filename}>
@@ -210,49 +252,49 @@ export function MediaClient() {
                   {m.width ?? "?"}×{m.height ?? "?"} · {(m.size / 1024).toFixed(0)}KB
                 </p>
                 <div className="flex items-center gap-1">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="xs"
                     onClick={() => void copyUrl(m.url)}
                     aria-label={`copy url ${m.filename}`}
-                    className="flex min-h-[28px] flex-1 items-center justify-center gap-1 border-2 border-ink bg-cream px-1.5 font-mono text-[9px] font-bold uppercase"
+                    className="flex-1 gap-1 font-mono text-[9px] uppercase"
                   >
                     {copied === m.url ? (
-                      <Check className="h-3 w-3 text-leaf-deep" />
+                      <Check className="h-3 w-3 text-leaf-deep" aria-hidden />
                     ) : (
-                      <Copy className="h-3 w-3" />
+                      <Copy className="h-3 w-3" aria-hidden />
                     )}
                     {copied === m.url ? "copied" : "copy url"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="xs"
                     onClick={() => setEditing({ ...m })}
                     aria-label={`edit alt ${m.filename}`}
-                    className="min-h-[28px] border-2 border-ink bg-cream px-1.5 font-mono text-[9px] font-bold uppercase"
+                    className="font-mono text-[9px] uppercase"
                   >
                     alt
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="icon-xs"
                     onClick={() => setPendingDelete(m)}
                     aria-label={`delete ${m.filename}`}
-                    className="min-h-[28px] border-2 border-brand-deep bg-cream px-1.5 text-brand-deep"
+                    className="border-brand-deep text-brand-deep hover:bg-brand-deep hover:text-surface"
                   >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
+                    <Trash2 className="h-3 w-3" aria-hidden />
+                  </Button>
                 </div>
               </div>
-            </div>
+            </Surface>
           ))}
         </div>
       )}
 
-      {loading && (
-        <div className="flex justify-center p-2">
-          <LoaderCircle className="h-4 w-4 animate-spin text-ink-soft" aria-hidden />
-        </div>
-      )}
-
-      <AdminListPagination page={safePage} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
+      <AdminListPagination page={safePage} pageSize={pageSize} total={total} onPageChange={(p) => { setLoading(true); setPage(p); }} onPageSizeChange={(size) => { setLoading(true); setPage(1); setPageSize(size); }} />
 
       {/* alt editor */}
       <AlertDialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>

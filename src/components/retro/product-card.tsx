@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Package } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/language-context";
 import { UI, type Product, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { TagChip } from "@/components/retro/tag-chip";
 import { AddToCart } from "@/components/retro/add-to-cart";
+import { Badge } from "@/components/ui/badge";
 import { Surface } from "@/components/ui/surface";
 import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 import { FavoriteButton } from "@/components/retro/favorite-button";
@@ -36,15 +38,15 @@ export function ProductCard({ product }: { product: Product }) {
       {...color.data}
       variant="raised"
       interactive
-      className="product-card group relative flex flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="product-card group relative flex flex-col overflow-hidden border-s-4 border-s-[var(--vertical-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <Link href={`/shop/${product.slug}`} aria-label={isFa ? product.name_fa : product.name_en}>
-        <div className="flex items-center justify-end border-b-2 border-ink bg-ink px-3 py-2">
+        <div className="flex items-center justify-end border-b-2 border-border bg-ink px-3 py-2">
           <VerticalPixelMark />
         </div>
         <div
           {...color.data}
-          className="flex aspect-[16/10] items-center justify-center border-b-2 border-ink bg-[var(--vertical-muted)]"
+          className="flex aspect-[16/10] items-center justify-center border-b-2 border-border bg-[var(--vertical-muted)]"
         >
           <Package
             aria-hidden
@@ -54,22 +56,32 @@ export function ProductCard({ product }: { product: Product }) {
             {(product.vertical && getVerticalDisplayName(product.vertical, isFa ? "fa" : "en")) || ""}
           </span>
         </div>
+        <span className="sr-only">{isFa ? product.name_fa : product.name_en}</span>
       </Link>
       <FavoriteButton slug={product.slug} type="product" className="top-12" />
 
       <div className="flex flex-1 flex-col p-4">
         <Link href={`/shop/${product.slug}`} className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
           <div className="flex items-center justify-between gap-2">
-            <span
+            <Badge
+              variant="vertical"
+              size="sm"
+              dir={isFa ? "rtl" : "ltr"}
               {...color.data}
-              className={`inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
+              className={cn("gap-1.5 font-bold", color.chip)}
             >
-              <span aria-hidden className="inline-block h-2 w-2 border border-ink bg-current opacity-40" />
+              <span aria-hidden className="inline-block h-2 w-2 rounded-base border border-border bg-current opacity-40" />
               {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : product.vertical}
-            </span>
-            <span className={cnStock(inStock)}>
-              {inStock ? t(ui, "stock_in") : t(pUi, "stock_out")}
-            </span>
+            </Badge>
+            {inStock ? (
+              <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+                {t(ui, "stock_in")}
+              </span>
+            ) : (
+              <Badge variant="solidBrand" size="sm" dir={isFa ? "rtl" : "ltr"} className="font-bold">
+                {t(pUi, "stock_out")}
+              </Badge>
+            )}
           </div>
 
           <h3 className="mt-3 font-display text-lg font-bold leading-snug">
@@ -115,10 +127,4 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
     </Surface>
   );
-}
-
-function cnStock(inStock: boolean): string {
-  return inStock
-    ? "font-mono text-[10px] uppercase tracking-widest text-ink-soft"
-    : "border-2 border-ink bg-brand px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-surface";
 }

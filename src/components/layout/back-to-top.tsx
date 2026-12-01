@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { Button } from "@/components/ui/button";
 import { UI } from "@/data/client";
 
 /**
@@ -17,14 +18,11 @@ export function BackToTop() {
 
   useEffect(() => {
     let frame = 0;
-    const syncVisibility = () => {
-      frame = 0;
-      const button = buttonRef.current;
-      if (window.scrollY <= 600 || !button) {
-        setVisible(false);
-        return;
-      }
+    let settleTimer = 0;
+    let lastHitTestAt = 0;
 
+    const runHitTest = (button: HTMLButtonElement) => {
+      lastHitTestAt = performance.now();
       const rect = button.getBoundingClientRect();
       const points = [
         [rect.left + rect.width / 2, rect.top + rect.height / 2],
@@ -43,8 +41,35 @@ export function BackToTop() {
           );
         }),
       );
-
       setVisible(!covered);
+    };
+
+    const syncVisibility = () => {
+      frame = 0;
+      const button = buttonRef.current;
+      if (window.scrollY <= 600 || !button) {
+        if (settleTimer) {
+          window.clearTimeout(settleTimer);
+          settleTimer = 0;
+        }
+        setVisible(false);
+        return;
+      }
+
+      const now = performance.now();
+      if (now - lastHitTestAt >= 120) {
+        runHitTest(button);
+      }
+      if (settleTimer) window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        settleTimer = 0;
+        const current = buttonRef.current;
+        if (!current || window.scrollY <= 600) {
+          setVisible(false);
+          return;
+        }
+        runHitTest(current);
+      }, 140);
     };
     const scheduleVisibilitySync = () => {
       if (!frame) frame = window.requestAnimationFrame(syncVisibility);
@@ -57,6 +82,7 @@ export function BackToTop() {
       window.removeEventListener("scroll", scheduleVisibilitySync);
       window.removeEventListener("resize", scheduleVisibilitySync);
       if (frame) window.cancelAnimationFrame(frame);
+      if (settleTimer) window.clearTimeout(settleTimer);
     };
   }, []);
 
@@ -66,16 +92,18 @@ export function BackToTop() {
   }
 
   return (
-    <button
+    <Button
       ref={buttonRef}
       type="button"
+      variant="mustard"
+      size="icon"
       onClick={scrollTop}
       aria-label={isFa ? common.to_top_fa : common.to_top_en}
-      className={`no-print pressable back-to-top-key fixed bottom-4 end-4 z-40 flex h-12 w-12 items-center justify-center border-2 border-ink bg-mustard text-ink hover:border-ink hover:bg-mustard hover:text-ink focus-visible:outline-brand max-md:start-4 max-md:end-auto max-md:bottom-[calc(86px+env(safe-area-inset-bottom))] ${
+      className={`no-print back-to-top-key fixed bottom-4 end-4 z-40 size-12 max-md:start-4 max-md:end-auto max-md:bottom-[calc(86px+env(safe-area-inset-bottom))] ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}
     >
       <ChevronUp className="h-5 w-5" aria-hidden />
-    </button>
+    </Button>
   );
 }

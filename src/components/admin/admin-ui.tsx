@@ -1,0 +1,190 @@
+import * as React from "react";
+import { LoaderCircle, RotateCw } from "lucide-react";
+
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
+
+/**
+ * Shared Admin UI primitive layer built strictly on top of BYTE's `src/components/ui/*`
+ * family (`Surface`, `Badge`, `Button`) so every control room surface shares one
+ * frame geometry (`rounded-base`, `border-border`, `shadow-shadow`), contrast
+ * behavior, and tactile interaction model.
+ */
+
+export function AdminPageHeader({
+  kicker,
+  title,
+  subtitle,
+  actions,
+  className,
+}: {
+  kicker?: string;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <header
+      className={cn(
+        "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
+        className,
+      )}
+    >
+      <div className="min-w-0 space-y-1">
+        {kicker && (
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
+            {kicker}
+          </p>
+        )}
+        <h1 className="font-mono text-xl font-bold uppercase tracking-widest text-ink">
+          {title}
+        </h1>
+        {subtitle && (
+          <div
+            data-number-locale="latin"
+            className="font-mono text-[11px] uppercase tracking-wider text-ink-soft"
+          >
+            {subtitle}
+          </div>
+        )}
+      </div>
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>
+      )}
+    </header>
+  );
+}
+
+export function AdminFilterBar({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Surface
+      variant="flat"
+      className={cn("flex flex-col gap-2 p-2.5 sm:flex-row sm:flex-wrap sm:items-center", className)}
+    >
+      {children}
+    </Surface>
+  );
+}
+
+export function AdminLocaleBadge({
+  label,
+  published,
+}: {
+  label: string;
+  published: boolean;
+}) {
+  return (
+    <Badge
+      variant={published ? "success" : "muted"}
+      size="xs"
+      data-number-locale="latin"
+    >
+      {label} {published ? "●" : "○"}
+    </Badge>
+  );
+}
+
+export function AdminStatusBadge({
+  variant = "neutral",
+  size = "xs",
+  children,
+  className,
+  ...props
+}: BadgeProps) {
+  return (
+    <Badge
+      variant={variant}
+      size={size}
+      data-number-locale="latin"
+      className={className}
+      {...props}
+    >
+      {children}
+    </Badge>
+  );
+}
+
+export function AdminEmptyState({
+  icon,
+  message,
+  action,
+  className,
+}: {
+  icon?: React.ReactNode;
+  message: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <Surface
+      variant="dashed"
+      className={cn("px-4 py-8 text-center", className)}
+    >
+      {icon && (
+        <div className="mx-auto mb-2 flex justify-center text-ink-soft">
+          {icon}
+        </div>
+      )}
+      <p className="font-mono text-xs text-ink-soft">{message}</p>
+      {action && <div className="mt-3 flex justify-center">{action}</div>}
+    </Surface>
+  );
+}
+
+export function AdminLoadingCard({
+  label = "Loading…",
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <Surface
+      variant="raised"
+      role="status"
+      aria-live="polite"
+      className={cn("flex items-center gap-3 p-4 font-mono text-xs text-ink-soft", className)}
+    >
+      <LoaderCircle className="size-4 shrink-0 animate-spin text-ink" aria-hidden />
+      <span>{label}</span>
+    </Surface>
+  );
+}
+
+export function AdminErrorCard({
+  message,
+  onRetry,
+  className,
+}: {
+  message: string;
+  onRetry?: () => void;
+  className?: string;
+}) {
+  return (
+    <Surface
+      variant="raised"
+      role="alert"
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-3 border-brand-deep bg-brand/10 p-4",
+        className,
+      )}
+    >
+      <p className="font-mono text-xs font-semibold text-brand-deep">{message}</p>
+      {onRetry && (
+        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+          <RotateCw className="size-3.5" aria-hidden />
+          Retry
+        </Button>
+      )}
+    </Surface>
+  );
+}

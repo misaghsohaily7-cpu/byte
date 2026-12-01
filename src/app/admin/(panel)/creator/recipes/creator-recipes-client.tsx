@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { CreatorStatusBadge } from "@/components/admin/creator-status-badge";
 import { creatorRecipeStatus } from "@/lib/influencer-access";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -76,25 +79,21 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
 
   return (
     <div className="space-y-4" dir="ltr">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-mono text-xl font-bold uppercase tracking-widest">My recipes</h1>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            {String(items.length).padStart(2, "0")} recipe{items.length === 1 ? "" : "s"} · only you and the BYTE team see these
-          </p>
-        </div>
-        <Link
-          href="/admin/creator/recipes/new"
-          className="flex min-h-[44px] items-center border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
-        >
-          + New recipe
-        </Link>
-      </div>
+      <AdminPageHeader
+        kicker="CREATOR.RECIPES"
+        title="My recipes"
+        subtitle={`${String(items.length).padStart(2, "0")} recipe${items.length === 1 ? "" : "s"} · only you and the BYTE team see these`}
+        actions={
+          <Button asChild variant="default">
+            <Link href="/admin/creator/recipes/new">+ New recipe</Link>
+          </Button>
+        }
+      />
 
       {items.length === 0 ? (
-        <div className="border-2 border-dashed border-line bg-surface p-8 text-center shadow-hard">
+        <Surface variant="dashed" className="p-8 text-center">
           <p className="font-mono text-sm text-ink-soft">No recipes yet. Create your first one!</p>
-        </div>
+        </Surface>
       ) : (
         <>
         <AdminListPagination page={safePage} pageSize={pageSize} total={items.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
@@ -103,20 +102,20 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
             const status = creatorRecipeStatus(r);
             const canSubmit = status === "draft" || status === "rejected";
             return (
-              <li
-                key={r.id}
-                className="flex flex-wrap items-center gap-3 surface-raised p-3"
-              >
+              <Surface key={r.id} variant="raised" asChild className="flex flex-wrap items-center gap-3 p-3">
+              <li>
                 {r.image ? (
                   <img
                     src={r.image}
                     alt=""
                     width={56}
                     height={56}
-                    className="h-14 w-14 shrink-0 border-2 border-ink object-cover"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-14 w-14 shrink-0 rounded-base border-2 border-border object-cover"
                   />
                 ) : (
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center border-2 border-line bg-surface-dim font-mono text-[9px] text-ink-soft">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-base border-2 border-line bg-surface-dim font-mono text-[9px] text-ink-soft">
                     no img
                   </span>
                 )}
@@ -124,35 +123,31 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
                   <p dir="rtl" className="truncate text-sm font-semibold">
                     {r.titleFa || r.titleEn || r.slug}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] text-ink-soft">
+                  <p className="mt-0.5 font-mono text-[10px] text-ink-soft" data-number-locale="latin">
                     updated {r.updatedAt.slice(0, 10)}
                   </p>
                 </div>
                 <CreatorStatusBadge recipe={r} className="self-center" />
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                  <Link
-                    href={`/admin/recipes/${r.id}/edit`}
-                    aria-label={`Edit ${r.titleEn}`}
-                    className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface-dim"
-                  >
-                    <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
-                  </Link>
-                  {!r.published && (
-                    <Link
-                      href={`/preview/recipes/${r.slug}`}
-                      target="_blank"
-                      aria-label={`Preview ${r.titleEn}`}
-                      className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface-dim"
-                    >
-                      <Eye className="h-3.5 w-3.5" aria-hidden /> Preview
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/admin/recipes/${r.id}/edit`} aria-label={`Edit ${r.titleEn}`}>
+                      <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
                     </Link>
+                  </Button>
+                  {!r.published && (
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/preview/recipes/${r.slug}`} target="_blank" aria-label={`Preview ${r.titleEn}`}>
+                        <Eye className="h-3.5 w-3.5" aria-hidden /> Preview
+                      </Link>
+                    </Button>
                   )}
                   {canSubmit && (
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="mustard"
                       disabled={busyId === r.id}
                       onClick={() => void submitForApproval(r)}
-                      className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent hover:bg-mustard/80 disabled:opacity-50"
                     >
                       {busyId === r.id ? (
                         <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -160,19 +155,21 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
                         <Send className="h-3.5 w-3.5" aria-hidden />
                       )}
                       Submit
-                    </button>
+                    </Button>
                   )}
-                  <button
+                  <Button
                     type="button"
+                    size="icon-sm"
+                    variant="destructive"
                     disabled={busyId === r.id}
                     onClick={() => setDeleteTarget(r)}
                     aria-label={`Delete ${r.titleEn}`}
-                    className="flex min-h-[40px] items-center gap-1 border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-brand hover:bg-brand/10 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                  </button>
+                  </Button>
                 </div>
               </li>
+              </Surface>
             );
           })}
         </ul>

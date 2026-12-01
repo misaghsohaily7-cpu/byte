@@ -24,7 +24,11 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, ExternalLink, Globe, LoaderCircle, Redo2, TriangleAlert, Undo2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SlugChip } from "@/components/admin/field-affordances";
 import { previewRecipeHref } from "@/lib/editor/preview-access";
 import { SaveStatusIndicator } from "@/components/editor/save-status-indicator";
@@ -227,13 +231,13 @@ export function EditorShell({
   return (
     <div className="space-y-4" dir="ltr">
       {/* ── header ─────────────────────────────────────────────── */}
-      <div className="surface-raised p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <nav aria-label="Breadcrumb" className="font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft">
-            <Link href="/admin" className="hover:text-ink">ADMIN</Link>
-            <span aria-hidden> / </span>
-            <Link href={listHref} className="hover:text-ink">{type}</Link>
-            <span aria-hidden> / </span>
+      <Surface variant="raised" className="p-4">
+        <div className="flex flex-wrap items-center gap-2" data-number-locale="latin">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft">
+            <Link href="/admin" className="hover:text-ink hover:underline">ADMIN</Link>
+            <span aria-hidden>/</span>
+            <Link href={listHref} className="hover:text-ink hover:underline">{type}</Link>
+            <span aria-hidden>/</span>
             <span className="text-ink" dir="ltr">{slug}</span>
             {/* D2 — availability check on EDIT pages too (excludes self) */}
             {entityId && (
@@ -247,7 +251,7 @@ export function EditorShell({
           </nav>
           {/* Rail E6 — continuous save lifecycle (idle/dirty/saving/saved/error) */}
           {saveState && (
-            <span className="ml-auto flex items-center gap-2">
+            <span className="ms-auto flex items-center gap-2">
               <SaveStatusIndicator
                 status={saveState.status}
                 lastSavedAt={saveState.lastSavedAt}
@@ -257,38 +261,35 @@ export function EditorShell({
             </span>
           )}
           {/* save-status slot — ACTIVE scope only (WHICH tab is dirty) */}
-          <span
-            className={cn(
-              saveState ? "" : "ml-auto",
-              "border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest",
-              statusDirty
-                ? "border-mustard bg-mustard/20 text-crust"
-                : "border-leaf-deep bg-leaf/10 text-leaf-deep",
-            )}
+          <Badge
+            variant={statusDirty ? "mustard" : "success"}
+            size="sm"
+            className={saveState ? undefined : "ms-auto"}
           >
             {statusScope}: {statusDirty ? "UNSAVED" : "ALL SAVED"}
-          </span>
+          </Badge>
         </div>
 
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-          <h1 dir="rtl" className="font-display text-xl font-bold">
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+          <h1 dir="rtl" className="font-display text-xl font-bold text-ink">
             {titleFa}
           </h1>
 
           {/* PUBLISH — lives ONLY here (islands carry no publish UI) */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-number-locale="latin">
             {/* Rail E8 — open the DRAFT on the public chrome (new tab) */}
             {type === "RECIPE" && slug && (
-              <a
-                href={previewRecipeHref(slug)}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Preview this recipe (current draft) in a new tab"
-                className="pressable-sm flex min-h-[36px] items-center gap-1.5 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                Preview
-              </a>
+              <Button asChild variant="mustard" size="sm">
+                <a
+                  href={previewRecipeHref(slug)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Preview this recipe (current draft) in a new tab"
+                >
+                  <ExternalLink aria-hidden />
+                  Preview
+                </a>
+              </Button>
             )}
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
               publish:
@@ -296,35 +297,37 @@ export function EditorShell({
             {/* Rail E4 — Undo / Redo (toolbar). Disabled when the stack is
                 empty; the Undo tooltip names the next action to reverse. */}
             {(onUndo || onRedo) && (
-              <span className="mr-1 flex items-center gap-1">
-                <button
+              <span className="me-1 flex items-center gap-1.5">
+                <Button
                   type="button"
+                  variant="neutral"
+                  size="sm"
                   onClick={() => onUndo?.()}
                   disabled={!canUndo}
                   aria-label={canUndo && undoLabel ? `Undo: ${undoLabel}` : "Undo"}
                   title={canUndo && undoLabel ? `Undo: ${undoLabel}` : "Undo — nothing to undo"}
-                  className="pressable-sm flex min-h-[36px] items-center gap-1 border-2 border-ink bg-surface px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-40"
                 >
-                  <Undo2 className="h-3.5 w-3.5" aria-hidden />
+                  <Undo2 aria-hidden />
                   <span className="hidden md:inline">Undo</span>
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="neutral"
+                  size="sm"
                   onClick={() => onRedo?.()}
                   disabled={!canRedo}
                   aria-label="Redo"
                   title={canRedo ? "Redo" : "Redo — nothing to redo"}
-                  className="pressable-sm flex min-h-[36px] items-center gap-1 border-2 border-ink bg-surface px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-40"
                 >
-                  <Redo2 className="h-3.5 w-3.5" aria-hidden />
+                  <Redo2 aria-hidden />
                   <span className="hidden md:inline">Redo</span>
-                </button>
+                </Button>
               </span>
             )}
             {!canPublish ? (
-              <span className="border-2 border-mustard bg-mustard/10 px-2 py-1 font-mono text-[10px] uppercase tracking-widest text-crust">
+              <Badge variant="mustard" size="sm">
                 submit for approval to publish
-              </span>
+              </Badge>
             ) : (
             <>
             {(
@@ -336,43 +339,39 @@ export function EditorShell({
               const action: "publish" | "unpublish" = on ? "unpublish" : "publish";
               const blocked = gatePublishAction(action, publishBlockers ?? []);
               return (
-                <button
+                <Button
                   key={locale}
                   type="button"
+                  variant={on ? "success" : "neutral"}
+                  size="sm"
                   onClick={() => void doPublish(locale, action)}
                   disabled={!!publishing || blocked}
                   aria-pressed={on}
                   aria-label={blocked ? `${label} publish blocked — ${blockerLabels(publishBlockers ?? []).join(", ")}` : undefined}
                   title={blocked ? blockerLabels(publishBlockers ?? []).join(" · ") : undefined}
-                  className={cn(
-                    "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
-                    on ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
-                  )}
                 >
-                  {on ? <Eye className="mr-1 inline h-3.5 w-3.5" /> : <EyeOff className="mr-1 inline h-3.5 w-3.5" />}
+                  {on ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
                   {label}
-                </button>
+                </Button>
               );
             })}
             {(() => {
               const action: "publish" | "unpublish" = publish.published ? "unpublish" : "publish";
               const blocked = gatePublishAction(action, publishBlockers ?? []);
               return (
-                <button
+                <Button
                   type="button"
+                  variant={publish.published ? "default" : "neutral"}
+                  size="sm"
                   onClick={() => void doPublish("all", action)}
                   disabled={!!publishing || blocked}
                   aria-pressed={publish.published}
                   aria-label={blocked ? `publish blocked — ${blockerLabels(publishBlockers ?? []).join(", ")}` : undefined}
                   title={blocked ? blockerLabels(publishBlockers ?? []).join(" · ") : undefined}
-                  className={cn(
-                    "pressable-sm flex min-h-[36px] items-center border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest disabled:opacity-50",
-                    publish.published ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
-                  )}
                 >
-                  {publishing ? <LoaderCircle className="mr-1 inline h-3.5 w-3.5 animate-spin" /> : <Globe className="mr-1 inline h-3.5 w-3.5" />}
+                  {publishing ? <LoaderCircle className="animate-spin" aria-hidden /> : <Globe aria-hidden />}
                   {publish.published ? "PUBLIC" : "HIDDEN"}
-                </button>
+                </Button>
               );
             })()}
             </>
@@ -381,32 +380,28 @@ export function EditorShell({
         </div>
         {/* Rail E1 — the blocker list, the SAME oracle the standalone editor chips on */}
         {publishBlockers && publishBlockers.length > 0 && !publish.published && (
-          <p className="mt-3 flex flex-wrap items-center gap-1.5 border-2 border-mustard bg-mustard/10 px-2 py-1 font-mono text-[10px] text-crust" role="status">
-            <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            publish blocked: {blockerLabels(publishBlockers).join(" · ")}
-          </p>
+          <Alert variant="default" role="status" className="mt-3 py-2.5 shadow-hard-sm">
+            <TriangleAlert aria-hidden />
+            <AlertDescription className="font-mono text-[11px] font-semibold">
+              publish blocked: {blockerLabels(publishBlockers).join(" · ")}
+            </AlertDescription>
+          </Alert>
         )}
-      </div>
+      </Surface>
 
       {/* ── tab bar (?tab= is the ONE URL convention) ──────────── */}
-      <div className="flex flex-wrap gap-1 border-b-2 border-ink" role="tablist" aria-label="Editor sections">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={activeTab === t.key}
-            onClick={() => onTabChange(t.key)}
-            className={cn(
-              "min-h-[40px] shrink-0 border-2 border-b-0 px-4 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors",
-              activeTab === t.key
-                ? "border-ink bg-ink text-cream"
-                : "border-transparent text-ink-soft hover:text-ink",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={activeTab} onValueChange={onTabChange} dir="ltr">
+        <TabsList
+          aria-label="Editor sections"
+          className="h-auto w-full flex-wrap justify-start sm:w-fit"
+        >
+          {tabs.map((t) => (
+            <TabsTrigger key={t.key} value={t.key} className="min-h-9 flex-initial px-4">
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {/* D2 — one-line bilingual description of the ACTIVE tab */}
       {(() => {

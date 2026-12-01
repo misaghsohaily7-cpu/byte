@@ -25,6 +25,7 @@ import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 
@@ -114,7 +115,7 @@ function JumpCard({
     <Link href={href} className="group block h-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand">
       <Surface {...color.data} variant="raised" interactive className="flex min-h-36 h-full flex-col justify-between p-4 transition-colors group-hover:bg-[var(--vertical-muted)] sm:p-5">
         <div className="flex items-start justify-between gap-3">
-          <span className={`inline-flex size-11 items-center justify-center border-2 border-ink ${color.bg} ${color.text} shadow-hard-xs`}>
+          <span className={`inline-flex size-11 items-center justify-center rounded-base border-2 border-border ${color.bg} ${color.text} shadow-hard-xs`}>
             <Icon className="size-5" aria-hidden />
           </span>
           <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">{id}</span>
@@ -151,14 +152,14 @@ function ContentSection({
   const { isFa } = useLanguage();
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   return (
-    <section id={id} aria-label={title} className="scroll-mt-24 border-b-2 border-ink bg-cream">
+    <section id={id} aria-label={title} className="scroll-mt-24 border-b-2 border-border bg-cream">
       <div className="mx-auto w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-line pb-4">
           <div>
             <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">{code}</p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{title}</h2>
           </div>
-          <Link href={href} className="group inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-surface px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-xs transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          <Link href={href} className="pressable-sm group inline-flex min-h-11 items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
             {allLabel}<Arrow className="size-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
           </Link>
         </div>
@@ -194,13 +195,13 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
     <div {...color.data} className="flex flex-1 flex-col">
       <Breadcrumbs items={[{ label: title }]} />
 
-      <header className="relative overflow-hidden border-b-2 border-ink bg-ink text-cream">
+      <header className="relative overflow-hidden border-b-2 border-border bg-ink text-cream">
         <span aria-hidden className={`absolute inset-y-0 start-0 w-2 ${color.bg}`} />
         <div className="pointer-events-none absolute -end-16 -top-20 size-72 border-[28px] border-cream/[0.035] sm:size-96" aria-hidden />
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)] lg:items-center lg:gap-12 lg:py-16">
           <div className="relative min-w-0">
             <p dir="ltr" className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--vertical-primary)]">
-              <span aria-hidden className={`size-2 border border-ink ${color.bg}`} />BYTE WORLD · {profile.code}
+              <span aria-hidden className={`size-2 rounded-[2px] border border-border ${color.bg}`} />BYTE WORLD · {profile.code}
             </p>
             <h1 className="mt-4 font-display text-4xl font-black leading-[1.08] sm:text-5xl md:text-6xl">{title}</h1>
             <p className="body-fa mt-5 max-w-[62ch] text-base leading-8 text-cream/75 sm:text-lg">{description}</p>
@@ -208,18 +209,32 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
               {isFa ? profile.stampFa : profile.stampEn}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="#recipes" className="inline-flex min-h-12 items-center gap-2 border-2 border-ink bg-[var(--vertical-primary)] px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[var(--vertical-text)] shadow-hard-sm transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink">
-                {isFa ? "دستورها" : "RECIPES"}<Arrow className="size-4" aria-hidden />
-              </Link>
-              <Link href="#articles" className="inline-flex min-h-12 items-center gap-2 border-2 border-cream/40 bg-cream/5 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-cream transition-colors hover:bg-cream hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink">
-                {isFa ? "مقاله‌ها" : "ARTICLES"}
-              </Link>
+              <Button
+                asChild
+                size="lg"
+                className="min-h-12 border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)] hover:bg-[var(--vertical-primary)]"
+              >
+                <Link href="#recipes">
+                  {isFa ? "دستورها" : "RECIPES"}
+                  <Arrow className="size-4" aria-hidden />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                size="lg"
+                className="min-h-12 border-cream bg-cream text-ink hover:bg-mustard hover:text-ink-on-accent"
+              >
+                <Link href="#articles">
+                  {isFa ? "مقاله‌ها" : "ARTICLES"}
+                </Link>
+              </Button>
             </div>
           </div>
 
-          <div className="relative mx-auto flex w-full max-w-sm flex-col border-2 border-cream/60 bg-cream/[0.04] p-4 shadow-hard sm:p-5 lg:mx-0 lg:justify-self-end">
+          <div className="relative mx-auto flex w-full max-w-sm flex-col rounded-base border-2 border-cream/60 bg-cream/[0.04] p-4 shadow-hard sm:p-5 lg:mx-0 lg:justify-self-end">
             <div className="flex items-start justify-between gap-4 border-b border-cream/20 pb-4">
-              <div className={`flex size-16 items-center justify-center border-2 border-ink ${color.bg} ${color.text} shadow-hard-sm sm:size-20`}>
+              <div className={`flex size-16 items-center justify-center rounded-base border-2 border-border ${color.bg} ${color.text} shadow-hard-sm sm:size-20`}>
                 <Icon className="size-8 sm:size-10" strokeWidth={1.6} aria-hidden />
               </div>
               <span dir="ltr" className="pt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-cream/60">WORLD / {vertical.id.toUpperCase()}</span>
@@ -240,7 +255,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
         </div>
       </header>
 
-      <nav aria-label={isFa ? "بخش‌های این دنیا" : "Explore this world"} className="border-b-2 border-ink bg-surface-dim">
+      <nav aria-label={isFa ? "بخش‌های این دنیا" : "Explore this world"} className="border-b-2 border-border bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-3 px-4 py-5 sm:px-6 md:grid-cols-4">
           <JumpCard id="RECIPES" href="#recipes" title={isFa ? "دستورها" : "Recipes"} isFa={isFa} count={recipes.length} icon={Utensils} color={color} />
           <JumpCard id="ARTICLES" href="#articles" title={isFa ? "مقاله‌ها" : "Articles"} isFa={isFa} count={articles.length} icon={BookOpenText} color={color} />
@@ -281,7 +296,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
                 <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">04 / BYTE LAB</p>
                 <h2 className="mt-2 font-display text-2xl font-bold">{isFa ? `ابزارهای ${title}` : `${title} tools`}</h2>
                 <ul className="mt-5 space-y-2">
-                  {tools.map((tool) => <li key={tool.slug}><Link className="flex min-h-12 items-center justify-between gap-3 border-2 border-line px-3 py-2 font-semibold transition-colors hover:border-ink hover:bg-[var(--vertical-muted)]" href={`/tools/${tool.slug}`}><span>{isFa ? tool.nameFa : tool.nameEn}</span><ArrowLeft className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden /></Link></li>)}
+                  {tools.map((tool) => <li key={tool.slug}><Link className="flex min-h-12 items-center justify-between gap-3 rounded-base border-2 border-line px-3 py-2 font-semibold transition-colors hover:border-border hover:bg-[var(--vertical-muted)]" href={`/tools/${tool.slug}`}><span>{isFa ? tool.nameFa : tool.nameEn}</span><Arrow className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden /></Link></li>)}
                 </ul>
               </Surface>
             )}
@@ -290,7 +305,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
                 <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">05 / CURATED PATHS</p>
                 <h2 className="mt-2 font-display text-2xl font-bold">{isFa ? "مسیرهای پیشنهادی" : "Curated paths"}</h2>
                 <ul className="mt-5 space-y-2">
-                  {playlists.slice(0, 5).map((playlist) => <li key={playlist.id}><Link className="flex min-h-12 items-center justify-between gap-3 border-2 border-line px-3 py-2 font-semibold transition-colors hover:border-ink hover:bg-[var(--vertical-muted)]" href={`/playlists/${playlist.slug}`}><span>{isFa ? playlist.titleFa : playlist.titleEn}</span><ArrowLeft className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden /></Link></li>)}
+                  {playlists.slice(0, 5).map((playlist) => <li key={playlist.id}><Link className="flex min-h-12 items-center justify-between gap-3 rounded-base border-2 border-line px-3 py-2 font-semibold transition-colors hover:border-border hover:bg-[var(--vertical-muted)]" href={`/playlists/${playlist.slug}`}><span>{isFa ? playlist.titleFa : playlist.titleEn}</span><Arrow className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden /></Link></li>)}
                 </ul>
               </Surface>
             )}
@@ -304,12 +319,12 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
 function EmptyState({ isFa, label }: { isFa: boolean; label: string }) {
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   return (
-    <div className="border-2 border-dashed border-line bg-surface p-6 text-center sm:p-9">
-      <span className="mx-auto flex size-12 items-center justify-center border-2 border-ink bg-surface-dim text-ink-soft"><ChefHat className="size-5" aria-hidden /></span>
+    <Surface variant="dashed" className="p-6 text-center sm:p-9">
+      <span className="mx-auto flex size-12 items-center justify-center rounded-base border-2 border-border bg-surface-dim text-ink-soft"><ChefHat className="size-5" aria-hidden /></span>
       <p className="mt-3 text-sm leading-7 text-ink-soft">{label}</p>
-      <Link href="/search" className="mt-4 inline-flex min-h-10 items-center gap-2 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-on-accent shadow-hard-xs">
+      <Link href="/search" className="pressable-sm mt-4 inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-mustard px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-on-accent">
         {isFa ? "جست‌وجوی BYTE" : "SEARCH BYTE"}<Arrow className="size-4" aria-hidden />
       </Link>
-    </div>
+    </Surface>
   );
 }

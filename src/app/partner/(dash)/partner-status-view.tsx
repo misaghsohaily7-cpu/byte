@@ -60,7 +60,7 @@ export function PartnerStatusView({
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-16" dir="ltr">
       <div className="surface-raised p-8 text-center">
-        <span className={`inline-flex h-12 w-12 items-center justify-center border-2 border-ink ${meta.accent}`}>
+        <span className={`inline-flex h-12 w-12 items-center justify-center rounded-base border-2 border-border ${meta.accent}`}>
           <Icon className="h-6 w-6 text-ink" aria-hidden />
         </span>
         <p className="mt-4 font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
@@ -74,7 +74,7 @@ export function PartnerStatusView({
         <p dir="ltr" className="mt-2 font-mono text-xs leading-5 text-ink-soft">{meta.bodyEn}</p>
         {/* H2 — the admin's verdict note, when the review left one */}
         {reviewNote && (status === "rejected" || status === "suspended") && (
-          <div className="mt-4 border-2 border-ink bg-cream p-3 text-right" dir="auto">
+          <div className="mt-4 rounded-base border-2 border-border bg-cream p-3 text-start" dir="auto">
             <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
               پیام تیم بایت · TEAM NOTE
             </p>

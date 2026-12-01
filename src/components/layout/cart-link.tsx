@@ -37,7 +37,7 @@ export function CartLink({
       variant="outline"
       size="icon"
       className={cn(
-        "relative size-12 rounded-none border-2 border-ink bg-surface text-ink shadow-hard-sm pressable-sm",
+        "relative size-12 rounded-base border-2 border-border bg-secondary-background text-foreground shadow-hard-sm pressable-sm",
         "hover:bg-surface-dim hover:[&>svg]:text-ink focus-visible:ring-[var(--vertical-accent)]",
         onCart && "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]",
         className,
@@ -54,7 +54,7 @@ export function CartLink({
         {count > 0 && (
           <span
             dir="ltr"
-            className="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center border border-ink bg-mustard px-0.5 font-mono text-[10px] font-bold leading-none text-ink-on-accent"
+            className="absolute -top-1.5 -end-1.5 flex h-5 min-w-5 items-center justify-center rounded-base border-2 border-border bg-mustard px-1 font-mono text-[10px] font-bold leading-none text-ink-on-accent"
           >
             {count}
           </span>

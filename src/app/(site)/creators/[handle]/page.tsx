@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 
-import { getRecipes, getVerticals, type RecipeFamily } from "@/data";
+import type { RecipeFamily } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { findUserByInstagramHandle } from "@/lib/repositories/users";
 import { getPublishedRecipesByAuthor } from "@/lib/repositories/recipes";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
@@ -25,14 +27,16 @@ import { CreatorScreen } from "./creator-screen";
  */
 export const revalidate = 60;
 
+const readCreator = cache(findUserByInstagramHandle);
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ handle: string }>;
 }): Promise<Metadata> {
   const { handle } = await params;
-  const creator = await findUserByInstagramHandle(handle);
-  if (!creator) return { title: "Creator not found | BYTE" };
+  const creator = await readCreator(handle);
+  if (!creator) notFound();
   return buildCreatorMetadata(creator);
 }
 
@@ -42,14 +46,17 @@ export default async function CreatorPage({
   params: Promise<{ handle: string }>;
 }) {
   const { handle } = await params;
-  const creator = await findUserByInstagramHandle(handle);
+  const creator = await readCreator(handle);
   if (!creator) notFound();
 
-  const [rows, allRecipes, verticals] = await Promise.all([
+  const [rows, snapshot, fullIndex, tier] = await Promise.all([
     getPublishedRecipesByAuthor(creator.id),
-    getRecipes(),
-    getVerticals(),
+    buildSiteSnapshot(),
+    getRecipeNutritionIndex(),
+    getReferralTier(creator.id),
   ]);
+  const allRecipes = snapshot.recipes;
+  const verticals = snapshot.verticals;
 
   /* the ordered author rows → canonical public RecipeFamily objects */
   const bySlug = new Map(allRecipes.map((r) => [r.slug, r]));
@@ -58,7 +65,6 @@ export default async function CreatorPage({
     .filter((r): r is RecipeFamily => !!r);
 
   /* UI5 — keep only this creator's calorie summaries in the client payload */
-  const fullIndex = await getRecipeNutritionIndex();
   const nutritionIndex: Record<string, RecipeFamilyCalorieSummary> = {};
   for (const r of recipes) {
     if (fullIndex[r.slug]) nutritionIndex[r.slug] = fullIndex[r.slug];
@@ -66,9 +72,6 @@ export default async function CreatorPage({
 
   const specialty = verticals.find((v) => v.id === creator.specialty);
   const themeToken = specialty?.color ?? "mustard";
-
-  /* I7 — referral tier badge (Level from the creator's successful invites) */
-  const tier = await getReferralTier(creator.id);
 
   /* ── JSON-LD ── */
   const displayName = creator.name ?? `@${creator.instagramHandle}`;

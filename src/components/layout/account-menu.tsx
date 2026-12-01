@@ -46,6 +46,9 @@ import { ByteIcon } from "@/components/brand/byte-icon";
 import { useFavorites } from "@/context/favorites-context";
 import { useCart } from "@/context/cart-context";
 
+const FA_INT_FORMAT = new Intl.NumberFormat("fa-IR");
+const EN_INT_FORMAT = new Intl.NumberFormat("en-US");
+
 const ICONS: Record<AccountMenuItem["key"], LucideIcon> = {
   admin_panel: ShieldCheck,
   editor_panel: PenLine,
@@ -112,8 +115,9 @@ export function AccountMenu({
   const dest = account ? accountDestinations(account) : null;
   const favoritesLabel = isFa ? favorites.label_fa : favorites.label_en;
   const cartLabel = isFa ? cart.title_fa : cart.title_en;
-  const localizedFavoriteCount = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US").format(favoriteCount);
-  const localizedCartCount = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US").format(cartCount);
+  const numberFormat = isFa ? FA_INT_FORMAT : EN_INT_FORMAT;
+  const localizedFavoriteCount = numberFormat.format(favoriteCount);
+  const localizedCartCount = numberFormat.format(cartCount);
   const accountButtonLabel = dest ? `${t(acct, "menu_aria")}: ${dest.triggerLabel}` : t(auth, "signin_aria");
   const hasHeaderCounts = favoriteCount > 0 || cartCount > 0;
   const countAnnouncements = hasHeaderCounts
@@ -136,12 +140,11 @@ export function AccountMenu({
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size={iconOnly ? "icon" : "sm"}
           aria-label={accountButtonAriaLabel}
           title={dest?.triggerLabel ?? t(auth, "signin_short")}
           className={cn(
-            "relative flex h-12 items-center gap-1.5 rounded-none border-2 border-ink bg-surface px-2.5 text-ink shadow-hard-sm pressable-sm",
-            "hover:bg-surface-dim focus-visible:ring-[var(--vertical-accent)]",
+            "pressable-sm relative flex h-12 items-center gap-1.5 px-2.5 focus-visible:ring-[var(--vertical-accent)]",
             className,
           )}
         >
@@ -149,7 +152,7 @@ export function AccountMenu({
           {hasHeaderCounts && (
             <span
               aria-hidden="true"
-              className="absolute left-1/2 -top-2.5 z-10 inline-flex min-h-5 -translate-x-1/2 items-center justify-center gap-1 border-2 border-ink bg-mustard px-1 font-mono text-[9px] font-bold leading-none text-ink shadow-hard-sm"
+              className="absolute left-1/2 -top-2.5 z-10 inline-flex min-h-5 -translate-x-1/2 items-center justify-center gap-1 rounded-base border-2 border-border bg-mustard px-1 font-mono text-[9px] font-bold leading-none text-ink-on-accent shadow-hard-sm"
             >
               <span data-favorites-count-badge="" className="inline-flex items-center gap-0.5">
                 <Heart className="size-2.5" aria-hidden />{localizedFavoriteCount}
@@ -173,9 +176,9 @@ export function AccountMenu({
       <DropdownMenuContent
         align={isFa ? "start" : "end"}
         sideOffset={8}
-        className="w-60 rounded-none border-2 border-ink bg-cream font-mono text-start shadow-hard"
+        className="w-60 rounded-base border-2 border-border bg-cream font-mono text-start shadow-hard"
       >
-        <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+        <DropdownMenuItem asChild className="px-3 py-2 focus:bg-surface-dim">
           <Link
             href="/favorites"
             aria-label={`${favoritesLabel} (${favoriteCount})`}
@@ -184,10 +187,10 @@ export function AccountMenu({
           >
             <Heart className="h-4 w-4 shrink-0 text-brand" aria-hidden />
             <span className="min-w-0 flex-1">{favoritesLabel}</span>
-            {favoriteCount > 0 && <span dir="ltr" className="min-w-5 border border-ink/30 px-1 text-center font-mono text-[10px]">{favoriteCount}</span>}
+            {favoriteCount > 0 && <span dir="ltr" className="min-w-5 rounded-base border border-border/30 px-1 text-center font-mono text-[10px]">{favoriteCount}</span>}
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+        <DropdownMenuItem asChild className="px-3 py-2 focus:bg-surface-dim">
           <Link
             href="/cart"
             aria-label={`${cartLabel} (${cartCount})`}
@@ -196,37 +199,37 @@ export function AccountMenu({
           >
             <ShoppingBag className="h-4 w-4 shrink-0 text-leaf" aria-hidden />
             <span className="min-w-0 flex-1">{cartLabel}</span>
-            {cartCount > 0 && <span dir="ltr" className="min-w-5 border border-ink/30 px-1 text-center font-mono text-[10px]">{cartCount}</span>}
+            {cartCount > 0 && <span dir="ltr" className="min-w-5 rounded-base border border-border/30 px-1 text-center font-mono text-[10px]">{cartCount}</span>}
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuSeparator className="bg-ink/20" />
+        <DropdownMenuSeparator className="bg-border/20" />
         {dest ? dest.items.filter((item) => item.key !== "favorites").map((item) => (
           <DropdownMenuItem
             key={item.key}
             asChild
-            className="rounded-none px-3 py-2 focus:bg-surface-dim"
+            className="px-3 py-2 focus:bg-surface-dim"
           >
             <AccountRow item={item} />
           </DropdownMenuItem>
         )) : (
           <>
-            <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+            <DropdownMenuItem asChild className="px-3 py-2 focus:bg-surface-dim">
               <Link href="/login" className="flex items-center gap-3"><User className="h-4 w-4 shrink-0" aria-hidden />{t(auth, "signin_short")}</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild className="rounded-none px-3 py-2 focus:bg-surface-dim">
+            <DropdownMenuItem asChild className="px-3 py-2 focus:bg-surface-dim">
               <Link href="/register" className="flex items-center gap-3"><User className="h-4 w-4 shrink-0" aria-hidden />{t(auth, "register_btn")}</Link>
             </DropdownMenuItem>
           </>
         )}
         {dest && <>
-          <DropdownMenuSeparator className="bg-ink/20" />
+          <DropdownMenuSeparator className="bg-border/20" />
           <DropdownMenuItem
             onSelect={(event) => {
               event.preventDefault();
               doSignOut();
             }}
             aria-label={t(auth, "signout_aria")}
-            className="rounded-none px-3 py-2 text-brand-deep focus:bg-surface-dim"
+            className="px-3 py-2 text-brand-deep focus:bg-surface-dim"
           >
             <AccountSignOutRow />
           </DropdownMenuItem>
@@ -262,18 +265,20 @@ export function AccountQuickChip({ account }: { account: AccountView }) {
   const dest = accountDestinations(account);
   if (!dest.quickChip) return null;
   return (
-    <Link
-      href={dest.quickChip.href}
-      aria-label={`${dest.quickChip.label} → ${dest.quickChip.href}`}
-      className={cn(
-        "hidden h-12 items-center border-2 border-ink bg-mustard px-3 text-ink-on-accent pressable-sm",
-        "hover:bg-mustard/90 md:flex",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
-      )}
+    <Button
+      asChild
+      variant="mustard"
+      size="sm"
+      className="hidden h-12 px-3 md:flex"
     >
-      <span dir="ltr" className="font-mono text-xs font-bold tracking-widest">
-        {dest.quickChip.label}
-      </span>
-    </Link>
+      <Link
+        href={dest.quickChip.href}
+        aria-label={`${dest.quickChip.label} → ${dest.quickChip.href}`}
+      >
+        <span dir="ltr" className="font-mono text-xs font-bold tracking-widest">
+          {dest.quickChip.label}
+        </span>
+      </Link>
+    </Button>
   );
 }

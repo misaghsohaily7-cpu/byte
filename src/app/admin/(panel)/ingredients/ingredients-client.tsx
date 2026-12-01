@@ -24,7 +24,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Download, LoaderCircle, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Surface } from "@/components/ui/surface";
 import { exportToCsv } from "@/lib/admin/csv-export";
 import { INGREDIENT_CSV_HEADERS, ingredientCsvRows } from "@/lib/admin/csv-rows";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -38,7 +49,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { cn } from "@/lib/utils";
+import { AdminErrorCard, AdminFilterBar, AdminPageHeader } from "@/components/admin/admin-ui";
 import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 import {
   filterIngredientsForVertical,
@@ -94,6 +105,7 @@ export function IngredientsClient() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<EditDraft | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [newIng, setNewIng] = useState<CreateFormState>(bulkEmptyCreateLocal());
@@ -151,25 +163,55 @@ export function IngredientsClient() {
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/ingredients");
+      if (!res.ok) throw new Error(`Failed to load ingredients (${res.status})`);
       const data = (await res.json()) as { ingredients?: IngredientRow[] };
+      setLoadError(null);
       setRows(data.ingredients ?? []);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to load ingredients");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
+  function retryLoad() {
+    setLoading(true);
+    setLoadError(null);
     void load();
-    fetch("/api/admin/registries")
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/admin/ingredients", { signal: controller.signal })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Failed to load ingredients (${res.status})`);
+        return (await res.json()) as { ingredients?: IngredientRow[] };
+      })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setLoadError(null);
+        setRows(data.ingredients ?? []);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted) return;
+        setLoadError(err instanceof Error ? err.message : "Failed to load ingredients");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    fetch("/api/admin/registries", { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!d) return;
+        if (controller.signal.aborted || !d) return;
         setVerticals((d.verticals ?? []) as VerticalOpt[]);
         setAllTags((d.tags ?? []) as TagOpt[]);
         setAllergenTags(((d.tags ?? []) as TagOpt[]).filter((t) => t.group === "allergen"));
       })
       .catch(() => undefined);
-  }, [load]);
+    return () => {
+      controller.abort();
+    };
+  }, []);
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -262,26 +304,33 @@ export function IngredientsClient() {
     [rows],
   );
   const missingUnitCount = useMemo(() => rows.filter((r) => !r.unit?.trim()).length, [rows]);
+  const mappedRows = useMemo(
+    () => rows.map((r) => ({ ...r, verticals: r.verticalIds })),
+    [rows],
+  );
+  const searchHaystackById = useMemo(
+    () => new Map(rows.map((r) => [r.id, normalizeIngredientSearch(`${r.id} ${r.nameFa} ${r.nameEn}`)])),
+    [rows],
+  );
   const visibleRows = useMemo(() => {
-    const mapped = rows.map((r) => ({ ...r, verticals: r.verticalIds }));
-    let list = mapped;
+    let list = mappedRows;
     if (vertical !== "all") {
       // the vertical universe for the SHARED interpretation: registry rows,
       // falling back to every connected id while they load
       const allVids = verticals.length ? verticals.map((v) => v.id) : [...new Set(rows.flatMap((r) => r.verticalIds))];
       list = vertical === "shared"
-        ? mapped.filter((r) => isSharedAcrossWorlds(r, allVids))
-        : sortByRelevance(filterIngredientsForVertical(mapped, vertical), vertical);
+        ? mappedRows.filter((r) => isSharedAcrossWorlds(r, allVids))
+        : sortByRelevance(filterIngredientsForVertical(mappedRows, vertical), vertical);
     }
     if (tagFilter) list = list.filter((r) => r.tagSlugs.includes(tagFilter));
     if (typeFilter !== "all") list = list.filter((r) => r.type.trim().toLowerCase() === typeFilter);
     if (missingUnitOnly) list = list.filter((r) => !r.unit?.trim());
     const needle = normalizeIngredientSearch(query);
     if (needle) {
-      list = list.filter((r) => normalizeIngredientSearch(`${r.id} ${r.nameFa} ${r.nameEn}`).includes(needle));
+      list = list.filter((r) => (searchHaystackById.get(r.id) ?? "").includes(needle));
     }
     return list;
-  }, [rows, vertical, tagFilter, typeFilter, query, missingUnitOnly, verticals]);
+  }, [mappedRows, rows, searchHaystackById, vertical, tagFilter, typeFilter, query, missingUnitOnly, verticals]);
 
   /* data-driven tag chips: only slugs actually present on the VISIBLE rows,
      grouped with the task's preferred groups first — no dead chips (honesty,
@@ -410,137 +459,134 @@ export function IngredientsClient() {
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Ingredients</h1>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            {String(tab === "queue" ? sandboxRows.length : visibleRows.length).padStart(2, "0")} shown · {String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {/* UI2 — the promotion queue; the badge count is sandbox rows */}
-          <Tabs value={tab} onValueChange={(v) => setTab(v as "registry" | "queue")}>
-            <TabsList className="border-2 border-ink bg-surface-dim p-0">
-              <TabsTrigger value="registry" className="min-h-[36px] border-r-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-ink data-[state=active]:text-cream">
-                Registry
-              </TabsTrigger>
-              <TabsTrigger value="queue" className="relative min-h-[36px] px-3 font-mono text-[10px] font-bold uppercase tracking-widest data-[state=active]:bg-brand data-[state=active]:text-surface">
-                Promotion queue · <span dir="rtl">صف ارتقا</span>
-                {sandboxRows.length > 0 && (
-                  <span className="ml-1.5 inline-flex min-w-[18px] items-center justify-center border border-surface bg-brand-deep px-1 font-mono text-[9px] text-surface">
-                    {sandboxRows.length}
-                  </span>
-                )}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              exportToCsv(
-                `ingredients-${new Date().toISOString().slice(0, 10)}`,
-                [...INGREDIENT_CSV_HEADERS],
-                ingredientCsvRows(visibleRows),
-              )
-            }
-            disabled={visibleRows.length === 0}
-            className="flex min-h-[40px] items-center gap-2 surface-raised-sm font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-surface-dim disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" aria-hidden /> CSV
-          </Button>
-          <Button onClick={() => setCreateOpen(true)} className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep">
-            <Plus className="h-4 w-4" aria-hidden /> New ingredient
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+      <AdminPageHeader
+        title="Ingredients"
+        subtitle={`${String(tab === "queue" ? sandboxRows.length : visibleRows.length).padStart(2, "0")} shown · ${String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {/* UI2 — the promotion queue; the badge count is sandbox rows */}
+            <Tabs value={tab} onValueChange={(v) => setTab(v as "registry" | "queue")}>
+              <TabsList>
+                <TabsTrigger value="registry" className="font-mono text-[10px] uppercase tracking-widest">
+                  Registry
+                </TabsTrigger>
+                <TabsTrigger value="queue" className="gap-1.5 font-mono text-[10px] uppercase tracking-widest">
+                  Promotion queue · <span dir="rtl">صف ارتقا</span>
+                  {sandboxRows.length > 0 && (
+                    <Badge variant="default" size="xs" className="font-mono">
+                      {sandboxRows.length}
+                    </Badge>
+                  )}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                exportToCsv(
+                  `ingredients-${new Date().toISOString().slice(0, 10)}`,
+                  [...INGREDIENT_CSV_HEADERS],
+                  ingredientCsvRows(visibleRows),
+                )
+              }
+              disabled={visibleRows.length === 0}
+              className="gap-1.5 font-mono text-[11px] uppercase tracking-wider"
+            >
+              <Download className="h-4 w-4" aria-hidden /> CSV
+            </Button>
+            <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5 font-mono text-[11px] uppercase tracking-wider">
+              <Plus className="h-4 w-4" aria-hidden /> New ingredient
+            </Button>
+          </div>
+        }
+      />
 
-      <div className="border-2 border-line bg-surface-dim p-2 font-mono text-[10px] tracking-wide text-ink-soft">
+      <Surface variant="flat" className="bg-surface-dim p-2.5 font-mono text-[10px] tracking-wide text-ink-soft">
         Dough-water factors only affect bakery or pastry formulas when the ingredient&apos;s group is LIQUIDS. They approximate water content; they do not change calories or other recipe calculations.
-      </div>
+      </Surface>
+
+      {loadError && <AdminErrorCard message={loadError} onRetry={retryLoad} />}
 
       {tab === "registry" && (
       <>
       {/* R2a — shareable vertical + facet filters (URL-backed) */}
-      <div className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter ingredients by vertical">
+      <AdminFilterBar className="flex-col items-stretch space-y-2.5">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter ingredients by vertical">
           <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">world:</span>
           {([
             { key: "all", label: <>ALL · <span dir="rtl">همه</span></> },
             ...verticals.map((v) => ({ key: v.id, label: <>{v.id} · <span dir="rtl">{v.nameFa}</span></> })),
             { key: "shared", label: <>shared · <span dir="rtl">مشترک</span></> },
           ] as const).map(({ key, label }) => (
-            <button
+            <Button
               key={key}
               type="button"
+              size="xs"
+              variant={vertical === key ? "ink" : "outline"}
               aria-pressed={vertical === key}
               onClick={() => setFilter("vertical", key)}
-              className={cn(
-                "pressable-sm min-h-[28px] border-2 px-2 font-mono text-[10px] font-bold uppercase tracking-widest",
-                vertical === key ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
-              )}
+              className="font-mono text-[10px] uppercase tracking-widest"
             >
               {label}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_minmax(10rem,14rem)_auto] sm:items-center">
           <label className="sr-only" htmlFor="ingredient-search">Search ingredients by Persian name, English name, or ID</label>
-          <input
+          <Input
             id="ingredient-search"
             type="search"
             value={query}
             onChange={(e) => setFilter("q", e.target.value)}
             placeholder="Search name or ID · جست‌وجوی ماده"
-            className="h-9 min-w-0 border-2 border-ink bg-surface px-3 font-mono text-xs text-ink placeholder:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"
+            className="h-9 min-w-0 font-mono text-xs"
           />
           <label className="sr-only" htmlFor="ingredient-type-filter">Filter ingredients by category</label>
-          <select
-            id="ingredient-type-filter"
-            value={typeFilter}
-            onChange={(e) => setFilter("type", e.target.value)}
-            className="h-9 min-w-0 border-2 border-ink bg-surface px-2 font-mono text-xs font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep"
-          >
-            <option value="all">All categories · همه دسته‌ها</option>
-            {typeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
-          </select>
-          <label className="flex min-h-9 items-center gap-2 border-2 border-line bg-surface px-2 font-mono text-[10px] font-bold uppercase tracking-wide text-ink">
-            <input
-              type="checkbox"
+          <Select value={typeFilter} onValueChange={(v) => setFilter("type", v)}>
+            <SelectTrigger id="ingredient-type-filter" aria-label="Filter ingredients by category" className="h-9 min-w-0 font-mono text-xs font-bold">
+              <SelectValue placeholder="All categories · همه دسته‌ها" />
+            </SelectTrigger>
+            <SelectContent className="font-mono text-xs">
+              <SelectItem value="all">All categories · همه دسته‌ها</SelectItem>
+              {typeOptions.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-base border-2 border-border bg-surface px-2.5 font-mono text-[10px] font-bold uppercase tracking-wide text-ink shadow-hard-sm">
+            <Checkbox
               checked={missingUnitOnly}
-              onChange={(e) => setFilter("unit", e.target.checked ? "missing" : "")}
-              className="h-4 w-4 accent-[var(--color-brand)]"
+              onCheckedChange={(checked) => setFilter("unit", checked === true ? "missing" : "")}
             />
             Missing unit · {missingUnitCount}
           </label>
         </div>
         {tagChips.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter ingredients by facet tag">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter ingredients by facet tag">
             <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">tags:</span>
             {tagChips.map(({ group, tags }) => (
               <span key={group} className="flex flex-wrap items-center gap-1">
                 <span className="font-mono text-[9px] uppercase tracking-widest text-ink-soft/70">{group}:</span>
                 {tags.map((t) => (
-                  <button
+                  <Button
                     key={t.slug}
                     type="button"
+                    size="xs"
+                    variant={tagFilter === t.slug ? "default" : "outline"}
                     aria-pressed={tagFilter === t.slug}
                     onClick={() => setFilter("tag", tagFilter === t.slug ? "" : t.slug)}
                     title={`${t.nameEn} — ${t.nameFa}`}
-                    className={cn(
-                      "pressable-sm min-h-[24px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
-                      tagFilter === t.slug ? "border-brand-deep bg-brand-deep text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
-                    )}
+                    className="font-mono text-[9px] uppercase tracking-wider"
                   >
                     {t.slug} · <span dir="rtl">{t.nameFa}</span>
-                  </button>
+                  </Button>
                 ))}
               </span>
             ))}
           </div>
         )}
-      </div>
+      </AdminFilterBar>
 
       {/* UI4 — the bulk bar appears the moment ≥1 row is selected */}
       {selected.size > 0 && (

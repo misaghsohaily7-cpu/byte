@@ -19,12 +19,15 @@ import { Badge } from "@/components/ui/badge";
 const fmt = (n: number): string =>
   Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
 const fmtKnown = (n: number | null): string => n === null ? "—" : fmt(n);
+const FA_NUTRITION_FMT = new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 1 });
+const EN_NUTRITION_FMT = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 /** Detail-page card — total macros, per-serving line, and the honesty note. */
 export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "mustard" }: { nutrition: RecipeNutrition; lang?: "fa" | "en"; verticalColor?: ColorToken }) {
   const isFa = lang === "fa";
   const direction = isFa ? "rtl" : "ltr";
-  const number = (value: number | null) => value === null ? "—" : new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 }).format(value);
+  const formatter = isFa ? FA_NUTRITION_FMT : EN_NUTRITION_FMT;
+  const number = (value: number | null) => value === null ? "—" : formatter.format(value);
   const heading = isFa ? "اطلاعات تغذیه‌ای" : "Nutrition";
   const { coverage, perServing, skipped } = nutrition;
   const partial = coverage.covered < coverage.total;
@@ -44,8 +47,8 @@ export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "m
      (the honest zeros stay in ADMIN/editor views, not here). */
   if (!anyNutrition) {
     return (
-      <div {...dataVertical(verticalColor)} dir={direction} className="mt-5 border-2 border-[var(--vertical-primary)] bg-[color-mix(in_srgb,var(--vertical-primary)_12%,var(--color-surface))] p-3 text-start" aria-label={heading}>
-        <p className="-mx-3 -mt-3 mb-3 border-b-2 border-ink bg-[var(--vertical-primary)] px-3 py-2 text-xs font-bold text-[var(--vertical-text)]">
+      <div {...dataVertical(verticalColor)} dir={direction} className="mt-5 overflow-hidden rounded-base border-2 border-[var(--vertical-primary)] bg-[color-mix(in_srgb,var(--vertical-primary)_12%,var(--color-surface))] p-3 text-start shadow-hard-sm" aria-label={heading}>
+        <p className="-mx-3 -mt-3 mb-3 border-b-2 border-border bg-[var(--vertical-primary)] px-3 py-2 text-xs font-bold text-[var(--vertical-text)]">
           {heading}
         </p>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
@@ -63,16 +66,16 @@ export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "m
   ];
 
   return (
-    <section {...dataVertical(verticalColor)} dir={direction} className="mt-5 min-w-0 border-2 border-ink border-s-4 border-s-[var(--vertical-primary)] bg-surface p-4 text-start shadow-hard-sm sm:p-5" aria-label={heading}>
-      <header className="-mx-4 -mt-4 flex items-center gap-2 border-b-2 border-ink bg-[var(--vertical-primary)] px-4 pt-4 pb-3 text-[var(--vertical-text)] sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5">
+    <section {...dataVertical(verticalColor)} dir={direction} className="mt-5 min-w-0 overflow-hidden rounded-base border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-secondary-background p-4 text-start shadow-shadow sm:p-5" aria-label={heading}>
+      <header className="-mx-4 -mt-4 flex items-center gap-2 border-b-2 border-border bg-[var(--vertical-primary)] px-4 pt-4 pb-3 text-[var(--vertical-text)] sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5">
         <span aria-hidden className="size-2 shrink-0 border border-[var(--vertical-text)] bg-[var(--vertical-text)]" />
         <h2 className="text-sm font-bold text-[var(--vertical-text)]">{heading}</h2>
       </header>
 
       <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col justify-center border-2 border-ink border-s-4 bg-[var(--vertical-primary)] p-3 text-[var(--vertical-text)] shadow-hard-sm sm:p-4">
-          <p className="text-xs font-semibold text-[var(--vertical-text)]">{isFa ? "کل دستور" : "Whole recipe"}</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-black leading-8 text-[var(--vertical-text)] sm:text-2xl">
+        <div className="flex min-w-0 flex-col justify-center rounded-base border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-[var(--vertical-muted)] p-3 text-[var(--color-vertical-muted-text)] shadow-hard-sm sm:p-4">
+          <p className="text-xs font-semibold opacity-85">{isFa ? "کل دستور" : "Whole recipe"}</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-black leading-8 sm:text-2xl">
             <span>{number(coverage.covered > 0 ? nutrition.kcal : null)}</span>
             <span className="text-sm font-bold">{isFa ? "کیلوکالری" : "kcal"}</span>
           </p>
@@ -80,7 +83,7 @@ export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "m
 
         <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {macroValues.map((item) => (
-            <div key={item.key} className="min-w-0 border-2 border-[var(--vertical-primary)] border-t-4 border-t-ink bg-[color-mix(in_srgb,var(--vertical-primary)_9%,var(--color-surface))] p-3">
+            <div key={item.key} className="min-w-0 rounded-base border-2 border-[var(--vertical-primary)] border-t-4 border-t-ink bg-[color-mix(in_srgb,var(--vertical-primary)_9%,var(--color-surface))] p-3">
               <dt className="truncate text-xs font-semibold text-ink-soft">{item.label}</dt>
               <dd className="mt-1 flex flex-wrap items-baseline gap-x-1 text-base font-bold text-ink">
                 <span>{item.value}</span><span className="text-xs font-medium text-ink-soft">{item.unit}</span>
@@ -122,7 +125,8 @@ export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "m
 }
 
 function familyCalorieLabel(summary: RecipeFamilyCalorieSummary, lang: "fa" | "en") {
-  const number = (value: number) => new Intl.NumberFormat(lang === "fa" ? "fa-IR" : "en-US", { maximumFractionDigits: 1 }).format(value);
+  const formatter = lang === "fa" ? FA_NUTRITION_FMT : EN_NUTRITION_FMT;
+  const number = (value: number) => formatter.format(value);
   if (summary.minPerServingKcal === null || summary.maxPerServingKcal === null) return null;
   return summary.minPerServingKcal === summary.maxPerServingKcal
     ? number(summary.minPerServingKcal)
@@ -137,8 +141,8 @@ export function FamilyNutritionCard({ summary, lang = "en", verticalColor = "mus
   const label = familyCalorieLabel(summary, lang);
   const number = (value: number) => value.toLocaleString(isFa ? "fa-IR" : "en-US");
   return (
-    <section {...dataVertical(verticalColor)} dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "کالری روایت‌ها" : "Variation calories"} className="mt-5 min-w-0 border-2 border-ink bg-surface text-start shadow-hard-sm">
-      <h2 className="border-b-2 border-ink bg-[var(--vertical-primary)] px-4 py-3 text-sm font-bold text-[var(--vertical-text)]">
+    <section {...dataVertical(verticalColor)} dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "کالری روایت‌ها" : "Variation calories"} className="mt-5 min-w-0 overflow-hidden rounded-base border-2 border-border bg-secondary-background text-start shadow-shadow">
+      <h2 className="border-b-2 border-border bg-[var(--vertical-primary)] px-4 py-3 text-sm font-bold text-[var(--vertical-text)]">
         {isFa ? "کالری روایت‌ها" : "Variation calories"}
       </h2>
       <div className="p-4 sm:p-5">

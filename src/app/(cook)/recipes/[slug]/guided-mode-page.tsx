@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { getRecipeBySlug } from "@/data";
 import { ContentProvider } from "@/data/client";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { dataVertical } from "@/lib/vertical-colors";
@@ -6,11 +8,31 @@ import {
   availableGuidedModes,
   defaultGuidedMode,
   guidedModeHref,
+  guidedModeLabel,
   isGuidedContentLocked,
   type GuidedMode,
   shouldRedirectLegacyCook,
 } from "@/lib/cook/guided-mode";
 import { GuidedModeScreen } from "./cook/cook-screen";
+
+export async function buildGuidedModeMetadata(
+  slug: string,
+  requestedMode: GuidedMode,
+): Promise<Metadata> {
+  const recipe = await getRecipeBySlug(slug);
+  const modeLabel = guidedModeLabel(requestedMode, false);
+  if (!recipe) {
+    return {
+      title: `${modeLabel} | BYTE`,
+      robots: { index: false, follow: true },
+    };
+  }
+  return {
+    title: `${recipe.title_fa} — ${guidedModeLabel(requestedMode, true)} | BYTE`,
+    robots: { index: false, follow: true },
+    alternates: { canonical: `/recipes/${recipe.slug}` },
+  };
+}
 
 export async function GuidedModePage({
   slug,

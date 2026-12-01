@@ -12,7 +12,7 @@ import { UI, type Bilingual } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
 import type { PaymentView } from "@/lib/repositories/payments";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const ui = UI.payments as Bilingual & Record<string, string>;
@@ -46,7 +46,7 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
       <Breadcrumbs items={[{ label: isFa ? ui.result_title_fa : ui.result_title_en }]} />
 
       {/* ---------------- page header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
+      <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {t(ui, "result_kicker")}
@@ -68,16 +68,16 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                 {t(ui, "missing")}
               </p>
               <p className="mt-3 text-sm leading-6 text-ink-soft">{t(ui, "missing_next")}</p>
-              <RetroButton asChild tone="secondary" className="mt-6">
+              <Button asChild variant="outline" className="mt-6">
                 <Link href="/me?tab=payments">{t(ui, "history")}</Link>
-              </RetroButton>
+              </Button>
             </div>
           ) : (
-            <div className="surface-raised">
+            <div className="surface-raised overflow-hidden">
               {/* status strip */}
               <div
                 className={cn(
-                  "flex items-center justify-between border-b-2 border-ink px-5 py-3",
+                  "flex items-center justify-between border-b-2 border-border px-5 py-3",
                   STATUS_TONE[payment.status] ?? STATUS_TONE.failed,
                 )}
               >
@@ -143,18 +143,18 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                 </dl>
 
                 <div className="mt-6 grid gap-3">
-                  <RetroButton asChild tone="primary">
+                  <Button asChild>
                     <Link href="/">
                       <Home className="me-2 h-4 w-4" aria-hidden />
                       {t(ui, "back_home")}
                     </Link>
-                  </RetroButton>
-                  <RetroButton asChild tone="secondary">
+                  </Button>
+                  <Button asChild variant="outline">
                     <Link href="/me?tab=payments">
                       <ReceiptText className="me-2 h-4 w-4" aria-hidden />
                       {t(ui, "history")}
                     </Link>
-                  </RetroButton>
+                  </Button>
                 </div>
               </div>
             </div>

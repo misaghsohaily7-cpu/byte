@@ -22,7 +22,7 @@ import { BackToTop } from "@/components/layout/back-to-top";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { VerticalThemeSync } from "@/components/layout/vertical-theme-sync";
 import { MotionRoot } from "@/components/motion/motion-root";
-import { buildWebSiteJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildOrganizationJsonLd, buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -30,9 +30,12 @@ const SITE_URL = "https://byte.food";
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <>
-      {/* WebSite JSON-LD — wires the /search console into sitelinks search
-          boxes (public-site-only: the admin surface must not emit it).
-          SEO1c: built by the single source @/lib/seo/jsonld. */}
+      {/* Organization + WebSite JSON-LD — wires Knowledge Graph identity and
+          /search console into sitelinks search boxes (public-site-only). */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildOrganizationJsonLd(SITE_URL)) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebSiteJsonLd(SITE_URL, "fa")) }}
@@ -52,9 +55,9 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         <Header />
         {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
         <AccountSync />
-        <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        <main id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
           {children}
-        </div>
+        </main>
         <Footer />
         <BackToTop />
         {/* R6 STEP C — the phone key deck (mobile only, docks on scroll) */}

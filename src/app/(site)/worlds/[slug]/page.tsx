@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { catalogSnapshot } from "@/data/catalog-snapshot";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { VerticalScreen } from "@/screens/vertical-screen";
 import { listPublicPlaylists } from "@/lib/repositories/playlists";
@@ -28,13 +29,16 @@ export async function generateMetadata({
   if (!vertical) notFound();
 
   const title = `${vertical.name_fa} | ${vertical.name_en}`;
-  const description = vertical.subtitle_fa?.trim() || vertical.tagline_fa;
-  return {
+  const rawSub = vertical.subtitle_fa?.trim() || vertical.tagline_fa?.trim() || "";
+  const description =
+    rawSub.length >= 50
+      ? rawSub
+      : `${rawSub ? `${rawSub} — ` : ""}دستورهای پخت، یادداشت‌ها، ابزارها و محصولات تخصصی دنیای ${vertical.name_fa} در بایت.`;
+  return buildPageMetadata({
     title,
     description,
-    alternates: { canonical: verticalPageHref(vertical.id) },
-    openGraph: { title: `${title} | BYTE`, description, url: verticalPageHref(vertical.id), type: "website" },
-  };
+    canonical: verticalPageHref(vertical.id),
+  });
 }
 
 export default async function VerticalPage({

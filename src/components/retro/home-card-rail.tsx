@@ -3,7 +3,7 @@
 import { Children, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 
 interface HomeCardRailProps {
@@ -257,15 +257,17 @@ export function HomeCardRail({ children, label, isFa, allHref, allLabel }: HomeC
 
       {metrics.overflow && (
         <div dir={isFa ? "rtl" : "ltr"} className="mt-2 flex items-center gap-3">
-          <button
+          <Button
             type="button"
+            size="icon"
+            variant="outline"
             onClick={() => moveRail("previous")}
             disabled={previousDisabled}
             aria-label={isFa ? "رفتن به کارت‌های قبلی" : "Scroll to previous cards"}
-            className="pressable-sm flex size-10 shrink-0 items-center justify-center border-2 border-ink bg-surface text-ink shadow-hard-xs transition-colors hover:bg-mustard disabled:cursor-not-allowed disabled:opacity-40"
+            className="size-10 min-h-10 shrink-0 hover:bg-mustard hover:text-ink-on-accent"
           >
             <PreviousIcon className="size-4" aria-hidden />
-          </button>
+          </Button>
           <div
             ref={meterRef}
             role="slider"
@@ -289,25 +291,27 @@ export function HomeCardRail({ children, label, isFa, allHref, allLabel }: HomeC
               </span>
             </span>
           </div>
-          <button
+          <Button
             type="button"
+            size="icon"
+            variant="outline"
             onClick={() => moveRail("next")}
             disabled={nextDisabled}
             aria-label={isFa ? "رفتن به کارت‌های بعدی" : "Scroll to next cards"}
-            className="pressable-sm flex size-10 shrink-0 items-center justify-center border-2 border-ink bg-surface text-ink shadow-hard-xs transition-colors hover:bg-mustard disabled:cursor-not-allowed disabled:opacity-40"
+            className="size-10 min-h-10 shrink-0 hover:bg-mustard hover:text-ink-on-accent"
           >
             <NextIcon className="size-4" aria-hidden />
-          </button>
+          </Button>
         </div>
       )}
 
       <div className="mt-5 flex justify-end">
-        <RetroButton asChild tone="mustard" className="min-h-11 gap-2 px-4 font-mono text-xs font-bold uppercase tracking-wider">
+        <Button asChild variant="mustard" className="min-h-11 gap-2 px-4 text-xs uppercase tracking-wider">
           <Link href={allHref}>
             {allLabel}
             {isFa ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
           </Link>
-        </RetroButton>
+        </Button>
       </div>
     </>
   );

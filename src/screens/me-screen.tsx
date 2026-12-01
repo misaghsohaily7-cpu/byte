@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -32,9 +33,15 @@ import { useLanguage } from "@/context/language-context";
 import { useFavorites, type FavType } from "@/context/favorites-context";
 import { useMyFormulas } from "@/hooks/use-my-formulas";
 import { UI, formulaHydration, useContent } from "@/data/client";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
+import { PageSection } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Surface } from "@/components/ui/surface";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { ArticleCard } from "@/components/retro/article-card";
@@ -42,11 +49,16 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { usernameSchema, memberProfileHref } from "@/lib/username";
-import { ChangePasswordCard } from "@/components/auth/change-password-card";
-import { GoogleAccountLinkCard } from "@/components/auth/google-account-link-card";
 import { MembershipStatusChip } from "@/screens/club-screen";
 import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 import type { MembershipView } from "@/lib/repositories/members";
+
+const ChangePasswordCard = dynamic(() =>
+  import("@/components/auth/change-password-card").then((m) => m.ChangePasswordCard),
+);
+const GoogleAccountLinkCard = dynamic(() =>
+  import("@/components/auth/google-account-link-card").then((m) => m.GoogleAccountLinkCard),
+);
 
 type MeUser = {
   id: string;
@@ -150,25 +162,17 @@ export function MeScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: isFa ? ui.title_fa : ui.title_en }]} />
-
-      {/* ---------------- page header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">
-            {isFa ? ui.title_fa : ui.title_en}
-          </h1>
-          <p className="mt-4 max-w-[65ch] text-start leading-7 text-ink-soft">{t(ui, "sub")}</p>
-        </div>
-      </section>
+      <PageHero
+        breadcrumbs={[{ label: isFa ? ui.title_fa : ui.title_en }]}
+        kicker={ui.kicker}
+        title={isFa ? ui.title_fa : ui.title_en}
+        description={t(ui, "sub")}
+        className="[&>div]:md:py-12"
+      />
 
       {/* ---------------- body ---------------- */}
-      <section className="bg-surface-dim">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10">
-          <div className="mb-6 overflow-hidden border-2 border-ink bg-panel-dark text-panel-text shadow-hard-lg">
+      <PageSection tone="dim" border="none" className="flex-1" containerClassName="py-8 md:py-10">
+          <Card className="mb-6 gap-0 overflow-hidden bg-panel-dark p-0 text-panel-text shadow-hard-lg">
             <div className="flex items-center justify-between gap-5 border-b-2 border-panel-text/15 px-5 py-5 sm:px-7 sm:py-6">
               <div className="min-w-0">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">
@@ -182,7 +186,7 @@ export function MeScreen() {
                   {isFa ? ui.welcome_sub_fa : ui.welcome_sub_en}
                 </p>
               </div>
-              <span aria-hidden className="hidden shrink-0 border-2 border-panel-text/20 bg-panel-text p-2 sm:block">
+              <span aria-hidden className="hidden shrink-0 rounded-base border-2 border-panel-text/20 bg-panel-text p-2 sm:block">
                 <PixelCrumb size={64} />
               </span>
             </div>
@@ -190,15 +194,19 @@ export function MeScreen() {
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-panel-muted">
                 {me?.user.username ? `@${me.user.username}` : (isFa ? "پروندهٔ شخصی" : "PERSONAL ACCOUNT")}
               </span>
-              <Link
-                href="/recipes"
-                className="inline-flex min-h-10 items-center gap-2 border-2 border-panel-text/40 px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text transition-colors hover:bg-mustard hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mustard"
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="border-panel-text/40 bg-transparent text-[10px] text-panel-text shadow-none hover:bg-mustard hover:text-ink"
               >
-                {isFa ? "کشف دستورها" : "EXPLORE RECIPES"}
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-              </Link>
+                <Link href="/recipes">
+                  {isFa ? "کشف دستورها" : "EXPLORE RECIPES"}
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </Button>
             </div>
-          </div>
+          </Card>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start">
             <aside className="order-1 space-y-4 lg:order-2">
@@ -238,14 +246,15 @@ export function MeScreen() {
               <MembershipCard />
               <ChangePasswordCard />
               {process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true" && session?.user?.email && <GoogleAccountLinkCard />}
-              <button
+              <Button
                 type="button"
+                variant="destructive"
                 onClick={() => void signOut({ callbackUrl: "/login" })}
-                className="flex min-h-11 w-full items-center justify-center gap-2 border-2 border-brand-deep bg-surface px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep shadow-hard-sm transition-colors hover:bg-brand hover:text-ink-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                className="min-h-11 w-full text-[10px] tracking-widest"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
                 {isFa ? ui.signout_fa : ui.signout_en}
-              </button>
+              </Button>
             </aside>
 
             <div className="order-2 min-w-0 lg:order-1">
@@ -258,80 +267,69 @@ export function MeScreen() {
                 ] as const).map((item) => {
                   const Icon = item.icon;
                   return (
-                    <button
+                    <Button
                       key={item.key}
                       type="button"
+                      variant={tab === item.key ? "mustard" : "outline"}
+                      aria-pressed={tab === item.key}
                       onClick={() => setTab(item.key)}
                       aria-label={`${t(ui, TAB_KEY[item.key])}: ${item.count}`}
-                      className={cn(
-                        "min-h-24 border-2 border-ink bg-surface p-3 text-start shadow-hard-sm transition-[transform,box-shadow,background-color] hover:-translate-y-0.5 hover:bg-cream hover:shadow-hard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                        tab === item.key && "bg-mustard",
-                      )}
+                      className="hover-lift h-auto min-h-24 w-full flex-col items-stretch justify-between whitespace-normal p-3 text-start normal-case tracking-normal"
                     >
                       <span className="flex items-center justify-between gap-2">
                         <Icon className={cn("h-4 w-4", item.color)} aria-hidden />
-                        <span dir="ltr" className="font-mono text-lg font-bold text-ink">
+                        <span dir="ltr" className={cn("font-mono text-lg font-bold", tab === item.key ? "text-ink-on-accent" : "text-ink")}>
                           {String(item.count).padStart(2, "0")}
                         </span>
                       </span>
-                      <span className="mt-2 block font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
+                      <span className={cn("mt-2 block font-mono text-[9px] font-bold uppercase tracking-wider", tab === item.key ? "text-ink-on-accent/80" : "text-ink-soft")}>
                         {t(ui, `summary_${item.key === "favorites" ? "saved" : item.key}`)}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>
 
-              <div role="tablist" aria-label={isFa ? ui.title_fa : ui.title_en} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {TABS.map((key) => (
-                  <button
-                    key={key}
-                    id={`me-tab-${key}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === key}
-                    aria-controls="me-tab-panel"
-                    tabIndex={tab === key ? 0 : -1}
-                    onClick={() => setTab(key)}
-                    onKeyDown={(event) => {
-                      const current = TABS.indexOf(key);
-                      const step = isFa ? -1 : 1;
-                      const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : event.key === "ArrowRight" ? (current + step + TABS.length) % TABS.length : event.key === "ArrowLeft" ? (current - step + TABS.length) % TABS.length : -1;
-                      if (nextIndex >= 0) {
-                        event.preventDefault();
-                        document.getElementById(`me-tab-${TABS[nextIndex]}`)?.focus();
-                        setTab(TABS[nextIndex]);
-                      }
-                    }}
-                    className={cn(
-                      "pressable-sm flex min-h-12 items-center justify-between gap-2 border-2 border-ink px-3 py-2 text-start font-mono text-[10px] font-bold uppercase tracking-wider",
-                      tab === key ? "bg-ink text-cream" : "bg-surface text-ink hover:bg-cream",
-                    )}
-                  >
-                    <span className="truncate">{t(ui, TAB_KEY[key])}</span>
-                    <span dir="ltr" className={tab === key ? "text-mustard" : "text-brand-deep"}>
-                      {key === "favorites"
-                        ? String(me?.counts.favorites ?? favorites.recipes.length + favorites.products.length + favorites.articles.length).padStart(2, "0")
-                        : key === "formulas"
-                          ? String(me?.counts.formulas ?? formulas.length).padStart(2, "0")
-                          : key === "comments"
-                            ? String(me?.counts.comments ?? 0).padStart(2, "0")
-                            : String(me?.counts.payments ?? 0).padStart(2, "0")}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <Tabs
+                dir={isFa ? "rtl" : "ltr"}
+                value={tab}
+                onValueChange={(next) => setTab(next as typeof tab)}
+              >
+                <TabsList
+                  aria-label={isFa ? ui.title_fa : ui.title_en}
+                  className="grid h-auto w-full grid-cols-2 gap-2 rounded-none border-0 bg-transparent p-0 shadow-none sm:grid-cols-4"
+                >
+                  {TABS.map((key) => (
+                    <TabsTrigger
+                      key={key}
+                      id={`me-tab-${key}`}
+                      value={key}
+                      className="pressable-sm flex min-h-12 w-full items-center justify-between gap-2 rounded-base border-2 border-border bg-surface px-3 py-2 text-start font-mono text-[10px] font-bold uppercase tracking-wider text-ink hover:bg-cream data-[state=active]:bg-ink data-[state=active]:text-cream"
+                    >
+                      <span className="truncate">{t(ui, TAB_KEY[key])}</span>
+                      <span dir="ltr" className={tab === key ? "text-mustard" : "text-brand-deep"}>
+                        {key === "favorites"
+                          ? String(me?.counts.favorites ?? favorites.recipes.length + favorites.products.length + favorites.articles.length).padStart(2, "0")
+                          : key === "formulas"
+                            ? String(me?.counts.formulas ?? formulas.length).padStart(2, "0")
+                            : key === "comments"
+                              ? String(me?.counts.comments ?? 0).padStart(2, "0")
+                              : String(me?.counts.payments ?? 0).padStart(2, "0")}
+                      </span>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
 
-              <section id="me-tab-panel" role="tabpanel" aria-labelledby={`me-tab-${tab}`} tabIndex={0} className="mt-5 min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand">
-                {tab === "favorites" && <FavoritesTab />}
-                {tab === "formulas" && <FormulasTab />}
-                {tab === "comments" && <CommentsTab />}
-                {tab === "payments" && <PaymentsTab />}
-              </section>
+                <TabsContent value={tab} className="mt-5 min-w-0">
+                  {tab === "favorites" && <FavoritesTab />}
+                  {tab === "formulas" && <FormulasTab />}
+                  {tab === "comments" && <CommentsTab />}
+                  {tab === "payments" && <PaymentsTab />}
+                </TabsContent>
+              </Tabs>
             </div>
           </div>
-        </div>
-      </section>
+      </PageSection>
     </div>
   );
 
@@ -387,21 +385,20 @@ export function MeScreen() {
         {/* type chips */}
         <div className="flex flex-wrap gap-2">
           {types.map((x) => (
-            <button
+            <Button
               key={x.key}
               type="button"
+              size="sm"
+              variant={type === x.key ? "mustard" : "outline"}
               aria-pressed={type === x.key}
               onClick={() => setType(x.key)}
-              className={cn(
-                "border-2 border-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
-                type === x.key ? "bg-mustard text-ink-on-accent" : "bg-surface text-ink hover:bg-surface-dim",
-              )}
+              className="text-[10px] tracking-widest"
             >
               {x.label}
               <span dir="ltr" className="ms-1.5">
                 {String(x.list.length).padStart(2, "0")}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -431,18 +428,18 @@ export function MeScreen() {
             </div>
           </div>
         ) : (
-          <div className="mt-6 flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+          <Surface variant="dashed" className="mt-6 flex flex-col items-center px-6 py-12 text-center">
             <PixelCrumb size={90} />
             <p className="mt-5 max-w-[42ch] font-display text-lg font-bold leading-relaxed">
               {active.empty}
             </p>
-            <RetroButton asChild tone="primary" className="mt-5 font-mono text-xs">
+            <Button asChild className="mt-5 text-xs">
               <Link href={active.browseTo}>
                 <Plus className="h-3.5 w-3.5" aria-hidden />
                 {active.browse}
               </Link>
-            </RetroButton>
-          </div>
+            </Button>
+          </Surface>
         )}
       </div>
     );
@@ -472,15 +469,15 @@ export function MeScreen() {
   function FormulasTab() {
     if (formulas.length === 0) {
       return (
-        <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+        <Surface variant="dashed" className="flex flex-col items-center px-6 py-12 text-center">
           <PixelCrumb size={90} />
           <p className="mt-5 max-w-[42ch] font-display text-lg font-bold leading-relaxed">
             {isFa ? ui.formulas_empty_fa : ui.formulas_empty_en}
           </p>
-          <RetroButton asChild tone="primary" className="mt-5 font-mono text-xs">
-            <Link href="/tools/dough">{isFa ? ui.formulas_cta_fa : ui.formulas_cta_en}</Link>
-          </RetroButton>
-        </div>
+          <Button asChild className="mt-5 text-xs">
+            <Link href="/tools/bread-scaler">{isFa ? ui.formulas_cta_fa : ui.formulas_cta_en}</Link>
+          </Button>
+        </Surface>
       );
     }
 
@@ -512,7 +509,7 @@ export function MeScreen() {
                 </span>
                 <span
                   dir="ltr"
-                  className="border border-ink bg-surface-dim px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest"
+                  className="rounded-base border-2 border-border bg-surface-dim px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest"
                 >
                   {f.mode}
                 </span>
@@ -527,22 +524,30 @@ export function MeScreen() {
                   </span>
                 )}
                 <div className="ms-auto flex items-center gap-1.5">
-                  <RetroButton asChild tone="secondary" className="h-8 px-2.5 font-mono text-[10px]">
-                    <Link href={`/tools/dough?v=${encodeURIComponent(f.key)}`}>
+                  <Button asChild variant="outline" size="sm" className="h-8 min-h-8 px-2.5 text-[10px]">
+                    <Link
+                      href={
+                        recipeSlug && variationSlug
+                          ? `/tools/bread-scaler?recipe=${encodeURIComponent(recipeSlug)}&variation=${encodeURIComponent(variationSlug)}`
+                          : `/tools/bread-scaler?v=${encodeURIComponent(f.key)}`
+                      }
+                    >
                       {isFa ? ui.formula_open_fa : ui.formula_open_en}
                     </Link>
-                  </RetroButton>
-                  <RetroButton
-                    tone="ghost"
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => {
                       remove(f.ts);
                       toast({ description: isFa ? ui.formula_deleted_fa : ui.formula_deleted_en });
                     }}
                     aria-label={`${isFa ? ui.formula_del_aria_fa : ui.formula_del_aria_en} — ${isFa ? f.label_fa : f.label_en}`}
-                    className="h-8 w-8 p-0 text-brand-deep"
+                    className="h-8 w-8 min-h-8 text-brand-deep"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                  </RetroButton>
+                  </Button>
                 </div>
               </li>
             );
@@ -591,30 +596,30 @@ export function MeScreen() {
 
     if (rows === null) {
       return (
-        <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+        <Surface variant="dashed" className="flex flex-col items-center px-6 py-12 text-center">
           <p className="font-mono text-xs uppercase tracking-widest text-ink-soft">
             {isFa ? ui.loading_fa : ui.loading_en}
           </p>
-        </div>
+        </Surface>
       );
     }
     if (failed) {
       return (
-        <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+        <Surface variant="dashed" className="flex flex-col items-center px-6 py-12 text-center">
           <p className="max-w-[48ch] font-display text-lg font-bold leading-relaxed text-brand-deep">
             {isFa ? ui.comments_err_fa : ui.comments_err_en}
           </p>
-        </div>
+        </Surface>
       );
     }
     if (rows.length === 0) {
       return (
-        <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-12 text-center">
+        <Surface variant="dashed" className="flex flex-col items-center px-6 py-12 text-center">
           <PixelCrumb size={90} />
           <p className="mt-5 max-w-[48ch] font-display text-lg font-bold leading-relaxed">
             {isFa ? ui.comments_empty_fa : ui.comments_empty_en}
           </p>
-        </div>
+        </Surface>
       );
     }
     return (
@@ -648,18 +653,14 @@ export function MeScreen() {
                   {c.excerpt}
                 </p>
               </span>
-              <span
-                className={cn(
-                  "shrink-0 border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
-                  c.status === "published"
-                    ? "bg-leaf/20 text-leaf-deep"
-                    : "bg-mustard text-ink-on-accent",
-                )}
+              <Badge
+                variant={c.status === "published" ? "success" : "mustard"}
+                className="shrink-0 text-[9px] tracking-widest"
               >
                 {c.status === "published"
                   ? t(ui, "comments_pub")
                   : t(ui, "comments_pending")}
-              </span>
+              </Badge>
               <span dir="ltr" className="shrink-0 font-mono text-[10px] text-ink-soft">
                 {c.createdAt.slice(0, 10)}
               </span>
@@ -708,9 +709,9 @@ export function MeScreen() {
       return (
         <AccountMessage tone="error">
           <p>{isFa ? ui.payments_error_fa : ui.payments_error_en}</p>
-          <RetroButton tone="secondary" onClick={() => setAttempt((value) => value + 1)} className="mt-4 font-mono text-[10px]">
+          <Button variant="outline" size="sm" onClick={() => setAttempt((value) => value + 1)} className="mt-4 text-[10px]">
             {isFa ? ui.payments_retry_fa : ui.payments_retry_en}
-          </RetroButton>
+          </Button>
         </AccountMessage>
       );
     }
@@ -719,24 +720,24 @@ export function MeScreen() {
         <AccountMessage icon={<CreditCard className="h-8 w-8 text-brand-deep" aria-hidden />}>
           <p className="font-display text-lg font-bold">{isFa ? ui.payments_empty_fa : ui.payments_empty_en}</p>
           <p className="mt-2 max-w-[58ch] text-sm leading-6 text-ink-soft">{isFa ? ui.payments_scope_fa : ui.payments_scope_en}</p>
-          <RetroButton asChild tone="primary" className="mt-5 font-mono text-[10px]">
+          <Button asChild size="sm" className="mt-5 text-[10px]">
             <Link href="/club">{isFa ? ui.club_cta_fa : ui.club_cta_en}</Link>
-          </RetroButton>
+          </Button>
         </AccountMessage>
       );
     }
 
     return (
       <div>
-        <div className="mb-4 flex items-start gap-2 border-s-4 border-mustard bg-surface px-4 py-3 text-sm leading-6 text-ink-soft">
+        <Surface variant="flat" className="mb-4 flex items-start gap-2 border-0 border-s-4 border-s-mustard px-4 py-3 text-sm leading-6 text-ink-soft">
           <CreditCard className="mt-1 h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
           <p>{isFa ? ui.payments_scope_fa : ui.payments_scope_en}</p>
-        </div>
+        </Surface>
         <ol className="space-y-3">
           {payments.map((payment) => {
             const status = statusKey(payment.status);
             return (
-              <li key={payment.orderRef} className="border-2 border-ink bg-surface p-4 shadow-hard-sm sm:p-5">
+              <li key={payment.orderRef} className="surface-raised-sm p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
@@ -744,9 +745,9 @@ export function MeScreen() {
                     </p>
                     <p dir="ltr" className="mt-1 break-all font-mono text-xs font-bold text-ink">{payment.orderRef}</p>
                   </div>
-                  <span className={cn("shrink-0 border-2 border-ink px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider", status.cls)}>
+                  <Badge className={cn("shrink-0 text-[9px] tracking-wider", status.cls)}>
                     {status.label}
-                  </span>
+                  </Badge>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 sm:grid-cols-3">
                   <div>
@@ -788,10 +789,10 @@ function AccountMessage({
   tone?: "normal" | "error";
 }) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} aria-live="polite" className={cn("flex min-h-56 flex-col items-center justify-center border-2 border-dashed border-line bg-surface px-6 py-10 text-center", tone === "error" && "border-brand/50")}>
-      {icon && <span className="mb-3 flex h-14 w-14 items-center justify-center border-2 border-ink bg-mustard/20">{icon}</span>}
+    <Surface variant="dashed" role={tone === "error" ? "alert" : "status"} aria-live="polite" className={cn("flex min-h-56 flex-col items-center justify-center px-6 py-10 text-center", tone === "error" && "border-brand/50")}>
+      {icon && <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-base border-2 border-border bg-mustard/20">{icon}</span>}
       {children}
-    </div>
+    </Surface>
   );
 }
 
@@ -842,9 +843,9 @@ function MembershipCard() {
       : null;
 
   return (
-    <div className="surface-raised">
+    <Card className="gap-0 overflow-hidden p-0">
       {/* ink title bar */}
-      <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-panel-dark px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b-2 border-border bg-panel-dark px-3 py-2">
         <VerticalPixelMark />
         <span dir="ltr" className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text">
           <Crown className="h-3 w-3 text-mustard" aria-hidden />
@@ -869,13 +870,15 @@ function MembershipCard() {
               <h3 className="font-display text-lg font-bold">
                 {isFa ? membership.planNameFa : membership.planNameEn}
               </h3>
-              <span
-                dir="ltr"
-                className="flex items-center gap-1 border-2 border-ink bg-leaf px-2 py-0.5 font-pixel text-[9px] leading-none text-ink"
+              <Badge
+                dir={isFa ? "rtl" : "ltr"}
+                variant="solidLeaf"
+                size="sm"
+                className="gap-1.5 font-bold"
               >
                 <Crown className="h-3 w-3" aria-hidden />
                 {isFa ? ui.club_title_fa : ui.club_title_en}
-              </span>
+              </Badge>
             </div>
             <dl className="mt-4 space-y-2 border-t-2 border-line pt-3 font-mono text-[11px]">
               <div className="flex items-center justify-between gap-3">
@@ -909,13 +912,15 @@ function MembershipCard() {
               </p>
             )}
             {daysLeft !== null && daysLeft <= 7 && (
-              <p className="mt-3 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[11px] font-bold leading-relaxed text-ink-on-accent">
-                {isFa ? ui.club_soon_fa : ui.club_soon_en}
-              </p>
+              <Alert className="mt-3 px-3 py-2 shadow-none">
+                <AlertDescription className="font-mono text-[11px] font-bold leading-relaxed text-ink-on-accent">
+                  {isFa ? ui.club_soon_fa : ui.club_soon_en}
+                </AlertDescription>
+              </Alert>
             )}
-            <RetroButton asChild tone={isMember ? "secondary" : "primary"} className="mt-4 font-mono text-[10px]">
+            <Button asChild variant={isMember ? "outline" : "default"} size="sm" className="mt-4 text-[10px]">
               <Link href="/club">{isMember ? (isFa ? ui.club_manage_fa : ui.club_manage_en) : (isFa ? ui.club_cta_fa : ui.club_cta_en)}</Link>
-            </RetroButton>
+            </Button>
           </>
         ) : (
           <>
@@ -925,13 +930,13 @@ function MembershipCard() {
             <p className="mt-1.5 text-sm leading-7 text-ink-soft">
               {isFa ? ui.club_not_member_sub_fa : ui.club_not_member_sub_en}
             </p>
-            <RetroButton asChild tone="primary" className="mt-4 font-mono text-xs">
+            <Button asChild className="mt-4 text-xs">
               <Link href="/club">{isFa ? ui.club_cta_fa : ui.club_cta_en}</Link>
-            </RetroButton>
+            </Button>
           </>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -1034,9 +1039,9 @@ function ProfileCard({
   }
 
   return (
-    <div className="surface-raised">
+    <div className="overflow-hidden surface-raised">
       {/* restrained account-card title bar */}
-      <div dir="ltr" className="flex min-h-10 items-center justify-center gap-2 border-b-2 border-ink bg-panel-dark px-3 py-2">
+      <div dir="ltr" className="flex min-h-10 items-center justify-center gap-2 border-b-2 border-border bg-panel-dark px-3 py-2">
         <VerticalPixelMark />
         <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-panel-text">
           BYTE.ID.SYS
@@ -1051,7 +1056,7 @@ function ProfileCard({
         ) : !me ? (
           /* loading skeleton — honest terminal blink */
           <div className="flex items-center gap-4" aria-busy="true">
-            <span aria-hidden className="h-16 w-16 animate-blink border-2 border-ink bg-surface-dim" />
+            <span aria-hidden className="h-16 w-16 animate-blink rounded-base border-2 border-border bg-surface-dim" />
             <div className="flex-1 space-y-2">
               <span aria-hidden className="block h-4 w-32 animate-blink bg-surface-dim" />
               <span aria-hidden className="block h-3 w-44 animate-blink bg-surface-dim" />
@@ -1064,7 +1069,7 @@ function ProfileCard({
               {/* avatar square */}
               <span
                 aria-hidden
-                className="flex h-16 w-16 shrink-0 items-center justify-center border-2 border-ink bg-mustard shadow-hard-sm"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-base border-2 border-border bg-mustard shadow-hard-sm"
               >
                 <span dir="ltr" className="font-mono text-lg font-bold tracking-wider text-ink">
                   {initials}
@@ -1087,29 +1092,31 @@ function ProfileCard({
                       }}
                       maxLength={40}
                       aria-invalid={draft.trim().length < 2}
-                      className="rounded-none border-2 border-ink bg-cream font-mono text-sm shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                      className="h-10 bg-cream font-mono text-sm shadow-hard-sm"
                     />
                     <div className="flex gap-2">
-                      <RetroButton tone="primary" disabled={busy} onClick={() => void saveName()} className="h-8 px-3 font-mono text-[10px]">
+                      <Button size="sm" disabled={busy} onClick={() => void saveName()} className="h-8 min-h-8 px-3 text-[10px]">
                         {busy ? (isFa ? ui.saving_fa : ui.saving_en) : isFa ? ui.save_fa : ui.save_en}
-                      </RetroButton>
-                      <RetroButton tone="ghost" disabled={busy} onClick={() => setEditing(false)} className="h-8 px-3 font-mono text-[10px]">
+                      </Button>
+                      <Button variant="ghost" size="sm" disabled={busy} onClick={() => setEditing(false)} className="h-8 min-h-8 px-3 text-[10px]">
                         {isFa ? ui.cancel_fa : ui.cancel_en}
-                      </RetroButton>
+                      </Button>
                     </div>
                   </div>
                 ) : (
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h2 className="truncate font-display text-xl font-bold">{name || t(auth, "account")}</h2>
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={startEdit}
                         aria-label={isFa ? ui.edit_name_fa : ui.edit_name_en}
-                        className="flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim pressable-sm hover:bg-mustard hover:text-ink-on-accent"
+                        className="h-7 w-7 min-h-7 shrink-0 bg-surface-dim hover:bg-mustard hover:text-ink-on-accent"
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden />
-                      </button>
+                      </Button>
                     </div>
                     <p dir="ltr" className="mt-0.5 truncate font-mono text-[11px] text-ink-soft">
                       {email}
@@ -1119,7 +1126,7 @@ function ProfileCard({
                         <label htmlFor="me-username" className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                           {isFa ? "نام کاربری عمومی" : "Public username"}
                         </label>
-                        <div className="flex items-center border-2 border-ink bg-cream">
+                        <div className="flex items-center overflow-hidden rounded-base border-2 border-border bg-cream">
                           <span dir="ltr" className="px-2 font-mono text-xs text-ink-soft">@</span>
                           <Input id="me-username" value={usernameDraft} onChange={(e) => setUsernameDraft(e.target.value.toLowerCase())}
                             autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" minLength={3} maxLength={30}
@@ -1127,12 +1134,12 @@ function ProfileCard({
                         </div>
                         <p className="font-mono text-[9px] text-ink-soft">{isFa ? "۳ تا ۳۰ نویسه؛ حروف انگلیسی کوچک، عدد و زیرخط." : "3–30 lowercase letters, numbers or underscores."}</p>
                         <div className="flex gap-2">
-                          <RetroButton type="button" tone="primary" disabled={usernameBusy} onClick={() => void saveUsername()} className="h-8 px-3 font-mono text-[10px]">
+                          <Button type="button" size="sm" disabled={usernameBusy} onClick={() => void saveUsername()} className="h-8 min-h-8 px-3 text-[10px]">
                             {usernameBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : isFa ? "ذخیره" : "Save"}
-                          </RetroButton>
-                          <RetroButton type="button" tone="ghost" disabled={usernameBusy} onClick={() => setEditingUsername(false)} className="h-8 px-3 font-mono text-[10px]">
+                          </Button>
+                          <Button type="button" variant="ghost" size="sm" disabled={usernameBusy} onClick={() => setEditingUsername(false)} className="h-8 min-h-8 px-3 text-[10px]">
                             {isFa ? ui.cancel_fa : ui.cancel_en}
-                          </RetroButton>
+                          </Button>
                         </div>
                       </div>
                     ) : (
@@ -1144,20 +1151,25 @@ function ProfileCard({
                         ) : (
                           <span className="font-mono text-[10px] text-ink-soft">{isFa ? "نام کاربری انتخاب نشده" : "No username yet"}</span>
                         )}
-                        <button type="button" onClick={() => { setUsernameDraft(username ?? ""); setEditingUsername(true); }}
-                          className="inline-flex min-h-8 items-center gap-1 border border-ink px-2 font-mono text-[9px] font-bold uppercase tracking-wider hover:bg-mustard">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="xs"
+                          onClick={() => { setUsernameDraft(username ?? ""); setEditingUsername(true); }}
+                          className="min-h-8 gap-1 px-2 text-[9px] tracking-wider"
+                        >
                           <Pencil className="h-3 w-3" aria-hidden />{username ? (isFa ? "تغییر" : "Edit") : (isFa ? "انتخاب" : "Choose")}
-                        </button>
+                        </Button>
                       </div>
                     )}
                     {(role === "admin" || role === "editor" || role === "staff") && (
-                      <span className="mt-1.5 inline-block border border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
+                      <Badge variant="mustard" size="sm" dir={isFa ? "rtl" : "ltr"} className="mt-1.5 font-bold">
                         {role === "admin"
                           ? t(auth, "role_admin")
                           : role === "editor"
                             ? t(auth, "role_editor")
                             : t(auth, "role_staff")}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                 )}

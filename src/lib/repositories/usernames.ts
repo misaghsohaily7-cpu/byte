@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 export type PublicMemberProfile = {
@@ -30,7 +31,7 @@ export async function setUserUsername(
 }
 
 /** Public projection only: never select email, password, role or private membership data. */
-export async function getPublicMemberProfile(username: string): Promise<PublicMemberProfile | null> {
+export const getPublicMemberProfile = cache(async (username: string): Promise<PublicMemberProfile | null> => {
   const member = await db.user.findFirst({
     where: { username, isActive: true },
     select: {
@@ -79,4 +80,4 @@ export async function getPublicMemberProfile(username: string): Promise<PublicMe
     recipes,
     articles,
   };
-}
+});

@@ -73,8 +73,6 @@ export function PageLoadingCursor() {
       if (nextPath === normalizedPath(currentPathRef.current)) stop();
     };
 
-    const onPointerMove = (event: PointerEvent) => positionAt(event.clientX, event.clientY);
-
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || isModifiedClick(event)) return;
       const target = event.target;
@@ -95,12 +93,10 @@ export function PageLoadingCursor() {
       if (nextPath) begin(nextPath);
     };
 
-    document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
 
     return () => {
-      document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
       if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
@@ -108,6 +104,17 @@ export function PageLoadingCursor() {
       root.removeAttribute("data-byte-page-loading");
     };
   }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    const onPointerMove = (event: PointerEvent) => {
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${event.clientX + 13}px, ${event.clientY + 13}px, 0)`;
+      }
+    };
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => document.removeEventListener("pointermove", onPointerMove);
+  }, [visible]);
 
   useEffect(() => {
     const sourcePath = sourcePathRef.current;

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getArticleBySlug, getArticleSeoContext, getArticles } from "@/data";
+import { getArticleSeoContext, getArticles } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { ArticleScreen } from "@/screens/article-screen";
 import { ArticleContentProvider } from "@/data/client";
 import { buildArticleJsonLd, buildBreadcrumbJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 /** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -27,19 +29,18 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const snapshot = await buildSiteSnapshot();
+  const article = snapshot.articles.find((item) => item.slug === slug);
   if (!article) notFound(); // R4c-1: real 404 status
-  return {
-    title: article.title_fa,
-    description: article.excerpt_fa,
-    alternates: { canonical: `/log/${article.slug}` },
-    openGraph: {
-      title: `${article.title_fa} | BYTE`,
-      description: article.excerpt_fa,
-      url: `/log/${article.slug}`,
-      images: [{ url: article.cover, alt: article.title_fa }],
-    },
-  };
+  return buildPageMetadata({
+    title: article.meta_title_fa ?? article.title_fa,
+    description: article.meta_description_fa ?? article.excerpt_fa,
+    fallbackDescription: `${article.title_fa} — یادداشت و بررسی تخصصی در لاگ بایت.`,
+    canonical: `/log/${article.slug}`,
+    image: article.cover,
+    imageAlt: article.title_fa,
+    ogType: "article",
+  });
 }
 
 export default async function ArticlePage({
@@ -48,14 +49,16 @@ export default async function ArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
-  if (!article) notFound(); // R4c-1: real 404 status
-
   /* SEO1b — Article JSON-LD + BreadcrumbList through the single
      @/lib/seo/jsonld source (ARCHITECTURE §11). Author is the real public
      attribution when present, else the BYTE Organization; NO aggregateRating
      or reviewCount is ever emitted (none exist yet). */
-  const seo = await getArticleSeoContext(slug);
+  const [snapshot, seo] = await Promise.all([
+    buildSiteSnapshot(),
+    getArticleSeoContext(slug),
+  ]);
+  const article = snapshot.articles.find((item) => item.slug === slug);
+  if (!article) notFound(); // R4c-1: real 404 status
   const articleLd = seo ? buildArticleJsonLd({ article: seo, lang: "fa", baseUrl: SITE_URL }) : null;
   const breadcrumbLd = seo
     ? buildBreadcrumbJsonLd(

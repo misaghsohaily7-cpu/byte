@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, LoaderCircle, Rocket, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -81,7 +82,7 @@ export function AdminSetupForm() {
             after account creation — keep the credentials in your password manager.
           </p>
           {verificationUrl ? (
-            <Button asChild className="mb-3 h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-ink shadow-hard-sm">
+            <Button asChild variant="default" className="mb-3 h-10 w-full">
               <Link href={`${new URL(verificationUrl).pathname}${new URL(verificationUrl).search}`}>Verify email</Link>
             </Button>
           ) : null}
@@ -226,9 +227,9 @@ export function AdminSetupForm() {
 
           <div className="flex items-center gap-2 border-2 border-ink bg-surface-dim p-2">
             <span className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">Role</span>
-            <span className="border border-ink bg-brand px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-surface">
+            <Badge variant="default" className="px-2 py-0.5 text-[10px]">
               admin
-            </span>
+            </Badge>
             <span className="font-mono text-[10px] text-ink-soft">(fixed for first-run)</span>
           </div>
 

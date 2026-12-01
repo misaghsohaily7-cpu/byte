@@ -16,6 +16,7 @@
  * Cost: ≤2 queries per request (live user + subscription), and only
  * when gating is ON — the layout skips this entirely while OFF.
  */
+import { cache } from "react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getLiveUser, isAdminRole, sessionVersionMatches } from "@/lib/repositories/users";
@@ -34,7 +35,7 @@ export interface Viewer {
   via: "admin" | "member" | "anonymous" | "user";
 }
 
-export async function resolveViewer(): Promise<Viewer> {
+async function resolveViewerUncached(): Promise<Viewer> {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id ?? null;
   if (!userId) return { userId: null, accessLevel: "public", entitlementSnapshot: null, unlocked: false, via: "anonymous" };
@@ -68,3 +69,6 @@ export async function resolveViewer(): Promise<Viewer> {
       }
     : { userId, accessLevel: "public", entitlementSnapshot: null, unlocked: false, via: "user" };
 }
+
+/** Per-render deduplicated viewer resolution (safe across requests and unit tests). */
+export const resolveViewer = cache(resolveViewerUncached);

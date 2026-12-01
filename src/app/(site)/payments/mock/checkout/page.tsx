@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "درگاه پرداخت آزمایشی — BYTE",
   description: "MOCK PAY GATEWAY — شبیه‌ساز درگاه پرداخت (ابزار توسعه).",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: true },
 };
 
 export default async function MockCheckoutPage({

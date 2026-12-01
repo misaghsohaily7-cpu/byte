@@ -108,13 +108,13 @@ function ResetForm() {
     }
   }
 
-  const inputCls = "h-10 border-2 border-ink bg-cream text-sm";
+  const inputCls = "bg-cream text-sm";
 
   return (
     <div
       dir={dir}
       lang={isFa ? "fa" : "en"}
-      className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-vazir),sans-serif]"
+      className="flex min-h-screen items-center justify-center bg-cream p-4"
     >
       <div className="w-full max-w-sm">
         <div className="mb-4 flex items-center gap-2">
@@ -125,26 +125,20 @@ function ResetForm() {
         </div>
 
         {done ? (
-          <div className="space-y-3 border-2 border-leaf-deep bg-surface p-6 shadow-hard" role="status">
+          <div className="space-y-3 rounded-base border-2 border-leaf-deep bg-secondary-background p-6 shadow-shadow" role="status">
             <h1 className="font-display text-xl font-bold text-leaf-deep">{copy.successTitle}</h1>
             <p className="text-sm leading-7 text-ink">{copy.success}</p>
-            <Link
-              href="/login"
-              className="inline-block border-2 border-ink bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
-            >
-              {copy.back}
-            </Link>
+            <Button asChild size="sm" variant="ink">
+              <Link href="/login">{copy.back}</Link>
+            </Button>
           </div>
         ) : !token ? (
           <div className="surface-raised space-y-4 p-6" role="alert">
             <h1 className="font-display text-xl font-bold">{copy.noTokenTitle}</h1>
             <p className="text-sm leading-7 text-ink-soft">{copy.noToken}</p>
-            <Link
-              href="/forgot-password"
-              className="inline-flex min-h-11 items-center justify-center border-2 border-ink bg-brand px-4 py-2 text-sm font-bold text-ink shadow-hard-sm transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              {copy.recover}
-            </Link>
+            <Button asChild variant="default">
+              <Link href="/forgot-password">{copy.recover}</Link>
+            </Button>
             <div>
               <Link href="/login" className="text-sm font-semibold text-brand-deep underline underline-offset-4">
                 {copy.back}
@@ -169,15 +163,17 @@ function ResetForm() {
                   maxLength={72}
                   className={cn(inputCls, "pe-10 font-mono")}
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon"
                   onClick={() => setShowPw((v) => !v)}
                   aria-label={showPw ? copy.hide : copy.show}
                   aria-pressed={showPw}
-                  className="absolute end-2 top-1/2 -translate-y-1/2 rounded-sm p-2 text-ink-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+                  className="absolute end-1.5 top-1/2 size-9 min-h-9 -translate-y-1/2 p-0 text-ink-soft shadow-none hover:bg-transparent hover:text-ink"
                 >
                   {showPw ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
-                </button>
+                </Button>
               </div>
             </div>
             <div className="space-y-1.5">
@@ -203,7 +199,7 @@ function ResetForm() {
             <Button
               type="submit"
               disabled={busy}
-              className="h-11 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="h-11 w-full bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface hover:bg-brand-deep"
             >
               {busy ? (
                 <span className="inline-flex items-center gap-2" role="status" aria-live="polite">

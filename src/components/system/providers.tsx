@@ -8,6 +8,8 @@ import { FavoritesProvider } from "@/context/favorites-context";
 import { CartProvider } from "@/context/cart-context";
 import { UsernameCompletionGate } from "@/components/auth/username-completion-gate";
 import { LocaleDigitLocalizer } from "@/components/system/locale-digit-localizer";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { SonnerToaster } from "@/components/ui/sonner";
 
 /**
  * Global client providers (R2 migration — formerly wrapped inside
@@ -23,7 +25,10 @@ export function Providers({ children }: { children: ReactNode }) {
           <LocaleDigitLocalizer />
           <FavoritesProvider>
             <CartProvider>
-              <UsernameCompletionGate>{children}</UsernameCompletionGate>
+              <TooltipProvider delayDuration={250}>
+                <UsernameCompletionGate>{children}</UsernameCompletionGate>
+                <SonnerToaster />
+              </TooltipProvider>
             </CartProvider>
           </FavoritesProvider>
         </LanguageProvider>

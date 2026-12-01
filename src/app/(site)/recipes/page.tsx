@@ -4,7 +4,8 @@ import { UI } from "@/data";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { RecipesScreen } from "@/screens/recipes-screen";
-import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, buildItemListJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata, resolveListingSeoState } from "@/lib/seo/metadata";
 import { matchesRecipeFilters } from "@/lib/public-content-filters";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
@@ -21,24 +22,42 @@ export const revalidate = 60;
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ vertical?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const ui = UI.recipes as Record<string, string>;
-  const { vertical: vp } = await searchParams;
-  const verticalParam = Array.isArray(vp) ? vp[0] : vp;
-  // ONT1 — a filtered world swaps in its bilingual hero subtitle (FA default)
-  let description = ui.sub_fa ?? ui.sub_en;
+  const sp = await searchParams;
+  const verticalParam = Array.isArray(sp.vertical) ? sp.vertical[0] : sp.vertical;
+  const listingSeo = resolveListingSeoState("/recipes", sp, [
+    "vertical",
+    "category",
+    "q",
+    "tag",
+    "ingredient",
+    "difficulty",
+    "sort",
+    "time",
+    "totalTime",
+    "pageSize",
+    "page-size",
+  ]);
+  let description = ui.sub_fa ?? ui.sub_en ?? "";
+  let title = ui.title_fa;
   if (verticalParam) {
     const snapshot = await buildSiteSnapshot();
     const v = snapshot.verticals.find((item) => item.id === verticalParam);
-    if (v?.subtitle_fa) description = v.subtitle_fa;
-    else if (v?.subtitle_en) description = v.subtitle_en;
+    if (v) {
+      title = `${ui.title_fa} · ${v.name_fa}`;
+      description = v.subtitle_fa || v.tagline_fa || description;
+    }
   }
-  return {
-    title: ui.title_fa,
+  return buildPageMetadata({
+    title,
     description,
-    alternates: { canonical: "/recipes" },
-  };
+    fallbackDescription:
+      "مرور و جست‌وجوی دستور پخت‌های دقیق بایت بر اساس دنیاهای غذا، درصد نانوایی، زمان آماده‌سازی، سطح سختی و جدول ارزش غذایی.",
+    canonical: listingSeo.canonical,
+    noIndex: listingSeo.noIndex,
+  });
 }
 
 export default async function RecipesPage({
@@ -47,11 +66,15 @@ export default async function RecipesPage({
   searchParams: Promise<{ vertical?: string | string[]; q?: string | string[] }>;
 }) {
   /* SEO1c — ItemList describes the canonical directory. Search and facet
-     query strings are shareable UI state, not separate indexable collections. */
-  const { vertical: vp, q: qp } = await searchParams;
+     query strings are shareable UI state, not separate indexable collections.
+     UI5 — one batched SSR read powers every card's calorie badge. */
+  const [{ vertical: vp, q: qp }, snapshot, nutritionIndex] = await Promise.all([
+    searchParams,
+    buildSiteSnapshot(),
+    getRecipeNutritionIndex(),
+  ]);
   const verticalParam = Array.isArray(vp) ? vp[0] : vp;
   const queryParam = Array.isArray(qp) ? qp[0] ?? "" : qp ?? "";
-  const snapshot = await buildSiteSnapshot();
   const all = snapshot.recipes;
   const ingredientsById = new Map(snapshot.ingredients.map((ingredient) => [ingredient.id, ingredient]));
   const tagsBySlug = new Map(snapshot.tags.map((tag) => [tag.slug, tag]));
@@ -61,7 +84,7 @@ export default async function RecipesPage({
   const vertical = verticalParam
     ? snapshot.verticals.find((item) => item.id === verticalParam)
     : undefined;
-  const jsonLd = buildItemListJsonLd(
+  const listLd = buildItemListJsonLd(
     all.map((recipe) => ({
       name: recipe.title_fa,
       url: `/recipes/${recipe.slug}`,
@@ -70,20 +93,33 @@ export default async function RecipesPage({
     SITE_URL,
     { name: vertical ? `BYTE — دستورها · ${vertical.name_fa}` : "BYTE — دستورها | Recipes" },
   );
-
-  /* UI5 — one batched SSR read powers every card's calorie badge (the
-     index is keyed by slug, so client-side world/category filtering keeps
-     working untouched). */
-  const nutritionIndex = await getRecipeNutritionIndex();
+  const collectionLd = buildWebPageJsonLd({
+    type: "CollectionPage",
+    name: "دستورها | BYTE",
+    description:
+      "بایگانی کامل دستور پخت‌های بایت با درصد نانوایی، فرمول استاندارد و ابزار مقیاس‌پذیری.",
+    url: "/recipes",
+    baseUrl: SITE_URL,
+    mainEntity: listLd,
+  });
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: "دستورها", url: "/recipes" },
+    ],
+    SITE_URL,
+  );
 
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-        />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
+      />
       {/* useSearchParams inside the screen needs a Suspense boundary
           for static prerendering */}
       <Suspense

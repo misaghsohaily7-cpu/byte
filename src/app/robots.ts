@@ -9,8 +9,20 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
-        disallow: ["/api/", "/me", "/admin"],
+        allow: ["/", "/partners", "/members/"],
+        disallow: [
+          "/api/",
+          "/me$",
+          "/me/",
+          "/admin$",
+          "/admin/",
+          "/partner$",
+          "/partner/",
+          "/preview/",
+          "/payments/",
+          "/account/",
+          "/auth/",
+        ],
       },
     ],
     sitemap: "https://byte.food/sitemap.xml",

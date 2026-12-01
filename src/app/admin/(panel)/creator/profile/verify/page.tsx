@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BadgeCheck } from "lucide-react";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
 import { getUserProfile } from "@/lib/repositories/users";
@@ -48,8 +49,9 @@ export default async function CreatorVerifyPage() {
       </div>
 
       {profile.isVerified ? (
-        <p className="border-2 border-leaf-deep bg-leaf/15 p-4 text-center font-mono text-sm text-leaf-deep">
-          🎉 Your account is now verified!
+        <p className="flex items-center justify-center gap-2 rounded-base border-2 border-leaf-deep bg-leaf/15 p-4 text-center font-mono text-sm text-leaf-deep">
+          <BadgeCheck className="size-4 shrink-0" aria-hidden />
+          <span>Your account is now verified!</span>
         </p>
       ) : (
         <div className="space-y-2 surface-raised p-4">

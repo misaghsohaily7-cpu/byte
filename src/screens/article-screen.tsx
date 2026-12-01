@@ -11,6 +11,7 @@
  */
 
 import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Link2 } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
@@ -19,15 +20,19 @@ import { UI, getReadingMinutes, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { ReadingProgress } from "@/components/retro/reading-progress";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { AuthorBadge } from "@/components/public/author-badge";
-import { CommentsSection } from "@/components/retro/comments-section";
 import { useToast } from "@/hooks/use-toast";
+
+const CommentsSection = dynamic(() =>
+  import("@/components/retro/comments-section").then((m) => m.CommentsSection),
+);
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AccessPaywall } from "@/components/club/access-paywall";
 
@@ -64,9 +69,9 @@ export function ArticleScreen({ slug }: { slug: string }) {
         <PixelCrumb size={120} />
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_NOTE</p>
-        <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+        <Button asChild className="mt-8 text-xs">
           <Link href="/log">{t(ui, "back_all")}</Link>
-        </RetroButton>
+        </Button>
       </div>
     );
   }
@@ -107,21 +112,21 @@ export function ArticleScreen({ slug }: { slug: string }) {
       />
 
       {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
+      <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 md:py-14">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {ui.read_kicker}
           </p>
 
           <div className="mt-3 flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
-            <span
+            <Badge
               className={cn(
-                "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-bold",
+                "px-2 py-0.5 font-bold",
                 color.chip,
               )}
             >
               {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : article.vertical}
-            </span>
+            </Badge>
             <span dir="ltr">{localizedDate}</span>
             <span aria-hidden className="text-ink-soft/50">
               ·
@@ -144,15 +149,16 @@ export function ArticleScreen({ slug }: { slug: string }) {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-4">
-            <RetroButton
-              tone="secondary"
+            <Button
+              type="button"
+              variant="outline"
               onClick={onShare}
               aria-label={t(ui, "share_aria")}
-              className="no-print font-mono text-xs"
+              className="no-print text-xs"
             >
               <Link2 className="h-4 w-4" aria-hidden />
               {t(ui, "share")}
-            </RetroButton>
+            </Button>
             {/* tags are real links to their /tags/:slug aggregate page
                 (deep-read → discovery) */}
             <div className="flex flex-wrap items-center gap-1.5">
@@ -166,20 +172,20 @@ export function ArticleScreen({ slug }: { slug: string }) {
 
       {/* ---------------- T1 series badge + key takeaways (near top) ---------------- */}
       {(article.series_name || (article.takeaways && article.takeaways.length > 0)) && (
-        <section aria-label="article extras" className="border-b-2 border-ink bg-cream">
+        <section aria-label="article extras" className="border-b-2 border-border bg-cream">
           <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8 sm:px-6">
             {/* series badge + sibling links (only when seriesName is set) */}
             {article.series_name && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm">
+                <Badge variant="mustard" className="px-2 py-0.5 text-[10px] font-bold tracking-widest shadow-hard-sm">
                   {isFa ? "مجموعه" : "SERIES"}: {article.series_name}
                   {article.series_position != null ? ` · ${isFa ? "قسمت" : "PART"} ${article.series_position}` : ""}
-                </span>
+                </Badge>
                 {seriesSiblings.map((sib) => (
                   <Link
                     key={sib.slug}
                     href={`/log/${sib.slug}`}
-                    className="inline-flex min-h-[30px] items-center border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft shadow-hard-sm hover:border-ink hover:text-ink"
+                    className="inline-flex min-h-[30px] items-center rounded-base border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft shadow-hard-sm hover:border-border hover:text-ink"
                   >
                     {isFa ? sib.title_fa : sib.title_en}
                     {sib.series_position != null ? ` · P${sib.series_position}` : ""}
@@ -214,7 +220,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
       )}
 
       {/* ---------------- cover ---------------- */}
-      <section className="border-b-2 border-ink bg-surface">
+      <section className="border-b-2 border-border bg-surface">
         <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
           <ImageFrame
             src={article.cover}
@@ -253,8 +259,11 @@ export function ArticleScreen({ slug }: { slug: string }) {
                       <img
                         src={block.src}
                         alt={isFa ? block.alt_fa ?? "" : block.alt_en ?? ""}
-                        className="w-full object-cover"
+                        width={800}
+                        height={500}
+                        className="h-auto w-full object-cover"
                         loading="lazy"
+                        decoding="async"
                       />
                       {(isFa ? block.alt_fa : block.alt_en) && (
                         <figcaption
@@ -298,7 +307,7 @@ export function ArticleScreen({ slug }: { slug: string }) {
 
       {/* ---------------- related recipes ---------------- */}
       {getRelatedRecipes(article).length > 0 && (
-        <section aria-label={t(ui, "related_title")} className="border-t-2 border-ink bg-surface-dim">
+        <section aria-label={t(ui, "related_title")} className="border-t-2 border-border bg-surface-dim">
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.related_kicker}

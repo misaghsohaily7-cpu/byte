@@ -8,6 +8,7 @@
  * (overwrite is an explicit checkbox), tags only APPEND.
  */
 import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import {
   Select,
   SelectContent,
@@ -16,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { isBulkOpEmpty } from "@/lib/admin/bulk-edit";
-import { cn } from "@/lib/utils";
 
 import type { BulkBarDraft, TagOpt, VerticalOpt } from "./ingredient-shared";
 
@@ -50,7 +50,7 @@ export function BulkBar({
 }) {
   const empty = isBulkOpEmpty(draft);
   return (
-    <div className="border-2 border-brand-deep bg-surface shadow-hard" aria-label="Bulk edit">
+    <Surface variant="raised" className="overflow-hidden border-brand-deep" aria-label="Bulk edit" data-number-locale="latin">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b-2 border-brand-deep bg-brand/10 px-3 py-1.5">
         <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
           {count} selected · <span dir="rtl">انتخاب‌شده</span>
@@ -60,23 +60,22 @@ export function BulkBar({
         </span>
       </div>
       <div className="space-y-2 p-3">
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">add world:</span>
           {verticals.map((v) => {
             const on = draft.verticalIds.includes(v.id);
             return (
-              <button
+              <Button
                 key={v.id}
                 type="button"
+                size="xs"
+                variant={on ? "ink" : "outline"}
                 aria-pressed={on}
                 onClick={() => onToggleVertical(v.id)}
-                className={cn(
-                  "pressable-sm min-h-[26px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
-                  on ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
-                )}
+                className="font-mono text-[9px] uppercase tracking-wider"
               >
                 {v.id} · <span dir="rtl">{v.nameFa}</span>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -88,10 +87,10 @@ export function BulkBar({
               <span key={vid} className="flex items-center gap-1">
                 <span className="font-mono text-[9px] uppercase tracking-wider text-ink-soft/70">{vid}</span>
                 <Select value={draft.groups[vid] ?? ""} onValueChange={(g) => onSetGroup(vid, g)}>
-                  <SelectTrigger aria-label={`group for ${vid}`} className="h-8 w-36 border-2 border-ink bg-cream font-mono text-[10px] uppercase">
+                  <SelectTrigger aria-label={`group for ${vid}`} className="h-8 w-36 bg-cream font-mono text-[10px] uppercase">
                     <SelectValue placeholder="—" />
                   </SelectTrigger>
-                  <SelectContent className="border-2 border-ink font-mono text-xs">
+                  <SelectContent className="font-mono text-xs">
                     {tokens.map((t) => (
                       <SelectItem key={t} value={t}>{t}</SelectItem>
                     ))}
@@ -103,57 +102,58 @@ export function BulkBar({
         )}
 
         {tagOptions.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">add tag:</span>
             {tagOptions.map((t) => {
               const on = draft.tagSlugs.includes(t.slug);
               return (
-                <button
+                <Button
                   key={t.slug}
                   type="button"
+                  size="xs"
+                  variant={on ? "default" : "outline"}
                   aria-pressed={on}
                   onClick={() => onToggleTag(t.slug)}
                   title={`${t.group ?? ""} — ${t.nameFa}`}
-                  className={cn(
-                    "pressable-sm min-h-[24px] border-2 px-1.5 font-mono text-[9px] font-bold uppercase tracking-wider",
-                    on ? "border-brand-deep bg-brand-deep text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
-                  )}
+                  className="font-mono text-[9px] uppercase tracking-wider"
                 >
                   {t.slug}
-                </button>
+                </Button>
               );
             })}
           </div>
         )}
 
         <div className="flex flex-wrap items-center gap-3 border-t-2 border-line pt-2">
-          <label className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+          <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
             <input
               type="checkbox"
               checked={draft.overwrite}
               onChange={onToggleOverwrite}
-              className="h-4 w-4 accent-[var(--color-brand)]"
+              className="h-4 w-4 cursor-pointer rounded-base border border-border accent-[var(--color-brand)]"
             />
             overwrite existing groups
           </label>
           <Button
             type="button"
+            size="sm"
             onClick={onApply}
             disabled={empty || busy}
-            className="min-h-[32px] border-2 border-ink bg-brand-deep font-mono text-[10px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
+            className="font-mono text-[10px] uppercase tracking-widest"
           >
             Apply to {count}
           </Button>
           <Button
             type="button"
             variant="outline"
+            size="sm"
             onClick={onClear}
-            className="min-h-[32px] border-2 border-ink bg-surface font-mono text-[10px] font-bold uppercase tracking-widest"
+            className="font-mono text-[10px] uppercase tracking-widest"
           >
             Clear
           </Button>
         </div>
       </div>
-    </div>
+    </Surface>
   );
 }

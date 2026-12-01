@@ -32,7 +32,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Surface } from "@/components/ui/surface";
 import { buildEditSnapshot } from "@/lib/editor/edit-snapshot";
 import { UndoStack, UNDO_STACK_MAX, type UndoBridge } from "@/lib/editor/undo-stack";
 import { ImageUpload } from "@/components/admin/image-upload";
@@ -798,12 +799,13 @@ export function RecipeEditClient({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-number-locale="latin">
       {/* ---- basics ---- */}
-      <section className="space-y-4 surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          BASICS.SYS
-        </p>
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            BASICS.SYS
+          </p>
         <BilingualGroup
           fa="Title"
           en="Title"
@@ -890,9 +892,9 @@ export function RecipeEditClient({
           }
         />
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Image">
+          <div className="min-w-0">
             <ImageUpload value={image} onChange={setImage} label="Image" />
-          </Field>
+          </div>
           <Field label="Difficulty (legacy)" hint="kept in sync — new options in META.SYS below">
             <Select value={difficulty} onValueChange={setDifficulty}>
               <SelectTrigger dir="ltr">
@@ -933,7 +935,7 @@ export function RecipeEditClient({
             <Input value={category} onChange={(e) => setCategory(e.target.value)} dir="ltr" />
           </Field>
         </div>
-        <div className="flex items-center justify-between gap-4 border-2 border-line bg-surface-dim p-4">
+        <Surface variant="flat" className="flex items-center justify-between gap-4 bg-surface-dim p-4">
           <div className="min-w-0">
             <p id="formula-calculator-label" className="text-sm font-bold">نمایش فرمول و ماشین‌حساب / Show formula & calculator</p>
             <p id="formula-calculator-help" className="mt-1 text-xs leading-5 text-ink-soft">
@@ -946,86 +948,91 @@ export function RecipeEditClient({
             aria-labelledby="formula-calculator-label"
             aria-describedby="formula-calculator-help"
           />
-        </div>
-      </section>
+        </Surface>
+        </section>
+      </Surface>
 
       {/* ---- times (T1) — cook input lives here now; prep stays in BASICS ---- */}
-      <section className="surface-raised p-4">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          TIMES.SYS
-        </p>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Prep (min)" hint="edited in BASICS.SYS above">
-            <Input value={prepMin} disabled dir="ltr" className="opacity-60" readOnly />
-          </Field>
-          <Field label="پخت / Cook (min)">
-            <Input
-              type="number"
-              min={0}
-              value={cookMin}
-              onChange={(e) => setCookMin(e.target.value)}
-              dir="ltr"
-            />
-          </Field>
-          <Field label="استراحت / Rest (min)" hint="proofing / chilling / cooling">
-            <Input
-              type="number"
-              min={0}
-              value={restMin}
-              onChange={(e) => setRestMin(e.target.value)}
-              dir="ltr"
-            />
-          </Field>
-        </div>
-        {totalTime !== null && (
-          <p className="mt-3">
-            <span className="border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm">
-              TOTAL = {totalTime} MIN
-            </span>
-            <span className="ms-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-              prep + cook + rest · مجموع زمان‌ها
-            </span>
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            TIMES.SYS
           </p>
-        )}
-      </section>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Field label="Prep (min)" hint="edited in BASICS.SYS above">
+              <Input value={prepMin} disabled dir="ltr" className="opacity-60" readOnly />
+            </Field>
+            <Field label="پخت / Cook (min)">
+              <Input
+                type="number"
+                min={0}
+                value={cookMin}
+                onChange={(e) => setCookMin(e.target.value)}
+                dir="ltr"
+              />
+            </Field>
+            <Field label="استراحت / Rest (min)" hint="proofing / chilling / cooling">
+              <Input
+                type="number"
+                min={0}
+                value={restMin}
+                onChange={(e) => setRestMin(e.target.value)}
+                dir="ltr"
+              />
+            </Field>
+          </div>
+          {totalTime !== null && (
+            <p className="mt-3 flex flex-wrap items-center gap-2">
+              <Badge variant="mustard" size="sm" className="font-mono uppercase tracking-widest">
+                TOTAL = {totalTime} MIN
+              </Badge>
+              <span className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+                prep + cook + rest · مجموع زمان‌ها
+              </span>
+            </p>
+          )}
+        </section>
+      </Surface>
 
       {/* ---- meta (PHASE 1.2) ---- */}
-      <section className="surface-raised p-4">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          META.SYS
-        </p>
-        <div className="grid gap-4 md:grid-cols-3">
-          <Field label="سروینگ پیش‌فرض / Default servings" hint="Fallback for variations without their own serving count; set each variation in its editor.">
-            <Input
-              type="number"
-              min={1}
-              max={9999}
-              value={servings}
-              onChange={(e) => setServings(e.target.value)}
-              dir="ltr"
-            />
-          </Field>
-          <Field label="Difficulty">
-            <Select value={difficulty} onValueChange={setDifficulty}>
-              <SelectTrigger dir="ltr">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="easy">Beginner</SelectItem>
-                <SelectItem value="medium">Intermediate</SelectItem>
-                <SelectItem value="advanced">Advanced</SelectItem>
-                <SelectItem value="professional">Professional</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <label className="flex items-center gap-3 self-end">
-            <Switch checked={featured} onCheckedChange={setFeatured} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">
-              Featured (spotlight)
-            </span>
-          </label>
-        </div>
-      </section>
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            META.SYS
+          </p>
+          <div className="grid gap-4 md:grid-cols-3">
+            <Field label="سروینگ پیش‌فرض / Default servings" hint="Fallback for variations without their own serving count; set each variation in its editor.">
+              <Input
+                type="number"
+                min={1}
+                max={9999}
+                value={servings}
+                onChange={(e) => setServings(e.target.value)}
+                dir="ltr"
+              />
+            </Field>
+            <Field label="Difficulty">
+              <Select value={difficulty} onValueChange={setDifficulty}>
+                <SelectTrigger dir="ltr">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="easy">Beginner</SelectItem>
+                  <SelectItem value="medium">Intermediate</SelectItem>
+                  <SelectItem value="advanced">Advanced</SelectItem>
+                  <SelectItem value="professional">Professional</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <label className="flex cursor-pointer items-center gap-3 self-end">
+              <Switch checked={featured} onCheckedChange={setFeatured} />
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest">
+                Featured (spotlight)
+              </span>
+            </label>
+          </div>
+        </section>
+      </Surface>
 
       <NutritionSection
         visible={cfgHas("NUTRITION")}
@@ -1055,153 +1062,159 @@ export function RecipeEditClient({
       />
 
       {/* ---- media (T1) ---- */}
-      <section className="surface-raised p-4">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          MEDIA.SYS
-        </p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="ویدیو / Video URL" hint="youtube / aparat — shown as a retro button on the public page">
-            <Input
-              type="url"
-              value={videoUrl}
-              onChange={(e) => setVideoUrl(e.target.value)}
-              placeholder="https://www.youtube.com/watch?v=… / https://www.aparat.com/v/…"
-              dir="ltr"
-            />
-          </Field>
-        </div>
-      </section>
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            MEDIA.SYS
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="ویدیو / Video URL" hint="youtube / aparat — shown as a retro button on the public page">
+              <Input
+                type="url"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=… / https://www.aparat.com/v/…"
+                dir="ltr"
+              />
+            </Field>
+          </div>
+        </section>
+      </Surface>
 
       {/* ---- story: why it works + safety (T1) ---- */}
-      <section className="space-y-4 surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          STORY.SYS
-        </p>
-        <p className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-          WHY IT WORKS — چرا جواب می‌دهد
-        </p>
-        <BilingualGroup
-          fa="Why it works"
-          en="Why it works"
-          faNode={
-            <Textarea
-              value={whyWorksFa}
-              onChange={(e) => setWhyWorksFa(e.target.value)}
-              dir="rtl"
-              rows={3}
-            />
-          }
-          enNode={
-            <Textarea
-              value={whyWorksEn}
-              onChange={(e) => setWhyWorksEn(e.target.value)}
-              dir="ltr"
-              rows={3}
-            />
-          }
-        />
-        <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-          SAFETY NOTE — نکته ایمنی (renders in a dashed warning box)
-        </p>
-        <BilingualGroup
-          fa="Safety"
-          en="Safety"
-          faNode={
-            <Textarea
-              value={safetyFa}
-              onChange={(e) => setSafetyFa(e.target.value)}
-              dir="rtl"
-              rows={2}
-            />
-          }
-          enNode={
-            <Textarea
-              value={safetyEn}
-              onChange={(e) => setSafetyEn(e.target.value)}
-              dir="ltr"
-              rows={2}
-            />
-          }
-        />
-      </section>
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            STORY.SYS
+          </p>
+          <p className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+            WHY IT WORKS — چرا جواب می‌دهد
+          </p>
+          <BilingualGroup
+            fa="Why it works"
+            en="Why it works"
+            faNode={
+              <Textarea
+                value={whyWorksFa}
+                onChange={(e) => setWhyWorksFa(e.target.value)}
+                dir="rtl"
+                rows={3}
+              />
+            }
+            enNode={
+              <Textarea
+                value={whyWorksEn}
+                onChange={(e) => setWhyWorksEn(e.target.value)}
+                dir="ltr"
+                rows={3}
+              />
+            }
+          />
+          <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+            SAFETY NOTE — نکته ایمنی (renders in a dashed warning box)
+          </p>
+          <BilingualGroup
+            fa="Safety"
+            en="Safety"
+            faNode={
+              <Textarea
+                value={safetyFa}
+                onChange={(e) => setSafetyFa(e.target.value)}
+                dir="rtl"
+                rows={2}
+              />
+            }
+            enNode={
+              <Textarea
+                value={safetyEn}
+                onChange={(e) => setSafetyEn(e.target.value)}
+                dir="ltr"
+                rows={2}
+              />
+            }
+          />
+        </section>
+      </Surface>
 
       {/* ---- care (T1) — fixed 3 bilingual blocks inside careJson ---- */}
-      <section hidden={!cfgHas("CARE")} className="space-y-4 surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          CARE.SYS
-        </p>
-        <div className="space-y-4">
-          <p className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-            STORAGE — نگهداری
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section hidden={!cfgHas("CARE")}>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            CARE.SYS
           </p>
-          <BilingualGroup
-            fa="Storage"
-            en="Storage"
-            faNode={
-              <Textarea
-                value={care.storage_fa ?? ""}
-                onChange={(e) => setCare((c) => ({ ...c, storage_fa: e.target.value }))}
-                dir="rtl"
-                rows={2}
-              />
-            }
-            enNode={
-              <Textarea
-                value={care.storage_en ?? ""}
-                onChange={(e) => setCare((c) => ({ ...c, storage_en: e.target.value }))}
-                dir="ltr"
-                rows={2}
-              />
-            }
-          />
-          <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-            REHEAT — گرم کردن مجدد
-          </p>
-          <BilingualGroup
-            fa="Reheat"
-            en="Reheat"
-            faNode={
-              <Textarea
-                value={care.reheat_fa ?? ""}
-                onChange={(e) => setCare((c) => ({ ...c, reheat_fa: e.target.value }))}
-                dir="rtl"
-                rows={2}
-              />
-            }
-            enNode={
-              <Textarea
-                value={care.reheat_en ?? ""}
-                onChange={(e) => setCare((c) => ({ ...c, reheat_en: e.target.value }))}
-                dir="ltr"
-                rows={2}
-              />
-            }
-          />
-          <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
-            FREEZE — فریز
-          </p>
-          <BilingualGroup
-            fa="Freeze"
-            en="Freeze"
-            faNode={
-              <Textarea
-                value={care.freeze_fa ?? ""}
-                onChange={(e) => setCare((c) => ({ ...c, freeze_fa: e.target.value }))}
-                dir="rtl"
-                rows={2}
-              />
-            }
-            enNode={
-              <Textarea
-                value={care.freeze_en ?? ""}
-                onChange={(e) => setCare((c) => ({ ...c, freeze_en: e.target.value }))}
-                dir="ltr"
-                rows={2}
-              />
-            }
-          />
-        </div>
-      </section>
+          <div className="space-y-4">
+            <p className="font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+              STORAGE — نگهداری
+            </p>
+            <BilingualGroup
+              fa="Storage"
+              en="Storage"
+              faNode={
+                <Textarea
+                  value={care.storage_fa ?? ""}
+                  onChange={(e) => setCare((c) => ({ ...c, storage_fa: e.target.value }))}
+                  dir="rtl"
+                  rows={2}
+                />
+              }
+              enNode={
+                <Textarea
+                  value={care.storage_en ?? ""}
+                  onChange={(e) => setCare((c) => ({ ...c, storage_en: e.target.value }))}
+                  dir="ltr"
+                  rows={2}
+                />
+              }
+            />
+            <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+              REHEAT — گرم کردن مجدد
+            </p>
+            <BilingualGroup
+              fa="Reheat"
+              en="Reheat"
+              faNode={
+                <Textarea
+                  value={care.reheat_fa ?? ""}
+                  onChange={(e) => setCare((c) => ({ ...c, reheat_fa: e.target.value }))}
+                  dir="rtl"
+                  rows={2}
+                />
+              }
+              enNode={
+                <Textarea
+                  value={care.reheat_en ?? ""}
+                  onChange={(e) => setCare((c) => ({ ...c, reheat_en: e.target.value }))}
+                  dir="ltr"
+                  rows={2}
+                />
+              }
+            />
+            <p className="pt-2 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
+              FREEZE — فریز
+            </p>
+            <BilingualGroup
+              fa="Freeze"
+              en="Freeze"
+              faNode={
+                <Textarea
+                  value={care.freeze_fa ?? ""}
+                  onChange={(e) => setCare((c) => ({ ...c, freeze_fa: e.target.value }))}
+                  dir="rtl"
+                  rows={2}
+                />
+              }
+              enNode={
+                <Textarea
+                  value={care.freeze_en ?? ""}
+                  onChange={(e) => setCare((c) => ({ ...c, freeze_en: e.target.value }))}
+                  dir="ltr"
+                  rows={2}
+                />
+              }
+            />
+          </div>
+        </section>
+      </Surface>
 
       <ScheduleSection
         visible={cfgHas("SCHEDULE")}
@@ -1256,149 +1269,157 @@ export function RecipeEditClient({
       />
 
       {/* ---- state ---- */}
-      <section className="surface-raised p-4">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          STATE.SYS
-        </p>
-        <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
-          {/* U — publish moved to the shared EditorShell header */}
-          <label className="flex items-center gap-3">
-            <Switch checked={featured} onCheckedChange={setFeatured} />
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Featured</span>
-          </label>
-          <label className="flex min-w-56 items-center gap-3">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest">سطح دسترسی محتوا</span>
-            <Select value={accessLevel} onValueChange={(value: "public" | "club" | "pro") => { setAccessLevel(value); setIsPro(value !== "public"); }}>
-              <SelectTrigger dir="rtl"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="public">عمومی</SelectItem>
-                <SelectItem value="club">بایت‌کلاب</SelectItem>
-                <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
-              </SelectContent>
-            </Select>
-          </label>
-          <span className="font-mono text-[10px] text-ink-soft">
-            slug (fixed): <span dir="ltr">{recipe.slug}</span>
-          </span>
-        </div>
-      </section>
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            STATE.SYS
+          </p>
+          <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
+            {/* U — publish moved to the shared EditorShell header */}
+            <label className="flex cursor-pointer items-center gap-3">
+              <Switch checked={featured} onCheckedChange={setFeatured} />
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Featured</span>
+            </label>
+            <div className="flex min-w-56 items-center gap-3">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest">سطح دسترسی محتوا</span>
+              <Select value={accessLevel} onValueChange={(value: "public" | "club" | "pro") => { setAccessLevel(value); setIsPro(value !== "public"); }}>
+                <SelectTrigger dir="rtl"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="public">عمومی</SelectItem>
+                  <SelectItem value="club">بایت‌کلاب</SelectItem>
+                  <SelectItem value="pro">بایت حرفه‌ای</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <span className="font-mono text-[10px] text-ink-soft">
+              slug (fixed): <span dir="ltr">{recipe.slug}</span>
+            </span>
+          </div>
+        </section>
+      </Surface>
 
       {/* ---- author ---- */}
-      <section className="surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          AUTHOR.SYS · VARIATION-LEVEL
-        </p>
-        <p className="mt-3 max-w-3xl text-sm leading-7 text-ink-soft" dir="rtl">
-          نویسنده روی صفحهٔ خانوادهٔ رسپی نمایش داده نمی‌شود. نویسندهٔ هر متن را جداگانه در ویرایش همان وریشن انتخاب کن؛ {authors.length.toLocaleString("fa-IR")} پروفایل عمومی برای انتخاب موجود است.
-        </p>
-      </section>
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            AUTHOR.SYS · VARIATION-LEVEL
+          </p>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-ink-soft" dir="rtl">
+            نویسنده روی صفحهٔ خانوادهٔ رسپی نمایش داده نمی‌شود. نویسندهٔ هر متن را جداگانه در ویرایش همان وریشن انتخاب کن؛ {authors.length.toLocaleString("fa-IR")} پروفایل عمومی برای انتخاب موجود است.
+          </p>
+        </section>
+      </Surface>
 
       {/* ---- tags ---- */}
-      <section className="surface-raised p-4">
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          TAGS.REG ({selectedTags.size} selected)
-        </p>
-        {tags.length === 0 ? (
-          <p className="font-mono text-xs text-ink-soft">no tags in registry</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {tags.map((t) => {
-              const on = selectedTags.has(t.slug);
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => toggleTag(t.slug)}
-                  aria-pressed={on}
-                  className={cn(
-                    "flex min-h-[36px] items-center gap-2 border-2 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors",
-                    on
-                      ? "border-ink bg-ink text-cream"
-                      : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
-                  )}
-                >
-                  {t.nameEn} / {t.nameFa}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            TAGS.REG ({selectedTags.size} selected)
+          </p>
+          {tags.length === 0 ? (
+            <p className="font-mono text-xs text-ink-soft">no tags in registry</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {tags.map((t) => {
+                const on = selectedTags.has(t.slug);
+                return (
+                  <Button
+                    key={t.id}
+                    type="button"
+                    size="sm"
+                    variant={on ? "ink" : "outline"}
+                    onClick={() => toggleTag(t.slug)}
+                    aria-pressed={on}
+                    className="gap-2 font-mono text-[11px] uppercase tracking-wider"
+                  >
+                    {t.nameEn} / {t.nameFa}
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </Surface>
 
       <VariationSection recipe={recipe} />
 
       {/* ---- SEO ---- */}
-      <section className="space-y-4 surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          SEO.DAT
-        </p>
-        <BilingualGroup
-          fa="Meta title"
-          en="Meta title"
-          faNode={
-            <>
-              <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
-              <CharMeter value={metaTitleFa} max={CAPS.metaTitle} />
-            </>
-          }
-          enNode={
-            <>
-              <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
-              <CharMeter value={metaTitleEn} max={CAPS.metaTitle} />
-            </>
-          }
-        />
-        <BilingualGroup
-          fa="Meta description"
-          en="Meta description"
-          faNode={
-            <>
-              <Textarea
-                value={metaDescriptionFa}
-                onChange={(e) => setMetaDescriptionFa(e.target.value)}
-                dir="rtl"
-                rows={2}
-              />
-              <CharMeter value={metaDescriptionFa} max={CAPS.metaDescription} />
-            </>
-          }
-          enNode={
-            <>
-              <Textarea
-                value={metaDescriptionEn}
-                onChange={(e) => setMetaDescriptionEn(e.target.value)}
-                dir="ltr"
-                rows={2}
-              />
-              <CharMeter value={metaDescriptionEn} max={CAPS.metaDescription} />
-            </>
-          }
-        />
-      </section>
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            SEO.DAT
+          </p>
+          <BilingualGroup
+            fa="Meta title"
+            en="Meta title"
+            faNode={
+              <>
+                <Input value={metaTitleFa} onChange={(e) => setMetaTitleFa(e.target.value)} dir="rtl" />
+                <CharMeter value={metaTitleFa} max={CAPS.metaTitle} />
+              </>
+            }
+            enNode={
+              <>
+                <Input value={metaTitleEn} onChange={(e) => setMetaTitleEn(e.target.value)} dir="ltr" />
+                <CharMeter value={metaTitleEn} max={CAPS.metaTitle} />
+              </>
+            }
+          />
+          <BilingualGroup
+            fa="Meta description"
+            en="Meta description"
+            faNode={
+              <>
+                <Textarea
+                  value={metaDescriptionFa}
+                  onChange={(e) => setMetaDescriptionFa(e.target.value)}
+                  dir="rtl"
+                  rows={2}
+                />
+                <CharMeter value={metaDescriptionFa} max={CAPS.metaDescription} />
+              </>
+            }
+            enNode={
+              <>
+                <Textarea
+                  value={metaDescriptionEn}
+                  onChange={(e) => setMetaDescriptionEn(e.target.value)}
+                  dir="ltr"
+                  rows={2}
+                />
+                <CharMeter value={metaDescriptionEn} max={CAPS.metaDescription} />
+              </>
+            }
+          />
+        </section>
+      </Surface>
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 surface-raised p-4">
+      <Surface variant="raised" className="flex flex-wrap items-center gap-3 p-4">
         <Button
           type="button"
+          variant="ink"
+          size="sm"
           onClick={onSave}
           disabled={saving}
-          className="min-h-[40px] border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+          className="gap-2 font-mono text-xs uppercase tracking-widest"
         >
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           {saving ? "Saving…" : "Save"}
         </Button>
         <Button
           type="button"
           variant="outline"
+          size="sm"
           onClick={() => router.push("/admin/content")}
-          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
+          className="font-mono text-xs uppercase tracking-widest"
         >
           Cancel
         </Button>
         <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft">
           PUT /api/admin/recipes/{recipe.slug}/edit
         </span>
-      </div>
+      </Surface>
     </div>
   );
 }

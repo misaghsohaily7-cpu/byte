@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { HomeScreen } from "@/screens/home-screen";
-import { HomeDynamicSections, HomeNewsletter, type ExploreGroup } from "@/screens/home-dynamic-sections";
+import type { ExploreGroup } from "@/screens/home-dynamic-sections";
 import type { RecipeCardSummary } from "@/data/types";
+
+const HomeDynamicSections = dynamic(() =>
+  import("@/screens/home-dynamic-sections").then((m) => m.HomeDynamicSections),
+);
+const HomeNewsletter = dynamic(() =>
+  import("@/screens/home-dynamic-sections").then((m) => m.HomeNewsletter),
+);
 import { recipeCardSummary } from "@/data/catalog-snapshot";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata, DEFAULT_SITE_DESCRIPTION } from "@/lib/seo/metadata";
 import { FeaturedCreators } from "@/components/creator/featured-creators";
 import { pickRandomFeatured } from "@/lib/homepage-featured";
 import { listPublicPlaylists } from "@/lib/repositories/playlists";
@@ -23,9 +32,13 @@ const SITE_URL = "https://byte.food";
  */
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+export const metadata: Metadata = buildPageMetadata({
+  title: { absolute: "BYTE — دیجیتال فود کالچر | Digital Food Culture" },
+  socialTitle: "BYTE — دیجیتال فود کالچر | Digital Food Culture",
+  description: DEFAULT_SITE_DESCRIPTION,
+  canonical: "/",
+  ogType: "website",
+});
 
 const EXPLORE_VERTICALS = ["cooking", "coffee", "bakery", "pastry", "drinks", "health"] as const;
 
@@ -60,10 +73,18 @@ export default async function HomePage() {
 
   /* SEO1c — ItemList stays aligned with the recipe spotlight rendered in
      the first hero. WebSite + SearchAction rides the PublicShell around it. */
+  const featuredList = [
+    ...(featuredRecipe ? [featuredRecipe] : []),
+    ...otherRecentRecipes,
+  ].slice(0, 12);
   const featuredLd = buildItemListJsonLd(
-    featuredRecipe ? [{ name: featuredRecipe.title_fa, url: `/recipes/${featuredRecipe.slug}`, image: featuredRecipe.image }] : [],
+    featuredList.map((recipe) => ({
+      name: recipe.title_fa,
+      url: `/recipes/${recipe.slug}`,
+      image: recipe.image,
+    })),
     SITE_URL,
-    { name: "BYTE — برگزیده‌ها | Featured" },
+    { name: "BYTE — برگزیده‌ها | Featured Recipes" },
   );
 
   return (

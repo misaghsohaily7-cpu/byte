@@ -15,9 +15,10 @@ import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { orderVerticals, verticalPageHref } from "@/lib/vertical-routes";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import { MarqueeStrip } from "@/components/layout/marquee";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { RecipeCardSummary } from "@/data/types";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
@@ -33,13 +34,14 @@ function SectionHeading({ title }: { title: string }) {
 }
 
 export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?: RecipeCardSummary; playlists?: PublicPlaylistSummary[] }) {
-  const { getDataStats, getRecipes, getVertical, getRandomVariation, getVerticals } = useContent();
+  const { getDataStats, getRecipes, getArticles, getVertical, getRandomVariation, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
   const about = UI.about as Record<string, string>;
   const router = useRouter();
 
   const verticals = orderVerticals(getVerticals());
+  const liveTools = CALCULATORS.filter((calculator) => calculator.status === "live");
   const featuredImage =
     featuredRecipe?.slug === "mexican-chicken-fajitas-mexican-chicken-fajitas" && isPlaceholderImage(featuredRecipe.image)
       ? "/img/mexican-chicken-fajitas-spotlight.webp"
@@ -59,16 +61,16 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
   return (
     <div className="flex flex-1 flex-col">
       {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink bg-surface-dim">
+      <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-stretch gap-6 px-4 py-7 sm:px-6 sm:py-10 md:gap-8 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
           <div data-hero="copy" className="relative flex flex-col justify-center overflow-hidden surface-raised-lg bg-surface p-5 ps-7 sm:p-8 sm:ps-10">
             <span aria-hidden className="absolute inset-y-0 start-0 w-2 bg-brand-deep" />
-            <div className="mb-3 flex items-center gap-3">
+            <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <p data-hero="kicker" className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-brand-deep">
                 {t(ui, "kicker")}
               </p>
-              <span aria-hidden className="h-px w-10 bg-brand/50" />
-              <span dir="ltr" className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-ink-soft">BYTE.FOOD</span>
+              <span aria-hidden className="h-px w-8 shrink-0 bg-brand/50 sm:w-10" />
+              <span dir="ltr" className="shrink-0 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-ink-soft">BYTE.FOOD</span>
             </div>
             <h1 data-hero="title" className="font-display text-4xl font-bold leading-[1.1] sm:text-5xl md:text-6xl">
               {t(ui, "hero_title")}
@@ -77,28 +79,29 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
               {t(ui, "hero_sub")}
             </p>
             <div data-hero="ctas" className="mt-7 flex flex-wrap items-center gap-4">
-              <RetroButton asChild tone="primary">
+              <Button asChild>
                 <Link href="/recipes" className="group/hero-cta">
                   {t(ui, "cta_recipes")}
                   <Arrow className="h-4 w-4 transition-transform duration-200 ease-out group-hover/hero-cta:translate-x-1 rtl:group-hover/hero-cta:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
                 </Link>
-              </RetroButton>
-              <RetroButton asChild tone="secondary">
+              </Button>
+              <Button asChild variant="outline">
                 <Link href="/log">{t(ui, "cta_log")}</Link>
-              </RetroButton>
-              <RetroButton
-                tone="ghost"
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
                 onClick={onRandom}
                 aria-label={t(ui, "random_aria")}
                 title={t(ui, "random_aria")}
-                className="group font-mono text-sm"
+                className="group text-sm"
               >
                 <Dices
                   className="h-4 w-4 transition-transform duration-300 group-hover:rotate-180"
                   aria-hidden
                 />
                 <span dir="ltr">{t(ui, "random")}</span>
-              </RetroButton>
+              </Button>
             </div>
           </div>
           {featuredRecipe ? (
@@ -111,29 +114,36 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
             >
               <div className="group/spotlight-media relative aspect-[4/3] min-h-56 overflow-hidden bg-[var(--vertical-muted)] sm:aspect-auto sm:min-h-[22rem]">
                 {!featuredImage || isPlaceholderImage(featuredImage) ? (
-                  <div className="flex h-full items-center justify-center bg-[var(--vertical-muted)]">
-                    <Utensils className="h-20 w-20 text-[var(--vertical-primary)] transition-transform duration-300 ease-out group-hover/spotlight:scale-110 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
+                  <div className="nb-spec-grid relative flex h-full w-full flex-col items-center justify-center gap-3 bg-[var(--vertical-muted)] p-6">
+                    <div className="flex size-24 items-center justify-center rounded-base border-2 border-border bg-secondary-background shadow-hard transition-transform duration-300 ease-out group-hover/spotlight:scale-105 motion-reduce:transform-none motion-reduce:transition-none">
+                      <Utensils className="h-11 w-11 text-[var(--vertical-primary)]" aria-hidden />
+                    </div>
+                    <span dir="ltr" className="rounded-base border-2 border-border bg-secondary-background px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-foreground shadow-hard-xs">
+                      {featuredRecipe.variationCount > 0 ? `${String(featuredRecipe.variationCount).padStart(2, "0")} VAR · READY` : "BYTE.SPEC"}
+                    </span>
                   </div>
                 ) : (
                   <img
                     src={featuredImage}
                     alt={isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
+                    width={800}
+                    height={600}
                     fetchPriority="high"
                     loading="eager"
                     className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/spotlight:scale-[1.045] motion-reduce:transform-none motion-reduce:transition-none"
                   />
                 )}
-                <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-ink/25 via-transparent to-cream/10" />
+                <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-ink/20 via-transparent to-cream/10" />
                 <Badge
                   variant="mustard"
                   className="absolute start-4 top-4 px-3 py-1.5 text-[9px] tracking-[0.2em] shadow-hard-sm"
                 >
                   {t(ui, "featured_title")}
                 </Badge>
-                <span aria-hidden className="absolute end-4 top-4 flex h-[3.4rem] w-[3.4rem] items-center justify-center border-2 border-ink bg-cream shadow-hard-sm">
+                <span aria-hidden className="absolute end-4 top-4 flex h-[3.4rem] w-[3.4rem] items-center justify-center rounded-base border-2 border-border bg-cream shadow-hard-sm">
                   <PixelCrumb size={42} />
                 </span>
-                <span dir="ltr" className="absolute bottom-4 start-4 border-2 border-ink bg-cream px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-ink shadow-hard-sm">
+                <span dir="ltr" className="absolute bottom-4 start-4 rounded-base border-2 border-border bg-cream px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-ink shadow-hard-sm">
                   BYTE.FOOD / 01
                 </span>
               </div>
@@ -144,7 +154,7 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
                     <Badge variant="vertical" className="max-w-[70%] px-2 py-1 text-[9px] tracking-[0.16em]">
                       {featuredVertical ? (isFa ? featuredVertical.name_fa : featuredVertical.name_en) : featuredRecipe.category}
                     </Badge>
-                    <span dir="ltr" className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-cream/80">
+                    <span dir={isFa ? "rtl" : "ltr"} className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-panel-text/90">
                       <Clock3 className="h-3.5 w-3.5 text-leaf" aria-hidden />
                       {formatRecipeDuration(featuredRecipe.prep_min + featuredRecipe.cook_min, isFa)}
                     </span>
@@ -160,7 +170,7 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
                   <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-cream/70">
                     {String(featuredRecipe.variationCount).padStart(2, "0")} {t(ui, "variations_label")}
                   </span>
-                  <span className="inline-flex min-h-10 items-center gap-2 border-2 border-ink bg-mustard px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-on-accent shadow-hard-sm transition-colors duration-150 group-hover/spotlight:bg-amber">
+                  <span className="inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-mustard px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-on-accent shadow-hard-sm transition-colors duration-150 group-hover/spotlight:bg-amber">
                     <span>{t(ui, "see_recipe")}</span>
                     <Arrow className="h-4 w-4 transition-transform duration-300 ease-out group-hover/spotlight:translate-x-2 group-hover/spotlight:scale-110 rtl:group-hover/spotlight:-translate-x-2 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
                   </span>
@@ -179,8 +189,8 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
       <MarqueeStrip />
 
       {/* ---------------- Live content counters from the data layer ---------------- */}
-      <section aria-label={t(about, "stats_title")} className="border-b-2 border-ink bg-ink">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-cream/70 sm:px-6">
+      <section aria-label={t(about, "stats_title")} className="border-b-2 border-border bg-ink">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-1.5 px-4 py-3 font-mono text-xs font-medium uppercase tracking-wider text-panel-text/90 sm:px-6">
           {[
             [stats.families, t(about, "stat_families")],
             [stats.variations, t(about, "stat_variations")],
@@ -199,13 +209,25 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
       </section>
 
       {/* ---------------- BYTE vertical portals ---------------- */}
-      <section data-reveal aria-label={t(ui, "worlds_title")} className="border-b-2 border-ink bg-cream">
+      <section data-reveal aria-label={t(ui, "worlds_title")} className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
           <SectionHeading title={t(ui, "worlds_title")} />
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-3">
             {verticals.map((v) => {
               const c = getVerticalColor(v.color);
-              const count = getRecipes(v.id).length;
+              const recipeCount = getRecipes(v.id).length;
+              const articleCount = getArticles(v.id).length;
+              const toolCount = liveTools.filter((tool) => tool.vertical === v.id).length;
+              const portalMetric =
+                recipeCount > 0
+                  ? `${String(recipeCount).padStart(2, "0")} ${t(ui, "recipes_count")}`
+                  : articleCount > 0 && toolCount > 0
+                    ? `${String(articleCount).padStart(2, "0")} ${isFa ? "مقاله" : "articles"} · ${String(toolCount).padStart(2, "0")} ${isFa ? "ابزار" : "tools"}`
+                    : toolCount > 0
+                      ? `${String(toolCount).padStart(2, "0")} ${isFa ? "ابزار فعال" : "active tools"}`
+                      : articleCount > 0
+                        ? `${String(articleCount).padStart(2, "0")} ${isFa ? "مقاله" : "articles"}`
+                        : isFa ? "به زودی" : "Coming soon";
               return (
                 <Link
                   key={v.id}
@@ -218,7 +240,7 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
                     style={{ transformOrigin: isFa ? "right center" : "left center" }}
                     className="pointer-events-none absolute inset-0 z-0 scale-x-0 bg-[var(--vertical-primary)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
                   />
-                  <span aria-hidden className={`absolute inset-y-0 start-0 z-10 w-2 border-e-2 border-ink ${c.bg}`} />
+                  <span aria-hidden className={`absolute inset-y-0 start-0 z-10 w-2 border-e-2 border-border ${c.bg}`} />
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <span className="font-display text-xl font-bold uppercase sm:text-2xl">
                       {isFa ? v.name_fa : v.name_en}
@@ -230,7 +252,7 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
                       {isFa ? v.tagline_fa : v.tagline_en}
                     </p>
                     <p className="mt-3 font-mono text-[11px] font-bold tracking-widest">
-                      {String(count).padStart(2, "0")} {t(ui, "recipes_count")}
+                      {portalMetric}
                     </p>
                   </div>
                 </Link>

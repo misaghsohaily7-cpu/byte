@@ -2,7 +2,7 @@
 
 /** Warm BYTE navigation shared by the desktop header and compact menu. */
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -11,6 +11,8 @@ import { UI, useContent } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchSuggestions } from "@/components/search/search-suggestions";
 import { ByteBrandLogo } from "@/components/brand/byte-brand-logo";
@@ -26,8 +28,10 @@ import {
 } from "@/lib/header-nav";
 import type { AccountView } from "@/lib/account-nav";
 
+const HEADER_NAV_TRIGGER =
+  "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-transparent bg-transparent px-2.5 text-foreground transition-all hover:border-border hover:bg-secondary-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/header-dropdown:translate-x-[var(--box-shadow-sm-x)] group-hover/header-dropdown:translate-y-[var(--box-shadow-sm-y)] group-hover/header-dropdown:border-border group-hover/header-dropdown:bg-mustard group-hover/header-dropdown:text-ink-on-accent group-focus-within/header-dropdown:translate-x-[var(--box-shadow-sm-x)] group-focus-within/header-dropdown:translate-y-[var(--box-shadow-sm-y)] group-focus-within/header-dropdown:border-border group-focus-within/header-dropdown:bg-mustard group-focus-within/header-dropdown:text-ink-on-accent";
 const HEADER_KEY =
-  "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 border-2 border-ink bg-surface px-2 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand hover:text-ink-on-accent";
+  "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-border bg-secondary-background px-2 text-foreground shadow-hard-sm pressable-sm transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HEADER_DROPDOWN = "byte-dropdown-panel min-w-52 max-w-[calc(100vw-1rem)] p-1 font-mono text-start";
 const BRAND_PALETTE_PIXELS = ["cooking", "mustard", "brand", "health", "blue", "crust"] as const;
 
@@ -41,7 +45,25 @@ const NAV_ITEM_ICONS: Record<NonNullable<HeaderSubmenuItem["icon"]>, ByteIconNam
   contact: "contact",
 };
 
-function HeaderDropdown({
+const CLUB_DESCRIPTION = {
+  fa: "بایت‌کلاب مسیر یادگیری عمیق‌تر، محتوای ویژه و ابزارهای کاربردی دنیای غذا را برای اعضا فراهم می‌کند.",
+  en: "BYTE Club brings members deeper learning, exclusive content, and practical tools for food culture.",
+} as const;
+
+const US_DESCRIPTION = {
+  fa: "بایت فرهنگ غذا را با دانش، دستورهای آزموده و ابزارهای کاربردی به بخشی از زندگی روزمره تبدیل می‌کند.",
+  en: "BYTE brings food culture into everyday life through knowledge, tested recipes, and practical tools.",
+} as const;
+
+const NAV_ICON: Record<PrimaryNavKey, ByteIconName> = {
+  recipes: "recipes",
+  products: "shop",
+  articles: "articles",
+  club: "club",
+  tools: "tools",
+};
+
+const HeaderDropdown = memo(function HeaderDropdown({
   label,
   href,
   icon,
@@ -61,26 +83,42 @@ function HeaderDropdown({
   isFa: boolean;
   pathname: string;
   navKey?: PrimaryNavKey;
-  description?: { fa: string; en: string };
+  description?: { readonly fa: string; readonly en: string };
   className?: string;
 }) {
   const [dismissed, setDismissed] = useState(false);
   const triggerRef = useRef<HTMLAnchorElement>(null);
   const dir = isFa ? "rtl" : "ltr";
   const isToolsMenu = navKey === "tools";
-  const isVerticalMenu = items.some((item) => item.verticalColor);
-  const toolGroups: Array<{ heading: HeaderSubmenuItem; items: HeaderSubmenuItem[] }> = [];
-  let currentToolGroup: (typeof toolGroups)[number] | null = null;
-  if (isToolsMenu) {
-    for (const item of items) {
-      if (item.kind === "heading") {
-        currentToolGroup = { heading: item, items: [] };
-        toolGroups.push(currentToolGroup);
-      } else if (currentToolGroup) {
-        currentToolGroup.items.push(item);
+  const { isVerticalMenu, toolGroups, allToolsItem, nonVerticalItems, verticalItems } = useMemo(() => {
+    const groups: Array<{ heading: HeaderSubmenuItem; items: HeaderSubmenuItem[] }> = [];
+    if (isToolsMenu) {
+      let currentGroup: (typeof groups)[number] | null = null;
+      for (const item of items) {
+        if (item.kind === "heading") {
+          currentGroup = { heading: item, items: [] };
+          groups.push(currentGroup);
+        } else if (currentGroup) {
+          currentGroup.items.push(item);
+        }
       }
     }
-  }
+    const nonVert: HeaderSubmenuItem[] = [];
+    const vert: HeaderSubmenuItem[] = [];
+    let allTools: HeaderSubmenuItem | undefined;
+    for (const item of items) {
+      if (item.key === "all-tools") allTools = item;
+      if (item.verticalColor) vert.push(item);
+      else nonVert.push(item);
+    }
+    return {
+      isVerticalMenu: vert.length > 0,
+      toolGroups: groups,
+      allToolsItem: allTools,
+      nonVerticalItems: nonVert,
+      verticalItems: vert,
+    };
+  }, [isToolsMenu, items]);
 
   function itemContent(item: HeaderSubmenuItem) {
     const ToolIcon = item.calculatorIcon ? CALCULATOR_ICONS[item.calculatorIcon] : null;
@@ -90,7 +128,7 @@ function HeaderDropdown({
           <span
             aria-hidden
             data-vertical={item.verticalColor}
-            className="size-2 shrink-0 border border-ink bg-[var(--vertical-primary)]"
+            className="size-2.5 shrink-0 rounded-[2px] border border-border bg-[var(--vertical-primary)]"
           />
         ) : ToolIcon ? (
           <ToolIcon aria-hidden className="size-4 shrink-0" />
@@ -99,9 +137,9 @@ function HeaderDropdown({
         ) : null}
         <span className="min-w-0 flex-1 text-start">{item.label}</span>
         {item.status && (
-          <span className="shrink-0 border border-ink/30 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wide text-ink-soft">
+          <Badge variant="outline" size="xs" className="shrink-0 font-bold text-ink-soft">
             {item.status}
-          </span>
+          </Badge>
         )}
       </>
     );
@@ -135,9 +173,9 @@ function HeaderDropdown({
         aria-current={active ? "page" : undefined}
         title={label}
         className={cn(
-          HEADER_KEY,
-          "group/trigger px-2 text-[11px] xl:px-2 2xl:px-3",
-          active && "translate-x-0.5 translate-y-0.5 bg-mustard shadow-none",
+          HEADER_NAV_TRIGGER,
+          "group/trigger px-2 text-[11px] xl:px-2.5 2xl:px-3",
+          active && "border-border text-ink-on-accent bg-mustard shadow-none",
           className,
         )}
       >
@@ -154,38 +192,38 @@ function HeaderDropdown({
           "origin-top max-h-[calc(100dvh-3.75rem)] w-full overflow-y-auto p-0 transform-gpu -translate-y-1 -rotate-x-2 scale-[0.99] opacity-0 transition-[transform,opacity] duration-200 ease-out motion-reduce:transform-none motion-reduce:transition-none",
           !dismissed && "group-hover/header-dropdown:translate-y-0 group-hover/header-dropdown:rotate-x-0 group-hover/header-dropdown:scale-100 group-hover/header-dropdown:opacity-100 group-focus-within/header-dropdown:translate-y-0 group-focus-within/header-dropdown:rotate-x-0 group-focus-within/header-dropdown:scale-100 group-focus-within/header-dropdown:opacity-100",
         )} role="group" aria-label={`${label} submenu`}>
-          <div className="flex min-h-14 items-center justify-between gap-4 border-b-2 border-ink bg-ink px-4 py-3 text-cream sm:px-6">
+          <div className="flex min-h-14 items-center justify-between gap-4 border-b-2 border-border bg-ink px-4 py-3 text-cream sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              {icon ? <ByteIcon name={icon} className="size-5 shrink-0 text-mustard" /> : <span aria-hidden className="size-2 shrink-0 border border-mustard bg-mustard" />}
+              {icon ? <ByteIcon name={icon} className="size-5 shrink-0 text-mustard" /> : <span aria-hidden className="size-2 shrink-0 rounded-[2px] border border-mustard bg-mustard" />}
               <span className="truncate font-display text-base font-bold sm:text-lg">{label}</span>
             </div>
             <span aria-hidden className="hidden shrink-0 grid-cols-3 gap-0.5 sm:grid">
               {BRAND_PALETTE_PIXELS.map((token) => (
-                <i key={token} data-vertical={token} className="size-2 bg-[var(--vertical-primary)]" />
+                <i key={token} data-vertical={token} className="size-2 rounded-[1px] bg-[var(--vertical-primary)]" />
               ))}
             </span>
           </div>
           {description && (
-            <p className="mx-4 mt-4 border-s-4 border-mustard bg-cream px-4 py-3 text-start text-sm leading-7 text-ink-soft sm:mx-6">
+            <p className="mx-4 mt-4 rounded-base border-2 border-border border-s-4 border-s-mustard bg-cream px-4 py-3 text-start text-sm leading-7 text-ink-soft sm:mx-6">
               {isFa ? description.fa : description.en}
             </p>
           )}
           {isToolsMenu ? (
             <div className="pb-3">
-              {items.find((item) => item.key === "all-tools")?.href && (
+              {allToolsItem?.href && (
                 <div className="px-4 pt-4 sm:px-6">
                   <Link
                     href="/tools"
                     aria-current={pathname === "/tools" ? "page" : undefined}
-                    className="byte-dropdown-option flex min-h-12 items-center justify-center border-2 border-ink bg-mustard px-4 text-sm font-bold text-ink-on-accent shadow-hard-sm"
+                    className="byte-dropdown-option pressable-sm flex min-h-12 items-center justify-center rounded-base border-2 border-border bg-mustard px-4 text-sm font-bold text-ink-on-accent"
                   >
-                    {items.find((item) => item.key === "all-tools")?.label}
+                    {allToolsItem.label}
                   </Link>
                 </div>
               )}
               <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-6 xl:grid-cols-3 xl:p-8">
                 {toolGroups.map((group) => (
-                  <section key={group.heading.key} className="min-w-0 border-2 border-ink bg-cream/70 p-3 shadow-hard-xs sm:p-4">
+                  <section key={group.heading.key} className="min-w-0 rounded-base border-2 border-border bg-cream/70 p-3 shadow-hard-sm sm:p-4">
                     <h3 className="mb-3 border-b-2 border-line px-1 pb-2 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
                       {group.heading.label}
                     </h3>
@@ -195,12 +233,12 @@ function HeaderDropdown({
                           key={item.key}
                           href={item.href}
                           aria-current={pathname === item.href ? "page" : undefined}
-                          className="byte-dropdown-option flex min-h-12 min-w-0 items-center gap-2 border-2 border-ink bg-surface px-2 py-2 text-start text-xs font-semibold text-ink shadow-hard-xs"
+                          className="byte-dropdown-option pressable-sm flex min-h-12 min-w-0 items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-2.5 py-2 text-start text-xs font-semibold text-foreground"
                         >
                           {itemContent(item)}
                         </Link>
                       ) : (
-                        <span key={item.key} aria-disabled="true" className="flex min-h-12 min-w-0 items-center gap-2 border-2 border-ink/20 bg-cream px-2 py-2 text-start text-xs text-ink-soft opacity-70">
+                        <span key={item.key} aria-disabled="true" className="flex min-h-12 min-w-0 items-center gap-2 rounded-base border-2 border-line bg-cream px-2.5 py-2 text-start text-xs text-ink-soft opacity-70">
                           {itemContent(item)}
                         </span>
                       ))}
@@ -212,23 +250,23 @@ function HeaderDropdown({
           ) : (
             isVerticalMenu ? (
               <div className="space-y-3 p-4 sm:p-6 xl:p-8">
-                {items.filter((item) => !item.verticalColor).map((item) => item.href ? (
+                {nonVerticalItems.map((item) => item.href ? (
                   <Link
                     key={item.key}
                     href={item.href}
                     aria-current={pathname === item.href ? "page" : undefined}
-                    className="byte-dropdown-option inline-flex min-h-10 items-center gap-2 border-2 border-ink bg-mustard px-3 py-2 text-start text-sm font-bold text-ink-on-accent shadow-hard-sm"
+                    className="byte-dropdown-option pressable-sm inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-mustard px-3.5 py-2 text-start text-sm font-bold text-ink-on-accent"
                   >
                     {itemContent(item)}
                   </Link>
                 ) : null)}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-                  {items.filter((item) => item.verticalColor).map((item) => item.href ? (
+                  {verticalItems.map((item) => item.href ? (
                     <Link
                       key={item.key}
                       href={item.href}
                       aria-current={pathname === item.href ? "page" : undefined}
-                      className="byte-dropdown-option flex min-h-11 min-w-0 items-center gap-2 border-2 border-ink bg-surface px-2 py-2 text-start text-xs font-semibold text-ink shadow-hard-xs sm:text-sm"
+                      className="byte-dropdown-option pressable-sm flex min-h-11 min-w-0 items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-2.5 py-2 text-start text-xs font-semibold text-foreground sm:text-sm"
                     >
                       {itemContent(item)}
                     </Link>
@@ -242,12 +280,12 @@ function HeaderDropdown({
                     key={item.key}
                     href={item.href}
                     aria-current={pathname === item.href ? "page" : undefined}
-                    className="byte-dropdown-option flex min-h-16 min-w-0 items-center gap-3 border-2 border-ink bg-surface px-4 py-3 text-start text-sm font-semibold text-ink shadow-hard-sm"
+                    className="byte-dropdown-option pressable-sm flex min-h-16 min-w-0 items-center gap-3 rounded-base border-2 border-border bg-secondary-background px-4 py-3 text-start text-sm font-semibold text-foreground"
                   >
                     {itemContent(item)}
                   </Link>
                 ) : (
-                  <span key={item.key} aria-disabled="true" className="flex min-h-16 min-w-0 items-center gap-3 border-2 border-ink/20 bg-cream px-4 py-3 text-start text-sm text-ink-soft opacity-70">
+                  <span key={item.key} aria-disabled="true" className="flex min-h-16 min-w-0 items-center gap-3 rounded-base border-2 border-line bg-cream px-4 py-3 text-start text-sm text-ink-soft opacity-70">
                     {itemContent(item)}
                   </span>
                 ))}
@@ -258,7 +296,7 @@ function HeaderDropdown({
       </div>
     </div>
   );
-}
+});
 
 export function Header() {
   const { t, isFa, toggle } = useLanguage();
@@ -289,17 +327,16 @@ export function Header() {
   }
 
   useEffect(() => {
-    let cancelled = false;
     const sessionId = session?.user?.id;
-    if (status === "authenticated" && sessionId) {
-      void fetch("/api/me/navigation", { cache: "no-store" })
-        .then(async (response) => response.ok ? response.json() as Promise<AccountView> : null)
-        .then((value) => {
-          if (!cancelled) setResolvedAccount(value ? { sessionId, account: value } : null);
-        })
-        .catch(() => { if (!cancelled) setResolvedAccount(null); });
-    }
-    return () => { cancelled = true; };
+    if (status !== "authenticated" || !sessionId) return;
+    const controller = new AbortController();
+    void fetch("/api/me/navigation", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() as Promise<AccountView> : null)
+      .then((value) => {
+        if (!controller.signal.aborted) setResolvedAccount(value ? { sessionId, account: value } : null);
+      })
+      .catch(() => { if (!controller.signal.aborted) setResolvedAccount(null); });
+    return () => { controller.abort(); };
   }, [status, session?.user?.id]);
 
   const sessionId = session?.user?.id;
@@ -314,22 +351,31 @@ export function Header() {
     club: isFa ? clubUi.title_fa : clubUi.title_en,
     tools: t(ui, "tools"),
   };
-  const navIcon: Record<PrimaryNavKey, ByteIconName> = {
-    recipes: "recipes",
-    products: "shop",
-    articles: "articles",
-    club: "club",
-    tools: "tools",
-  };
-  function openSearch() {
+  const submenuByKey = useMemo(() => {
+    const entries = {} as Record<PrimaryNavKey, HeaderSubmenuItem[]>;
+    for (const item of PRIMARY_NAV) {
+      entries[item.key] = getHeaderSubmenuItems(item.key, isFa, verticals);
+    }
+    return entries;
+  }, [isFa, verticals]);
+  const aboutLabel = t(ui, "about_us");
+  const contactLabel = t(ui, "contact_us");
+  const usItems = useMemo<HeaderSubmenuItem[]>(
+    () => [
+      { key: "about", href: "/about", label: aboutLabel, icon: "about" },
+      { key: "contact", href: "/contact", label: contactLabel, icon: "contact" },
+    ],
+    [aboutLabel, contactLabel],
+  );
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const openSearch = useCallback(() => {
     setDrawerOpen(false);
     setSearchOpen(true);
-  }
-
-  function closeSearch() {
+  }, []);
+  const closeSearch = useCallback(() => {
     setSearchOpen(false);
     setSearchQuery("");
-  }
+  }, []);
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -369,7 +415,7 @@ export function Header() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen]);
+  }, [searchOpen, openSearch, closeSearch]);
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -385,10 +431,11 @@ export function Header() {
           {/* brand anchor */}
           <Link
             href="/"
-            aria-label="BYTE home"
+            aria-label={isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}
             className="byte-logo-trigger flex h-14 shrink-0 items-center gap-2 border-2 border-transparent px-1 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <ByteBrandLogo animated />
+            <span className="sr-only">{isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}</span>
           </Link>
 
           {/* center nav */}
@@ -400,16 +447,13 @@ export function Header() {
                   key={item.key}
                   label={navLabel[item.key]}
                   href={item.to}
-                  icon={navIcon[item.key]}
+                  icon={NAV_ICON[item.key]}
                   active={active}
-                  items={getHeaderSubmenuItems(item.key, isFa, verticals)}
+                  items={submenuByKey[item.key]}
                   isFa={isFa}
                   pathname={pathname}
                   navKey={item.key}
-                  description={item.key === "club" ? {
-                    fa: "بایت‌کلاب مسیر یادگیری عمیق‌تر، محتوای ویژه و ابزارهای کاربردی دنیای غذا را برای اعضا فراهم می‌کند.",
-                    en: "BYTE Club brings members deeper learning, exclusive content, and practical tools for food culture.",
-                  } : undefined}
+                  description={item.key === "club" ? CLUB_DESCRIPTION : undefined}
                   className="px-2 text-[11px] xl:px-2 2xl:px-3"
                 />
               );
@@ -419,49 +463,47 @@ export function Header() {
               href="/about"
               icon={null}
               active={pathname === "/about" || pathname.startsWith("/about/") || pathname === "/contact" || pathname.startsWith("/contact/")}
-              items={[
-                { key: "about", href: "/about", label: t(ui, "about_us"), icon: "about" },
-                { key: "contact", href: "/contact", label: t(ui, "contact_us"), icon: "contact" },
-              ]}
+              items={usItems}
               isFa={isFa}
               pathname={pathname}
-              description={{
-                fa: "بایت فرهنگ غذا را با دانش، دستورهای آزموده و ابزارهای کاربردی به بخشی از زندگی روزمره تبدیل می‌کند.",
-                en: "BYTE brings food culture into everyday life through knowledge, tested recipes, and practical tools.",
-              }}
+              description={US_DESCRIPTION}
               className="px-2 text-[11px] xl:px-2 2xl:px-3"
             />
           </nav>
 
           {/* action rail */}
           <div className="ms-auto shrink-0">
-            <div dir="ltr" className="flex items-center gap-1 sm:gap-2">
-              <ThemeSwitch className="!h-9 !w-12 !border-2 !border-ink" />
+            <div dir="ltr" className="flex items-center gap-1.5 sm:gap-2">
+              <ThemeSwitch className="!h-11 !min-h-11 !w-12 md:!h-10 md:!min-h-10" />
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
                 onClick={toggle}
                 aria-label={t(ui, "switch_lang")}
                 title={t(ui, "switch_lang")}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0")}
+                className={cn(HEADER_KEY, "!h-11 !min-h-11 !w-11 !px-0 md:!h-10 md:!min-h-10 md:!w-10")}
               >
                 <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-wider">
                   {isFa ? "EN" : "FA"}
                 </span>
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="icon"
                 ref={searchTriggerRef}
                 onClick={() => (searchOpen ? closeSearch() : openSearch())}
                 aria-label={t(ui, "search")}
                 aria-expanded={searchOpen}
                 aria-controls="header-search"
                 title={t(ui, "search")}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0")}
+                className={cn(HEADER_KEY, "!h-11 !min-h-11 !w-11 !px-0 md:!h-10 md:!min-h-10 md:!w-10")}
               >
                 <ByteIcon name="search" className="h-5 w-5" />
-              </button>
+              </Button>
 
               <form
                 id="header-search"
@@ -472,8 +514,7 @@ export function Header() {
                 dir={isFa ? "rtl" : "ltr"}
                 className="absolute inset-x-0 top-full border-b-2 border-ink bg-cream px-3 py-3 shadow-hard sm:px-6"
               >
-                <div className="mx-auto flex h-12 w-full max-w-6xl items-center gap-2 surface-raised-sm px-3 2xl:max-w-[1280px]">
-                  <ByteIcon name="search" className="h-6 w-6" />
+                <div className="mx-auto flex w-full max-w-6xl items-center gap-2 2xl:max-w-[1280px]">
                   <Input
                     ref={searchRef}
                     type="search"
@@ -481,16 +522,27 @@ export function Header() {
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
                     aria-label={t(searchUi, "input_aria")}
-                    className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 text-sm text-ink shadow-none placeholder:text-ink-soft/70 focus-visible:border-0 focus-visible:ring-0"
+                    className="h-11 min-w-0 flex-1 bg-surface px-3 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft/70 sm:h-12"
                   />
-                  <button
+                  <Button
+                    type="submit"
+                    variant="mustard"
+                    size="icon"
+                    aria-label={t(searchUi, "input_aria")}
+                    className="h-11 w-11 shrink-0 sm:h-12 sm:w-12"
+                  >
+                    <ByteIcon name="search" className="h-5 w-5" />
+                  </Button>
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="icon"
                     onClick={closeSearch}
                     aria-label={t(searchUi, "clear")}
-                    className="pressable-sm m-0.5 flex size-11 shrink-0 items-center justify-center border-2 border-ink bg-surface text-brand-deep shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="h-11 w-11 shrink-0 text-brand-deep hover:bg-mustard hover:text-ink-on-accent sm:h-12 sm:w-12"
                   >
-                    <ByteIcon name="close" className="h-6 w-6" />
-                  </button>
+                    <ByteIcon name="close" className="h-5 w-5" />
+                  </Button>
                 </div>
                 <SearchSuggestions
                   query={searchQuery}
@@ -503,22 +555,23 @@ export function Header() {
               <AccountMenu
                 account={effective}
                 iconOnly
-                className="hidden !h-10 !w-10 !rounded-none !border-2 !border-ink !bg-surface !px-0 !text-ink !shadow-hard-sm pressable-sm hover:!bg-mustard xl:flex"
+                className="hidden h-11 min-h-11 w-11 px-0 md:h-10 md:min-h-10 md:w-10 xl:flex"
               />
 
-              <button
+              <Button
                 type="button"
+                variant="outline"
                 onClick={() => setDrawerOpen(true)}
                 aria-label={t(ui, "menu_open")}
                 title={t(ui, "menu_open")}
                 aria-expanded={drawerOpen}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 xl:hidden")}
+                className={cn(HEADER_KEY, "!h-11 !min-h-11 !w-11 !px-0 sm:!w-auto sm:!px-3 md:!h-10 md:!min-h-10 xl:hidden")}
               >
                 <ByteIcon name="menu" className="h-5 w-5" />
                 <span className="hidden text-[11px] font-semibold sm:inline">
                   {isFa ? ui.menu_fa : ui.menu_en}
                 </span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -526,7 +579,7 @@ export function Header() {
 
       <MobileDrawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
         currentPath={pathname}
         account={effective}
       />

@@ -17,13 +17,16 @@ export function KeyboardInsetReporter() {
     const vv = window.visualViewport;
     if (!vv) return;
     const root = document.documentElement;
+    let lastKb = -1;
     const update = () => {
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      root.style.setProperty("--byte-kb", `${Math.round(kb)}px`);
+      const kb = Math.round(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+      if (kb === lastKb) return;
+      lastKb = kb;
+      root.style.setProperty("--byte-kb", `${kb}px`);
     };
     update();
-    vv.addEventListener("resize", update);
-    vv.addEventListener("scroll", update);
+    vv.addEventListener("resize", update, { passive: true });
+    vv.addEventListener("scroll", update, { passive: true });
     return () => {
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);

@@ -19,7 +19,9 @@ import { useSession } from "next-auth/react";
 import { LoaderCircle, MessageCircle } from "lucide-react";
 import { UI } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { animateMotion, prefersReducedMotion } from "@/lib/motion";
 import { readCommentsResponse, type PublicComment } from "@/lib/comments";
 import { cn } from "@/lib/utils";
@@ -31,6 +33,16 @@ type CommentRow = PublicComment;
 type Notice = "published" | "hidden" | "rate_limited" | "error" | null;
 
 const MAX_LEN = 1000;
+const FA_DATE_FORMAT = new Intl.DateTimeFormat("fa-IR", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+const EN_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
 
 export function CommentsSection({
   contentType,
@@ -51,10 +63,10 @@ export function CommentsSection({
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
-  const fetchComments = useCallback(async () => {
+  const fetchComments = useCallback(async (signal?: AbortSignal) => {
     const res = await fetch(
       `/api/comments?contentType=${encodeURIComponent(contentType)}&contentId=${encodeURIComponent(contentId)}`,
-      { cache: "no-store" },
+      { cache: "no-store", signal },
     );
     return await readCommentsResponse(res);
   }, [contentType, contentId]);
@@ -73,18 +85,18 @@ export function CommentsSection({
   }, [fetchComments]);
 
   useEffect(() => {
-    let alive = true;
-    void fetchComments().then((rows) => {
-      if (alive) {
+    const controller = new AbortController();
+    void fetchComments(controller.signal).then((rows) => {
+      if (!controller.signal.aborted) {
         setComments(rows);
         setLoadFailed(false);
       }
     }).catch(() => {
-      if (alive) setLoadFailed(true);
+      if (!controller.signal.aborted) setLoadFailed(true);
     }).finally(() => {
-      if (alive) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     });
-    return () => { alive = false; };
+    return () => { controller.abort(); };
   }, [fetchComments]);
 
   /* R6 STEP B — fresh comments slide in after a successful publish.
@@ -117,12 +129,8 @@ export function CommentsSection({
   }, [comments]);
 
   /* fresh language toggle → re-localized dates only; comments stay put */
-  const localizedDate = (iso: string) =>
-    new Date(iso).toLocaleDateString(isFa ? "fa-IR" : "en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+  const dateFormat = isFa ? FA_DATE_FORMAT : EN_DATE_FORMAT;
+  const localizedDate = (iso: string) => dateFormat.format(new Date(iso));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -164,7 +172,7 @@ export function CommentsSection({
     <section
       aria-label={t(ui, "title")}
       data-reveal
-      className="mx-auto mb-14 mt-14 w-full max-w-6xl border-t-2 border-ink px-4 pt-8 sm:mb-16 sm:px-6"
+      className="mx-auto mb-14 mt-14 w-full max-w-6xl border-t-2 border-border px-4 pt-8 sm:mb-16 sm:px-6"
     >
       {/* header */}
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -189,18 +197,19 @@ export function CommentsSection({
           {t(ui, "loading")}
         </p>
       ) : loadFailed ? (
-        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 border-2 border-dashed border-brand bg-surface p-5">
+        <div role="alert" className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-base border-2 border-dashed border-brand bg-surface p-5">
           <p className="font-mono text-xs text-ink">{t(ui, "load_error")}</p>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => void load()}
-            className="min-h-10 border-2 border-ink bg-cream px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             {t(ui, "retry")}
-          </button>
+          </Button>
         </div>
       ) : comments.length === 0 ? (
-        <p className="mt-6 border-2 border-dashed border-ink/40 bg-surface p-5 font-mono text-xs text-ink-soft">
+        <p className="mt-6 rounded-base border-2 border-dashed border-border/50 bg-surface p-5 font-mono text-xs text-ink-soft">
           {t(ui, "empty")}
         </p>
       ) : (
@@ -223,9 +232,9 @@ export function CommentsSection({
                   <span className="font-display text-sm font-bold">{c.authorName}</span>
                 )}
                 {c.isStaff && (
-                  <span className="border border-ink bg-mustard px-1.5 py-px font-mono text-[9px] font-bold uppercase tracking-wider text-ink-on-accent">
+                  <Badge variant="mustard" size="xs" className="font-bold">
                     {t(ui, "staff_badge")}
-                  </span>
+                  </Badge>
                 )}
                 <time
                   dateTime={c.createdAt}
@@ -247,9 +256,9 @@ export function CommentsSection({
         <p
           role="status"
           className={cn(
-            "mt-5 border-2 p-3 font-mono text-xs",
+            "mt-5 rounded-base border-2 p-3 font-mono text-xs shadow-hard-sm",
             notice === "published" && "border-leaf bg-surface text-ink",
-            notice === "hidden" && "border-ink bg-mustard/30 text-ink",
+            notice === "hidden" && "border-border bg-mustard/30 text-ink",
             notice === "rate_limited" && "border-brand bg-surface text-ink",
             notice === "error" && "border-brand bg-surface text-brand-deep",
           )}
@@ -270,38 +279,36 @@ export function CommentsSection({
           >
             {t(ui, "form_label")}
           </label>
-          <textarea
+          <Textarea
             id={`comment-text-${contentType}-${contentId}`}
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, MAX_LEN))}
             placeholder={t(ui, "placeholder")}
             rows={4}
             maxLength={MAX_LEN}
-            className="mt-2 w-full resize-y border-2 border-ink bg-cream p-3 font-mono text-sm leading-6 outline-none placeholder:text-ink-soft/60 focus:border-brand"
+            className="mt-2 bg-cream font-mono text-sm leading-6"
           />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="font-mono text-[10px] text-ink-soft">
               {text.length}/{MAX_LEN} {t(ui, "char_count")}
             </span>
-            <RetroButton type="submit" tone="primary" disabled={submitting || !text.trim()}>
-              <span className="font-mono text-xs">
-                {submitting ? t(ui, "submitting") : t(ui, "submit")}
-              </span>
-            </RetroButton>
+            <Button type="submit" disabled={submitting || !text.trim()} className="text-xs">
+              {submitting ? t(ui, "submitting") : t(ui, "submit")}
+            </Button>
           </div>
         </form>
       ) : (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-2 border-dashed border-ink/40 bg-surface p-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-base border-2 border-dashed border-border/50 bg-surface p-4">
           <p className="font-mono text-xs text-ink-soft">
             {usernameRequired
               ? isFa ? "برای ثبت نظر، اول نام کاربری عمومی‌ات را تکمیل کن." : "Choose your public username before posting a comment."
               : t(ui, "gate")}
           </p>
-          <RetroButton asChild tone="primary" className="font-mono text-xs">
+          <Button asChild className="text-xs">
             <Link href={usernameRequired ? `/account/complete-username?next=${encodeURIComponent(pathname || "/me")}` : "/login"}>
               {usernameRequired ? isFa ? "انتخاب نام کاربری" : "Choose username" : t(ui, "gate_cta")}
             </Link>
-          </RetroButton>
+          </Button>
         </div>
       )}
     </section>

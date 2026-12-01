@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { z } from "zod";
 import { CALCULATORS, getCalculatorCategoryKey } from "@/lib/tools/calculator-registry";
 import { db } from "@/lib/db";
@@ -261,11 +262,13 @@ export function canUseClubFeature(
   return granted.includes(scope.key);
 }
 
-export async function getClubPolicyState() {
+async function getClubPolicyStateUncached() {
   const row = await db.setting.findUnique({ where: { key: CLUB_POLICY_KEY }, select: { value: true } });
   const parsed = parsePolicy(row?.value ?? null);
   return { ...parsed, source: row ? "database" as const : "defaults" as const };
 }
+
+export const getClubPolicyState = cache(getClubPolicyStateUncached);
 
 export async function getClubPolicy() {
   return (await getClubPolicyState()).policy;

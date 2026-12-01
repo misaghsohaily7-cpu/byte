@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { UI, getProducts } from "@/data";
+import { UI } from "@/data";
+import { buildSiteSnapshot } from "@/lib/site-content";
 import { ShopScreen } from "@/screens/shop-screen";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata, resolveListingSeoState } from "@/lib/seo/metadata";
 
 /**
  * /shop — THE PANTRY shelf, real server route (R2 Batch C).
@@ -14,24 +16,35 @@ import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
  */
 export const revalidate = 60;
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
   const ui = UI.shop as Record<string, string>;
-  return {
+  const sp = await searchParams;
+  const listingSeo = resolveListingSeoState("/shop", sp, [
+    "vertical",
+    "q",
+    "tag",
+    "stock",
+    "sort",
+    "pageSize",
+    "page-size",
+  ]);
+  return buildPageMetadata({
     title: ui.title_fa,
     description: ui.sub_fa ?? ui.sub_en,
-    alternates: { canonical: "/shop" },
-    openGraph: {
-      title: `${ui.title_fa} | BYTE`,
-      description: ui.sub_fa ?? ui.sub_en,
-      url: "/shop",
-    },
-  };
+    fallbackDescription:
+      "قفسهٔ تجهیزات منتخب بایت؛ ترازوهای دقیق، ابزار نانوایی، دم‌آوری قهوه و لوازم آشپزی تخصصی.",
+    canonical: listingSeo.canonical,
+    noIndex: listingSeo.noIndex,
+  });
 }
 
 export default async function ShopPage() {
-  /* published-only — same filter the shelf renders (R3-M: now served from
-     PostgreSQL via the repository layer, same contract) */
-  const products = await getProducts();
+  /* published-only — reuse the cached site snapshot already loaded by SiteLayout */
+  const { products } = await buildSiteSnapshot();
   const ui = UI.shop as Record<string, string>;
 
   const collectionLd = {

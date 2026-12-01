@@ -49,7 +49,7 @@ import {
 } from "@/lib/cook/cook-timer";
 import { stepKeyIntent } from "@/lib/cook/tap-zone";
 import { variationHref } from "@/lib/cook/links";
-import { convertQuantity, formatConvertedAmount, UNITS } from "@/lib/units";
+import { convertQuantity, formatConvertedAmount, isUnitKey, UNITS } from "@/lib/units";
 import { MeasureUnitPicker, type MeasureDisplayUnit } from "@/components/recipe/measure-unit-picker";
 import { useIngredientProgress, useStepProgress } from "@/hooks/use-step-progress";
 import {
@@ -82,7 +82,7 @@ const numberText = (value: number | string, isFa: boolean) =>
   isFa ? toPersianDigits(String(value)) : String(value);
 const clockText = (seconds: number, isFa: boolean) => numberText(formatClock(seconds), isFa);
 const buttonBase =
-  "inline-flex min-h-12 items-center justify-center gap-2 border-2 border-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider outline-none transition-[transform,background-color,color] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-45";
+  "pressable inline-flex min-h-12 items-center justify-center gap-2 rounded-base border-2 border-border px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45";
 
 export function CookScreen({ recipe, variation }: { recipe: RecipeFamily; variation: Variation }) {
   return <GuidedModeScreen recipe={recipe} variation={variation} guidedMode="cook" availableModes={["cook"]} />;
@@ -344,7 +344,12 @@ export function GuidedModeScreen({
               {isFa ? recipe.title_fa : recipe.title_en}
             </h1>
             <p className="truncate font-body text-xs text-ink-soft">
-              {isFa ? variation.name_fa : variation.name_en} · {modeName}
+              <Link
+                href={variationHref(recipe.slug, variation.slug)}
+                className="underline-offset-4 hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {isFa ? variation.name_fa : variation.name_en} · {modeName}
+              </Link>
             </p>
           </div>
         </div>
@@ -757,7 +762,8 @@ export function PrepPanel({
                     ? formatAmount(row.scaled)
                     : formatConvertedAmount(converted.amount, converted.unit);
                   const amount = numberText(shownAmount, isFa);
-                  const shownUnit = !converted ? row.displayUnit : (isFa ? UNITS[converted.unit].fa : UNITS[converted.unit].en);
+                  const rawUnit = isFa && isUnitKey(row.displayUnit) ? UNITS[row.displayUnit].fa : row.displayUnit;
+                  const shownUnit = !converted ? rawUnit : (isFa ? UNITS[converted.unit].fa : UNITS[converted.unit].en);
                   return (
                     <li key={row.ingredient + "-" + index}>
                       <button
@@ -765,14 +771,24 @@ export function PrepPanel({
                         onClick={() => onToggle(index)}
                         aria-pressed={on}
                         className={cn(
-                          "group flex min-h-14 w-full items-center gap-3 border-2 border-ink px-3 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2",
-                          on ? "bg-[var(--vertical-primary)]/15" : "bg-surface hover:bg-surface-dim",
+                          "group flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-base border-2 px-3 py-2.5 text-start transition-all duration-[var(--dur-key)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2",
+                          on
+                            ? "translate-x-[var(--byte-press-sm-x)] translate-y-[var(--byte-press-sm-y)] border-border/55 bg-surface-dim/85 text-ink-soft shadow-none hover:bg-surface-dim"
+                            : "border-border bg-surface text-ink shadow-hard-sm hover:bg-cream active:translate-x-[var(--byte-press-sm-x)] active:translate-y-[var(--byte-press-sm-y)] active:shadow-none",
                         )}
                       >
-                        <span aria-hidden className={cn("flex size-7 shrink-0 items-center justify-center border-2 border-ink", on ? "bg-ink text-cream" : "bg-cream text-ink")}>
-                          {on && <Check size={16} aria-hidden />}
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "flex size-7 shrink-0 items-center justify-center rounded-base border-2 border-border transition-colors duration-[var(--dur-key)]",
+                            on
+                              ? "checklist-box-pop bg-mustard text-ink-on-accent shadow-none"
+                              : "bg-cream text-ink shadow-hard-xs group-hover:bg-mustard/25",
+                          )}
+                        >
+                          <Check size={16} strokeWidth={3} className={cn("transition-transform duration-[var(--dur-key)] ease-out", on ? "scale-100 opacity-100" : "scale-50 opacity-0")} aria-hidden />
                         </span>
-                        <span dir="auto" className={cn("min-w-0 flex-1 font-body text-base", on && "line-through decoration-2 decoration-ink-soft")}>{name}</span>
+                        <span dir="auto" className={cn("min-w-0 flex-1 font-body text-base", on && "text-ink-soft line-through decoration-2 decoration-ink-soft/75")}>{name}</span>
                         <span dir="ltr" className="shrink-0 font-mono text-sm font-bold text-ink-soft">
                           {converted?.approximate && <span aria-label={isFa ? "تقریبی" : "approximate"}>≈ </span>}
                           {amount} {shownUnit}
@@ -947,7 +963,7 @@ function CookStep({
             aria-valuemin={1}
             aria-valuemax={Math.max(1, total)}
             aria-valuenow={index + 1}
-            className="h-2 overflow-hidden border border-ink bg-surface-dim"
+            className="h-2.5 overflow-hidden rounded-base border-2 border-border bg-surface-dim"
           >
           <div className="h-full bg-ink transition-[width] duration-200" style={{ width: ((index + 1) / Math.max(1, total)) * 100 + "%" }} />
           </div>
@@ -974,6 +990,8 @@ function CookStep({
             <img
               src={step.image}
               alt=""
+              width={800}
+              height={600}
               className="max-h-[min(42vh,30rem)] w-full border-2 border-ink bg-surface object-contain object-center sm:object-cover"
             />
           )}
@@ -1018,7 +1036,7 @@ function StepNavigation({
       <button
         type="button"
         onClick={onCompleteAll}
-        className={cn(buttonBase, "col-span-2 min-h-11 bg-mustard text-ink shadow-hard-xs active:translate-y-0.5")}
+        className={cn(buttonBase, "pressable-sm col-span-2 min-h-11 bg-mustard text-ink-on-accent shadow-hard-xs")}
       >
         <CheckCheck size={17} aria-hidden />
         {isFa ? "همهٔ مراحل را انجام دادم" : "I completed all steps"}

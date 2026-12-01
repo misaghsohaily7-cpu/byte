@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { buildPreviewSnapshot } from "@/data";
 import { ContentProvider } from "@/data/client";
@@ -24,15 +25,18 @@ import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
  */
 export const dynamic = "force-dynamic";
 
+const readPreviewViewer = cache(resolvePreviewViewer);
+const readPreviewSnapshot = cache(buildPreviewSnapshot);
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const viewer = await resolvePreviewViewer(slug);
+  const viewer = await readPreviewViewer(slug);
   if (viewer.access !== "allow") return { title: "پیش‌نمایش", robots: { index: false, follow: false } };
-  const preview = await buildPreviewSnapshot(slug);
+  const preview = await readPreviewSnapshot(slug);
   return {
     title: preview ? `پیش‌نمایش — ${preview.draft.title_fa}` : "پیش‌نمایش",
     robots: { index: false, follow: false },
@@ -46,7 +50,7 @@ export default async function RecipePreviewPage({
 }) {
   const { slug } = await params;
 
-  const viewer = await resolvePreviewViewer(slug);
+  const viewer = await readPreviewViewer(slug);
   if (viewer.access === "login") {
     redirect(`/admin/login?next=${encodeURIComponent(previewRecipeHref(slug))}`);
   }
@@ -55,11 +59,12 @@ export default async function RecipePreviewPage({
     return <AdminForbidden page="preview" role={viewer.role} />;
   }
 
-  const preview = await buildPreviewSnapshot(slug);
-  if (!preview) notFound();
-
   /* UI5 — draft-tolerant calories so the card renders pre-publish too */
-  const computedNutrition = await getRecipePreviewNutrition(slug);
+  const [preview, computedNutrition] = await Promise.all([
+    readPreviewSnapshot(slug),
+    getRecipePreviewNutrition(slug),
+  ]);
+  if (!preview) notFound();
 
   return (
     <ContentProvider content={preview.snapshot}>

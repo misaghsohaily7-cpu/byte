@@ -16,6 +16,7 @@ import { AuthorBadge } from "@/components/public/author-badge";
  */
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Calculator, CheckCheck, CookingPot, Copy, Heart, Printer, RotateCcw } from "lucide-react";
@@ -25,14 +26,24 @@ import { useFavorites } from "@/context/favorites-context";
 import { UI, formulaHydration, formulaTotalG, itemGrams, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageSection } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { StepChecklistRow, StepSequenceConnector } from "@/components/retro/step-checklist-row";
-import { CommentsSection } from "@/components/retro/comments-section";
 import { LockedBlock } from "@/components/retro/locked-block";
 import { SpecBadge } from "@/components/retro/spec-badge";
-import { RecipeRichContent } from "@/components/retro/recipe-rich-content";
-import { RecipeRelatedSections } from "@/components/recipe/recipe-related-sections";
+
+const CommentsSection = dynamic(() =>
+  import("@/components/retro/comments-section").then((m) => m.CommentsSection),
+);
+const RecipeRichContent = dynamic(() =>
+  import("@/components/retro/recipe-rich-content").then((m) => m.RecipeRichContent),
+);
+const RecipeRelatedSections = dynamic(() =>
+  import("@/components/recipe/recipe-related-sections").then((m) => m.RecipeRelatedSections),
+);
 import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { useIngredientProgress, useStepProgress } from "@/hooks/use-step-progress";
@@ -135,15 +146,15 @@ function ProgressMeter({ done, total, complete, label, valueText }: { done: numb
       aria-valuenow={done}
       aria-valuetext={valueText}
       aria-label={label}
-      className="flex gap-0.5"
+      className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-cream px-1.5 py-1 shadow-hard-xs"
     >
       {Array.from({ length: total }, (_, i) => (
         <span
           key={i}
           aria-hidden
           className={cn(
-            "h-3 w-3 border border-ink transition-colors duration-150",
-            i < done ? (complete ? "bg-leaf" : "bg-brand") : "bg-cream",
+            "h-2.5 w-3 rounded-[2px] border border-border transition-colors duration-[var(--dur-key)]",
+            i < done ? (complete ? "bg-leaf-deep" : "bg-mustard") : "bg-surface",
           )}
         />
       ))}
@@ -229,9 +240,9 @@ export function VariationScreen({
         <PixelCrumb size={120} />
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_VARIATION</p>
-        <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+        <Button asChild className="mt-8 text-xs">
           <Link href={slug ? `/recipes/${slug}` : "/recipes"}>{t(familyUi, "back_all")}</Link>
-        </RetroButton>
+        </Button>
       </div>
     );
   }
@@ -244,9 +255,9 @@ export function VariationScreen({
           { label: isFa ? recipe.title_fa : recipe.title_en, to: `/recipes/${recipe.slug}` },
           { label: isFa ? variation.name_fa : variation.name_en },
         ]} />
-        <main className="flex flex-1 items-center justify-center bg-cream px-4 py-16">
+        <div className="flex flex-1 items-center justify-center bg-cream px-4 py-16">
           <AccessPaywall level={variation.access_level ?? recipe.access_level ?? "club"} isFa={isFa} />
-        </main>
+        </div>
       </div>
     );
   }
@@ -360,11 +371,11 @@ export function VariationScreen({
       <div className="hidden border-b-2 border-ink px-6 py-4 print:block">
         <div className="flex items-baseline justify-between gap-4">
           <ByteWordmark className="font-display text-xl font-black tracking-tight" />
-          <p dir="ltr" className="font-mono text-[9pt] text-neutral-500">
+          <p dir="ltr" className="font-mono text-[9pt] text-ink-soft">
             byte.food/recipes/{recipe.slug}/{variation.slug}
           </p>
         </div>
-        <p className="mt-1 font-mono text-[8pt] uppercase tracking-widest text-neutral-500">
+        <p className="mt-1 font-mono text-[8pt] uppercase tracking-widest text-ink-soft">
           {isFa ? recipe.title_fa : recipe.title_en} — {isFa ? variation.name_fa : variation.name_en} ·{" "}
           {new Date().toLocaleDateString(isFa ? "fa-IR" : "en-US")}
           {scale !== 1 ? ` · ×${scale} BATCH` : ""}
@@ -379,29 +390,21 @@ export function VariationScreen({
       />
 
       {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
+      <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_300px] md:py-14">
           <div className="min-w-0">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
               {ui.kicker}
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
-                  color.chip,
-                )}
-              >
+              <Badge className={cn("gap-1.5", color.chip)}>
                 {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
-              </span>
-              {hasFermentationDetails && <span
-                className={cn(
-                  "border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
-                  variation.fermentation.type === "cold" ? "bg-leaf-deep text-surface" : "bg-mustard text-ink-on-accent",
-                )}
+              </Badge>
+              {hasFermentationDetails && <Badge
+                variant={variation.fermentation.type === "cold" ? "solidLeaf" : "mustard"}
               >
                 {fermentLabel}
-              </span>}
+              </Badge>}
             </div>
 
             <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
@@ -437,31 +440,30 @@ export function VariationScreen({
             </div>}
 
             <div className="no-print mt-7 flex flex-wrap items-center gap-4">
-              <RetroButton asChild tone="primary" className="font-mono text-xs">
+              <Button asChild className="text-xs">
                 <Link href={guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))}>
                   <CookingPot className="h-4 w-4" aria-hidden />
                   {guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)}
                 </Link>
-              </RetroButton>
-              <RetroButton
-                tone={saved ? "mustard" : "secondary"}
+              </Button>
+              <Button
+                variant={saved ? "mustard" : "outline"}
                 onClick={(event) => onSave(event.currentTarget)}
                 aria-pressed={saved}
                 aria-label={t(familyUi, "save_aria")}
-                className="font-mono text-xs"
+                className="text-xs"
               >
                 <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
                 {saved ? t(familyUi, "saved") : t(familyUi, "save")}
-              </RetroButton>
-              <RetroButton
-                tone="primary"
+              </Button>
+              <Button
                 onClick={() => window.print()}
                 aria-label={t(ui, "print_aria")}
-                className="font-mono text-xs"
+                className="text-xs"
               >
                 <Printer className="h-4 w-4" aria-hidden />
                 {t(ui, "print")}
-              </RetroButton>
+              </Button>
             </div>
           </div>
 
@@ -494,7 +496,7 @@ export function VariationScreen({
                     <span
                       key={i}
                       className={cn(
-                        "h-3 w-3 border border-ink",
+                        "h-3 w-3 rounded-[2px] border-2 border-border",
                         i < Math.round(hydration / 10) ? "bg-brand" : "bg-cream",
                       )}
                     />
@@ -504,15 +506,14 @@ export function VariationScreen({
               }</>}
 
             <p dir={isFa ? "rtl" : "ltr"} className={cn("break-words text-start text-xs leading-6 text-ink-soft", hasFermentationDetails && "mt-3 border-t-2 border-line pt-3")}>
-              {t(familyUi, "source_label")}: <bdi dir="auto" className="[overflow-wrap:anywhere]">{variation.source}</bdi>
+              {t(familyUi, "source_label")}: <bdi dir="auto" data-number-locale="latin" className="[overflow-wrap:anywhere]">{variation.source}</bdi>
             </p>
           </aside>
         </div>
       </section>
 
       {/* ---------------- INGREDIENTS + FULL FORMULA ---------------- */}
-      {showFormulaCalculator ? <section aria-label={t(ui, "formula_title")} className="border-b-2 border-ink bg-surface-dim">
-        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_280px] md:py-14">
+      {showFormulaCalculator ? <PageSection tone="dim" ariaLabel={t(ui, "formula_title")} containerClassName="grid gap-8 md:grid-cols-[1fr_280px]">
           <div className="min-w-0">
             
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -540,23 +541,20 @@ export function VariationScreen({
                 </div>
               </>
             ) : (
-              <div className="no-print mt-6 flex flex-wrap items-center gap-3 surface-raised-sm px-4 py-3">
+              <Surface variant="raised-sm" className="no-print mt-6 flex flex-wrap items-center gap-3 px-4 py-3">
                 {measureMode === "standard" ? (
-                  <span
-                    dir="ltr"
-                    className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[11px] font-bold uppercase"
-                  >
+                  <Badge dir="ltr" variant="outline" className="bg-cream text-[11px]">
                     Σ {standardWeightText} {isFa ? "گرم" : "G"}
-                  </span>
+                  </Badge>
                 ) : (
-                  <span className="border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[11px] font-bold uppercase">
+                  <Badge variant="mustard" className="text-[11px]">
                     {variation.ratio_label ?? (isFa ? "پارت" : "PARTS")}
-                  </span>
+                  </Badge>
                 )}
-              </div>
+              </Surface>
             )}
 
-            <div className="mt-6 border-2 border-ink bg-surface p-4 sm:p-5">
+            <Surface variant="flat" className="mt-6 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line pb-3">
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm font-bold">{isFa ? "مواد آماده" : "INGREDIENTS READY"}</span>
@@ -566,18 +564,22 @@ export function VariationScreen({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} label={isFa ? "آمادگی مواد لازم" : "Ingredient readiness"} valueText={isFa ? `${ingredientsProgress.done} از ${ingredientsProgress.total} ماده` : `${ingredientsProgress.done} of ${ingredientsProgress.total} ingredients`} />
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="mustard"
                     onClick={() => ingredientsProgress.setAll(true)}
                     disabled={ingredientsComplete || ingredientsProgress.total === 0}
                     aria-pressed={ingredientsComplete}
-                    className="no-print inline-flex min-h-9 items-center justify-center gap-1.5 border-2 border-ink bg-mustard px-2.5 text-xs font-bold text-ink shadow-hard-xs transition-transform active:translate-y-0.5 disabled:cursor-default disabled:opacity-70"
+                    className="no-print min-h-11 font-body text-xs font-bold normal-case tracking-normal sm:min-h-10"
                   >
                     <CheckCheck className="h-4 w-4" aria-hidden />
                     {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="icon"
+                    variant="outline"
                     onClick={ingredientsProgress.reset}
                     disabled={ingredientsProgress.done === 0}
                     aria-hidden={ingredientsProgress.done === 0}
@@ -585,12 +587,12 @@ export function VariationScreen({
                     aria-label={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
                     title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
                     className={cn(
-                      "no-print inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep",
+                      "no-print h-11 w-11 shrink-0 bg-cream text-ink hover:bg-mustard sm:h-10 sm:w-10",
                       ingredientsProgress.done === 0 && "invisible",
                     )}
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden />
-                  </button>
+                  </Button>
                 </div>
               </div>
               {measureMode !== "ratio" && <div className="mt-4 border-t border-line pt-3">
@@ -624,7 +626,7 @@ export function VariationScreen({
                   );
                 })}
               </ol>
-            </div>
+            </Surface>
           </div>
 
           {/* formula notes panel — UQM: HYD/SALT + dough-calc are baker's
@@ -657,42 +659,41 @@ export function VariationScreen({
                 <p className="border-t-2 border-line pt-3 font-mono text-[10px] leading-5 text-ink-soft">
                   ■ {t(ui, "flour_note")}
                 </p>
-                <RetroButton
-                  tone="mustard"
+                <Button
+                  variant="mustard"
+                  size="sm"
                   onClick={onCopyFormula}
                   aria-label={t(ui, "copy_formula_aria")}
-                  className="w-full font-mono text-[11px]"
+                  className="w-full text-[11px]"
                 >
                   <Copy className="h-3.5 w-3.5" aria-hidden />
                   {t(ui, "copy_formula")}
-                </RetroButton>
+                </Button>
                 {/* DOUGH.CALC deep link — this exact formula, preloaded */}
-                <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
+                <Button asChild variant="outline" size="sm" className="w-full text-[11px]">
                   <Link
-                    href={`/tools/dough?v=${recipe.slug}/${variation.slug}`}
+                    href={`/tools/bread-scaler?recipe=${encodeURIComponent(recipe.slug)}&variation=${encodeURIComponent(variation.slug)}`}
                     aria-label={t(ui, "calc_aria")}
                   >
                     <Calculator className="h-3.5 w-3.5" aria-hidden />
                     {t(ui, "calc_btn")}
                   </Link>
-                </RetroButton>
+                </Button>
               </>
             )}
-            <RetroButton asChild tone="secondary" className="w-full font-mono text-[11px]">
+            <Button asChild variant="outline" size="sm" className="w-full text-[11px]">
               <Link href={`/recipes/${recipe.slug}`}>
                 {t(ui, "back_family")}
                 <Arrow className="h-3.5 w-3.5" aria-hidden />
               </Link>
-            </RetroButton>
+            </Button>
           </aside>
-        </div>
-      </section> : formula.items.length > 0 ? (
-        <section aria-label={isFa ? "مواد لازم" : "Ingredients"} className="border-b-2 border-ink bg-surface-dim">
-          <div className="mx-auto w-full max-w-4xl px-4 py-10 sm:px-6 md:py-14">
+      </PageSection> : formula.items.length > 0 ? (
+        <PageSection tone="dim" maxWidth="4xl" ariaLabel={isFa ? "مواد لازم" : "Ingredients"}>
             <h2 className="font-display text-2xl font-bold sm:text-3xl">
               {isFa ? "مواد لازم" : "Ingredients"}
             </h2>
-            <div className="mt-6 border-2 border-ink bg-surface p-4 sm:p-5">
+            <Surface variant="flat" className="mt-6 p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-line pb-3">
                 <div className="flex items-baseline gap-2">
                   <span className="text-sm font-bold">{isFa ? "مواد آماده" : "INGREDIENTS READY"}</span>
@@ -702,18 +703,22 @@ export function VariationScreen({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <ProgressMeter done={ingredientsProgress.done} total={ingredientsProgress.total} complete={ingredientsComplete} label={isFa ? "آمادگی مواد لازم" : "Ingredient readiness"} valueText={isFa ? `${ingredientsProgress.done} از ${ingredientsProgress.total} ماده` : `${ingredientsProgress.done} of ${ingredientsProgress.total} ingredients`} />
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="mustard"
                     onClick={() => ingredientsProgress.setAll(true)}
                     disabled={ingredientsComplete || ingredientsProgress.total === 0}
                     aria-pressed={ingredientsComplete}
-                    className="no-print inline-flex min-h-9 items-center justify-center gap-1.5 border-2 border-ink bg-mustard px-2.5 text-xs font-bold text-ink shadow-hard-xs transition-transform active:translate-y-0.5 disabled:cursor-default disabled:opacity-70"
+                    className="no-print min-h-11 font-body text-xs font-bold normal-case tracking-normal sm:min-h-10"
                   >
                     <CheckCheck className="h-4 w-4" aria-hidden />
                     {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="icon"
+                    variant="outline"
                     onClick={ingredientsProgress.reset}
                     disabled={ingredientsProgress.done === 0}
                     aria-hidden={ingredientsProgress.done === 0}
@@ -721,12 +726,12 @@ export function VariationScreen({
                     aria-label={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
                     title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
                     className={cn(
-                      "no-print inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep",
+                      "no-print h-11 w-11 shrink-0 bg-cream text-ink hover:bg-mustard sm:h-10 sm:w-10",
                       ingredientsProgress.done === 0 && "invisible",
                     )}
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden />
-                  </button>
+                  </Button>
                 </div>
               </div>
               {measureMode !== "ratio" && <div className="mt-4 border-t border-line pt-3">
@@ -751,14 +756,12 @@ export function VariationScreen({
                 );
               })}
               </ol>
-            </div>
-          </div>
-        </section>
+            </Surface>
+        </PageSection>
       ) : null}
 
       {/* ---------------- METHOD timeline ---------------- */}
-      <section aria-label={t(ui, "method_title")} className="border-b-2 border-ink bg-surface">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
+      <PageSection tone="surface" ariaLabel={t(ui, "method_title")}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -770,7 +773,7 @@ export function VariationScreen({
             </div>
 
             {/* live progress meter */}
-            <div className="flex flex-col items-start gap-1.5 border-2 border-ink bg-cream px-4 py-3 shadow-hard-sm sm:items-end">
+            <Surface variant="raised-sm" className="flex flex-col items-start gap-1.5 bg-cream px-4 py-3 sm:items-end">
               <div className="flex items-baseline gap-2">
                 <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                   {t(ui, "step_label")}
@@ -781,18 +784,22 @@ export function VariationScreen({
               </div>
               <ProgressMeter done={steps.done} total={steps.total} complete={checklistComplete} label={isFa ? "پیشرفت مراحل اجرا" : "Method progress"} valueText={isFa ? `${steps.done} از ${steps.total} مرحله` : `${steps.done} of ${steps.total} steps`} />
               <div className="flex flex-wrap items-center gap-2">
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant="mustard"
                   onClick={() => steps.setAll(true)}
                   disabled={checklistComplete || steps.total === 0}
                   aria-pressed={checklistComplete}
-                  className="no-print inline-flex min-h-9 items-center justify-center gap-1.5 border-2 border-ink bg-mustard px-2.5 text-xs font-bold text-ink shadow-hard-xs transition-transform active:translate-y-0.5 disabled:cursor-default disabled:opacity-70"
+                  className="no-print min-h-11 font-body text-xs font-bold normal-case tracking-normal sm:min-h-10"
                 >
                   <CheckCheck className="h-4 w-4" aria-hidden />
                   {isFa ? "همهٔ مراحل را انجام دادم" : "I completed all steps"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="icon"
+                  variant="outline"
                   onClick={steps.reset}
                   disabled={steps.done === 0}
                   aria-hidden={steps.done === 0}
@@ -800,14 +807,14 @@ export function VariationScreen({
                   aria-label={isFa ? "بازنشانی مراحل" : "Reset steps"}
                   title={isFa ? "بازنشانی مراحل" : "Reset steps"}
                   className={cn(
-                    "no-print inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ink bg-cream text-ink shadow-hard-sm transition-colors hover:bg-mustard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep",
+                    "no-print h-11 w-11 shrink-0 bg-cream text-ink hover:bg-mustard sm:h-10 sm:w-10",
                     steps.done === 0 && "invisible",
                   )}
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden />
-                </button>
+                </Button>
               </div>
-            </div>
+            </Surface>
           </div>
 
           <ol className="mt-10 space-y-0">
@@ -846,8 +853,7 @@ export function VariationScreen({
               );
             })}
           </ol>
-        </div>
-      </section>
+      </PageSection>
 
       {/* ---------------- T1 rich content (each section hides when empty) ----------------
           Shared family-level blocks: time chips, video, why-works, safety,
@@ -862,7 +868,7 @@ export function VariationScreen({
           recipe.care ||
           (recipe.schedule && recipe.schedule.length > 0) ||
           (recipe.faq && recipe.faq.length > 0)) && (
-          <section aria-label="rich content" className="border-b-2 border-ink bg-cream">
+          <section aria-label="rich content" className="border-b-2 border-border bg-cream">
             <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
               <RecipeRichContent recipe={recipe} />
             </div>
@@ -876,7 +882,7 @@ export function VariationScreen({
       {(variation.pro_notes || variation.pro_notes_locked) && (
         <section
           aria-label={proNotesTitle}
-          className="border-b-2 border-ink bg-surface-dim"
+          className="border-b-2 border-border bg-surface-dim"
         >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
@@ -888,9 +894,9 @@ export function VariationScreen({
 
             {variation.pro_notes ? (
               <div className="mt-8 max-w-3xl surface-raised-sm p-5 sm:p-6">
-                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
+                <Badge variant="mustard" size="xs" dir="ltr" className="font-pixel text-[9px] leading-normal">
                   STUDIO
-                </span>
+                </Badge>
                 <p className="mt-4 whitespace-pre-line leading-8 text-ink">
                   {isFa
                     ? variation.pro_notes.fa ?? variation.pro_notes.en

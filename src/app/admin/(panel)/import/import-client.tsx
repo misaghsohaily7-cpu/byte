@@ -3,7 +3,11 @@
 import { useCallback, useRef, useState } from "react";
 import { CheckCircle2, FileJson, LoaderCircle, TriangleAlert, Upload, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { cn } from "@/lib/utils";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
@@ -110,42 +114,35 @@ export function ImportClient() {
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Import JSON</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          local AI pipeline → site · shape = the JSON-era seed contract · slug conflicts skip
-        </p>
-      </div>
+    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+      <AdminPageHeader
+        title="Import JSON"
+        subtitle="local AI pipeline → site · shape = the JSON-era seed contract · slug conflicts skip"
+      />
 
       {/* type selector */}
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Import type">
-        {ZONES.map((z) => (
-          <button
-            key={z.type}
-            type="button"
-            role="tab"
-            aria-selected={type === z.type}
-            onClick={() => {
-              setType(z.type);
-              setRows(null);
-              setResults(null);
-              setPreviewPage(1);
-              setSummary(null);
-              setFilename("");
-            }}
-            className={cn(
-              "pressable-sm min-h-[38px] border-2 px-3 font-mono text-[10px] font-bold uppercase tracking-widest",
-              type === z.type ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
-            )}
-          >
-            {z.label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        value={type}
+        onValueChange={(value) => {
+          setType(value as ImportType);
+          setRows(null);
+          setResults(null);
+          setPreviewPage(1);
+          setSummary(null);
+          setFilename("");
+        }}
+      >
+        <TabsList aria-label="Import type" className="flex-wrap">
+          {ZONES.map((z) => (
+            <TabsTrigger key={z.type} value={z.type} className="font-mono text-[10px] uppercase tracking-widest">
+              {z.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {/* drop zone */}
-      <div className="surface-raised border-dashed p-6 text-center">
+      <Surface variant="raised" className="border-dashed p-6 text-center">
         <FileJson className="mx-auto mb-2 h-7 w-7 text-ink-soft" aria-hidden />
         <p className="font-mono text-xs text-ink-soft">
           {ZONES.find((z) => z.type === type)?.hint} · max 200 rows
@@ -162,44 +159,49 @@ export function ImportClient() {
           }}
         />
         <Button
+          type="button"
+          variant="ink"
+          size="sm"
           onClick={() => fileRef.current?.click()}
-          className="mt-3 min-h-[38px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm"
+          className="mt-3 gap-1.5 font-mono text-[10px] uppercase tracking-widest"
         >
-          <Upload className="mr-1 inline h-3.5 w-3.5" /> Choose JSON file
+          <Upload className="h-3.5 w-3.5" aria-hidden /> Choose JSON file
         </Button>
         {filename && (
           <p className="mt-2 font-mono text-[10px] text-leaf-deep">
             loaded: {filename} ({toFaDigits(rows?.length ?? 0)} rows)
           </p>
         )}
-      </div>
+      </Surface>
 
       {/* dry-run trigger */}
       {rows && !results && !summary && (
         <Button
+          type="button"
+          size="lg"
           onClick={() => void dryRun()}
           disabled={busy === "dry"}
-          className="min-h-[40px] w-full border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
+          className="w-full gap-2 font-mono text-[11px] uppercase tracking-widest"
         >
-          {busy === "dry" ? <LoaderCircle className="mr-1 inline h-4 w-4 animate-spin" aria-hidden /> : <CheckCircle2 className="mr-1 inline h-4 w-4" aria-hidden />}
+          {busy === "dry" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <CheckCircle2 className="h-4 w-4" aria-hidden />}
           Validate (dry-run)
         </Button>
       )}
 
       {/* preview with per-entity summary header */}
       {results && (
-        <div className="space-y-3 surface-raised">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink px-4 py-3">
+        <Surface variant="raised" className="space-y-3 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-border px-4 py-3">
             <p dir="rtl" className="font-mono text-sm font-bold">
               <span className="text-leaf-deep">{readyFa} آماده</span>
               <span className="mx-1 text-ink-soft">·</span>
               <span className={cn(errors > 0 ? "text-brand-deep" : "text-ink-soft")}>{errorsFa} خطا</span>
             </p>
-            <span className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+            <Badge variant="muted" size="xs" className="font-mono uppercase tracking-wider">
               {type} · {filename}
-            </span>
+            </Badge>
           </div>
-          <AdminListPagination page={previewPage} pageSize={previewPageSize} total={results.length} onPageChange={setPreviewPage} onPageSizeChange={(size) => { setPreviewPage(1); setPreviewPageSize(size); }} />
+          <AdminListPagination page={previewPage} pageSize={previewPageSize} total={results.length} onPageChange={setPreviewPage} onPageSizeChange={(size) => { setPreviewPage(1); setPreviewPageSize(size); }} className="px-4" />
           <ul className="divide-y divide-line">
             {sliceAdminPage(results, previewPage, previewPageSize).map((r) => (
               <li key={r.index} className="flex items-start gap-2 px-4 py-2">
@@ -215,17 +217,18 @@ export function ImportClient() {
               </li>
             ))}
           </ul>
-          <AdminListPagination page={previewPage} pageSize={previewPageSize} total={results.length} onPageChange={setPreviewPage} onPageSizeChange={(size) => { setPreviewPage(1); setPreviewPageSize(size); }} />
-          <div className="flex flex-wrap gap-2 border-t-2 border-ink p-3">
+          <AdminListPagination page={previewPage} pageSize={previewPageSize} total={results.length} onPageChange={setPreviewPage} onPageSizeChange={(size) => { setPreviewPage(1); setPreviewPageSize(size); }} className="px-4" />
+          <div className="flex flex-wrap gap-2 border-t-2 border-border p-3">
             <Button
+              type="button"
               onClick={() => void commit()}
               disabled={busy === "commit" || ready === 0}
-              className="min-h-[40px] flex-1 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="flex-1 gap-2 font-mono text-[11px] uppercase tracking-widest"
             >
-              {busy === "commit" ? <LoaderCircle className="mr-1 inline h-4 w-4 animate-spin" aria-hidden /> : <Upload className="mr-1 inline h-4 w-4" aria-hidden />}
+              {busy === "commit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />}
               Confirm import ({ready} ready)
             </Button>
-            <Button variant="outline" onClick={() => { setResults(null); setRows(null); setFilename(""); }} className="min-h-[40px] surface-raised-sm font-mono text-[11px] uppercase">
+            <Button type="button" variant="outline" onClick={() => { setResults(null); setRows(null); setFilename(""); }} className="font-mono text-[11px] uppercase">
               Cancel
             </Button>
           </div>
@@ -235,18 +238,18 @@ export function ImportClient() {
               error rows are IGNORED — only the ready rows insert.
             </p>
           )}
-        </div>
+        </Surface>
       )}
 
       {/* commit result */}
       {summary && (
-        <div className="flex items-center gap-3 border-2 border-leaf-deep bg-leaf/10 p-4 shadow-hard">
+        <Surface variant="flat" className="flex items-center gap-3 border-leaf-deep bg-leaf/10 p-4">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-leaf-deep" aria-hidden />
           <p dir="rtl" className="font-mono text-sm font-bold text-leaf-deep">
             {toFaDigits(summary.created)} ایجاد شد · {toFaDigits(summary.updated ?? 0)} اصلاح شد · {toFaDigits(summary.skipped)} رد شد
             {summary.failed ? ` · ${toFaDigits(summary.failed)} خطا` : ""}
           </p>
-        </div>
+        </Surface>
       )}
     </div>
   );

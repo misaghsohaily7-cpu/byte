@@ -1,7 +1,7 @@
 /**
- * hygiene.test.ts (D2) — static checks: dead ui primitives removed, no raw
- * hex in component classNames, Persian prose uses .body-fa, dark prose uses
- * the muted-on-dark token, and the Bronze chip is token-driven.
+ * hygiene.test.ts (D2) — static checks: full Neobrutalism UI primitives present,
+ * no raw hex in component classNames, Persian prose uses .body-fa, dark prose
+ * uses the muted-on-dark token, and the Bronze chip is token-driven.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -21,40 +21,67 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-describe("D2 — dead shadcn primitives removed", () => {
-  const deleted = [
+describe("D2 — complete Neobrutalism UI primitive registry", () => {
+  const primitives = [
     "accordion",
+    "alert",
+    "alert-dialog",
     "aspect-ratio",
     "avatar",
+    "badge",
     "breadcrumb",
+    "button",
+    "button-group",
+    "calendar",
     "card",
+    "carousel",
+    "checkbox",
     "collapsible",
+    "combobox",
+    "command",
     "context-menu",
+    "data-table",
+    "date-picker",
+    "dialog",
+    "drawer",
+    "dropdown-menu",
+    "form",
     "hover-card",
+    "image-card",
+    "input",
+    "input-otp",
+    "label",
+    "marquee",
     "menubar",
+    "native-select",
     "navigation-menu",
     "pagination",
+    "popover",
     "progress",
     "radio-group",
+    "resizable",
     "scroll-area",
-    "sidebar",
-    "slider",
-    "toggle-group",
+    "select",
     "separator",
+    "sheet",
+    "sidebar",
     "skeleton",
-    "tooltip",
+    "slider",
+    "sonner",
+    "surface",
+    "switch",
+    "table",
+    "tabs",
+    "textarea",
+    "toast",
+    "toaster",
     "toggle",
+    "toggle-group",
+    "tooltip",
   ];
-  it("7. zero-import ui files are gone and no source imports them", () => {
-    for (const name of deleted) {
-      expect(fs.existsSync(path.join(ROOT, "src/components/ui", `${name}.tsx`))).toBe(false);
-    }
-    const src = walk("src");
-    for (const file of src) {
-      const text = fs.readFileSync(path.join(ROOT, file), "utf8");
-      for (const name of deleted) {
-        expect(text.includes(`@/components/ui/${name}"`)).toBe(false);
-      }
+  it("all documented Neobrutalism primitives are present in src/components/ui", () => {
+    for (const name of primitives) {
+      expect(fs.existsSync(path.join(ROOT, "src/components/ui", `${name}.tsx`))).toBe(true);
     }
   });
 });

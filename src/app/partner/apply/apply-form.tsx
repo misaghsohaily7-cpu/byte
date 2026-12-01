@@ -117,7 +117,7 @@ export function PartnerApplyForm({ userName, verticals }: { userName: string; ve
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-10" dir="ltr">
+    <main className="mx-auto w-full max-w-2xl px-4 py-10" dir="ltr">
       
       <h1 className="mt-1 font-display text-3xl font-bold">
         همکاری با بایت <span className="font-mono text-sm uppercase tracking-widest text-ink-soft">· partner application</span>
@@ -285,6 +285,6 @@ export function PartnerApplyForm({ userName, verticals }: { userName: string; ve
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "ارسال درخواست · Submit application"}
         </Button>
       </form>
-    </div>
+    </main>
   );
 }

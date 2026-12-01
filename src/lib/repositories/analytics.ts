@@ -147,13 +147,12 @@ export async function getEntityTotalViews(
 export async function getCreatorTotalViews(creatorId: string): Promise<number> {
   const now = new Date();
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const recipes = await db.recipe.findMany({ where: { authorId: creatorId }, select: { id: true } });
-  const ids = recipes.map((r) => r.id);
-
-  const [creatorDaily, creatorRaw] = await Promise.all([
+  const [recipes, creatorDaily, creatorRaw] = await Promise.all([
+    db.recipe.findMany({ where: { authorId: creatorId }, select: { id: true } }),
     db.pageViewDaily.aggregate({ where: { entityType: "creator", entityId: creatorId }, _sum: { views: true } }),
     db.pageView.count({ where: { entityType: "creator", entityId: creatorId, date: { gte: today } } }),
   ]);
+  const ids = recipes.map((r) => r.id);
 
   let recipeTotal = 0;
   if (ids.length) {

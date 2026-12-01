@@ -14,6 +14,7 @@
  */
 import { z } from "zod";
 import { itemGrams } from "@/data/shared";
+import { isUnitKey, UNITS } from "@/lib/units";
 
 /* ------------------------------------------------------------------ */
 /* Serialization (Rail 2 — JSON-LD XSS hardening)                      */
@@ -99,12 +100,17 @@ function joinBase(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, "");
 }
 
-export function recipeImageUrls(imageSrc: string, baseUrl: string): string[] {
+export function recipeImageUrls(imageSrc: string | null | undefined, baseUrl: string): string[] {
   const base = joinBase(baseUrl);
-  const src = imageSrc.startsWith("http") ? imageSrc : `${base}/${imageSrc.replace(/^\/+/, "")}`;
-  if (DIRECT_ONLY_RE.test(src)) return [src]; // honest fallback: never emit a dead optimizer URL
+  const raw = (imageSrc ?? "").trim();
+  if (!raw) return [`${base}/opengraph-image`];
+  const isRemote = /^https?:\/\//i.test(raw) && !raw.toLowerCase().startsWith(`${base.toLowerCase()}/`);
+  const src = /^https?:\/\//i.test(raw) ? raw : `${base}/${raw.replace(/^\/+/, "")}`;
+  // External remote URLs cannot pass through Next's optimizer without remotePatterns,
+  // and SVGs are refused by default — emit direct URLs cleanly so schema images never 400.
+  if (isRemote || DIRECT_ONLY_RE.test(src)) return [src];
   return RECIPE_IMAGE_SPECS.map(
-    (s) => `${base}/_next/image?url=${encodeURIComponent(imageSrc)}&w=${s.w}&q=${OPTIMIZER_Q}`,
+    (s) => `${base}/_next/image?url=${encodeURIComponent(raw)}&w=${s.w}&q=${OPTIMIZER_Q}`,
   );
 }
 
@@ -140,8 +146,10 @@ export const RecipeLdFamilySchema = z.object({
   title_en: z.string().min(1),
   description_fa: z.string().default(""),
   description_en: z.string().default(""),
-  /** storage path ("/img/x.svg") or absolute URL */
-  image: z.string().min(1),
+  /** storage path ("/img/x.svg"), absolute URL, or empty (falls back to OG card) */
+  image: z.string().nullish().default(""),
+  /** optional canonical path override (used on single-variation /recipes/:slug pages) */
+  pagePath: z.string().nullish(),
   authorName: z.string().nullish(),
   authorUsername: z.string().nullish(),
   authorSlug: z.string().nullish(),
@@ -205,7 +213,10 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
   const f = parsedFamily.data;
   const v = parsedVariation.data;
   const base = joinBase(baseUrl);
-  const pageUrl = `${base}/recipes/${f.slug}/${v.slug}`;
+  const resolvedPath = f.pagePath?.trim()
+    ? f.pagePath.startsWith("/") ? f.pagePath : `/${f.pagePath}`
+    : `/recipes/${f.slug}/${v.slug}`;
+  const pageUrl = `${base}${resolvedPath}`;
 
   // recipeYield: servings count when known, else the variation target string
   // (ASCII digits — JSON-LD is data; the mono/dir=G5 rule governs UI strings)
@@ -233,8 +244,18 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
 
   const recipeIngredient = v.formula.items.map((it) => {
     const name = lang === "fa" ? it.name_fa : it.name_en;
-    if (v.measure_mode === "standard") return `${it.bakers_pct} ${it.unit ?? "g"} ${name}`;
-    if (v.measure_mode === "ratio") return `${it.bakers_pct} ${it.unit ?? t(lang, "قسمت", "parts")} ${name}`;
+    if (v.measure_mode === "standard") {
+      const unitKey = it.unit ?? "g";
+      const unitLabel = lang === "fa" && isUnitKey(unitKey) ? UNITS[unitKey].fa : unitKey;
+      const qty = Number.isInteger(it.bakers_pct) ? it.bakers_pct : Number(it.bakers_pct.toFixed(2));
+      return `${qty} ${unitLabel} ${name}`;
+    }
+    if (v.measure_mode === "ratio") {
+      const rawUnit = it.unit ?? (lang === "fa" ? "part" : "parts");
+      const unitLabel = lang === "fa" && isUnitKey(rawUnit) ? UNITS[rawUnit].fa : rawUnit;
+      const qty = Number.isInteger(it.bakers_pct) ? it.bakers_pct : Number(it.bakers_pct.toFixed(2));
+      return `${qty} ${unitLabel} ${name}`;
+    }
     const grams = itemGrams(
       { target: v.formula.target, items: v.formula.items.map((i) => ({ ingredient: "", bakers_pct: i.bakers_pct })) },
       it.bakers_pct,
@@ -475,6 +496,27 @@ export function buildItemListJsonLd(
 }
 
 /**
+ * Organization identity for site-wide Knowledge Graph alignment.
+ */
+export function buildOrganizationJsonLd(baseUrl: string): JsonObject {
+  const base = joinBase(baseUrl);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${base}/#organization`,
+    name: "BYTE",
+    alternateName: "بایت — دیجیتال فود کالچر",
+    url: base,
+    logo: {
+      "@type": "ImageObject",
+      url: `${base}/brand/byte-icon-512.png`,
+      width: 512,
+      height: 512,
+    },
+  };
+}
+
+/**
  * WebSite + SearchAction for sitelinks search boxes — the site-wide
  * declaration (emitted once by <PublicShell>). `lang` picks the
  * alternateName locale; the search target is always the real /search route.
@@ -484,10 +526,12 @@ export function buildWebSiteJsonLd(baseUrl: string, lang: RecipeLdLang = "fa"): 
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": `${base}/#website`,
     name: "BYTE",
     alternateName: lang === "fa" ? "دیجیتال فود کالچر" : "Byte Digital Food Culture",
     url: base,
     inLanguage: ["fa", "en"],
+    publisher: { "@id": `${base}/#organization` },
     potentialAction: {
       "@type": "SearchAction",
       target: {
@@ -496,5 +540,54 @@ export function buildWebSiteJsonLd(baseUrl: string, lang: RecipeLdLang = "fa"): 
       },
       "query-input": "required name=search_term_string",
     },
+  };
+}
+
+export function buildWebApplicationJsonLd(input: {
+  name: string;
+  alternateName?: string;
+  description: string;
+  url: string;
+  baseUrl: string;
+  isFree?: boolean;
+}): JsonObject {
+  const base = joinBase(input.baseUrl);
+  const fullUrl = absoluteUrl(input.url, base);
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "@id": `${fullUrl}#app`,
+    name: input.name,
+    ...(input.alternateName?.trim() ? { alternateName: input.alternateName.trim() } : {}),
+    description: input.description,
+    url: fullUrl,
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: input.isFree !== false,
+    inLanguage: ["fa", "en"],
+    publisher: { "@id": `${base}/#organization` },
+  };
+}
+
+export function buildWebPageJsonLd(input: {
+  type?: "WebPage" | "AboutPage" | "ContactPage" | "CollectionPage";
+  name: string;
+  description: string;
+  url: string;
+  baseUrl: string;
+  mainEntity?: JsonObject | null;
+}): JsonObject {
+  const base = joinBase(input.baseUrl);
+  const fullUrl = absoluteUrl(input.url, base);
+  return {
+    "@context": "https://schema.org",
+    "@type": input.type ?? "WebPage",
+    "@id": `${fullUrl}#webpage`,
+    name: input.name,
+    description: input.description,
+    url: fullUrl,
+    inLanguage: ["fa", "en"],
+    isPartOf: { "@id": `${base}/#website` },
+    ...(input.mainEntity ? { mainEntity: input.mainEntity } : {}),
   };
 }

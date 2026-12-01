@@ -20,7 +20,10 @@ import { useSession } from "next-auth/react";
 import { UI } from "@/data/client";
 import { isValidNewPassword } from "@/lib/password-policy";
 import { safeLocalPath } from "@/lib/safe-local-path";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -222,7 +225,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
   if (status === "authenticated") {
     const needsUsername = session?.user.usernameRequired === true;
     return (
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-5 px-4 py-20 text-center sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-5 px-4 py-20 text-center sm:px-6">
         <AuthWindowChrome title="BYTE.ID.SYS" />
         <h1 className="font-display text-2xl font-bold sm:text-3xl">
           {t(c, needsUsername ? "username_required_title" : "account")}
@@ -230,26 +233,26 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
         <p className="max-w-[46ch] leading-7 text-ink-soft">
           {t(c, needsUsername ? "username_required_sub" : "login_sub")}
         </p>
-        <RetroButton asChild tone="primary" className="font-mono text-xs">
+        <Button asChild className="text-xs">
           <Link href={needsUsername ? `/account/complete-username?next=${encodeURIComponent(safeNext)}` : "/"}>
             <span className="inline-flex items-center gap-2">
               <House className="h-4 w-4" aria-hidden />
               {t(c, needsUsername ? "username_required_cta" : "account_home_cta")}
             </span>
           </Link>
-        </RetroButton>
-      </main>
+        </Button>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-10 sm:px-6 md:py-16">
-      <div className="grid w-full max-w-5xl overflow-hidden border-2 border-ink bg-cream shadow-hard-lg md:grid-cols-[minmax(17rem,0.85fr)_minmax(22rem,1.15fr)]">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-10 sm:px-6 md:py-16">
+      <Card className="grid w-full max-w-5xl gap-0 overflow-hidden bg-cream p-0 shadow-hard-lg md:grid-cols-[minmax(17rem,0.85fr)_minmax(22rem,1.15fr)]">
         <aside className="relative hidden flex-col justify-between overflow-hidden bg-panel-dark p-7 text-panel-text md:flex lg:p-9">
           <div aria-hidden className="absolute inset-y-0 end-0 w-2 bg-brand" />
           <div>
             <div className="flex items-center gap-3">
-              <span className="border-2 border-panel-text/25 bg-panel-text p-1.5"><PixelCrumb size={48} /></span>
+              <span className="rounded-base border-2 border-panel-text/25 bg-panel-text p-1.5"><PixelCrumb size={48} /></span>
               <ByteWordmark className="font-display text-2xl font-bold tracking-tight text-ink" />
             </div>
             <p className="mt-8 font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-mustard">{t(c, "kicker")}</p>
@@ -261,14 +264,14 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
             <li className="flex items-center gap-3"><BookOpen className="h-4 w-4 text-mustard" aria-hidden /><span>{t(c, "panel_sync")}</span></li>
             <li className="flex items-center gap-3"><LockKeyhole className="h-4 w-4 text-leaf" aria-hidden /><span>{t(c, "panel_private")}</span></li>
           </ul>
-          <div className="absolute bottom-0 start-0 p-4 opacity-50">
+          <div className="mt-8 flex justify-end opacity-75">
             <VerticalPixelMark size="large" />
           </div>
         </aside>
         <div className="mx-auto w-full max-w-md">
         {/* terminal window */}
         <section aria-label={mode === "login" ? t(c, "login_title") : t(c, "register_title")}>
-          <div className="border-2 border-ink bg-cream md:border-0 md:shadow-none">
+          <div className="rounded-base border-2 border-border bg-cream md:border-0 md:shadow-none">
             <AuthWindowChrome title="BYTE.ID.SYS" />
 
             <div className="p-5 sm:p-7">
@@ -298,7 +301,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                       maxLength={40}
                       aria-invalid={Boolean(errors.name)}
                       aria-describedby={errors.name ? "auth-name-err" : undefined}
-                      className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                      className="font-mono text-sm"
                     />
                     {errors.name && (
                       <p id="auth-name-err" className="font-mono text-[11px] font-bold text-brand">
@@ -326,7 +329,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                       maxLength={30}
                       aria-invalid={Boolean(errors.username)}
                       aria-describedby={errors.username ? "auth-username-err" : "auth-username-help"}
-                      className="rounded-none surface-raised-sm font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                      className="font-mono text-sm"
                     />
                     <p id="auth-username-help" className="font-mono text-[10px] text-ink-soft">{t(c, "username_help")}</p>
                     {errors.username && <p id="auth-username-err" className="font-mono text-[11px] font-bold text-brand">{t(c, errors.username)}</p>}
@@ -338,7 +341,7 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                     <Label htmlFor="auth-email" className="font-mono text-[11px] uppercase tracking-widest">{t(c, "email")}</Label>
                     <Input id="auth-email" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t(c, "email_ph")} autoComplete="email"
                       aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "auth-email-err" : undefined}
-                      className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0" />
+                      className="text-start font-mono text-sm" />
                     {errors.email && <p id="auth-email-err" className="font-mono text-[11px] font-bold text-brand">{t(c, errors.email)}</p>}
                   </div>
                 ) : (
@@ -347,40 +350,41 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                     <Input id="auth-identifier" type="text" dir="ltr" value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder={t(c, "identifier_ph")}
                       autoComplete="username" autoCapitalize="none" spellCheck={false}
                       aria-invalid={Boolean(errors.identifier)} aria-describedby={errors.identifier ? "auth-identifier-err" : undefined}
-                      className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0" />
+                      className="text-start font-mono text-sm" />
                     {errors.identifier && <p id="auth-identifier-err" className="font-mono text-[11px] font-bold text-brand">{t(c, errors.identifier)}</p>}
                   </div>
                 )}
 
                 {/* password */}
                 <div className="space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <Label htmlFor="auth-password" className="font-mono text-[11px] uppercase tracking-widest">
-                      {t(c, "password")}
-                    </Label>
-                    <button
+                  <Label htmlFor="auth-password" className="font-mono text-[11px] uppercase tracking-widest">
+                    {t(c, "password")}
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="auth-password"
+                      type={showPw ? "text" : "password"}
+                      dir="ltr"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={mode === "register" ? t(c, "password_ph") : undefined}
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={errors.password ? "auth-password-err" : undefined}
+                      className="min-h-11 pe-12 text-start font-mono text-sm"
+                    />
+                    <Button
                       type="button"
+                      variant="link"
                       onClick={() => setShowPw((v) => !v)}
                       aria-pressed={showPw}
                       aria-label={showPw ? t(c, "hide_pw") : t(c, "show_pw")}
-                      className="inline-flex min-h-12 items-center gap-1 px-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft hover:text-brand"
+                      title={showPw ? t(c, "hide_pw") : t(c, "show_pw")}
+                      className="absolute inset-y-0 end-1 my-auto size-10 border-0 p-0 text-ink-soft no-underline hover:text-ink hover:no-underline"
                     >
-                      {showPw ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
-                      {showPw ? t(c, "hide_pw") : t(c, "show_pw")}
-                    </button>
+                      {showPw ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                    </Button>
                   </div>
-                  <Input
-                    id="auth-password"
-                    type={showPw ? "text" : "password"}
-                    dir="ltr"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === "register" ? t(c, "password_ph") : undefined}
-                    autoComplete={mode === "login" ? "current-password" : "new-password"}
-                    aria-invalid={Boolean(errors.password)}
-                    aria-describedby={errors.password ? "auth-password-err" : undefined}
-                    className="rounded-none surface-raised-sm text-start font-mono text-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
-                  />
                   {errors.password && (
                     <p id="auth-password-err" className="font-mono text-[11px] font-bold text-brand">
                       {t(c, errors.password)}
@@ -400,16 +404,15 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
 
                 {/* form-level error (stored as key → always current language) */}
                 {formErrorKey && (
-                  <p
-                    role="alert"
-                    className="surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold text-brand"
-                  >
-                    {t(c, codeToKey(formErrorKey))}
-                  </p>
+                  <Alert variant="destructive" role="alert">
+                    <AlertDescription className="font-mono text-[11px] font-bold">
+                      {t(c, codeToKey(formErrorKey))}
+                    </AlertDescription>
+                  </Alert>
                 )}
 
                 {/* submit */}
-                <RetroButton type="submit" tone="primary" disabled={busy} className="w-full font-mono text-xs">
+                <Button type="submit" disabled={busy} className="w-full text-xs">
                   {busy ? (
                     <span className="inline-flex items-center gap-2">
                       {t(c, "working")}
@@ -417,23 +420,22 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-2">
-                      <span aria-hidden className="inline-block h-3 w-1.5 bg-surface/80" />
                       {mode === "login" ? t(c, "login_btn") : t(c, "register_btn")}
                     </span>
                   )}
-                </RetroButton>
+                </Button>
 
                 {/* Google — Decision C: honest, only when the deployment opts in */}
                 {googleEnabled && (
-                  <RetroButton
+                  <Button
                     type="button"
-                    tone="secondary"
+                    variant="outline"
                     disabled={busy}
                     onClick={() => void signIn("google", { callbackUrl: safeNext })}
-                    className="w-full font-mono text-xs"
+                    className="w-full text-xs"
                   >
                     {t(c, "google")}
-                  </RetroButton>
+                  </Button>
                 )}
               </form>
 
@@ -468,13 +470,12 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
               )}
               {mode === "login" && partnerMode && (
                 <>
-                  <p
-                    role="note"
-                    className="mt-4 border-2 border-ink bg-mustard/20 px-3 py-2 text-center font-mono text-[10px] font-bold uppercase tracking-wider text-ink shadow-hard-sm"
-                  >
-                    <Handshake className="me-1 inline h-3 w-3" aria-hidden />
-                    حالت همکار · partner mode — after sign-in you land on your partner dashboard
-                  </p>
+                  <Alert role="note" className="mt-4 bg-mustard/20 text-center shadow-hard-sm">
+                    <AlertDescription className="w-full text-center font-mono text-[10px] font-bold uppercase tracking-wider text-ink">
+                      <Handshake className="me-1 inline h-3 w-3" aria-hidden />
+                      حالت همکار · partner mode — after sign-in you land on your partner dashboard
+                    </AlertDescription>
+                  </Alert>
                   <p className="mt-3 text-center font-mono text-xs text-ink-soft">
                     <Link
                       href="/login"
@@ -493,22 +494,22 @@ function AuthScreenInner({ mode }: { mode: AuthMode }) {
 
         </section>
         </div>
-      </div>
-    </main>
+      </Card>
+    </div>
   );
 }
 
 /** Shared ink title bar with window chrome dots + module id + status chip. */
 function AuthWindowChrome({ title }: { title: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-panel-dark px-3 py-2">
+    <div className="flex items-center justify-between gap-2 border-b-2 border-border bg-panel-dark px-3 py-2">
       <VerticalPixelMark />
       <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text">
         {title}
       </span>
-      <span className="border border-panel-text/40 px-1.5 py-0.5 font-pixel text-[8px] leading-none text-mustard">
+      <Badge variant="outline" size="xs" dir="ltr" className="border-panel-text/40 bg-transparent font-pixel text-[9px] leading-normal text-mustard">
         SECURE
-      </span>
+      </Badge>
     </div>
   );
 }

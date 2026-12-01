@@ -1,7 +1,7 @@
 import { RecipeContentProvider } from "@/data/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRecipeSeoContext, getRecipes } from "@/data";
+import { getRecipes, getRecipeSeoContext } from "@/data";
 import { buildSiteSnapshot } from "@/lib/site-content";
 import { getRecipeFamilyNutrition } from "@/lib/repositories/nutrition";
 import {
@@ -10,20 +10,22 @@ import {
 } from "@/lib/repositories/analytics";
 import { ViewTracker } from "@/components/analytics/view-tracker";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
-import { buildBreadcrumbJsonLd,
+import {
+  buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildRecipeJsonLd,
-  type JsonObject, serializeJsonLd } from "@/lib/seo/jsonld";
+  type JsonObject,
+  serializeJsonLd,
+} from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-/** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
+/** SEO1b — the canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
+
 /**
- * /recipes/:slug — RECIPE FAMILY, real server route (R2 Batch A).
- * This route must render per request because the content snapshot and
- * nutrition/SEO expose different fields by the authenticated viewer's
- * access tier. Public snapshot data remains tier-keyed and cached separately.
- * Metadata and Recipe JSON-LD are rendered server-side; the interactive body
- * stays the client screen (favorites/save, language).
+ * /recipes/:slug — FAMILY page, real server route (R2).
+ * generateStaticParams pre-renders every published family at build time;
+ * revalidate=60 refreshes it cleanly.
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
@@ -41,19 +43,17 @@ export async function generateMetadata({
   const snapshot = await buildSiteSnapshot();
   const recipe = snapshot.recipes.find((item) => item.slug === slug);
   if (!recipe) {
-    return { title: "دستور پیدا نشد" };
+    notFound();
   }
-  return {
-    title: recipe.title_fa,
-    description: recipe.description_fa,
-    alternates: { canonical: `/recipes/${recipe.slug}` },
-    openGraph: {
-      title: `${recipe.title_fa} | BYTE`,
-      description: recipe.description_fa,
-      url: `/recipes/${recipe.slug}`,
-      images: [{ url: recipe.image, alt: recipe.title_fa }],
-    },
-  };
+  return buildPageMetadata({
+    title: recipe.meta_title_fa ?? recipe.title_fa,
+    description: recipe.meta_description_fa ?? recipe.description_fa,
+    fallbackDescription: `${recipe.title_fa} — دستور پخت گام‌به‌گام با اندازه‌گیری دقیق مواد، زمان آماده‌سازی و جدول تغذیه در بایت.`,
+    canonical: `/recipes/${recipe.slug}`,
+    image: recipe.image,
+    imageAlt: recipe.title_fa,
+    ogType: "article",
+  });
 }
 
 export default async function RecipeFamilyPage({
@@ -64,10 +64,8 @@ export default async function RecipeFamilyPage({
   const { slug } = await params;
   const snapshot = await buildSiteSnapshot();
   const recipe = snapshot.recipes.find((item) => item.slug === slug);
-  if (!recipe) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
+  if (!recipe) notFound();
 
-  /* I4 — analytics, nutrition and JSON-LD data do not depend on one another;
-     resolve them together instead of waiting through three DB round-trips. */
   const [analyticsCtx, computedNutrition, seo] = await Promise.all([
     getRecipeAnalyticsContext(slug),
     getRecipeFamilyNutrition(slug),
@@ -92,7 +90,12 @@ export default async function RecipeFamilyPage({
       })),
     },
   } : seo
-    ? buildRecipeJsonLd({ family: seo.family, variation: seo.variation, lang: "fa", baseUrl: SITE_URL })
+    ? buildRecipeJsonLd({
+        family: { ...seo.family, pagePath: `/recipes/${recipe.slug}` },
+        variation: seo.variation,
+        lang: "fa",
+        baseUrl: SITE_URL,
+      })
     : null;
   const breadcrumbLd = seo
     ? buildBreadcrumbJsonLd(
@@ -126,4 +129,3 @@ export default async function RecipeFamilyPage({
     </>
   );
 }
-

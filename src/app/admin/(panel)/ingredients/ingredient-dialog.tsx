@@ -17,8 +17,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -159,20 +161,26 @@ export function IngredientEditDialog({
               </div>
 
               {/* ONT1 — vertical worlds (multi-select chips) */}
-              <div className="space-y-1 border-t-2 border-line pt-2">
+              <div className="space-y-1.5 border-t-2 border-line pt-2">
                 <Label className={labelCls}>verticals</Label>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {verticals.map((v) => {
                     const on = editing?.verticalIds.includes(v.id) ?? false;
                     return (
-                      <button key={v.id} type="button" aria-pressed={on}
+                      <Button
+                        key={v.id}
+                        type="button"
+                        size="xs"
+                        variant={on ? "ink" : "outline"}
+                        aria-pressed={on}
                         onClick={() => set({ verticalIds: toggleIn(editing?.verticalIds ?? [], v.id) })}
-                        className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-ink bg-ink text-cream" : "border-ink bg-cream text-ink-soft")}>
+                        className="font-mono text-[10px] uppercase tracking-widest"
+                      >
                         {v.id}
-                      </button>
+                      </Button>
                     );
                   })}
-                  {verticals.length === 0 && <span className="text-[10px] text-ink-soft">registry loading…</span>}
+                  {verticals.length === 0 && <Badge variant="muted" size="xs">registry loading…</Badge>}
                 </div>
               </div>
 
@@ -187,7 +195,7 @@ export function IngredientEditDialog({
                         <span className="text-[10px] font-bold uppercase tracking-wider text-ink-soft">{vid}</span>
                         <Select value={editing!.defaultGroups[vid] ?? ""} onValueChange={(val) => set({ defaultGroups: { ...editing!.defaultGroups, [vid]: val } })}>
                           <SelectTrigger aria-label={`default group for ${vid}`} className={cn(inputCls, "w-full")}><SelectValue placeholder="— none —" /></SelectTrigger>
-                          <SelectContent className="border-2 border-ink font-mono text-xs">
+                          <SelectContent className="font-mono text-xs">
                             {vocab.map((grp) => <SelectItem key={grp} value={grp}>{grp}</SelectItem>)}
                           </SelectContent>
                         </Select>
@@ -198,17 +206,24 @@ export function IngredientEditDialog({
               )}
 
               {/* ONT1 — EU-14 allergens (from the allergen tag group) */}
-              <div className="space-y-1 border-t-2 border-line pt-2">
+              <div className="space-y-1.5 border-t-2 border-line pt-2">
                 <Label className={labelCls}>allergens · EU-14</Label>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {allergenTags.map((t) => {
                     const on = editing?.allergenTagSlugs.includes(t.slug) ?? false;
                     return (
-                      <button key={t.slug} type="button" aria-pressed={on} title={t.nameFa}
+                      <Button
+                        key={t.slug}
+                        type="button"
+                        size="xs"
+                        variant={on ? "default" : "outline"}
+                        aria-pressed={on}
+                        title={t.nameFa}
                         onClick={() => set({ allergenTagSlugs: toggleIn(editing?.allergenTagSlugs ?? [], t.slug) })}
-                        className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-brand-deep bg-brand-deep text-cream" : "border-ink bg-cream text-ink-soft")}>
+                        className="font-mono text-[10px] uppercase tracking-widest"
+                      >
                         {t.slug}
-                      </button>
+                      </Button>
                     );
                   })}
                   {allergenTags.length === 0 && <span className="text-[10px] text-ink-soft">no allergen tags loaded</span>}
@@ -218,17 +233,24 @@ export function IngredientEditDialog({
               {/* UI2 — dietary facet (vegan / gluten-free …), merged with the
                   allergens into the one tag relation server-side */}
               {dietaryTags.length > 0 && (
-                <div className="space-y-1 border-t-2 border-line pt-2">
+                <div className="space-y-1.5 border-t-2 border-line pt-2">
                   <Label className={labelCls}>dietary</Label>
-                  <div className="flex flex-wrap gap-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {dietaryTags.map((t) => {
                       const on = editing?.dietaryTagSlugs.includes(t.slug) ?? false;
                       return (
-                        <button key={t.slug} type="button" aria-pressed={on} title={t.nameFa}
+                        <Button
+                          key={t.slug}
+                          type="button"
+                          size="xs"
+                          variant={on ? "success" : "outline"}
+                          aria-pressed={on}
+                          title={t.nameFa}
                           onClick={() => set({ dietaryTagSlugs: toggleIn(editing?.dietaryTagSlugs ?? [], t.slug) })}
-                          className={cn("pressable-sm border-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", on ? "border-leaf-deep bg-leaf/20 text-leaf-deep" : "border-ink bg-cream text-ink-soft")}>
+                          className="font-mono text-[10px] uppercase tracking-widest"
+                        >
                           {t.slug}
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>

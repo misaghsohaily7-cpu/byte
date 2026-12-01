@@ -226,10 +226,14 @@ export async function createPartnerProduct(
 ): Promise<{ ok: true; id: string; slug: string } | { ok: false; error: string }> {
   const wanted = input.slug?.trim() ? slugifyEn(input.slug) : "";
   const slug = wanted || (await suggestPartnerSlug(input.nameEn));
-  if (await db.product.findUnique({ where: { slug }, select: { id: true } })) {
+  const [slugExists, skuTaken] = await Promise.all([
+    db.product.findUnique({ where: { slug }, select: { id: true } }),
+    input.sku ? isProductSkuTakenByAnyone(input.sku) : Promise.resolve(false),
+  ]);
+  if (slugExists) {
     return { ok: false, error: "slug_taken" };
   }
-  if (input.sku && (await isProductSkuTakenByAnyone(input.sku))) {
+  if (skuTaken) {
     return { ok: false, error: "sku_taken" };
   }
   const created = await db.product.create({
@@ -279,12 +283,14 @@ export async function updatePartnerProduct(
     sku?: string | null;
   },
 ): Promise<{ ok: boolean; error?: string }> {
-  const owned = await db.product.findFirst({ where: { id, partnerId }, select: { id: true, sku: true } });
+  const [owned, skuClash] = await Promise.all([
+    db.product.findFirst({ where: { id, partnerId }, select: { id: true, sku: true } }),
+    input.sku !== undefined && input.sku
+      ? db.product.findUnique({ where: { sku: input.sku }, select: { id: true } })
+      : Promise.resolve(null),
+  ]);
   if (!owned) return { ok: false, error: "not_found" };
-  if (input.sku !== undefined && input.sku) {
-    const clash = await db.product.findUnique({ where: { sku: input.sku }, select: { id: true } });
-    if (clash && clash.id !== id) return { ok: false, error: "sku_taken" };
-  }
+  if (skuClash && skuClash.id !== id) return { ok: false, error: "sku_taken" };
   const patch: Record<string, unknown> = { approvalStatus: "pending" };
   for (const key of ["nameFa", "nameEn", "blurbFa", "blurbEn"] as const) {
     if (input[key] !== undefined) patch[key] = input[key]!.trim();
@@ -324,10 +330,13 @@ export async function createPartnerRecipe(
 ): Promise<{ ok: true; id: string; slug: string } | { ok: false; error: string }> {
   const wanted = input.slug?.trim() ? slugifyEn(input.slug) : "";
   const slug = wanted || (await suggestPartnerSlug(input.titleEn));
-  if (await db.recipe.findUnique({ where: { slug }, select: { id: true } })) {
+  const [slugExists, vertical] = await Promise.all([
+    db.recipe.findUnique({ where: { slug }, select: { id: true } }),
+    db.vertical.findUnique({ where: { id: input.verticalId }, select: { id: true } }),
+  ]);
+  if (slugExists) {
     return { ok: false, error: "slug_taken" };
   }
-  const vertical = await db.vertical.findUnique({ where: { id: input.verticalId }, select: { id: true } });
   if (!vertical) return { ok: false, error: "invalid_vertical" };
   const created = await db.recipe.create({
     data: {
@@ -376,12 +385,14 @@ export async function updatePartnerRecipe(
     cookMin?: number;
   },
 ): Promise<{ ok: boolean; error?: string }> {
-  const owned = await db.recipe.findFirst({ where: { id, partnerId }, select: { id: true } });
+  const [owned, vertical] = await Promise.all([
+    db.recipe.findFirst({ where: { id, partnerId }, select: { id: true } }),
+    input.verticalId !== undefined
+      ? db.vertical.findUnique({ where: { id: input.verticalId }, select: { id: true } })
+      : Promise.resolve({ id: "" }),
+  ]);
   if (!owned) return { ok: false, error: "not_found" };
-  if (input.verticalId !== undefined) {
-    const vertical = await db.vertical.findUnique({ where: { id: input.verticalId }, select: { id: true } });
-    if (!vertical) return { ok: false, error: "invalid_vertical" };
-  }
+  if (input.verticalId !== undefined && !vertical) return { ok: false, error: "invalid_vertical" };
   const patch: Record<string, unknown> = { approvalStatus: "pending" };
   for (const key of ["titleFa", "titleEn", "descriptionFa", "descriptionEn"] as const) {
     if (input[key] !== undefined) patch[key] = input[key]!.trim();

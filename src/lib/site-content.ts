@@ -21,6 +21,18 @@ import { PUBLIC_CONTENT_SNAPSHOT_TAG } from "@/lib/cache-tags";
 
 type SnapshotAccess = ContentAccessLevel;
 
+const inflightSnapshots = new Map<SnapshotAccess, Promise<ContentSnapshot>>();
+
+function buildCoalescedSnapshot(access: SnapshotAccess): Promise<ContentSnapshot> {
+  const existing = inflightSnapshots.get(access);
+  if (existing) return existing;
+  const pending = buildContentSnapshot({ accessLevel: access }).finally(() => {
+    inflightSnapshots.delete(access);
+  });
+  inflightSnapshots.set(access, pending);
+  return pending;
+}
+
 /**
  * Reuse the public catalog snapshot across requests. Club snapshots are keyed
  * by access level so the unlocked payload can never be returned to a locked
@@ -28,7 +40,7 @@ type SnapshotAccess = ContentAccessLevel;
  */
 const getCachedSnapshot = unstable_cache(
   async (access: SnapshotAccess): Promise<ContentSnapshot> =>
-    buildContentSnapshot({ accessLevel: access }),
+    buildCoalescedSnapshot(access),
   ["byte-tiered-content-snapshot-v2"],
   { revalidate: 60, tags: [PUBLIC_CONTENT_SNAPSHOT_TAG] },
 );

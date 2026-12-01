@@ -53,8 +53,8 @@ export function CalcResultGrid({ rows, className, columns = 3, revealKey }: Calc
         <div
           key={`${revealKey ?? "static"}|${row.key ?? row.nameEn}`}
           className={cn(
-            "tool-card receipt-line border-2 border-ink p-[var(--sp-4)] shadow-hard-sm",
-            row.highlight ? "bg-cream" : "bg-surface",
+            "tool-card receipt-line rounded-base border-2 border-border p-[var(--sp-4)] shadow-hard-sm",
+            row.highlight ? "bg-cream" : "bg-secondary-background",
           )}
           style={{ "--i": i } as CSSProperties}
         >

@@ -15,7 +15,7 @@ export function BottomCta({ creator }: { creator: CreatorPublic }) {
   const followers = formatFollowers(creator.instagramFollowers);
   const instagramUrl = `https://instagram.com/${creator.instagramHandle}`;
   return (
-    <section className="border-t-2 border-ink bg-cream">
+    <section className="border-t-2 border-border bg-cream">
       <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-4 px-4 py-12 text-center sm:px-6">
         
         <h2 dir={isFa ? "rtl" : "ltr"} className="font-display text-2xl font-bold sm:text-3xl">{isFa ? "دستورهای بیشتر این سازنده" : "More from this creator"}</h2>
@@ -35,7 +35,7 @@ export function BottomCta({ creator }: { creator: CreatorPublic }) {
           href={instagramUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-ink px-6 font-mono text-xs font-bold tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
+          className="flex min-h-[48px] items-center justify-center gap-2 rounded-base border-2 border-border bg-ink px-6 font-mono text-xs font-bold tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
         >
           <Instagram className="h-4 w-4" aria-hidden /> {isFa ? "دیدن صفحهٔ اینستاگرام" : "View Instagram profile"}
         </a>

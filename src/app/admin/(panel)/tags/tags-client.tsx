@@ -3,9 +3,26 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { LoaderCircle, Plus, RefreshCw, Search, Tags, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Surface } from "@/components/ui/surface";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -16,6 +33,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { TAG_GROUPS, tagGroupLabel } from "@/lib/tag-groups";
+import {
+  AdminEmptyState,
+  AdminErrorCard,
+  AdminFilterBar,
+  AdminPageHeader,
+} from "@/components/admin/admin-ui";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type TagRow = {
@@ -30,8 +53,7 @@ type TagRow = {
 type TagDraft = { id: string; nameFa: string; nameEn: string; group: string };
 type GroupFilter = "all" | "unassigned" | string;
 
-const fieldClass = "h-9 border-2 border-ink bg-cream text-sm";
-const selectClass = "h-9 w-full min-w-0 border-2 border-ink bg-cream px-2 font-mono text-[11px] font-bold";
+const UNASSIGNED_SENTINEL = "__unassigned__";
 
 function TagGroupSelect({
   value,
@@ -43,19 +65,22 @@ function TagGroupSelect({
   label: string;
 }) {
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className={selectClass}
+    <Select
+      value={value || UNASSIGNED_SENTINEL}
+      onValueChange={(next) => onChange(next === UNASSIGNED_SENTINEL ? "" : next)}
     >
-      <option value="">بدون گروه · Unassigned</option>
-      {TAG_GROUPS.map((group) => (
-        <option key={group.value} value={group.value}>
-          {group.nameFa} · {group.nameEn}
-        </option>
-      ))}
-    </select>
+      <SelectTrigger aria-label={label} size="sm" className="w-full font-mono text-[11px] font-bold">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent className="font-mono text-xs">
+        <SelectItem value={UNASSIGNED_SENTINEL}>بدون گروه · Unassigned</SelectItem>
+        {TAG_GROUPS.map((group) => (
+          <SelectItem key={group.value} value={group.value}>
+            {group.nameFa} · {group.nameEn}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -224,199 +249,231 @@ export function TagsClient() {
 
   return (
     <div className="space-y-4" dir="ltr">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Tags</h1>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            {String(tags.length).padStart(2, "0")} in registry · {filteredTags.length} shown · slug = identity
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            onClick={() => setSyncOpen(true)}
-            disabled={syncing}
-            className="min-h-[40px] gap-2 font-mono text-[10px] tracking-wider"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} aria-hidden />
-            Sync standard tags
-          </Button>
-          <Button
-            onClick={() => setCreateOpen(true)}
-            className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-brand-deep font-mono text-[11px] font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
-          >
-            <Plus className="h-4 w-4" aria-hidden /> New tag
-          </Button>
-        </div>
-      </div>
-
-      <section className="surface-raised space-y-3 p-3 sm:p-4" aria-label="Filter tags">
-        <div className="grid gap-3 sm:grid-cols-[minmax(16rem,1fr)_auto]">
-          <label className="relative block">
-            <span className="sr-only">Search tags by Persian name, English name, or slug</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-            <Input
-              value={query}
-              onChange={(event) => { setPage(1); setQuery(event.target.value); }}
-              placeholder="Search Persian, English, or slug…"
-              className="h-10 border-2 border-ink bg-cream pl-9 font-mono text-xs"
-            />
-          </label>
-          <label className="flex flex-wrap items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
-            <span>Group</span>
-            <select
-              aria-label="Filter tags by group"
-              value={groupFilter}
-              onChange={(event) => { setPage(1); setGroupFilter(event.target.value); }}
-              className={selectClass}
+      <AdminPageHeader
+        title="Tags"
+        subtitle={`${String(tags.length).padStart(2, "0")} in registry · ${filteredTags.length} shown · slug = identity`}
+        actions={
+          <>
+            <Button
+              variant="neutral"
+              size="sm"
+              onClick={() => setSyncOpen(true)}
+              disabled={syncing}
             >
-              <option value="all">All groups · {tags.length}</option>
-              <option value="unassigned">Unassigned · {groupCount(null)}</option>
-              {TAG_GROUPS.map((group) => (
-                <option key={group.value} value={group.value}>
-                  {group.nameEn} · {groupCount(group.value)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {loadError && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-brand-deep bg-surface p-3 text-sm">
-            <p className="text-ink">Could not load the tag registry. Check the connection and retry.</p>
-            <Button variant="destructive" size="sm" onClick={() => void load()}>
-              Retry
+              <RefreshCw className={syncing ? "animate-spin" : undefined} aria-hidden />
+              Sync standard tags
             </Button>
-          </div>
-        )}
-      </section>
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Plus aria-hidden /> New tag
+            </Button>
+          </>
+        }
+      />
+
+      <AdminFilterBar aria-label="Filter tags" data-number-locale="latin">
+        <div className="relative min-w-[14rem] flex-1">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <Input
+            value={query}
+            onChange={(event) => { setPage(1); setQuery(event.target.value); }}
+            placeholder="Search Persian, English, or slug…"
+            aria-label="Search tags by Persian name, English name, or slug"
+            className="h-10 ps-9 font-mono text-xs"
+          />
+        </div>
+        <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
+          <span className="text-ink-soft">Group</span>
+          <Select value={groupFilter} onValueChange={(next) => { setPage(1); setGroupFilter(next); }}>
+            <SelectTrigger aria-label="Filter tags by group" size="sm" className="h-10 w-52 font-mono text-[11px] font-bold">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="font-mono text-xs">
+              <SelectItem value="all">All groups · {tags.length}</SelectItem>
+              <SelectItem value="unassigned">Unassigned · {groupCount(null)}</SelectItem>
+              {TAG_GROUPS.map((group) => (
+                <SelectItem key={group.value} value={group.value}>
+                  {group.nameEn} · {groupCount(group.value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </AdminFilterBar>
+
+      {loadError && (
+        <AdminErrorCard
+          message="Could not load the tag registry. Check the connection and retry."
+          onRetry={() => void load()}
+        />
+      )}
 
       <AdminListPagination page={safePage} pageSize={pageSize} total={filteredTags.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
-      <ul className="hidden" aria-label="Tag registry">
-        {loading && <li className="surface-raised p-5 text-center"><LoaderCircle className="mx-auto h-5 w-5 animate-spin text-ink-soft" aria-label="Loading tags" /></li>}
-        {!loading && !loadError && visibleTags.map((tag) => (
-          <li key={tag.id} className="surface-raised-sm min-w-0 space-y-3 p-3">
-            {editing?.id === tag.id ? (
-              <div className="space-y-2">
-                <Input dir="rtl" value={editing.nameFa} onChange={(event) => setEditing({ ...editing, nameFa: event.target.value })} aria-label={`Persian name for ${tag.slug}`} className="h-9 w-full border-2 border-ink bg-cream text-right text-xs" />
-                <Input value={editing.nameEn} onChange={(event) => setEditing({ ...editing, nameEn: event.target.value })} aria-label={`English name for ${tag.slug}`} className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs" />
-                <TagGroupSelect value={editing.group} onChange={(group) => setEditing({ ...editing, group })} label={`Tag group for ${tag.slug}`} />
-              </div>
-            ) : <div dir="rtl" className="break-words text-sm font-semibold">{tag.nameFa}<span dir="ltr" className="ms-2 font-mono text-[10px] text-ink-soft">/ {tag.nameEn}</span></div>}
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-line py-2 text-xs">
-              <div><dt className="text-[10px] text-ink-soft">Slug</dt><dd dir="ltr" className="break-all font-mono">/{tag.slug}</dd></div>
-              <div><dt className="text-[10px] text-ink-soft">Group</dt><dd>{editing?.id === tag.id ? "Editing" : tagGroupLabel(tag.group)}</dd></div>
-              <div className="col-span-2"><dt className="text-[10px] text-ink-soft">Used in</dt><dd className="mt-1 flex flex-wrap gap-1 font-mono text-[9px] font-bold uppercase"><span className="border border-ink px-1 py-0.5">rec {String(tag.usage.recipes).padStart(2, "0")}</span><span className="border border-ink px-1 py-0.5">log {String(tag.usage.articles).padStart(2, "0")}</span><span className="border border-ink px-1 py-0.5">shop {String(tag.usage.products).padStart(2, "0")}</span></dd></div>
-            </dl>
-            <div className="flex flex-wrap gap-2">
-              {editing?.id === tag.id ? <><Button variant="outline" onClick={() => void saveEdit()} disabled={busy === "edit"} className="min-h-9 flex-1 font-mono text-[10px] font-bold uppercase">Save</Button><Button variant="outline" onClick={() => setEditing(null)} className="min-h-9 flex-1 font-mono text-[10px] uppercase"><X className="h-3.5 w-3.5" aria-hidden />Cancel</Button></> : <><Button variant="outline" onClick={() => setEditing({ id: tag.id, nameFa: tag.nameFa, nameEn: tag.nameEn, group: tag.group ?? "" })} className="min-h-9 flex-1 font-mono text-[10px] font-bold uppercase">Edit</Button><Button variant="destructive" onClick={() => setPendingDelete(tag)} aria-label={`Delete ${tag.nameEn}`} className="min-h-9 flex-1 font-mono text-[10px] font-bold uppercase">Delete</Button></>}
-            </div>
+      <ul className="space-y-2 md:hidden" aria-label="Tag registry">
+        {loading && (
+          <Surface asChild variant="raised-sm" className="p-5 text-center">
+            <li><LoaderCircle className="mx-auto h-5 w-5 animate-spin text-ink-soft" aria-label="Loading tags" /></li>
+          </Surface>
+        )}
+        {!loading && !loadError && filteredTags.length === 0 && (
+          <li>
+            <AdminEmptyState
+              icon={<Tags className="size-6" aria-hidden />}
+              message={tags.length ? "No tags match these filters." : "The tag registry is empty."}
+              action={
+                (query || groupFilter !== "all") ? (
+                  <Button variant="outline" size="xs" onClick={() => { setPage(1); setQuery(""); setGroupFilter("all"); }}>
+                    Clear filters
+                  </Button>
+                ) : undefined
+              }
+            />
           </li>
+        )}
+        {!loading && !loadError && visibleTags.map((tag) => (
+          <Surface asChild key={tag.id} variant="raised-sm" className="min-w-0 space-y-3 p-3">
+            <li>
+              {editing?.id === tag.id ? (
+                <div className="space-y-2">
+                  <Input dir="rtl" value={editing.nameFa} onChange={(event) => setEditing({ ...editing, nameFa: event.target.value })} aria-label={`Persian name for ${tag.slug}`} className="h-9 text-right text-xs" />
+                  <Input value={editing.nameEn} onChange={(event) => setEditing({ ...editing, nameEn: event.target.value })} aria-label={`English name for ${tag.slug}`} className="h-9 font-mono text-xs" />
+                  <TagGroupSelect value={editing.group} onChange={(group) => setEditing({ ...editing, group })} label={`Tag group for ${tag.slug}`} />
+                </div>
+              ) : (
+                <div dir="rtl" className="break-words text-sm font-semibold">
+                  {tag.nameFa} <span dir="ltr" className="ms-2 font-mono text-[10px] text-ink-soft">/ {tag.nameEn}</span>
+                </div>
+              )}
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-line py-2 text-xs" data-number-locale="latin">
+                <div><dt className="text-[10px] text-ink-soft">Slug</dt><dd dir="ltr" className="break-all font-mono">/{tag.slug}</dd></div>
+                <div><dt className="text-[10px] text-ink-soft">Group</dt><dd>{editing?.id === tag.id ? "Editing" : tagGroupLabel(tag.group)}</dd></div>
+                <div className="col-span-2">
+                  <dt className="text-[10px] text-ink-soft">Used in</dt>
+                  <dd className="mt-1 flex flex-wrap gap-1">
+                    <Badge variant="outline" size="xs">rec {String(tag.usage.recipes).padStart(2, "0")}</Badge>
+                    <Badge variant="outline" size="xs">log {String(tag.usage.articles).padStart(2, "0")}</Badge>
+                    <Badge variant="outline" size="xs">shop {String(tag.usage.products).padStart(2, "0")}</Badge>
+                  </dd>
+                </div>
+              </dl>
+              <div className="flex flex-wrap gap-2">
+                {editing?.id === tag.id ? (
+                  <>
+                    <Button variant="success" size="sm" onClick={() => void saveEdit()} disabled={busy === "edit"} className="flex-1">Save</Button>
+                    <Button variant="neutral" size="sm" onClick={() => setEditing(null)} className="flex-1"><X aria-hidden />Cancel</Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => setEditing({ id: tag.id, nameFa: tag.nameFa, nameEn: tag.nameEn, group: tag.group ?? "" })} className="flex-1">Edit</Button>
+                    <Button variant="destructive" size="sm" onClick={() => setPendingDelete(tag)} aria-label={`Delete ${tag.nameEn}`} className="flex-1">Delete</Button>
+                  </>
+                )}
+              </div>
+            </li>
+          </Surface>
         ))}
       </ul>
-      <div className="surface-raised">
-          <table className="w-full table-fixed border-collapse text-sm">
-            <colgroup><col className="w-[57%] sm:w-[27%]" /><col className="hidden sm:table-column sm:w-[23%]" /><col className="w-[20%] sm:w-[17%]" /><col className="hidden sm:table-column sm:w-[17%]" /><col className="w-[23%] sm:w-[16%]" /></colgroup>
-            <caption className="sr-only">Tag registry</caption>
-            <thead>
-              <tr className="sticky top-0 border-b-2 border-ink bg-surface-dim text-left">
-                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Name (fa / en)</th>
-                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Slug</th>
-                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Group</th>
-                <th scope="col" className="hidden px-4 py-2.5 font-mono text-[10px] font-bold uppercase tracking-widest sm:table-cell">Used in</th>
-                <th scope="col" className="px-1 py-2 font-mono text-[8px] font-bold uppercase tracking-widest sm:px-4 sm:py-2.5 sm:text-[10px]">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center"><LoaderCircle className="mx-auto h-5 w-5 animate-spin text-ink-soft" aria-label="Loading tags" /></td></tr>
-              )}
-              {!loading && !loadError && filteredTags.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center">
-                    <Tags className="mx-auto mb-2 h-6 w-6 text-ink-soft" aria-hidden />
-                    <p className="font-mono text-xs text-ink-soft">
-                      {tags.length ? "No tags match these filters." : "The tag registry is empty."}
-                    </p>
-                    {(query || groupFilter !== "all") && (
-                      <Button variant="link" onClick={() => { setPage(1); setQuery(""); setGroupFilter("all"); }} className="mt-2 font-mono text-[10px]">
+
+      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed" data-number-locale="latin">
+        <colgroup>
+          <col className="w-[27%]" />
+          <col className="w-[21%]" />
+          <col className="w-[18%]" />
+          <col className="w-[18%]" />
+          <col className="w-[16%]" />
+        </colgroup>
+        <caption className="sr-only">Tag registry</caption>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>Name (fa / en)</TableHead>
+            <TableHead>Slug</TableHead>
+            <TableHead>Group</TableHead>
+            <TableHead>Used in</TableHead>
+            <TableHead className="text-end">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading && (
+            <TableRow><TableCell colSpan={5} className="px-4 py-8 text-center"><LoaderCircle className="mx-auto h-5 w-5 animate-spin text-ink-soft" aria-label="Loading tags" /></TableCell></TableRow>
+          )}
+          {!loading && !loadError && filteredTags.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={5} className="p-4">
+                <AdminEmptyState
+                  icon={<Tags className="size-6" aria-hidden />}
+                  message={tags.length ? "No tags match these filters." : "The tag registry is empty."}
+                  action={
+                    (query || groupFilter !== "all") ? (
+                      <Button variant="outline" size="xs" onClick={() => { setPage(1); setQuery(""); setGroupFilter("all"); }}>
                         Clear filters
                       </Button>
-                    )}
-                  </td>
-                </tr>
-              )}
-              {visibleTags.map((tag) => (
-                <tr key={tag.id} className="border-b border-line last:border-b-0 hover:bg-cream/60">
-                  <td className="px-1 py-2 sm:px-4 sm:py-2.5">
-                    {editing?.id === tag.id ? (
-                      <div className="grid min-w-0 grid-cols-2 gap-1.5">
-                        <Input dir="rtl" value={editing.nameFa} onChange={(event) => setEditing({ ...editing, nameFa: event.target.value })} aria-label={`Persian name for ${tag.slug}`} className="h-8 w-full min-w-0 border-2 border-ink bg-cream text-right text-xs" />
-                        <Input value={editing.nameEn} onChange={(event) => setEditing({ ...editing, nameEn: event.target.value })} aria-label={`English name for ${tag.slug}`} className="h-8 w-full min-w-0 border-2 border-ink bg-cream font-mono text-xs" />
-                      </div>
-                    ) : (
-                      <span dir="rtl" className="text-sm font-semibold">
-                        {tag.nameFa} <span className="font-mono text-[10px] text-ink-soft">/ {tag.nameEn}</span>
-                      </span>
-                    )}
-                  </td>
-                <td className="hidden break-all px-3 py-2.5 font-mono text-xs sm:table-cell">/{tag.slug}</td>
-                  <td className="px-1 py-2 sm:px-4 sm:py-2.5">
-                    {editing?.id === tag.id ? (
-                      <TagGroupSelect
-                        value={editing.group}
-                        onChange={(group) => setEditing({ ...editing, group })}
-                        label={`Tag group for ${tag.slug}`}
-                      />
-                    ) : (
-                      <span className="inline-flex border border-line bg-surface-dim px-2 py-1 font-mono text-[10px] font-semibold">
-                        {tagGroupLabel(tag.group)}
-                      </span>
-                    )}
-                  </td>
-                  <td className="hidden px-4 py-2.5 sm:table-cell">
-                    <div className="flex flex-wrap gap-1 font-mono text-[9px] font-bold uppercase tracking-wider">
-                      <span className="border border-ink px-1 py-0.5">rec {String(tag.usage.recipes).padStart(2, "0")}</span>
-                      <span className="border border-ink px-1 py-0.5">log {String(tag.usage.articles).padStart(2, "0")}</span>
-                      <span className="border border-ink px-1 py-0.5">shop {String(tag.usage.products).padStart(2, "0")}</span>
-                    </div>
-                  </td>
-                  <td className="px-1 py-2 sm:px-2 sm:py-2.5">
-                    {editing?.id === tag.id ? (
-                      <div className="grid grid-cols-1 gap-1 sm:flex sm:gap-1.5">
-                        <Button variant="outline" onClick={() => void saveEdit()} disabled={busy === "edit"} className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] font-bold uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]">Save</Button>
-                        <Button variant="outline" onClick={() => setEditing(null)} className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]"><X className="h-3 w-3" aria-hidden />Cancel</Button>
-                      </div>
-                    ) : (
-                      <div className="grid grid-cols-1 gap-1 sm:flex sm:gap-1.5">
-                        <Button
-                          variant="outline"
-                          onClick={() => setEditing({ id: tag.id, nameFa: tag.nameFa, nameEn: tag.nameEn, group: tag.group ?? "" })}
-                          className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] font-bold uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]"
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          onClick={() => setPendingDelete(tag)}
-                          aria-label={`Delete ${tag.nameEn}`}
-                          className="h-7 min-h-7 min-w-0 px-1 font-mono text-[8px] font-bold uppercase sm:h-8 sm:min-h-8 sm:min-w-[72px] sm:px-2 sm:text-[10px]"
-                        >
-                          Delete
-                        </Button>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-        </table>
-      </div>
+                    ) : undefined
+                  }
+                />
+              </TableCell>
+            </TableRow>
+          )}
+          {visibleTags.map((tag) => (
+            <TableRow key={tag.id}>
+              <TableCell>
+                {editing?.id === tag.id ? (
+                  <div className="grid min-w-0 grid-cols-2 gap-1.5">
+                    <Input dir="rtl" value={editing.nameFa} onChange={(event) => setEditing({ ...editing, nameFa: event.target.value })} aria-label={`Persian name for ${tag.slug}`} className="h-8 w-full min-w-0 text-right text-xs" />
+                    <Input value={editing.nameEn} onChange={(event) => setEditing({ ...editing, nameEn: event.target.value })} aria-label={`English name for ${tag.slug}`} className="h-8 w-full min-w-0 font-mono text-xs" />
+                  </div>
+                ) : (
+                  <span dir="rtl" className="text-sm font-semibold">
+                    {tag.nameFa} <span dir="ltr" className="font-mono text-[10px] text-ink-soft">/ {tag.nameEn}</span>
+                  </span>
+                )}
+              </TableCell>
+              <TableCell className="break-all font-mono text-xs text-ink-soft">/{tag.slug}</TableCell>
+              <TableCell>
+                {editing?.id === tag.id ? (
+                  <TagGroupSelect
+                    value={editing.group}
+                    onChange={(group) => setEditing({ ...editing, group })}
+                    label={`Tag group for ${tag.slug}`}
+                  />
+                ) : (
+                  <Badge variant="muted" size="xs">
+                    {tagGroupLabel(tag.group)}
+                  </Badge>
+                )}
+              </TableCell>
+              <TableCell>
+                <div className="flex flex-wrap gap-1">
+                  <Badge variant="outline" size="xs">rec {String(tag.usage.recipes).padStart(2, "0")}</Badge>
+                  <Badge variant="outline" size="xs">log {String(tag.usage.articles).padStart(2, "0")}</Badge>
+                  <Badge variant="outline" size="xs">shop {String(tag.usage.products).padStart(2, "0")}</Badge>
+                </div>
+              </TableCell>
+              <TableCell className="text-end">
+                {editing?.id === tag.id ? (
+                  <div className="flex justify-end gap-1.5">
+                    <Button variant="success" size="xs" onClick={() => void saveEdit()} disabled={busy === "edit"}>Save</Button>
+                    <Button variant="neutral" size="xs" onClick={() => setEditing(null)}><X aria-hidden />Cancel</Button>
+                  </div>
+                ) : (
+                  <div className="flex justify-end gap-1.5">
+                    <Button variant="outline" size="xs" onClick={() => setEditing({ id: tag.id, nameFa: tag.nameFa, nameEn: tag.nameEn, group: tag.group ?? "" })}>
+                      Edit
+                    </Button>
+                    <Button variant="destructive" size="xs" onClick={() => setPendingDelete(tag)} aria-label={`Delete ${tag.nameEn}`}>
+                      Delete
+                    </Button>
+                  </div>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
       <AdminListPagination page={safePage} pageSize={pageSize} total={filteredTags.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       <AlertDialog open={createOpen} onOpenChange={setCreateOpen}>
-        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
+        <AlertDialogContent className="max-w-sm" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New tag</AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-ink-soft">
@@ -426,11 +483,11 @@ export function TagsClient() {
           <form id="create-tag-form" onSubmit={(event) => void create(event)} className="space-y-3 font-mono text-xs" aria-label="create tag">
             <div className="space-y-1">
               <Label htmlFor="tag-name-fa" className="font-mono text-[10px] uppercase">نام فارسی *</Label>
-              <Input id="tag-name-fa" dir="rtl" value={newTag.nameFa} onChange={(event) => setNewTag((tag) => ({ ...tag, nameFa: event.target.value }))} required maxLength={60} className={`${fieldClass} text-right`} />
+              <Input id="tag-name-fa" dir="rtl" value={newTag.nameFa} onChange={(event) => setNewTag((tag) => ({ ...tag, nameFa: event.target.value }))} required maxLength={60} className="h-9 text-right text-sm" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="tag-name-en" className="font-mono text-[10px] uppercase">English name</Label>
-              <Input id="tag-name-en" value={newTag.nameEn} onChange={(event) => setNewTag((tag) => ({ ...tag, nameEn: event.target.value }))} maxLength={60} className={`${fieldClass} font-mono`} />
+              <Input id="tag-name-en" value={newTag.nameEn} onChange={(event) => setNewTag((tag) => ({ ...tag, nameEn: event.target.value }))} maxLength={60} className="h-9 font-mono text-sm" />
             </div>
             <div className="space-y-1">
               <Label className="font-mono text-[10px] uppercase">Group</Label>
@@ -438,16 +495,16 @@ export function TagsClient() {
             </div>
           </form>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
-            <Button type="submit" form="create-tag-form" disabled={busy === "create" || !newTag.nameFa.trim()} className="border-2 border-ink bg-brand-deep font-mono text-xs uppercase text-surface hover:bg-brand-deep">
-              {busy === "create" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create"}
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button type="submit" form="create-tag-form" size="sm" disabled={busy === "create" || !newTag.nameFa.trim()}>
+              {busy === "create" ? <LoaderCircle className="animate-spin" aria-hidden /> : "Create"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <AlertDialog open={syncOpen} onOpenChange={setSyncOpen}>
-        <AlertDialogContent className="max-w-md surface-raised" dir="ltr">
+        <AlertDialogContent className="max-w-md" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">Sync standard tags?</AlertDialogTitle>
             <AlertDialogDescription className="text-sm leading-relaxed text-ink-soft">
@@ -455,16 +512,16 @@ export function TagsClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
-            <Button onClick={() => void syncStandardTags()} disabled={syncing} className="font-mono text-xs uppercase">
-              {syncing ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Sync standard tags"}
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button size="sm" onClick={() => void syncStandardTags()} disabled={syncing}>
+              {syncing ? <LoaderCircle className="animate-spin" aria-hidden /> : "Sync standard tags"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
       <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
+        <AlertDialogContent className="max-w-sm" dir="ltr">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
               {pendingDelete && pendingDelete.usage.total > 0 ? "Tag is IN USE — delete anyway?" : "Delete tag?"}
@@ -482,9 +539,9 @@ export function TagsClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel</AlertDialogCancel>
-            <Button variant="destructive" onClick={() => void doDelete(true)} disabled={busy === "delete"} className="font-mono text-xs uppercase">
-              {busy === "delete" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : pendingDelete?.usage.total ? "Force delete" : "Delete"}
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button variant="destructive" size="sm" onClick={() => void doDelete(true)} disabled={busy === "delete"}>
+              {busy === "delete" ? <LoaderCircle className="animate-spin" aria-hidden /> : pendingDelete?.usage.total ? "Force delete" : "Delete"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

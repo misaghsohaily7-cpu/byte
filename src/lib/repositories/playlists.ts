@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import {
@@ -525,7 +526,7 @@ export async function listIndexablePublicPlaylistPages(): Promise<PublicPlaylist
   }
 }
 
-export async function getPublicPlaylist(slug: string): Promise<PublicPlaylistSummary | null> {
+export const getPublicPlaylist = cache(async (slug: string): Promise<PublicPlaylistSummary | null> => {
   try {
     const row = await db.contentPlaylist.findFirst({ where: { slug, published: true }, include: publicPlaylistInclude });
     if (!row) return null;
@@ -537,10 +538,10 @@ export async function getPublicPlaylist(slug: string): Promise<PublicPlaylistSum
     if (isPlaylistSchemaMissing(error)) return null;
     throw error;
   }
-}
+});
 
 /** Fetch only the public references for one standalone collection page. */
-export async function getPublicPlaylistDetail(slug: string): Promise<PublicPlaylistDetail | null> {
+export const getPublicPlaylistDetail = cache(async (slug: string): Promise<PublicPlaylistDetail | null> => {
   try {
     const row = await db.contentPlaylist.findFirst({ where: { slug, published: true }, include: publicPlaylistInclude });
     if (!row) return null;
@@ -558,7 +559,7 @@ export async function getPublicPlaylistDetail(slug: string): Promise<PublicPlayl
     if (isPlaylistSchemaMissing(error)) return null;
     throw error;
   }
-}
+});
 
 export async function createAdminPlaylist(input: PlaylistWriteInput, actorId: string, isAdmin: boolean): Promise<{ id: string }> {
   await assertItemsExist(input.items);
@@ -591,13 +592,17 @@ export async function updateAdminPlaylist(id: string, input: PlaylistWriteInput,
   await assertPlacementsExist(input.placements);
   if (input.published) await assertItemsPublic(input.items);
   await db.$transaction(async (tx) => {
-    await tx.contentPlaylist.update({ where: { id }, data: { ...playlistData(input), pendingData: Prisma.DbNull } });
-    await tx.contentPlaylistItem.deleteMany({ where: { playlistId: id } });
-    await tx.contentPlaylistItem.createMany({ data: input.items.map((item, position) => ({ playlistId: id, ...itemCreate(item, position) })) });
-    await tx.contentPlaylistPlacement.deleteMany({ where: { playlistId: id } });
-    if (input.placements.length) {
-      await tx.contentPlaylistPlacement.createMany({ data: input.placements.map((placement) => ({ playlistId: id, ...placementCreate(placement) })) });
-    }
+    await Promise.all([
+      tx.contentPlaylist.update({ where: { id }, data: { ...playlistData(input), pendingData: Prisma.DbNull } }),
+      tx.contentPlaylistItem.deleteMany({ where: { playlistId: id } }),
+      tx.contentPlaylistPlacement.deleteMany({ where: { playlistId: id } }),
+    ]);
+    await Promise.all([
+      tx.contentPlaylistItem.createMany({ data: input.items.map((item, position) => ({ playlistId: id, ...itemCreate(item, position) })) }),
+      input.placements.length
+        ? tx.contentPlaylistPlacement.createMany({ data: input.placements.map((placement) => ({ playlistId: id, ...placementCreate(placement) })) })
+        : Promise.resolve(),
+    ]);
   }, TX_OPTS);
 }
 

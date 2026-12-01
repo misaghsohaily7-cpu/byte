@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { FilePlus2, Newspaper, PackagePlus, ShoppingBag } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
+import { AdminEmptyState, AdminPageHeader } from "@/components/admin/admin-ui";
 import { cn } from "@/lib/utils";
 import {
   getDashboardStats,
@@ -14,16 +19,14 @@ import { recentEditHref } from "@/lib/admin/recent-links";
  * PERFORMANCE: layout gate = 1 query (live role) + this page = exactly 2
  * more (ONE subselect stats round-trip + ONE recent-edits UNION round-trip).
  * Render time + query count are logged to dev.log for VERIFY.
- *
- * Stat cards: monospace numbers, hard-shadow, same tokens. Recently-edited
- * rows link to the per-kind list stubs (real editors land in R4b).
  */
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "BYTE Admin", robots: { index: false, follow: false } };
 
-const KIND_STYLE: Record<RecentEditRow["kind"], string> = {
-  recipe: "border-brand text-brand-deep",
-  article: "border-mustard text-crust",
-  product: "border-leaf text-leaf-deep",
+const KIND_VARIANT: Record<RecentEditRow["kind"], "brand" | "mustard" | "success"> = {
+  recipe: "brand",
+  article: "mustard",
+  product: "success",
 };
 
 function StatCard({
@@ -36,51 +39,54 @@ function StatCard({
   draft: number;
 }) {
   return (
-    <div className="surface-raised p-4">
+    <Surface variant="raised" className="p-4" data-number-locale="latin">
       <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
         {label}
       </p>
-      <p className="mt-1 font-mono text-4xl font-bold leading-none">
+      <p className="mt-1 font-mono text-4xl font-bold leading-none tabular-nums">
         {String(total).padStart(2, "0")}
       </p>
-      <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
+      <p className="mt-2 font-mono text-[11px] uppercase tracking-wider tabular-nums text-ink-soft">
         pub {String(total - draft).padStart(2, "0")} · draft{" "}
         {String(draft).padStart(2, "0")}
       </p>
-    </div>
+    </Surface>
   );
 }
 
 /**
- * D2 STRIP — pending counter card (brand when >0, quiet when clear).
- * Predicates mirror the sidebar badges — strip, badge and DB agree.
+ * D2 STRIP — pending counter card (solidBrand when >0, quiet when clear).
  */
 function PendingCard({ label, n }: { label: string; n: number }) {
   return (
-    <div
+    <Surface
+      variant="raised"
+      data-number-locale="latin"
       className={cn(
-        "border-2 border-ink p-4 shadow-hard",
-        n > 0 ? "bg-brand text-cream" : "bg-surface",
+        "p-4",
+        n > 0 && "bg-brand-deep text-surface",
       )}
     >
       <p
         className={cn(
           "font-mono text-[10px] font-bold uppercase tracking-[0.2em]",
-          n > 0 ? "text-cream" : "text-ink-soft",
+          n > 0 ? "text-surface/90" : "text-ink-soft",
         )}
       >
         {label}
       </p>
-      <p className="mt-1 font-mono text-4xl font-bold leading-none">{String(n).padStart(2, "0")}</p>
+      <p className="mt-1 font-mono text-4xl font-bold leading-none tabular-nums">
+        {String(n).padStart(2, "0")}
+      </p>
       <p
         className={cn(
           "mt-2 font-mono text-[11px] uppercase tracking-wider",
-          n > 0 ? "text-cream" : "text-ink-soft",
+          n > 0 ? "text-surface/90" : "text-ink-soft",
         )}
       >
         {n > 0 ? "awaiting review" : "all clear ✓"}
       </p>
-    </div>
+    </Surface>
   );
 }
 
@@ -110,10 +116,11 @@ export default async function AdminDashboardPage() {
         <PendingCard label="PENDING APPROVALS" n={stats.pending.approvals} />
         <PendingCard label="PENDING COMMENTS" n={stats.pending.comments} />
         <PendingCard label="PENDING PARTNERS" n={stats.pending.partners} />
-        {/* honest placeholder — checkout ships in 3B; disabled like the partner dash */}
-        <div
+        <Surface
+          variant="dashed"
           aria-disabled="true"
-          className="border-2 border-dashed border-ink bg-surface-dim p-4 opacity-60 shadow-none"
+          className="bg-surface-dim p-4 opacity-70"
+          data-number-locale="latin"
         >
           <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
             <ShoppingBag className="h-3.5 w-3.5" aria-hidden /> SALES
@@ -122,90 +129,85 @@ export default async function AdminDashboardPage() {
           <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-crust">
             awaiting 3B
           </p>
-        </div>
-        {/* D3 — the USERS/TAGS card lives HERE (its only home now; the
-            duplicate "stat cards" row below was removed) */}
-        <div className="surface-raised p-4">
+        </Surface>
+        {/* D3 — the USERS/TAGS card lives HERE */}
+        <Surface variant="raised" className="p-4" data-number-locale="latin">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
             USERS / TAGS
           </p>
-          <p className="mt-1 font-mono text-4xl font-bold leading-none">
+          <p className="mt-1 font-mono text-4xl font-bold leading-none tabular-nums">
             {String(stats.users.total).padStart(2, "0")}
             <span className="mx-1 text-2xl text-ink-soft">/</span>
             {String(stats.tags).padStart(2, "0")}
           </p>
-          <p className="mt-2 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
+          <p className="mt-2 font-mono text-[11px] uppercase tracking-wider tabular-nums text-ink-soft">
             staff {String(stats.users.staff).padStart(2, "0")} · tags registry
           </p>
-        </div>
+        </Surface>
       </section>
 
       {/* header + quick actions */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="flex items-center gap-3 font-mono text-xl font-bold uppercase tracking-widest">
-            <span aria-hidden className="size-3 border-2 border-ink bg-brand shadow-hard-xs" />
-            Control room
-          </h1>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            BYTE content state — live from PostgreSQL
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {quickActions.map(({ href, label, Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className="pressable-sm flex min-h-[40px] items-center gap-2 surface-raised-sm px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-wider hover:bg-mustard hover:text-ink-on-accent"
-            >
-              <Icon className="h-4 w-4" aria-hidden />
-              {label}
-            </Link>
-          ))}
-          <span className="flex min-h-10 items-center gap-2 border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-sm">
-            <span aria-hidden className="size-2 border border-ink bg-leaf" /> System status: online
-          </span>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Control room"
+        subtitle="BYTE content state — live from PostgreSQL"
+        actions={
+          <>
+            {quickActions.map(({ href, label, Icon }) => (
+              <Button key={href} asChild variant="neutral" size="sm">
+                <Link href={href}>
+                  <Icon aria-hidden />
+                  {label}
+                </Link>
+              </Button>
+            ))}
+            <Badge variant="success" size="default" className="min-h-[38px]">
+              <span aria-hidden className="size-2 rounded-full bg-leaf-deep" />
+              System status: online
+            </Badge>
+          </>
+        }
+      />
 
       {/* quick stats — published content counts */}
-      <section aria-label="Quick stats" className="surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
-          QUICK.STATS
-        </p>
-        <div className="mt-3 grid grid-cols-3 gap-4">
-          <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-              Published recipes
-            </p>
-            <p className="mt-1 font-mono text-2xl font-bold">
-              {String(stats.recipes.total - stats.recipes.draft).padStart(2, "0")}
-            </p>
+      <Surface variant="raised" asChild className="p-4" data-number-locale="latin">
+        <section aria-label="Quick stats">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
+            QUICK.STATS
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                Published recipes
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tabular-nums">
+                {String(stats.recipes.total - stats.recipes.draft).padStart(2, "0")}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                Published articles
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tabular-nums">
+                {String(stats.articles.total - stats.articles.draft).padStart(2, "0")}
+              </p>
+            </div>
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                Published products
+              </p>
+              <p className="mt-1 font-mono text-2xl font-bold tabular-nums">
+                {String(stats.products.total - stats.products.draft).padStart(2, "0")}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-              Published articles
-            </p>
-            <p className="mt-1 font-mono text-2xl font-bold">
-              {String(stats.articles.total - stats.articles.draft).padStart(2, "0")}
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-              Published products
-            </p>
-            <p className="mt-1 font-mono text-2xl font-bold">
-              {String(stats.products.total - stats.products.draft).padStart(2, "0")}
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+      </Surface>
 
       {/* recently edited */}
       <section aria-label="Recently edited content">
-        <div className="surface-raised">
-          <div className="flex items-center justify-between border-b-2 border-ink px-4 py-3">
-            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">
+        <Surface variant="raised" className="overflow-hidden">
+          <div className="flex items-center justify-between border-b-2 border-border bg-surface-dim px-4 py-3">
+            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-ink">
               Recently edited
             </h2>
             <span className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">
@@ -213,9 +215,9 @@ export default async function AdminDashboardPage() {
             </span>
           </div>
           {recent.length === 0 ? (
-            <p className="p-4 font-mono text-xs text-ink-soft">
-              No content rows yet.
-            </p>
+            <div className="p-4">
+              <AdminEmptyState message="No content rows yet." />
+            </div>
           ) : (
             <ul className="divide-y-2 divide-line">
               {recent.map((row) => (
@@ -224,20 +226,23 @@ export default async function AdminDashboardPage() {
                     href={recentEditHref(row.kind, row.slug)}
                     className="flex min-h-[44px] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-dim"
                   >
-                    <span
-                      className={`shrink-0 border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest ${KIND_STYLE[row.kind]}`}
-                    >
+                    <Badge variant={KIND_VARIANT[row.kind]} size="xs">
                       {row.kind}
-                    </span>
-                    <span dir="rtl" className="min-w-0 flex-1 truncate text-sm font-semibold">
+                    </Badge>
+                    <span dir="rtl" className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
                       {row.titleFa}
                     </span>
-                    <span
-                      className={`shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider ${row.published ? "text-leaf-deep" : "text-crust"}`}
+                    <Badge
+                      variant={row.published ? "success" : "mustard"}
+                      size="xs"
+                      data-number-locale="latin"
                     >
                       {row.published ? "● pub" : "○ draft"}
-                    </span>
-                    <span className="hidden shrink-0 font-mono text-[10px] text-ink-soft sm:block">
+                    </Badge>
+                    <span
+                      data-number-locale="latin"
+                      className="hidden shrink-0 font-mono text-[10px] tabular-nums text-ink-soft sm:block"
+                    >
                       {row.updatedAt.slice(0, 16).replace("T", " ")}
                     </span>
                   </Link>
@@ -245,7 +250,7 @@ export default async function AdminDashboardPage() {
               ))}
             </ul>
           )}
-        </div>
+        </Surface>
       </section>
     </div>
   );

@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 /* D2 — field affordances (caps mirror editSchema in /api/admin/products) */
 import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
 import { Switch } from "@/components/ui/switch";
+import { Surface } from "@/components/ui/surface";
 import {
   Select,
   SelectContent,
@@ -26,7 +27,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { ImageUpload } from "@/components/admin/image-upload";
 
 type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
@@ -285,7 +285,8 @@ export function ProductEditClient({
     <div className="space-y-6">
       {/* ---- basics ---- */}
       {show("BASE") && (
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
         </p>
@@ -304,7 +305,7 @@ export function ProductEditClient({
               />
               <CharMeter value={nameFa} max={CAPS.name} />
               {errors.nameFa && (
-                <span className="font-mono text-[9px] font-bold text-brand">{errors.nameFa}</span>
+                <span className="font-mono text-[9px] font-bold text-brand-deep">{errors.nameFa}</span>
               )}
             </>
           }
@@ -319,7 +320,7 @@ export function ProductEditClient({
               />
               <CharMeter value={nameEn} max={CAPS.name} />
               {errors.nameEn && (
-                <span className="font-mono text-[9px] font-bold text-brand">{errors.nameEn}</span>
+                <span className="font-mono text-[9px] font-bold text-brand-deep">{errors.nameEn}</span>
               )}
             </>
           }
@@ -371,11 +372,13 @@ export function ProductEditClient({
           </Field>
         </div>
       </section>
+      </Surface>
       )}
 
       {/* ---- pricing ---- */}
       {show("COMMERCE") && (
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           PRICING.SYS
         </p>
@@ -385,7 +388,8 @@ export function ProductEditClient({
             onChange={(e) => setPriceToman(e.target.value)}
             inputMode="numeric"
             dir="ltr"
-            placeholder="۹۵۰۰۰۰"
+            data-number-locale="latin"
+            placeholder="950000"
             className="font-mono"
           />
         </Field>
@@ -393,16 +397,18 @@ export function ProductEditClient({
           <Input value={sku} onChange={(e) => setSku(e.target.value)} dir="ltr" className="font-mono" />
         </Field>
       </section>
+      </Surface>
       )}
 
       {/* ---- state ---- */}
       {show("COMMERCE") && (
-      <section className="surface-raised p-4">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
         <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
-          <label className="flex items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-3">
             <Switch checked={inStock} onCheckedChange={setInStock} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">In stock</span>
           </label>
@@ -412,26 +418,29 @@ export function ProductEditClient({
               onChange={(event) => setStockQuantity(event.target.value.replace(/[^0-9]/g, ""))}
               inputMode="numeric"
               dir="ltr"
+              data-number-locale="latin"
               max={2_147_483_647}
               placeholder="بدون پیگیری عددی"
               className="font-mono"
             />
           </Field>
-          <label className="flex items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-3">
             <Switch checked={isPro} onCheckedChange={setIsPro} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">BYTE CLUB (pro)</span>
           </label>
-          <span className="font-mono text-[10px] text-ink-soft">
+          <span className="font-mono text-[10px] text-ink-soft" data-number-locale="latin">
             slug (fixed): <span dir="ltr">{product.slug}</span>
           </span>
         </div>
       </section>
+      </Surface>
       )}
 
       {/* ---- tags ---- */}
       {show("BASE") && (
-      <section className="surface-raised p-4">
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
+        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
           TAGS.REG ({selectedTags.size} selected)
         </p>
         {tags.length === 0 ? (
@@ -441,36 +450,32 @@ export function ProductEditClient({
             {tags.map((t) => {
               const on = selectedTags.has(t.slug);
               return (
-                <button
+                <Button
                   key={t.id}
                   type="button"
+                  size="sm"
+                  variant={on ? "ink" : "outline"}
                   onClick={() => toggleTag(t.slug)}
                   aria-pressed={on}
-                  className={cn(
-                    "flex min-h-[36px] items-center gap-2 border-2 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors",
-                    on
-                      ? "border-ink bg-ink text-cream"
-                      : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
-                  )}
                 >
                   {t.nameEn} / {t.nameFa}
-                </button>
+                </Button>
               );
             })}
           </div>
         )}
       </section>
+      </Surface>
       )}
 
       {/* ---- gallery ---- */}
       {show("MEDIA") && (
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           GALLERY.SYS
         </p>
-        <Field label="Primary image">
-          <ImageUpload value={image} onChange={setImage} label="Primary image" />
-        </Field>
+        <ImageUpload value={image} onChange={setImage} label="Primary image" />
         <Field label="Gallery URLs" hint="one URL per line — duplicates and blanks are dropped on save">
           <Textarea
             value={imagesText}
@@ -482,11 +487,13 @@ export function ProductEditClient({
           />
         </Field>
       </section>
+      </Surface>
       )}
 
       {/* ---- seo meta ---- */}
       {show("SEO") && (
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SEO.DAT
         </p>
@@ -533,31 +540,31 @@ export function ProductEditClient({
           }
         />
       </section>
+      </Surface>
       )}
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 surface-raised p-4">
+      <Surface variant="raised" className="flex flex-wrap items-center gap-3 p-4">
         <Button
           type="button"
+          variant="ink"
           onClick={onSave}
           disabled={saving}
-          className="min-h-[40px] border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
         >
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           {saving ? "Saving…" : "Save"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/content")}
-          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Cancel
         </Button>
-        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft" data-number-locale="latin">
           PUT /api/admin/products/{product.slug}/edit
         </span>
-      </div>
+      </Surface>
     </div>
   );
 }

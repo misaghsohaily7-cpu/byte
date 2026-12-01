@@ -15,10 +15,13 @@ import { ArrowLeft, ArrowRight, Search, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, type SearchHit } from "@/data/client";
 import { SearchSuggestions } from "@/components/search/search-suggestions";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { localizeDigits } from "@/lib/design/numbers";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 /** terminal type badge per hit kind (EN in both languages — console style) */
@@ -44,15 +47,15 @@ function ResultRow({ hit }: { hit: SearchHit }) {
       href={href}
       className="group flex min-w-0 w-full items-center gap-4 surface-raised p-4 hover-lift"
     >
-      <span
+      <Badge
         dir="ltr"
         className={cn(
-          "hidden shrink-0 border-2 border-ink px-2 py-1 font-mono text-[10px] font-bold tracking-widest sm:inline-block",
+          "hidden shrink-0 px-2 py-1 text-[10px] font-bold tracking-widest sm:inline-flex",
           badge.className,
         )}
       >
         {badge.label}
-      </span>
+      </Badge>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-base font-bold group-hover:text-brand-deep sm:text-lg">
           {isFa ? hit.titleFa : hit.titleEn}
@@ -139,27 +142,21 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: isFa ? ui.title_fa : ui.title_en }]} />
-
-      {/* ---------------- page header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">{t(ui, "title")}</h1>
-          <p className="mt-4 max-w-[65ch] text-start leading-7 text-ink-soft">{t(ui, "sub")}</p>
-        </div>
-      </section>
+      <PageHero
+        breadcrumbs={[{ label: isFa ? ui.title_fa : ui.title_en }]}
+        kicker={ui.kicker}
+        title={t(ui, "title")}
+        description={t(ui, "sub")}
+      />
 
       {/* ---------------- search console ---------------- */}
-      <section className="border-b-2 border-ink bg-ink">
+      <section className="border-b-2 border-border bg-ink">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
           <form onSubmit={onSubmit} role="search" className="mx-auto max-w-3xl">
-            <div className="flex items-stretch border-2 border-ink bg-cream shadow-hard">
+            <div className="flex items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-shadow">
               <span
                 aria-hidden
-                className="flex items-center border-e-2 border-ink bg-mustard px-3 text-ink-on-accent"
+                className="flex items-center border-e-2 border-border bg-mustard px-3 text-ink-on-accent"
               >
                 <Search className="h-4 w-4" />
               </span>
@@ -176,14 +173,16 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                 className="min-w-0 flex-1 bg-cream px-4 py-3.5 font-mono text-base text-ink outline-none placeholder:text-ink-soft/60"
               />
               {hasQuery && (
-                <button
+                <Button
                   type="button"
+                  size="icon"
+                  variant="outline"
                   onClick={() => setQuery("")}
                   aria-label={t(ui, "clear")}
-                  className="pressable-sm m-1 flex size-11 shrink-0 items-center justify-center border-2 border-ink bg-surface text-brand-deep shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="m-1 size-11 min-h-11 shrink-0 bg-surface text-brand-deep hover:bg-mustard hover:text-ink-on-accent"
                 >
                   <X className="h-4 w-4" aria-hidden />
-                </button>
+                </Button>
               )}
             </div>
             <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-widest text-cream/50">
@@ -211,21 +210,25 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                   key={term}
                   className="flex items-center border border-cream/30 bg-transparent font-mono text-[11px] text-cream"
                 >
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="xs"
                     onClick={() => setQuery(term)}
-                    className="px-2.5 py-1 hover:bg-cream hover:text-ink"
+                    className="h-11 rounded-none border-0 px-2.5 text-[11px] text-cream shadow-none hover:bg-cream hover:text-ink"
                   >
                     {term}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => remove(term)}
                     aria-label={`${t(ui, "clear")}: ${term}`}
-                    className="pressable-sm flex size-11 shrink-0 items-center justify-center border-s border-cream/30 text-cream/75 transition-colors hover:bg-brand-deep hover:text-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mustard"
+                    className="size-11 shrink-0 rounded-none border-0 border-s border-cream/30 text-cream/75 shadow-none hover:bg-brand-deep hover:text-cream focus-visible:ring-mustard"
                   >
                     <X className="h-3 w-3" aria-hidden />
-                  </button>
+                  </Button>
                 </span>
               ))}
             </div>
@@ -238,22 +241,22 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10">
           {!hasQuery ? (
             /* idle state — waiting for input */
-            <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-14 text-center">
+            <Surface variant="dashed" className="flex flex-col items-center px-6 py-14 text-center">
               <PixelCrumb size={110} />
               <p className="mt-6 max-w-[45ch] font-display text-xl font-bold leading-relaxed">
                 {isFa ? ui.no_query_fa : ui.no_query_en}
               </p>
-              <p className="mt-2 border-2 border-ink bg-mustard px-2 py-1 font-pixel text-[9px] tracking-widest text-ink-on-accent">
+              <Badge variant="mustard" className="mt-2 font-pixel text-[9px] tracking-widest">
                 {ui.no_query_badge}
-              </p>
-            </div>
+              </Badge>
+            </Surface>
           ) : searchPending ? (
             <div role="status" aria-live="polite" className="py-12 text-center font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
               SEARCHING…
             </div>
           ) : hits.length === 0 ? (
             /* CRUMB ate the word */
-            <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-14 text-center">
+            <Surface variant="dashed" className="flex flex-col items-center px-6 py-14 text-center">
               <PixelCrumb size={110} />
               <p className="mt-6 max-w-[45ch] font-display text-xl font-bold leading-relaxed">
                 {isFa ? ui.empty_fa : ui.empty_en}
@@ -261,7 +264,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
               <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">
                 ERR_NO_MATCH
               </p>
-            </div>
+            </Surface>
           ) : (
             <>
               <p className="mb-6 font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">

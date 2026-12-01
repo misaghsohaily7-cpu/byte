@@ -8,6 +8,7 @@ import { Eye, EyeOff, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
 
 /**
  * /admin/login form (R4a) — utilitarian, LTR, same design tokens.
@@ -42,7 +43,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
   }
 
   return (
-    <div lang="en" dir="ltr"
+    <main lang="en" dir="ltr"
       className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-grotesk),sans-serif]"
     >
       <div className="w-full max-w-sm">
@@ -54,13 +55,13 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
         </div>
 
         {notice && (
-          <p role="status" lang="fa" dir="rtl" className="border-2 border-mustard bg-mustard/20 p-2 font-mono text-xs text-crust">
+          <p role="status" lang="fa" dir="rtl" className="mb-3 rounded-base border-2 border-mustard bg-mustard/20 p-2 font-mono text-xs text-crust">
             {notice}
           </p>
         )}
+        <Surface variant="raised" asChild className="space-y-4 p-6">
         <form
           onSubmit={onSubmit}
-          className="space-y-4 surface-raised p-6"
           aria-label="Admin sign-in"
         >
           <h1 className="font-mono text-lg font-bold uppercase tracking-widest">
@@ -79,7 +80,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
               spellCheck={false}
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="h-10 border-2 border-ink bg-cream font-mono text-sm"
+              className="font-mono"
               required
             />
           </div>
@@ -95,17 +96,19 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-10 border-2 border-ink bg-cream pr-10 font-mono text-sm"
+                className="min-h-11 pe-12 font-mono"
                 required
               />
-              <button
+              <Button
                 type="button"
+                variant="link"
                 onClick={() => setShowPw((v) => !v)}
+                aria-pressed={showPw}
                 aria-label={showPw ? "Hide password" : "Show password"}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-ink-soft hover:text-ink"
+                className="absolute inset-y-0 end-1 my-auto size-10 border-0 p-0 text-ink-soft no-underline hover:text-ink hover:no-underline"
               >
-                {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+                {showPw ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+              </Button>
             </div>
             <p className="font-mono text-xs leading-relaxed text-ink-soft">
               Pasted values are trimmed automatically. Eye icon = read what you submit.
@@ -120,7 +123,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
           </div>
 
           {error && (
-            <p role="alert" className="border-2 border-brand bg-brand/10 p-2 font-mono text-xs text-brand-deep">
+            <p role="alert" className="rounded-base border-2 border-brand-deep bg-brand/10 p-2 font-mono text-xs text-brand-deep">
               {error}
             </p>
           )}
@@ -128,7 +131,7 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
           <Button
             type="submit"
             disabled={busy}
-            className="h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+            className="w-full"
           >
             {busy ? (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
@@ -137,11 +140,12 @@ export function AdminLoginForm({ notice }: { notice?: string }) {
             )}
           </Button>
         </form>
+        </Surface>
 
         <p className="mt-4 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
           <a href="/" className="underline hover:text-ink">← back to site</a>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

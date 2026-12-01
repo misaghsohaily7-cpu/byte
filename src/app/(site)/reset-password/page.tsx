@@ -3,7 +3,8 @@ import { ResetPasswordForm } from "./reset-password-form";
 
 export const metadata: Metadata = {
   title: "تعیین رمز جدید",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/reset-password" },
+  robots: { index: false, follow: true },
 };
 
 export default function ResetPasswordPage() {

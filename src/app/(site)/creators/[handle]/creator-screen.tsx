@@ -11,6 +11,8 @@ import {
   filterCreatorRecipes,
   pageSlice,
 } from "@/lib/creator-recipes";
+import { Button } from "@/components/ui/button";
+import { FieldSelect } from "@/components/ui/field-select";
 import { CreatorHero } from "./components/creator-hero";
 import { CreatorStats } from "./components/creator-stats";
 import { CreatorRecipes } from "./components/creator-recipes";
@@ -109,53 +111,59 @@ export function CreatorScreen({
           </div>
 
           {/* sort */}
-          <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-            {ui.sort}
-            <select
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            <span>{ui.sort}</span>
+            <FieldSelect
+              dir={isFa ? "rtl" : "ltr"}
               value={sort}
-              onChange={(e) => pickSort(e.target.value as ScreenSort)}
-              aria-label={ui.sort}
-              className="h-9 border-2 border-ink bg-cream px-2 font-mono text-[11px] uppercase"
-            >
-              <option value="newest">{isFa ? "جدیدترین" : "Newest"}</option>
-              <option value="az">{isFa ? "الفبایی" : "A–Z"}</option>
-              <option value="calories">{isFa ? "کم‌کالری‌ترین" : "Lowest calories"}</option>
-              <option value="calories-desc">{isFa ? "پُرکالری‌ترین" : "Highest calories"}</option>
-            </select>
-          </label>
+              onValueChange={(next) => pickSort(next as ScreenSort)}
+              ariaLabel={ui.sort}
+              className="h-11 min-w-[9.5rem] bg-cream px-2.5 text-[11px] uppercase sm:h-10"
+              options={[
+                { value: "newest", label: isFa ? "جدیدترین" : "Newest" },
+                { value: "az", label: isFa ? "الفبایی" : "A–Z" },
+                { value: "calories", label: isFa ? "کم‌کالری‌ترین" : "Lowest calories" },
+                { value: "calories-desc", label: isFa ? "پُرکالری‌ترین" : "Highest calories" },
+              ]}
+            />
+          </div>
         </div>
 
         {/* filter chips — only worlds with recipes */}
         {verticalOptions.length > 1 && (
           <div className="mb-5 flex flex-wrap items-center gap-1.5" role="group" aria-label={ui.filter}>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               aria-pressed={vertical === "all"}
               onClick={() => pickVertical("all")}
               className={
                 vertical === "all"
-                  ? "flex min-h-[36px] items-center border-2 border-ink bg-[var(--vertical-primary)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)] shadow-hard-sm"
-                  : "flex min-h-[36px] items-center border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--vertical-muted)]"
+                  ? "min-h-11 sm:min-h-10 bg-[var(--vertical-primary)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)] hover:bg-[var(--vertical-primary)]"
+                  : "min-h-11 sm:min-h-10 bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--vertical-muted)]"
               }
             >
               {isFa ? "همه" : "All"}
-            </button>
+            </Button>
             {verticalOptions.map((vid) => {
               const v = getVertical(vid);
               return (
-                <button
+                <Button
                   key={vid}
                   type="button"
+                  variant="outline"
+                  size="sm"
                   aria-pressed={vertical === vid}
                   onClick={() => pickVertical(vid)}
                   className={
                     vertical === vid
-                      ? "flex min-h-[36px] items-center border-2 border-ink bg-[var(--vertical-primary)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)] shadow-hard-sm"
-                      : "flex min-h-[36px] items-center border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--vertical-muted)]"
+                      ? "min-h-11 sm:min-h-10 bg-[var(--vertical-primary)] px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--vertical-text)] hover:bg-[var(--vertical-primary)]"
+                      : "min-h-11 sm:min-h-10 bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--vertical-muted)]"
                   }
                 >
                   {v ? (isFa ? v.name_fa : v.name_en) : vid}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -165,13 +173,15 @@ export function CreatorScreen({
 
         {hasMore && (
           <div className="mt-6 flex justify-center">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="lg"
               onClick={() => setPage((p) => p + 1)}
-              className="flex min-h-[48px] items-center surface-raised-sm px-6 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim"
+              className="min-h-[48px] px-6 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim"
             >
               {isFa ? "موارد بیشتر" : "Load more"}
-            </button>
+            </Button>
           </div>
         )}
       </section>

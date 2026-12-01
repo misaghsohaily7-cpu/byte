@@ -21,9 +21,10 @@ export function FormulaKcalChip({
     return (
       <span
         dir="ltr"
+        data-number-locale="latin"
         title="No calorie data in this formula yet"
         className={
-          "border-2 border-line bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft " +
+          "inline-flex items-center rounded-base border-2 border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft " +
           (className ?? "")
         }
       >
@@ -35,13 +36,14 @@ export function FormulaKcalChip({
   return (
     <span
       dir="ltr"
+      data-number-locale="latin"
       title={
         partial
           ? `${coverage.covered} of ${coverage.total} rows have calorie data`
           : `${coverage.covered}/${coverage.total} rows with calorie data`
       }
       className={
-        "inline-flex items-center gap-1 border-2 border-ink bg-leaf/10 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-leaf-deep " +
+        "inline-flex items-center gap-1 rounded-base border-2 border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-leaf-deep " +
         (className ?? "")
       }
     >

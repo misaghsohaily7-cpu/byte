@@ -6,9 +6,11 @@ import { signOut, useSession } from "next-auth/react";
 import { LoaderCircle, LogOut, UserRound } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { usernameSchema } from "@/lib/username";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RetroButton } from "@/components/retro/retro-button";
 import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 
 type ErrorCode = "invalid_input" | "username_taken" | "session_expired" | "server" | "network" | null;
@@ -96,13 +98,13 @@ export function CompleteUsernameScreen() {
       };
 
   if (status === "loading") {
-    return <main className="flex min-h-[70vh] items-center justify-center"><LoaderCircle className="h-5 w-5 animate-spin" aria-label="Loading" /></main>;
+    return <div className="flex min-h-[70vh] items-center justify-center"><LoaderCircle className="h-5 w-5 animate-spin" aria-label="Loading" /></div>;
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-12 sm:px-6">
-      <section className="w-full max-w-lg border-2 border-ink bg-cream shadow-hard-lg">
-        <div className="flex items-center justify-between border-b-2 border-ink bg-ink px-4 py-3 text-cream">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-4 py-12 sm:px-6">
+      <Card className="w-full max-w-lg gap-0 overflow-hidden bg-cream p-0 shadow-hard-lg">
+        <div className="flex items-center justify-between border-b-2 border-border bg-ink px-4 py-3 text-cream">
           <VerticalPixelMark />
           <span dir="ltr" className="font-mono text-[10px] font-bold tracking-widest">BYTE.ID · PUBLIC HANDLE</span>
           <UserRound className="h-4 w-4 text-mustard" aria-hidden />
@@ -114,7 +116,7 @@ export function CompleteUsernameScreen() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="complete-username" className="font-mono text-xs font-bold uppercase tracking-wider">{copy.label}</Label>
-            <div className="flex items-center border-2 border-ink bg-surface">
+            <div className="flex items-center rounded-base border-2 border-border bg-secondary-background shadow-hard-sm">
               <span dir="ltr" className="px-3 font-mono text-sm text-ink-soft">@</span>
               <Input
                 id="complete-username"
@@ -127,22 +129,22 @@ export function CompleteUsernameScreen() {
                 minLength={3}
                 maxLength={30}
                 required
-                className="h-12 rounded-none border-0 bg-transparent font-mono text-sm focus-visible:ring-0"
+                className="h-12 border-0 bg-transparent font-mono text-sm shadow-none focus-visible:ring-0"
               />
             </div>
             <p className="font-mono text-[10px] leading-relaxed text-ink-soft">{copy.help}</p>
           </div>
-          {error && <p role="alert" className="border-2 border-brand bg-brand/10 p-3 font-mono text-xs text-brand-deep">{error === "username_taken" ? copy.taken : error === "session_expired" ? copy.sessionExpired : error === "server" ? copy.server : error === "network" ? copy.network : copy.invalid}</p>}
+          {error && <Alert variant="destructive" role="alert"><AlertDescription className="font-mono text-xs">{error === "username_taken" ? copy.taken : error === "session_expired" ? copy.sessionExpired : error === "server" ? copy.server : error === "network" ? copy.network : copy.invalid}</AlertDescription></Alert>}
           <div className="flex flex-wrap gap-3">
-            <RetroButton type="submit" tone="primary" disabled={busy} className="font-mono text-xs">
+            <Button type="submit" disabled={busy} className="text-xs">
               {busy ? <><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />{copy.saving}</> : copy.save}
-            </RetroButton>
-            <RetroButton type="button" tone="ghost" onClick={() => void signOut({ callbackUrl: "/" })} className="font-mono text-xs">
+            </Button>
+            <Button type="button" variant="ghost" onClick={() => void signOut({ callbackUrl: "/" })} className="text-xs">
               <LogOut className="h-4 w-4" aria-hidden />{copy.logout}
-            </RetroButton>
+            </Button>
           </div>
         </form>
-      </section>
-    </main>
+      </Card>
+    </div>
   );
 }

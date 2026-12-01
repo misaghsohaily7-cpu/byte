@@ -28,8 +28,8 @@ function StatCard({
       <span
         className={
           accent
-            ? "flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink bg-[var(--vertical-primary)] text-[var(--vertical-text)]"
-            : "flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim"
+            ? "flex h-10 w-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)]"
+            : "flex h-10 w-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-surface-dim"
         }
       >
         <Icon className="h-4 w-4" aria-hidden />

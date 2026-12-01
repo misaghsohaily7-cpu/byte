@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { SegmentedTabs } from "@/components/ui/tabs";
 
 export type MeasureDisplayUnit = "mass" | "volume" | "cup";
 
@@ -20,26 +21,19 @@ export function MeasureUnitPicker({
         <span id={id} className="font-body text-sm font-semibold">
           {isFa ? "نمایش اندازه‌ها" : "Show amounts in"}
         </span>
-        <div role="group" aria-labelledby={id} className="inline-flex flex-wrap gap-1.5">
-          {([
-            { value: "mass", fa: "وزن · گرم", en: "Weight · g" },
-            { value: "volume", fa: "حجم · میلی‌لیتر", en: "Volume · ml" },
-            { value: "cup", fa: "کاپ · ۲۴۰ میلی‌لیتر", en: "BYTE cup · 240 ml" },
-          ] as const).map((option) => {
-            const selected = value === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onChange(option.value)}
-                className={`min-h-10 border-2 border-ink px-3 py-1.5 font-body text-sm font-semibold shadow-hard-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep ${selected ? "bg-mustard text-ink" : "bg-surface text-ink hover:bg-surface-dim"}`}
-              >
-                {isFa ? option.fa : option.en}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedTabs
+          dir={isFa ? "rtl" : "ltr"}
+          ariaLabelledBy={id}
+          value={value}
+          onValueChange={onChange}
+          className="w-full sm:w-auto"
+          triggerClassName="font-body text-sm font-semibold normal-case tracking-normal sm:px-3"
+          options={[
+            { value: "mass", label: isFa ? "وزن · گرم" : "Weight · g" },
+            { value: "volume", label: isFa ? "حجم · میلی‌لیتر" : "Volume · ml" },
+            { value: "cup", label: isFa ? "کاپ · ۲۴۰ میلی‌لیتر" : "BYTE cup · 240 ml" },
+          ]}
+        />
       </div>
       <p className="max-w-[58ch] text-xs leading-5 text-ink-soft">
         {isFa

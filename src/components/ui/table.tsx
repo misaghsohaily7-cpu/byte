@@ -4,15 +4,33 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({
+  className,
+  containerClassName,
+  variant = "default",
+  framed = true,
+  ...props
+}: React.ComponentProps<"table"> & {
+  containerClassName?: string
+  variant?: "default" | "admin"
+  framed?: boolean
+}) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full min-w-0"
+      className={cn(
+        "relative w-full min-w-0 overflow-x-auto",
+        framed && "rounded-base border-2 border-border bg-secondary-background shadow-shadow",
+        containerClassName
+      )}
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        data-variant={variant}
+        className={cn(
+          "group/table w-full caption-bottom text-sm font-base text-foreground",
+          className
+        )}
         {...props}
       />
     </div>
@@ -23,7 +41,10 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn(
+        "bg-main text-main-foreground group-data-[variant=admin]/table:bg-surface-dim group-data-[variant=admin]/table:text-ink [&_tr]:border-b-2 [&_tr]:border-border",
+        className
+      )}
       {...props}
     />
   )
@@ -44,7 +65,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "bg-muted/50 border-t font-medium [&>tr]:last:border-b-0",
+        "border-t-2 border-border bg-main font-heading text-main-foreground [&>tr]:last:border-b-0",
         className
       )}
       {...props}
@@ -57,7 +78,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "hover:bg-muted/50 data-[state=selected]:bg-muted border-b transition-colors",
+        "border-b-2 border-border bg-secondary-background transition-colors hover:bg-main/20 group-data-[variant=admin]/table:border-b group-data-[variant=admin]/table:border-line group-data-[variant=admin]/table:hover:bg-cream/60 data-[state=selected]:bg-main data-[state=selected]:text-main-foreground",
         className
       )}
       {...props}
@@ -70,7 +91,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "text-foreground h-10 px-2 text-left align-middle font-medium [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "h-12 px-4 text-start align-middle font-heading text-main-foreground group-data-[variant=admin]/table:h-10 group-data-[variant=admin]/table:px-3 group-data-[variant=admin]/table:py-2 group-data-[variant=admin]/table:font-mono group-data-[variant=admin]/table:text-[10px] group-data-[variant=admin]/table:font-bold group-data-[variant=admin]/table:uppercase group-data-[variant=admin]/table:tracking-widest group-data-[variant=admin]/table:text-ink [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
         className
       )}
       {...props}
@@ -83,7 +104,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+        "p-4 text-start align-middle group-data-[variant=admin]/table:px-3 group-data-[variant=admin]/table:py-2.5 [&:has([role=checkbox])]:pe-0 [&>[role=checkbox]]:translate-y-[2px]",
         className
       )}
       {...props}
@@ -98,7 +119,7 @@ function TableCaption({
   return (
     <caption
       data-slot="table-caption"
-      className={cn("text-muted-foreground mt-4 text-sm", className)}
+      className={cn("text-ink-soft my-3 text-sm font-base", className)}
       {...props}
     />
   )

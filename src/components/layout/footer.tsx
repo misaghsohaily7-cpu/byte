@@ -31,22 +31,23 @@ export function Footer() {
     : "font-mono text-xs font-bold uppercase tracking-widest";
 
   return (
-    <footer className="mt-auto border-t-2 border-ink bg-ink text-cream">
+    <footer className="mt-auto border-t-2 border-border bg-ink text-cream">
       <div className="mx-auto grid w-full max-w-[var(--shell-page)] grid-cols-1 gap-4 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
         {/* Large typographic brand, matched to the header and readable on ink. */}
         <div className="flex h-full items-center justify-center">
-          <Link href="/" aria-label="BYTE home" className="byte-logo-trigger flex h-full w-full items-center justify-center p-4 sm:p-5">
+          <Link href="/" aria-label={isFa ? "صفحهٔ اصلی بایت" : "BYTE home"} className="byte-logo-trigger flex h-full w-full items-center justify-center p-4 sm:p-5">
             <ByteBrandLogo
               animated
               className="font-display text-7xl font-black tracking-[-0.075em] text-cream sm:text-8xl xl:text-9xl"
             />
+            <span className="sr-only">{isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}</span>
           </Link>
         </div>
 
         {/* worlds */}
         <nav aria-label={t(footer, "worlds")} className="p-4 sm:p-5">
           <h2 className="flex items-center gap-2 border-b-2 border-cream/25 pb-3 text-cream">
-            <span className="size-2 border border-ink bg-mustard" aria-hidden />
+            <span className="size-2 rounded-[2px] border border-border bg-mustard" aria-hidden />
             <span className={sectionTitleClass}>{t(footer, "worlds")}</span>
           </h2>
           <ul className="mt-4 grid grid-cols-2 gap-2">
@@ -57,10 +58,10 @@ export function Footer() {
                   <Link
                     href={verticalPageHref(v.id)}
                     {...c.data}
-                    className="footer-world-link pressable-sm inline-flex h-16 w-full items-center justify-between gap-2 border-2 border-ink bg-surface px-2.5 text-sm font-semibold leading-none text-ink shadow-hard-xs transition-colors hover:bg-[var(--vertical-primary)] hover:text-[var(--vertical-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    className="footer-world-link pressable-sm inline-flex h-16 w-full items-center justify-between gap-2 rounded-base border-2 border-border bg-secondary-background px-2.5 text-sm font-semibold leading-snug text-foreground shadow-hard-xs transition-colors hover:bg-[var(--vertical-primary)] hover:text-[var(--vertical-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   >
                     {isFa ? v.name_fa : v.name_en}
-                    <span aria-hidden className={`inline-block size-2.5 shrink-0 border border-ink ${c.bg}`} />
+                    <span aria-hidden className={`inline-block size-2.5 shrink-0 rounded-[2px] border border-border ${c.bg}`} />
                   </Link>
                 </li>
               );
@@ -71,7 +72,7 @@ export function Footer() {
         {/* menu */}
         <nav aria-label={t(footer, "menu")} className="p-4 sm:p-5">
           <h2 className="flex items-center gap-2 border-b-2 border-cream/25 pb-3 text-cream">
-            <span className="size-2 border border-ink bg-brand" aria-hidden />
+            <span className="size-2 rounded-[2px] border border-border bg-brand" aria-hidden />
             <span className={sectionTitleClass}>{t(footer, "menu")}</span>
           </h2>
           <ul className="mt-4 grid grid-cols-2 gap-2">
@@ -79,7 +80,7 @@ export function Footer() {
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className="footer-menu-link pressable-sm inline-flex h-16 w-full items-center gap-2 border-2 border-ink bg-surface px-2.5 text-sm font-semibold leading-none text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="footer-menu-link pressable-sm inline-flex h-16 w-full items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-2.5 text-sm font-semibold leading-snug text-foreground shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   <ByteIcon name={item.icon} className="size-4" />
                   <span className={isFa ? "body-fa" : "font-mono text-[10px] uppercase tracking-wider"}>

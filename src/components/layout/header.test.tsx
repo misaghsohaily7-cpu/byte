@@ -171,7 +171,7 @@ describe("warm line-icon header SSR", () => {
     expect(output).not.toContain('name="language"');
     expect(output).toContain('role="switch"');
     expect(output).toContain('aria-checked="false"');
-    expect(output).toContain("!h-9 !w-12");
+    expect(output).toContain("!h-11 !min-h-11 !w-12 md:!h-10 md:!min-h-10");
 
     languageState.isFa = true;
     expect(html()).toContain(">EN</span></button>");

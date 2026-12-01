@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { getRecipeBySlug } from "@/data";
-import { GuidedModePage } from "../guided-mode-page";
+import { buildGuidedModeMetadata, GuidedModePage } from "../guided-mode-page";
 
 /**
  * /recipes/[slug]/cook (CM1) — fullscreen Cook Mode. Published+approved only
@@ -17,13 +16,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const recipe = await getRecipeBySlug(slug);
-  if (!recipe) return { title: "Cook Mode | BYTE" };
-  return {
-    title: `${recipe.title_fa} — BYTE GUIDE.MODE`,
-    robots: { index: false, follow: true },
-    alternates: { canonical: `/recipes/${recipe.slug}` },
-  };
+  return buildGuidedModeMetadata(slug, "cook");
 }
 
 export default async function CookPage({

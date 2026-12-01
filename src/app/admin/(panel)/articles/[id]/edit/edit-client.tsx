@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Surface } from "@/components/ui/surface";
 import {
   Select,
   SelectContent,
@@ -24,7 +25,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { ImageUpload } from "@/components/admin/image-upload";
 /* D2 — field affordances (caps mirror editSchema in /api/admin/articles) */
 import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
@@ -343,7 +343,8 @@ export function ArticleEditClient({
     <div className="space-y-6">
       {/* ---- basics ---- */}
       {show("BASE") && (
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
         </p>
@@ -362,7 +363,7 @@ export function ArticleEditClient({
               />
               <CharMeter value={titleFa} max={CAPS.title} />
               {errors.titleFa && (
-                <span className="font-mono text-[9px] font-bold text-brand">{errors.titleFa}</span>
+                <span className="font-mono text-[9px] font-bold text-brand-deep">{errors.titleFa}</span>
               )}
             </>
           }
@@ -377,7 +378,7 @@ export function ArticleEditClient({
               />
               <CharMeter value={titleEn} max={CAPS.title} />
               {errors.titleEn && (
-                <span className="font-mono text-[9px] font-bold text-brand">{errors.titleEn}</span>
+                <span className="font-mono text-[9px] font-bold text-brand-deep">{errors.titleEn}</span>
               )}
             </>
           }
@@ -399,15 +400,14 @@ export function ArticleEditClient({
           }
         />
         <div className="grid gap-4 md:grid-cols-3">
-          <Field label="Cover image">
-            <ImageUpload value={cover} onChange={setCover} label="Cover image" />
-          </Field>
+          <ImageUpload value={cover} onChange={setCover} label="Cover image" />
           <Field label="Publish date">
             <Input
               type="date"
               value={publishDate}
               onChange={(e) => setPublishDate(e.target.value)}
               dir="ltr"
+              data-number-locale="latin"
             />
           </Field>
           <Field label="Vertical" required>
@@ -426,11 +426,13 @@ export function ArticleEditClient({
           </Field>
         </div>
       </section>
+      </Surface>
       )}
 
       {/* ---- content (body group moved from BASICS) ---- */}
       {show("CONTENT") && (
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           CONTENT.SYS
         </p>
@@ -459,19 +461,21 @@ export function ArticleEditClient({
           }
         />
       </section>
+      </Surface>
       )}
 
       {/* ---- state ---- */}
       {show("BASE") && (
-      <section className="surface-raised p-4">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           STATE.SYS
         </p>
         <div className="flex flex-wrap items-center gap-5">
-          <label className="w-56 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
+          <label className="w-56 space-y-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
             content access
             <Select value={accessLevel} onValueChange={(value: "public" | "club" | "pro") => setAccessLevel(value)}>
-              <SelectTrigger className="mt-1 rounded-none border-2 border-ink bg-cream font-mono text-xs text-ink shadow-hard-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="public">Public · free</SelectItem>
                 <SelectItem value="club">BYTE Club</SelectItem>
@@ -479,21 +483,23 @@ export function ArticleEditClient({
               </SelectContent>
             </Select>
           </label>
-          <label className="flex items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-3">
             <Switch checked={isSample} onCheckedChange={setIsSample} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">free preview sample</span>
           </label>
-          <span className="font-mono text-[10px] text-ink-soft">
+          <span className="font-mono text-[10px] text-ink-soft" data-number-locale="latin">
             slug (fixed): <span dir="ltr">{article.slug}</span>
           </span>
         </div>
       </section>
+      </Surface>
       )}
 
       {/* ---- tags ---- */}
       {show("BASE") && (
-      <section className="surface-raised p-4">
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
+        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
           TAGS.REG ({selectedTags.size} selected)
         </p>
         {tags.length === 0 ? (
@@ -503,30 +509,28 @@ export function ArticleEditClient({
             {tags.map((t) => {
               const on = selectedTags.has(t.slug);
               return (
-                <button
+                <Button
                   key={t.id}
                   type="button"
+                  size="sm"
+                  variant={on ? "ink" : "outline"}
                   onClick={() => toggleTag(t.slug)}
                   aria-pressed={on}
-                  className={cn(
-                    "flex min-h-[36px] items-center gap-2 border-2 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider transition-colors",
-                    on
-                      ? "border-ink bg-ink text-cream"
-                      : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
-                  )}
                 >
                   {t.nameEn} / {t.nameFa}
-                </button>
+                </Button>
               );
             })}
           </div>
         )}
       </section>
+      </Surface>
       )}
 
       {/* ---- author ---- */}
       {show("BASE") && (
-      <section className="surface-raised p-4">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           AUTHOR.SYS
         </p>
@@ -554,12 +558,14 @@ export function ArticleEditClient({
           </label>
         </div>
       </section>
+      </Surface>
       )}
 
       {/* ---- takeaways + series (T1) ---- */}
       {show("CONTENT") && (
-      <section className="surface-raised p-4">
-        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
+        <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
           TAKEAWAYS.SYS ({takeaways.length})
         </p>
         {takeaways.length === 0 ? (
@@ -569,21 +575,20 @@ export function ArticleEditClient({
         ) : (
           <div className="mb-4 space-y-3">
             {takeaways.map((row, i) => (
-              <div key={i} className="border-2 border-line p-3">
+              <Surface key={i} variant="inset" className="p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
+                  <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
                     TAKEAWAY {String(i + 1).padStart(2, "0")}
                   </span>
                   {takeaways.length > 1 && (
                     <Button
                       type="button"
                       variant="destructive"
-                      size="sm"
+                      size="xs"
                       onClick={() => removeTakeawayRow(i)}
                       aria-label={`Remove takeaway ${i + 1}`}
-                      className="min-h-[24px] border-2 border-brand bg-brand-deep px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
                     >
-                      <Trash2 className="h-3 w-3" aria-hidden /> X
+                      <Trash2 className="h-3 w-3" aria-hidden /> Remove
                     </Button>
                   )}
                 </div>
@@ -605,25 +610,28 @@ export function ArticleEditClient({
                     />
                   </Field>
                 </div>
-              </div>
+              </Surface>
             ))}
           </div>
         )}
         <div className="border-t-2 border-dashed border-line pt-3">
           <Button
             type="button"
+            size="sm"
+            variant="ink"
             onClick={addTakeawayRow}
-            className="min-h-[32px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
           >
-            <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+            <Plus className="h-3.5 w-3.5" aria-hidden />
             Add Row
           </Button>
         </div>
       </section>
+      </Surface>
       )}
 
       {show("CONTENT") && (
-      <section className="surface-raised p-4">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
         <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SERIES.SYS
         </p>
@@ -644,15 +652,18 @@ export function ArticleEditClient({
               value={seriesPosition}
               onChange={(e) => setSeriesPosition(e.target.value)}
               dir="ltr"
+              data-number-locale="latin"
             />
           </Field>
         </div>
       </section>
+      </Surface>
       )}
 
       {/* ---- SEO ---- */}
       {show("SEO") && (
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           SEO.DAT
         </p>
@@ -699,31 +710,31 @@ export function ArticleEditClient({
           }
         />
       </section>
+      </Surface>
       )}
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 surface-raised p-4">
+      <Surface variant="raised" className="flex flex-wrap items-center gap-3 p-4">
         <Button
           type="button"
+          variant="ink"
           onClick={onSave}
           disabled={saving}
-          className="min-h-[40px] border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
         >
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           {saving ? "Saving…" : "Save"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push("/admin/content")}
-          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Cancel
         </Button>
-        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft" data-number-locale="latin">
           PUT /api/admin/articles/{article.slug}/edit
         </span>
-      </div>
+      </Surface>
     </div>
   );
 }

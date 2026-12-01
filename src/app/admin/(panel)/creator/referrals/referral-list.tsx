@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ReferralListItem } from "@/lib/repositories/referrals";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
+import { Badge } from "@/components/ui/badge";
 
 export function ReferralList({ referrals }: { referrals: ReferralListItem[] }) {
   const [page, setPage] = useState(1);
@@ -23,18 +24,12 @@ export function ReferralList({ referrals }: { referrals: ReferralListItem[] }) {
             <span dir="rtl" className="min-w-0 flex-1 truncate text-sm font-semibold">
               {referral.user.name ?? (referral.user.instagramHandle ? `@${referral.user.instagramHandle}` : "Creator")}
             </span>
-            <span className="font-mono text-[10px] text-ink-soft">
+            <span className="font-mono text-[10px] text-ink-soft" data-number-locale="latin">
               joined {referral.joinedAt ? referral.joinedAt.slice(0, 10) : "—"}
             </span>
-            <span
-              className={
-                referral.status === "successful"
-                  ? "border-2 border-leaf-deep bg-leaf/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-leaf-deep"
-                  : "border-2 border-mustard bg-mustard/15 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-crust"
-              }
-            >
+            <Badge variant={referral.status === "successful" ? "success" : "mustard"} size="xs">
               {referral.status === "successful" ? "✓ approved" : "⏳ pending"}
-            </span>
+            </Badge>
           </li>
         ))}
       </ul>

@@ -9,14 +9,15 @@
  * Contract: absent key = default (OFF). Values are strings; booleans are
  * stored as "1" / "0".
  */
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 export const GATING_KEY = "gating_enabled";
 
-export async function getSetting(key: string): Promise<string | null> {
-  const row = await db.setting.findUnique({ where: { key } });
+export const getSetting = cache(async (key: string): Promise<string | null> => {
+  const row = await db.setting.findUnique({ where: { key }, select: { value: true } });
   return row?.value ?? null;
-}
+});
 
 export async function setSetting(key: string, value: string): Promise<void> {
   await db.setting.upsert({

@@ -2,30 +2,46 @@
 
 import * as React from "react"
 import * as SwitchPrimitive from "@radix-ui/react-switch"
+import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+const switchVariants = cva(
+  "peer relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-border p-0 min-h-0 select-none align-middle disabled:cursor-not-allowed disabled:opacity-50",
+  {
+    variants: {
+      size: {
+        default: "h-6 w-12",
+        sm: "h-5 w-9",
+      },
+    },
+    defaultVariants: {
+      size: "default",
+    },
+  }
+)
+
+export type SwitchProps = React.ComponentProps<typeof SwitchPrimitive.Root> &
+  VariantProps<typeof switchVariants>
+
 function Switch({
   className,
+  size = "default",
   ...props
-}: React.ComponentProps<typeof SwitchPrimitive.Root>) {
+}: SwitchProps) {
   return (
     <SwitchPrimitive.Root
       data-slot="switch"
-      className={cn(
-        "peer inline-flex h-6 w-11 shrink-0 items-center rounded-none border-2 border-ink bg-surface-dim shadow-hard-sm outline-none transition-colors data-[state=checked]:bg-leaf data-[state=unchecked]:bg-surface-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-55",
-        className
-      )}
+      data-size={size ?? "default"}
+      className={cn(switchVariants({ size }), className)}
       {...props}
     >
       <SwitchPrimitive.Thumb
         data-slot="switch-thumb"
-        className={cn(
-          "pointer-events-none block size-4 rounded-none border-2 border-ink bg-surface shadow-hard-xs transition-transform data-[state=checked]:translate-x-[calc(100%-2px)] rtl:data-[state=checked]:-translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0"
-        )}
+        className="pointer-events-none block rounded-full border-2"
       />
     </SwitchPrimitive.Root>
   )
 }
 
-export { Switch }
+export { Switch, switchVariants }

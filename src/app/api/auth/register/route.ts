@@ -65,11 +65,14 @@ export async function POST(request: Request) {
   const password = parsed.data.password;
 
   try {
-    const existing = await db.user.findUnique({ where: { email } });
-    if (existing) {
+    const [existingEmail, existingUsername] = await Promise.all([
+      db.user.findUnique({ where: { email }, select: { id: true } }),
+      db.user.findUnique({ where: { username }, select: { id: true } }),
+    ]);
+    if (existingEmail) {
       return NextResponse.json({ error: "email_taken" }, { status: 409 });
     }
-    if (await db.user.findUnique({ where: { username }, select: { id: true } })) {
+    if (existingUsername) {
       return NextResponse.json({ error: "username_taken" }, { status: 409 });
     }
 

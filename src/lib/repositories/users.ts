@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -146,26 +147,28 @@ function serialize(row: {
 /** Searchable list for the user-management table (q matches email, username or name). */
 export async function listUsers(q?: string): Promise<AdminUserRow[]> {
   const term = q?.trim();
-  const rows = await db.user.findMany({
-    where: term
-      ? {
-          OR: [
-            { email: { contains: term, mode: "insensitive" } },
-            { username: { contains: term, mode: "insensitive" } },
-            { name: { contains: term, mode: "insensitive" } },
-            { partner: { is: { businessName: { contains: term, mode: "insensitive" } } } },
-          ],
-        }
-      : undefined,
-    orderBy: { createdAt: "asc" },
-    select: USER_SELECT,
-  });
-  /* I7 — successful-referral counts in ONE grouped query (no N+1). */
-  const grouped = await db.user.groupBy({
-    by: ["referredBy"],
-    where: { referredBy: { not: null }, firstRecipeApprovedAt: { not: null } },
-    _count: { _all: true },
-  });
+  const [rows, grouped] = await Promise.all([
+    db.user.findMany({
+      where: term
+        ? {
+            OR: [
+              { email: { contains: term, mode: "insensitive" } },
+              { username: { contains: term, mode: "insensitive" } },
+              { name: { contains: term, mode: "insensitive" } },
+              { partner: { is: { businessName: { contains: term, mode: "insensitive" } } } },
+            ],
+          }
+        : undefined,
+      orderBy: { createdAt: "asc" },
+      select: USER_SELECT,
+    }),
+    /* I7 — successful-referral counts in ONE grouped query (no N+1). */
+    db.user.groupBy({
+      by: ["referredBy"],
+      where: { referredBy: { not: null }, firstRecipeApprovedAt: { not: null } },
+      _count: { _all: true },
+    }),
+  ]);
   const countById = new Map(grouped.map((g) => [g.referredBy as string, g._count._all]));
   return rows.map((r) => ({ ...serialize(r), referralCount: countById.get(r.id) ?? 0 }));
 }
@@ -205,14 +208,14 @@ export type LiveUser = {
  * guards, /me, membership viewer) treats a soft-disabled account as if it
  * did not exist — that is what gives the isActive switch its teeth.
  */
-export async function getLiveUser(id: string): Promise<LiveUser | null> {
+export const getLiveUser = cache(async (id: string): Promise<LiveUser | null> => {
   const row = await db.user.findUnique({
     where: { id },
     select: { id: true, role: true, creatorEnabled: true, sessionVersion: true, isActive: true },
   });
   if (!row || !row.isActive) return null;
   return row;
-}
+});
 
 /**
  * Active admins (role admin AND isActive) — the LAST-ADMIN guard counts
@@ -746,7 +749,7 @@ export type PublicCreator = {
   activityTier: string;
 };
 
-export async function findUserByInstagramHandle(handle: string): Promise<PublicCreator | null> {
+export const findUserByInstagramHandle = cache(async (handle: string): Promise<PublicCreator | null> => {
   const normalized = handle.trim().toLowerCase();
   if (!normalized) return null;
   const row = await db.user.findFirst({
@@ -767,7 +770,7 @@ export async function findUserByInstagramHandle(handle: string): Promise<PublicC
   });
   if (!row || !row.instagramHandle) return null;
   return { ...row, instagramHandle: row.instagramHandle };
-}
+});
 
 /**
  * I1 — write influencer profile fields. Validates through the shared zod

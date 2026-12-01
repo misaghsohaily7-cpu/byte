@@ -269,6 +269,10 @@ export interface RecipeFamily {
   cook_min: number;
   description_fa: string;
   description_en: string;
+  meta_title_fa?: string;
+  meta_title_en?: string;
+  meta_description_fa?: string;
+  meta_description_en?: string;
   /** multi-paragraph editorial story */
   story_fa: string[];
   story_en: string[];
@@ -354,6 +358,10 @@ export interface Article {
   title_en: string;
   excerpt_fa: string;
   excerpt_en: string;
+  meta_title_fa?: string;
+  meta_title_en?: string;
+  meta_description_fa?: string;
+  meta_description_en?: string;
   /** editorial body — BLOCK model (R4c-2): paragraphs + images */
   body_fa: ArticleBlock[];
   body_en: ArticleBlock[];
@@ -433,6 +441,10 @@ export interface Product {
   name_en: string;
   blurb_fa: string;
   blurb_en: string;
+  meta_title_fa?: string;
+  meta_title_en?: string;
+  meta_description_fa?: string;
+  meta_description_en?: string;
   /** display strings — localized prices are editorial, not computed */
   price_fa?: string;
   price_en?: string;

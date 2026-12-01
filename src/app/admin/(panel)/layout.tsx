@@ -100,7 +100,7 @@ export default async function AdminPanelLayout({
   return (
     /* force-light scope: the admin panel keeps its utilitarian style even
        when the public site runs the dark CRT theme (owner rule, R6 A) */
-    <div data-theme="light">
+    <div data-theme="light" data-admin-light>
       <AdminChrome userName={session?.user?.name ?? ""} role={role ?? ""} creatorEnabled={creatorEnabled} drafts={drafts}>
         {children}
       </AdminChrome>

@@ -18,6 +18,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Surface } from "@/components/ui/surface";
 import {
   Select,
   SelectContent,
@@ -297,7 +300,8 @@ export function VariationEditClient({
   return (
     <div className="space-y-6">
       {/* ---- meta ---- */}
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           BASICS.SYS
         </p>
@@ -306,14 +310,14 @@ export function VariationEditClient({
             <>
               <Input value={nameFa} onChange={(e) => setNameFa(e.target.value)} dir="rtl" required aria-invalid={Boolean(errors.nameFa)} />
               <CharMeter value={nameFa} max={CAPS.name} />
-              {errors.nameFa && <span className="font-mono text-[9px] font-bold text-brand">{errors.nameFa}</span>}
+              {errors.nameFa && <span className="font-mono text-[9px] font-bold text-brand-deep">{errors.nameFa}</span>}
             </>
           </Field>
           <Field label="Name (EN)" required>
             <>
               <Input value={nameEn} onChange={(e) => setNameEn(e.target.value)} dir="ltr" required aria-invalid={Boolean(errors.nameEn)} />
               <CharMeter value={nameEn} max={CAPS.name} />
-              {errors.nameEn && <span className="font-mono text-[9px] font-bold text-brand">{errors.nameEn}</span>}
+              {errors.nameEn && <span className="font-mono text-[9px] font-bold text-brand-deep">{errors.nameEn}</span>}
             </>
           </Field>
         </div>
@@ -344,11 +348,11 @@ export function VariationEditClient({
                 </SelectContent>
               </Select>
             ) : (
-              <p className="border-2 border-line bg-surface-dim px-3 py-2 text-sm" dir="rtl">این روایت با نام شما ثبت می‌شود.</p>
+              <Surface variant="muted" className="px-3 py-2 text-sm" dir="rtl">این روایت با نام شما ثبت می‌شود.</Surface>
             )}
           </Field>
           <Field label="تعداد سروینگ این روایت / Servings">
-            <Input type="number" min={1} max={9999} step={1} value={servings} onChange={(e) => setServings(e.target.value)} dir="ltr" placeholder="Recipe default / پیش‌فرض دستور" />
+            <Input type="number" min={1} max={9999} step={1} value={servings} onChange={(e) => setServings(e.target.value)} dir="ltr" placeholder="Recipe default / پیش‌فرض دستور" data-number-locale="latin" />
             <p className="mt-2 text-xs leading-6 text-ink-soft" dir="rtl">تعداد سهم خوراکی کل دستور؛ مثلاً ۶ چانه برای ۶ سروینگ. خالی: استفاده از پیش‌فرض دستور.</p>
             {Number(servings) > 0 && Number(targetPieces) > 0 && Number(targetWeightPerPieceG) > 0 && variation.measureMode === "bakers" && <p className="mt-1 text-xs leading-6" dir="rtl">هر سروینگ: {(Number(targetPieces) * Number(targetWeightPerPieceG) / Number(servings)).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} گرم از مواد خمیر</p>}
           </Field>
@@ -358,23 +362,23 @@ export function VariationEditClient({
             <Input value={source} onChange={(e) => setSource(e.target.value)} dir="ltr" />
           </Field>
           <Field label="Target pieces">
-            <Input type="number" min={1} value={targetPieces} onChange={(e) => setTargetPieces(e.target.value)} dir="ltr" />
+            <Input type="number" min={1} value={targetPieces} onChange={(e) => setTargetPieces(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
           <Field label="Weight / piece (g)">
-            <Input type="number" min={1} value={targetWeightPerPieceG} onChange={(e) => setTargetWeightPerPieceG(e.target.value)} dir="ltr" />
+            <Input type="number" min={1} value={targetWeightPerPieceG} onChange={(e) => setTargetWeightPerPieceG(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
           <Field label="Ferment type">
             <Input value={fermentType} onChange={(e) => setFermentType(e.target.value)} dir="ltr" placeholder="room | cold | …" />
           </Field>
           <Field label="Ferment hours">
-            <Input type="number" min={0} step="0.5" value={fermentHours} onChange={(e) => setFermentHours(e.target.value)} dir="ltr" />
+            <Input type="number" min={0} step="0.5" value={fermentHours} onChange={(e) => setFermentHours(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
           <Field label="Ferment temp (°C)">
-            <Input type="number" step="0.5" value={fermentTempC} onChange={(e) => setFermentTempC(e.target.value)} dir="ltr" />
+            <Input type="number" step="0.5" value={fermentTempC} onChange={(e) => setFermentTempC(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
         </div>
         <div className="flex flex-wrap items-center gap-x-10 gap-y-4 border-t-2 border-dashed border-line pt-4">
-          <label className="flex items-center gap-3">
+          <label className="flex cursor-pointer items-center gap-3">
             <Switch checked={published} onCheckedChange={setPublished} />
             <span className="font-mono text-[11px] font-bold uppercase tracking-widest">Published</span>
           </label>
@@ -388,14 +392,16 @@ export function VariationEditClient({
               </SelectContent>
             </Select>
           </Field>
-          <span className="font-mono text-[10px] text-ink-soft">
+          <span className="font-mono text-[10px] text-ink-soft" data-number-locale="latin">
             variation slug (fixed): <span dir="ltr">{variation.slug}</span>
           </span>
         </div>
       </section>
+      </Surface>
 
       {/* ---- variation-specific recommendations ---- */}
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <div>
           <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">RELATED CONTENT</p>
           <p className="mt-1 text-xs leading-6 text-ink-soft" dir="rtl">این ارتباط‌ها اولویت دارند؛ پیوندهای خانواده در صفحه هم به آن‌ها اضافه می‌شوند و موارد تکراری حذف می‌شوند.</p>
@@ -421,9 +427,11 @@ export function VariationEditClient({
           />
         </div>
       </section>
+      </Surface>
 
       {/* ---- preferment + pro notes ---- */}
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           PREFERMENT + PRO NOTES
         </p>
@@ -432,16 +440,16 @@ export function VariationEditClient({
             <Input value={prefermentType} onChange={(e) => setPrefermentType(e.target.value)} dir="ltr" placeholder="biga | poolish | levain…" />
           </Field>
           <Field label="Preferment flour %">
-            <Input type="number" min={0} max={100} step="0.1" value={prefermentFlourPct} onChange={(e) => setPrefermentFlourPct(e.target.value)} dir="ltr" />
+            <Input type="number" min={0} max={100} step="0.1" value={prefermentFlourPct} onChange={(e) => setPrefermentFlourPct(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
           <Field label="Preferment hydration %">
-            <Input type="number" min={0} max={100} step="0.1" value={prefermentHydrationPct} onChange={(e) => setPrefermentHydrationPct(e.target.value)} dir="ltr" />
+            <Input type="number" min={0} max={100} step="0.1" value={prefermentHydrationPct} onChange={(e) => setPrefermentHydrationPct(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
           <Field label="Preferment yeast %">
-            <Input type="number" min={0} max={100} step="0.01" value={prefermentYeastPct} onChange={(e) => setPrefermentYeastPct(e.target.value)} dir="ltr" />
+            <Input type="number" min={0} max={100} step="0.01" value={prefermentYeastPct} onChange={(e) => setPrefermentYeastPct(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
           <Field label="Starter hydration %">
-            <Input type="number" min={0} max={100} step="0.1" value={starterHydrationPct} onChange={(e) => setStarterHydrationPct(e.target.value)} dir="ltr" />
+            <Input type="number" min={0} max={100} step="0.1" value={starterHydrationPct} onChange={(e) => setStarterHydrationPct(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -453,16 +461,18 @@ export function VariationEditClient({
           </Field>
         </div>
       </section>
+      </Surface>
 
       {/* ---- formula ---- */}
-      <section className="surface-raised p-4">
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
+        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
           FORMULA.SYS ({formula.length} rows · baker's %)
         </p>
         <div className="space-y-2">
           {formula.map((row, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-2 border-2 border-line bg-cream p-2">
-              <span className="w-6 shrink-0 text-center font-mono text-[10px] font-bold text-ink-soft">
+            <Surface key={i} variant="inset" className="flex flex-wrap items-center gap-2 p-2.5">
+              <span className="w-6 shrink-0 text-center font-mono text-[10px] font-bold text-ink-soft" data-number-locale="latin">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div className="min-w-[180px] flex-1">
@@ -472,7 +482,7 @@ export function VariationEditClient({
                     setFormula((prev) => prev.map((r, j) => (j === i ? { ...r, ingredientId: v } : r)))
                   }
                 >
-                  <SelectTrigger dir="ltr" className="h-9 border-2 border-ink bg-surface">
+                  <SelectTrigger dir="ltr">
                     <SelectValue placeholder="ingredient" />
                   </SelectTrigger>
                   <SelectContent>
@@ -496,87 +506,85 @@ export function VariationEditClient({
                     setFormula((prev) => prev.map((r, j) => (j === i ? { ...r, bakersPct: e.target.value } : r)))
                   }
                   dir="ltr"
+                  data-number-locale="latin"
                   className="h-9 w-24"
                 />
               </label>
-              <label className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
-                <input
-                  type="checkbox"
+              <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
+                <Checkbox
                   checked={row.isFlour}
-                  onChange={(e) =>
-                    setFormula((prev) => prev.map((r, j) => (j === i ? { ...r, isFlour: e.target.checked } : r)))
+                  onCheckedChange={(checked) =>
+                    setFormula((prev) => prev.map((r, j) => (j === i ? { ...r, isFlour: Boolean(checked) } : r)))
                   }
-                  className="h-4 w-4 accent-[var(--color-brand)]"
                 />
                 Flour
               </label>
-              <label className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
-                <input
-                  type="checkbox"
+              <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
+                <Checkbox
                   checked={row.isWater}
-                  onChange={(e) =>
-                    setFormula((prev) => prev.map((r, j) => (j === i ? { ...r, isWater: e.target.checked } : r)))
+                  onCheckedChange={(checked) =>
+                    setFormula((prev) => prev.map((r, j) => (j === i ? { ...r, isWater: Boolean(checked) } : r)))
                   }
-                  className="h-4 w-4 accent-[var(--color-brand)]"
                 />
                 Water
               </label>
               <div className="ml-auto flex shrink-0 items-center gap-1">
-                <button type="button" onClick={() => moveFormulaRow(i, -1)} disabled={i === 0} aria-label="Move up"
-                  className="border border-line p-1.5 text-ink-soft hover:border-ink hover:text-ink disabled:opacity-30">
+                <Button type="button" size="icon-xs" variant="outline" onClick={() => moveFormulaRow(i, -1)} disabled={i === 0} aria-label="Move up">
                   <ArrowUp className="h-3.5 w-3.5" aria-hidden />
-                </button>
-                <button type="button" onClick={() => moveFormulaRow(i, 1)} disabled={i === formula.length - 1} aria-label="Move down"
-                  className="border border-line p-1.5 text-ink-soft hover:border-ink hover:text-ink disabled:opacity-30">
+                </Button>
+                <Button type="button" size="icon-xs" variant="outline" onClick={() => moveFormulaRow(i, 1)} disabled={i === formula.length - 1} aria-label="Move down">
                   <ArrowDown className="h-3.5 w-3.5" aria-hidden />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="icon-xs"
+                  variant="destructive"
                   onClick={() => setFormula((prev) => prev.filter((_, j) => j !== i))}
                   aria-label="Remove row"
-                  className="border border-line p-1.5 text-brand hover:border-brand"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                </button>
+                </Button>
               </div>
-            </div>
+            </Surface>
           ))}
         </div>
         <Button
           type="button"
+          size="sm"
           onClick={addFormulaRow}
           variant="outline"
-          className="mt-3 min-h-[36px] border-2 border-ink bg-cream font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm"
+          className="mt-3"
         >
-          <Plus className="mr-1 h-3.5 w-3.5" aria-hidden /> Add ingredient
+          <Plus className="h-3.5 w-3.5" aria-hidden /> Add ingredient
         </Button>
       </section>
+      </Surface>
 
       {/* ---- steps ---- */}
-      <section className="surface-raised p-4">
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+      <Surface variant="raised" asChild className="p-4">
+      <section>
+        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
           STEPS.SYS ({steps.length} blocks)
         </p>
         <div className="space-y-3">
           {steps.map((step, i) => (
-            <div key={i} className="border-2 border-line bg-cream p-3">
-              <div className="mb-2 flex items-center gap-2">
-                <span className="w-6 shrink-0 text-center font-mono text-[10px] font-bold text-ink-soft">
+            <Surface key={i} variant="inset" className="p-3">
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="w-6 shrink-0 text-center font-mono text-[10px] font-bold text-ink-soft" data-number-locale="latin">
                   {String(i + 1).padStart(2, "0")}
                 </span>
-                <label className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
-                  <input
-                    type="checkbox"
+                <label className="flex cursor-pointer items-center gap-2 font-mono text-[10px] font-bold uppercase text-ink-soft">
+                  <Switch
+                    size="sm"
                     checked={Boolean(step.is_pro_tip)}
-                    onChange={(e) =>
-                      setSteps((prev) => prev.map((s, j) => (j === i ? { ...s, is_pro_tip: e.target.checked } : s)))
+                    onCheckedChange={(checked) =>
+                      setSteps((prev) => prev.map((s, j) => (j === i ? { ...s, is_pro_tip: checked } : s)))
                     }
-                    className="h-4 w-4 accent-[var(--color-brand)]"
                   />
-                  PRO tip
+                  <span>PRO tip</span>
                 </label>
                 <Select value={step.access_level ?? (step.is_pro_tip ? "club" : "public")} onValueChange={(value: "public" | "club" | "pro") => setSteps((prev) => prev.map((s, j) => (j === i ? { ...s, access_level: value, is_pro_tip: value === "club" } : s)))}>
-                  <SelectTrigger className="h-8 w-36 border border-line bg-surface text-[10px]" dir="rtl"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-8 w-36 text-[10px]" dir="rtl"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="public">عمومی</SelectItem>
                     <SelectItem value="club">بایت‌کلاب</SelectItem>
@@ -584,22 +592,21 @@ export function VariationEditClient({
                   </SelectContent>
                 </Select>
                 <div className="ml-auto flex items-center gap-1">
-                  <button type="button" onClick={() => moveStep(i, -1)} disabled={i === 0} aria-label="Move up"
-                    className="border border-line p-1.5 text-ink-soft hover:border-ink hover:text-ink disabled:opacity-30">
+                  <Button type="button" size="icon-xs" variant="outline" onClick={() => moveStep(i, -1)} disabled={i === 0} aria-label="Move up">
                     <ArrowUp className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                  <button type="button" onClick={() => moveStep(i, 1)} disabled={i === steps.length - 1} aria-label="Move down"
-                    className="border border-line p-1.5 text-ink-soft hover:border-ink hover:text-ink disabled:opacity-30">
+                  </Button>
+                  <Button type="button" size="icon-xs" variant="outline" onClick={() => moveStep(i, 1)} disabled={i === steps.length - 1} aria-label="Move down">
                     <ArrowDown className="h-3.5 w-3.5" aria-hidden />
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="icon-xs"
+                    variant="destructive"
                     onClick={() => setSteps((prev) => prev.filter((_, j) => j !== i))}
                     aria-label="Remove step"
-                    className="border border-line p-1.5 text-brand hover:border-brand"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="grid gap-2 md:grid-cols-2">
@@ -624,42 +631,43 @@ export function VariationEditClient({
                   aria-invalid={!step.text_en.trim()}
                 />
               </div>
-            </div>
+            </Surface>
           ))}
         </div>
         <Button
           type="button"
+          size="sm"
           onClick={addStep}
           variant="outline"
-          className="mt-3 min-h-[36px] border-2 border-ink bg-cream font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm"
+          className="mt-3"
         >
-          <Plus className="mr-1 h-3.5 w-3.5" aria-hidden /> Add step
+          <Plus className="h-3.5 w-3.5" aria-hidden /> Add step
         </Button>
       </section>
+      </Surface>
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 surface-raised p-4">
+      <Surface variant="raised" className="flex flex-wrap items-center gap-3 p-4">
         <Button
           type="button"
+          variant="ink"
           onClick={onSave}
           disabled={saving}
-          className="min-h-[40px] border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
         >
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           {saving ? "Saving…" : "Save"}
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => router.push(`/admin/recipes/${encodeURIComponent(recipeSlug)}/edit`)}
-          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
         >
           Cancel
         </Button>
-        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+        <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft" data-number-locale="latin">
           PUT /api/admin/recipes/{recipeSlug}/{variation.slug}/edit
         </span>
-      </div>
+      </Surface>
     </div>
   );
 }
@@ -684,10 +692,10 @@ function SlugRelationPicker({
       <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</span>
       <div className="flex min-h-8 flex-wrap gap-1.5">
         {selected.map((slug) => (
-          <span key={slug} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+          <Badge key={slug} variant="neutral" size="sm" className="gap-1">
             <span dir="auto">{items.find((item) => item.slug === slug)?.name ?? slug}</span>
-            <button type="button" aria-label={`remove ${label} ${slug}`} onClick={() => onChange(selected.filter((item) => item !== slug))} className="font-mono text-[10px] text-brand-deep hover:text-brand">✕</button>
-          </span>
+            <button type="button" aria-label={`remove ${label} ${slug}`} onClick={() => onChange(selected.filter((item) => item !== slug))} className="ml-0.5 rounded-sm px-0.5 font-mono text-[10px] text-brand-deep hover:bg-brand/10">✕</button>
+          </Badge>
         ))}
         {selected.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
       </div>
@@ -696,11 +704,11 @@ function SlugRelationPicker({
         onChange={(event) => setQuery(event.target.value)}
         aria-label={`Search ${label}`}
         placeholder="Search by name or slug…"
-        className="h-9 border-2 border-ink bg-cream font-mono text-xs"
+        className="h-9 font-mono text-xs"
       />
       <Select value="" onValueChange={(slug) => { if (slug && !selected.includes(slug)) onChange([...selected, slug]); setQuery(""); }}>
-        <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs"><SelectValue placeholder="+ add…" /></SelectTrigger>
-        <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
+        <SelectTrigger className="h-9 w-full font-mono text-xs"><SelectValue placeholder="+ add…" /></SelectTrigger>
+        <SelectContent className="max-h-60 font-mono text-xs">
           {available.map((item) => (
             <SelectItem key={item.slug} value={item.slug}>{item.name}</SelectItem>
           ))}

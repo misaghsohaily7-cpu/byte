@@ -10,18 +10,22 @@ import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, X, RotateCcw, SlidersHorizontal, ChefHat, Hash } from "lucide-react";
+import { Search, SlidersHorizontal, ChefHat, Hash } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, normalizeFa, type Difficulty, useContent } from "@/data/client";
 import { dataVertical } from "@/lib/vertical-colors";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
 import { CatalogStatusStrip } from "@/components/layout/catalog-status-strip";
 import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { ActiveFilterChip, ClearFiltersButton } from "@/components/retro/catalog-filter-controls";
 import { FacetOption } from "@/components/retro/facet-option";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -221,15 +225,12 @@ export function RecipesScreen({
 
   return (
     <div key={verticalToken} className="flex flex-1 flex-col" {...dataVertical(verticalToken)}>
-      <Breadcrumbs items={[{ label: isFa ? ui.title_fa : ui.title_en }]} />
-
-      {/* ---------------- page header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <h1 className="mt-1 font-display text-4xl font-bold sm:text-5xl">
+      <PageHero
+        breadcrumbs={[{ label: isFa ? ui.title_fa : ui.title_en }]}
+        kicker={ui.kicker}
+        className="[&>div]:2xl:max-w-[1280px] [&>div]:md:py-12"
+        title={
+          <>
             {t(ui, "title")}
             {activeVertical ? (
               <span className="text-ink-soft">
@@ -241,10 +242,10 @@ export function RecipesScreen({
                 ) : null}
               </span>
             ) : null}
-          </h1>
-          <p className="mt-4 max-w-[65ch] text-start leading-7 text-ink-soft">{t(ui, "sub")}</p>
-        </div>
-      </section>
+          </>
+        }
+        description={t(ui, "sub")}
+      />
 
       <CatalogStatusStrip kind="recipes" count={allRecipes.length} lastUpdated={lastUpdated} />
 
@@ -252,35 +253,36 @@ export function RecipesScreen({
       {/* Shareable filters; only the clean directory URLs are canonical. */}
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 px-4 py-5 sm:px-6 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">
         <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-20 lg:row-start-1">
-          <button
+          <Button
             type="button"
+            variant="outline"
             aria-expanded={mobileFiltersOpen}
             aria-controls="recipe-filter-panel"
             onClick={() => setMobileFiltersOpen((open) => !open)}
-            className="flex min-h-12 w-full items-center justify-between border-2 border-ink bg-surface px-4 text-start font-mono text-xs font-bold text-ink shadow-hard-sm hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
+            className="min-h-12 w-full justify-between px-4 text-start text-xs font-bold lg:hidden"
           >
             <span className="inline-flex items-center gap-2"><SlidersHorizontal className="size-4" aria-hidden />{isFa ? "فیلتر دستورها" : "Recipe filters"}</span>
             <span className="font-mono text-[10px] text-ink-soft">{activeFilterCount ? `${activeFilterCount} ${isFa ? "فعال" : "active"}` : (isFa ? "همه" : "All")}</span>
-          </button>
+          </Button>
           <div id="recipe-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1`}>
-        <div className="space-y-3 border-2 border-ink bg-surface p-3 shadow-hard-sm sm:p-4">
+        <div className="space-y-3 rounded-base border-2 border-border bg-secondary-background p-3 shadow-shadow sm:p-4">
           <div className="flex flex-col gap-2">
             <form key={queryParam} onSubmit={submitQuery} role="search" className="flex min-w-0 flex-1 gap-2">
               <label htmlFor="recipe-query" className="sr-only">{isFa ? "جست‌وجو در دستورها و مواد اولیه" : "Search recipes and ingredients"}</label>
               <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-                <input
+                <Input
                   id="recipe-query"
                   name="q"
                   type="search"
                   defaultValue={queryParam}
                   placeholder={isFa ? "نام غذا، مادهٔ اولیه مثل مرغ، یا موضوع را جست‌وجو کن" : "Search a dish, ingredient (like chicken), or topic"}
-                  className="h-12 w-full border-2 border-ink bg-surface ps-10 pe-3 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft"
+                  className="h-12 ps-10 pe-3 shadow-hard-sm"
                 />
               </div>
-              <button type="submit" className="inline-flex min-h-12 shrink-0 items-center gap-2 border-2 border-ink bg-mustard px-3 font-mono text-[10px] font-bold uppercase text-ink-on-accent shadow-hard-sm hover:bg-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Button type="submit" variant="mustard" size="sm" className="min-h-12 shrink-0 px-3 text-[10px]">
                 <Search className="size-4" aria-hidden />{isFa ? "جست‌وجو" : "Search"}
-              </button>
+              </Button>
             </form>
 
             <div className="grid gap-2">
@@ -290,7 +292,7 @@ export function RecipesScreen({
                   <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "زمان آماده‌سازی و پخت" : "Preparation and cooking time"} className="h-12 min-w-0 w-full surface-raised-sm px-3 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="border-2 border-ink font-mono text-[10px]">
+                  <SelectContent className="font-mono text-[10px]">
                     <SelectItem value="all">{isFa ? "همه" : "Any"}</SelectItem>
                     <SelectItem value="30">{isFa ? "تا ۳۰ دقیقه" : "Up to 30m"}</SelectItem>
                     <SelectItem value="60">{isFa ? "تا ۶۰ دقیقه" : "Up to 60m"}</SelectItem>
@@ -304,7 +306,7 @@ export function RecipesScreen({
                   <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "زمان کل با استراحت و تخمیر" : "Total time including resting and fermentation"} className="h-12 min-w-0 w-full surface-raised-sm px-3 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="border-2 border-ink font-mono text-[10px]">
+                  <SelectContent className="font-mono text-[10px]">
                     <SelectItem value="all">{isFa ? "همه" : "Any"}</SelectItem>
                     <SelectItem value="60">{isFa ? "تا ۱ ساعت" : "Up to 1h"}</SelectItem>
                     <SelectItem value="360">{isFa ? "تا ۶ ساعت" : "Up to 6h"}</SelectItem>
@@ -319,7 +321,7 @@ export function RecipesScreen({
                   <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={t(ui, "sort_label")} className="h-12 min-w-0 w-full surface-raised-sm px-3 font-mono text-[10px] font-bold text-ink hover:bg-surface-dim">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="border-2 border-ink font-mono text-[10px]">
+                  <SelectContent className="font-mono text-[10px]">
                     <SelectItem value="az">{t(ui, "sort_az")}</SelectItem>
                     <SelectItem value="time">{t(ui, "sort_time")}</SelectItem>
                     <SelectItem value="vars">{t(ui, "sort_vars")}</SelectItem>
@@ -341,59 +343,79 @@ export function RecipesScreen({
             </div>
           </div>
 
-          <details className="border-t-2 border-line pt-2">
-            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink marker:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-              <SlidersHorizontal className="size-4 text-brand-deep" aria-hidden />
-              {isFa ? "فیلترهای دقیق‌تر" : "More precise filters"}
-              <span className="text-ink-soft">{selectedIngredientIds.length + selectedTagSlugs.length + Number(Boolean(category)) + Number(Boolean(difficultyParam))}</span>
-            </summary>
-            <div className="grid gap-4 border-t border-line py-3">
-              <div className="space-y-1.5" role="radiogroup" aria-label={t(ui, "filter_category")}>
-                <span className="mb-2 block font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{t(ui, "filter_category")}:</span>
-                <FacetOption type="radio" name="recipe-category" checked={!category} onChange={() => setParam("category", "")} label={t(ui, "filter_all")} />
-                {categories.map((cat) => <FacetOption key={cat} type="radio" name="recipe-category" checked={category === cat} onChange={() => setParam("category", cat)} label={cat} />)}
-              </div>
-              <div className="space-y-1.5" role="radiogroup" aria-label={t(ui, "filter_difficulty")}>
-                <span className="mb-2 block font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{t(ui, "filter_difficulty")}:</span>
-                <FacetOption type="radio" name="recipe-difficulty" checked={!difficultyParam} onChange={() => setParam("difficulty", "")} label={t(ui, "filter_all")} />
-                {DIFFICULTIES.map((item) => <FacetOption key={item} type="radio" name="recipe-difficulty" checked={difficultyParam === item} onChange={() => setParam("difficulty", item)} label={t(difficulty, item)} />)}
-              </div>
+          <Accordion type="single" collapsible variant="subtle">
+            <AccordionItem value="more-filters">
+              <AccordionTrigger className="font-mono text-[10px] font-bold uppercase tracking-widest">
+                <span className="inline-flex items-center gap-2">
+                  <SlidersHorizontal className="size-4 text-brand-deep" aria-hidden />
+                  {isFa ? "فیلترهای دقیق‌تر" : "More precise filters"}
+                  <span className="text-ink-soft">{selectedIngredientIds.length + selectedTagSlugs.length + Number(Boolean(category)) + Number(Boolean(difficultyParam))}</span>
+                </span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="grid gap-4 border-t border-line pt-3">
+                  <div className="space-y-1.5" role="radiogroup" aria-label={t(ui, "filter_category")}>
+                    <span className="mb-2 block font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{t(ui, "filter_category")}:</span>
+                    <FacetOption type="radio" name="recipe-category" checked={!category} onChange={() => setParam("category", "")} label={t(ui, "filter_all")} />
+                    {categories.map((cat) => <FacetOption key={cat} type="radio" name="recipe-category" checked={category === cat} onChange={() => setParam("category", cat)} label={cat} />)}
+                  </div>
+                  <div className="space-y-1.5" role="radiogroup" aria-label={t(ui, "filter_difficulty")}>
+                    <span className="mb-2 block font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{t(ui, "filter_difficulty")}:</span>
+                    <FacetOption type="radio" name="recipe-difficulty" checked={!difficultyParam} onChange={() => setParam("difficulty", "")} label={t(ui, "filter_all")} />
+                    {DIFFICULTIES.map((item) => <FacetOption key={item} type="radio" name="recipe-difficulty" checked={difficultyParam === item} onChange={() => setParam("difficulty", item)} label={t(difficulty, item)} />)}
+                  </div>
 
-              <div className="min-w-0 space-y-2">
-                <label htmlFor="ingredient-facet" className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft"><ChefHat className="size-4 text-leaf-deep" aria-hidden />{isFa ? "مواد اولیه؛ باید همهٔ انتخاب‌ها را داشته باشد" : "Ingredients; results must contain every selection"}</label>
-                <input id="ingredient-facet" type="search" value={ingredientQuery} onChange={(event) => setIngredientQuery(event.target.value)} placeholder={isFa ? "مثلاً مرغ، آرد، گوجه…" : "Try chicken, flour, tomato…"} className="h-11 w-full border-2 border-ink bg-surface px-3 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft" />
-                {ingredientQuery.trim() && <div className="grid gap-1.5" role="group" aria-label={isFa ? "نتایج مواد اولیه" : "Ingredient matches"}>
-                  {ingredientOptions.map(({ id, count, ingredient }) => {
-                    const active = selectedIngredientIds.includes(id);
-                    return <FacetOption key={id} checked={active} onChange={() => toggleMultiParam("ingredient", id)} label={isFa ? ingredient?.name_fa ?? id : ingredient?.name_en ?? id} count={count} />;
-                  })}
-                  {ingredientOptions.length === 0 && <span className="text-xs text-ink-soft">{isFa ? "ماده‌ای با این نام پیدا نشد." : "No matching ingredients."}</span>}
-                </div>}
-                {ingredientOptions.length > 0 && ingredientOptions.every(({ count }) => count === 0) && <p role="status" className="text-xs text-ink-soft">{isFa ? "در دستورهای منتشرشدهٔ فعلی از این مواد استفاده نشده است." : "No currently published recipe uses these ingredients."}</p>}
-                {selectedIngredientIds.length > 0 && <div className="flex flex-wrap gap-1.5">{selectedIngredientIds.map((id) => {
-                  const ingredient = ingredientsById.get(id);
-                  return <button key={id} type="button" onClick={() => toggleMultiParam("ingredient", id)} className="inline-flex min-h-9 items-center gap-1 border-2 border-leaf-deep bg-leaf/20 px-2 font-mono text-[9px] font-bold text-ink hover:bg-leaf/35" aria-label={`${isFa ? "حذف مادهٔ انتخاب‌شده" : "Remove ingredient filter"}: ${isFa ? ingredient?.name_fa ?? id : ingredient?.name_en ?? id}`}>
-                    {isFa ? ingredient?.name_fa ?? id : ingredient?.name_en ?? id}<X className="size-3" aria-hidden />
-                  </button>;
-                })}</div>}
-              </div>
+                  <div className="min-w-0 space-y-2">
+                    <label htmlFor="ingredient-facet" className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft"><ChefHat className="size-4 text-leaf-deep" aria-hidden />{isFa ? "مواد اولیه؛ باید همهٔ انتخاب‌ها را داشته باشد" : "Ingredients; results must contain every selection"}</label>
+                    <Input id="ingredient-facet" type="search" value={ingredientQuery} onChange={(event) => setIngredientQuery(event.target.value)} placeholder={isFa ? "مثلاً مرغ، آرد، گوجه…" : "Try chicken, flour, tomato…"} className="h-11 px-3" />
+                    {ingredientQuery.trim() && <div className="grid gap-1.5" role="group" aria-label={isFa ? "نتایج مواد اولیه" : "Ingredient matches"}>
+                      {ingredientOptions.map(({ id, count, ingredient }) => {
+                        const active = selectedIngredientIds.includes(id);
+                        return <FacetOption key={id} checked={active} onChange={() => toggleMultiParam("ingredient", id)} label={isFa ? ingredient?.name_fa ?? id : ingredient?.name_en ?? id} count={count} />;
+                      })}
+                      {ingredientOptions.length === 0 && <span className="text-xs text-ink-soft">{isFa ? "ماده‌ای با این نام پیدا نشد." : "No matching ingredients."}</span>}
+                    </div>}
+                    {ingredientOptions.length > 0 && ingredientOptions.every(({ count }) => count === 0) && <p role="status" className="text-xs text-ink-soft">{isFa ? "در دستورهای منتشرشدهٔ فعلی از این مواد استفاده نشده است." : "No currently published recipe uses these ingredients."}</p>}
+                    {selectedIngredientIds.length > 0 && <div className="flex flex-wrap gap-1.5">{selectedIngredientIds.map((id) => {
+                      const ingredient = ingredientsById.get(id);
+                      const label = isFa ? ingredient?.name_fa ?? id : ingredient?.name_en ?? id;
+                      return (
+                        <ActiveFilterChip
+                          key={id}
+                          tone="leaf"
+                          label={label}
+                          onRemove={() => toggleMultiParam("ingredient", id)}
+                          ariaLabel={`${isFa ? "حذف مادهٔ انتخاب‌شده" : "Remove ingredient filter"}: ${label}`}
+                        />
+                      );
+                    })}</div>}
+                  </div>
 
-              <div className="min-w-0 space-y-2">
-                <label htmlFor="recipe-topic-facet" className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft"><Hash className="size-4 text-brand-deep" aria-hidden />{isFa ? "موضوع و برچسب؛ همهٔ انتخاب‌ها" : "Topics and tags; all selections"}</label>
-                <input id="recipe-topic-facet" type="search" value={tagQuery} onChange={(event) => setTagQuery(event.target.value)} placeholder={isFa ? "جست‌وجوی موضوع…" : "Search topics…"} className="h-11 w-full border-2 border-ink bg-surface px-3 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft" />
-                {tagQuery.trim() && <div className="grid gap-1.5" role="group" aria-label={isFa ? "نتایج برچسب‌ها" : "Topic matches"}>
-                  {tagOptions.map(({ slug, count, tag }) => <FacetOption key={slug} checked={selectedTagSlugs.includes(slug)} onChange={() => toggleMultiParam("tag", slug)} label={isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug} count={count} />)}
-                  {tagOptions.length === 0 && <span className="text-xs text-ink-soft">{isFa ? "موضوعی پیدا نشد." : "No matching topics."}</span>}
-                </div>}
-                {selectedTagSlugs.length > 0 && <div className="flex flex-wrap gap-1.5">{selectedTagSlugs.map((slug) => {
-                  const tag = tagsBySlug.get(slug);
-                  return <button key={slug} type="button" onClick={() => toggleMultiParam("tag", slug)} className="inline-flex min-h-9 items-center gap-1 border-2 border-brand-deep bg-brand/10 px-2 font-mono text-[9px] font-bold text-ink hover:bg-brand/20" aria-label={`${isFa ? "حذف موضوع انتخاب‌شده" : "Remove topic filter"}: ${isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug}`}>
-                    {isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug}<X className="size-3" aria-hidden />
-                  </button>;
-                })}</div>}
-              </div>
-            </div>
-          </details>
+                  <div className="min-w-0 space-y-2">
+                    <label htmlFor="recipe-topic-facet" className="flex items-center gap-2 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft"><Hash className="size-4 text-brand-deep" aria-hidden />{isFa ? "موضوع و برچسب؛ همهٔ انتخاب‌ها" : "Topics and tags; all selections"}</label>
+                    <Input id="recipe-topic-facet" type="search" value={tagQuery} onChange={(event) => setTagQuery(event.target.value)} placeholder={isFa ? "جست‌وجوی موضوع…" : "Search topics…"} className="h-11 px-3" />
+                    {tagQuery.trim() && <div className="grid gap-1.5" role="group" aria-label={isFa ? "نتایج برچسب‌ها" : "Topic matches"}>
+                      {tagOptions.map(({ slug, count, tag }) => <FacetOption key={slug} checked={selectedTagSlugs.includes(slug)} onChange={() => toggleMultiParam("tag", slug)} label={isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug} count={count} />)}
+                      {tagOptions.length === 0 && <span className="text-xs text-ink-soft">{isFa ? "موضوعی پیدا نشد." : "No matching topics."}</span>}
+                    </div>}
+                    {selectedTagSlugs.length > 0 && <div className="flex flex-wrap gap-1.5">{selectedTagSlugs.map((slug) => {
+                      const tag = tagsBySlug.get(slug);
+                      const label = isFa ? tag?.name_fa ?? slug : tag?.name_en ?? slug;
+                      return (
+                        <ActiveFilterChip
+                          key={slug}
+                          tone="brand"
+                          label={label}
+                          onRemove={() => toggleMultiParam("tag", slug)}
+                          ariaLabel={`${isFa ? "حذف موضوع انتخاب‌شده" : "Remove topic filter"}: ${label}`}
+                        />
+                      );
+                    })}</div>}
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         </div>
           </div>
         </aside>
@@ -408,12 +430,7 @@ export function RecipesScreen({
               </span>{" "}
               {t(ui, "results")}
             </p>
-            {hasFilters && (
-              <RetroButton tone="ghost" onClick={clearFilters} className="h-9 px-3 font-mono text-[11px]">
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-                {t(ui, "clear")}
-              </RetroButton>
-            )}
+            {hasFilters && <ClearFiltersButton onClick={clearFilters} label={t(ui, "clear")} />}
           </div>
 
           <CatalogPagination pagination={pagination} />
@@ -425,17 +442,14 @@ export function RecipesScreen({
             </div>
           ) : (
             /* CRUMB ate the results — spec empty state */
-            <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-14 text-center">
+            <Surface variant="dashed" className="flex flex-col items-center px-6 py-14 text-center">
               <PixelCrumb size={110} />
               <p className="mt-6 max-w-[45ch] font-display text-xl font-bold leading-relaxed">
                 {t(ui, "empty")}
               </p>
               <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_RECIPE</p>
-              <RetroButton tone="primary" onClick={clearFilters} className="mt-6 font-mono text-xs">
-                <RotateCcw className="h-4 w-4" aria-hidden />
-                {t(ui, "clear")}
-              </RetroButton>
-            </div>
+              <ClearFiltersButton variant="empty" onClick={clearFilters} label={t(ui, "clear")} className="mt-6" />
+            </Surface>
           )}
 
           <CatalogPagination pagination={pagination} showPageSize={false} />

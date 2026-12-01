@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpenText, ChefHat, ListVideo, Package } from "lucide-react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { useLanguage } from "@/context/language-context";
 import { useEffect } from "react";
@@ -31,7 +34,7 @@ function ContentEntry({ entry, index }: { entry: ResolvedEntry; index: number })
   return (
     <li className="min-w-0">
       <div className="mb-2 flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-        <span className="inline-flex size-7 items-center justify-center border-2 border-ink bg-mustard text-ink-on-accent" dir="ltr">{String(index + 1).padStart(2, "0")}</span>
+        <Badge variant="mustard" className="inline-flex size-7 items-center justify-center p-0" dir="ltr">{String(index + 1).padStart(2, "0")}</Badge>
         <Icon className="size-4 text-brand-deep" aria-hidden />{typeLabel}
       </div>
       {entry.recipe && <RecipeCard recipe={entry.recipe} />}
@@ -60,9 +63,11 @@ export function PlaylistsScreen({ slug, playlist, playlists = [] }: { slug?: str
           <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
             <ListVideo className="size-10 text-ink-soft" aria-hidden />
             <h1 className="mt-4 font-display text-2xl font-bold">{isFa ? "این مجموعه در دسترس نیست" : "Collection unavailable"}</h1>
-            <Link href="/playlists" className="mt-5 inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-mustard px-4 font-mono text-xs font-bold uppercase text-ink-on-accent shadow-hard-sm hover:bg-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-              {isFa ? "دیدن مجموعه‌ها" : "Browse collections"}<Arrow className="size-4" aria-hidden />
-            </Link>
+            <Button asChild variant="mustard" className="mt-5 text-xs">
+              <Link href="/playlists">
+                {isFa ? "دیدن مجموعه‌ها" : "Browse collections"}<Arrow className="size-4" aria-hidden />
+              </Link>
+            </Button>
           </section>
         </div>
       );
@@ -93,11 +98,11 @@ export function PlaylistsScreen({ slug, playlist, playlists = [] }: { slug?: str
     return (
       <div className="flex flex-1 flex-col">
         <Breadcrumbs items={[{ label: isFa ? "مجموعه‌ها" : "Collections", to: "/playlists" }, { label: title }]} />
-        <header className="border-b-2 border-ink bg-cream">
+        <header className="border-b-2 border-border bg-cream">
           {playlist.coverImage && (
             <div className="mx-auto mt-6 w-full max-w-6xl px-4 sm:px-6 2xl:max-w-[1280px]">
-              <div className="max-h-[28rem] overflow-hidden border-2 border-ink shadow-hard-sm">
-                <img src={playlist.coverImage} alt={(isFa ? playlist.coverAltFa : playlist.coverAltEn) || title} className="max-h-[28rem] w-full object-cover" />
+              <div className="max-h-[28rem] overflow-hidden rounded-base border-2 border-border shadow-hard-sm">
+                <img src={playlist.coverImage} alt={(isFa ? playlist.coverAltFa : playlist.coverAltEn) || title} width={1200} height={675} fetchPriority="high" loading="eager" className="h-auto max-h-[28rem] w-full object-cover" />
               </div>
             </div>
           )}
@@ -134,16 +139,13 @@ export function PlaylistsScreen({ slug, playlist, playlists = [] }: { slug?: str
   const title = isFa ? "مجموعه‌های BYTE" : "BYTE Collections";
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: title }]} />
-      <header className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14 2xl:max-w-[1280px]">
-          <p className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep"><ListVideo className="size-4" aria-hidden /> BYTE · CURATED COLLECTIONS</p>
-          <h1 className="mt-3 font-display text-4xl font-bold sm:text-5xl">{title}</h1>
-          <p className="mt-4 max-w-[70ch] text-base leading-8 text-ink-soft sm:text-lg">
-            {isFa ? "دستورها، مقاله‌ها و محصولات را در مجموعه‌های موضوعی دنبال کنید." : "Explore curated collections of recipes, articles, and products."}
-          </p>
-        </div>
-      </header>
+      <PageHero
+        breadcrumbs={[{ label: title }]}
+        kicker="BYTE · CURATED COLLECTIONS"
+        className="[&>div]:2xl:max-w-[1280px]"
+        title={title}
+        description={isFa ? "دستورها، مقاله‌ها و محصولات را در مجموعه‌های موضوعی دنبال کنید." : "Explore curated collections of recipes, articles, and products."}
+      />
       <section className="flex-1 bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10 2xl:max-w-[1280px]">
           {playlists.length ? (
@@ -157,7 +159,7 @@ export function PlaylistsScreen({ slug, playlist, playlists = [] }: { slug?: str
                   <li key={playlist.id}>
                     <Link href={`/playlists/${playlist.slug}`} className="group block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                       <Surface variant="raised" interactive className="flex h-full min-h-52 flex-col overflow-hidden">
-                        {playlist.coverImage && <img src={playlist.coverImage} alt={(isFa ? playlist.coverAltFa : playlist.coverAltEn) || cardTitle} loading="lazy" className="h-36 w-full border-b-2 border-ink object-cover" />}
+                        {playlist.coverImage && <img src={playlist.coverImage} alt={(isFa ? playlist.coverAltFa : playlist.coverAltEn) || cardTitle} width={800} height={450} loading="lazy" decoding="async" className="h-36 w-full border-b-2 border-border object-cover" />}
                         <div className="flex flex-1 flex-col p-5">
                           <div className="flex items-center justify-between gap-3">
                             <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">BYTE · COLLECTION</span>

@@ -474,7 +474,7 @@ export function BreadBuilder({
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4" dir="ltr" data-number-locale="latin">
       <AddDialog
         open={addOpen}
         onOpenChange={setAddOpen}
@@ -539,9 +539,9 @@ export function BreadBuilder({
       </div>
 
       {/* bakers keeps the 2-col live-math grid; standard/ratio go single-column */}
-      <div className={cn("grid gap-4", selected.measureMode === "bakers" && "xl:grid-cols-[1fr_320px]")}>
+      <div className={cn("grid gap-4", selected.measureMode === "bakers" && "xl:grid-cols-[minmax(0,1fr)_320px]")}>
         {/* ── left: builder groups ─────────────────────────── */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* identity + target */}
           <div className="grid gap-3 surface-raised p-4 sm:grid-cols-2">
             <div className="space-y-1.5">

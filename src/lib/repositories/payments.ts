@@ -389,18 +389,20 @@ export async function settlePaymentFromPending(
 
     const now = clock();
     const periodMs = payment.periodDays * 86_400_000;
-    const active = await tx.subscription.findFirst({
-      where: {
-        userId: payment.userId,
-        status: "active",
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
-      orderBy: [{ createdAt: "desc" }],
-    });
-    const scheduled = await tx.subscription.findFirst({
-      where: { userId: payment.userId, status: "scheduled" },
-      orderBy: [{ expiresAt: "desc" }],
-    });
+    const [active, scheduled] = await Promise.all([
+      tx.subscription.findFirst({
+        where: {
+          userId: payment.userId,
+          status: "active",
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        orderBy: [{ createdAt: "desc" }],
+      }),
+      tx.subscription.findFirst({
+        where: { userId: payment.userId, status: "scheduled" },
+        orderBy: [{ expiresAt: "desc" }],
+      }),
+    ]);
 
     let subscriptionId: string;
     let periodStartedAt: Date;
@@ -590,21 +592,23 @@ async function scheduleTierChange(
  */
 export async function findActiveSubscription(userId: string, clock: () => Date = () => new Date()) {
   const now = clock();
-  // Resolve every due row. Expired queued periods must not remain scheduled
-  // ahead of a later period that currently grants access.
-  await db.subscription.updateMany({
-    where: { userId, status: "scheduled", startedAt: { lte: now }, expiresAt: { lte: now } },
-    data: { status: "expired" },
-  });
-  await db.subscription.updateMany({
-    where: {
-      userId,
-      status: "scheduled",
-      startedAt: { lte: now },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-    },
-    data: { status: "active" },
-  });
+  // Resolve every due row in parallel (disjoint predicates: expired vs currently valid).
+  // Expired queued periods must not remain scheduled ahead of a later period that grants access.
+  await Promise.all([
+    db.subscription.updateMany({
+      where: { userId, status: "scheduled", startedAt: { lte: now }, expiresAt: { lte: now } },
+      data: { status: "expired" },
+    }),
+    db.subscription.updateMany({
+      where: {
+        userId,
+        status: "scheduled",
+        startedAt: { lte: now },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      data: { status: "active" },
+    }),
+  ]);
   const active = await db.subscription.findMany({
     where: {
       userId,

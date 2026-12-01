@@ -123,6 +123,12 @@ describe("recipeImageUrls — 3 ratios, ≥50k px, absolute optimizer URLs", () 
   it("SVG sources (optimizer refuses them by default) fall back to ONE direct URL", () => {
     expect(recipeImageUrls("/img/napoletana-pizza.svg", BASE)).toEqual([`${BASE}/img/napoletana-pizza.svg`]);
   });
+
+  it("external remote URLs emit direct URLs (never 400 _next/image) and blank image falls back to OG card", () => {
+    const ext = "https://www.themealdb.com/images/media/meals/wuyd2h1765655837.jpg";
+    expect(recipeImageUrls(ext, BASE)).toEqual([ext]);
+    expect(recipeImageUrls("", BASE)).toEqual([`${BASE}/opengraph-image`]);
+  });
 });
 
 describe("buildRecipeJsonLd — required props", () => {
@@ -249,6 +255,16 @@ describe("buildRecipeJsonLd — required props", () => {
       lang: "en", baseUrl: BASE,
     });
     expect(standard.recipeIngredient).toEqual(["250 ml milk"]);
+
+    const standardFa = buildRecipeJsonLd({
+      family: family(),
+      variation: variation({ measure_mode: "standard", formula: { target: { pieces: 0, weight_per_piece_g: 0 }, items: [
+        { name_fa: "تخم‌مرغ تازه", name_en: "egg", bakers_pct: 3, unit: "piece" },
+        { name_fa: "شیر", name_en: "milk", bakers_pct: 453.592, unit: "g" },
+      ] } }),
+      lang: "fa", baseUrl: BASE,
+    });
+    expect(standardFa.recipeIngredient).toEqual(["3 عدد تخم‌مرغ تازه", "453.59 گرم شیر"]);
 
     const ratio = buildRecipeJsonLd({
       family: family(),

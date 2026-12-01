@@ -12,6 +12,8 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/context/language-context";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 export interface ScaleMultiplierProps {
@@ -58,7 +60,7 @@ export function ScaleMultiplier({
       role="group"
       aria-label={isFa ? "ضریب مقیاس" : "Scale multiplier"}
       className={cn(
-        "no-print flex flex-wrap items-center gap-x-3 gap-y-2 border-2 border-ink bg-surface px-4 py-3 shadow-hard-sm",
+        "no-print flex flex-wrap items-center gap-x-3 gap-y-2 rounded-base border-2 border-border bg-secondary-background px-4 py-3 shadow-hard-sm",
         className,
       )}
     >
@@ -67,23 +69,22 @@ export function ScaleMultiplier({
       </span>
       <div className="flex flex-wrap items-center gap-1.5">
         {presets.map((p) => (
-          <button
+          <Button
             key={p}
             type="button"
+            size="sm"
+            variant={value === p ? "ink" : "outline"}
             onClick={() => pick(p)}
             aria-pressed={value === p}
             dir="ltr"
-            className={cn(
-              "pressable-sm min-h-[34px] border-2 border-ink px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider",
-              value === p ? "bg-ink text-cream" : "bg-cream text-ink hover:bg-surface-dim",
-            )}
+            className="min-h-10 h-10 sm:min-h-[34px] sm:h-[34px] px-2.5 text-[11px]"
           >
             ×{fmtFactor(p)}
-          </button>
+          </Button>
         ))}
       </div>
       <label className="ms-auto flex items-center gap-2">
-        <input
+        <Input
           type="number"
           inputMode="decimal"
           dir="ltr"
@@ -94,7 +95,7 @@ export function ScaleMultiplier({
           value={draft}
           onChange={(e) => onDraftChange(e.target.value)}
           onBlur={() => setDraft(fmtFactor(value))}
-          className="h-[34px] w-20 border-2 border-ink bg-cream px-2 text-center font-mono text-[11px] font-bold text-ink shadow-hard-sm"
+          className="h-[34px] w-20 bg-cream px-2 text-center font-mono text-[11px] font-bold"
         />
         <span dir="ltr" className="font-mono text-sm font-bold text-ink">
           ×{fmtFactor(value)}

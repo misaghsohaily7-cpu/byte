@@ -15,7 +15,7 @@ export function PlaylistShelf({ slot = "home", verticalId, playlists = [] }: { s
   const kindLabel = isFa ? "مجموعه‌های موضوعی" : "Thematic collections";
 
   return (
-    <section aria-labelledby={`playlist-shelf-${slot}-${verticalId ?? ""}`} className="border-b-2 border-ink bg-surface-dim">
+    <section aria-labelledby={`playlist-shelf-${slot}-${verticalId ?? ""}`} className="border-b-2 border-border bg-surface-dim">
       <div className="mx-auto w-full max-w-6xl 2xl:max-w-[1280px] px-4 py-6 sm:px-6 md:py-8">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -26,7 +26,7 @@ export function PlaylistShelf({ slot = "home", verticalId, playlists = [] }: { s
               {kindLabel}
             </h2>
           </div>
-          <Link href="/playlists" className="inline-flex min-h-10 items-center gap-2 border-b-2 border-ink px-1 font-mono text-[10px] font-bold uppercase tracking-wider text-ink hover:text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+          <Link href="/playlists" className="inline-flex min-h-10 items-center gap-2 border-b-2 border-border px-1 font-mono text-[10px] font-bold uppercase tracking-wider text-ink hover:text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
             {isFa ? "همهٔ مجموعه‌ها" : "All playlists"}
             <Arrow className="size-4" aria-hidden />
           </Link>
@@ -38,7 +38,7 @@ export function PlaylistShelf({ slot = "home", verticalId, playlists = [] }: { s
             const articleCount = playlist.articleCount;
             const productCount = playlist.productCount;
             return (
-              <Link key={playlist.id} href={`/playlists/${playlist.slug}`} className="group rounded-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+              <Link key={playlist.id} href={`/playlists/${playlist.slug}`} className="group rounded-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                 <Surface variant="raised-sm" interactive className="flex h-full min-h-28 flex-col justify-between p-4">
                   <div>
                     <h3 className="font-display text-lg font-bold leading-snug group-hover:text-brand-deep">

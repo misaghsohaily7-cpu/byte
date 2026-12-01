@@ -9,6 +9,8 @@
 import { useState } from "react";
 import { Lock, ShieldCheck } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { Surface } from "@/components/ui/surface";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
 export function GatingToggleCard({ initialEnabled }: { initialEnabled: boolean }) {
@@ -41,7 +43,7 @@ export function GatingToggleCard({ initialEnabled }: { initialEnabled: boolean }
   }
 
   return (
-    <div className="surface-raised p-4">
+    <Surface variant="raised" className="p-4" data-number-locale="latin">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em]">
           <Lock className="h-3.5 w-3.5" aria-hidden />
@@ -55,15 +57,17 @@ export function GatingToggleCard({ initialEnabled }: { initialEnabled: boolean }
         />
       </div>
       <dl className="mt-3 space-y-1.5 font-mono text-xs">
-        <div className="flex justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <dt className="uppercase tracking-wider text-ink-soft">state</dt>
-          <dd className={enabled ? "font-bold uppercase text-leaf-deep" : "font-bold uppercase"}>
-            {enabled ? "ON — members only" : "OFF — everything free"}
+          <dd>
+            <Badge variant={enabled ? "success" : "muted"} size="xs" className="font-mono uppercase">
+              {enabled ? "ON — members only" : "OFF — everything free"}
+            </Badge>
           </dd>
         </div>
         <div className="flex justify-between gap-2">
           <dt className="uppercase tracking-wider text-ink-soft">storage</dt>
-          <dd>Setting["gating_enabled"]</dd>
+          <dd>Setting[&quot;gating_enabled&quot;]</dd>
         </div>
       </dl>
       <p className="mt-3 flex items-start gap-2 border-t-2 border-line pt-2 font-mono text-[10px] leading-relaxed text-ink-soft">
@@ -72,6 +76,6 @@ export function GatingToggleCard({ initialEnabled }: { initialEnabled: boolean }
         non-members (anonymous, plain users). Admins + active members see
         everything. OFF = pre-Club pages, byte for byte.
       </p>
-    </div>
+    </Surface>
   );
 }
