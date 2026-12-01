@@ -40,6 +40,10 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
   const router = useRouter();
 
   const verticals = orderVerticals(getVerticals());
+  const featuredImage =
+    featuredRecipe?.slug === "mexican-chicken-fajitas-mexican-chicken-fajitas" && isPlaceholderImage(featuredRecipe.image)
+      ? "/img/mexican-chicken-fajitas-spotlight.webp"
+      : featuredRecipe?.image;
   const featuredVertical = featuredRecipe ? getVertical(featuredRecipe.vertical) : undefined;
   const featuredColor = getVerticalColor(featuredVertical?.color ?? "mustard");
   const stats = getDataStats();
@@ -106,13 +110,13 @@ export function HomeScreen({ featuredRecipe, playlists = [] }: { featuredRecipe?
               className="group/spotlight relative grid min-w-0 overflow-hidden surface-raised-lg bg-ink text-cream hover-lift-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand sm:grid-cols-2 motion-reduce:transform-none"
             >
               <div className="group/spotlight-media relative aspect-[4/3] min-h-56 overflow-hidden bg-[var(--vertical-muted)] sm:aspect-auto sm:min-h-[22rem]">
-                {isPlaceholderImage(featuredRecipe.image) ? (
+                {!featuredImage || isPlaceholderImage(featuredImage) ? (
                   <div className="flex h-full items-center justify-center bg-[var(--vertical-muted)]">
                     <Utensils className="h-20 w-20 text-[var(--vertical-primary)] transition-transform duration-300 ease-out group-hover/spotlight:scale-110 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
                   </div>
                 ) : (
                   <img
-                    src={featuredRecipe.image}
+                    src={featuredImage}
                     alt={isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
                     fetchPriority="high"
                     loading="eager"
