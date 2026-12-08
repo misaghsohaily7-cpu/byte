@@ -39,7 +39,7 @@ describe("protected API route guard inventory", () => {
 
   it("guards every admin endpoint, including bootstrap and variation-specific routes", () => {
     const adminRoutes = files.filter((file) => relativeRoute(file).startsWith("admin/"));
-    expect(adminRoutes).toHaveLength(58);
+    expect(adminRoutes).toHaveLength(75);
     const unguarded = adminRoutes.filter((file) => {
       const route = relativeRoute(file);
       const source = content(file);
@@ -53,7 +53,7 @@ describe("protected API route guard inventory", () => {
 
   it("guards all personal-account APIs with the current live session identity", () => {
     const meRoutes = files.filter((file) => relativeRoute(file).startsWith("me/"));
-    expect(meRoutes).toHaveLength(12);
+    expect(meRoutes).toHaveLength(15);
     const unguarded = meRoutes.filter((file) => {
       const source = content(file);
       return !/requireLiveMe\(|requireProductionProjectAccess\(|sessionVersionMatches\(|resolveAccount\(/.test(source);
@@ -63,7 +63,7 @@ describe("protected API route guard inventory", () => {
 
   it("guards every partner API with an account or approved-partner check", () => {
     const partnerRoutes = files.filter((file) => relativeRoute(file).startsWith("partner/"));
-    expect(partnerRoutes).toHaveLength(6);
+    expect(partnerRoutes).toHaveLength(8);
     const unguarded = partnerRoutes.filter((file) =>
       !/requirePartner\(|requireSessionUser\(/.test(content(file)),
     );

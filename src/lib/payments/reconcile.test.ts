@@ -94,4 +94,31 @@ describe("reconcilePayment", () => {
     await reconcilePayment("BYTE-1", { authority: "authority-saved-on-server", status: "NOK" });
     expect(h.settlePaymentFromPending).toHaveBeenCalledWith("BYTE-1", expect.objectContaining({ paid: false, rawOutcome: "cancelled" }));
   });
+
+  it("verifies Zibal callbacks with matching trackId and preserves success=0 cancellation", async () => {
+    h.getPaymentForVerification.mockResolvedValueOnce({
+      orderRef: "BYTE-Z-1",
+      status: "pending",
+      provider: "zibal",
+      amount: 250_000,
+      currency: "IRT",
+      gatewayRef: "391827465",
+    });
+    const mismatch = await reconcilePayment("BYTE-Z-1", { authority: "999999", status: "1" });
+    expect(mismatch.error).toBe("authority_mismatch");
+    expect(h.verifyPayment).not.toHaveBeenCalled();
+
+    h.getPaymentForVerification.mockResolvedValueOnce({
+      orderRef: "BYTE-Z-1",
+      status: "pending",
+      provider: "zibal",
+      amount: 250_000,
+      currency: "IRT",
+      gatewayRef: "391827465",
+    });
+    h.verifyPayment.mockResolvedValueOnce({ paid: false, providerRef: null, raw: { outcome: "failed" } });
+    await reconcilePayment("BYTE-Z-1", { authority: "391827465", status: "0" });
+    expect(h.verifyPayment).toHaveBeenCalledWith("391827465", 250_000, "IRT");
+    expect(h.settlePaymentFromPending).toHaveBeenCalledWith("BYTE-Z-1", expect.objectContaining({ paid: false, rawOutcome: "cancelled" }));
+  });
 });

@@ -119,7 +119,11 @@ function effectiveStatus(status: string, expiresAt: Date | null): SubscriptionSt
 export async function listActivePlans(): Promise<PlanView[]> {
   const [rows, { readiness, policy }] = await Promise.all([
     db.membershipPlan.findMany({
-      where: { accessLevel: { in: ["club", "pro"] }, interval: { in: ["monthly", "yearly"] } },
+      where: {
+        accessLevel: { in: ["club", "pro"] },
+        interval: { in: ["monthly", "yearly"] },
+        slug: { not: { startsWith: "test-" } },
+      },
       orderBy: [{ accessLevel: "asc" }, { sortOrder: "asc" }, { priceAmount: "asc" }],
     }),
     readClubLaunchReadinessWithPolicy(),
@@ -143,6 +147,62 @@ export async function listActivePlans(): Promise<PlanView[]> {
   });
 }
 
+export interface ClubLaunchReadiness {
+  clubDossiers: number;
+  proDossiers: number;
+  freeSamples: number;
+  gatingEnabled: boolean;
+  proToolsReady: boolean;
+  clubToolsReady: boolean;
+  proFeaturesReady: boolean;
+  clubReady: boolean;
+  proReady: boolean;
+}
+
+const REQUIRED_LAB_TOOLS = [
+  "dough-temperature",
+  "ice-water",
+  "hydration-adjuster",
+  "recipe-schedule",
+  "nutrition-from-ingredients",
+  "ingredient-yield",
+  "beverage-batch",
+  "syrup-dilution",
+  "coffee-extraction",
+] as const;
+
+/** Evaluate launch readiness from policy and gating state without deadlocking on unbuilt roadmap items. */
+export function evaluateClubLaunchReadiness(input: {
+  policy: ClubPolicy;
+  gatingEnabled: boolean;
+  clubDossiers: number;
+  proDossiers: number;
+  freeSamples: number;
+}): ClubLaunchReadiness {
+  const { policy, gatingEnabled, clubDossiers, proDossiers, freeSamples } = input;
+  const labToolsReady = REQUIRED_LAB_TOOLS.every((slug) => {
+    const feature = policy.tools[slug];
+    return feature?.status === "active" && feature.usageEnabled && feature.minAccessLevel === "club";
+  });
+  const productionPolicy = getFeaturePolicy(policy, "production-workbench");
+  const proToolsReady =
+    productionPolicy.status === "active" &&
+    productionPolicy.usageEnabled &&
+    productionPolicy.minAccessLevel === "pro";
+
+  return {
+    clubDossiers,
+    proDossiers,
+    freeSamples,
+    gatingEnabled,
+    proToolsReady,
+    clubToolsReady: labToolsReady,
+    proFeaturesReady: false,
+    clubReady: gatingEnabled && labToolsReady,
+    proReady: gatingEnabled && proToolsReady,
+  };
+}
+
 async function readClubLaunchReadinessWithPolicy(preloadedPolicy?: ClubPolicy) {
   const [clubDossiers, proDossiers, freeSamples, gatingEnabled, policy] = await Promise.all([
     db.article.count({ where: { published: true, accessLevel: "club" } }),
@@ -151,43 +211,15 @@ async function readClubLaunchReadinessWithPolicy(preloadedPolicy?: ClubPolicy) {
     isGatingEnabled(),
     preloadedPolicy ? Promise.resolve(preloadedPolicy) : getClubPolicy(),
   ]);
-  const requiredLabTools = [
-    "dough-temperature", "ice-water", "hydration-adjuster", "recipe-schedule",
-    "nutrition-from-ingredients", "ingredient-yield", "beverage-batch", "syrup-dilution", "coffee-extraction",
-  ];
-  const labToolsReady = requiredLabTools.every((slug) => {
-    const feature = policy.tools[slug];
-    return feature?.status === "active" && feature.usageEnabled && feature.minAccessLevel === "club";
-  });
-  const labProductFeatures = ["private-notebook", "tool-presets", "meal-planner", "shopping-list", "learning-path"];
-  // These named capabilities are not implemented yet. Policy activation by
-  // itself must never count as evidence that a product feature exists.
-  const implementedLabFeatures = new Set<string>();
-  const labProductFeaturesReady = labProductFeatures.every((key) => {
-    const feature = getFeaturePolicy(policy, key);
-    return implementedLabFeatures.has(key) && feature.status === "active" && feature.usageEnabled && feature.minAccessLevel === "club";
-  });
-  const studioProductFeatures = ["formula-versioning", "scenario-comparison", "recipe-costing", "multi-component-projects", "production-exports"];
-  const implementedStudioFeatures = new Set<string>();
-  const studioProductFeaturesReady = studioProductFeatures.every((key) => {
-    const feature = getFeaturePolicy(policy, key);
-    return implementedStudioFeatures.has(key) && feature.status === "active" && feature.usageEnabled && feature.minAccessLevel === "pro";
-  });
-  const productionPolicy = getFeaturePolicy(policy, "production-workbench");
-  const proToolsReady = productionPolicy.status === "active" && productionPolicy.usageEnabled && productionPolicy.minAccessLevel === "pro" && studioProductFeaturesReady;
   return {
     policy,
-    readiness: {
+    readiness: evaluateClubLaunchReadiness({
+      policy,
+      gatingEnabled,
       clubDossiers,
       proDossiers,
       freeSamples,
-      gatingEnabled,
-      proToolsReady,
-      clubToolsReady: labToolsReady && labProductFeaturesReady,
-      proFeaturesReady: studioProductFeaturesReady,
-      clubReady: gatingEnabled && labToolsReady && labProductFeaturesReady && clubDossiers >= 6 && freeSamples >= 2,
-      proReady: gatingEnabled && proToolsReady && proDossiers >= 2,
-    },
+    }),
   };
 }
 
@@ -207,7 +239,9 @@ export async function listPlansAdmin(): Promise<PlanView[]> {
 /** A price row that the server currently permits customers to buy. */
 export async function getSellablePlan(id: string) {
   const [row, policy] = await Promise.all([
-    db.membershipPlan.findFirst({ where: { id, isActive: true } }),
+    db.membershipPlan.findFirst({
+      where: { id, isActive: true, slug: { not: { startsWith: "test-" } } },
+    }),
     getClubPolicy(),
   ]);
   if (!row || !policy.salesOpen || !canAcceptPayments()) return null;

@@ -3,7 +3,7 @@
  * dedupe/fire-and-forget contract is unit-tested without a DOM. `fetch` and
  * `storage` are injectable.
  */
-export type ClientEntityType = "creator" | "recipe";
+export type ClientEntityType = "creator" | "recipe" | "article" | "product";
 
 export function analyticsDedupeKey(entityType: ClientEntityType, entityId: string): string {
   return `byte:view:${entityType}:${entityId}`;

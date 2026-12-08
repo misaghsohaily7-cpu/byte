@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { withMemoryCache } from "@/lib/memory-cache";
 import {
   buildCreatorAnalytics,
   buildCreatorAnalyticsFromDaily,
@@ -15,7 +16,7 @@ import { utcDateKey } from "@/lib/analytics/track";
  */
 
 export type RecordPageViewInput = {
-  entityType: "creator" | "recipe";
+  entityType: "creator" | "recipe" | "article" | "product";
   entityId: string;
   date: Date;
   hour: number;
@@ -27,9 +28,9 @@ export async function recordPageView(input: RecordPageViewInput): Promise<void> 
   await db.pageView.create({ data: input });
 }
 
-/** Existence validation for the beacon (entity must have a creator profile). */
+/** Existence validation for the beacon across public BYTE entities. */
 export async function analyticsEntityExists(
-  entityType: "creator" | "recipe",
+  entityType: "creator" | "recipe" | "article" | "product",
   entityId: string,
 ): Promise<boolean> {
   if (entityType === "creator") {
@@ -39,6 +40,20 @@ export async function analyticsEntityExists(
     });
     return !!u;
   }
+  if (entityType === "article") {
+    const a = await db.article.findFirst({
+      where: { OR: [{ id: entityId }, { slug: entityId }], published: true },
+      select: { id: true },
+    });
+    return !!a;
+  }
+  if (entityType === "product") {
+    const p = await db.product.findFirst({
+      where: { OR: [{ id: entityId }, { slug: entityId }], published: true },
+      select: { id: true },
+    });
+    return !!p;
+  }
   const r = await db.recipe.findUnique({ where: { id: entityId }, select: { id: true } });
   return !!r;
 }
@@ -47,12 +62,14 @@ export async function analyticsEntityExists(
 export async function getRecipeAnalyticsContext(
   slug: string,
 ): Promise<{ recipeId: string; authorIsCreator: boolean } | null> {
-  const r = await db.recipe.findUnique({
-    where: { slug },
-    select: { id: true, author: { select: { creatorEnabled: true } } },
+  return withMemoryCache(`analytics:recipe-ctx:${slug}`, 60_000, async () => {
+    const r = await db.recipe.findUnique({
+      where: { slug },
+      select: { id: true, author: { select: { creatorEnabled: true } } },
+    });
+    if (!r) return null;
+    return { recipeId: r.id, authorIsCreator: r.author?.creatorEnabled === true };
   });
-  if (!r) return null;
-  return { recipeId: r.id, authorIsCreator: r.author?.creatorEnabled === true };
 }
 
 const seen = (ids: string[]) =>
@@ -129,18 +146,20 @@ export async function getEntityTotalViews(
   entityType: "creator" | "recipe",
   entityId: string,
 ): Promise<number> {
-  const now = new Date();
-  const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const [agg, raw] = await Promise.all([
-    db.pageViewDaily.aggregate({
-      where: { entityType, entityId },
-      _sum: { views: true },
-    }),
-    // Closed-day raw rows have a daily replacement; only today's rows still
-    // contribute from PageView while the next rollup is pending.
-    db.pageView.count({ where: { entityType, entityId, date: { gte: today } } }),
-  ]);
-  return (agg._sum.views ?? 0) + raw;
+  return withMemoryCache(`analytics:entity-views:${entityType}:${entityId}`, 60_000, async () => {
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const [agg, raw] = await Promise.all([
+      db.pageViewDaily.aggregate({
+        where: { entityType, entityId },
+        _sum: { views: true },
+      }),
+      // Closed-day raw rows have a daily replacement; only today's rows still
+      // contribute from PageView while the next rollup is pending.
+      db.pageView.count({ where: { entityType, entityId, date: { gte: today } } }),
+    ]);
+    return (agg._sum.views ?? 0) + raw;
+  });
 }
 
 /** All-time views across a creator's profile + all their recipes (dashboard). */

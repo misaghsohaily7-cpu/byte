@@ -1,6 +1,8 @@
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { bumpMemoryCacheVersion, withMemoryCache } from "@/lib/memory-cache";
 import { Prisma } from "@prisma/client";
+import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
 import {
   isPlaylistSchemaMissing,
   playlistWriteSchema,
@@ -34,9 +36,16 @@ export type PlaylistContentChoice = {
   missing?: boolean;
 };
 
-export type AdminPlaylistItem = PlaylistContentChoice & { position: number };
+export type AdminPlaylistItem = PlaylistContentChoice & {
+  position: number;
+  noteFa?: string | null;
+  noteEn?: string | null;
+  badgeFa?: string | null;
+  badgeEn?: string | null;
+};
+export type PlaylistSlot = "home" | "index" | "vertical" | "recipes" | "log" | "shop";
 export type AdminPlaylistPlacement = {
-  slot: "home" | "index" | "vertical";
+  slot: PlaylistSlot;
   verticalId: string | null;
   position: number;
   enabled: boolean;
@@ -61,6 +70,7 @@ export type AdminPlaylist = {
   metaDescriptionFa: string | null;
   metaDescriptionEn: string | null;
   socialImage: string | null;
+  relatedToolIds: string[];
   showPageAfterEnd: boolean;
   published: boolean;
   ownerId: string | null;
@@ -103,6 +113,7 @@ export type PublicPlaylistSummary = {
   metaDescriptionFa: string | null;
   metaDescriptionEn: string | null;
   socialImage: string | null;
+  relatedToolIds: string[];
   recipeCount: number;
   articleCount: number;
   productCount: number;
@@ -111,7 +122,16 @@ export type PublicPlaylistSummary = {
 };
 
 export type PublicPlaylistDetail = PublicPlaylistSummary & {
-  items: Array<{ id: string; position: number; kind: "recipe" | "article" | "product"; slug: string }>;
+  items: Array<{
+    id: string;
+    position: number;
+    kind: "recipe" | "article" | "product";
+    slug: string;
+    noteFa: string | null;
+    noteEn: string | null;
+    badgeFa: string | null;
+    badgeEn: string | null;
+  }>;
 };
 
 export type AdminPlaylistSearchResult = {
@@ -143,6 +163,11 @@ function productIsPublic(product: {
     (!product.partnerId || product.partner?.status === "approved");
 }
 
+function readRelatedToolIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return sanitizeRelatedToolIds(value.filter((item): item is string => typeof item === "string"));
+}
+
 function safePlaylistInput(value: unknown): PlaylistWriteInput | null {
   const parsed = playlistWriteSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
@@ -153,6 +178,10 @@ function itemCreate(item: PlaylistItemInput, position: number) {
     position,
     contentType: item.type,
     contentId: item.contentId,
+    noteFa: item.noteFa?.trim() || null,
+    noteEn: item.noteEn?.trim() || null,
+    badgeFa: item.badgeFa?.trim() || null,
+    badgeEn: item.badgeEn?.trim() || null,
     ...(item.type === "recipe" ? { recipeId: item.contentId }
       : item.type === "article" ? { articleId: item.contentId }
         : { productId: item.contentId }),
@@ -189,6 +218,7 @@ function playlistData(input: PlaylistWriteInput) {
     metaDescriptionFa: input.metaDescriptionFa?.trim() || null,
     metaDescriptionEn: input.metaDescriptionEn?.trim() || null,
     socialImage: input.socialImage?.trim() || null,
+    relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
     showPageAfterEnd: input.showPageAfterEnd,
     published: input.published,
   };
@@ -254,17 +284,27 @@ function itemChoice(item: {
   position: number;
   contentType: string;
   contentId: string;
+  noteFa?: string | null;
+  noteEn?: string | null;
+  badgeFa?: string | null;
+  badgeEn?: string | null;
   recipe: null | { id: string; slug: string; titleFa: string; titleEn: string; published: boolean; approvalStatus: string; partnerId: string | null; partner: { status: string } | null; variations: { id: string }[] };
   article: null | { id: string; slug: string; titleFa: string; titleEn: string; published: boolean };
   product: null | { id: string; slug: string; nameFa: string; nameEn: string; published: boolean; approvalStatus: string; partnerId: string | null; partner: { status: string } | null; inStock: boolean; stockQuantity: number | null; reservedQuantity: number };
 }): AdminPlaylistItem | null {
-  if (item.recipe) return { id: item.recipe.id, slug: item.recipe.slug, titleFa: item.recipe.titleFa, titleEn: item.recipe.titleEn, type: "recipe", public: recipeIsPublic(item.recipe), position: item.position };
-  if (item.article) return { id: item.article.id, slug: item.article.slug, titleFa: item.article.titleFa, titleEn: item.article.titleEn, type: "article", public: item.article.published, position: item.position };
+  const editorial = {
+    noteFa: item.noteFa ?? null,
+    noteEn: item.noteEn ?? null,
+    badgeFa: item.badgeFa ?? null,
+    badgeEn: item.badgeEn ?? null,
+  };
+  if (item.recipe) return { id: item.recipe.id, slug: item.recipe.slug, titleFa: item.recipe.titleFa, titleEn: item.recipe.titleEn, type: "recipe", public: recipeIsPublic(item.recipe), position: item.position, ...editorial };
+  if (item.article) return { id: item.article.id, slug: item.article.slug, titleFa: item.article.titleFa, titleEn: item.article.titleEn, type: "article", public: item.article.published, position: item.position, ...editorial };
   if (item.product) return {
     id: item.product.id, slug: item.product.slug, titleFa: item.product.nameFa, titleEn: item.product.nameEn,
     type: "product", public: productIsPublic(item.product), inStock: item.product.inStock &&
       (item.product.stockQuantity === null || item.product.stockQuantity - item.product.reservedQuantity > 0),
-    position: item.position,
+    position: item.position, ...editorial,
   };
   if (item.contentType === "recipe" || item.contentType === "article" || item.contentType === "product") {
     return {
@@ -276,6 +316,7 @@ function itemChoice(item: {
       public: false,
       missing: true,
       position: item.position,
+      ...editorial,
     };
   }
   return null;
@@ -296,13 +337,22 @@ async function resolveDraftItems(items: PlaylistItemInput[]): Promise<AdminPlayl
   for (const row of products) byKey.set(`product:${row.id}`, { id: row.id, slug: row.slug, titleFa: row.nameFa, titleEn: row.nameEn, type: "product", public: productIsPublic(row), inStock: row.inStock && (row.stockQuantity === null || row.stockQuantity - row.reservedQuantity > 0) });
   return items.flatMap((item, position) => {
     const choice = byKey.get(`${item.type}:${item.contentId}`);
-    return choice ? [{ ...choice, position }] : [];
+    return choice ? [{
+      ...choice,
+      position,
+      noteFa: item.noteFa ?? null,
+      noteEn: item.noteEn ?? null,
+      badgeFa: item.badgeFa ?? null,
+      badgeEn: item.badgeEn ?? null,
+    }] : [];
   });
 }
 
+const VALID_PLAYLIST_SLOTS = new Set<string>(["home", "index", "vertical", "recipes", "log", "shop"]);
+
 function mapPlacements(rows: Array<{ slot: string; verticalId: string | null; position: number; enabled: boolean; startsAt: Date | null; endsAt: Date | null }>): AdminPlaylistPlacement[] {
-  return rows.flatMap((row) => row.slot === "home" || row.slot === "index" || row.slot === "vertical"
-    ? [{ slot: row.slot, verticalId: row.verticalId, position: row.position, enabled: row.enabled, startsAt: row.startsAt?.toISOString() ?? null, endsAt: row.endsAt?.toISOString() ?? null }]
+  return rows.flatMap((row) => VALID_PLAYLIST_SLOTS.has(row.slot)
+    ? [{ slot: row.slot as PlaylistSlot, verticalId: row.verticalId, position: row.position, enabled: row.enabled, startsAt: row.startsAt?.toISOString() ?? null, endsAt: row.endsAt?.toISOString() ?? null }]
     : []);
 }
 
@@ -368,7 +418,9 @@ export async function getAdminPlaylistById(id: string, actorId: string, isAdmin:
       coverImage: row.coverImage, coverAltFa: row.coverAltFa, coverAltEn: row.coverAltEn,
       metaTitleFa: row.metaTitleFa, metaTitleEn: row.metaTitleEn,
       metaDescriptionFa: row.metaDescriptionFa, metaDescriptionEn: row.metaDescriptionEn,
-      socialImage: row.socialImage, showPageAfterEnd: row.showPageAfterEnd,
+      socialImage: row.socialImage,
+      relatedToolIds: readRelatedToolIds(row.relatedToolIds),
+      showPageAfterEnd: row.showPageAfterEnd,
       published: row.published, ownerId: row.createdById, pendingReview: Boolean(pendingDraft),
       updatedAt: row.updatedAt.toISOString(),
       items: row.items.flatMap((item) => { const mapped = itemChoice(item); return mapped ? [mapped] : []; }),
@@ -434,9 +486,11 @@ type PublicPlaylistRow = {
   descriptionFa: string | null; descriptionEn: string | null;
   kind: string; layout: string; coverImage: string | null; coverAltFa: string | null; coverAltEn: string | null;
   metaTitleFa: string | null; metaTitleEn: string | null; metaDescriptionFa: string | null; metaDescriptionEn: string | null; socialImage: string | null;
+  relatedToolIds: unknown;
   showPageAfterEnd: boolean; updatedAt: Date;
   items: Array<{
     id: string; position: number;
+    noteFa: string | null; noteEn: string | null; badgeFa: string | null; badgeEn: string | null;
     recipe: null | { id: string; slug: string; published: boolean; approvalStatus: string; partnerId: string | null; partner: { status: string } | null; variations: { id: string }[] };
     article: null | { id: string; slug: string; published: boolean };
     product: null | { id: string; slug: string; published: boolean; approvalStatus: string; partnerId: string | null; partner: { status: string } | null };
@@ -456,7 +510,8 @@ function mapPublicPlaylist(row: PublicPlaylistRow): PublicPlaylistSummary | null
     coverImage: row.coverImage, coverAltFa: row.coverAltFa, coverAltEn: row.coverAltEn,
     metaTitleFa: row.metaTitleFa, metaTitleEn: row.metaTitleEn,
     metaDescriptionFa: row.metaDescriptionFa, metaDescriptionEn: row.metaDescriptionEn,
-    socialImage: row.socialImage, recipeCount: visible.filter((item) => Boolean(item.recipe)).length,
+    socialImage: row.socialImage, relatedToolIds: readRelatedToolIds(row.relatedToolIds),
+    recipeCount: visible.filter((item) => Boolean(item.recipe)).length,
     articleCount: visible.filter((item) => Boolean(item.article)).length,
     productCount: visible.filter((item) => Boolean(item.product)).length,
     updatedAt: row.updatedAt.toISOString(), placements: mapPlacements(row.placements),
@@ -465,7 +520,7 @@ function mapPublicPlaylist(row: PublicPlaylistRow): PublicPlaylistSummary | null
 
 const publicPlaylistInclude = {
   items: { orderBy: [{ position: "asc" as const }, { id: "asc" as const }], select: {
-    id: true, position: true,
+    id: true, position: true, noteFa: true, noteEn: true, badgeFa: true, badgeEn: true,
     recipe: { select: { id: true, slug: true, published: true, approvalStatus: true, partnerId: true, partner: { select: { status: true } }, variations: { where: { published: true }, select: { id: true }, take: 1 } } },
     article: { select: { id: true, slug: true, published: true } },
     product: { select: { id: true, slug: true, published: true, approvalStatus: true, partnerId: true, partner: { select: { status: true } } } },
@@ -473,7 +528,7 @@ const publicPlaylistInclude = {
   placements: { where: { enabled: true }, orderBy: [{ slot: "asc" as const }, { position: "asc" as const }, { verticalId: "asc" as const }] },
 } satisfies Prisma.ContentPlaylistInclude;
 
-function activePlacementWhere(slot?: "home" | "index" | "vertical", verticalId?: string) {
+function activePlacementWhere(slot?: PlaylistSlot, verticalId?: string) {
   const now = new Date();
   return {
     enabled: true,
@@ -483,7 +538,7 @@ function activePlacementWhere(slot?: "home" | "index" | "vertical", verticalId?:
   };
 }
 
-async function readPublicPlaylists(slug?: string, slot: "home" | "index" | "vertical" = "index", verticalId?: string): Promise<PublicPlaylistSummary[]> {
+async function readPublicPlaylists(slug?: string, slot: PlaylistSlot = "index", verticalId?: string): Promise<PublicPlaylistSummary[]> {
   try {
     const rows = await db.contentPlaylist.findMany({
       where: { published: true, ...(slug ? { slug } : {}), placements: { some: activePlacementWhere(slot, verticalId) } },
@@ -496,12 +551,14 @@ async function readPublicPlaylists(slug?: string, slot: "home" | "index" | "vert
   }
 }
 
-export async function listPublicPlaylists(slot: "home" | "index" | "vertical" = "index", verticalId?: string): Promise<PublicPlaylistSummary[]> {
-  const rows = await readPublicPlaylists(undefined, slot, verticalId);
-  return rows.sort((a, b) => {
-    const aPosition = a.placements.find((placement) => placement.slot === slot && (slot !== "vertical" || placement.verticalId === verticalId))?.position ?? Number.MAX_SAFE_INTEGER;
-    const bPosition = b.placements.find((placement) => placement.slot === slot && (slot !== "vertical" || placement.verticalId === verticalId))?.position ?? Number.MAX_SAFE_INTEGER;
-    return aPosition - bPosition || b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);
+export async function listPublicPlaylists(slot: PlaylistSlot = "index", verticalId?: string): Promise<PublicPlaylistSummary[]> {
+  return withMemoryCache(`playlists:${slot}:${verticalId ?? ""}`, 120_000, async () => {
+    const rows = await readPublicPlaylists(undefined, slot, verticalId);
+    return rows.sort((a, b) => {
+      const aPosition = a.placements.find((placement) => placement.slot === slot && (slot !== "vertical" || placement.verticalId === verticalId))?.position ?? Number.MAX_SAFE_INTEGER;
+      const bPosition = b.placements.find((placement) => placement.slot === slot && (slot !== "vertical" || placement.verticalId === verticalId))?.position ?? Number.MAX_SAFE_INTEGER;
+      return aPosition - bPosition || b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id);
+    });
   });
 }
 
@@ -540,6 +597,76 @@ export const getPublicPlaylist = cache(async (slug: string): Promise<PublicPlayl
   }
 });
 
+export const listPublicPlaylistsForRecipe = cache(async (recipeSlug: string): Promise<PublicPlaylistSummary[]> => {
+  const slug = recipeSlug.trim();
+  if (!slug) return [];
+  return withMemoryCache(`playlists:recipe:${slug}`, 60_000, async () => {
+    try {
+      const rows = await db.contentPlaylist.findMany({
+        where: {
+          published: true,
+          items: { some: { recipe: { slug } } },
+        },
+        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        include: publicPlaylistInclude,
+      });
+      return rows
+        .map((row) => {
+          const mapped = mapPublicPlaylist(row as unknown as PublicPlaylistRow);
+          if (!mapped) return null;
+          return playlistPageIsVisibleAfterSchedule(row.showPageAfterEnd, row.placements) ? mapped : null;
+        })
+        .filter((row): row is PublicPlaylistSummary => Boolean(row));
+    } catch (error) {
+      if (isPlaylistSchemaMissing(error)) return [];
+      throw error;
+    }
+  });
+});
+
+export const listPublicPlaylistsForArticle = cache(async (articleSlug: string): Promise<PublicPlaylistSummary[]> => {
+  if (!articleSlug.trim()) return [];
+  try {
+    const rows = await db.contentPlaylist.findMany({
+      where: {
+        published: true,
+        items: { some: { article: { slug: articleSlug } } },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      include: publicPlaylistInclude,
+    });
+    return rows
+      .map((row) => {
+        const mapped = mapPublicPlaylist(row as unknown as PublicPlaylistRow);
+        if (!mapped) return null;
+        return playlistPageIsVisibleAfterSchedule(row.showPageAfterEnd, row.placements) ? mapped : null;
+      })
+      .filter((row): row is PublicPlaylistSummary => Boolean(row));
+  } catch (error) {
+    if (isPlaylistSchemaMissing(error)) return [];
+    throw error;
+  }
+});
+
+export const listPublicPlaylistsByCreator = cache(async (creatorId: string): Promise<PublicPlaylistSummary[]> => {
+  if (!creatorId.trim()) return [];
+  try {
+    const rows = await db.contentPlaylist.findMany({
+      where: { published: true, createdById: creatorId },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      include: publicPlaylistInclude,
+    });
+    return rows.flatMap((row) => {
+      const mapped = mapPublicPlaylist(row as unknown as PublicPlaylistRow);
+      if (!mapped) return [];
+      return playlistPageIsVisibleAfterSchedule(row.showPageAfterEnd, row.placements) ? [mapped] : [];
+    });
+  } catch (error) {
+    if (isPlaylistSchemaMissing(error)) return [];
+    throw error;
+  }
+});
+
 /** Fetch only the public references for one standalone collection page. */
 export const getPublicPlaylistDetail = cache(async (slug: string): Promise<PublicPlaylistDetail | null> => {
   try {
@@ -549,9 +676,15 @@ export const getPublicPlaylistDetail = cache(async (slug: string): Promise<Publi
     const summary = mapPublicPlaylist(source);
     if (!summary || !playlistPageIsVisibleAfterSchedule(row.showPageAfterEnd, row.placements)) return null;
     const items = source.items.flatMap((item): PublicPlaylistDetail["items"] => {
-      if (item.recipe && recipeIsPublic(item.recipe)) return [{ id: item.id, position: item.position, kind: "recipe", slug: item.recipe.slug }];
-      if (item.article?.published) return [{ id: item.id, position: item.position, kind: "article", slug: item.article.slug }];
-      if (item.product && productIsPublic(item.product)) return [{ id: item.id, position: item.position, kind: "product", slug: item.product.slug }];
+      const editorial = {
+        noteFa: item.noteFa ?? null,
+        noteEn: item.noteEn ?? null,
+        badgeFa: item.badgeFa ?? null,
+        badgeEn: item.badgeEn ?? null,
+      };
+      if (item.recipe && recipeIsPublic(item.recipe)) return [{ id: item.id, position: item.position, kind: "recipe", slug: item.recipe.slug, ...editorial }];
+      if (item.article?.published) return [{ id: item.id, position: item.position, kind: "article", slug: item.article.slug, ...editorial }];
+      if (item.product && productIsPublic(item.product)) return [{ id: item.id, position: item.position, kind: "product", slug: item.product.slug, ...editorial }];
       return [];
     });
     return { ...summary, items };
@@ -574,6 +707,7 @@ export async function createAdminPlaylist(input: PlaylistWriteInput, actorId: st
       placements: { create: input.placements.map(placementCreate) },
     }, select: { id: true },
   });
+  if (isAdmin && input.published) bumpMemoryCacheVersion();
   return row;
 }
 
@@ -604,6 +738,7 @@ export async function updateAdminPlaylist(id: string, input: PlaylistWriteInput,
         : Promise.resolve(),
     ]);
   }, TX_OPTS);
+  if (current.published || input.published) bumpMemoryCacheVersion();
 }
 
 export async function deleteAdminPlaylist(id: string, actorId: string, isAdmin: boolean): Promise<void> {
@@ -613,6 +748,7 @@ export async function deleteAdminPlaylist(id: string, actorId: string, isAdmin: 
     if (row.published) throw new Error("admin_required");
   }
   await db.contentPlaylist.delete({ where: { id } });
+  bumpMemoryCacheVersion();
 }
 
 export async function discardPendingPlaylistDraft(id: string): Promise<void> {

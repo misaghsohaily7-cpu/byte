@@ -1,4 +1,11 @@
-import type { CreatePaymentResult, PaymentProvider, VerifyPaymentResult } from "./provider";
+import type {
+  CreatePaymentOptions,
+  CreatePaymentResult,
+  PaymentProvider,
+  VerifyPaymentResult,
+} from "./provider";
+
+const DEFAULT_ZARINPAL_DESCRIPTION = "عضویت بایت‌کلاب";
 
 type ApiEnvelope = {
   data?: { code?: number; authority?: string; ref_id?: number | string; message?: string };
@@ -42,14 +49,20 @@ export class ZarinPalProvider implements PaymentProvider {
     return json;
   }
 
-  async createPayment(amount: number, currency: string, callbackUrl: string): Promise<CreatePaymentResult> {
+  async createPayment(
+    amount: number,
+    currency: string,
+    callbackUrl: string,
+    options?: CreatePaymentOptions,
+  ): Promise<CreatePaymentResult> {
     this.requireMerchant();
     const gatewayAmount = toZarinPalGatewayAmount(amount, currency);
     const callback = new URL(callbackUrl, process.env.NEXTAUTH_URL);
+    const description = options?.description?.trim() || DEFAULT_ZARINPAL_DESCRIPTION;
     const result = await this.post("/payment/request.json", {
       merchant_id: this.merchantId,
       amount: gatewayAmount,
-      description: "عضویت بایت‌کلاب",
+      description,
       callback_url: callback.toString(),
     });
     const authority = result.data?.authority;

@@ -1,5 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { PUBLIC_CONTENT_SNAPSHOT_TAG } from "@/lib/cache-tags";
+import { bumpMemoryCacheVersion } from "@/lib/memory-cache";
+import { bumpRedisCatalogVersion } from "@/lib/redis";
 
 /**
  * REVALIDATE-ON-PUBLISH ENGINE (R4a) — replaces the R3-M placeholder.
@@ -36,12 +38,26 @@ export type RevalidateScope = {
   tags?: string[];
 };
 
+const REDIS_VERSION_DEBOUNCE_MS = 2_000;
+let lastRedisCatalogBumpAt = 0;
+
+function bumpCachesOnPublish(fullCatalog = true) {
+  bumpMemoryCacheVersion();
+  if (!fullCatalog) return;
+  const now = Date.now();
+  if (now - lastRedisCatalogBumpAt >= REDIS_VERSION_DEBOUNCE_MS) {
+    lastRedisCatalogBumpAt = now;
+    void bumpRedisCatalogVersion();
+  }
+}
+
 /** Purge the full content surface. Returns the touched paths (for audit). */
 export function revalidateContent(scope: RevalidateScope = {}): string[] {
   const touched: string[] = [];
 
   // Published content changes must expire the shared layout snapshot too.
   revalidateTag(PUBLIC_CONTENT_SNAPSHOT_TAG, { expire: 0 });
+  bumpCachesOnPublish(true);
 
   const purge = (path: string) => {
     revalidatePath(path);
@@ -113,5 +129,45 @@ export function revalidateRecipeSelf(
     }
   }
   purge("/sitemap.xml");
+  bumpCachesOnPublish(false);
+  return touched;
+}
+
+/**
+ * Targeted single-item invalidation to avoid full-site cache stampedes
+ * under high editor concurrency.
+ */
+export function revalidateContentItem(input: {
+  type: RevalidateType;
+  slug: string;
+  variationSlugs?: string[];
+  tags?: string[];
+}): string[] {
+  const touched: string[] = [];
+  const purge = (path: string) => {
+    revalidatePath(path);
+    touched.push(path);
+  };
+
+  if (input.type === "recipe") {
+    purge("/recipes");
+    purge(`/recipes/${input.slug}`);
+    for (const v of input.variationSlugs ?? []) {
+      if (v) purge(`/recipes/${input.slug}/${v}`);
+    }
+  } else if (input.type === "article") {
+    purge("/log");
+    purge(`/log/${input.slug}`);
+  } else if (input.type === "product") {
+    purge("/shop");
+    purge(`/shop/${input.slug}`);
+  }
+
+  for (const tag of input.tags ?? []) {
+    if (tag) purge(`/tags/${tag}`);
+  }
+
+  revalidateTag(PUBLIC_CONTENT_SNAPSHOT_TAG, { expire: 0 });
+  bumpCachesOnPublish(true);
   return touched;
 }

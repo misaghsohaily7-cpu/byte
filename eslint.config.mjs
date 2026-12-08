@@ -57,6 +57,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     ".cache/**",
     ".vitest-tmp/**",
     ".tmp-*/**",
+    ".agents/**",
     "backups/**",
     "out/**",
     "build/**",

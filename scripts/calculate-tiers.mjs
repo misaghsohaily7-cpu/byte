@@ -61,7 +61,7 @@ async function main() {
     if (!lock?.locked) return { skipped: true, upgraded: 0, downgraded: 0, unchanged: 0 };
 
     const influencers = await tx.user.findMany({
-      where: { role: "influencer" },
+      where: { creatorEnabled: true },
       select: { id: true, activityTier: true, tierGraceUntil: true, isVerified: true, createdAt: true },
     });
     if (influencers.length === 0) {

@@ -256,6 +256,14 @@ export const MODE_STAGE_VALUES = [
   "stir", "blend", "strain", "garnish",
 ] as const;
 
+export const PIXEL_SCENE_VALUES = [
+  "chop", "whisk", "stir", "knead", "shape", "ferment", "preheat", "bake", "boil", "fry",
+  "grill", "steam", "season", "measure", "bloom", "pour", "steep", "shake", "blend",
+  "strain", "chill", "serve",
+] as const;
+
+export type PixelSceneValue = (typeof PIXEL_SCENE_VALUES)[number];
+
 /** Shared write/read contract for legacy and guided-mode recipe steps. */
 export const GuidedStepSchema = z.object({
   text_fa: z.string().max(4000).default(""),
@@ -263,6 +271,7 @@ export const GuidedStepSchema = z.object({
   image: z.string().max(300).optional(),
   timer_min: z.number().int().min(0).max(6000).optional(),
   mode_stage: z.enum(MODE_STAGE_VALUES).optional(),
+  pixel_scene: z.enum(PIXEL_SCENE_VALUES).optional(),
   duration_seconds: z.number().int().min(1).max(86400).optional(),
   water_add_g: z.number().min(0).max(200000).optional(),
   is_pro_tip: z.boolean().optional(),

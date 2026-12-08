@@ -7,6 +7,7 @@ import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 import { isRecipePublished, recipePublishBlockers } from "@/lib/recipe-publish-gate";
 import { sanitizeGuidedSteps } from "@/lib/schemas/content-json";
 import { registryPickerScope } from "@/lib/registry-picker-scope";
+import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
 
 /**
  * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
@@ -90,6 +91,7 @@ export type AdminStepBlock = {
     | "mix" | "ferment" | "shape" | "proof" | "preheat" | "bake" | "cool"
     | "bloom" | "pour" | "steep" | "finish"
     | "build" | "shake" | "stir" | "blend" | "strain" | "garnish";
+  pixel_scene?: import("@/lib/schemas/content-json").PixelSceneValue;
   duration_seconds?: number;
   water_add_g?: number;
   is_pro_tip?: boolean;
@@ -105,6 +107,7 @@ export type AdminVariation = {
   nameEn: string;
   difficulty?: "easy" | "medium" | "advanced" | "professional" | null;
   source: string;
+  videoUrl?: string | null;
   targetPieces: number;
   targetWeightPerPieceG: number;
   fermentType: string;
@@ -643,6 +646,7 @@ function mapAdminVariation(
       : null,
     servings: v.servings,
     source: v.source,
+    videoUrl: v.videoUrl ?? null,
     targetPieces: v.targetPieces,
     targetWeightPerPieceG: v.targetWeightPerPieceG,
     fermentType: v.fermentType,
@@ -787,6 +791,7 @@ export async function createAdminRecipe(input: {
   titleEn: string;
   verticalId: string;
   slug?: string;
+  relatedToolIds?: string[];
   /** I2 — the author; influencers are forced to their own id by the route. */
   authorId?: string | null;
 }): Promise<{ id: string; slug: string }> {
@@ -824,6 +829,7 @@ export async function createAdminRecipe(input: {
       relatedRecipeIds: [],
       relatedArticleIds: [],
       relatedProductIds: [],
+      relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
     },
     select: { id: true, slug: true },
   });
@@ -847,6 +853,7 @@ export type CreatorRecipeInput = {
   descriptionEn?: string;
   image?: string;
   approvalStatus?: string;
+  relatedToolIds?: string[];
   ingredients: { ingredientId: string; amount: number; unit: string }[];
   steps: { text_fa: string; text_en: string; image?: string }[];
 };
@@ -904,6 +911,7 @@ export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ 
         relatedRecipeIds: [],
         relatedArticleIds: [],
         relatedProductIds: [],
+        relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
       },
       select: { id: true, slug: true },
     });
@@ -1055,6 +1063,9 @@ export async function updateAdminRecipe(
   if (data.base) {
     Object.assign(patch, data.base);
     delete patch.secondaryVerticalIds;
+    if (data.base.relatedToolIds !== undefined) {
+      patch.relatedToolIds = sanitizeRelatedToolIds(data.base.relatedToolIds);
+    }
     // PHASE 1.2 — nullable Json columns: route sends arrays or null
     // (null = "clear the field"). Plain null is NOT a valid update value
     // for Json? — map to the DbNull sentinel; undefined = not sent.
@@ -1251,12 +1262,13 @@ export async function getAdminRecipeByRef(ref: string): Promise<AdminRecipeFull 
 export async function getAdminVariationForEdit(
   recipeRef: string,
   variationSlug: string,
-): Promise<{ recipe: { id: string; slug: string }; variation: AdminVariation } | null> {
+): Promise<{ recipe: { id: string; slug: string; verticalId: string }; variation: AdminVariation } | null> {
   const recipe = await db.recipe.findFirst({
     where: { OR: [{ id: recipeRef }, { slug: recipeRef }] },
     select: {
       id: true,
       slug: true,
+      verticalId: true,
       variations: {
         where: { OR: [{ slug: variationSlug }, { id: variationSlug }] },
         include: ADMIN_VARIATION_INCLUDE,
@@ -1269,7 +1281,7 @@ export async function getAdminVariationForEdit(
     recipe.variations.find((v) => v.id === variationSlug);
   if (!variationRow) return null;
   return {
-    recipe: { id: recipe.id, slug: recipe.slug },
+    recipe: { id: recipe.id, slug: recipe.slug, verticalId: recipe.verticalId },
     variation: mapAdminVariation(variationRow),
   };
 }
@@ -1281,6 +1293,7 @@ export type VariationFullUpdate = {
   nameEn: string;
   difficulty?: "easy" | "medium" | "advanced" | "professional" | null;
   source: string;
+  videoUrl?: string | null;
   targetPieces: number;
   targetWeightPerPieceG: number;
   fermentType: string;
@@ -1335,7 +1348,13 @@ export async function updateAdminVariationFull(
       const { steps, formula, reapproveOnEdit, ...meta } = data;
       await tx.recipeVariation.update({
         where: { id: variationId },
-        data: { ...meta, steps },
+        data: {
+          ...meta,
+          ...(meta.relatedToolIds !== undefined
+            ? { relatedToolIds: sanitizeRelatedToolIds(meta.relatedToolIds) }
+            : {}),
+          steps,
+        },
       });
       await tx.formulaItem.deleteMany({ where: { variationId } });
       const seen = new Set<string>();

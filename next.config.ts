@@ -8,6 +8,45 @@ if (!Number.isInteger(buildCpus) || buildCpus < 1) {
   throw new Error("BYTE_BUILD_CPUS must be a positive integer when provided.");
 }
 
+type ImageRemotePattern = {
+  protocol: "http" | "https";
+  hostname: string;
+  port?: string;
+};
+
+function buildImageRemotePatterns(): ImageRemotePattern[] {
+  const patterns: ImageRemotePattern[] = [
+    { protocol: "https", hostname: "**.arvanstorage.ir" },
+    { protocol: "https", hostname: "**.arvanstorage.com" },
+    { protocol: "https", hostname: "**.r2.dev" },
+  ];
+  const seen = new Set(patterns.map((p) => `${p.protocol}://${p.hostname}:${p.port ?? ""}`));
+
+  for (const raw of [
+    process.env.S3_PUBLIC_URL,
+    process.env.S3_PUBLIC_BASE_URL,
+    process.env.S3_ENDPOINT,
+  ]) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") continue;
+      const protocol: "http" | "https" = parsed.protocol === "http:" ? "http" : "https";
+      if (!parsed.hostname) continue;
+      const port = parsed.port || undefined;
+      const key = `${protocol}://${parsed.hostname}:${port ?? ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      patterns.push(port ? { protocol, hostname: parsed.hostname, port } : { protocol, hostname: parsed.hostname });
+    } catch {
+      // Ignore malformed optional S3 URLs at config load; runtime validation handles them.
+    }
+  }
+
+  return patterns;
+}
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -71,6 +110,7 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2678400,
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384, 720, 800],
+    remotePatterns: buildImageRemotePatterns(),
   },
 };
 

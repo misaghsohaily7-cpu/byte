@@ -8,11 +8,13 @@ describe("trusted client address", () => {
     expect(trustedClientIp(new Headers({ "x-forwarded-for": "203.0.113.9" }), undefined)).toBeNull();
   });
 
-  it("selects the client immediately before the configured trusted proxy hops", () => {
-    const headers = new Headers({ "x-forwarded-for": "198.51.100.88, 203.0.113.25, 10.0.0.4" });
-    expect(trustedClientIp(headers, "2")).toBe("198.51.100.88");
-    expect(trustedClientIp(new Headers({ "x-forwarded-for": "spoofed, 198.51.100.88, 203.0.113.25, 10.0.0.4" }), "2")).toBe("198.51.100.88");
-    expect(trustedClientIp(headers, "9")).toBeNull();
+  it("selects the client observed by the outermost configured trusted proxy hop", () => {
+    expect(trustedClientIp(new Headers({ "x-forwarded-for": "203.0.113.5" }), "1")).toBe("203.0.113.5");
+    expect(trustedClientIp(new Headers({ "x-forwarded-for": "198.51.100.1, 203.0.113.5" }), "1")).toBe("203.0.113.5");
+    expect(trustedClientIp(new Headers({ "x-forwarded-for": "198.51.100.88, 203.0.113.25" }), "2")).toBe("198.51.100.88");
+    expect(trustedClientIp(new Headers({ "x-forwarded-for": "spoofed, 198.51.100.88, 203.0.113.25" }), "2")).toBe("198.51.100.88");
+    expect(trustedClientIp(new Headers({ "x-forwarded-for": "203.0.113.5" }), "2")).toBeNull();
+    expect(trustedClientIp(new Headers({ "x-forwarded-for": "198.51.100.88, 203.0.113.25, 10.0.0.4" }), "9")).toBeNull();
     expect(trustedClientIp(new Headers({ "x-forwarded-for": "not-an-ip" }), "1")).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
+import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
 import type { ArticleBlock } from "@/data/types";
 
 /**
@@ -48,6 +49,7 @@ export type AdminArticleFull = {
   verticalId: string;
   tagSlugs: string[];
   relatedRecipeIds: string[];
+  relatedToolIds: string[];
   publishDate: string;
   published: boolean;
   isPro: boolean;
@@ -218,6 +220,7 @@ function mapAdminArticleFull(
     verticalId: a.verticalId,
     tagSlugs: (a.tagSlugs as string[] | null) ?? a.tags.map((t) => t.slug),
     relatedRecipeIds: (a.relatedRecipeIds as string[]) ?? [],
+    relatedToolIds: Array.isArray(a.relatedToolIds) ? (a.relatedToolIds as string[]) : [],
     publishDate: a.publishDate.toISOString(),
     published: a.published,
     isPro: a.isPro,
@@ -283,6 +286,7 @@ export async function createAdminArticle(input: {
   titleEn: string;
   verticalId: string;
   slug?: string;
+  relatedToolIds?: string[];
 }): Promise<{ id: string; slug: string }> {
   const slug = input.slug?.trim()
     ? await (async () => {
@@ -311,6 +315,7 @@ export async function createAdminArticle(input: {
       relatedRecipeIds: [],
       relatedArticleIds: [],
       relatedProductIds: [],
+      relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
     },
     select: { id: true, slug: true },
   });
@@ -329,6 +334,7 @@ export type ArticleUpdateData = {
   verticalId?: string;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
+  relatedToolIds?: string[];
   publishDate?: string; // ISO
   // body arrives as BLOCKS from the editor (paragraph | image)
   isPro?: boolean;
@@ -355,6 +361,9 @@ export async function updateAdminArticle(
   data: ArticleUpdateData,
 ): Promise<boolean> {
   const patch: Record<string, unknown> = { ...data };
+  if (data.relatedToolIds !== undefined) {
+    patch.relatedToolIds = sanitizeRelatedToolIds(data.relatedToolIds);
+  }
   // T1 — nullable Json column: null (clear) → Prisma.DbNull; undefined = not sent
   if (patch.takeawaysJson === null) patch.takeawaysJson = Prisma.DbNull;
   else if (patch.takeawaysJson === undefined) delete patch.takeawaysJson;

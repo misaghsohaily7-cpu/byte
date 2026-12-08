@@ -47,12 +47,12 @@ describe("CM1 — route + theming + utility + seed", () => {
   const route = read("src/app/(cook)/recipes/[slug]/guided-mode-page.tsx");
   it("14. unknown/unpublished slug → notFound (public data layer)", () => {
     expect(route).toContain("notFound()");
-    expect(route).toContain("buildSiteSnapshot()");
-    expect(route).toContain("snapshot.recipes.find");
+    expect(route).toContain("getSiteRecipeBundle(slug)");
+    expect(route).toContain("bundle.recipe.variations.length === 0");
   });
   it("15. the wrapper carries the recipe's vertical token", () => {
     expect(route).toContain("dataVertical(token)");
-    expect(route).toContain("?.color");
+    expect(route).toContain("vertical?.color");
   });
   it("has a visible Cook Mode link on recipe and variation cards", () => {
     const family = read("src/screens/recipe-family-screen.tsx");
@@ -86,11 +86,11 @@ describe("CM1 — route + theming + utility + seed", () => {
       expect(read(`src/app/(cook)/recipes/[slug]/${mode}/page.tsx`)).toContain(`requestedMode: "${mode}"`);
     }
     expect(route).toContain("shouldRedirectLegacyCook(recipe.vertical, explicitMode)");
-    expect(route).toContain("buildSiteSnapshot()");
+    expect(route).toContain("getSiteRecipeBundle(slug)");
     const snapshot = read("src/lib/site-content.ts");
     expect(snapshot).toContain("resolveViewer()");
-    expect(snapshot).toContain("return getCachedSnapshot(viewer.accessLevel)");
-    expect(snapshot).toContain("buildContentSnapshot({ accessLevel: access })");
+    expect(snapshot).toContain("getCachedRecipeDetail(slug, viewer.accessLevel)");
+    expect(snapshot).toContain("getPublicRecipeWithIngredients(slug, access)");
     // The same projection used by Cook Mode strips protected step bodies
     // before the server snapshot is serialized; unit coverage lives here.
     const visibility = read("src/lib/recipe-visibility.test.ts");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { projectArticleForAccess, projectRecipeForAccess, projectRecipeForViewer } from "./recipe-visibility";
+import { LOCKED_STEP_TEXT, projectArticleForAccess, projectRecipeForAccess, projectRecipeForViewer } from "./recipe-visibility";
 import type { Article, RecipeFamily } from "@/data/types";
 import { catalogSnapshot } from "@/data/catalog-snapshot";
 import { createContentReader } from "@/data/content-reader";
@@ -39,7 +39,9 @@ describe("public Club projection", () => {
   it("removes locked step text and pro notes for guests before serialization", () => {
     const guest = projectRecipeForViewer(family, false);
     expect(guest.variations[0].steps[0].text_en).toBe("Free step");
-    expect(guest.variations[0].steps[1].text_en).toContain("locked");
+    expect(guest.variations[0].steps[1].text_en).toBe(LOCKED_STEP_TEXT.en);
+    expect(guest.variations[0].steps[1].text_fa).toBe(LOCKED_STEP_TEXT.fa);
+    expect(guest.variations[0].steps[1].locked).toBe(true);
     expect(JSON.stringify(guest)).not.toContain("Secret pro tip");
     expect(JSON.stringify(guest)).not.toContain("Private notes");
     expect(JSON.stringify(guest)).not.toContain("water_add_g");
@@ -243,5 +245,54 @@ describe("public Club projection", () => {
       expect(reader.searchByte(marker)).toEqual([]);
     }
     expect(catalog.articles[0].title_en).toBe("Preview"); // safe, intentional paywall preview remains
+  });
+
+  it("strips variation video_url when locked and preserves it when unlocked", () => {
+    const withVideo: RecipeFamily = {
+      ...family,
+      variations: [
+        {
+          ...family.variations[0],
+          access_level: "club",
+          video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        },
+      ],
+    };
+
+    const publicView = projectRecipeForAccess(withVideo, "public");
+    expect(publicView.variations[0].content_locked).toBe(true);
+    expect(publicView.variations[0].video_url).toBeUndefined();
+
+    const clubView = projectRecipeForAccess(withVideo, "club");
+    expect(clubView.variations[0].content_locked).toBeUndefined();
+    expect(clubView.variations[0].video_url).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  });
+
+  it("strips fermentation, ratio_label, and source on locked variations while preserving them when unlocked", () => {
+    const withMeta: RecipeFamily = {
+      ...family,
+      variations: [
+        {
+          ...family.variations[0],
+          access_level: "club",
+          fermentation: { time_h: 24, temp_c: 4, type: "cold" },
+          ratio_label: "1:16 pour-over",
+          source: "Secret Chef Notebook",
+        },
+      ],
+    };
+
+    const publicView = projectRecipeForAccess(withMeta, "public");
+    expect(publicView.variations[0].content_locked).toBe(true);
+    expect(publicView.variations[0].fermentation).toEqual({ time_h: 0, temp_c: 0, type: "" });
+    expect(publicView.variations[0].ratio_label).toBeUndefined();
+    expect(publicView.variations[0].source).toBe("");
+    expect(JSON.stringify(publicView)).not.toContain("Secret Chef Notebook");
+    expect(JSON.stringify(publicView)).not.toContain("1:16 pour-over");
+
+    const clubView = projectRecipeForAccess(withMeta, "club");
+    expect(clubView.variations[0].fermentation).toEqual({ time_h: 24, temp_c: 4, type: "cold" });
+    expect(clubView.variations[0].ratio_label).toBe("1:16 pour-over");
+    expect(clubView.variations[0].source).toBe("Secret Chef Notebook");
   });
 });

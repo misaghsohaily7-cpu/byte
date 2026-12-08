@@ -693,3 +693,84 @@ export async function deleteIngredient(id: string): Promise<
   revalidateContent();
   return { ok: true };
 }
+
+export type MergeIngredientsResult =
+  | { ok: true; movedItems: number; mergedItems: number; skippedUnitConflicts: number }
+  | { ok: false; reason: "same_ingredient" | "not_found" };
+
+/**
+ * Merge a duplicate ingredient (`sourceId`) into a canonical ingredient (`targetId`):
+ * reassigns FormulaItem references (summing same-unit duplicates, dropping unit conflicts),
+ * unions verticals onto target, and deletes source inside one transaction.
+ */
+export async function mergeIngredients(
+  sourceId: string,
+  targetId: string,
+): Promise<MergeIngredientsResult> {
+  if (sourceId === targetId) return { ok: false, reason: "same_ingredient" };
+
+  const result = await db.$transaction(async (tx) => {
+    const [source, target] = await Promise.all([
+      tx.ingredient.findUnique({
+        where: { id: sourceId },
+        include: { verticals: { select: { id: true } } },
+      }),
+      tx.ingredient.findUnique({
+        where: { id: targetId },
+        include: { verticals: { select: { id: true } } },
+      }),
+    ]);
+    if (!source || !target) return { ok: false, reason: "not_found" } as const;
+
+    const sourceItems = await tx.formulaItem.findMany({
+      where: { ingredientId: sourceId },
+      select: { id: true, variationId: true, bakersPct: true, unit: true },
+    });
+
+    let movedItems = 0;
+    let mergedItems = 0;
+    let skippedUnitConflicts = 0;
+
+    for (const item of sourceItems) {
+      const existing = await tx.formulaItem.findFirst({
+        where: { variationId: item.variationId, ingredientId: targetId },
+        select: { id: true, bakersPct: true, unit: true },
+      });
+      if (!existing) {
+        await tx.formulaItem.update({
+          where: { id: item.id },
+          data: { ingredientId: targetId },
+        });
+        movedItems += 1;
+      } else if (existing.unit === item.unit) {
+        await tx.formulaItem.update({
+          where: { id: existing.id },
+          data: { bakersPct: Number((existing.bakersPct + item.bakersPct).toFixed(3)) },
+        });
+        await tx.formulaItem.delete({ where: { id: item.id } });
+        mergedItems += 1;
+      } else {
+        await tx.formulaItem.delete({ where: { id: item.id } });
+        skippedUnitConflicts += 1;
+      }
+    }
+
+    const targetVerticalIds = new Set(target.verticals.map((v) => v.id));
+    const missingVerticalIds = source.verticals
+      .map((v) => v.id)
+      .filter((id) => !targetVerticalIds.has(id));
+    if (missingVerticalIds.length > 0) {
+      await tx.ingredient.update({
+        where: { id: targetId },
+        data: { verticals: { connect: missingVerticalIds.map((id) => ({ id })) } },
+      });
+    }
+
+    await tx.ingredient.delete({ where: { id: sourceId } });
+
+    return { ok: true, movedItems, mergedItems, skippedUnitConflicts } as const;
+  });
+
+  if (result.ok) revalidateContent();
+  return result;
+}

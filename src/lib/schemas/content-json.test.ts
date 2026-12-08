@@ -25,9 +25,10 @@ import {
 
 describe("guided-mode editorial data", () => {
   it("validates typed stages, precise timers, Brew pours and legacy timers", () => {
-    const parsed = GuidedStepSchema.safeParse({ text_fa: "بلوم", text_en: "Bloom", mode_stage: "bloom", duration_seconds: 35, timer_min: 1, water_add_g: 45 });
+    const parsed = GuidedStepSchema.safeParse({ text_fa: "بلوم", text_en: "Bloom", mode_stage: "bloom", pixel_scene: "knead", duration_seconds: 35, timer_min: 1, water_add_g: 45 });
     expect(parsed.success).toBe(true);
     expect(GuidedStepSchema.safeParse({ text_fa: "x", mode_stage: "unknown" }).success).toBe(false);
+    expect(GuidedStepSchema.safeParse({ text_fa: "x", pixel_scene: "unknown_scene" }).success).toBe(false);
     expect(GuidedStepSchema.safeParse({ text_fa: "x", duration_seconds: 86401 }).success).toBe(false);
     expect(GuidedStepSchema.safeParse({ text_fa: "x", water_add_g: -1 }).success).toBe(false);
   });

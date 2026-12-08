@@ -248,7 +248,9 @@ function nonNegative(value: number | null | undefined): number {
 async function buildScheduleRecipes(): Promise<ScheduleRecipePayload[]> {
   const recipes = await getRecipes();
   return recipes.flatMap((recipe) => {
+    if (recipe.content_locked) return [];
     const variations = recipe.variations.flatMap((variation) => {
+      if (variation.content_locked) return [];
       const hours = variation.fermentation?.time_h;
       if (typeof hours !== "number" || !Number.isFinite(hours) || hours < 0) return [];
       return [{

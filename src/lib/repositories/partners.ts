@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import bcrypt from "bcryptjs";
+import { accountCodeFor } from "@/lib/account-identity";
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
@@ -93,6 +96,89 @@ export async function applyPartner(input: {
     },
     select: { id: true, slug: true },
   });
+}
+
+export async function adminCreatePartnerWithAccount(input: {
+  name: string;
+  email: string;
+  username: string;
+  password: string;
+  businessName: string;
+  slug?: string;
+  commissionRate?: number;
+  bioFa?: string | null;
+  bioEn?: string | null;
+  website?: string | null;
+  instagram?: string | null;
+  verticalIds?: string[];
+}) {
+  const slug = input.slug?.trim()
+    ? await (async () => {
+        const wanted = slugifyEn(input.slug!);
+        if (!wanted) return suggestPartnerSlug(input.businessName);
+        if (await isPartnerSlugTaken(wanted)) throw new Error("slug_taken");
+        return wanted;
+      })()
+    : await suggestPartnerSlug(input.businessName);
+
+  const verticalIds = input.verticalIds ?? [];
+  const verticals = verticalIds.length > 0
+    ? await db.vertical.findMany({ where: { id: { in: verticalIds } }, select: { id: true } })
+    : [];
+  const passwordHash = await bcrypt.hash(input.password, 10);
+  const commissionRate =
+    typeof input.commissionRate === "number" && Number.isFinite(input.commissionRate)
+      ? Math.min(50, Math.max(0, input.commissionRate))
+      : 15;
+
+  const created = await db.$transaction(async (tx) => {
+    const userId = randomUUID();
+    const partnerId = randomUUID();
+    const partnerCode = accountCodeFor({ userId, role: "user", partnerId });
+
+    const user = await tx.user.create({
+      data: {
+        id: userId,
+        name: input.name.trim(),
+        email: input.email.trim().toLowerCase(),
+        username: input.username,
+        passwordHash,
+        role: "user",
+        accountCode: partnerCode,
+        isActive: true,
+        emailVerifiedAt: new Date(),
+      },
+      select: { id: true, email: true, name: true },
+    });
+
+    return tx.partner.create({
+      data: {
+        id: partnerId,
+        userId: user.id,
+        businessName: input.businessName.trim(),
+        slug,
+        partnerCode,
+        bioFa: input.bioFa?.trim() || null,
+        bioEn: input.bioEn?.trim() || null,
+        website: input.website?.trim() || null,
+        instagram: input.instagram?.trim() || null,
+        status: "approved",
+        statusChangedAt: new Date(),
+        commissionRate,
+        ...(verticals.length > 0
+          ? { verticals: { connect: verticals.map((v) => ({ id: v.id })) } }
+          : {}),
+      },
+      include: {
+        user: { select: { email: true, name: true } },
+        verticals: { orderBy: { id: "asc" } },
+        _count: { select: { products: true, recipes: true } },
+      },
+    });
+  });
+
+  revalidateContent();
+  return created;
 }
 
 export async function listAdminPartners(status?: string) {

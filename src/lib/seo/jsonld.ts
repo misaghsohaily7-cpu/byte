@@ -189,11 +189,17 @@ export type RecipeLdFamily = z.infer<typeof RecipeLdFamilySchema>;
 export type RecipeLdVariation = z.infer<typeof RecipeLdVariationSchema>;
 export type RecipeLdLang = "fa" | "en";
 
+export interface RecipeRatingLd {
+  ratingValue: number;
+  ratingCount: number;
+}
+
 export interface RecipeJsonLdInput {
   family: RecipeLdFamily;
   variation: RecipeLdVariation;
   lang: RecipeLdLang;
   baseUrl: string;
+  rating?: RecipeRatingLd | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -205,7 +211,7 @@ export type JsonObject = Record<string, unknown>;
 
 const t = (lang: RecipeLdLang, fa: string, en: string) => (lang === "fa" ? fa : en);
 
-export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJsonLdInput): JsonObject {
+export function buildRecipeJsonLd({ family, variation, lang, baseUrl, rating }: RecipeJsonLdInput): JsonObject {
   const parsedFamily = RecipeLdFamilySchema.safeParse(family);
   const parsedVariation = RecipeLdVariationSchema.safeParse(variation);
   if (!parsedFamily.success || !parsedVariation.success) return {}; // never emit malformed LD
@@ -291,6 +297,22 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
 
   const totalMin = f.prep_min + f.cook_min + (f.rest_min ?? 0);
 
+  const aggregateRating =
+    rating &&
+    Number.isFinite(rating.ratingValue) &&
+    Number.isFinite(rating.ratingCount) &&
+    rating.ratingCount > 0 &&
+    rating.ratingValue >= 1 &&
+    rating.ratingValue <= 5
+      ? {
+          "@type": "AggregateRating",
+          ratingValue: Number(rating.ratingValue.toFixed(1)),
+          ratingCount: Math.floor(rating.ratingCount),
+          bestRating: 5,
+          worstRating: 1,
+        }
+      : undefined;
+
   return {
     "@context": "https://schema.org",
     "@type": "Recipe",
@@ -317,6 +339,7 @@ export function buildRecipeJsonLd({ family, variation, lang, baseUrl }: RecipeJs
     ...(cuisine ? { recipeCuisine: cuisine } : {}),
     ...(keywords ? { keywords } : {}),
     ...(nutrition && Object.keys(nutrition).length > 1 ? { nutrition } : {}),
+    ...(aggregateRating ? { aggregateRating } : {}),
     recipeIngredient,
     recipeInstructions,
   };

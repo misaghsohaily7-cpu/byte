@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 
-import { PRIMARY_NAV, adminHref, drawerEscapeIntent, getHeaderSubmenuItems, isNavActive, showAdminLink } from "./header-nav";
+import { PRIMARY_NAV, adminHref, drawerEscapeIntent, getFeaturedHeaderTools, getHeaderSubmenuItems, isNavActive, showAdminLink } from "./header-nav";
 import { CALCULATORS } from "./tools/calculator-registry";
 import { orderVerticals } from "./vertical-routes";
 
@@ -49,13 +49,22 @@ describe("header dropdown destinations", () => {
       expect(items).toHaveLength(7);
       expect(items[0].href).toBe(base);
       expect(items.slice(1).map((item) => item.href)).toEqual(
-        orderVerticals(verticals).map((vertical) => `/worlds/${vertical.id}#${key}`),
+        orderVerticals(verticals).map((vertical) => `${base}?vertical=${vertical.id}`),
       );
       expect(items.slice(1).map((item) => item.label)).toEqual(
         orderVerticals(verticals).map((vertical) => vertical.name_fa),
       );
       expect(getHeaderSubmenuItems(key, false, verticals)[1].label).toBe("cooking-en");
     }
+  });
+
+  it("curates 8 featured live tools for the compact desktop header popover", () => {
+    const tools = getFeaturedHeaderTools(true);
+    expect(tools).toHaveLength(8);
+    expect(tools.every((item) => item.href?.startsWith("/tools/"))).toBe(true);
+    expect(tools.find((item) => item.key === "pizza-dough")?.href).toBe("/tools/pizza-dough");
+    expect(tools.find((item) => item.key === "coffee-ratio")?.href).toBe("/tools/coffee-ratio");
+    expect(tools.find((item) => item.key === "production-workshop")?.status).toBe("PRO");
   });
 
   it("routes BYTE Club to the overview and membership section", () => {
@@ -136,7 +145,7 @@ describe("D4 — drawer static contract", () => {
     expect(globalStyles).toContain("--color-breadcrumb-bg: #211a12;");
     expect(globalStyles).toContain("--color-breadcrumb-text: #fffdf6;");
     expect(globalStyles).toContain("--color-breadcrumb-bg: #29241f;");
-    expect(globalStyles).toContain("--color-breadcrumb-text: #cfc4b4;");
+    expect(globalStyles).toContain("--color-breadcrumb-text: #efe6d8;");
   });
 
   it("positions the sheet close key at the logical end, away from the RTL brand", () => {

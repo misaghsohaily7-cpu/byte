@@ -28,10 +28,19 @@ function isUniqueConstraintError(error: unknown): boolean {
 
 type CartView = { revision: number; items: Array<SyncedCartItem & { unitPriceToman: string | null }>; ignoredSlugs: string[] };
 
+export type ShopCartVariantStatus = {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  available: boolean;
+  priceToman: string | null;
+};
+
 export type ShopCartProductStatus = {
   slug: string;
   available: boolean;
   priceToman: string | null;
+  variants?: ShopCartVariantStatus[];
 };
 
 /**
@@ -61,6 +70,23 @@ export async function getCurrentShopCartProductStatuses(
       stockQuantity: true,
       reservedQuantity: true,
       priceAmountToman: true,
+      variants: {
+        where: {
+          published: true,
+          statusFa: "published",
+          statusEn: "published",
+          ...(allowRestricted ? {} : { isPro: false }),
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          nameFa: true,
+          nameEn: true,
+          stockQuantity: true,
+          reservedQuantity: true,
+          priceAmountToman: true,
+        },
+      },
     },
   });
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
@@ -68,12 +94,27 @@ export async function getCurrentShopCartProductStatuses(
   return requested.map((slug) => {
     const row = bySlug.get(slug);
     if (!row) return { slug, available: false, priceToman: null };
+    const variants: ShopCartVariantStatus[] = (row.variants ?? []).map((variant) => ({
+      id: variant.id,
+      nameFa: variant.nameFa ?? variant.nameEn ?? "",
+      nameEn: variant.nameEn ?? variant.nameFa ?? "",
+      available: isProductAvailable(
+        row.inStock,
+        variant.stockQuantity ?? row.stockQuantity,
+        variant.stockQuantity != null ? variant.reservedQuantity : row.reservedQuantity,
+      ),
+      priceToman:
+        variant.priceAmountToman != null && variant.priceAmountToman > BigInt(0)
+          ? variant.priceAmountToman.toString()
+          : null,
+    }));
     return {
       slug,
       available: isProductAvailable(row.inStock, row.stockQuantity, row.reservedQuantity),
       priceToman: row.priceAmountToman != null && row.priceAmountToman > BigInt(0)
         ? row.priceAmountToman.toString()
         : null,
+      ...(variants.length > 0 ? { variants } : {}),
     };
   });
 }

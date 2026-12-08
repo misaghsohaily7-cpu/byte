@@ -543,3 +543,25 @@ export function getCalculator(slug: string): CalculatorDefinition | undefined {
 export function liveCalculatorSlugs(): string[] {
   return CALCULATORS.filter((c) => c.status === "live").map((c) => c.slug);
 }
+
+/**
+ * Trim, deduplicate (preserving order), and cap related tool slug lists
+ * before persisting to Prisma Json columns.
+ */
+export function sanitizeRelatedToolIds(
+  values: readonly string[] | undefined,
+  max = 50,
+): string[] {
+  if (!Array.isArray(values)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of values) {
+    if (typeof raw !== "string") continue;
+    const slug = raw.trim();
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    out.push(slug);
+    if (out.length >= max) break;
+  }
+  return out;
+}

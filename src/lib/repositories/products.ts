@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
 import { formatProductPrice, parseTomanPrice } from "@/lib/product-pricing";
+import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
 
 /**
  * Admin repository — PRODUCTS (R4b-2).
@@ -176,6 +177,7 @@ export type AdminProductFull = {
   sku: string | null;
   tagSlugs: string[];
   relatedRecipeIds: string[];
+  relatedToolIds: string[];
   published: boolean;
   isPro: boolean;
   statusFa: string;
@@ -284,6 +286,7 @@ function mapAdminProductFull(
     sku: p.sku,
     tagSlugs: (p.tagSlugs as string[] | null) ?? p.tags.map((t) => t.slug),
     relatedRecipeIds: (p.relatedRecipeIds as string[]) ?? [],
+    relatedToolIds: Array.isArray(p.relatedToolIds) ? (p.relatedToolIds as string[]) : [],
     published: p.published,
     isPro: p.isPro,
     statusFa: p.statusFa,
@@ -347,6 +350,7 @@ export async function createAdminProduct(input: {
   nameFa: string;
   nameEn: string;
   slug?: string;
+  relatedToolIds?: string[];
 }): Promise<{ id: string; slug: string }> {
   const slug = input.slug?.trim()
     ? await (async () => {
@@ -371,6 +375,7 @@ export async function createAdminProduct(input: {
       relatedRecipeIds: [],
       relatedArticleIds: [],
       relatedProductIds: [],
+      relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
     },
     select: { id: true, slug: true },
   });
@@ -396,6 +401,7 @@ export type ProductUpdateData = {
   sku?: string | null;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
+  relatedToolIds?: string[];
   isPro?: boolean;
   /// B4 editor: master visibility flag ONLY (mirrors the B1/B2/B3 toggle
   /// scope — per-locale statuses stay owned by the R4b publish engine).
@@ -413,6 +419,9 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData, ac
     ...rest,
     // client shape (images) → DB column (imagesJson)
     ...(images !== undefined ? { imagesJson: images } : {}),
+    ...(data.relatedToolIds !== undefined
+      ? { relatedToolIds: sanitizeRelatedToolIds(data.relatedToolIds) }
+      : {}),
   };
   const current = await db.product.findUnique({
     where: { id },

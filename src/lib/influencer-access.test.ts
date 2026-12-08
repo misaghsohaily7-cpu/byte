@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   CREATOR_HOME,
+  EDITOR_HOME,
   creatorRecipeStatus,
   creatorStats,
   creatorOnlyRedirect,
@@ -62,7 +63,7 @@ describe("creator-only routing allow-list", () => {
     expect(creatorOnlyRedirect("user", "/admin/login", true)).toBeNull();
     expect(creatorOnlyRedirect("user", "/recipes/foo", true)).toBeNull();
     expect(creatorOnlyRedirect(null, "/admin/users")).toBeNull();
-    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBe("/admin/recipes");
+    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBe(EDITOR_HOME);
   });
 
   it("does not redirect a creator-only account already on an allowed path", () => {
@@ -71,12 +72,14 @@ describe("creator-only routing allow-list", () => {
     expect(creatorOnlyRedirect("user", "/admin/recipes/x/edit", true)).toBeNull();
   });
 
-  it("routes editors to recipe authoring and creator-enabled editors to their own studio", () => {
+  it("routes editors to the editor workspace and creator-enabled editors to their own studio", () => {
     expect(navModeFor("user", true)).toBe("creator");
     expect(creatorOnlyRedirect("user", "/admin/users", true)).toBe(CREATOR_HOME);
+    expect(creatorOnlyRedirect("user", "/admin/editor", true)).toBe(CREATOR_HOME);
     expect(creatorOnlyRedirect("user", "/admin/creator", true)).toBeNull();
-    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBe("/admin/recipes");
-    expect(creatorOnlyRedirect("editor", "/admin", false)).toBe("/admin/recipes");
+    expect(creatorOnlyRedirect("editor", "/admin/users", true)).toBe(EDITOR_HOME);
+    expect(creatorOnlyRedirect("editor", "/admin", false)).toBe(EDITOR_HOME);
+    expect(creatorOnlyRedirect("editor", "/admin/editor", false)).toBeNull();
     expect(creatorOnlyRedirect("editor", "/admin/recipes", false)).toBeNull();
     expect(creatorOnlyRedirect("editor", "/admin/creator", true)).toBeNull();
     expect(navModeFor("editor", true)).toBe("editor");

@@ -1,19 +1,18 @@
 import { mkdir, writeFile, unlink, stat } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import { S3Adapter, assertSafeStorageKey, resolveS3Config } from "./s3";
 
 /**
  * StorageProvider (R4c-1) — pluggable storage for the media library.
  *
  * Media routes use this interface so storage can be replaced in one bounded
- * adapter change. Only the local adapter exists today; setting MEDIA_DRIVER=s3
- * fails fast until an S3 adapter and its integration checks are implemented.
+ * adapter change.
  *
- * LOCAL ADAPTER (current): files live in public/uploads/ — served straight
- * by Next as static assets. EPHEMERAL by nature of the sandbox (cold boots
- * wipe local files): the /admin/media UI carries a permanent Persian banner
- * so permanent content is never accidentally parked here. DB rows (Neon)
- * survive; files do not — that asymmetry is disclosed in the UI by design.
+ * LOCAL ADAPTER (default): files live in public/uploads/ — served straight
+ * by Next as static assets.
+ * S3 ADAPTER (`MEDIA_DRIVER=s3`): S3-compatible object storage (Cloudflare R2,
+ * ArvanCloud S3, AWS S3, MinIO) signed with AWS SigV4.
  */
 
 export type StoredObject = {
@@ -46,9 +45,7 @@ function safeKey(originalName: string, mime?: string): string {
 }
 
 function localPath(key: string): string {
-  if (!/^[a-z0-9][a-z0-9._-]{0,127}$/i.test(key)) {
-    throw new Error("invalid_storage_key");
-  }
+  assertSafeStorageKey(key);
   return path.join(UPLOAD_ROOT, key);
 }
 
@@ -79,13 +76,16 @@ class LocalAdapter implements StorageProvider {
   }
 }
 
-/** MEDIA_DRIVER=local (default); s3 is reserved until its adapter exists. */
+/** MEDIA_DRIVER=local (default) or "s3" (R2 / ArvanCloud / AWS S3 / MinIO). */
 export function getStorage(): StorageProvider {
-  const driver = process.env.MEDIA_DRIVER ?? "local";
+  const driver = (process.env.MEDIA_DRIVER ?? "local").trim().toLowerCase();
   if (driver === "s3") {
-    throw new Error("s3 adapter not configured yet — set MEDIA_DRIVER=local (R5 ships the s3 adapter)");
+    return new S3Adapter(resolveS3Config());
   }
-  return new LocalAdapter();
+  if (driver === "local") {
+    return new LocalAdapter();
+  }
+  throw new Error("unsupported_media_driver");
 }
 
 export { safeKey };

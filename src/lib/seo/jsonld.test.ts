@@ -310,6 +310,40 @@ describe("buildRecipeJsonLd — required props", () => {
   it("malformed input degrades to {} (never throws, never half-emits)", () => {
     expect(buildRecipeJsonLd({ family: { nope: 1 } as never, variation: variation(), lang: "en", baseUrl: BASE })).toEqual({});
   });
+
+  it("emits schema.org aggregateRating ONLY when ratingCount > 0", () => {
+    const withRating = buildRecipeJsonLd({
+      family: family(),
+      variation: variation(),
+      lang: "en",
+      baseUrl: BASE,
+      rating: { ratingValue: 4.66, ratingCount: 14 },
+    });
+    expect(withRating.aggregateRating).toEqual({
+      "@type": "AggregateRating",
+      ratingValue: 4.7,
+      ratingCount: 14,
+      bestRating: 5,
+      worstRating: 1,
+    });
+
+    const zeroRating = buildRecipeJsonLd({
+      family: family(),
+      variation: variation(),
+      lang: "en",
+      baseUrl: BASE,
+      rating: { ratingValue: 0, ratingCount: 0 },
+    });
+    expect("aggregateRating" in zeroRating).toBe(false);
+
+    const noRating = buildRecipeJsonLd({
+      family: family(),
+      variation: variation(),
+      lang: "en",
+      baseUrl: BASE,
+    });
+    expect("aggregateRating" in noRating).toBe(false);
+  });
 });
 
 describe("buildArticleJsonLd (SEO1b)", () => {

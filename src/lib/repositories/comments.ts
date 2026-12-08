@@ -1,22 +1,62 @@
 import { db } from "@/lib/db";
 import { isPanelRole } from "@/lib/repositories/users";
+import { isSafeMediaUrl } from "@/lib/safe-media-url";
+import { isSafeOutboundUrlSyntax } from "@/lib/ssrf-syntax";
 
 /**
- * Admin repository — COMMENTS (R5a item 4).
+ * Comments repository (R5a item 4 + Phase 4B threaded photo comments).
  *
  * The ONLY module allowed to touch the Comment table. API routes import
  * from here — never Prisma in components/pages (owner rule: everything
  * through the repository layer).
  *
- * STATUS POLICY (owner-ordered, overrides the schema's Decision-B default):
- *   - comment by PANEL role (admin | editor | legacy staff) → "published"
- *   - comment by a plain "user"                            → "hidden"
- * Moderators flip status via the admin surface; the schema default
- * ("published") is never relied on for creation — the role decides.
+ * STATUS POLICY (Phase 4B trusted-user auto-publish):
+ *   - Published immediately when ANY of the following holds:
+ *       • Panel role (admin | editor | legacy staff), creator, or approved partner
+ *       • Verified email (`emailVerifiedAt !== null`)
+ *       • Verified SMS identity (`UserIdentity.provider === "sms"`)
+ *       • At least one CookLog record in the database
+ *   - Otherwise lands `"hidden"` in the moderation queue.
+ * Moderators can still hide or delete any comment via the admin surface.
  *
- * Query budget: public list = 1 query; admin list = rows + counts +
- * ≤2 title lookups (API-call scope, mirrors the registries precedent).
+ * THREADING POLICY:
+ *   - Strict 1-level threading (`parentId` must reference a published top-level
+ *     comment on the same `contentType` + `contentId`).
  */
+
+export const MAX_COMMENT_PHOTO_URL_LEN = 500;
+
+/**
+ * Validates optional comment photo URLs:
+ * - Allows safe site-relative upload paths (`/uploads/...`, no `//` or `/\`)
+ * - Allows public `https://` URLs with no embedded credentials, loopback,
+ *   private RFC1918/ULA/link-local IPs, metadata hosts, or single-label hosts
+ * - Rejects `javascript:`, `data:`, `http://`, and SSRF targets
+ */
+export function isSafeCommentPhotoUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_COMMENT_PHOTO_URL_LEN) return false;
+  if (!isSafeMediaUrl(trimmed)) return false;
+  if (trimmed.startsWith("/")) return true;
+  return isSafeOutboundUrlSyntax(trimmed);
+}
+
+export function shouldAutoPublishComment(author: {
+  role: string | null | undefined;
+  creatorEnabled?: boolean;
+  partnerStatus?: string | null;
+  emailVerifiedAt: Date | null;
+  hasVerifiedSmsIdentity: boolean;
+  cookLogCount: number;
+}): boolean {
+  if (isPanelRole(author.role)) return true;
+  if (author.creatorEnabled || author.role === "influencer") return true;
+  if (author.partnerStatus === "approved") return true;
+  if (author.emailVerifiedAt !== null) return true;
+  if (author.hasVerifiedSmsIdentity) return true;
+  if (author.cookLogCount >= 1) return true;
+  return false;
+}
 
 export const COMMENT_TARGETS = ["article", "variation"] as const;
 export type CommentTarget = (typeof COMMENT_TARGETS)[number];
@@ -40,6 +80,8 @@ export type PublicCommentRow = {
   authorUsername: string | null;
   authorHref: string | null;
   isStaff: boolean;
+  parentId: string | null;
+  photoUrl: string | null;
 };
 
 export type AdminCommentRow = {
@@ -53,6 +95,8 @@ export type AdminCommentRow = {
   authorRole: string;
   contentType: CommentTarget;
   contentId: string;
+  parentId: string | null;
+  photoUrl: string | null;
   /** best-effort display title of the target content (fa + en) */
   contentTitleFa: string | null;
   contentTitleEn: string | null;
@@ -69,10 +113,22 @@ export async function listPublicComments(
   contentId: string,
 ): Promise<PublicCommentRow[]> {
   const rows = await db.comment.findMany({
-    where: { contentType, contentId, status: "published" },
+    where: {
+      contentType,
+      contentId,
+      status: "published",
+      OR: [{ parentId: null }, { parent: { status: "published" } }],
+    },
     orderBy: { createdAt: "desc" },
-    take: 100,
-    select: { id: true, text: true, createdAt: true, user: { select: PUBLIC_AUTHOR_SELECT } },
+    take: 200,
+    select: {
+      id: true,
+      text: true,
+      createdAt: true,
+      parentId: true,
+      photoUrl: true,
+      user: { select: PUBLIC_AUTHOR_SELECT },
+    },
   });
   return rows.map((c) => ({
     id: c.id,
@@ -82,37 +138,99 @@ export async function listPublicComments(
     authorUsername: c.user?.username ?? null,
     authorHref: c.user?.username ? `/members/${encodeURIComponent(c.user.username)}` : null,
     isStaff: isPanelRole(c.user?.role),
+    parentId: c.parentId ?? null,
+    photoUrl: c.photoUrl && isSafeCommentPhotoUrl(c.photoUrl) ? c.photoUrl : null,
   }));
 }
 
+export type CreateCommentResult =
+  | { ok: true; id: string; status: CommentStatus }
+  | { ok: false; error: "author_not_found" | "invalid_parent" | "invalid_photo_url" };
+
 /**
- * Create a comment with the ROLE-BASED DEFAULT status (staff → published,
- * user → hidden). Returns the effective status so the UI can give honest
- * feedback ("live" vs "pending approval").
+ * Create a comment with trusted-user auto-publish, optional 1-level threading
+ * (`parentId`), and optional SSRF/XSS-validated `photoUrl`.
  */
 export async function createComment(input: {
   authorId: string;
   contentType: CommentTarget;
   contentId: string;
   text: string;
-}): Promise<{ id: string; status: CommentStatus } | null> {
+  parentId?: string | null;
+  photoUrl?: string | null;
+}): Promise<CreateCommentResult> {
+  const rawPhoto = input.photoUrl?.trim() ?? "";
+  let normalizedPhotoUrl: string | null = null;
+  if (rawPhoto) {
+    if (!isSafeCommentPhotoUrl(rawPhoto)) {
+      return { ok: false, error: "invalid_photo_url" };
+    }
+    normalizedPhotoUrl = rawPhoto;
+  }
+
+  const rawParentId = input.parentId?.trim() ?? "";
+  let normalizedParentId: string | null = null;
+  if (rawParentId) {
+    const parent = await db.comment.findUnique({
+      where: { id: rawParentId },
+      select: {
+        id: true,
+        status: true,
+        contentType: true,
+        contentId: true,
+        parentId: true,
+      },
+    });
+    if (
+      !parent ||
+      parent.status !== "published" ||
+      parent.contentType !== input.contentType ||
+      parent.contentId !== input.contentId ||
+      parent.parentId !== null
+    ) {
+      return { ok: false, error: "invalid_parent" };
+    }
+    normalizedParentId = parent.id;
+  }
+
   const author = await db.user.findUnique({
     where: { id: input.authorId },
-    select: { id: true, role: true },
+    select: {
+      id: true,
+      role: true,
+      creatorEnabled: true,
+      emailVerifiedAt: true,
+      partner: { select: { status: true } },
+      identities: { where: { provider: "sms" }, select: { id: true }, take: 1 },
+      _count: { select: { cookLogs: true } },
+    },
   });
-  if (!author) return null;
-  const status: CommentStatus = isPanelRole(author.role) ? "published" : "hidden";
+  if (!author) return { ok: false, error: "author_not_found" };
+
+  const status: CommentStatus = shouldAutoPublishComment({
+    role: author.role,
+    creatorEnabled: author.creatorEnabled,
+    partnerStatus: author.partner?.status ?? null,
+    emailVerifiedAt: author.emailVerifiedAt,
+    hasVerifiedSmsIdentity: author.identities.length > 0,
+    cookLogCount: author._count.cookLogs,
+  })
+    ? "published"
+    : "hidden";
+
   const row = await db.comment.create({
     data: {
       text: input.text,
       authorId: author.id,
       contentType: input.contentType,
       contentId: input.contentId,
+      parentId: normalizedParentId,
+      photoUrl: normalizedPhotoUrl,
       status,
     },
     select: { id: true, status: true },
   });
-  return { id: row.id, status };
+  return { ok: true, id: row.id, status: row.status as CommentStatus };
 }
 
 /** Pending (hidden) count — the admin-nav badge. 1 aggregate query. */
@@ -156,6 +274,8 @@ export async function listAdminComments(options: {
         createdAt: true,
         contentType: true,
         contentId: true,
+        parentId: true,
+        photoUrl: true,
         user: { select: ADMIN_AUTHOR_SELECT },
       },
     }),
@@ -211,6 +331,8 @@ export async function listAdminComments(options: {
         authorRole: c.user?.role ?? "—",
         contentType: (isCommentTarget(c.contentType) ? c.contentType : "article") as CommentTarget,
         contentId: c.contentId,
+        parentId: c.parentId ?? null,
+        photoUrl: c.photoUrl && isSafeCommentPhotoUrl(c.photoUrl) ? c.photoUrl : null,
         contentTitleFa: titles?.fa ?? null,
         contentTitleEn: titles?.en ?? null,
       };

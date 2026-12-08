@@ -1,3 +1,5 @@
+import { isRedisConfigured, redisFixedWindowHit } from "@/lib/redis";
+
 /**
  * Per-process sliding-window limiter. Replace with a shared Redis/provider
  * implementation for multi-instance enforcement; this adapter is deliberately
@@ -48,3 +50,21 @@ export function createRateLimiter({
 
 /** Default per-process limiter used by auth and write APIs. */
 export const rateLimit = createRateLimiter();
+
+/**
+ * Distributed rate limiter for multi-instance production enforcement.
+ * Uses Redis REST when configured (`UPSTASH_REDIS_REST_URL` / `REDIS_REST_URL`)
+ * and falls back transparently to the bounded per-process `rateLimit` in dev/test
+ * or if Redis is unreachable.
+ */
+export async function rateLimitAsync(
+  key: string,
+  max: number,
+  windowMs: number,
+): Promise<boolean> {
+  if (isRedisConfigured()) {
+    const distributed = await redisFixedWindowHit(key, max, windowMs);
+    if (distributed !== null) return distributed;
+  }
+  return rateLimit(key, max, windowMs);
+}
