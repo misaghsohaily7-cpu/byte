@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { PlaylistsScreen } from "@/screens/playlists-screen";
-import { getPublicPlaylistDetail } from "@/lib/repositories/playlists";
-import { buildBreadcrumbJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { getPublicPlaylistDetail, listPublicPlaylists } from "@/lib/repositories/playlists";
+import { buildBreadcrumbJsonLd, buildItemListJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 const SITE_URL = "https://byte.food";
@@ -29,14 +29,32 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function PlaylistDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const playlist = await readPlaylistDetail(slug);
+  const [playlist, allPlaylists] = await Promise.all([
+    readPlaylistDetail(slug),
+    listPublicPlaylists(),
+  ]);
   if (!playlist) notFound();
+  const relatedPlaylists = allPlaylists.filter((pl) => pl.slug !== slug).slice(0, 3);
+  const itemListLd = buildItemListJsonLd(
+    playlist.items.map((item) => ({
+      name: item.slug,
+      url:
+        item.kind === "recipe"
+          ? `/recipes/${item.slug}`
+          : item.kind === "article"
+            ? `/log/${item.slug}`
+            : `/shop/${item.slug}`,
+    })),
+    SITE_URL,
+    { name: playlist.titleFa },
+  );
   const pageLd = buildWebPageJsonLd({
     type: "CollectionPage",
     name: playlist.titleFa,
     description: playlist.descriptionFa || `${playlist.titleFa} — مجموعهٔ بایت.`,
     url: `/playlists/${playlist.slug}`,
     baseUrl: SITE_URL,
+    ...(itemListLd ? { mainEntity: itemListLd } : {}),
   });
   const breadcrumbLd = buildBreadcrumbJsonLd(
     [
@@ -50,7 +68,7 @@ export default async function PlaylistDetailPage({ params }: { params: Promise<{
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(pageLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
-      <PlaylistsScreen slug={slug} playlist={playlist} />
+      <PlaylistsScreen slug={slug} playlist={playlist} relatedPlaylists={relatedPlaylists} />
     </>
   );
 }

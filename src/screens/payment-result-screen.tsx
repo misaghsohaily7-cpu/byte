@@ -6,9 +6,11 @@
  * gateway receipt id for BOTH outcomes (audit-trail rule) + orderRef +
  * provider + fa-IR date. Honest on every path, including unknown ref.
  */
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { BadgeCheck, Ban, FileQuestion, Home, ReceiptText, RefreshCcw } from "lucide-react";
 import { UI, type Bilingual } from "@/data/client";
+import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import type { PaymentView } from "@/lib/repositories/payments";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -37,6 +39,20 @@ function fmtAmount(amount: number, isFa: boolean): string {
 
 export function PaymentResultScreen({ payment }: { payment: PaymentView | null }) {
   const { t, isFa } = useLanguage();
+  const { clear } = useCart();
+  const clearedOrderRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (
+      payment &&
+      payment.status === "paid" &&
+      payment.shopOrderRef &&
+      clearedOrderRef.current !== payment.orderRef
+    ) {
+      clearedOrderRef.current = payment.orderRef;
+      clear();
+    }
+  }, [payment, clear]);
 
   const statusLabel = (status: string) =>
     t(ui, `status_${status}`) || status.toUpperCase();
@@ -111,6 +127,17 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                     </p>
                     <p className="mt-1 text-xs leading-5 text-ink-soft">
                       {isFa ? "دورهٔ عضویت" : "Membership term"}: {new Date(payment.membershipPeriod.startedAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")} – {new Date(payment.membershipPeriod.expiresAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}
+                    </p>
+                  </div>
+                )}
+
+                {payment.shopOrderRef && (
+                  <div className="mt-4 border-2 border-line bg-cream px-4 py-3 text-center">
+                    <p className="font-display text-sm font-bold">
+                      {isFa ? "سفارش فروشگاه ثبت و تأیید شد" : "Shop order recorded"}
+                    </p>
+                    <p dir="ltr" className="mt-1 font-mono text-xs font-bold text-ink-soft">
+                      {payment.shopOrderRef}
                     </p>
                   </div>
                 )}

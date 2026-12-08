@@ -2,15 +2,34 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { Award, ChefHat, Flame } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { UI } from "@/data/client";
 import type { PublicMemberProfile } from "@/lib/repositories/usernames";
+import type { UserCookLogSummary } from "@/lib/repositories/cook-log";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { setLiveTabTitle } from "@/components/system/tab-title";
+import { cn } from "@/lib/utils";
 
-export function MemberProfileScreen({ member }: { member: PublicMemberProfile }) {
+export function MemberProfileScreen({
+  member,
+  cookSummary,
+}: {
+  member: PublicMemberProfile;
+  cookSummary?: UserCookLogSummary;
+}) {
   const { isFa } = useLanguage();
+  const socialUi = (UI as Record<string, Record<string, string> | undefined>).social;
+  const label = (key: string, faFallback: string, enFallback: string): string => {
+    const picked = socialUi?.[isFa ? `${key}_fa` : `${key}_en`];
+    return picked || (isFa ? faFallback : enFallback);
+  };
+  const formatNum = (val: number | string) => (isFa ? toPersianDigits(String(val)) : String(val));
+
   const browserTitle = member.name?.trim() || `@${member.username}`;
   useEffect(() => {
     setLiveTabTitle({ fa: browserTitle, en: browserTitle });
@@ -18,6 +37,8 @@ export function MemberProfileScreen({ member }: { member: PublicMemberProfile })
   }, [browserTitle]);
   const recipes = member.recipes;
   const articles = member.articles;
+  const unlockedBadges = cookSummary?.badges.filter((badge) => badge.unlocked) ?? [];
+  const hasCookActivity = Boolean(cookSummary && cookSummary.totalCooks > 0);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -45,6 +66,87 @@ export function MemberProfileScreen({ member }: { member: PublicMemberProfile })
           </Button>
         </div>
       </section>
+
+      {hasCookActivity && cookSummary && (
+        <section className="border-b-2 border-border bg-surface">
+          <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 md:py-10">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-ink">
+                <Award className="h-5 w-5 text-brand-deep" aria-hidden />
+                {label("badges_heading", "نشان‌های آشپزخانه", "Kitchen Badges")}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="mustard" className="gap-1.5 text-xs">
+                  <ChefHat className="h-3.5 w-3.5" aria-hidden />
+                  <span className={cn(!isFa && "font-mono")}>
+                    {formatNum(cookSummary.totalCooks)}{" "}
+                    {label("total_cooks", "پخت ثبت‌شده", "Logged cooks")}
+                  </span>
+                </Badge>
+                {cookSummary.currentWeekStreak > 0 && (
+                  <Badge variant="solidLeaf" className="gap-1.5 text-xs">
+                    <Flame className="h-3.5 w-3.5" aria-hidden />
+                    <span className={cn(!isFa && "font-mono")}>
+                      {formatNum(cookSummary.currentWeekStreak)}{" "}
+                      {label("streak_weeks", "هفته پیاپی", "week streak")}
+                    </span>
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            {unlockedBadges.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2.5">
+                {unlockedBadges.map((badge) => (
+                  <Surface
+                    key={badge.id}
+                    variant="raised-sm"
+                    className="inline-flex items-center gap-2 bg-cream px-3 py-2"
+                    title={isFa ? badge.hintFa : badge.hintEn}
+                  >
+                    <Award className="h-4 w-4 shrink-0 text-mustard-deep" aria-hidden />
+                    <div>
+                      <p className="text-xs font-bold text-ink">
+                        {isFa ? badge.labelFa : badge.labelEn}
+                      </p>
+                      <p className="text-[11px] text-ink-soft">
+                        {isFa ? badge.hintFa : badge.hintEn}
+                      </p>
+                    </div>
+                  </Surface>
+                ))}
+              </div>
+            )}
+
+            {cookSummary.recentCooks.length > 0 && (
+              <div className="mt-6">
+                <h3 className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-ink-soft">
+                  {label("recent_cooks", "آخرین پخت‌ها", "Recent Cooks")}
+                </h3>
+                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {cookSummary.recentCooks.map((cook) => (
+                    <li key={cook.id}>
+                      <Link
+                        href={`/recipes/${cook.recipeSlug}/${cook.variationSlug}`}
+                        className="flex min-h-12 items-center justify-between gap-2 surface-raised-sm bg-cream px-3 py-2.5 text-sm font-semibold hover:bg-surface-dim"
+                      >
+                        <span className="truncate">
+                          {isFa ? cook.titleFa : cook.titleEn || cook.titleFa}
+                        </span>
+                        {(isFa ? cook.variationFa : cook.variationEn) && (
+                          <span className="shrink-0 text-xs font-normal text-ink-soft">
+                            {isFa ? cook.variationFa : cook.variationEn}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="flex-1 bg-surface-dim">
         <div className="mx-auto grid w-full max-w-4xl gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:py-10">

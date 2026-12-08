@@ -16,14 +16,22 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
+  Award,
+  BookOpenText,
   Calculator,
+  Check,
+  ChefHat,
+  Copy,
   CreditCard,
   Heart,
+  History,
   MessageCircle,
+  Package,
   Pencil,
   Plus,
   ReceiptText,
   Trash2,
+  Truck,
   Crown,
   LoaderCircle,
   LogOut,
@@ -33,6 +41,16 @@ import { useLanguage } from "@/context/language-context";
 import { useFavorites, type FavType } from "@/context/favorites-context";
 import { useMyFormulas } from "@/hooks/use-my-formulas";
 import { UI, formulaHydration, useContent } from "@/data/client";
+import { CALCULATORS } from "@/lib/tools/calculator-registry";
+import {
+  EMPTY_KITCHEN_ACTIVITY,
+  KITCHEN_ACTIVITY_EVENT,
+  clearKitchenActivity,
+  computeKitchenMilestones,
+  loadKitchenActivity,
+  type KitchenActivityState,
+} from "@/lib/kitchen-activity";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { PageHero } from "@/components/layout/page-hero";
 import { PageSection } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
@@ -52,12 +70,16 @@ import { usernameSchema, memberProfileHref } from "@/lib/username";
 import { MembershipStatusChip } from "@/screens/club-screen";
 import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
 import type { MembershipView } from "@/lib/repositories/members";
+import type { MyShopOrderView } from "@/lib/repositories/shop-fulfillments";
 
 const ChangePasswordCard = dynamic(() =>
   import("@/components/auth/change-password-card").then((m) => m.ChangePasswordCard),
 );
 const GoogleAccountLinkCard = dynamic(() =>
   import("@/components/auth/google-account-link-card").then((m) => m.GoogleAccountLinkCard),
+);
+const SmsPreferencesCard = dynamic(() =>
+  import("@/components/auth/sms-preferences-card").then((m) => m.SmsPreferencesCard),
 );
 
 type MeUser = {
@@ -74,9 +96,9 @@ type MePayload = {
   counts: { favorites: number; formulas: number; comments: number; payments: number };
 };
 
-type MeTab = "favorites" | "formulas" | "comments" | "payments";
-const TABS: MeTab[] = ["favorites", "formulas", "comments", "payments"];
-const TAB_KEY: Record<MeTab, string> = {
+type MeTab = "favorites" | "formulas" | "activity" | "comments" | "payments";
+const TABS: MeTab[] = ["favorites", "formulas", "activity", "comments", "payments"];
+const TAB_KEY: Partial<Record<MeTab, string>> = {
   favorites: "tab_favorites",
   formulas: "tab_formulas",
   comments: "tab_comments",
@@ -105,6 +127,32 @@ export function MeScreen() {
   const { toast } = useToast();
   const { favorites } = useFavorites();
   const { list: formulas, remove } = useMyFormulas();
+  const [activity, setActivity] = useState<KitchenActivityState>(EMPTY_KITCHEN_ACTIVITY);
+  const milestones = computeKitchenMilestones(activity);
+
+  const tabTitle = (key: MeTab): string => {
+    if (key === "activity") return isFa ? "آشپزخانه من" : "Kitchen";
+    const k = TAB_KEY[key];
+    return k ? t(ui, k) : key;
+  };
+
+  useEffect(() => {
+    const sync = () => setActivity(loadKitchenActivity());
+    sync();
+    window.addEventListener(KITCHEN_ACTIVITY_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(KITCHEN_ACTIVITY_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    void import("@/lib/kitchen-activity").then((m) =>
+      (m as { syncKitchenActivityWithCloud?: () => Promise<void> }).syncKitchenActivityWithCloud?.(),
+    );
+  }, [status]);
 
   /* -------- guard: bounce signed-out visitors to /login -------- */
   useEffect(() => {
@@ -246,6 +294,7 @@ export function MeScreen() {
               <MembershipCard />
               <ChangePasswordCard />
               {process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true" && session?.user?.email && <GoogleAccountLinkCard />}
+              <SmsPreferencesCard />
               <Button
                 type="button"
                 variant="destructive"
@@ -258,12 +307,13 @@ export function MeScreen() {
             </aside>
 
             <div className="order-2 min-w-0 lg:order-1">
-              <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {([
-                  { key: "favorites", icon: Heart, count: me?.counts.favorites ?? favorites.recipes.length + favorites.products.length + favorites.articles.length, color: "text-brand-deep" },
-                  { key: "formulas", icon: Calculator, count: me?.counts.formulas ?? formulas.length, color: "text-crust" },
-                  { key: "comments", icon: MessageCircle, count: me?.counts.comments ?? 0, color: "text-leaf-deep" },
-                  { key: "payments", icon: ReceiptText, count: me?.counts.payments ?? 0, color: "text-ink" },
+                  { key: "favorites", icon: Heart, count: me?.counts.favorites ?? favorites.recipes.length + favorites.products.length + favorites.articles.length, color: "text-brand-deep", label: t(ui, "summary_saved") },
+                  { key: "formulas", icon: Calculator, count: me?.counts.formulas ?? formulas.length, color: "text-crust", label: t(ui, "summary_formulas") },
+                  { key: "activity", icon: ChefHat, count: milestones.totalCooks, color: "text-brand-deep", label: isFa ? "پخت‌های من" : "Cooks" },
+                  { key: "comments", icon: MessageCircle, count: me?.counts.comments ?? 0, color: "text-leaf-deep", label: t(ui, "summary_comments") },
+                  { key: "payments", icon: ReceiptText, count: me?.counts.payments ?? 0, color: "text-ink", label: t(ui, "summary_payments") },
                 ] as const).map((item) => {
                   const Icon = item.icon;
                   return (
@@ -273,7 +323,7 @@ export function MeScreen() {
                       variant={tab === item.key ? "mustard" : "outline"}
                       aria-pressed={tab === item.key}
                       onClick={() => setTab(item.key)}
-                      aria-label={`${t(ui, TAB_KEY[item.key])}: ${item.count}`}
+                      aria-label={`${tabTitle(item.key)}: ${item.count}`}
                       className="hover-lift h-auto min-h-24 w-full flex-col items-stretch justify-between whitespace-normal p-3 text-start normal-case tracking-normal"
                     >
                       <span className="flex items-center justify-between gap-2">
@@ -283,7 +333,7 @@ export function MeScreen() {
                         </span>
                       </span>
                       <span className={cn("mt-2 block font-mono text-[9px] font-bold uppercase tracking-wider", tab === item.key ? "text-ink-on-accent/80" : "text-ink-soft")}>
-                        {t(ui, `summary_${item.key === "favorites" ? "saved" : item.key}`)}
+                        {item.label}
                       </span>
                     </Button>
                   );
@@ -297,7 +347,7 @@ export function MeScreen() {
               >
                 <TabsList
                   aria-label={isFa ? ui.title_fa : ui.title_en}
-                  className="grid h-auto w-full grid-cols-2 gap-2 rounded-none border-0 bg-transparent p-0 shadow-none sm:grid-cols-4"
+                  className="grid h-auto w-full grid-cols-2 gap-2 rounded-none border-0 bg-transparent p-0 shadow-none sm:grid-cols-3 lg:grid-cols-5"
                 >
                   {TABS.map((key) => (
                     <TabsTrigger
@@ -306,15 +356,17 @@ export function MeScreen() {
                       value={key}
                       className="pressable-sm flex min-h-12 w-full items-center justify-between gap-2 rounded-base border-2 border-border bg-surface px-3 py-2 text-start font-mono text-[10px] font-bold uppercase tracking-wider text-ink hover:bg-cream data-[state=active]:bg-ink data-[state=active]:text-cream"
                     >
-                      <span className="truncate">{t(ui, TAB_KEY[key])}</span>
+                      <span className="truncate">{tabTitle(key)}</span>
                       <span dir="ltr" className={tab === key ? "text-mustard" : "text-brand-deep"}>
                         {key === "favorites"
                           ? String(me?.counts.favorites ?? favorites.recipes.length + favorites.products.length + favorites.articles.length).padStart(2, "0")
                           : key === "formulas"
                             ? String(me?.counts.formulas ?? formulas.length).padStart(2, "0")
-                            : key === "comments"
-                              ? String(me?.counts.comments ?? 0).padStart(2, "0")
-                              : String(me?.counts.payments ?? 0).padStart(2, "0")}
+                            : key === "activity"
+                              ? String(milestones.totalCooks).padStart(2, "0")
+                              : key === "comments"
+                                ? String(me?.counts.comments ?? 0).padStart(2, "0")
+                                : String(me?.counts.payments ?? 0).padStart(2, "0")}
                       </span>
                     </TabsTrigger>
                   ))}
@@ -323,6 +375,7 @@ export function MeScreen() {
                 <TabsContent value={tab} className="mt-5 min-w-0">
                   {tab === "favorites" && <FavoritesTab />}
                   {tab === "formulas" && <FormulasTab />}
+                  {tab === "activity" && <ActivityTab />}
                   {tab === "comments" && <CommentsTab />}
                   {tab === "payments" && <PaymentsTab />}
                 </TabsContent>
@@ -673,6 +726,7 @@ export function MeScreen() {
 
   function PaymentsTab() {
     const [payments, setPayments] = useState<MyPayment[] | null>(null);
+    const [orders, setOrders] = useState<MyShopOrderView[]>([]);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
@@ -681,10 +735,19 @@ export function MeScreen() {
       setFailed(false);
       void (async () => {
         try {
-          const res = await fetch("/api/me/payments", { cache: "no-store" });
+          const [res, ordersRes] = await Promise.all([
+            fetch("/api/me/payments", { cache: "no-store" }),
+            fetch("/api/me/shop-orders", { cache: "no-store" }).catch(() => null),
+          ]);
           if (!res.ok) throw new Error(`my_payments_${res.status}`);
           const data = (await res.json()) as { payments: MyPayment[] };
-          if (alive) setPayments(data.payments);
+          const ordersData = ordersRes && ordersRes.ok
+            ? ((await ordersRes.json()) as { orders?: MyShopOrderView[] })
+            : { orders: [] };
+          if (alive) {
+            setPayments(data.payments);
+            setOrders(ordersData.orders ?? []);
+          }
         } catch {
           if (alive) setFailed(true);
         }
@@ -702,6 +765,19 @@ export function MeScreen() {
       return { label: isFa ? ui.payment_unknown_fa : ui.payment_unknown_en, cls: "bg-surface-dim text-ink-soft" };
     };
 
+    const fulfillmentLabel = (status: string) => {
+      const map: Record<string, [string, string]> = {
+        PENDING_PAYMENT: ["در انتظار پرداخت", "Awaiting payment"],
+        PAID: ["تأیید شده · آمادهٔ بسته‌بندی", "Paid · Preparing"],
+        PREPARING: ["در حال آماده‌سازی", "Preparing"],
+        SHIPPED: ["ارسال‌شده", "Shipped"],
+        DELIVERED: ["تحویل‌داده‌شده", "Delivered"],
+        CANCELLED: ["لغوشده", "Cancelled"],
+      };
+      const pair = map[status];
+      return pair ? (isFa ? pair[0] : pair[1]) : status;
+    };
+
     if (payments === null && !failed) {
       return <AccountMessage>{isFa ? ui.payments_loading_fa : ui.payments_loading_en}</AccountMessage>;
     }
@@ -715,7 +791,7 @@ export function MeScreen() {
         </AccountMessage>
       );
     }
-    if (!payments?.length) {
+    if (!payments?.length && !orders.length) {
       return (
         <AccountMessage icon={<CreditCard className="h-8 w-8 text-brand-deep" aria-hidden />}>
           <p className="font-display text-lg font-bold">{isFa ? ui.payments_empty_fa : ui.payments_empty_en}</p>
@@ -728,52 +804,426 @@ export function MeScreen() {
     }
 
     return (
-      <div>
-        <Surface variant="flat" className="mb-4 flex items-start gap-2 border-0 border-s-4 border-s-mustard px-4 py-3 text-sm leading-6 text-ink-soft">
-          <CreditCard className="mt-1 h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
-          <p>{isFa ? ui.payments_scope_fa : ui.payments_scope_en}</p>
-        </Surface>
-        <ol className="space-y-3">
-          {payments.map((payment) => {
-            const status = statusKey(payment.status);
-            return (
-              <li key={payment.orderRef} className="surface-raised-sm p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
-                      {isFa ? ui.payment_ref_fa : ui.payment_ref_en}
-                    </p>
-                    <p dir="ltr" className="mt-1 break-all font-mono text-xs font-bold text-ink">{payment.orderRef}</p>
-                  </div>
-                  <Badge className={cn("shrink-0 text-[9px] tracking-wider", status.cls)}>
-                    {status.label}
-                  </Badge>
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 sm:grid-cols-3">
-                  <div>
-                    <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? ui.payment_amount_fa : ui.payment_amount_en}</p>
-                    <p dir="ltr" className="mt-1 font-mono text-xs font-bold">
-                      {payment.amount.toLocaleString(isFa ? "fa-IR" : "en-US")} {payment.currency === "IRR" ? (isFa ? ui.payment_currency_irr_fa : ui.payment_currency_irr_en) : payment.currency}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? ui.payment_date_fa : ui.payment_date_en}</p>
-                    <p dir="ltr" className="mt-1 font-mono text-xs font-bold">{new Date(payment.createdAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}</p>
-                    {payment.membershipPeriod && (
-                      <p className="mt-1 text-[10px] leading-5 text-ink-soft">
-                        {isFa ? "اعتبار" : "Term"}: {new Date(payment.membershipPeriod.startedAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")} – {new Date(payment.membershipPeriod.expiresAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}
+      <div className="space-y-6">
+        {orders.length > 0 && (
+          <section aria-label={t(ui, "orders_title")} className="space-y-3">
+            <div className="flex items-center gap-2">
+              <Package className="h-4 w-4 text-brand-deep" aria-hidden />
+              <h3 className="font-display text-base font-bold">
+                {t(ui, "orders_title")}
+              </h3>
+            </div>
+            <ol className="space-y-3">
+              {orders.map((order) => {
+                const orderBadgeVariant =
+                  order.status === "DELIVERED" || order.status === "PAID"
+                    ? "solidLeaf"
+                    : order.status === "PREPARING" || order.status === "SHIPPED"
+                      ? "mustard"
+                      : order.status === "CANCELLED"
+                        ? "solidBrand"
+                        : "outline";
+                const fulfillmentSteps = [
+                  { key: "PAID", label: t(ui, "step_paid") },
+                  { key: "PREPARING", label: t(ui, "step_preparing") },
+                  { key: "SHIPPED", label: t(ui, "step_shipped") },
+                  { key: "DELIVERED", label: t(ui, "step_delivered") },
+                ] as const;
+
+                return (
+                <li key={order.id} className="surface-raised-sm p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p dir="ltr" className="font-mono text-xs font-bold text-ink">{order.orderRef}</p>
+                        <Badge variant={orderBadgeVariant} size="xs">
+                          {fulfillmentLabel(order.status)}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-xs text-ink-soft">
+                        {new Date(order.createdAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")} ·{" "}
+                        {order.shippingMethod === "tipax"
+                          ? (isFa ? "تیپاکس (پس‌کرایه)" : "Tipax (COD)")
+                          : order.shippingMethod === "pishtaz"
+                            ? (isFa ? "پست پیشتاز" : "Iran Post Pishtaz")
+                            : "—"}
+                      </p>
+                    </div>
+                    {order.totalAmountToman && (
+                      <p dir="ltr" className="font-mono text-xs font-bold text-ink">
+                        {Number(order.totalAmountToman).toLocaleString(isFa ? "fa-IR" : "en-US")}{" "}
+                        {isFa ? "تومان" : "Toman"}
                       </p>
                     )}
                   </div>
-                  <Link href={`/payments/result?ref=${encodeURIComponent(payment.orderRef)}`} className="inline-flex min-h-10 items-center gap-1 self-end font-mono text-[9px] font-bold uppercase tracking-wider text-brand-deep underline underline-offset-4 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-                    {isFa ? "نمایش رسید" : "VIEW RECEIPT"}
-                    <ArrowUpRight className="h-3 w-3" aria-hidden />
-                  </Link>
+
+                  <ul className="mt-3 space-y-1 border-t border-line pt-3 text-xs">
+                    {order.items.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-2">
+                        <span>
+                          {isFa ? item.productNameFa : item.productNameEn}
+                          {item.variantNameFa ? ` (${isFa ? item.variantNameFa : item.variantNameEn})` : ""} × {item.quantity}
+                        </span>
+                        <span dir="ltr" className="font-mono text-ink-soft">
+                          {Number(item.lineTotalAmountToman).toLocaleString(isFa ? "fa-IR" : "en-US")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {order.fulfillments.length > 0 && (
+                    <div className="mt-3 space-y-2 border-t border-dashed border-line pt-3">
+                      {order.fulfillments.map((f) => {
+                        const activeStepIdx = fulfillmentSteps.findIndex((s) => s.key === f.status);
+                        return (
+                        <div key={f.id} className="space-y-2 rounded-base border border-line bg-cream px-3 py-2.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 font-semibold">
+                              <Truck className="h-3.5 w-3.5 text-brand-deep" aria-hidden />
+                              {f.partnerBusinessName ?? "BYTE"} · {fulfillmentLabel(f.status)}
+                            </span>
+                            {f.trackingCode && (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span dir="ltr" className="font-mono text-[11px] font-bold text-leaf-deep">
+                                  {isFa ? "کد رهگیری:" : "Tracking:"} {f.trackingCode}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    if (!f.trackingCode || !navigator.clipboard?.writeText) return;
+                                    void navigator.clipboard
+                                      .writeText(f.trackingCode)
+                                      .then(() => toast({ description: t(ui, "tracking_copied") }))
+                                      .catch(() => {});
+                                  }}
+                                  className="h-7 min-h-7 px-2 text-[10px]"
+                                >
+                                  <Copy className="h-3 w-3" aria-hidden />
+                                  {t(ui, "copy_tracking")}
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          {activeStepIdx >= 0 && (
+                            <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                              {fulfillmentSteps.map((step, idx) => {
+                                const done = idx < activeStepIdx || (idx === activeStepIdx && f.status === "DELIVERED");
+                                const current = idx === activeStepIdx && f.status !== "DELIVERED";
+                                return (
+                                  <li
+                                    key={step.key}
+                                    className={cn(
+                                      "flex items-center justify-center gap-1 rounded-base border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider",
+                                      done
+                                        ? "border-border bg-leaf-deep text-cream"
+                                        : current
+                                          ? "border-border bg-mustard text-ink-on-accent"
+                                          : "border-line bg-surface text-ink-soft",
+                                    )}
+                                  >
+                                    {done && <Check className="h-2.5 w-2.5 shrink-0" aria-hidden />}
+                                    <span className="truncate">{step.label}</span>
+                                  </li>
+                                );
+                              })}
+                            </ol>
+                          )}
+                        </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        <div>
+          <Surface variant="flat" className="mb-4 flex items-start gap-2 border-0 border-s-4 border-s-mustard px-4 py-3 text-sm leading-6 text-ink-soft">
+            <CreditCard className="mt-1 h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
+            <p>{isFa ? ui.payments_scope_fa : ui.payments_scope_en}</p>
+          </Surface>
+          {payments && payments.length > 0 && (
+            <ol className="space-y-3">
+              {payments.map((payment) => {
+                const status = statusKey(payment.status);
+                return (
+                  <li key={payment.orderRef} className="surface-raised-sm p-4 sm:p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
+                          {isFa ? ui.payment_ref_fa : ui.payment_ref_en}
+                        </p>
+                        <p dir="ltr" className="mt-1 break-all font-mono text-xs font-bold text-ink">{payment.orderRef}</p>
+                      </div>
+                      <Badge className={cn("shrink-0 text-[9px] tracking-wider", status.cls)}>
+                        {status.label}
+                      </Badge>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 sm:grid-cols-3">
+                      <div>
+                        <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? ui.payment_amount_fa : ui.payment_amount_en}</p>
+                        <p dir="ltr" className="mt-1 font-mono text-xs font-bold">
+                          {payment.amount.toLocaleString(isFa ? "fa-IR" : "en-US")} {payment.currency === "IRR" ? (isFa ? ui.payment_currency_irr_fa : ui.payment_currency_irr_en) : payment.currency}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? ui.payment_date_fa : ui.payment_date_en}</p>
+                        <p dir="ltr" className="mt-1 font-mono text-xs font-bold">{new Date(payment.createdAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}</p>
+                        {payment.membershipPeriod && (
+                          <p className="mt-1 text-[10px] leading-5 text-ink-soft">
+                            {isFa ? "اعتبار" : "Term"}: {new Date(payment.membershipPeriod.startedAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")} – {new Date(payment.membershipPeriod.expiresAt).toLocaleDateString(isFa ? "fa-IR" : "en-US")}
+                          </p>
+                        )}
+                      </div>
+                      <Link href={`/payments/result?ref=${encodeURIComponent(payment.orderRef)}`} className="inline-flex min-h-10 items-center gap-1 self-end font-mono text-[9px] font-bold uppercase tracking-wider text-brand-deep underline underline-offset-4 hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+                        {isFa ? "نمایش رسید" : "VIEW RECEIPT"}
+                        <ArrowUpRight className="h-3 w-3" aria-hidden />
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  /* =================== ACTIVITY / KITCHEN LOG =================== */
+
+  function ActivityTab() {
+    const formatStat = (value: number) =>
+      isFa ? toPersianDigits(String(value)) : String(value);
+
+    const kpis = [
+      {
+        label: isFa ? "استریک هفتگی" : "Week streak",
+        value: isFa ? `${formatStat(milestones.currentWeekStreak)} هفته` : `${formatStat(milestones.currentWeekStreak)}w`,
+      },
+      {
+        label: isFa ? "پخت‌های تکمیل‌شده" : "Completed cooks",
+        value: formatStat(milestones.totalCooks),
+      },
+      {
+        label: isFa ? "دستورهای یکتا" : "Unique recipes",
+        value: formatStat(milestones.uniqueRecipesCooked),
+      },
+      {
+        label: isFa ? "دنیاهای تجربه‌شده" : "Worlds explored",
+        value: formatStat(milestones.uniqueWorldsCooked),
+      },
+      {
+        label: isFa ? "استفاده از ابزارها" : "Tool runs",
+        value: formatStat(milestones.totalToolUses),
+      },
+    ];
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {kpis.map((kpi) => (
+            <Surface key={kpi.label} variant="raised-sm" className="bg-surface p-4">
+              <p className="font-mono text-2xl font-bold text-ink">{kpi.value}</p>
+              <p className="mt-1 font-body text-xs font-medium text-ink-soft">{kpi.label}</p>
+            </Surface>
+          ))}
+        </div>
+
+        <Surface variant="raised-sm" className="space-y-4 bg-surface p-5">
+          <div className="flex items-center gap-2 border-b-2 border-line pb-3">
+            <Award className="size-4 text-brand-deep" aria-hidden />
+            <h3 className="font-display text-base font-bold">
+              {isFa ? "نشان‌ها و دستاوردهای آشپزخانه" : "Kitchen milestones"}
+            </h3>
+          </div>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {milestones.badges.map((badge) => (
+              <li
+                key={badge.id}
+                className={cn(
+                  "flex items-start gap-3 rounded-base border-2 border-border p-3",
+                  badge.unlocked ? "bg-mustard/25" : "bg-surface-dim opacity-75",
+                )}
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-base border border-border",
+                    badge.unlocked
+                      ? "bg-mustard text-ink-on-accent"
+                      : "bg-cream text-ink-soft",
+                  )}
+                >
+                  <Check className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-bold text-ink">
+                    {isFa ? badge.labelFa : badge.labelEn}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5 text-ink-soft">
+                    {isFa ? badge.hintFa : badge.hintEn}
+                  </p>
                 </div>
               </li>
-            );
-          })}
-        </ol>
+            ))}
+          </ul>
+        </Surface>
+
+        <Surface variant="raised-sm" className="space-y-4 bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-line pb-3">
+            <div className="flex items-center gap-2">
+              <ChefHat className="size-4 text-brand-deep" aria-hidden />
+              <h3 className="font-display text-base font-bold">
+                {isFa ? "دفترچه پخت‌های من" : "My cook log"}
+              </h3>
+            </div>
+            {(activity.cookedRecipes.length > 0 ||
+              activity.recentTools.length > 0 ||
+              activity.recentReads.length > 0) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  clearKitchenActivity();
+                  setActivity(EMPTY_KITCHEN_ACTIVITY);
+                  toast({
+                    title: isFa
+                      ? "سابقه این مرورگر پاک شد"
+                      : "Cleared activity in this browser",
+                  });
+                }}
+                className="gap-1.5 border-brand-deep font-mono text-[10px] text-brand-deep hover:bg-brand-deep hover:text-surface"
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+                {isFa ? "پاک کردن سابقه این مرورگر" : "Clear browser history"}
+              </Button>
+            )}
+          </div>
+
+          {activity.cookedRecipes.length > 0 ? (
+            <ol className="space-y-3">
+              {activity.cookedRecipes.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-base border-2 border-border bg-cream p-3.5"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-base font-bold text-ink">
+                      {isFa ? entry.titleFa : entry.titleEn}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-soft">
+                      {isFa ? entry.variationFa : entry.variationEn} ·{" "}
+                      <span dir="ltr">
+                        {new Date(entry.cookedAt).toLocaleDateString(
+                          isFa ? "fa-IR" : "en-US",
+                        )}
+                      </span>
+                    </p>
+                    {entry.note && (
+                      <p className="mt-2 border-s-2 border-mustard ps-2.5 text-xs leading-5 text-ink">
+                        {entry.note}
+                      </p>
+                    )}
+                  </div>
+                  <Button asChild size="xs" variant="mustard" className="font-body text-xs font-bold">
+                    <Link href={`/recipes/${entry.recipeSlug}/${entry.variationSlug}/cook`}>
+                      {isFa ? "پخت دوباره" : "Cook again"}
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="rounded-base border-2 border-dashed border-line bg-cream p-6 text-center">
+              <p className="text-sm text-ink-soft">
+                {isFa
+                  ? "هنوز هیچ پختی را با حالت اجرا تا انتها نرفته‌اید."
+                  : "You haven't finished any recipe in Cook Mode yet."}
+              </p>
+              <Button asChild variant="mustard" size="sm" className="mt-3 font-body text-xs font-bold">
+                <Link href="/recipes">
+                  {isFa ? "انتخاب اولین دستور" : "Browse recipes"}
+                </Link>
+              </Button>
+            </div>
+          )}
+        </Surface>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <Surface variant="raised-sm" className="space-y-3 bg-surface p-5">
+            <div className="flex items-center gap-2 border-b border-line pb-2.5">
+              <Calculator className="size-4 text-brand-deep" aria-hidden />
+              <h3 className="font-display text-sm font-bold">
+                {isFa ? "ابزارهای اخیر" : "Recent tools"}
+              </h3>
+            </div>
+            {activity.recentTools.length > 0 ? (
+              <ul className="space-y-2">
+                {activity.recentTools.slice(0, 6).map((item) => {
+                  const def = CALCULATORS.find((c) => c.slug === item.slug);
+                  if (!def) return null;
+                  return (
+                    <li key={item.slug}>
+                      <Link
+                        href={`/tools/${def.slug}`}
+                        className="flex items-center justify-between gap-2 rounded-base border border-line bg-cream px-3 py-2 text-xs font-semibold text-ink hover:border-border hover:bg-surface-dim"
+                      >
+                        <span className="truncate">{isFa ? def.nameFa : def.nameEn}</span>
+                        <Badge variant="outline" size="xs" className="font-mono">
+                          ×{formatStat(item.useCount)}
+                        </Badge>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-xs text-ink-soft">
+                {isFa ? "هنوز ابزاری در این مرورگر اجرا نشده." : "No recent calculator runs yet."}
+              </p>
+            )}
+          </Surface>
+
+          <Surface variant="raised-sm" className="space-y-3 bg-surface p-5">
+            <div className="flex items-center gap-2 border-b border-line pb-2.5">
+              <History className="size-4 text-brand-deep" aria-hidden />
+              <h3 className="font-display text-sm font-bold">
+                {isFa ? "مطالعه و مرورهای اخیر" : "Recently viewed"}
+              </h3>
+            </div>
+            {activity.recentReads.length > 0 ? (
+              <ul className="space-y-2">
+                {activity.recentReads.slice(0, 6).map((read) => (
+                  <li key={`${read.kind}:${read.slug}`}>
+                    <Link
+                      href={read.kind === "recipe" ? `/recipes/${read.slug}` : `/log/${read.slug}`}
+                      className="flex items-center justify-between gap-2 rounded-base border border-line bg-cream px-3 py-2 text-xs font-semibold text-ink hover:border-border hover:bg-surface-dim"
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        {read.kind === "recipe" ? (
+                          <ChefHat className="size-3.5 shrink-0 text-leaf-deep" aria-hidden />
+                        ) : (
+                          <BookOpenText className="size-3.5 shrink-0 text-brand-deep" aria-hidden />
+                        )}
+                        <span className="truncate">{isFa ? read.titleFa : read.titleEn}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-xs text-ink-soft">
+                {isFa ? "هنوز دستور یا مقاله‌ای باز نشده است." : "No recently viewed recipes or articles yet."}
+              </p>
+            )}
+          </Surface>
+        </div>
       </div>
     );
   }

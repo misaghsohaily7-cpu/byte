@@ -4,6 +4,7 @@ import { cache } from "react";
 import { getProducts, getPublicProductBySlug, normalizeFa } from "@/data";
 import { ProductScreen } from "@/screens/product-screen";
 import { ProductContentProvider } from "@/data/client";
+import { ViewTracker } from "@/components/analytics/view-tracker";
 import { serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata, resolveSocialImageUrl } from "@/lib/seo/metadata";
 
@@ -110,6 +111,7 @@ export default async function ShopProductPage({
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(productLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
+      <ViewTracker entityType="product" entityId={product.id || product.slug} />
       <ProductContentProvider product={product}>
         <ProductScreen slug={slug} />
       </ProductContentProvider>

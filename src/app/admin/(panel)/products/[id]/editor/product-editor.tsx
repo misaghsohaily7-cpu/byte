@@ -29,6 +29,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { PickMediaButton } from "@/components/admin/media-picker";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 import type { AdminProductFull } from "@/lib/repositories/products";
 
 type RegistryBundle = {
@@ -59,6 +60,7 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
     sku: initial.sku ?? "",
     tagSlugs: initial.tagSlugs,
     relatedRecipeIds: initial.relatedRecipeIds,
+    relatedToolIds: initial.relatedToolIds ?? [],
     isPro: initial.isPro,
   });
   const [pub, setPub] = useState({
@@ -98,6 +100,7 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
       sku: base.sku || null,
       tagSlugs: base.tagSlugs,
       relatedRecipeIds: base.relatedRecipeIds,
+      relatedToolIds: base.relatedToolIds,
       isPro: base.isPro,
     }),
     [base],
@@ -396,6 +399,14 @@ export function ProductEditor({ initial }: { initial: AdminProductFull }) {
                 .map((r) => <SelectItem key={r.id} value={r.slug}>{r.titleFa} — {r.titleEn}</SelectItem>)}
             </SelectContent>
           </Select>
+          <div className="border-t-2 border-line pt-3">
+            <RelatedToolsChecklist
+              value={base.relatedToolIds}
+              onChange={(relatedToolIds) => setBase((b) => ({ ...b, relatedToolIds }))}
+              verticalId={base.verticalId || null}
+              compact
+            />
+          </div>
           <div className="border-t-2 border-line pt-3">
             <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)}>
               <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete product

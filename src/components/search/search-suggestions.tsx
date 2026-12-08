@@ -2,24 +2,39 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { normalizeFa, useContent, type SearchHit } from "@/data/client";
+import { ArrowLeft, ArrowRight, BookOpenText, Calculator, ChefHat, ListVideo, Package } from "lucide-react";
+import { useContent, type SearchHit } from "@/data/client";
 import { localizeDigits } from "@/lib/design/numbers";
+import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
 
-function resultHref(hit: SearchHit): string {
+export function searchHitHref(hit: SearchHit): string {
   if (hit.type === "article") return `/log/${hit.slug}`;
   if (hit.type === "variation") return `/recipes/${hit.recipeSlug}/${hit.slug}`;
+  if (hit.type === "tool") return `/tools/${hit.slug}`;
+  if (hit.type === "playlist") return `/playlists/${hit.slug}`;
+  if (hit.type === "product") return `/shop/${hit.slug}`;
   return `/recipes/${hit.slug}`;
 }
 
 function resultType(hit: SearchHit, isFa: boolean) {
-  if (hit.type === "recipe") return { label: isFa ? "دستور" : "RECIPE", color: "bg-mustard text-ink" };
-  if (hit.type === "variation") return { label: isFa ? "روایت" : "VARIATION", color: "bg-brand-deep text-surface" };
-  return { label: isFa ? "مقاله" : "ARTICLE", color: "bg-leaf-deep text-surface" };
+  if (hit.type === "recipe") return { label: isFa ? "دستور" : "RECIPE", color: "bg-mustard text-ink-on-accent" };
+  if (hit.type === "tool") return { label: isFa ? "ابزار" : "TOOL", color: "bg-brand text-surface" };
+  if (hit.type === "playlist") return { label: isFa ? "پلی‌لیست" : "PLAYLIST", color: "bg-ink text-cream" };
+  if (hit.type === "article") return { label: isFa ? "مقاله" : "ARTICLE", color: "bg-leaf-deep text-surface" };
+  if (hit.type === "product") return { label: isFa ? "فروشگاه" : "SHOP", color: "bg-surface-dim text-ink" };
+  return { label: isFa ? "روایت" : "VARIATION", color: "bg-brand-deep text-surface" };
 }
 
-/** Small, client-side preview over the already-loaded catalog; full search remains server-backed. */
+function FallbackIcon({ type }: { type: SearchHit["type"] }) {
+  if (type === "tool") return <Calculator className="size-4" aria-hidden />;
+  if (type === "playlist") return <ListVideo className="size-4" aria-hidden />;
+  if (type === "article") return <BookOpenText className="size-4" aria-hidden />;
+  if (type === "product") return <Package className="size-4" aria-hidden />;
+  return <ChefHat className="size-4" aria-hidden />;
+}
+
+/** Ranked instant preview across recipes, tools, playlists, articles, and shop items. */
 export function SearchSuggestions({
   query,
   isFa,
@@ -42,23 +57,7 @@ export function SearchSuggestions({
   }, [normalizedQuery]);
 
   const results = useMemo(
-    () => {
-      if (!readyQuery) return [];
-      const needle = normalizeFa(readyQuery);
-      const terms = needle.split(/\s+/).filter(Boolean);
-      return searchByte(readyQuery)
-        .map((hit, index) => {
-          const title = normalizeFa(`${hit.titleFa} ${hit.titleEn}`);
-          const titleMatches = terms.filter((term) => title.includes(term)).length;
-          const score = titleMatches === terms.length
-            ? title.startsWith(needle) ? 0 : 1
-            : titleMatches > 0 ? 2 : 3;
-          return { hit, index, score };
-        })
-        .sort((a, b) => a.score - b.score || a.index - b.index)
-        .slice(0, 5)
-        .map(({ hit }) => hit);
-    },
+    () => (readyQuery ? searchByte(readyQuery).slice(0, 6) : []),
     [readyQuery, searchByte],
   );
 
@@ -73,7 +72,7 @@ export function SearchSuggestions({
       className={cn("mt-3 border-2 border-ink bg-surface text-ink shadow-hard-sm", className)}
     >
       <div className="flex items-center justify-between gap-3 border-b-2 border-line px-3 py-2.5 sm:px-4">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
+        <span className="font-body text-xs font-bold">
           {isFa ? "پیشنهادهای فوری" : "QUICK MATCHES"}
         </span>
         {!waiting && results.length > 0 && (
@@ -88,48 +87,73 @@ export function SearchSuggestions({
           {isFa ? "در حال پیدا کردن نتیجه‌ها…" : "Finding matches…"}
         </p>
       ) : results.length > 0 ? (
-        <ul className="max-h-[min(55vh,24rem)] overflow-y-auto p-2">
-          {results.map((hit) => {
-            const badge = resultType(hit, isFa);
-            return (
-              <li key={`${hit.type}-${hit.slug}`}>
-                <Link
-                  href={resultHref(hit)}
-                  onClick={onSelect}
-                  className="group flex min-h-14 items-center gap-3 border-b border-line px-3 py-2.5 text-start transition-colors last:border-b-0 hover:bg-mustard hover:text-ink focus-visible:bg-mustard focus-visible:text-ink focus-visible:outline-none"
-                >
-                  <span dir="ltr" className={cn("shrink-0 border border-ink px-2 py-1 font-mono text-[9px] font-bold tracking-wider", badge.color)}>
-                    {badge.label}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-sm font-bold">
-                      {isFa ? hit.titleFa : hit.titleEn}
+        <>
+          <ul className="max-h-[min(55vh,24rem)] overflow-y-auto p-2">
+            {results.map((hit) => {
+              const badge = resultType(hit, isFa);
+              const color = getVerticalColor(hit.vertical ?? "mustard");
+              return (
+                <li key={`${hit.type}-${hit.recipeSlug ?? ""}-${hit.slug}`}>
+                  <Link
+                    href={searchHitHref(hit)}
+                    onClick={onSelect}
+                    className="group flex min-h-14 items-center gap-3 border-b border-line px-3 py-2 text-start transition-colors last:border-b-0 hover:bg-mustard/25 focus-visible:bg-mustard/25 focus-visible:outline-none"
+                  >
+                    <div
+                      {...color.data}
+                      className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-cream"
+                    >
+                      {hit.image ? (
+                        <img
+                          src={hit.image}
+                          alt={isFa ? hit.titleFa : hit.titleEn}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="text-[var(--vertical-primary)]">
+                          <FallbackIcon type={hit.type} />
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className={cn("shrink-0 rounded-sm border border-border px-1.5 py-0.5 text-[10px] font-bold", badge.color)}>
+                          {badge.label}
+                        </span>
+                        <span className="truncate font-display text-sm font-bold">
+                          {isFa ? hit.titleFa : hit.titleEn}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                        {(isFa ? hit.metaFa : hit.metaEn)
+                          ? `${isFa ? hit.metaFa : hit.metaEn} · ${isFa ? hit.excerptFa : hit.excerptEn}`
+                          : (isFa ? hit.excerptFa : hit.excerptEn)}
+                      </span>
                     </span>
-                    <span className="mt-0.5 block truncate text-xs text-ink-soft group-hover:text-ink/75">
-                      {isFa ? hit.excerptFa : hit.excerptEn}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="border-t-2 border-line bg-surface-dim px-3 py-2 text-end">
+            <Link
+              href={`/search?q=${encodeURIComponent(normalizedQuery)}`}
+              onClick={onSelect}
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-deep hover:underline"
+            >
+              <span>{isFa ? "مشاهده تمام نتایج" : "See all search results"}</span>
+              <AllArrow className="size-3.5" aria-hidden />
+            </Link>
+          </div>
+        </>
       ) : (
         <p className="px-4 py-4 text-sm leading-6 text-ink-soft">
           {isFa
-            ? "در پیشنهادهای فوری نتیجه‌ای نیست؛ جستجوی کامل را ادامه بده."
-            : "No quick matches. Continue to the full search."}
+            ? "در پیشنهادهای فوری نتیجه‌ای نیست؛ Enter را بزنید تا جستجوی کامل انجام شود."
+            : "No quick matches; press Enter for a full catalog search."}
         </p>
       )}
-
-      <Link
-        href={`/search?q=${encodeURIComponent(normalizedQuery)}`}
-        onClick={onSelect}
-        className="flex min-h-11 items-center justify-between gap-3 border-t-2 border-line bg-surface-dim px-4 py-2 text-sm font-bold text-brand-deep transition-colors hover:bg-mustard hover:text-ink focus-visible:bg-mustard focus-visible:text-ink focus-visible:outline-none"
-      >
-        <span>{isFa ? "دیدن همهٔ نتایج" : "VIEW ALL RESULTS"}</span>
-        <AllArrow className="size-4 shrink-0" aria-hidden />
-      </Link>
     </aside>
   );
 }

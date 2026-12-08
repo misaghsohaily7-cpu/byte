@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Surface } from "@/components/ui/surface";
 import { Switch } from "@/components/ui/switch";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 import {
   Select,
   SelectContent,
@@ -42,6 +43,7 @@ export function NewRecipeForm({
   const [servings, setServings] = useState("4");
   const [showFormulaCalculator, setShowFormulaCalculator] = useState(true);
   const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>([]);
+  const [relatedToolIds, setRelatedToolIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   // live uniqueness check (debounced)
@@ -70,7 +72,7 @@ export function NewRecipeForm({
       const res = await fetch("/api/admin/recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, servings: Number(servings), showFormulaCalculator, secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId) }),
+        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, servings: Number(servings), showFormulaCalculator, secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId), relatedToolIds }),
       });
       const data = (await res.json()) as { id?: string; error?: string };
       if (res.status === 201 && data.id) {
@@ -163,6 +165,14 @@ export function NewRecipeForm({
             </div>
             <Switch checked={showFormulaCalculator} onCheckedChange={setShowFormulaCalculator} aria-label="Show formula and calculator" />
           </label>
+        </Surface>
+        <Surface variant="inset" className="p-3" dir="rtl">
+          <RelatedToolsChecklist
+            value={relatedToolIds}
+            onChange={setRelatedToolIds}
+            verticalId={verticalId}
+            compact
+          />
         </Surface>
         <div className="flex gap-2 pt-2">
           <Button type="submit" disabled={!canCreate || busy} className="flex-1">

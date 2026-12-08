@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Surface } from "@/components/ui/surface";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 import {
   Select,
   SelectContent,
@@ -28,6 +29,7 @@ export function NewArticleForm() {
   const [slugState, setSlugState] = useState<{ taken: boolean; suggestion: string } | null>(null);
   const [verticalId, setVerticalId] = useState("");
   const [verticals, setVerticals] = useState<{ id: string; nameFa: string; nameEn: string }[]>([]);
+  const [relatedToolIds, setRelatedToolIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export function NewArticleForm() {
       const res = await fetch("/api/admin/articles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titleFa, titleEn, verticalId, slug }),
+        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, relatedToolIds }),
       });
       const data = (await res.json()) as { id?: string; error?: string };
       if (res.status === 201 && data.id) {
@@ -125,6 +127,14 @@ export function NewArticleForm() {
             </SelectContent>
           </Select>
         </div>
+        <Surface variant="inset" className="p-3" dir="rtl">
+          <RelatedToolsChecklist
+            value={relatedToolIds}
+            onChange={setRelatedToolIds}
+            verticalId={verticalId || null}
+            compact
+          />
+        </Surface>
         <div className="flex gap-2 pt-2">
           <Button type="submit" disabled={!can || busy} className="flex-1">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create draft → open editor"}

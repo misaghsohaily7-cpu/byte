@@ -12,7 +12,7 @@ import { Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
-import { UI, type Product } from "@/data/client";
+import { UI, type Product, type ProductVariant } from "@/data/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -20,12 +20,14 @@ import { pixelBurst } from "@/lib/motion";
 
 export function AddToCart({
   product,
+  variant = null,
   nested = false,
   showCartLink = true,
   disableIncrement = false,
   className,
 }: {
   product: Product;
+  variant?: ProductVariant | null;
   nested?: boolean;
   showCartLink?: boolean;
   disableIncrement?: boolean;
@@ -33,16 +35,22 @@ export function AddToCart({
 }) {
   const { isFa } = useLanguage();
   const ui = UI.cart as Record<string, string>;
-  const { items, qtyOf, add, setQty } = useCart();
+  const { items, qtyOf, add, selectVariant, setQty } = useCart();
   const { toast } = useToast();
 
   const qty = qtyOf(product.slug);
   const cartItem = items.find((item) => item.slug === product.slug);
-  const currentPrice = product.price_toman && /^[1-9][0-9]{0,14}$/.test(product.price_toman)
-    ? product.price_toman
+  const effectiveInStock = variant ? variant.in_stock : product.in_stock;
+  const rawPrice = variant ? variant.price_toman : product.price_toman;
+  const currentPrice = rawPrice && /^[1-9][0-9]{0,14}$/.test(rawPrice)
+    ? rawPrice
     : null;
-  const needsPriceReview = qty > 0 && (!currentPrice || cartItem?.unitPriceToman !== currentPrice);
-  const incrementDisabled = qty >= 99 || disableIncrement || needsPriceReview || !product.in_stock;
+  const effectiveSnapshot = cartItem?.variantId
+    ? (cartItem.variantPriceToman ?? cartItem.unitPriceToman)
+    : cartItem?.unitPriceToman;
+  const variantMismatch = Boolean(qty > 0 && variant && cartItem?.variantId !== variant.id);
+  const needsPriceReview = qty > 0 && !variantMismatch && (!currentPrice || effectiveSnapshot !== currentPrice);
+  const incrementDisabled = qty >= 99 || disableIncrement || needsPriceReview || !effectiveInStock;
   const swallow = (e: React.MouseEvent) => {
     if (nested) {
       e.preventDefault();
@@ -50,38 +58,64 @@ export function AddToCart({
     }
   };
 
-  if (qty === 0) {
+  if (qty === 0 || variantMismatch) {
     return (
       <Button
         type="button"
         size="sm"
-        variant={product.in_stock && currentPrice ? "mustard" : "outline"}
-        disabled={!product.in_stock || !currentPrice}
-        aria-disabled={!product.in_stock || !currentPrice}
+        variant={effectiveInStock && currentPrice ? "mustard" : "outline"}
+        disabled={!effectiveInStock || !currentPrice}
+        aria-disabled={!effectiveInStock || !currentPrice}
         onClick={(e) => {
           swallow(e);
-          if (!product.in_stock || !currentPrice) return;
+          if (!effectiveInStock || !currentPrice) return;
           void pixelBurst(e.currentTarget);
-          add(product.slug, 1, currentPrice);
+          const selection = variant
+            ? {
+                variantId: variant.id,
+                variantNameFa: variant.name_fa,
+                variantNameEn: variant.name_en,
+                variantPriceToman: currentPrice,
+              }
+            : null;
+          if (variantMismatch && selection) {
+            selectVariant(product.slug, selection);
+            toast({
+              description: isFa
+                ? `مدل انتخابی به «${variant!.name_fa}» تغییر کرد.`
+                : `Cart variant switched to "${variant!.name_en}".`,
+            });
+            return;
+          }
+          add(product.slug, 1, currentPrice, selection);
+          const label = variant
+            ? `${isFa ? product.name_fa : product.name_en} (${isFa ? variant.name_fa : variant.name_en})`
+            : (isFa ? product.name_fa : product.name_en);
           toast({
             description: isFa
-              ? `${ui.added_fa} ${isFa ? product.name_fa : product.name_en}`
-              : `${ui.added_en} — ${product.name_en}`,
+              ? `${ui.added_fa} ${label}`
+              : `${ui.added_en} — ${label}`,
           });
         }}
-        title={!product.in_stock
+        title={!effectiveInStock
           ? (isFa ? "ناموجود" : "Out of stock")
           : !currentPrice
             ? (isFa ? "قیمت عددی تأییدشده ثبت نشده" : "No verified numeric price")
             : undefined}
         className={cn(
           "min-h-11 px-3 text-[10px] sm:min-h-[var(--sp-10)]",
-          !(product.in_stock && currentPrice) && "bg-surface-dim text-ink-soft",
+          !(effectiveInStock && currentPrice) && "bg-surface-dim text-ink-soft",
           className,
         )}
       >
         <ShoppingBag className="h-3.5 w-3.5" aria-hidden />
-        {!product.in_stock ? (isFa ? "ناموجود" : "OUT OF STOCK") : !currentPrice ? (isFa ? "قیمت اعلام نشده" : "PRICE NOT SET") : (isFa ? "افزودن به سبد" : "ADD TO CART")}
+        {!effectiveInStock
+          ? (isFa ? "ناموجود" : "OUT OF STOCK")
+          : !currentPrice
+            ? (isFa ? "قیمت اعلام نشده" : "PRICE NOT SET")
+            : variantMismatch
+              ? (isFa ? "تغییر مدل در سبد" : "SWITCH VARIANT")
+              : (isFa ? "افزودن به سبد" : "ADD TO CART")}
       </Button>
     );
   }

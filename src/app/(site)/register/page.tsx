@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { UI } from "@/data";
+import { getSmsAuthConfig } from "@/lib/sms/config";
 import { AuthScreen } from "@/screens/auth-screen";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
@@ -18,6 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default function RegisterPage() {
-  return <AuthScreen mode="register" />;
+export default async function RegisterPage() {
+  const smsConfig = await getSmsAuthConfig();
+  const googleEnabled =
+    Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()) ||
+    process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true";
+
+  return <AuthScreen mode="register" googleEnabled={googleEnabled} smsEnabled={smsConfig.enabled} />;
 }

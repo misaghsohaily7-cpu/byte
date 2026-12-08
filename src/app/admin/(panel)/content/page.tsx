@@ -1,31 +1,26 @@
 import type { Metadata } from "next";
 import { listContentOverview } from "@/lib/repositories/content";
+import { AdminBilingualHeader } from "@/components/admin/admin-ui";
 import { ContentClient } from "./content-client";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin — Content",
+  title: "مرکز محتوا — Admin Content",
   robots: { index: false, follow: false },
 };
 
-/**
- * /admin/content (B1) — publish-state overview across recipes, articles
- * and products. VIEW is open to every panel role (the (panel) layout
- * admits admin/editor/staff); WRITES go through
- * POST /api/admin/content/publish which independently re-checks the live
- * panel role — the layout is UX, the API is the boundary.
- */
 export default async function AdminContentPage() {
   const overview = await listContentOverview();
   return (
-    <div className="space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Content</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          publish state · one-click toggle · auto-revalidated
-        </p>
-      </div>
+    <div className="space-y-4">
+      <AdminBilingualHeader
+        kicker="BYTE · CONTENT HUB"
+        titleFa="مرکز انتشار محتوا"
+        titleEn="Content"
+        subtitleFa="وضعیت انتشار · تغییر سریع · به‌روزرسانی خودکار کش"
+        subtitleEn="publish state · one-click toggle · auto-revalidated"
+      />
       <ContentClient initial={overview} />
     </div>
   );

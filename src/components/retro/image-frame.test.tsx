@@ -53,4 +53,21 @@ describe("D1 — ImageFrame label opt-in", () => {
     expect(html).not.toContain("rounded-base");
     expect(html).not.toMatch(/\bborder-2\b/);
   });
+
+  it("sets eager loading and fetchPriority high on local raster images when priority is true", () => {
+    const html = renderToString(
+      <ImageFrame src="/uploads/hero.webp" alt="hero" aspect="aspect-[4/3]" priority />,
+    );
+    expect(html).toContain('loading="eager"');
+    expect(html).toContain('fetchPriority="high"');
+  });
+
+  it("sets eager loading, fetchPriority high, and sync decoding on external priority images", () => {
+    const html = renderToString(
+      <ImageFrame src="https://images.example.test/hero.webp" alt="hero" priority />,
+    );
+    expect(html).toContain('loading="eager"');
+    expect(html).toContain('fetchPriority="high"');
+    expect(html).toContain('decoding="sync"');
+  });
 });

@@ -7,7 +7,7 @@ import { Surface } from "@/components/ui/surface";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 
 /** Small entry point to collections explicitly assigned to a site placement. */
-export function PlaylistShelf({ slot = "home", verticalId, playlists = [] }: { slot?: "home" | "vertical"; verticalId?: string; playlists?: PublicPlaylistSummary[] }) {
+export function PlaylistShelf({ slot = "home", verticalId, playlists = [] }: { slot?: "home" | "vertical" | "recipes" | "log" | "shop"; verticalId?: string; playlists?: PublicPlaylistSummary[] }) {
   const { isFa } = useLanguage();
   if (playlists.length === 0) return null;
 

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 type HeroTone = "cream" | "surface" | "dim";
 
 const HERO_TONES: Record<HeroTone, string> = {
-  cream: "bg-background",
+  cream: "bg-[color-mix(in_srgb,var(--vertical-primary)_6%,var(--color-cream))]",
   surface: "bg-secondary-background",
   dim: "bg-surface-dim",
 };
@@ -52,11 +52,11 @@ export function PageHero({
                 {kicker}
               </p>
             )}
-            <h1 className="mt-2 font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">
+            <h1 className="mt-2 break-words [overflow-wrap:anywhere] font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-5xl">
               {title}
             </h1>
             {description && (
-              <p className="body-fa-lg measure-lead mt-4 text-ink-soft sm:text-lg">
+              <p className="body-fa-lg measure-lead mt-4 break-words [overflow-wrap:anywhere] text-ink-soft sm:text-lg">
                 {description}
               </p>
             )}

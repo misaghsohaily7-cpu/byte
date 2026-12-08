@@ -10,6 +10,7 @@ import { Surface } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminEmptyState } from "@/components/admin/admin-ui";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 
 export type VerificationRow = {
   id: string;
@@ -34,6 +35,7 @@ const CHECK_VARIANT: Record<string, BadgeProps["variant"]> = {
 
 export function VerificationsClient({ initial }: { initial: VerificationRow[] }) {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [rows, setRows] = useState(initial);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -53,11 +55,17 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
       });
       if (!res.ok) throw new Error(String(res.status));
       setRows((prev) => prev.filter((r) => r.id !== id));
-      toast({ title: action === "verify" ? "Creator verified ✓" : "Verification rejected" });
+      window.dispatchEvent(new Event("byte:approvals-updated"));
+      toast({
+        title:
+          action === "verify"
+            ? text("کریتور تأیید شد ✓", "Creator verified ✓")
+            : text("درخواست رد شد", "Verification rejected"),
+      });
       setRejectId(null);
       setNote("");
     } catch {
-      toast({ title: "Action failed", variant: "destructive" });
+      toast({ title: text("عملیات ناموفق بود", "Action failed"), variant: "destructive" });
     } finally {
       setBusyId(null);
     }
@@ -65,12 +73,12 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
 
   if (rows.length === 0) {
     return (
-      <AdminEmptyState message="No verification requests waiting." />
+      <AdminEmptyState message={text("هیچ درخواست تأیید هویتی در انتظار نیست.", "No verification requests waiting.")} />
     );
   }
 
   return (
-    <div className="space-y-3" data-number-locale="latin">
+    <div className="space-y-3" dir={dir} data-number-locale={isFa ? undefined : "latin"}>
       <AdminListPagination page={safePage} pageSize={pageSize} total={rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
       <ul className="space-y-3">
         {sliceAdminPage(rows, safePage, pageSize).map((r) => (
@@ -81,31 +89,37 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
                   <p className="font-mono text-sm font-bold" dir="ltr">
                     @{r.instagramHandle ?? "—"}
                   </p>
-                  <p className="font-mono text-[11px] text-ink-soft">
+                  <p className="font-body text-xs text-ink-soft">
                     {r.name ?? r.email}
-                    {typeof r.instagramFollowers === "number" ? ` · ${r.instagramFollowers.toLocaleString("en-US")} followers` : ""}
+                    {typeof r.instagramFollowers === "number"
+                      ? isFa
+                        ? ` · ${num(r.instagramFollowers.toLocaleString("en-US"))} دنبال‌کننده`
+                        : ` · ${r.instagramFollowers.toLocaleString("en-US")} followers`
+                      : ""}
                   </p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <Badge
                       variant={CHECK_VARIANT[r.handleCheckResult ?? ""] ?? "muted"}
                       size="xs"
-                      className="font-mono uppercase tracking-widest"
+                      className="font-mono uppercase tracking-wider"
                     >
-                      handle check: {r.handleCheckResult ?? "not_checked"}
+                      {text("بررسی آیدی:", "handle check:")} {r.handleCheckResult ?? "not_checked"}
                     </Badge>
                     {r.handleCheckedAt && (
-                      <span className="font-mono text-[9px] text-ink-soft">{r.handleCheckedAt.slice(0, 10)}</span>
+                      <span dir="ltr" className="font-mono text-[9px] text-ink-soft">{r.handleCheckedAt.slice(0, 10)}</span>
                     )}
                   </div>
                   {r.verificationNote && (
-                    <p className="mt-1 font-mono text-[10px] text-ink-soft">note: {r.verificationNote}</p>
+                    <p className="mt-1 font-body text-xs text-ink-soft">
+                      {text("یادداشت:", "note:")} {r.verificationNote}
+                    </p>
                   )}
                 </div>
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {r.verificationProof && (
-                    <Button variant="outline" size="sm" asChild className="gap-1.5 font-mono text-[10px] uppercase tracking-widest">
+                    <Button variant="outline" size="sm" asChild className="gap-1.5 font-body text-xs font-bold">
                       <a href={r.verificationProof} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden /> View proof
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden /> {text("مشاهده مدرک", "View proof")}
                       </a>
                     </Button>
                   )}
@@ -115,9 +129,10 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
                     size="sm"
                     disabled={busyId === r.id}
                     onClick={() => void act(r.id, "verify")}
-                    className="gap-1.5 font-mono text-[10px] uppercase tracking-widest"
+                    className="gap-1.5 font-body text-xs font-bold"
                   >
-                    {busyId === r.id ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Check className="h-3.5 w-3.5" aria-hidden />} Verify
+                    {busyId === r.id ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Check className="h-3.5 w-3.5" aria-hidden />}{" "}
+                    {text("تأیید", "Verify")}
                   </Button>
                   <Button
                     type="button"
@@ -125,9 +140,9 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
                     size="sm"
                     disabled={busyId === r.id}
                     onClick={() => { setRejectId(rejectId === r.id ? null : r.id); setNote(""); }}
-                    className="gap-1.5 border-brand-deep font-mono text-[10px] uppercase tracking-widest text-brand-deep hover:bg-brand-deep hover:text-surface"
+                    className="gap-1.5 border-brand-deep font-body text-xs font-bold text-brand-deep hover:bg-brand-deep hover:text-surface"
                   >
-                    <X className="h-3.5 w-3.5" aria-hidden /> Reject
+                    <X className="h-3.5 w-3.5" aria-hidden /> {text("رد کردن", "Reject")}
                   </Button>
                 </div>
               </div>
@@ -139,17 +154,17 @@ export function VerificationsClient({ initial }: { initial: VerificationRow[] })
                     onChange={(e) => setNote(e.target.value)}
                     rows={2}
                     maxLength={500}
-                    placeholder="Reason (shown to the creator)…"
-                    className="bg-cream font-mono text-xs"
+                    placeholder={text("دلیل رد درخواست (به کریتور نمایش داده می‌شود)…", "Reason (shown to the creator)…")}
+                    className="bg-cream font-body text-xs"
                   />
                   <Button
                     type="button"
                     size="sm"
                     disabled={busyId === r.id}
                     onClick={() => void act(r.id, "reject", note)}
-                    className="font-mono text-[10px] uppercase tracking-widest"
+                    className="font-body text-xs font-bold"
                   >
-                    Confirm rejection
+                    {text("ثبت رد درخواست", "Confirm rejection")}
                   </Button>
                 </div>
               )}

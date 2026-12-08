@@ -13,9 +13,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Package, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Package, ShoppingBag, Store, Truck } from "lucide-react";
+import { formatToman } from "@/lib/cart-math";
+import { SHOP_SHIPPING_METHODS } from "@/lib/shop-shipping";
+import { isPurchasableProduct } from "@/lib/shop-recommendations";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { setLiveTabTitle } from "@/components/system/tab-title";
+import { useOptionalCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
+import { useToast } from "@/hooks/use-toast";
 import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -28,6 +34,7 @@ import { Surface } from "@/components/ui/surface";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { RelatedToolsSection } from "@/components/retro/related-tools-section";
 import { TagChip } from "@/components/retro/tag-chip";
 import { AddToCart } from "@/components/retro/add-to-cart";
 import { cn } from "@/lib/utils";
@@ -47,9 +54,12 @@ function SpecRow({ label, value }: { label: string; value: string }) {
 export function ProductScreen({ slug }: { slug: string }) {
   const { getProductBySlug, getProductRelatedRecipes, getRelatedProducts, getVertical } = useContent();
   const { t, isFa } = useLanguage();
+  const cart = useOptionalCart();
+  const { toast } = useToast();
   const ui = UI.product as Record<string, string>;
   const shopUi = UI.shop as Record<string, string>;
   const [activeImage, setActiveImage] = useState(0);
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   /* gallery index resets per product — render-time adjustment (AuthScreen
@@ -58,6 +68,7 @@ export function ProductScreen({ slug }: { slug: string }) {
   if (prevSlug !== slug) {
     setPrevSlug(slug);
     setActiveImage(0);
+    setSelectedVariantId(null);
   }
 
   const product = getProductBySlug(slug);
@@ -97,8 +108,23 @@ export function ProductScreen({ slug }: { slug: string }) {
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const name = isFa ? product.name_fa : product.name_en;
   const blurb = isFa ? product.blurb_fa : product.blurb_en;
-  const priceMain = (isFa ? product.price_fa : product.price_en) ?? (isFa ? "قیمت نیازمند بررسی" : "Price needs review");
-  const priceAlt = isFa ? product.price_en : product.price_fa;
+  const variants = product.variants ?? [];
+  const selectedVariant =
+    variants.length > 0
+      ? (variants.find((v) => v.id === selectedVariantId) ??
+        variants.find((v) => v.in_stock) ??
+        variants[0])
+      : null;
+  const effectiveInStock = selectedVariant ? selectedVariant.in_stock : product.in_stock;
+  const effectiveSku = selectedVariant?.sku || product.sku;
+  const priceMain =
+    (selectedVariant
+      ? (isFa ? selectedVariant.price_fa : selectedVariant.price_en)
+      : (isFa ? product.price_fa : product.price_en)) ??
+    (isFa ? "قیمت نیازمند بررسی" : "Price needs review");
+  const priceAlt = selectedVariant
+    ? (isFa ? selectedVariant.price_en : selectedVariant.price_fa)
+    : (isFa ? product.price_en : product.price_fa);
   const why = (isFa ? product.why_chose_fa : product.why_chose_en) ?? null;
   const whyParagraphs = (why ?? "")
     .split(/\n+/)
@@ -157,6 +183,29 @@ export function ProductScreen({ slug }: { slug: string }) {
               </div>
             )}
 
+            <div className="mt-5">
+              {product.partner ? (
+                <Link
+                  href={`/partners/${product.partner.slug}`}
+                  className="inline-flex flex-wrap items-center gap-2 rounded-base border-2 border-brand/50 bg-brand/10 px-3.5 py-2 text-xs font-bold text-brand-deep transition-colors hover:bg-brand/20"
+                >
+                  <Store className="h-4 w-4 shrink-0" aria-hidden />
+                  <span>{isFa ? "فروشنده رسمی همکار:" : "Partner seller:"}</span>
+                  <span className="font-display text-sm text-ink">{product.partner.name}</span>
+                  <BadgeCheck className="h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
+                  <span className="ms-1 inline-flex items-center gap-1 text-[11px] underline-offset-2 hover:underline">
+                    {isFa ? "مشاهده فروشگاه" : "View store"}
+                    <Arrow className="h-3 w-3" aria-hidden />
+                  </span>
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-2 rounded-base border-2 border-border/30 bg-surface px-3.5 py-2 font-body text-xs font-semibold text-ink-soft">
+                  <Store className="h-4 w-4 shrink-0 text-leaf-deep" aria-hidden />
+                  {isFa ? "عرضه رسمی فروشگاه بایت" : "Official BYTE Store"}
+                </span>
+              )}
+            </div>
+
             <p dir="ltr" className="mt-6 font-mono text-[11px] uppercase tracking-widest text-ink-soft/70">
               {product.sku ? `SKU.${product.sku.toUpperCase()}` : `${product.slug.toUpperCase()}.PANTRY`} ·{" "}
               {product.in_stock ? "ON.SHELF" : "RESTOCK.PENDING"}
@@ -172,6 +221,8 @@ export function ProductScreen({ slug }: { slug: string }) {
                   alt={name}
                   label={`${product.slug.toUpperCase()}.${String(activeImage + 1).padStart(2, "0")}`}
                   aspect="aspect-[4/3]"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  priority={activeImage === 0}
                   className="shadow-hard-lg hover-lift-lg"
                 />
                 {gallery.length > 1 && (
@@ -261,14 +312,96 @@ export function ProductScreen({ slug }: { slug: string }) {
               </div>
               <div className="mt-4 space-y-0 border-t border-cream/15 pt-3">
                 <SpecRow
-                  label={t(ui, "stock_aria")}
-                  value={product.in_stock ? t(ui, "stock_in") : t(ui, "stock_out")}
+                  label={isFa ? "فروشنده" : "SELLER"}
+                  value={product.partner?.name ?? (isFa ? "فروشگاه بایت" : "BYTE Store")}
                 />
-                <SpecRow label={t(ui, "sku_label")} value={product.sku ?? "—"} />
+                <SpecRow
+                  label={t(ui, "stock_aria")}
+                  value={effectiveInStock ? t(ui, "stock_in") : t(ui, "stock_out")}
+                />
+                <SpecRow label={t(ui, "sku_label")} value={effectiveSku ?? "—"} />
               </div>
+
+              {variants.length > 0 && (
+                <div className="mt-4 border-t border-cream/15 pt-3">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-mustard">
+                    {isFa ? "انتخاب مدل / وزن" : "SELECT VARIANT"}
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label={isFa ? "انتخاب مدل محصول" : "Select product variant"}
+                    className="mt-2 grid gap-2"
+                  >
+                    {variants.map((variant) => {
+                      const active = selectedVariant?.id === variant.id;
+                      const variantPrice = isFa ? variant.price_fa : variant.price_en;
+                      return (
+                        <button
+                          key={variant.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setSelectedVariantId(variant.id)}
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-base border px-3 py-2 text-start text-xs transition-colors",
+                            active
+                              ? "border-mustard bg-mustard/20 text-cream"
+                              : "border-cream/25 bg-cream/5 text-cream/80 hover:border-cream/50",
+                            !variant.in_stock && "opacity-60",
+                          )}
+                        >
+                          <span className="font-body font-bold">
+                            {isFa ? variant.name_fa : variant.name_en}
+                            {!variant.in_stock && (
+                              <span className="ms-1.5 text-[10px] font-normal text-cream/60">
+                                ({isFa ? "ناموجود" : "Out of stock"})
+                              </span>
+                            )}
+                          </span>
+                          {variantPrice && (
+                            <span dir="ltr" className="shrink-0 font-mono text-[11px] font-bold text-mustard">
+                              {variantPrice}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4 rounded-base border border-cream/20 bg-cream/5 px-3 py-2.5 text-xs text-cream/85">
+                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-mustard">
+                  <Truck className="h-3.5 w-3.5" aria-hidden />
+                  {t(ui, "shipping_kicker")}
+                </p>
+                <p className="mt-1.5 leading-5">
+                  {isFa ? SHOP_SHIPPING_METHODS.pishtaz.nameFa : SHOP_SHIPPING_METHODS.pishtaz.nameEn}:{" "}
+                  <span dir="ltr" className="font-mono font-bold text-cream">
+                    {formatToman(SHOP_SHIPPING_METHODS.pishtaz.defaultFeeToman, isFa)}
+                  </span>
+                  {SHOP_SHIPPING_METHODS.pishtaz.freeOverToman && (
+                    <>
+                      {" · "}
+                      <span>
+                        {t(ui, "shipping_pishtaz_free")}{" "}
+                        <bdi dir="ltr" className="font-mono font-bold text-mustard">
+                          {formatToman(SHOP_SHIPPING_METHODS.pishtaz.freeOverToman, isFa)}
+                        </bdi>
+                      </span>
+                    </>
+                  )}
+                </p>
+                <p className="mt-1 text-cream/70">{t(ui, "shipping_tipax_note")}</p>
+              </div>
+
               {/* P1 — cart add ⇄ stepper (inquire CTA below stays) */}
-              <AddToCart product={product} className="mt-5 w-full" />
-              <Button asChild className="mt-3 w-full text-xs">
+              <AddToCart product={product} variant={selectedVariant} className="mt-5 w-full" />
+              <Button
+                asChild
+                variant="outline"
+                className="mt-3 w-full border-cream/30 bg-transparent text-xs text-cream shadow-none hover:bg-cream hover:text-ink"
+              >
                 <Link
                   href={`/contact?product=${encodeURIComponent(product.slug)}`}
                 >
@@ -282,6 +415,9 @@ export function ProductScreen({ slug }: { slug: string }) {
             </Card>
           </aside>
       </PageSection>
+
+      {/* ---------------- related tools ---------------- */}
+      <RelatedToolsSection toolSlugs={product.related_tool_ids} surface="cream" />
 
       {/* ---------------- related recipes ---------------- */}
       {relatedRecipes.length > 0 && (
@@ -304,16 +440,61 @@ export function ProductScreen({ slug }: { slug: string }) {
       )}
 
       {/* ---------------- related products ---------------- */}
-      {relatedProducts.length > 0 && (
-        <PageSection tone="cream" border="none" ariaLabel={t(ui, "related_products")}>
-          <SectionHeader kicker={ui.related_kicker} title={t(ui, "related_products")} />
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            {relatedProducts.map((p) => (
-              <ProductCard key={p.slug} product={p} />
-            ))}
-          </div>
-        </PageSection>
-      )}
+      {relatedProducts.length > 0 && (() => {
+        const companionProducts = relatedProducts.filter(isPurchasableProduct).slice(0, 2);
+        const bundleProducts =
+          isPurchasableProduct(product) && companionProducts.length > 0
+            ? [product, ...companionProducts]
+            : [];
+        const addBundle = () => {
+          if (!cart || bundleProducts.length === 0) return;
+          for (const item of bundleProducts) {
+            cart.add(item.slug, 1, item.price_toman!);
+          }
+          toast({
+            title: isFa ? "بسته پیشنهادی به سبد خرید اضافه شد" : "Product bundle added to cart",
+            description: isFa
+              ? `${toPersianDigits(String(bundleProducts.length))} محصول با هم به سبد شما افزوده شد.`
+              : `Added ${bundleProducts.length} bundled products to your cart.`,
+          });
+        };
+        return (
+          <PageSection tone="cream" border="none" ariaLabel={t(ui, "related_products")}>
+            <SectionHeader kicker={ui.related_kicker} title={t(ui, "related_products")} />
+            {bundleProducts.length >= 2 && (
+              <Surface variant="flat" className="mb-6 flex flex-wrap items-center justify-between gap-4 bg-surface p-4 sm:p-5">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
+                    BYTE · COMPANION BUNDLE
+                  </p>
+                  <p className="font-display text-base font-bold sm:text-lg">
+                    {isFa ? "خرید یکجا با مکمل‌های پیشنهادی" : "Buy together with companions"}
+                  </p>
+                  <p className="text-xs leading-6 text-ink-soft">
+                    {bundleProducts.map((item) => (isFa ? item.name_fa : item.name_en)).join(" + ")}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="mustard"
+                  size="sm"
+                  disabled={!cart}
+                  onClick={addBundle}
+                  className="shrink-0 gap-2 font-body text-xs font-bold"
+                >
+                  <ShoppingBag className="size-4" aria-hidden />
+                  {isFa ? "افزودن کل بسته به سبد خرید" : "Add bundle to cart"}
+                </Button>
+              </Surface>
+            )}
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {relatedProducts.map((p) => (
+                <ProductCard key={p.slug} product={p} />
+              ))}
+            </div>
+          </PageSection>
+        );
+      })()}
 
       {/* shelf footnote — keeps the mono honesty rail of the listing */}
       <section className="border-t-2 border-border bg-cream">

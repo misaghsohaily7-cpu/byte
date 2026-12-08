@@ -24,11 +24,17 @@ import type { RecipeFamily } from "@/data/types";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { safeExternalUrl } from "@/lib/safe-external-url";
 
-export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
+export function RecipeRichContent({
+  recipe,
+  videoUrlOverride,
+}: {
+  recipe: RecipeFamily;
+  videoUrlOverride?: string | null;
+}) {
   const { isFa } = useLanguage();
   const why = isFa ? recipe.why_works_fa : recipe.why_works_en;
   const safety = isFa ? recipe.safety_fa : recipe.safety_en;
-  const videoUrl = safeExternalUrl(recipe.video_url);
+  const videoUrl = safeExternalUrl(videoUrlOverride ?? recipe.video_url);
   const hasTimes =
     recipe.rest_min != null || videoUrl != null;
 

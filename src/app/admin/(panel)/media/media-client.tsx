@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { AdminEmptyState, AdminErrorCard, AdminLoadingCard, AdminPageHeader } from "@/components/admin/admin-ui";
 import { AdminListPagination } from "@/components/admin/admin-list-pagination";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Surface } from "@/components/ui/surface";
@@ -41,6 +42,7 @@ type MediaRow = {
  */
 export function MediaClient() {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [items, setItems] = useState<MediaRow[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -182,10 +184,10 @@ export function MediaClient() {
   const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
 
   return (
-    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+    <div className="space-y-4" dir={dir} data-number-locale={isFa ? undefined : "latin"}>
       <AdminPageHeader
-        title="Media"
-        subtitle={`${String(total).padStart(2, "0")} assets · driver: ${driver}`}
+        title={text("کتابخانه رسانه", "Media")}
+        subtitle={text(`${num(total)} فایل · درایور: ${driver}`, `${String(total).padStart(2, "0")} assets · driver: ${driver}`)}
         actions={
           <div>
             <input
@@ -195,20 +197,20 @@ export function MediaClient() {
               multiple
               onChange={(e) => void upload(e.target.files)}
               className="hidden"
-              aria-label="upload images"
+              aria-label={text("آپلود تصاویر", "upload images")}
             />
             <Button
               size="sm"
               onClick={() => fileRef.current?.click()}
               disabled={uploading}
-              className="gap-2 font-mono text-[11px] uppercase tracking-wider"
+              className="gap-2 font-body text-xs font-bold"
             >
               {uploading ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
               ) : (
                 <Upload className="h-4 w-4" aria-hidden />
               )}
-              Upload (jpg/png/webp ≤5MB)
+              {text("آپلود تصویر (حداکثر ۵ مگابایت)", "Upload (jpg/png/webp ≤5MB)")}
             </Button>
           </div>
         }
@@ -227,11 +229,11 @@ export function MediaClient() {
       <AdminListPagination page={safePage} pageSize={pageSize} total={total} onPageChange={(p) => { setLoading(true); setPage(p); }} onPageSizeChange={(size) => { setLoading(true); setPage(1); setPageSize(size); }} />
 
       {loading ? (
-        <AdminLoadingCard label="Loading media…" />
+        <AdminLoadingCard label={text("در حال بارگذاری رسانه‌ها…", "Loading media…")} />
       ) : items.length === 0 ? (
         <AdminEmptyState
           icon={<Upload className="mx-auto h-6 w-6 text-ink-soft" aria-hidden />}
-          message="empty — upload the first image"
+          message={text("کتابخانه خالی است — اولین تصویر را آپلود کنید.", "empty — upload the first image")}
         />
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

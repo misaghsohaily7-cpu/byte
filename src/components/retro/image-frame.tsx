@@ -19,6 +19,8 @@ interface ImageFrameProps {
   className?: string;
   aspect?: string; // tailwind aspect class, default 4/3
   sizes?: string;
+  /** Mark LCP hero images eager with high fetchPriority (avoids deprecated Next priority prop). */
+  priority?: boolean;
 }
 
 const DEFAULT_IMAGE_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
@@ -54,6 +56,7 @@ export function ImageFrame({
   className,
   aspect = "aspect-[4/3]",
   sizes = DEFAULT_IMAGE_SIZES,
+  priority = false,
 }: ImageFrameProps) {
   const { width, height } = resolveAspectDimensions(aspect);
   return (
@@ -64,9 +67,27 @@ export function ImageFrame({
             <Package aria-hidden className="h-10 w-10 text-ink-soft/40" />
           </div>
         ) : isOptimizableLocalRaster(src) ? (
-          <Image src={src} alt={alt} width={width} height={height} sizes={sizes} loading="lazy" className="h-full w-full object-cover" />
+          <Image
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            sizes={sizes}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+            className="h-full w-full object-cover"
+          />
         ) : (
-          <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <img
+            src={src}
+            alt={alt}
+            width={width}
+            height={height}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+            decoding={priority ? "sync" : "async"}
+            className="h-full w-full object-cover"
+          />
         )}
       </div>
       {showLabel && label && <span className="sticker absolute top-2 start-2 max-w-[80%] truncate">{label}</span>}

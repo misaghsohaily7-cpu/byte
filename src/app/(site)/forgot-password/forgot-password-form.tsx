@@ -109,7 +109,7 @@ export function ForgotPasswordForm() {
 
         {done ? (
           <div className="space-y-3 rounded-base border-2 border-leaf-deep bg-surface p-6 shadow-hard" role="status">
-            <h1 className="font-mono text-sm font-bold uppercase tracking-widest text-leaf-deep" dir="ltr">
+            <h1 className="font-mono text-sm font-bold uppercase tracking-widest text-leaf-deep" dir={isFa ? "rtl" : "ltr"}>
               {copy.successTitle}
             </h1>
             <p className="text-sm leading-7 text-ink">{copy.success}</p>

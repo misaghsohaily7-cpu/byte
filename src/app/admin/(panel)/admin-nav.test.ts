@@ -1,6 +1,6 @@
 /**
- * Editor navigation is intentionally limited to recipe authoring. Admin
- * registries, moderation, imports and user management stay admin-only.
+ * Editor/Creator navigation is intentionally limited to authoring and playlists.
+ * Admin registries, tools policy, moderation, imports and user management stay admin-only.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -11,26 +11,38 @@ const chrome = readFileSync(
   "utf8",
 );
 
-const EXPECTED_EDITOR_NAV = ["/admin/recipes"];
+const EXPECTED_EDITOR_NAV = ["/creator/panel", "/admin/recipes", "/admin/playlists"];
+
+function sliceEditorNav(): string {
+  const start = chrome.indexOf("const EDITOR_NAV");
+  const end = chrome.indexOf("];", start);
+  return chrome.slice(start, end);
+}
 
 describe("Editor nav — least privilege", () => {
-  it("EDITOR_NAV exposes only the recipe-authoring surface", () => {
+  it("EDITOR_NAV exposes only the unified creator panel and authoring routes", () => {
+    const setSource = sliceEditorNav();
     for (const href of EXPECTED_EDITOR_NAV) {
       expect(chrome, `${href} missing from EDITOR_NAV`).toContain(`"${href}"`);
+      expect(setSource).toContain(`"${href}"`);
     }
-    const setSource = chrome.slice(
-      chrome.indexOf("const EDITOR_NAV"),
-      chrome.indexOf("]);", chrome.indexOf("const EDITOR_NAV")),
-    );
-    expect(setSource.match(/"\/admin\//g)).toHaveLength(1);
+    const hrefMatches = setSource.match(/href:\s*"\/[^"]+"/g) ?? [];
+    expect(hrefMatches).toHaveLength(EXPECTED_EDITOR_NAV.length);
   });
 
-  it("global and moderation surfaces never enter the editor set", () => {
-    const setSource = chrome.slice(
-      chrome.indexOf("const EDITOR_NAV"),
-      chrome.indexOf("]);", chrome.indexOf("const EDITOR_NAV")),
-    );
-    for (const adminOnly of ["/admin/settings", "/admin/users", "/admin/members", "/admin/payments", "/admin/partners", "/admin/comments"]) {
+  it("global, tools, and moderation surfaces never enter the editor set", () => {
+    const setSource = sliceEditorNav();
+    for (const adminOnly of [
+      "/admin/settings",
+      "/admin/assistant",
+      "/admin/tools",
+      "/admin/ads",
+      "/admin/users",
+      "/admin/members",
+      "/admin/payments",
+      "/admin/partners",
+      "/admin/comments",
+    ]) {
       expect(setSource).not.toContain(adminOnly);
     }
   });

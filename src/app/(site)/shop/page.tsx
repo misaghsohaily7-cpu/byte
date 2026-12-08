@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildSiteCatalogSnapshot } from "@/lib/site-content";
 import { ShopScreen } from "@/screens/shop-screen";
+import { PlaylistShelf } from "@/components/retro/playlist-shelf";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata, resolveListingSeoState } from "@/lib/seo/metadata";
 
@@ -43,8 +45,11 @@ export async function generateMetadata({
 }
 
 export default async function ShopPage() {
-  /* published-only — reuse the cached site snapshot already loaded by SiteLayout */
-  const { products } = await buildSiteSnapshot();
+  /* published-only — reuse the cached site catalog snapshot already loaded by SiteLayout */
+  const [{ products }, shopPlaylists] = await Promise.all([
+    buildSiteCatalogSnapshot(),
+    listPublicPlaylists("shop"),
+  ]);
   const ui = UI.shop as Record<string, string>;
 
   const collectionLd = {
@@ -99,6 +104,7 @@ export default async function ShopPage() {
       >
         <ShopScreen />
       </Suspense>
+      <PlaylistShelf slot="shop" playlists={shopPlaylists} />
     </>
   );
 }

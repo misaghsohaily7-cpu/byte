@@ -1,14 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { useOptionalCart } from "@/context/cart-context";
 import { useContent } from "@/data/client";
 import type { RecipeFamily, Variation } from "@/data/types";
-import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { RelatedPlaylistsSection } from "@/components/retro/related-playlists-section";
+import { RelatedToolsSection } from "@/components/retro/related-tools-section";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { suggestArticlesForRecipe, suggestToolsForContext } from "@/lib/content-graph";
+import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
+import { isPurchasableProduct } from "@/lib/shop-recommendations";
+import { toPersianDigits } from "@/lib/design/numbers";
 
 const MAX_CARDS = 3;
 
@@ -45,27 +53,49 @@ function resolvedUnique<T extends { slug: string }>(items: Array<T | undefined>)
 export function RecipeRelatedSections({
   recipe,
   variation,
+  memberPlaylists = [],
 }: {
   recipe: RecipeFamily;
   variation?: Variation;
+  memberPlaylists?: PublicPlaylistSummary[];
 }) {
   const { isFa } = useLanguage();
-  const { getArticleBySlug, getProductBySlug, getRecipeBySlug } = useContent();
-  const arrows = isFa ? ArrowLeft : ArrowRight;
-  const Arrow = arrows;
+  const cart = useOptionalCart();
+  const { toast } = useToast();
+  const content = useContent();
+  const { getProductBySlug, getRecipeBySlug } = content;
+  const allArticles = typeof content.getArticles === "function" ? content.getArticles() : [];
 
-  const tools = uniqueInOrder(variation?.related_tool_ids, recipe.related_tool_ids)
-    .map((slug) => CALCULATORS.find((tool) => tool.slug === slug && tool.status === "live"))
-    .filter((tool): tool is (typeof CALCULATORS)[number] => Boolean(tool));
-  const articles = resolvedUnique(
-    uniqueInOrder(variation?.related_article_ids, recipe.related_article_ids)
-      .map((slug) => getArticleBySlug(slug)),
-  );
+  const articles = allArticles.length > 0
+    ? suggestArticlesForRecipe({ recipe, variation, allArticles, max: MAX_CARDS + 1 })
+    : resolvedUnique(
+        uniqueInOrder(variation?.related_article_ids, recipe.related_article_ids)
+          .map((slug) => content.getArticleBySlug(slug)),
+      );
+  const suggestedToolSlugs = suggestToolsForContext({
+    explicitToolSlugs: variation?.related_tool_ids,
+    fallbackToolSlugs: recipe.related_tool_ids,
+    vertical: recipe.vertical,
+    max: MAX_CARDS,
+  }).map((tool) => tool.slug);
   const products = resolvedUnique(
     uniqueInOrder(variation?.related_product_ids, recipe.related_product_ids)
       .map((slug) => getProductBySlug(slug))
       .filter((product): product is NonNullable<typeof product> => Boolean(product?.published)),
   );
+  const kitProducts = products.filter(isPurchasableProduct);
+  const addAllRecipeGear = () => {
+    if (!cart || kitProducts.length === 0) return;
+    for (const item of kitProducts) {
+      cart.add(item.slug, 1, item.price_toman!);
+    }
+    toast({
+      title: isFa ? "تجهیزات دستور به سبد خرید اضافه شد" : "Recipe gear added to cart",
+      description: isFa
+        ? `${toPersianDigits(String(kitProducts.length))} محصول موجود به سبد خرید شما افزوده شد.`
+        : `Added ${kitProducts.length} in-stock products to your cart.`,
+    });
+  };
   const relatedRecipes = resolvedUnique(
     recipe.related_recipe_ids
       .map((slug) => getRecipeBySlug(slug))
@@ -77,34 +107,12 @@ export function RecipeRelatedSections({
 
   return (
     <>
-      {tools.length > 0 && (
-        <section aria-label={isFa ? "ابزارهای مرتبط" : "Related tools"} className={sectionClass}>
-          <div className={containerClass}>
-            <SectionHeading title={isFa ? "ابزارهای مرتبط" : "Related tools"} isFa={isFa} />
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {tools.slice(0, MAX_CARDS).map((tool) => (
-                <Link
-                  key={tool.slug}
-                  href={`/tools/${tool.slug}`}
-                  className="hover-lift group flex min-h-32 flex-col rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow transition-colors hover:bg-surface-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  <span className="flex items-center justify-between gap-3">
-                    <Wrench className="size-5 text-brand-deep" aria-hidden />
-                    <Arrow className="size-4 text-ink-soft transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
-                  </span>
-                  <span className="mt-3 font-display text-lg font-bold leading-snug">
-                    {isFa ? tool.nameFa : tool.nameEn}
-                  </span>
-                  <span className="mt-1 text-sm leading-6 text-ink-soft">
-                    {isFa ? tool.descFa : tool.descEn}
-                  </span>
-                </Link>
-              ))}
-            </div>
-            {tools.length > MAX_CARDS && <SeeAll href="/tools" isFa={isFa} />}
-          </div>
-        </section>
-      )}
+      <RelatedPlaylistsSection playlists={memberPlaylists} variant="recipe" surface="surface" />
+
+      <RelatedToolsSection
+        toolSlugs={suggestedToolSlugs}
+        surface="cream"
+      />
 
       {articles.length > 0 && (
         <section aria-label={isFa ? "مقاله‌های مرتبط" : "Related articles"} className={sectionClass}>
@@ -122,6 +130,26 @@ export function RecipeRelatedSections({
         <section aria-label={isFa ? "محصولات مرتبط" : "Related products"} className={sectionClass}>
           <div className={containerClass}>
             <SectionHeading title={isFa ? "محصولات مرتبط" : "Related products"} isFa={isFa} />
+            {kitProducts.length >= 2 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-base border-2 border-border bg-surface p-3.5 shadow-hard-xs">
+                <p className="font-body text-xs font-semibold text-ink sm:text-sm">
+                  {isFa
+                    ? `سفارش یکجای تجهیزات این دستور (${toPersianDigits(String(kitProducts.length))} قلم موجود)`
+                    : `Shop all recipe gear (${kitProducts.length} in-stock items)`}
+                </p>
+                <Button
+                  type="button"
+                  variant="mustard"
+                  size="sm"
+                  disabled={!cart}
+                  onClick={addAllRecipeGear}
+                  className="gap-1.5 font-body text-xs font-bold"
+                >
+                  <ShoppingBag className="size-3.5" aria-hidden />
+                  {isFa ? "افزودن همه تجهیزات به سبد" : "Add all recipe gear to cart"}
+                </Button>
+              </div>
+            )}
             <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {products.slice(0, MAX_CARDS).map((product) => <ProductCard key={product.slug} product={product} />)}
             </div>

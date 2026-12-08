@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { UI } from "@/data";
+import { getClubExperience } from "@/lib/club-experience";
 import { listActivePlans } from "@/lib/repositories/members";
 import { ClubScreen } from "@/screens/club-screen";
 import { buildBreadcrumbJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
@@ -22,7 +23,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ClubPage() {
-  const plans = await listActivePlans();
+  const [plans, clubExperience] = await Promise.all([
+    listActivePlans(),
+    getClubExperience(),
+  ]);
   const ui = UI.club as Record<string, string>;
   const purchasable = plans.filter((plan) => plan.canPurchase);
 
@@ -63,7 +67,7 @@ export default async function ClubPage() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schemaLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
-      <ClubScreen plans={plans} />
+      <ClubScreen plans={plans} clubExperience={clubExperience} />
     </>
   );
 }

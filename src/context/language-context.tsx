@@ -96,6 +96,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 }
 
+export function useOptionalLanguage(): LanguageContextValue | null {
+  return useContext(LanguageContext);
+}
+
 export function useLanguage(): LanguageContextValue {
   const ctx = useContext(LanguageContext);
   if (!ctx) {

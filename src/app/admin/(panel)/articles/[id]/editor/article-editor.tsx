@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { PickMediaButton } from "@/components/admin/media-picker";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 import type { AdminArticleFull } from "@/lib/repositories/articles";
 import type { ArticleBlock } from "@/data/types";
 
@@ -72,6 +73,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
     isSample: initial.isSample,
     tagSlugs: initial.tagSlugs,
     relatedRecipeIds: initial.relatedRecipeIds,
+    relatedToolIds: initial.relatedToolIds ?? [],
   });
   const [blocksFa, setBlocksFa] = useState<ArticleBlock[]>(initial.bodyFa);
   const [blocksEn, setBlocksEn] = useState<ArticleBlock[]>(initial.bodyEn);
@@ -115,6 +117,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
       verticalId: base.verticalId,
       tagSlugs: base.tagSlugs,
       relatedRecipeIds: base.relatedRecipeIds,
+      relatedToolIds: base.relatedToolIds,
       publishDate: new Date(base.publishDate).toISOString(),
       isPro: base.accessLevel !== "public",
       accessLevel: base.accessLevel,
@@ -537,6 +540,14 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
                   .map((r) => <SelectItem key={r.id} value={r.slug}>{r.titleFa} — {r.titleEn}</SelectItem>)}
               </SelectContent>
             </Select>
+            <div className="border-t-2 border-line pt-3">
+              <RelatedToolsChecklist
+                value={base.relatedToolIds}
+                onChange={(relatedToolIds) => setBase((b) => ({ ...b, relatedToolIds }))}
+                verticalId={base.verticalId}
+                compact
+              />
+            </div>
             <div className="border-t-2 border-line pt-3">
               <Button size="sm" variant="destructive" onClick={() => setDeleteOpen(true)}>
                 <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete article

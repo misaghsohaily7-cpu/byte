@@ -12,6 +12,7 @@ import { useLanguage } from "@/context/language-context";
 import { useContent } from "@/data/client";
 import type { Product, RecipeFamily } from "@/data/types";
 import { setLiveTabTitle } from "@/components/system/tab-title";
+import { FollowButton } from "@/components/social/follow-button";
 
 type PartnerProfile = {
   name: string;
@@ -32,6 +33,8 @@ export function PartnerProfileScreen({
   products,
   recipes,
   websiteUrl,
+  followerCount = 0,
+  followTargetId,
 }: {
   profile: PartnerProfile;
   storyFa: string | null;
@@ -39,6 +42,8 @@ export function PartnerProfileScreen({
   products: Product[];
   recipes: RecipeFamily[];
   websiteUrl: string | null;
+  followerCount?: number;
+  followTargetId?: string;
 }) {
   const { isFa } = useLanguage();
   const Arrow = isFa ? ArrowRight : ArrowLeft;
@@ -70,6 +75,12 @@ export function PartnerProfileScreen({
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">BYTE · {isFa ? "همکار" : "PARTNER"}</p>
               <h1 dir="auto" className="mt-1 break-words font-display text-3xl font-bold leading-tight sm:text-4xl">{profile.name}</h1>
               <div className="mt-3 flex flex-wrap items-center gap-2">
+                <FollowButton
+                  targetType="partner"
+                  targetId={followTargetId ?? profile.slug}
+                  initialCount={followerCount}
+                  size="sm"
+                />
                 {profile.trusted && <Badge variant="mustard" className="text-xs">{isFa ? "مورداعتماد BYTE" : "BYTE-trusted"}</Badge>}
                 {verticals.map((vertical) => <Badge key={vertical.id} variant="muted" className="text-xs font-semibold normal-case tracking-normal">{isFa ? vertical.name_fa : vertical.name_en}</Badge>)}
                 {websiteUrl && <Button asChild size="sm" variant="outline"><a href={websiteUrl} target="_blank" rel="noopener noreferrer"><Globe className="size-4" aria-hidden />{isFa ? "وب‌سایت" : "Website"}</a></Button>}

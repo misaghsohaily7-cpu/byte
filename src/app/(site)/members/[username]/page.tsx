@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getPublicMemberProfile } from "@/lib/repositories/usernames";
+import { getUserCookLogSummaryByUsername } from "@/lib/repositories/cook-log";
 import { memberProfileHref, normalizeUsername, USERNAME_PATTERN } from "@/lib/username";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -33,7 +34,10 @@ export default async function MemberPage({ params }: { params: Promise<{ usernam
   const { username: raw } = await params;
   const username = normalizeUsername(raw);
   if (!USERNAME_PATTERN.test(username)) notFound();
-  const member = await getMember(username);
+  const [member, cookSummary] = await Promise.all([
+    getMember(username),
+    getUserCookLogSummaryByUsername(username),
+  ]);
   if (!member) notFound();
 
   const person = {
@@ -57,7 +61,7 @@ export default async function MemberPage({ params }: { params: Promise<{ usernam
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(person) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
-      <MemberProfileScreen member={member} />
+      <MemberProfileScreen member={member} cookSummary={cookSummary ?? undefined} />
     </>
   );
 }

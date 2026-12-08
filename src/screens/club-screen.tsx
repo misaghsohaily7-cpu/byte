@@ -11,13 +11,24 @@
  * is fetched client-side (1 query) so the shell stays cacheable.
  */
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Crown, ShieldCheck } from "lucide-react";
+import { Check, ChefHat, ClipboardCheck, Copy, Crown, Flame, Gift, Minus, ShieldCheck, Sparkles, Store, Tag } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
+import { DEFAULT_CLUB_EXPERIENCE, type ClubExperienceConfig } from "@/lib/club-experience";
+import {
+  EMPTY_KITCHEN_ACTIVITY,
+  KITCHEN_ACTIVITY_EVENT,
+  computeKitchenMilestones,
+  loadKitchenActivity,
+  type KitchenActivityState,
+} from "@/lib/kitchen-activity";
 import type { MembershipView, PlanView } from "@/lib/repositories/members";
+import { formatToman } from "@/lib/cart-math";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { PageHero } from "@/components/layout/page-hero";
 import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
@@ -25,6 +36,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +62,7 @@ function intervalMonths(interval: string): number {
 }
 
 export function bestValuePlanId(plans: PlanView[]): string {
-  const priced = plans.filter((plan) => plan.canPurchase && displayPriceToman(plan) !== null);
+  const priced = plans.filter((plan) => plan.canPurchase !== false && displayPriceToman(plan) !== null);
   if (priced.length === 0) return "";
   let best = priced[0];
   let bestPerMonth = displayPriceToman(best)! / intervalMonths(best.interval);
@@ -85,14 +97,186 @@ function uniqueTierPlans(plans: PlanView[], level: "club" | "pro"): PlanView[] {
   return [...byInterval.values()].sort((a, b) => order(a.interval) - order(b.interval) || a.sortOrder - b.sortOrder);
 }
 
-export function ClubScreen({ plans }: { plans: PlanView[] }) {
+export function formatClubFromSlug(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^[a-z0-9][a-z0-9/_-]{0,120}$/i.test(trimmed)) return null;
+  return trimmed;
+}
+
+export function computeYearlySavingsPercent(plans: PlanView[]): number | null {
+  const monthly = plans.find((p) => p.interval === "monthly" && displayPriceToman(p) !== null);
+  const yearly = plans.find((p) => p.interval === "yearly" && displayPriceToman(p) !== null);
+  if (!monthly || !yearly) return null;
+  const monthlyPrice = displayPriceToman(monthly);
+  const yearlyPrice = displayPriceToman(yearly);
+  if (!monthlyPrice || !yearlyPrice || monthlyPrice <= 0) return null;
+  const yearlyPerMonth = yearlyPrice / 12;
+  const pct = Math.round((1 - yearlyPerMonth / monthlyPrice) * 100);
+  return pct >= 5 && pct < 90 ? pct : null;
+}
+
+function ClubFromBanner({
+  initialFromSlug,
+  isFa,
+}: {
+  initialFromSlug?: string | null;
+  isFa: boolean;
+}) {
+  const searchParams = useSearchParams();
+  const slug = formatClubFromSlug(searchParams.get("from") ?? initialFromSlug);
+  if (!slug) return null;
+
+  return (
+    <div className="mb-6">
+      <Surface variant="flat" className="flex flex-wrap items-center justify-between gap-3 bg-surface p-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-base border border-border bg-mustard text-ink-on-accent">
+            <Sparkles className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <p className="font-body text-sm font-bold text-ink">
+              {isFa
+                ? "برای باز کردن دسترسی کامل به محتوای انتخاب‌شده، سطح مناسب را انتخاب کنید."
+                : "Choose the matching tier to unlock full access to the selected content."}
+            </p>
+            <p className="truncate font-mono text-[11px] text-ink-soft" dir="ltr">
+              {slug}
+            </p>
+          </div>
+        </div>
+        <Button asChild size="xs" variant="outline" className="font-body text-xs font-bold">
+          <a href="#membership">{isFa ? "مشاهده پلن‌ها" : "Jump to plans"}</a>
+        </Button>
+      </Surface>
+    </div>
+  );
+}
+
+const COMPARISON_ROWS = [
+  {
+    fa: "دستورها و مقالات عمومی در ۶ دنیا",
+    en: "Public recipes & articles across 6 worlds",
+    free: "check" as const,
+    lab: "check" as const,
+    studio: "check" as const,
+  },
+  {
+    fa: "تایمرهای پخت، حالت اجرا و لیست خرید هوشمند",
+    en: "Cook timers, execution mode & smart shopping list",
+    free: "check" as const,
+    lab: "check" as const,
+    studio: "check" as const,
+  },
+  {
+    fa: "ابزارهای پایه (تبدیل واحد، مقیاس سروینگ، تایمر دم‌آوری)",
+    en: "Core utilities (unit converter, servings, brew timer)",
+    free: "check" as const,
+    lab: "check" as const,
+    studio: "check" as const,
+  },
+  {
+    fa: "نکات تخصصی سرآشپز، یادداشت‌های حرفه‌ای و عیب‌یابی",
+    en: "Chef pro tips, technical notes & troubleshooting guides",
+    free: "minus" as const,
+    lab: "check" as const,
+    studio: "check" as const,
+  },
+  {
+    fa: "محاسبه‌گرهای پیشرفته خمیر، رطوبت، فرمول و تغذیه",
+    en: "Advanced dough, hydration, formula & nutrition calculators",
+    free: "basic" as const,
+    lab: "check" as const,
+    studio: "check" as const,
+  },
+  {
+    fa: "ذخیره فرمول‌های شخصی و دسترسی به مجموعه‌های تخصصی",
+    en: "Personal formula saving & curated lab collections",
+    free: "basic" as const,
+    lab: "check" as const,
+    studio: "check" as const,
+  },
+  {
+    fa: "کارگاه هزینه، نسخه‌بندی فرمول و برگه تولید کارگاهی",
+    en: "Costing workshop, formula versioning & production sheets",
+    free: "minus" as const,
+    lab: "minus" as const,
+    studio: "check" as const,
+  },
+] as const;
+
+const FAQ_ITEMS = [
+  {
+    qFa: "آیا محتوای رایگان بایت حذف یا پولی می‌شود؟",
+    qEn: "Will BYTE’s free content ever be removed or locked?",
+    aFa: "خیر. تمامی دستورها و مقاله‌های عمومی در هر ۶ دنیا، تایمرهای پخت، لیست خرید و ابزارهای پایه همیشه رایگان باقی می‌مانند.",
+    aEn: "No. Public recipes and articles across all 6 worlds, cook mode, shopping lists, and core tools always stay free.",
+  },
+  {
+    qFa: "تفاوت آزمایشگاه بایت (LAB) و استودیو (STUDIO) چیست؟",
+    qEn: "What is the difference between BYTE LAB and BYTE STUDIO?",
+    aFa: "آزمایشگاه برای آشپزها و نانواهای جدی است (نکات تخصصی، عیب‌یابی و ابزارهای پیشرفته). استودیو علاوه بر همه امکانات آزمایشگاه، کارگاه هزینه و برگه تولید کارگاهی را برای تیم‌ها و تولیدکنندگان باز می‌کند.",
+    aEn: "BYTE LAB unlocks advanced calculators, pro tips, and troubleshooting for enthusiasts. BYTE STUDIO adds costing, versioning, and production sheets for commercial kitchens.",
+  },
+  {
+    qFa: "پس از پایان اشتراک چه اتفاقی برای فرمول‌های ذخیره‌شده من می‌افتد؟",
+    qEn: "What happens to my saved formulas if my membership expires?",
+    aFa: "هیچ داده‌ای از حساب شما پاک نمی‌شود؛ فرمول‌ها و علاقه‌مندی‌های ذخیره‌شده همیشه قابل مشاهده و مدیریت هستند.",
+    aEn: "Nothing is deleted from your account. Your saved formulas and favorites remain visible and preserved.",
+  },
+  {
+    qFa: "نحوه پرداخت و فعال‌سازی عضویت چگونه است؟",
+    qEn: "How does checkout and activation work?",
+    aFa: "پس از ورود به حساب کاربری و انتخاب دوره (ماهانه یا سالانه)، پرداخت مستقیماً از طریق درگاه امن متصل‌شده انجام می‌شود و عضویت بلافاصله فعال می‌گردد.",
+    aEn: "Sign in, select your billing period, and complete checkout directly via the configured payment gateway for instant activation.",
+  },
+  {
+    qFa: "آیا امکان تغییر یا ارتقای پلن وجود دارد؟",
+    qEn: "Can I upgrade or renew my plan later?",
+    aFa: "بله، هر زمان می‌توانید از همین صفحه پلن خود را تمدید کنید یا به سطح استودیو ارتقا دهید.",
+    aEn: "Yes, you can renew or upgrade to BYTE STUDIO at any time right from this page.",
+  },
+] as const;
+
+export function ClubScreen({
+  plans,
+  initialFromSlug = null,
+  clubExperience = DEFAULT_CLUB_EXPERIENCE,
+}: {
+  plans: PlanView[];
+  initialFromSlug?: string | null;
+  clubExperience?: ClubExperienceConfig;
+}) {
   const { t, isFa } = useLanguage();
   const ui = UI.club as Record<string, string>;
   const { status, data: session } = useSession();
 
   const [membership, setMembership] = useState<MembershipView | null>(null);
+  const [creatorInviteCode, setCreatorInviteCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [activity, setActivity] = useState<KitchenActivityState>(EMPTY_KITCHEN_ACTIVITY);
+  const [monthlySessions, setMonthlySessions] = useState(4);
+  const [monthlyPantryIdx, setMonthlyPantryIdx] = useState(1);
+  const [refCopied, setRefCopied] = useState(false);
+
+  const milestones = computeKitchenMilestones(activity);
+
+  useEffect(() => {
+    let active = true;
+    const sync = () => {
+      if (active) setActivity(loadKitchenActivity());
+    };
+    const frame = window.requestAnimationFrame(sync);
+    window.addEventListener(KITCHEN_ACTIVITY_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      active = false;
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener(KITCHEN_ACTIVITY_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
 
   useEffect(() => {
     void fetch("/api/club/events", {
@@ -110,9 +294,17 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
       try {
         const res = await fetch("/api/me/membership", { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
-        const data = (await res.json()) as { membership: MembershipView | null };
+        const data = (await res.json()) as {
+          membership: MembershipView | null;
+          creatorInviteCode?: string | null;
+        };
         if (alive) {
           setMembership(data.membership);
+          setCreatorInviteCode(
+            typeof data.creatorInviteCode === "string" && data.creatorInviteCode.trim()
+              ? data.creatorInviteCode.trim()
+              : null,
+          );
           setFailed(false);
         }
       } catch {
@@ -184,10 +376,78 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
             {t(ui, "ben_honest")}
           </AlertDescription>
         </Alert>
+
+        {clubExperience.challenge.enabled && (
+          <Surface variant="raised" className="mt-6 overflow-hidden border-s-4 border-s-brand-deep bg-cream p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="mustard" size="sm" className="gap-1 font-bold">
+                    <Flame className="size-3.5" aria-hidden />
+                    {isFa ? clubExperience.challenge.monthLabelFa : clubExperience.challenge.monthLabelEn}
+                  </Badge>
+                  <Badge variant="outline" size="xs" className="bg-surface font-body font-bold text-ink">
+                    {isFa ? clubExperience.challenge.badgeFa : clubExperience.challenge.badgeEn}
+                  </Badge>
+                  <Badge variant="outline" size="xs" className="gap-1 bg-surface font-body font-semibold text-leaf-deep">
+                    <ChefHat className="size-3" aria-hidden />
+                    {isFa
+                      ? `استریک شما: ${toPersianDigits(String(milestones.currentWeekStreak))} هفته (${toPersianDigits(String(milestones.cookedThisWeek))} پخت این هفته)`
+                      : `Your streak: ${milestones.currentWeekStreak}w (${milestones.cookedThisWeek} this week)`}
+                  </Badge>
+                </div>
+                <h3 className="font-display text-lg font-bold sm:text-xl">
+                  {isFa ? clubExperience.challenge.titleFa : clubExperience.challenge.titleEn}
+                </h3>
+                <p className="max-w-[65ch] text-sm leading-7 text-ink-soft">
+                  {isFa ? clubExperience.challenge.summaryFa : clubExperience.challenge.summaryEn}
+                </p>
+              </div>
+
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button asChild size="sm">
+                  <Link
+                    href={
+                      clubExperience.challenge.targetRecipeSlug
+                        ? `/recipes/${encodeURIComponent(clubExperience.challenge.targetRecipeSlug)}`
+                        : "/recipes"
+                    }
+                  >
+                    {isFa ? "شروع پخت چالش" : "Start challenge recipe"}
+                  </Link>
+                </Button>
+                {clubExperience.challenge.targetToolSlug && (
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/tools/${encodeURIComponent(clubExperience.challenge.targetToolSlug)}`}>
+                      {isFa ? "باز کردن ابزار چالش" : "Open challenge tool"}
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-base border-2 border-dashed border-border/45 bg-surface p-3">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-deep">
+                {isFa ? "چک‌لیست تخصصی LAB برای برنده شدن در چالش" : "BYTE LAB Challenge Insider Note"}
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-xs leading-6 text-ink-soft",
+                  !isMember && "select-none blur-[3px]",
+                )}
+              >
+                {isFa ? clubExperience.challenge.proTipTeaserFa : clubExperience.challenge.proTipTeaserEn}
+              </p>
+            </div>
+          </Surface>
+        )}
       </PageSection>
 
       {/* ---------------- plans ---------------- */}
-      <PageSection id="membership" tone="cream" border="none" reveal className="flex-1">
+      <PageSection id="membership" tone="cream" border="bottom" reveal>
+        <Suspense fallback={null}>
+          <ClubFromBanner initialFromSlug={initialFromSlug} isFa={isFa} />
+        </Suspense>
         <SectionHeader kicker={ui.plans_kicker} title={isFa ? ui.plans_title_fa : ui.plans_title_en} />
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -212,13 +472,272 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
           })}
         </div>
 
-        <Alert className="mt-8 bg-surface-dim shadow-none">
-          <AlertDescription className="w-full text-center text-sm leading-7 text-ink-soft">
-            {isFa
-              ? "قیمت‌ها فرض اولیهٔ آزمون فروش‌اند؛ بعد از ۴ تا ۶ هفته و دست‌کم ۳۰ خرید، با توجه به خرید، استفاده و تمدید بازبینی می‌شوند. فروش LAB و STUDIO تا تکمیل ابزارها و امکانات واقعی، محتوای لازم، قیمت، درگاه و آزمون آمادگی بسته می‌ماند."
-              : "Launch prices are an initial sales hypothesis. We will review them after 4–6 weeks and at least 30 purchases. LAB and STUDIO sales remain closed until their actual tools and features, required content, pricing, payment gateway and readiness checks are complete."}
-          </AlertDescription>
-        </Alert>
+        {!plans.some((plan) => plan.canPurchase) && (
+          <Alert className="mt-8 bg-surface-dim shadow-none">
+            <AlertDescription className="w-full text-center text-sm leading-7 text-ink-soft">
+              {isFa
+                ? "عضویت آزمایشگاه و استودیو به‌زودی هم‌زمان با فعال‌شدن درگاه پرداخت باز می‌شود. تا آن زمان تمام محتوا و ابزارهای عمومی بایت رایگان در دسترس شماست."
+                : "LAB and STUDIO memberships will open as soon as payment checkout goes live. Until then, all public BYTE recipes and tools remain free to explore."}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {/* Interactive Value Calculator + STUDIO Preview + Referral */}
+        <div className="mt-8 grid gap-5 lg:grid-cols-2">
+          <Surface variant="raised" className="flex flex-col justify-between gap-4 bg-surface p-5 sm:p-6">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
+                BYTE · VALUE CALC
+              </p>
+              <h3 className="mt-1 font-display text-lg font-bold">
+                {isFa ? "حسابگر سریع صرفه‌جویی ماهانه با کلاب" : "Monthly Club Savings Estimator"}
+              </h3>
+              <p className="mt-1 text-xs leading-6 text-ink-soft">
+                {isFa
+                  ? `با جلوگیری از خطاهای پخت، کاهش خرید بیرون و تخفیف ${toPersianDigits(String(clubExperience.perks.shopDiscountPct))}٪ فروشگاه برای اعضا:`
+                  : `Combine home-kitchen savings with ${clubExperience.perks.shopDiscountPct}% member pantry perks:`}
+              </p>
+
+              <div className="mt-4 space-y-3">
+                <label className="block space-y-1">
+                  <span className="flex justify-between font-body text-xs font-bold">
+                    <span>{isFa ? "نوبت پخت یا دم‌آوری در ماه:" : "Monthly recipes & brews:"}</span>
+                    <span dir="ltr" className="font-mono text-brand-deep">
+                      {isFa ? toPersianDigits(String(monthlySessions)) : monthlySessions}
+                    </span>
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={20}
+                    value={monthlySessions}
+                    onChange={(e) => setMonthlySessions(Number(e.target.value))}
+                    className="w-full accent-[var(--color-brand-deep)]"
+                  />
+                </label>
+
+                <div className="space-y-1.5">
+                  <span className="block font-body text-xs font-bold">
+                    {isFa ? "خرید ماهانه تجهیزات و مواد از قفسه:" : "Monthly pantry & gear spend:"}
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[0, 1_500_000, 3_000_000].map((amount, idx) => (
+                      <Button
+                        key={amount}
+                        type="button"
+                        size="xs"
+                        variant={monthlyPantryIdx === idx ? "mustard" : "outline"}
+                        onClick={() => setMonthlyPantryIdx(idx)}
+                        className="font-body text-xs font-bold"
+                      >
+                        {amount === 0
+                          ? isFa ? "بدون خرید" : "None"
+                          : formatToman(BigInt(amount), isFa)}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-base border-2 border-border bg-cream p-3.5">
+              <p className="font-body text-xs text-ink-soft">
+                {isFa ? "برآورد ارزش و صرفه‌جویی ماهانه شما:" : "Estimated monthly value:"}
+              </p>
+              <p className="mt-1 font-display text-2xl font-bold text-leaf-deep">
+                {formatToman(
+                  BigInt(
+                    monthlySessions * 45_000 +
+                      Math.round(([0, 1_500_000, 3_000_000][monthlyPantryIdx] ?? 0) * (clubExperience.perks.shopDiscountPct / 100)),
+                  ),
+                  isFa,
+                )}
+              </p>
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-ink-soft">
+                <Store className="size-3.5 text-brand-deep" aria-hidden />
+                {isFa
+                  ? `تخفیف ${toPersianDigits(String(clubExperience.perks.shopDiscountPct))}٪ فروشگاه + ارسال رایگان اعضا از ${formatToman(BigInt(clubExperience.perks.clubFreeShippingToman), true)}`
+                  : `${clubExperience.perks.shopDiscountPct}% member shop discount + free shipping from ${formatToman(BigInt(clubExperience.perks.clubFreeShippingToman), false)}`}
+              </p>
+            </div>
+          </Surface>
+
+          <div className="flex flex-col gap-5">
+            {clubExperience.studioShowcase.enabled && (
+              <Surface variant="raised" className="bg-ink p-5 text-cream sm:p-6">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-mustard">
+                      BYTE STUDIO · WORKSHOP PREVIEW
+                    </p>
+                    <h3 className="mt-1 font-display text-base font-bold text-cream sm:text-lg">
+                      {isFa ? clubExperience.studioShowcase.headlineFa : clubExperience.studioShowcase.headlineEn}
+                    </h3>
+                  </div>
+                  <ClipboardCheck className="size-5 shrink-0 text-mustard" aria-hidden />
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-base border border-cream/20 bg-cream/5 p-3 font-mono text-xs">
+                  <div>
+                    <span className="block text-[9px] text-cream/60">{isFa ? "وزن کل بچ" : "BATCH WEIGHT"}</span>
+                    <strong className="text-mustard">۱۲٫۴ kg</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[9px] text-cream/60">{isFa ? "هزینه هر چانه" : "UNIT COST"}</span>
+                    <strong className="text-cream">۳۸٬۵۰۰ T</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[9px] text-cream/60">{isFa ? "حاشیه سود" : "MARGIN"}</span>
+                    <strong className="text-leaf">۴۲٪</strong>
+                  </div>
+                </div>
+
+                <Button asChild size="sm" variant="mustard" className="mt-4 text-xs">
+                  <Link href="/tools/production">
+                    {isFa ? "مشاهده کارگاه تولید (STUDIO)" : "Open Production Workshop"}
+                  </Link>
+                </Button>
+              </Surface>
+            )}
+
+            <Surface variant="raised" className="flex flex-1 flex-col justify-between bg-surface p-5">
+              <div>
+                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-brand-deep">
+                  <Gift className="size-3.5" aria-hidden />
+                  {creatorInviteCode
+                    ? (isFa ? "لینک دعوت کریتور تأییدشده" : "VERIFIED CREATOR INVITE")
+                    : (isFa ? "برنامه کریتورهای بایت" : "BYTE CREATOR PROGRAM")}
+                </p>
+                <p className="mt-1.5 text-sm font-bold text-ink">
+                  {creatorInviteCode
+                    ? (isFa
+                        ? "لینک اختصاصی دعوت کریتور خود را با همراهانتان به اشتراک بگذارید."
+                        : "Share your verified creator invite link with your kitchen community.")
+                    : (isFa
+                        ? "دستورهای خود را در بایت منتشر کنید، نشان کریتور تأییدشده بگیرید و لینک دعوت اختصاصی داشته باشید."
+                        : "Publish recipes on BYTE, unlock verified creator status, and get your own referral invite link.")}
+                </p>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {creatorInviteCode ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const base = typeof window !== "undefined" ? window.location.origin : "https://byte.food";
+                      const link = `${base}/join?ref=${encodeURIComponent(creatorInviteCode)}`;
+                      if (navigator.clipboard?.writeText) {
+                        void navigator.clipboard.writeText(link).then(() => {
+                          setRefCopied(true);
+                          window.setTimeout(() => setRefCopied(false), 2500);
+                        });
+                      }
+                    }}
+                    className="gap-1.5 font-body text-xs font-bold"
+                  >
+                    <Copy className="size-3.5" aria-hidden />
+                    {refCopied
+                      ? isFa ? "لینک دعوت کپی شد ✓" : "Invite link copied ✓"
+                      : isFa ? "کپی لینک دعوت اختصاصی" : "Copy creator invite link"}
+                  </Button>
+                ) : (
+                  <Button asChild size="sm" variant="outline" className="gap-1.5 font-body text-xs font-bold">
+                    <Link href="/creator">
+                      {isFa ? "مشاهده برنامه کریتورها" : "Explore Creator Program"}
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </Surface>
+          </div>
+        </div>
+      </PageSection>
+
+      {/* ---------------- comparison matrix ---------------- */}
+      <PageSection tone="dim" border="bottom" ariaLabel={isFa ? "مقایسه سطح‌های عضویت" : "Compare membership tiers"}>
+        <SectionHeader
+          kicker="BYTE · COMPARE"
+          title={isFa ? "مقایسه کامل امکانات سطح‌ها" : "Compare tiers side by side"}
+          className="mb-6"
+        />
+        <div className="overflow-x-auto rounded-base border-2 border-border bg-surface shadow-hard-sm">
+          <table className="w-full min-w-[600px] border-collapse text-start text-sm">
+            <thead>
+              <tr className="border-b-2 border-border bg-surface-dim">
+                <th scope="col" className="p-4 text-start font-display font-bold">
+                  {isFa ? "امکانات و دسترسی" : "Feature"}
+                </th>
+                <th scope="col" className="w-32 p-4 text-center font-display font-bold text-leaf-deep">
+                  {isFa ? "بایت (رایگان)" : "BYTE Free"}
+                </th>
+                <th scope="col" className="w-36 p-4 text-center font-display font-bold text-brand-deep">
+                  {isFa ? "آزمایشگاه (LAB)" : "BYTE LAB"}
+                </th>
+                <th scope="col" className="w-36 p-4 text-center font-display font-bold text-ink">
+                  {isFa ? "استودیو (STUDIO)" : "BYTE STUDIO"}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {COMPARISON_ROWS.map((row) => (
+                <tr key={row.en} className="transition-colors hover:bg-cream/60">
+                  <th scope="row" className="p-4 text-start font-body text-sm font-medium text-ink">
+                    {isFa ? row.fa : row.en}
+                  </th>
+                  {(["free", "lab", "studio"] as const).map((tierKey) => {
+                    const cell = row[tierKey];
+                    return (
+                      <td key={tierKey} className="p-4 text-center">
+                        {cell === "check" ? (
+                          <span className="inline-flex items-center justify-center text-leaf-deep" aria-label={isFa ? "دارد" : "Included"}>
+                            <Check className="size-4 stroke-[2.5]" aria-hidden />
+                          </span>
+                        ) : cell === "minus" ? (
+                          <span className="inline-flex items-center justify-center text-ink-soft" aria-label={isFa ? "ندارد" : "Not included"}>
+                            <Minus className="size-4" aria-hidden />
+                          </span>
+                        ) : (
+                          <span className="rounded-base border border-border/50 bg-cream px-2 py-0.5 font-body text-xs font-semibold text-ink-soft">
+                            {isFa ? "پایه" : "Basic"}
+                          </span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </PageSection>
+
+      {/* ---------------- FAQ ---------------- */}
+      <PageSection tone="cream" border="none" className="flex-1" ariaLabel={isFa ? "پرسش‌های متداول عضویت" : "Membership FAQ"}>
+        <SectionHeader
+          kicker="BYTE · FAQ"
+          title={isFa ? "پرسش‌های متداول درباره عضویت" : "Frequently asked questions"}
+          className="mb-6"
+        />
+        <div className="space-y-3">
+          {FAQ_ITEMS.map((item) => (
+            <details
+              key={item.qEn}
+              className="group rounded-base border-2 border-border bg-surface p-4 shadow-hard-xs"
+            >
+              <summary className="cursor-pointer list-none font-display text-base font-bold leading-snug text-ink">
+                <span className="flex items-center justify-between gap-3">
+                  <span>{isFa ? item.qFa : item.qEn}</span>
+                  <span aria-hidden className="font-mono text-xs text-brand-deep group-open:hidden">+</span>
+                  <span aria-hidden className="hidden font-mono text-xs text-brand-deep group-open:inline">−</span>
+                </span>
+              </summary>
+              <p className="mt-3 border-t border-line pt-3 text-sm leading-7 text-ink-soft">
+                {isFa ? item.aFa : item.aEn}
+              </p>
+            </details>
+          ))}
+        </div>
       </PageSection>
     </div>
   );
@@ -265,6 +784,9 @@ function PlanTierCard({ plans, isFa, ui, bestValueId, isMember, loading, failed,
   const [selectedId, setSelectedId] = useState(preferred.id);
   const plan = plans.find((item) => item.id === selectedId) ?? preferred;
   const priceToman = displayPriceToman(plan);
+  const savingsPct = computeYearlySavingsPercent(plans);
+  const monthlyEquivalent =
+    plan.interval === "yearly" && priceToman !== null ? Math.round(priceToman / 12) : null;
   const best = plan.id === bestValueId;
   const isStudio = plan.accessLevel === "pro";
   return (
@@ -275,13 +797,37 @@ function PlanTierCard({ plans, isFa, ui, bestValueId, isMember, loading, failed,
       {(isFa ? plan.descriptionFa : plan.descriptionEn) && <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? plan.descriptionFa : plan.descriptionEn}</p>}
       {(isFa ? plan.badgeFa : plan.badgeEn) && <Badge variant="mustard" size="sm" dir={isFa ? "rtl" : "ltr"} className="mt-3 w-fit font-bold">{isFa ? plan.badgeFa : plan.badgeEn}</Badge>}
       <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label={isFa ? "دورهٔ عضویت" : "Membership period"}>
-        {plans.map((option) => <Button key={option.id} type="button" size="sm" variant={option.id === plan.id ? "mustard" : "outline"} aria-pressed={option.id === plan.id} onClick={() => setSelectedId(option.id)} className="min-h-11 text-[10px] sm:min-h-[38px]">{option.interval === "yearly" ? (isFa ? "۳۶۵ روز" : "365 days") : (isFa ? "۳۰ روز" : "30 days")}</Button>)}
+        {plans.map((option) => (
+          <Button
+            key={option.id}
+            type="button"
+            size="sm"
+            variant={option.id === plan.id ? "mustard" : "outline"}
+            aria-pressed={option.id === plan.id}
+            onClick={() => setSelectedId(option.id)}
+            className="min-h-11 gap-1.5 text-[10px] sm:min-h-[38px]"
+          >
+            <span>{option.interval === "yearly" ? (isFa ? "۳۶۵ روز" : "365 days") : (isFa ? "۳۰ روز" : "30 days")}</span>
+            {option.interval === "yearly" && savingsPct !== null && (
+              <span className="rounded-base border border-border bg-leaf px-1.5 py-0.5 font-body text-[9px] font-bold text-ink">
+                {isFa ? `صرفه‌جویی ${toPersianDigits(String(savingsPct))}٪` : `Save ${savingsPct}%`}
+              </span>
+            )}
+          </Button>
+        ))}
       </div>
       <p dir={isFa ? "rtl" : "ltr"} className="mt-4 font-mono text-2xl font-bold tracking-tight">
         {priceToman === null
           ? (isFa ? "قیمت اعلام نشده" : "Price not announced")
           : <>{priceToman.toLocaleString(isFa ? "fa-IR" : "en-US")}<span className="ms-1.5 text-xs text-ink-soft">{isFa ? "تومان" : "Toman"}</span><span className="ms-1 text-xs font-bold uppercase text-brand-deep">{intervalSuffix(plan.interval, isFa, ui)}</span></>}
       </p>
+      {monthlyEquivalent !== null && (
+        <p className="mt-1 font-body text-xs font-semibold text-leaf-deep">
+          {isFa
+            ? `معادل ماهانه ${monthlyEquivalent.toLocaleString("fa-IR")} تومان`
+            : `~${monthlyEquivalent.toLocaleString("en-US")} Toman / mo`}
+        </p>
+      )}
       <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">{(isFa ? plan.featuresFa : plan.featuresEn).map((feature, i) => <li key={i} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-brand" /><span className="text-start">{feature}</span></li>)}</ul>
       <div className="mt-6 border-t-2 border-line pt-4"><PlanCta best={best} isMember={isMember} loading={loading} failed={failed} plan={plan} isFa={isFa} ui={ui} authed={authed} /></div>
     </Card>
@@ -310,6 +856,16 @@ function PlanCta({
 }) {
   const [starting, setStarting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [couponChecking, setCouponChecking] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountToman: number;
+    labelFa: string;
+    labelEn: string;
+  } | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const planPriceToman = displayPriceToman(plan);
   if (!plan.canPurchase) {
     const closedText = plan.saleBlockReason === "sales_closed_by_admin"
       ? (isFa ? "فروش فعلاً توسط مدیر بسته است." : "Sales are currently closed by the administrator.")
@@ -336,12 +892,94 @@ function PlanCta({
     );
   }
   return (
-    <div>
+    <div className="space-y-2.5">
       {isMember && (
-        <p className="mb-3 flex items-center gap-2 font-mono text-[10px] font-bold text-leaf-deep">
+        <p className="mb-1 flex items-center gap-2 font-mono text-[10px] font-bold text-leaf-deep">
           <Crown className="h-3.5 w-3.5" aria-hidden />
           {isFa ? ui.badge_member_fa : ui.badge_member_en}
         </p>
+      )}
+      {planPriceToman !== null && (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5">
+            <Input
+              dir="ltr"
+              value={couponInput}
+              onChange={(e) => {
+                setCouponInput(e.target.value.toUpperCase());
+                setCouponError("");
+              }}
+              placeholder={isFa ? "کد تخفیف (اختیاری)" : "Promo code (optional)"}
+              className="h-8 bg-surface font-mono text-xs"
+            />
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              disabled={couponChecking || !couponInput.trim()}
+              onClick={async () => {
+                const code = couponInput.trim();
+                if (!code) return;
+                setCouponChecking(true);
+                setCouponError("");
+                try {
+                  const res = await fetch("/api/coupons/validate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ code, scope: "club", subtotalToman: planPriceToman }),
+                  });
+                  const payload = (await res.json().catch(() => ({}))) as {
+                    valid?: boolean;
+                    code?: string;
+                    discountToman?: string;
+                    labelFa?: string;
+                    labelEn?: string;
+                    reason?: string;
+                  };
+                  if (!res.ok || !payload.valid) {
+                    setAppliedCoupon(null);
+                    setCouponError(
+                      isFa ? "کد تخفیف معتبر نیست یا منقضی شده است." : "Coupon is invalid or expired.",
+                    );
+                    return;
+                  }
+                  setAppliedCoupon({
+                    code: payload.code || code.toUpperCase(),
+                    discountToman: Number(payload.discountToman || "0"),
+                    labelFa: payload.labelFa || "",
+                    labelEn: payload.labelEn || "",
+                  });
+                } catch {
+                  setCouponError(isFa ? "بررسی کد تخفیف ناموفق بود." : "Could not validate coupon.");
+                } finally {
+                  setCouponChecking(false);
+                }
+              }}
+              className="h-8 shrink-0 gap-1 text-[10px]"
+            >
+              <Tag className="size-3" aria-hidden />
+              {couponChecking ? (isFa ? "…" : "…") : (isFa ? "اعمال" : "Apply")}
+            </Button>
+          </div>
+          {appliedCoupon && (
+            <div className="flex items-center justify-between gap-2 rounded-base border border-leaf-deep/40 bg-leaf/15 px-2.5 py-1 text-[11px] font-bold text-leaf-deep">
+              <span>
+                {appliedCoupon.code}: −{formatToman(BigInt(appliedCoupon.discountToman), isFa)}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAppliedCoupon(null);
+                  setCouponInput("");
+                }}
+                className="underline hover:text-ink"
+              >
+                {isFa ? "حذف" : "Remove"}
+              </button>
+            </div>
+          )}
+          {couponError && <p className="text-[11px] font-semibold text-brand-deep">{couponError}</p>}
+        </div>
       )}
       <Button
         type="button"
@@ -355,7 +993,10 @@ function PlanCta({
             const response = await fetch("/api/payments", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ planId: plan.id }),
+              body: JSON.stringify({
+                planId: plan.id,
+                ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
+              }),
             });
             const payload = await response.json().catch(() => ({})) as { redirectUrl?: string; error?: string; orderRef?: string };
             if (payload.error === "payment_status_unknown") {
@@ -368,9 +1009,13 @@ function PlanCta({
             window.location.assign(payload.redirectUrl);
           } catch (error) {
             const code = error instanceof Error ? error.message : "checkout_failed";
-            setCheckoutError(code === "payment_unavailable"
-              ? (isFa ? "پرداخت آنلاین هنوز فعال نشده است." : "Online checkout is not enabled yet.")
-              : (isFa ? "شروع پرداخت انجام نشد؛ دوباره تلاش کنید." : "Could not start checkout. Please retry."));
+            setCheckoutError(
+              code === "payment_unavailable"
+                ? (isFa ? "پرداخت آنلاین هنوز فعال نشده است." : "Online checkout is not enabled yet.")
+                : code === "invalid_coupon"
+                  ? (isFa ? "کد تخفیف واردشده معتبر نیست." : "The applied coupon code is no longer valid.")
+                  : (isFa ? "شروع پرداخت انجام نشد؛ دوباره تلاش کنید." : "Could not start checkout. Please retry."),
+            );
           } finally {
             setStarting(false);
           }

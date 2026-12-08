@@ -3,11 +3,13 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 
 import type { RecipeFamily } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildSiteCatalogSnapshot } from "@/lib/site-content";
 import { findUserByInstagramHandle } from "@/lib/repositories/users";
 import { getPublishedRecipesByAuthor } from "@/lib/repositories/recipes";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { getReferralTier } from "@/lib/repositories/referrals";
+import { listPublicPlaylistsByCreator } from "@/lib/repositories/playlists";
+import { getFollowerCount } from "@/lib/repositories/follows";
 import { buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { dataVertical } from "@/lib/vertical-colors";
 import { ViewTracker } from "@/components/analytics/view-tracker";
@@ -49,11 +51,13 @@ export default async function CreatorPage({
   const creator = await readCreator(handle);
   if (!creator) notFound();
 
-  const [rows, snapshot, fullIndex, tier] = await Promise.all([
+  const [rows, snapshot, fullIndex, tier, playlists, followerCount] = await Promise.all([
     getPublishedRecipesByAuthor(creator.id),
-    buildSiteSnapshot(),
+    buildSiteCatalogSnapshot(),
     getRecipeNutritionIndex(),
     getReferralTier(creator.id),
+    listPublicPlaylistsByCreator(creator.id),
+    getFollowerCount("creator", creator.id),
   ]);
   const allRecipes = snapshot.recipes;
   const verticals = snapshot.verticals;
@@ -125,6 +129,8 @@ export default async function CreatorPage({
         recipes={recipes}
         nutritionIndex={nutritionIndex}
         tier={tier}
+        playlists={playlists}
+        followerCount={followerCount}
       />
     </div>
   );

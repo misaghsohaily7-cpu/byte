@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { canAcceptPayments } from "@/lib/payments";
 import { MockConsoleScreen } from "@/screens/mock-console-screen";
 
 /**
@@ -16,5 +18,8 @@ export const metadata: Metadata = {
 };
 
 export default function MockPaymentNewPage() {
+  if (process.env.NODE_ENV === "production" || !canAcceptPayments()) {
+    notFound();
+  }
   return <MockConsoleScreen />;
 }

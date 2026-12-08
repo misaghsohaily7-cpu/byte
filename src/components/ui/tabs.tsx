@@ -26,7 +26,7 @@ function TabsList({
     <TabsPrimitive.List
       data-slot="tabs-list"
       className={cn(
-        "inline-flex h-12 w-fit items-center justify-center gap-1 rounded-base border-2 border-border bg-secondary-background p-1 text-foreground shadow-shadow",
+        "inline-flex h-auto min-h-12 w-fit max-w-full items-center justify-center gap-1 rounded-base border-2 border-border bg-secondary-background p-1 text-foreground shadow-shadow",
         className
       )}
       {...props}
@@ -42,7 +42,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "inline-flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-base border-2 border-transparent bg-transparent px-3 py-1.5 font-mono text-xs font-heading uppercase tracking-wider whitespace-nowrap text-foreground shadow-none transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-border data-[state=active]:bg-main data-[state=active]:text-main-foreground data-[state=active]:shadow-hard-xs [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "inline-flex h-auto min-h-full max-w-full flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-base border-2 border-transparent bg-transparent px-3 py-1.5 font-mono text-xs font-heading uppercase tracking-wider whitespace-normal break-words text-center leading-snug text-foreground shadow-none transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-border data-[state=active]:bg-main data-[state=active]:text-main-foreground data-[state=active]:shadow-hard-xs [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}
@@ -123,7 +123,7 @@ function SegmentedTabs<T extends string>({
             value={opt.value}
             dir={opt.dir}
             className={cn(
-              "min-h-10 flex-1 rounded-base border-2 border-transparent bg-transparent px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider shadow-none hover:bg-surface-dim data-[state=active]:border-border data-[state=active]:shadow-hard-xs sm:min-h-9",
+              "min-h-10 min-w-0 flex-1 whitespace-normal break-words text-center leading-snug rounded-base border-2 border-transparent bg-transparent px-2.5 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider shadow-none hover:bg-surface-dim data-[state=active]:border-border data-[state=active]:shadow-hard-xs sm:min-h-9",
               activeToneClass,
               triggerClassName,
             )}

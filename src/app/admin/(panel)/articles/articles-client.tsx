@@ -32,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import {
   AdminEmptyState,
   AdminFilterBar,
@@ -71,12 +72,13 @@ function ArticleRowActions({
   onVisibility: (article: ListItem) => void;
   onDelete: (article: ListItem) => void;
 }) {
+  const { text } = useAdminLang();
   return (
     <div className={mobile ? "grid w-full grid-cols-3 gap-2" : "flex items-center justify-end gap-1.5"}>
       <Button asChild variant="outline" size={mobile ? "sm" : "icon-sm"}>
-        <Link href={`/admin/articles/${article.slug}/edit`} aria-label={`Edit ${article.titleEn}`} title="Edit">
+        <Link href={`/admin/articles/${article.slug}/edit`} aria-label={`${text("ویرایش", "Edit")} ${article.titleEn}`} title={text("ویرایش", "Edit")}>
           <Pencil aria-hidden />
-          {mobile && <span>Edit</span>}
+          {mobile && <span>{text("ویرایش", "Edit")}</span>}
         </Link>
       </Button>
       <Button
@@ -85,8 +87,8 @@ function ArticleRowActions({
         size={mobile ? "sm" : "icon-sm"}
         disabled={disabled}
         onClick={() => onVisibility(article)}
-        aria-label={`${article.published ? "Hide" : "Publish"} ${article.titleEn}`}
-        title={article.published ? "Hide" : "Publish"}
+        aria-label={`${article.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")} ${article.titleEn}`}
+        title={article.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")}
       >
         {busy ? (
           <LoaderCircle className="animate-spin" aria-hidden />
@@ -95,7 +97,7 @@ function ArticleRowActions({
         ) : (
           <Eye aria-hidden />
         )}
-        {mobile && <span>{article.published ? "Hide" : "Publish"}</span>}
+        {mobile && <span>{article.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")}</span>}
       </Button>
       <Button
         type="button"
@@ -103,11 +105,11 @@ function ArticleRowActions({
         size={mobile ? "sm" : "icon-sm"}
         disabled={disabled}
         onClick={() => onDelete(article)}
-        aria-label={`Delete ${article.titleEn}`}
-        title="Delete"
+        aria-label={`${text("حذف", "Delete")} ${article.titleEn}`}
+        title={text("حذف", "Delete")}
       >
         <Trash2 aria-hidden />
-        {mobile && <span>Delete</span>}
+        {mobile && <span>{text("حذف", "Delete")}</span>}
       </Button>
     </div>
   );
@@ -115,6 +117,7 @@ function ArticleRowActions({
 
 export function ArticlesClient({ initial }: { initial: { items: ListItem[]; total: number } }) {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [page, setPage] = useState(1);
@@ -235,14 +238,14 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4" dir={dir}>
       <AdminPageHeader
-        title="Articles"
-        subtitle={`${String(total).padStart(2, "0")} pieces · the LOG archive`}
+        title={text("مقاله‌ها", "Articles")}
+        subtitle={text(`${num(total)} مقاله · آرشیو بلاگ`, `${String(total).padStart(2, "0")} pieces · the LOG archive`)}
         actions={
           <Button asChild size="sm">
             <Link href="/admin/articles/new">
-              <Plus aria-hidden /> New article
+              <Plus aria-hidden /> {text("مقاله جدید", "New article")}
             </Link>
           </Button>
         }
@@ -258,19 +261,19 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
               setPage(1);
               setQuery(e.target.value);
             }}
-            placeholder="Search title fa/en or slug…"
-            aria-label="Search articles"
-            className="h-10 ps-9 font-mono text-sm"
+            placeholder={text("جستجوی عنوان یا اسلاگ مقاله…", "Search title fa/en or slug…")}
+            aria-label={text("جستجوی مقاله‌ها", "Search articles")}
+            className="h-10 ps-9 font-body text-sm"
           />
         </div>
         <Select value={vertical} onValueChange={(v) => { setPage(1); setVertical(v); }}>
-          <SelectTrigger aria-label="Filter by vertical" size="sm" className="h-10 w-full font-mono text-[11px] font-bold uppercase sm:w-44">
+          <SelectTrigger aria-label={text("فیلتر دنیا", "Filter by vertical")} size="sm" className="h-10 w-full font-body text-xs font-bold sm:w-44">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="font-mono text-xs">
-            <SelectItem value="all">ALL WORLDS</SelectItem>
+          <SelectContent className="font-body text-xs">
+            <SelectItem value="all">{text("همه دنیاها", "ALL WORLDS")}</SelectItem>
             {verticals.map((v) => (
-              <SelectItem key={v.id} value={v.id}>{v.nameEn.toUpperCase()}</SelectItem>
+              <SelectItem key={v.id} value={v.id}>{isFa ? v.nameFa : v.nameEn.toUpperCase()}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -281,7 +284,7 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
       <ul className="space-y-2 md:hidden" data-mobile-article-cards>
         {items.length === 0 && !loading && (
           <li>
-            <AdminEmptyState icon={<Newspaper className="size-6" aria-hidden />} message="No articles match." />
+            <AdminEmptyState icon={<Newspaper className="size-6" aria-hidden />} message={text("مقاله‌ای پیدا نشد.", "No articles match.")} />
           </li>
         )}
         {items.map((article) => (
@@ -289,15 +292,15 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
             <li>
               <Link href={`/admin/articles/${article.slug}/edit`} className="block">
                 <span dir="rtl" className="block text-sm font-semibold">{article.titleFa}</span>
-                <span className="mt-1 block truncate font-mono text-[10px] text-ink-soft">
+                <span dir="ltr" className="mt-1 block truncate font-mono text-[10px] text-ink-soft">
                   {article.titleEn} · /log/{article.slug}
                 </span>
-                <span className="mt-2 flex flex-wrap items-center gap-1.5" data-number-locale="latin">
+                <span className="mt-2 flex flex-wrap items-center gap-1.5" data-number-locale={isFa ? undefined : "latin"}>
                   <Badge variant="outline" size="xs">{article.verticalNameEn}</Badge>
                   <AdminLocaleBadge label="FA" published={article.statusFa === "published"} />
                   <AdminLocaleBadge label="EN" published={article.statusEn === "published"} />
-                  {!article.published && <Badge variant="mustard" size="xs">hidden</Badge>}
-                  <span className="ms-auto font-mono text-[10px] tabular-nums text-ink-soft">{article.publishDate.slice(0, 10)}</span>
+                  {!article.published && <Badge variant="mustard" size="xs">{text("مخفی", "hidden")}</Badge>}
+                  <span dir="ltr" className="ms-auto font-mono text-[10px] tabular-nums text-ink-soft">{article.publishDate.slice(0, 10)}</span>
                 </span>
               </Link>
               <div className="mt-3 border-t border-line pt-2.5">
@@ -315,7 +318,7 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
         ))}
       </ul>
 
-      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed" data-number-locale="latin">
+      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed" data-number-locale={isFa ? undefined : "latin"}>
         <colgroup>
           <col className="w-[34%]" />
           <col className="w-[12%]" />
@@ -323,21 +326,21 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
           <col className="w-[14%]" />
           <col className="w-[21%]" />
         </colgroup>
-        <caption className="sr-only">Articles</caption>
+        <caption className="sr-only">{text("مقاله‌ها", "Articles")}</caption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>Article</TableHead>
-            <TableHead>World</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Publish date</TableHead>
-            <TableHead className="text-end">Actions</TableHead>
+            <TableHead>{text("مقاله", "Article")}</TableHead>
+            <TableHead>{text("دنیا", "World")}</TableHead>
+            <TableHead>{text("وضعیت", "Status")}</TableHead>
+            <TableHead>{text("تاریخ انتشار", "Publish date")}</TableHead>
+            <TableHead className="text-end">{text("عملیات", "Actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.length === 0 && !loading && (
             <TableRow>
               <TableCell colSpan={5} className="p-4">
-                <AdminEmptyState icon={<Newspaper className="size-6" aria-hidden />} message="No articles match." />
+                <AdminEmptyState icon={<Newspaper className="size-6" aria-hidden />} message={text("مقاله‌ای پیدا نشد.", "No articles match.")} />
               </TableCell>
             </TableRow>
           )}
@@ -346,7 +349,7 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
               <TableCell>
                 <Link href={`/admin/articles/${a.slug}/edit`} className="group block min-h-[36px]">
                   <span dir="rtl" className="block truncate text-sm font-semibold group-hover:underline">{a.titleFa}</span>
-                  <span className="block truncate font-mono text-[10px] text-ink-soft">{a.titleEn} · /log/{a.slug}</span>
+                  <span dir="ltr" className="block truncate font-mono text-[10px] text-ink-soft">{a.titleEn} · /log/{a.slug}</span>
                 </Link>
               </TableCell>
               <TableCell>
@@ -356,10 +359,10 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
                 <div className="flex flex-wrap gap-1">
                   <AdminLocaleBadge label="FA" published={a.statusFa === "published"} />
                   <AdminLocaleBadge label="EN" published={a.statusEn === "published"} />
-                  {!a.published && <Badge variant="mustard" size="xs">hidden</Badge>}
+                  {!a.published && <Badge variant="mustard" size="xs">{text("مخفی", "hidden")}</Badge>}
                 </div>
               </TableCell>
-              <TableCell className="font-mono text-[10px] tabular-nums text-ink-soft">{a.publishDate.slice(0, 10)}</TableCell>
+              <TableCell dir="ltr" className="font-mono text-[10px] tabular-nums text-ink-soft">{a.publishDate.slice(0, 10)}</TableCell>
               <TableCell className="text-end">
                 <ArticleRowActions
                   article={a}
@@ -383,23 +386,25 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
       <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <AlertDialogContent className="max-w-sm" dir="ltr">
+        <AlertDialogContent className="max-w-sm" dir={dir}>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
-              Delete article?
+            <AlertDialogTitle className="font-display text-base font-bold">
+              {text("حذف مقاله؟", "Delete article?")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs leading-relaxed text-ink-soft">
               {pendingDelete && (
                 <>
-                  Delete <strong dir="rtl" className="text-ink">“{pendingDelete.titleFa}”</strong>? This permanently removes the article.
+                  {text("آیا از حذف دائمی", "Delete")}{" "}
+                  <strong className="text-ink">«{isFa ? pendingDelete.titleFa : pendingDelete.titleEn}»</strong>{" "}
+                  {text("مطمئن هستید؟", "permanently?")}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{text("انصراف", "Cancel")}</AlertDialogCancel>
             <Button variant="destructive" onClick={() => void confirmDelete()} disabled={busyId !== null}>
-              {busyId === pendingDelete?.id ? <LoaderCircle className="animate-spin" aria-hidden /> : "Delete"}
+              {busyId === pendingDelete?.id ? <LoaderCircle className="animate-spin" aria-hidden /> : text("حذف", "Delete")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

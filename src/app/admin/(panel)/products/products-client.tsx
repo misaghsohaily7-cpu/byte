@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatProductPrice } from "@/lib/product-pricing";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import {
   AdminEmptyState,
   AdminFilterBar,
@@ -69,15 +70,16 @@ function ProductRowActions({
   onStock: (product: ListItem) => void;
   onDelete: (product: ListItem) => void;
 }) {
+  const { text } = useAdminLang();
   const busyFor = (action: NonNullable<BusyAction>["action"]) =>
     busyAction?.id === product.id && busyAction.action === action;
 
   return (
     <div className={mobile ? "grid w-full grid-cols-2 gap-2" : "flex items-center justify-end gap-1.5"}>
       <Button asChild variant="outline" size={mobile ? "sm" : "icon-sm"}>
-        <Link href={`/admin/products/${product.slug}/edit`} aria-label={`Edit ${product.nameEn}`} title="Edit">
+        <Link href={`/admin/products/${product.slug}/edit`} aria-label={`${text("ویرایش", "Edit")} ${product.nameEn}`} title={text("ویرایش", "Edit")}>
           <Pencil aria-hidden />
-          {mobile && <span>Edit</span>}
+          {mobile && <span>{text("ویرایش", "Edit")}</span>}
         </Link>
       </Button>
       <Button
@@ -86,8 +88,8 @@ function ProductRowActions({
         size={mobile ? "sm" : "icon-sm"}
         disabled={disabled}
         onClick={() => onVisibility(product)}
-        aria-label={`${product.published ? "Hide" : "Publish"} ${product.nameEn}`}
-        title={product.published ? "Hide" : "Publish"}
+        aria-label={`${product.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")} ${product.nameEn}`}
+        title={product.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")}
       >
         {busyFor("visibility") ? (
           <LoaderCircle className="animate-spin" aria-hidden />
@@ -96,7 +98,7 @@ function ProductRowActions({
         ) : (
           <Eye aria-hidden />
         )}
-        {mobile && <span>{product.published ? "Hide" : "Publish"}</span>}
+        {mobile && <span>{product.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")}</span>}
       </Button>
       <Button
         type="button"
@@ -104,11 +106,11 @@ function ProductRowActions({
         size={mobile ? "sm" : "icon-sm"}
         disabled={disabled}
         onClick={() => onStock(product)}
-        aria-label={`${product.inStock ? "Mark sold out" : "Restock"} ${product.nameEn}`}
-        title={product.inStock ? "Mark sold out" : "Restock"}
+        aria-label={`${product.inStock ? text("ناموجود کردن", "Mark sold out") : text("موجود کردن", "Restock")} ${product.nameEn}`}
+        title={product.inStock ? text("ناموجود کردن", "Mark sold out") : text("موجود کردن", "Restock")}
       >
         {busyFor("stock") ? <LoaderCircle className="animate-spin" aria-hidden /> : <Package aria-hidden />}
-        {mobile && <span>{product.inStock ? "Sold out" : "Restock"}</span>}
+        {mobile && <span>{product.inStock ? text("ناموجود کردن", "Sold out") : text("موجود کردن", "Restock")}</span>}
       </Button>
       <Button
         type="button"
@@ -116,11 +118,11 @@ function ProductRowActions({
         size={mobile ? "sm" : "icon-sm"}
         disabled={disabled}
         onClick={() => onDelete(product)}
-        aria-label={`Delete ${product.nameEn}`}
-        title="Delete"
+        aria-label={`${text("حذف", "Delete")} ${product.nameEn}`}
+        title={text("حذف", "Delete")}
       >
         {busyFor("delete") ? <LoaderCircle className="animate-spin" aria-hidden /> : <Trash2 aria-hidden />}
-        {mobile && <span>Delete</span>}
+        {mobile && <span>{text("حذف", "Delete")}</span>}
       </Button>
     </div>
   );
@@ -128,6 +130,7 @@ function ProductRowActions({
 
 export function ProductsClient({ initial }: { initial: { items: ListItem[]; total: number } }) {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [page, setPage] = useState(1);
@@ -246,13 +249,13 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4" dir={dir}>
       <AdminPageHeader
-        title="Products"
-        subtitle={`${String(total).padStart(2, "0")} items · pantry`}
+        title={text("محصولات فروشگاه", "Products")}
+        subtitle={text(`${num(total)} محصول · فروشگاه بایت`, `${String(total).padStart(2, "0")} items · pantry`)}
         actions={
           <Button asChild size="sm">
-            <Link href="/admin/products/new"><Plus aria-hidden /> New product</Link>
+            <Link href="/admin/products/new"><Plus aria-hidden /> {text("محصول جدید", "New product")}</Link>
           </Button>
         }
       />
@@ -264,9 +267,9 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
             type="search"
             value={query}
             onChange={(e) => { setPage(1); setQuery(e.target.value); }}
-            placeholder="Search name fa/en or slug…"
-            aria-label="Search products"
-            className="h-10 ps-9 font-mono text-sm"
+            placeholder={text("جستجوی نام محصول یا اسلاگ…", "Search name fa/en or slug…")}
+            aria-label={text("جستجوی محصولات", "Search products")}
+            className="h-10 ps-9 font-body text-sm"
           />
         </div>
       </AdminFilterBar>
@@ -276,7 +279,7 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
       <ul className="space-y-2 md:hidden" data-mobile-product-cards>
         {items.length === 0 && !loading && (
           <li>
-            <AdminEmptyState icon={<Package className="size-6" aria-hidden />} message="No products match." />
+            <AdminEmptyState icon={<Package className="size-6" aria-hidden />} message={text("محصولی پیدا نشد.", "No products match.")} />
           </li>
         )}
         {items.map((product) => (
@@ -284,18 +287,18 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
             <li>
               <Link href={`/admin/products/${product.slug}/edit`} className="block">
                 <span dir="rtl" className="block text-sm font-semibold">{product.nameFa}</span>
-                <span className="mt-1 block truncate font-mono text-[10px] text-ink-soft">
+                <span dir="ltr" className="mt-1 block truncate font-mono text-[10px] text-ink-soft">
                   {product.nameEn} · /shop/{product.slug}
                 </span>
-                <span className="mt-2 flex flex-wrap items-center gap-1.5" data-number-locale="latin">
+                <span className="mt-2 flex flex-wrap items-center gap-1.5" data-number-locale={isFa ? undefined : "latin"}>
                   <AdminLocaleBadge label="FA" published={product.statusFa === "published"} />
                   <AdminLocaleBadge label="EN" published={product.statusEn === "published"} />
-                  {!product.published && <Badge variant="mustard" size="xs">hidden</Badge>}
+                  {!product.published && <Badge variant="mustard" size="xs">{text("مخفی", "hidden")}</Badge>}
                   <Badge variant={product.inStock ? "success" : "brand"} size="xs" className="ms-auto">
-                    {product.inStock ? "in stock" : "sold out"}
+                    {product.inStock ? text("موجود", "in stock") : text("ناموجود", "sold out")}
                   </Badge>
                   <span className="w-full text-end font-mono text-xs tabular-nums text-ink">
-                    {product.priceAmountToman ? formatProductPrice(BigInt(product.priceAmountToman), false) : "Needs price review"}
+                    {product.priceAmountToman ? formatProductPrice(BigInt(product.priceAmountToman), isFa) : text("نیازمند قیمت‌گذاری", "Needs price review")}
                   </span>
                 </span>
               </Link>
@@ -315,7 +318,7 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
         ))}
       </ul>
 
-      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed" data-number-locale="latin">
+      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed" data-number-locale={isFa ? undefined : "latin"}>
         <colgroup>
           <col className="w-[34%]" />
           <col className="w-[17%]" />
@@ -323,21 +326,21 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
           <col className="w-[12%]" />
           <col className="w-[19%]" />
         </colgroup>
-        <caption className="sr-only">Products</caption>
+        <caption className="sr-only">{text("محصولات", "Products")}</caption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>Product</TableHead>
-            <TableHead>Price</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Stock</TableHead>
-            <TableHead className="text-end">Actions</TableHead>
+            <TableHead>{text("محصول", "Product")}</TableHead>
+            <TableHead>{text("قیمت", "Price")}</TableHead>
+            <TableHead>{text("وضعیت", "Status")}</TableHead>
+            <TableHead>{text("موجودی", "Stock")}</TableHead>
+            <TableHead className="text-end">{text("عملیات", "Actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {items.length === 0 && !loading && (
             <TableRow>
               <TableCell colSpan={5} className="p-4">
-                <AdminEmptyState icon={<Package className="size-6" aria-hidden />} message="No products match." />
+                <AdminEmptyState icon={<Package className="size-6" aria-hidden />} message={text("محصولی پیدا نشد.", "No products match.")} />
               </TableCell>
             </TableRow>
           )}
@@ -346,22 +349,22 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
               <TableCell>
                 <Link href={`/admin/products/${p.slug}/edit`} className="group block min-h-[36px]">
                   <span dir="rtl" className="block truncate text-sm font-semibold group-hover:underline">{p.nameFa}</span>
-                  <span className="block truncate font-mono text-[10px] text-ink-soft">{p.nameEn} · /shop/{p.slug}</span>
+                  <span dir="ltr" className="block truncate font-mono text-[10px] text-ink-soft">{p.nameEn} · /shop/{p.slug}</span>
                 </Link>
               </TableCell>
               <TableCell className="font-mono text-xs tabular-nums">
-                {p.priceAmountToman ? formatProductPrice(BigInt(p.priceAmountToman), false) : "Needs price review"}
+                {p.priceAmountToman ? formatProductPrice(BigInt(p.priceAmountToman), isFa) : text("نیازمند قیمت‌گذاری", "Needs price review")}
               </TableCell>
               <TableCell>
                 <div className="flex flex-wrap gap-1">
                   <AdminLocaleBadge label="FA" published={p.statusFa === "published"} />
                   <AdminLocaleBadge label="EN" published={p.statusEn === "published"} />
-                  {!p.published && <Badge variant="mustard" size="xs">hidden</Badge>}
+                  {!p.published && <Badge variant="mustard" size="xs">{text("مخفی", "hidden")}</Badge>}
                 </div>
               </TableCell>
               <TableCell>
                 <Badge variant={p.inStock ? "success" : "brand"} size="xs">
-                  {p.inStock ? "in stock" : "sold out"}
+                  {p.inStock ? text("موجود", "in stock") : text("ناموجود", "sold out")}
                 </Badge>
               </TableCell>
               <TableCell className="text-end">
@@ -388,23 +391,25 @@ export function ProductsClient({ initial }: { initial: { items: ListItem[]; tota
       <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <AlertDialogContent className="max-w-sm" dir="ltr">
+        <AlertDialogContent className="max-w-sm" dir={dir}>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
-              Delete product?
+            <AlertDialogTitle className="font-display text-base font-bold">
+              {text("حذف محصول؟", "Delete product?")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs leading-relaxed text-ink-soft">
               {pendingDelete && (
                 <>
-                  Delete <strong dir="rtl" className="text-ink">“{pendingDelete.nameFa}”</strong>? This permanently removes the product and its variants.
+                  {text("آیا از حذف دائمی", "Delete")}{" "}
+                  <strong className="text-ink">«{isFa ? pendingDelete.nameFa : pendingDelete.nameEn}»</strong>{" "}
+                  {text("مطمئن هستید؟ تمام وریانت‌ها حذف می‌شوند.", "permanently? All variants will be removed.")}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{text("انصراف", "Cancel")}</AlertDialogCancel>
             <Button variant="destructive" onClick={() => void confirmDelete()} disabled={busyAction !== null}>
-              {busyAction?.id === pendingDelete?.id ? <LoaderCircle className="animate-spin" aria-hidden /> : "Delete"}
+              {busyAction?.id === pendingDelete?.id ? <LoaderCircle className="animate-spin" aria-hidden /> : text("حذف", "Delete")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

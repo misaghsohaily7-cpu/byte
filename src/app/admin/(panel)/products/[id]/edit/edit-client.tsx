@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "@/components/admin/image-upload";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 
 type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
 type VerticalOption = { id: string; nameFa: string; nameEn: string };
@@ -53,6 +54,7 @@ export type ProductEditData = {
   reservedQuantity: number;
   sku: string | null;
   tagSlugs: string[];
+  relatedToolIds?: string[];
   published: boolean;
   // U — shell publish badge state (read-only here; publish lives in the shell)
   statusFa: string;
@@ -155,12 +157,13 @@ export function ProductEditClient({
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
     new Set(product.tagSlugs),
   );
+  const [relatedToolIds, setRelatedToolIds] = useState<string[]>(product.relatedToolIds ?? []);
 
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ nameFa?: string; nameEn?: string }>({});
 
   const dirtyCbRef = useRef(onDirtyChange);
-  const snapshot = JSON.stringify({ nameFa, nameEn, blurbFa, blurbEn, priceToman, image, whyChoseFa, whyChoseEn, imagesText, verticalId, category, inStock, stockQuantity, sku, isPro, tags: [...selectedTags], metaTitleFa, metaTitleEn, metaDescriptionFa, metaDescriptionEn });
+  const snapshot = JSON.stringify({ nameFa, nameEn, blurbFa, blurbEn, priceToman, image, whyChoseFa, whyChoseEn, imagesText, verticalId, category, inStock, stockQuantity, sku, isPro, tags: [...selectedTags], relatedToolIds, metaTitleFa, metaTitleEn, metaDescriptionFa, metaDescriptionEn });
   const snapshotRef = useRef(snapshot);
   const cleanRef = useRef(snapshot);
 
@@ -242,6 +245,7 @@ export function ProductEditClient({
           isPro,
           verticalId: verticalId.trim() || null,
           tagSlugs: [...selectedTags],
+          relatedToolIds,
           metaTitleFa: metaTitleFa.trim() || null,
           metaTitleEn: metaTitleEn.trim() || null,
           metaDescriptionFa: metaDescriptionFa.trim() || null,
@@ -464,6 +468,19 @@ export function ProductEditClient({
             })}
           </div>
         )}
+      </section>
+      </Surface>
+      )}
+
+      {/* ---- related tools ---- */}
+      {show("BASE") && (
+      <Surface variant="raised" asChild className="p-4">
+      <section>
+        <RelatedToolsChecklist
+          value={relatedToolIds}
+          onChange={setRelatedToolIds}
+          verticalId={verticalId || null}
+        />
       </section>
       </Surface>
       )}

@@ -85,7 +85,7 @@ export function StepChecklistRow({
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
         className={cn(
-          "group relative z-10 flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-base border-2 px-3 py-2.5 text-start transition-all duration-[var(--dur-key)] sm:gap-3 sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "group relative z-10 flex min-h-12 w-full max-w-full overflow-hidden cursor-pointer items-center gap-2 rounded-base border-2 px-2.5 py-2.5 text-start transition-all duration-[var(--dur-key)] sm:gap-3 sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           checked
             ? "translate-x-[var(--byte-press-sm-x)] translate-y-[var(--byte-press-sm-y)] border-border/55 bg-surface-dim/85 text-ink-soft shadow-none hover:bg-surface-dim"
             : "border-border bg-surface text-ink shadow-hard-sm hover:bg-cream active:translate-x-[var(--byte-press-sm-x)] active:translate-y-[var(--byte-press-sm-y)] active:shadow-none",
@@ -116,7 +116,7 @@ export function StepChecklistRow({
         <span
           dir="ltr"
           className={cn(
-            "w-7 shrink-0 font-mono text-xs font-bold transition-colors",
+            "w-5 shrink-0 font-mono text-xs font-bold transition-colors sm:w-7",
             checked ? "text-ink-soft/75" : "text-ink-soft",
           )}
         >
@@ -127,7 +127,8 @@ export function StepChecklistRow({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block max-w-[75ch] leading-8 transition-colors duration-[var(--dur-key)]",
+              "block max-w-[75ch] break-words [overflow-wrap:anywhere] text-sm leading-7 transition-colors duration-[var(--dur-key)] sm:text-base sm:leading-8",
+              sequence && "text-justify [text-justify:inter-word] [text-align-last:start]",
               checked ? "text-ink-soft line-through decoration-2 decoration-ink-soft/75" : "text-ink",
             )}
           >
@@ -172,7 +173,7 @@ export function StepChecklistRow({
         </span>
 
         {/* calculator gram readouts etc. */}
-        {endSlot && <span className="shrink-0 self-center">{endSlot}</span>}
+        {endSlot && <span className="max-w-[44%] shrink-0 self-center text-end">{endSlot}</span>}
       </button>
     </li>
   );

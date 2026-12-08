@@ -11,9 +11,13 @@
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Save, Sparkles, Timer, Trash2 } from "lucide-react";
 import type { AdminStepBlock, AdminVariation } from "@/lib/repositories/recipes";
 import type { AuthorOption } from "@/lib/repositories/users";
+import { defaultGuidedMode, guidedModeHref } from "@/lib/cook/guided-mode";
+import { enrichStepsForGuidedMode, inferStepModeStage, MODE_STAGE_OPTIONS } from "@/lib/cook/step-inference";
+import { inferCookPixelScene } from "@/lib/cook/pixel-scene";
+import { StepPixelScenePicker } from "@/components/admin/step-pixel-scene-picker";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -29,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { CALCULATORS } from "@/lib/tools/calculator-registry";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 
 type IngredientOption = {
   id: string;
@@ -74,6 +78,7 @@ function Field({
 
 export function VariationEditClient({
   recipeSlug,
+  verticalId = "cooking",
   variation,
   ingredients,
   authors,
@@ -82,6 +87,7 @@ export function VariationEditClient({
   relatedRegistries,
 }: {
   recipeSlug: string;
+  verticalId?: string;
   variation: AdminVariation;
   ingredients: IngredientOption[];
   authors: AuthorOption[];
@@ -101,6 +107,7 @@ export function VariationEditClient({
   const [difficulty, setDifficulty] = useState(variation.difficulty ?? "inherit");
   const [servings, setServings] = useState(variation.servings == null ? "" : String(variation.servings));
   const [source, setSource] = useState(variation.source);
+  const [videoUrl, setVideoUrl] = useState(variation.videoUrl ?? "");
   const [targetPieces, setTargetPieces] = useState(String(variation.targetPieces));
   const [targetWeightPerPieceG, setTargetWeightPerPieceG] = useState(
     String(variation.targetWeightPerPieceG),
@@ -240,6 +247,7 @@ export function VariationEditClient({
             difficulty: difficulty === "inherit" ? null : difficulty,
             servings: servings.trim() === "" ? null : Number(servings),
             source,
+            videoUrl: videoUrl.trim() || null,
             targetPieces: Math.max(1, Math.round(num(targetPieces))),
             targetWeightPerPieceG: Math.max(1, num(targetWeightPerPieceG)),
             fermentType: fermentType.trim() || "room",
@@ -262,6 +270,10 @@ export function VariationEditClient({
               text_fa: s.text_fa,
               text_en: s.text_en,
               ...(s.timer_min !== undefined ? { timer_min: s.timer_min } : {}),
+              ...(s.mode_stage ? { mode_stage: s.mode_stage } : {}),
+              ...(s.pixel_scene ? { pixel_scene: s.pixel_scene } : {}),
+              ...(s.duration_seconds !== undefined ? { duration_seconds: s.duration_seconds } : {}),
+              ...(s.water_add_g !== undefined ? { water_add_g: s.water_add_g } : {}),
               ...(s.is_pro_tip ? { is_pro_tip: true } : {}),
               ...(s.access_level ? { access_level: s.access_level } : {}),
             })),
@@ -297,8 +309,31 @@ export function VariationEditClient({
     }
   }
 
+  const guidedHref = guidedModeHref(recipeSlug, variation.slug, defaultGuidedMode(verticalId));
+  const publicHref = `/recipes/${encodeURIComponent(recipeSlug)}/${encodeURIComponent(variation.slug)}`;
+
   return (
     <div className="space-y-6">
+      <Surface variant="raised" className="flex flex-wrap items-center gap-2 p-3">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          QUICK PREVIEW
+        </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <a href={publicHref} target="_blank" rel="noreferrer">
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+              Public page
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <a href={guidedHref} target="_blank" rel="noreferrer">
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+              Guided mode ({defaultGuidedMode(verticalId)})
+            </a>
+          </Button>
+        </div>
+      </Surface>
+
       {/* ---- meta ---- */}
       <Surface variant="raised" asChild className="space-y-4 p-4">
       <section>
@@ -361,6 +396,14 @@ export function VariationEditClient({
           <Field label="Source">
             <Input value={source} onChange={(e) => setSource(e.target.value)} dir="ltr" />
           </Field>
+          <Field label="Video URL (YouTube / external)">
+            <Input
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              dir="ltr"
+              placeholder="https://youtube.com/watch?v=..."
+            />
+          </Field>
           <Field label="Target pieces">
             <Input type="number" min={1} value={targetPieces} onChange={(e) => setTargetPieces(e.target.value)} dir="ltr" data-number-locale="latin" />
           </Field>
@@ -419,12 +462,14 @@ export function VariationEditClient({
             items={relatedRegistries.productsLight.map((item) => ({ slug: item.slug, name: `${item.nameFa} — ${item.nameEn}` }))}
             onChange={setRelatedProductIds}
           />
-          <SlugRelationPicker
-            label="Related active tools"
-            selected={relatedToolIds}
-            items={CALCULATORS.filter((tool) => tool.status === "live").map((tool) => ({ slug: tool.slug, name: `${tool.nameFa} — ${tool.nameEn}` }))}
-            onChange={setRelatedToolIds}
-          />
+          <div className="lg:col-span-2">
+            <RelatedToolsChecklist
+              value={relatedToolIds}
+              onChange={setRelatedToolIds}
+              verticalId={verticalId}
+              compact
+            />
+          </div>
         </div>
       </section>
       </Surface>
@@ -563,9 +608,28 @@ export function VariationEditClient({
       {/* ---- steps ---- */}
       <Surface variant="raised" asChild className="p-4">
       <section>
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
-          STEPS.SYS ({steps.length} blocks)
-        </p>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
+            STEPS.SYS ({steps.length} blocks)
+          </p>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={steps.length === 0}
+            onClick={() => {
+              const res = enrichStepsForGuidedMode(steps, verticalId);
+              setSteps(res.steps);
+              toast({
+                title: "Cook Mode metadata filled",
+                description: `${res.stagesAdded} stages · ${res.timersAdded} timers added (save to persist).`,
+              });
+            }}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden />
+            Auto-fill timers &amp; stages
+          </Button>
+        </div>
         <div className="space-y-3">
           {steps.map((step, i) => (
             <Surface key={i} variant="inset" className="p-3">
@@ -629,6 +693,99 @@ export function VariationEditClient({
                   rows={2}
                   placeholder="Step text (EN)"
                   aria-invalid={!step.text_en.trim()}
+                />
+              </div>
+              <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                <div className="flex flex-col gap-1 font-mono text-[10px] font-bold uppercase text-ink-soft">
+                  <span>Mode stage</span>
+                  <Select
+                    value={step.mode_stage ?? "__none__"}
+                    onValueChange={(value) =>
+                      setSteps((prev) =>
+                        prev.map((s, j) =>
+                          j === i
+                            ? {
+                                ...s,
+                                mode_stage:
+                                  value === "__none__"
+                                    ? undefined
+                                    : (value as AdminStepBlock["mode_stage"]),
+                              }
+                            : s,
+                        ),
+                      )
+                    }
+                  >
+                    <SelectTrigger className="h-8 text-[11px]" dir="ltr">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="font-mono text-xs">
+                      <SelectItem value="__none__">No stage</SelectItem>
+                      {MODE_STAGE_OPTIONS.map(([value, label]) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <label className="flex flex-col gap-1 font-mono text-[10px] font-bold uppercase text-ink-soft">
+                  <span className="flex items-center gap-1">
+                    <Timer className="h-3 w-3" aria-hidden /> Timer (min)
+                  </span>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={10000}
+                    value={step.timer_min ?? ""}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      const val = raw === "" ? undefined : Math.max(0, Math.floor(Number(raw)));
+                      setSteps((prev) =>
+                        prev.map((s, j) => (j === i ? { ...s, timer_min: Number.isFinite(val) ? val : undefined } : s)),
+                      );
+                    }}
+                    dir="ltr"
+                    data-number-locale="latin"
+                    className="h-8 text-xs"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 font-mono text-[10px] font-bold uppercase text-ink-soft">
+                  <span>Seconds (precise)</span>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={86400}
+                    value={step.duration_seconds ?? ""}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      const val = raw === "" ? undefined : Math.floor(Number(raw));
+                      setSteps((prev) =>
+                        prev.map((s, j) =>
+                          j === i ? { ...s, duration_seconds: val && val > 0 ? val : undefined } : s,
+                        ),
+                      );
+                    }}
+                    dir="ltr"
+                    data-number-locale="latin"
+                    className="h-8 text-xs"
+                  />
+                </label>
+              </div>
+              <div className="mt-2.5">
+                <StepPixelScenePicker
+                  value={step.pixel_scene}
+                  inferredScene={inferCookPixelScene(
+                    step,
+                    defaultGuidedMode(verticalId),
+                    step.mode_stage ?? inferStepModeStage(step, defaultGuidedMode(verticalId), i, steps.length),
+                  )}
+                  stepNumber={i + 1}
+                  onChange={(pixel_scene) =>
+                    setSteps((prev) =>
+                      prev.map((s, j) => (j === i ? { ...s, pixel_scene } : s)),
+                    )
+                  }
                 />
               </div>
             </Surface>

@@ -1,16 +1,19 @@
+"use client";
+
 import * as React from "react";
 import { LoaderCircle, RotateCw } from "lucide-react";
 
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import { cn } from "@/lib/utils";
 
 /**
  * Shared Admin UI primitive layer built strictly on top of BYTE's `src/components/ui/*`
  * family (`Surface`, `Badge`, `Button`) so every control room surface shares one
  * frame geometry (`rounded-base`, `border-border`, `shadow-shadow`), contrast
- * behavior, and tactile interaction model.
+ * behavior, and bilingual FA/EN support.
  */
 
 export function AdminPageHeader({
@@ -26,8 +29,10 @@ export function AdminPageHeader({
   actions?: React.ReactNode;
   className?: string;
 }) {
+  const { dir, isFa } = useAdminLang();
   return (
     <header
+      dir={dir}
       className={cn(
         "flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between",
         className,
@@ -35,18 +40,20 @@ export function AdminPageHeader({
     >
       <div className="min-w-0 space-y-1">
         {kicker && (
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-brand-deep" dir="ltr">
             {kicker}
           </p>
         )}
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest text-ink">
+        <h1
+          className={cn(
+            "font-display text-2xl font-bold text-ink",
+            isFa ? "tracking-normal" : "tracking-tight",
+          )}
+        >
           {title}
         </h1>
         {subtitle && (
-          <div
-            data-number-locale="latin"
-            className="font-mono text-[11px] uppercase tracking-wider text-ink-soft"
-          >
+          <div className={cn("text-ink-soft", isFa ? "font-body text-xs" : "font-mono text-[11px]")}>
             {subtitle}
           </div>
         )}
@@ -58,6 +65,36 @@ export function AdminPageHeader({
   );
 }
 
+/** Client header wrapper for Server Components needing FA/EN title switching. */
+export function AdminBilingualHeader({
+  kicker,
+  titleFa,
+  titleEn,
+  subtitleFa,
+  subtitleEn,
+  actions,
+  className,
+}: {
+  kicker?: string;
+  titleFa: string;
+  titleEn: string;
+  subtitleFa?: string;
+  subtitleEn?: string;
+  actions?: React.ReactNode;
+  className?: string;
+}) {
+  const { text } = useAdminLang();
+  return (
+    <AdminPageHeader
+      kicker={kicker}
+      title={text(titleFa, titleEn)}
+      subtitle={subtitleFa || subtitleEn ? text(subtitleFa ?? subtitleEn ?? "", subtitleEn ?? subtitleFa ?? "") : undefined}
+      actions={actions}
+      className={className}
+    />
+  );
+}
+
 export function AdminFilterBar({
   children,
   className,
@@ -65,9 +102,11 @@ export function AdminFilterBar({
   children: React.ReactNode;
   className?: string;
 }) {
+  const { dir } = useAdminLang();
   return (
     <Surface
       variant="flat"
+      dir={dir}
       className={cn("flex flex-col gap-2 p-2.5 sm:flex-row sm:flex-wrap sm:items-center", className)}
     >
       {children}
@@ -124,6 +163,7 @@ export function AdminEmptyState({
   action?: React.ReactNode;
   className?: string;
 }) {
+  const { isFa } = useAdminLang();
   return (
     <Surface
       variant="dashed"
@@ -134,28 +174,33 @@ export function AdminEmptyState({
           {icon}
         </div>
       )}
-      <p className="font-mono text-xs text-ink-soft">{message}</p>
+      <p className={cn("text-ink-soft", isFa ? "font-body text-xs" : "font-mono text-xs")}>{message}</p>
       {action && <div className="mt-3 flex justify-center">{action}</div>}
     </Surface>
   );
 }
 
 export function AdminLoadingCard({
-  label = "Loading…",
+  label,
   className,
 }: {
   label?: string;
   className?: string;
 }) {
+  const { text, isFa } = useAdminLang();
   return (
     <Surface
       variant="raised"
       role="status"
       aria-live="polite"
-      className={cn("flex items-center gap-3 p-4 font-mono text-xs text-ink-soft", className)}
+      className={cn(
+        "flex items-center gap-3 p-4 text-xs text-ink-soft",
+        isFa ? "font-body" : "font-mono",
+        className,
+      )}
     >
       <LoaderCircle className="size-4 shrink-0 animate-spin text-ink" aria-hidden />
-      <span>{label}</span>
+      <span>{label ?? text("در حال بارگذاری…", "Loading…")}</span>
     </Surface>
   );
 }
@@ -169,6 +214,7 @@ export function AdminErrorCard({
   onRetry?: () => void;
   className?: string;
 }) {
+  const { text, isFa } = useAdminLang();
   return (
     <Surface
       variant="raised"
@@ -178,11 +224,11 @@ export function AdminErrorCard({
         className,
       )}
     >
-      <p className="font-mono text-xs font-semibold text-brand-deep">{message}</p>
+      <p className={cn("text-xs font-semibold text-brand-deep", isFa ? "font-body" : "font-mono")}>{message}</p>
       {onRetry && (
         <Button type="button" variant="outline" size="sm" onClick={onRetry}>
           <RotateCw className="size-3.5" aria-hidden />
-          Retry
+          {text("تلاش مجدد", "Retry")}
         </Button>
       )}
     </Surface>

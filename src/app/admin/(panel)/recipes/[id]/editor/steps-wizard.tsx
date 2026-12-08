@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Timer, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Sparkles, Timer, Zap } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,20 +22,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CharMeter } from "@/components/admin/field-affordances";
 import { StepImagePicker } from "@/components/admin/step-image-picker";
+import { StepPixelScenePicker } from "@/components/admin/step-pixel-scene-picker";
 import { cn } from "@/lib/utils";
 import { toNumber } from "@/lib/bread-math";
+import { defaultGuidedMode } from "@/lib/cook/guided-mode";
+import { inferCookPixelScene } from "@/lib/cook/pixel-scene";
+import { enrichStepsForGuidedMode, inferStepModeStage, MODE_STAGE_OPTIONS } from "@/lib/cook/step-inference";
 import { planStepCount, STEP_TEXT_MAX } from "@/lib/editor/step-count";
 import { setStepImage } from "@/lib/editor/step-image";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 
 type Variation = AdminRecipeFull["variations"][number];
-
-const MODE_STAGE_OPTIONS = [
-  ["prep", "Cook · آماده‌سازی"], ["heat", "Cook · حرارت"], ["cook", "Cook · پخت"], ["rest", "Cook · استراحت"], ["serve", "Cook · سرو"],
-  ["mix", "Bake · مخلوط‌کردن"], ["ferment", "Bake · تخمیر"], ["shape", "Bake · شکل‌دهی"], ["proof", "Bake · استراحت نهایی"], ["preheat", "Bake · پیش‌گرم‌کردن"], ["bake", "Bake · پخت"], ["cool", "Bake · خنک‌کردن"],
-  ["bloom", "Brew · بلوم"], ["pour", "Brew · ریزش"], ["steep", "Brew · خیساندن"], ["finish", "Brew · پایان"],
-  ["build", "Mix · ساخت"], ["shake", "Mix · شیک"], ["stir", "Mix · هم‌زدن"], ["blend", "Mix · مخلوط‌کردن"], ["strain", "Mix · صاف‌کردن"], ["garnish", "Mix · تزئین"],
-] as const;
 
 /**
  * STEPS WIZARD (R4b-1) — number-first: «این دستور چند مرحله دارد؟» → N
@@ -51,11 +48,13 @@ const MODE_STAGE_OPTIONS = [
 export function StepsWizard({
   variations,
   selectedId,
+  verticalId = "cooking",
   onSelect,
   onPatch,
 }: {
   variations: Variation[];
   selectedId: string;
+  verticalId?: string;
   onSelect: (id: string) => void;
   onPatch: (vid: string, patch: Partial<Variation>) => void;
 }) {
@@ -163,6 +162,19 @@ export function StepsWizard({
         >
           set cards
         </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={selected.steps.length === 0}
+          onClick={() => {
+            const enriched = enrichStepsForGuidedMode(selected.steps, verticalId);
+            onPatch(selected.id, { steps: enriched.steps });
+          }}
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          Auto-fill timers &amp; stages
+        </Button>
         <span className="font-mono text-[10px] text-ink-soft" data-number-locale="latin">
           {selected.steps.length} card{selected.steps.length === 1 ? "" : "s"} · grows/shrinks safely
         </span>
@@ -249,6 +261,16 @@ export function StepsWizard({
                   </SelectContent>
                 </Select>
               </div>
+              <StepPixelScenePicker
+                value={s.pixel_scene}
+                inferredScene={inferCookPixelScene(
+                  s,
+                  defaultGuidedMode(verticalId),
+                  s.mode_stage ?? inferStepModeStage(s, defaultGuidedMode(verticalId), i, selected.steps.length),
+                )}
+                stepNumber={i + 1}
+                onChange={(pixel_scene) => patchStep(i, { pixel_scene })}
+              />
               <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
                 Precise timer (seconds)
                 <Input

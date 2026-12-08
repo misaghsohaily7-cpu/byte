@@ -17,6 +17,8 @@ export interface LockedBlockProps {
   /** compact variant inline in the METHOD timeline vs standalone panel */
   level?: ContentAccessLevel;
   variant?: "step" | "panel";
+  fromSlug?: string;
+  valueHint?: string;
 }
 
 /**
@@ -29,11 +31,12 @@ export interface LockedBlockProps {
  * Shape per the owner spec: 2-line blurred preview + pixel lock icon +
  * Tier-specific LAB/STUDIO chip and CTA → /club.
  */
-export function LockedBlock({ text, level = "club", variant = "step" }: LockedBlockProps) {
+export function LockedBlock({ text, level = "club", variant = "step", fromSlug, valueHint }: LockedBlockProps) {
   const { t, isFa } = useLanguage();
   const cta = t(ui, "locked_cta");
   const tier = level === "pro" ? "STUDIO" : "LAB";
   const tierCta = isFa ? `با BYTE ${tier} بازش کن` : `Unlock with BYTE ${tier}`;
+  const clubHref = fromSlug ? `/club?from=${encodeURIComponent(fromSlug)}` : "/club";
 
   return (
     <Surface
@@ -74,13 +77,16 @@ export function LockedBlock({ text, level = "club", variant = "step" }: LockedBl
             <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">
               {t(ui, "locked_badge")}
             </span>
+            {valueHint && (
+              <span className="text-xs font-medium text-ink-soft">· {valueHint}</span>
+            )}
           </div>
         </div>
       </div>
 
       {/* CTA — Neobrutalism Button floor ≥44, leads to /club */}
       <Button asChild className="mt-3 w-full">
-        <Link href="/club">
+        <Link href={clubHref}>
           <Lock className="h-3.5 w-3.5" aria-hidden />
           {tierCta}
         </Link>

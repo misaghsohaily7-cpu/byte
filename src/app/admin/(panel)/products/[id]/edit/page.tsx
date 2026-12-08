@@ -56,6 +56,7 @@ export default async function ProductEditPage({
         reservedQuantity: product.reservedQuantity,
         sku: product.sku,
         tagSlugs: product.tagSlugs,
+        relatedToolIds: product.relatedToolIds,
         published: product.published,
         statusFa: product.statusFa,
         statusEn: product.statusEn,

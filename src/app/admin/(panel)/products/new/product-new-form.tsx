@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Surface } from "@/components/ui/surface";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 
 export function NewProductForm() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export function NewProductForm() {
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugState, setSlugState] = useState<{ taken: boolean; suggestion: string } | null>(null);
+  const [relatedToolIds, setRelatedToolIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function NewProductForm() {
       const res = await fetch("/api/admin/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nameFa, nameEn, slug }),
+        body: JSON.stringify({ nameFa, nameEn, slug, relatedToolIds }),
       });
       const data = (await res.json()) as { id?: string; error?: string };
       if (res.status === 201 && data.id) router.push(`/admin/products/${data.id}`);
@@ -88,6 +90,13 @@ export function NewProductForm() {
             <p role="status" className="rounded-base border-2 border-brand-deep bg-brand/10 p-2 font-mono text-[10px] text-brand-deep">taken — suggestion: <strong>{slugState.suggestion}</strong></p>
           )}
         </div>
+        <Surface variant="inset" className="p-3" dir="rtl">
+          <RelatedToolsChecklist
+            value={relatedToolIds}
+            onChange={setRelatedToolIds}
+            compact
+          />
+        </Surface>
         <div className="flex gap-2 pt-2">
           <Button type="submit" disabled={!can || busy} className="flex-1">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create draft → open editor"}

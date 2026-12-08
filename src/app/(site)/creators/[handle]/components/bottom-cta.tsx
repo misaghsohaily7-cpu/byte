@@ -29,7 +29,7 @@ export function BottomCta({ creator }: { creator: CreatorPublic }) {
           >
             @{creator.instagramHandle}
           </a>{" "}
-          {isFa ? ` را دنبال کنید${followers ? ` (${followers} دنبال‌کننده)` : ""}.` : ` on Instagram${followers ? ` (${followers})` : ""} for updates.`}
+          {isFa ? `را دنبال کنید${followers ? ` (${followers} دنبال‌کننده)` : ""}.` : `on Instagram${followers ? ` (${followers})` : ""} for updates.`}
         </p>
         <a
           href={instagramUrl}

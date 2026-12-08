@@ -23,15 +23,24 @@ import { Surface } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminEmptyState, AdminPageHeader } from "@/components/admin/admin-ui";
 import { PickMediaButton } from "@/components/admin/media-picker";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 import { useToast } from "@/hooks/use-toast";
 import { useLanguage } from "@/context/language-context";
-import type { AdminPlaylist, AdminPlaylistListItem, AdminPlaylistPlacement, AdminPlaylistSetup, PlaylistContentChoice } from "@/lib/repositories/playlists";
+import type { AdminPlaylist, AdminPlaylistListItem, AdminPlaylistPlacement, AdminPlaylistSetup, PlaylistContentChoice, PlaylistSlot } from "@/lib/repositories/playlists";
 import type { PlaylistWriteInput } from "@/lib/playlists";
 import { AdminListPagination } from "@/components/admin/admin-list-pagination";
 
 type ContentKind = "recipe" | "article" | "product";
 type CollectionKind = "recipe" | "article" | "product" | "mixed";
-type EntryDraft = { type: ContentKind; contentId: string; choice: PlaylistContentChoice | null };
+type EntryDraft = {
+  type: ContentKind;
+  contentId: string;
+  choice: PlaylistContentChoice | null;
+  noteFa: string;
+  noteEn: string;
+  badgeFa: string;
+  badgeEn: string;
+};
 type PlacementDraft = Omit<AdminPlaylistPlacement, "startsAt" | "endsAt"> & { startsAt: string; endsAt: string };
 type PlaylistDraft = Omit<PlaylistWriteInput, "items" | "placements"> & {
   id?: string;
@@ -45,7 +54,7 @@ const blankDraft = (): PlaylistDraft => ({
   slug: "", titleFa: "", titleEn: "", descriptionFa: "", descriptionEn: "",
   kind: "mixed", layout: "ordered", coverImage: "", coverAltFa: "", coverAltEn: "",
   metaTitleFa: "", metaTitleEn: "", metaDescriptionFa: "", metaDescriptionEn: "",
-  socialImage: "", showPageAfterEnd: true, published: false, placements: [], items: [],
+  socialImage: "", relatedToolIds: [], showPageAfterEnd: true, published: false, placements: [], items: [],
 });
 
 const dtLocal = (value: string | null | undefined) => {
@@ -58,7 +67,14 @@ const dtIso = (value: string) => value ? new Date(value).toISOString() : null;
 function toDraft(playlist: AdminPlaylist): PlaylistDraft {
   const source = playlist.pendingDraft;
   const base = source ?? playlist;
-  const entries = source?.items ?? playlist.items.map(({ type, id }) => ({ type, contentId: id }));
+  const entries = source?.items ?? playlist.items.map(({ type, id, noteFa, noteEn, badgeFa, badgeEn }) => ({
+    type,
+    contentId: id,
+    noteFa: noteFa ?? "",
+    noteEn: noteEn ?? "",
+    badgeFa: badgeFa ?? "",
+    badgeEn: badgeEn ?? "",
+  }));
   const choices = source ? playlist.pendingItems : playlist.items;
   const choiceByKey = new Map(choices.map((item) => [`${item.type}:${item.id}`, item]));
   const placements = source?.placements ?? playlist.placements;
@@ -70,12 +86,18 @@ function toDraft(playlist: AdminPlaylist): PlaylistDraft {
     coverAltFa: base.coverAltFa ?? "", coverAltEn: base.coverAltEn ?? "",
     metaTitleFa: base.metaTitleFa ?? "", metaTitleEn: base.metaTitleEn ?? "",
     metaDescriptionFa: base.metaDescriptionFa ?? "", metaDescriptionEn: base.metaDescriptionEn ?? "",
-    socialImage: base.socialImage ?? "", showPageAfterEnd: base.showPageAfterEnd,
+    socialImage: base.socialImage ?? "",
+    relatedToolIds: Array.isArray(base.relatedToolIds) ? base.relatedToolIds : [],
+    showPageAfterEnd: base.showPageAfterEnd,
     published: playlist.published,
     placements: placements.map((placement) => ({ ...placement, verticalId: placement.verticalId ?? null, startsAt: dtLocal(placement.startsAt), endsAt: dtLocal(placement.endsAt) })),
     items: entries.map((item) => ({
       type: item.type,
       contentId: item.contentId,
+      noteFa: item.noteFa ?? "",
+      noteEn: item.noteEn ?? "",
+      badgeFa: item.badgeFa ?? "",
+      badgeEn: item.badgeEn ?? "",
       choice: choiceByKey.get(`${item.type}:${item.contentId}`) ?? {
         id: item.contentId, slug: "", titleFa: "محتوا حذف شده است", titleEn: "Content was deleted",
         type: item.type, public: false, missing: true,
@@ -104,7 +126,7 @@ export function PlaylistsClient({ initial, canPublish }: { initial: AdminPlaylis
   const [playlistPage, setPlaylistPage] = useState(initial.page);
   const [playlistPageSize, setPlaylistPageSize] = useState(initial.pageSize);
   const playlistRequestId = useRef(0);
-  const [newPlacementSlot, setNewPlacementSlot] = useState<"home" | "index" | "vertical">("home");
+  const [newPlacementSlot, setNewPlacementSlot] = useState<PlaylistSlot>("home");
   const [newVerticalId, setNewVerticalId] = useState(initial.verticals[0]?.id ?? "");
 
   const safePlaylistPage = setup.page;
@@ -177,7 +199,14 @@ export function PlaylistsClient({ initial, canPublish }: { initial: AdminPlaylis
   }
   function addItem(item: PlaylistContentChoice) {
     if (!draft || draft.items.some((entry) => entry.type === item.type && entry.contentId === item.id)) return;
-    patchDraft("items", [...draft.items, { type: item.type, contentId: item.id, choice: item }]);
+    patchDraft("items", [
+      ...draft.items,
+      { type: item.type, contentId: item.id, choice: item, noteFa: "", noteEn: "", badgeFa: "", badgeEn: "" },
+    ]);
+  }
+  function patchItem(index: number, patch: Partial<Pick<EntryDraft, "noteFa" | "noteEn" | "badgeFa" | "badgeEn">>) {
+    if (!draft) return;
+    patchDraft("items", draft.items.map((item, idx) => (idx === index ? { ...item, ...patch } : item)));
   }
   function moveItem(index: number, offset: -1 | 1) {
     if (!draft) return;
@@ -235,9 +264,16 @@ export function PlaylistsClient({ initial, canPublish }: { initial: AdminPlaylis
         coverImage: draft.coverImage || null, coverAltFa: draft.coverAltFa || null, coverAltEn: draft.coverAltEn || null,
         metaTitleFa: draft.metaTitleFa || null, metaTitleEn: draft.metaTitleEn || null,
         metaDescriptionFa: draft.metaDescriptionFa || null, metaDescriptionEn: draft.metaDescriptionEn || null,
-        socialImage: draft.socialImage || null, showPageAfterEnd: draft.showPageAfterEnd,
+        socialImage: draft.socialImage || null, relatedToolIds: draft.relatedToolIds, showPageAfterEnd: draft.showPageAfterEnd,
         published: canPublish ? draft.published : false,
-        items: draft.items.map(({ type, contentId }) => ({ type, contentId })),
+        items: draft.items.map(({ type, contentId, noteFa, noteEn, badgeFa, badgeEn }) => ({
+          type,
+          contentId,
+          noteFa: noteFa.trim() || null,
+          noteEn: noteEn.trim() || null,
+          badgeFa: badgeFa.trim() || null,
+          badgeEn: badgeEn.trim() || null,
+        })),
         placements: draft.placements.map((placement) => ({ ...placement, startsAt: dtIso(placement.startsAt), endsAt: dtIso(placement.endsAt) })),
       };
       const response = await fetch(draft.id ? `/api/admin/playlists/${draft.id}` : "/api/admin/playlists", {
@@ -437,15 +473,24 @@ export function PlaylistsClient({ initial, canPublish }: { initial: AdminPlaylis
                 </div>
               </details>
 
+              <RelatedToolsChecklist
+                value={draft.relatedToolIds}
+                onChange={(next) => patchDraft("relatedToolIds", next)}
+                compact
+              />
+
               <section className="border-t-2 border-line pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div><h3 className="font-mono text-[10px] font-bold uppercase tracking-widest">{text("محل‌های نمایش", "Placements")}</h3><p className="mt-1 text-xs text-ink-soft">{text("برای هر محل ترتیب و بازهٔ نمایش جدا تعیین کن.", "Set order and schedule independently for each placement.")}</p></div>
                   <div className="flex flex-wrap gap-2">
                     <Select value={newPlacementSlot} onValueChange={(value) => setNewPlacementSlot(value as typeof newPlacementSlot)}>
-                      <SelectTrigger className="w-40 bg-cream text-xs"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="w-44 bg-cream text-xs"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="home">{text("صفحهٔ اصلی", "Home")}</SelectItem>
                         <SelectItem value="index">{text("صفحهٔ مجموعه‌ها", "Collections index")}</SelectItem>
+                        <SelectItem value="recipes">{text("صفحهٔ دستورها", "Recipes")}</SelectItem>
+                        <SelectItem value="log">{text("مجله (Log)", "Log / Journal")}</SelectItem>
+                        <SelectItem value="shop">{text("فروشگاه (Shop)", "Shop")}</SelectItem>
                         <SelectItem value="vertical">{text("دنیای مرتبط", "Related world")}</SelectItem>
                       </SelectContent>
                     </Select>
@@ -468,7 +513,7 @@ export function PlaylistsClient({ initial, canPublish }: { initial: AdminPlaylis
                   {draft.placements.map((placement, index) => (
                     <Surface key={`${placement.slot}:${placement.verticalId ?? ""}`} variant="flat" className="space-y-3 bg-cream p-3">
                       <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
-                        <strong className="text-sm">{placement.slot === "home" ? text("صفحهٔ اصلی", "Home page") : placement.slot === "index" ? text("صفحهٔ مجموعه‌ها", "Collections page") : setup.verticals.find((v) => v.id === placement.verticalId)?.[isFa ? "nameFa" : "nameEn"] ?? placement.verticalId}</strong>
+                        <strong className="text-sm">{placement.slot === "home" ? text("صفحهٔ اصلی", "Home page") : placement.slot === "index" ? text("صفحهٔ مجموعه‌ها", "Collections page") : placement.slot === "recipes" ? text("صفحهٔ دستورها", "Recipes page") : placement.slot === "log" ? text("مجله (Log)", "Log / Journal") : placement.slot === "shop" ? text("فروشگاه (Shop)", "Shop") : setup.verticals.find((v) => v.id === placement.verticalId)?.[isFa ? "nameFa" : "nameEn"] ?? placement.verticalId}</strong>
                         <div className="flex items-center gap-2">
                           <label className="flex cursor-pointer items-center gap-2 text-xs">
                             <Switch size="sm" checked={placement.enabled} onCheckedChange={(checked) => patchPlacement(index, { enabled: checked })} />
@@ -514,14 +559,27 @@ export function PlaylistsClient({ initial, canPublish }: { initial: AdminPlaylis
                     const Icon = iconFor(item.type);
                     return (
                       <li key={`${item.type}:${item.contentId}`}>
-                        <Surface variant="flat" className="flex min-w-0 items-center gap-2 bg-cream p-2">
-                          <span dir="ltr" className="w-7 shrink-0 font-mono text-[10px] font-bold text-ink-soft">{String(index + 1).padStart(2, "0")}</span><Icon className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden />
-                          <span className="min-w-0 flex-1"><span dir="rtl" className="block truncate text-sm font-semibold">{item.choice?.titleFa ?? text("محتوا حذف یا پیدا نشد", "Missing or deleted content")}</span><span className="block truncate font-mono text-[9px] text-ink-soft">{item.type.toUpperCase()} · {item.choice?.titleEn ?? item.contentId} {!item.choice?.public && <span className="text-brand-deep">· {item.choice?.missing ? text("محتوا حذف شده", "content deleted") : text("دیگر عمومی نیست", "no longer public")}</span>}{item.type === "product" && item.choice?.inStock === false && <span className="text-brand-deep">· {text("ناموجود", "out of stock")}</span>}</span></span>
-                          <div className="flex shrink-0 items-center gap-1">
-                            <Button type="button" variant="outline" size="icon-sm" onClick={() => moveItem(index, -1)} disabled={index === 0} aria-label={`Move item ${index + 1} up`}><ArrowUp className="size-3.5" aria-hidden /></Button>
-                            <Button type="button" variant="outline" size="icon-sm" onClick={() => moveItem(index, 1)} disabled={index === draftItems.length - 1} aria-label={`Move item ${index + 1} down`}><ArrowDown className="size-3.5" aria-hidden /></Button>
-                            <Button type="button" variant="outline" size="icon-sm" onClick={() => patchDraft("items", draft.items.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remove item ${index + 1}`} className="border-brand-deep text-brand-deep hover:bg-brand-deep hover:text-surface"><Trash2 className="size-3.5" aria-hidden /></Button>
+                        <Surface variant="flat" className="bg-cream p-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span dir="ltr" className="w-7 shrink-0 font-mono text-[10px] font-bold text-ink-soft">{String(index + 1).padStart(2, "0")}</span><Icon className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden />
+                            <span className="min-w-0 flex-1"><span dir="rtl" className="block truncate text-sm font-semibold">{item.choice?.titleFa ?? text("محتوا حذف یا پیدا نشد", "Missing or deleted content")}</span><span className="block truncate font-mono text-[9px] text-ink-soft">{item.type.toUpperCase()} · {item.choice?.titleEn ?? item.contentId} {!item.choice?.public && <span className="text-brand-deep">· {item.choice?.missing ? text("محتوا حذف شده", "content deleted") : text("دیگر عمومی نیست", "no longer public")}</span>}{item.type === "product" && item.choice?.inStock === false && <span className="text-brand-deep">· {text("ناموجود", "out of stock")}</span>}</span></span>
+                            <div className="flex shrink-0 items-center gap-1">
+                              <Button type="button" variant="outline" size="icon-sm" onClick={() => moveItem(index, -1)} disabled={index === 0} aria-label={`Move item ${index + 1} up`}><ArrowUp className="size-3.5" aria-hidden /></Button>
+                              <Button type="button" variant="outline" size="icon-sm" onClick={() => moveItem(index, 1)} disabled={index === draftItems.length - 1} aria-label={`Move item ${index + 1} down`}><ArrowDown className="size-3.5" aria-hidden /></Button>
+                              <Button type="button" variant="outline" size="icon-sm" onClick={() => patchDraft("items", draft.items.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remove item ${index + 1}`} className="border-brand-deep text-brand-deep hover:bg-brand-deep hover:text-surface"><Trash2 className="size-3.5" aria-hidden /></Button>
+                            </div>
                           </div>
+                          <details className="mt-2 border-t border-line pt-2" open={Boolean(item.badgeFa || item.badgeEn || item.noteFa || item.noteEn)}>
+                            <summary className="cursor-pointer font-mono text-[10px] font-bold text-ink-soft">
+                              {text("نشان و یادداشت سردبیری (اختیاری)", "Editorial badge & note (optional)")}
+                            </summary>
+                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                              <Input dir="rtl" value={item.badgeFa} onChange={(e) => patchItem(index, { badgeFa: e.target.value })} maxLength={40} placeholder={text("نشان کوتاه فارسی (مثلاً: سریع‌ترین)", "Badge FA")} />
+                              <Input dir="ltr" value={item.badgeEn} onChange={(e) => patchItem(index, { badgeEn: e.target.value })} maxLength={40} placeholder="Badge EN (e.g. Quickest)" />
+                              <Textarea dir="rtl" rows={2} value={item.noteFa} onChange={(e) => patchItem(index, { noteFa: e.target.value })} maxLength={400} placeholder={text("یادداشت کوتاه فارسی درباره علت انتخاب این مورد…", "Editorial note FA…")} className="bg-surface text-xs" />
+                              <Textarea dir="ltr" rows={2} value={item.noteEn} onChange={(e) => patchItem(index, { noteEn: e.target.value })} maxLength={400} placeholder="Editorial note EN…" className="bg-surface text-xs" />
+                            </div>
+                          </details>
                         </Surface>
                       </li>
                     );
@@ -580,13 +638,21 @@ export function PlaylistsClient({ initial, canPublish }: { initial: AdminPlaylis
               {draft.coverImage && <img src={draft.coverImage} alt={(isFa ? draft.coverAltFa || draft.titleFa : draft.coverAltEn || draft.titleEn) || ""} className="mb-4 max-h-64 w-full rounded-base border-2 border-border object-cover" />}
               <p dir={isFa ? "rtl" : "ltr"} className="leading-8 text-ink-soft">{isFa ? draft.descriptionFa : draft.descriptionEn}</p>
               <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-                {draft.items.map((item, index) => (
-                  <li key={`${item.type}:${item.contentId}`} className="flex items-center gap-2 rounded-base border-2 border-border p-2">
-                    <span dir="ltr" className="font-mono text-xs">{String(index + 1).padStart(2, "0")}</span>
-                    <span dir={isFa ? "rtl" : "ltr"} className="font-semibold">{(isFa ? item.choice?.titleFa : item.choice?.titleEn) || text("محتوای ناموجود", "Missing content")}</span>
-                    <Badge variant="muted" size="xs" className="ms-auto font-mono">{labelFor(item.type, isFa)}</Badge>
-                  </li>
-                ))}
+                {draft.items.map((item, index) => {
+                  const previewBadge = isFa ? item.badgeFa : item.badgeEn;
+                  const previewNote = isFa ? item.noteFa : item.noteEn;
+                  return (
+                    <li key={`${item.type}:${item.contentId}`} className="rounded-base border-2 border-border p-2.5">
+                      <div className="flex items-center gap-2">
+                        <span dir="ltr" className="font-mono text-xs">{String(index + 1).padStart(2, "0")}</span>
+                        <span dir={isFa ? "rtl" : "ltr"} className="font-semibold">{(isFa ? item.choice?.titleFa : item.choice?.titleEn) || text("محتوای ناموجود", "Missing content")}</span>
+                        {previewBadge && <Badge variant="mustard" size="xs" className="ms-1 font-sans">{previewBadge}</Badge>}
+                        <Badge variant="muted" size="xs" className="ms-auto font-mono">{labelFor(item.type, isFa)}</Badge>
+                      </div>
+                      {previewNote && <p dir={isFa ? "rtl" : "ltr"} className="mt-1.5 text-xs leading-6 text-ink-soft">{previewNote}</p>}
+                    </li>
+                  );
+                })}
               </ol>
             </>
           )}

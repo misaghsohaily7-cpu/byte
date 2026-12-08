@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { ContentProvider } from "@/data/client";
+import { buildSiteCatalogSnapshot } from "@/lib/site-content";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 import { RecipesScreen } from "@/screens/recipes-screen";
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata, resolveListingSeoState } from "@/lib/seo/metadata";
@@ -43,7 +45,7 @@ export async function generateMetadata({
   let description = ui.sub_fa ?? ui.sub_en ?? "";
   let title = ui.title_fa;
   if (verticalParam) {
-    const snapshot = await buildSiteSnapshot();
+    const snapshot = await buildSiteCatalogSnapshot();
     const v = snapshot.verticals.find((item) => item.id === verticalParam);
     if (v) {
       title = `${ui.title_fa} · ${v.name_fa}`;
@@ -68,11 +70,19 @@ export default async function RecipesPage({
   /* SEO1c — ItemList describes the canonical directory. Search and facet
      query strings are shareable UI state, not separate indexable collections.
      UI5 — one batched SSR read powers every card's calorie badge. */
-  const [{ vertical: vp, q: qp }, snapshot, nutritionIndex] = await Promise.all([
+  const [{ vertical: vp, q: qp }, snapshot, nutritionIndex, recipesSlotPlaylists, indexPlaylists] = await Promise.all([
     searchParams,
-    buildSiteSnapshot(),
+    buildSiteCatalogSnapshot(),
     getRecipeNutritionIndex(),
+    listPublicPlaylists("recipes"),
+    listPublicPlaylists("index"),
   ]);
+  const seenPlaylistIds = new Set<string>();
+  const recipePlaylists = [...recipesSlotPlaylists, ...indexPlaylists].filter((pl) => {
+    if (pl.recipeCount <= 0 || seenPlaylistIds.has(pl.id)) return false;
+    seenPlaylistIds.add(pl.id);
+    return true;
+  });
   const verticalParam = Array.isArray(vp) ? vp[0] : vp;
   const queryParam = Array.isArray(qp) ? qp[0] ?? "" : qp ?? "";
   const all = snapshot.recipes;
@@ -120,19 +130,20 @@ export default async function RecipesPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
       />
-      {/* useSearchParams inside the screen needs a Suspense boundary
-          for static prerendering */}
-      <Suspense
-        fallback={
-          <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
-            <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
-              LOADING…
-            </p>
-          </div>
-        }
-      >
-        <RecipesScreen nutritionIndex={nutritionIndex} verticalToken={vertical?.color ?? "mustard"} recipeSearchMatches={recipeSearchMatches} />
-      </Suspense>
+      {/* Override the slim shell snapshot with the ingredient-filterable catalog on /recipes. */}
+      <ContentProvider content={snapshot}>
+        <Suspense
+          fallback={
+            <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
+              <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
+                LOADING…
+              </p>
+            </div>
+          }
+        >
+          <RecipesScreen nutritionIndex={nutritionIndex} verticalToken={vertical?.color ?? "mustard"} recipeSearchMatches={recipeSearchMatches} playlists={recipePlaylists} />
+        </Suspense>
+      </ContentProvider>
     </>
   );
 }

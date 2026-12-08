@@ -10,6 +10,10 @@ import { buildPageMetadata, normalizeMetaDescription } from "@/lib/seo/metadata"
 import { canUseTool, getClubPolicy, getToolPolicy } from "@/lib/club-policy";
 import { resolveViewer } from "@/lib/membership";
 import { ToolAccessGate } from "@/components/club/tool-access-gate";
+import { ToolRelatedContent } from "@/components/retro/tool-related-content";
+import { suggestContentForTool } from "@/lib/content-graph";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
+import { buildSiteShellSnapshot } from "@/lib/site-content";
 
 /**
  * /tools/[slug] — MEGA P3: the ONE calculator route. Every entry of the
@@ -67,13 +71,26 @@ export default async function CalculatorPage({
   const def = getCalculator(slug);
   if (!def || def.status !== "live") notFound();
 
-  const [policy, viewer] = await Promise.all([getClubPolicy(), resolveViewer()]);
+  const [policy, viewer, shellSnapshot, allPlaylists] = await Promise.all([
+    getClubPolicy(),
+    resolveViewer(),
+    buildSiteShellSnapshot(),
+    listPublicPlaylists(),
+  ]);
   const access = getToolPolicy(policy, def.slug);
   if (access.status !== "active" || !access.usageEnabled || !canUseTool(policy, def.slug, viewer.accessLevel, viewer.entitlementSnapshot)) {
     return <ToolAccessGate policy={access} title={def.nameFa} />;
   }
 
-  const payload = await buildCalcPayload(def);
+  const [payload] = await Promise.all([buildCalcPayload(def)]);
+  const relatedContent = suggestContentForTool({
+    toolSlug: def.slug,
+    toolVertical: def.vertical,
+    allRecipes: shellSnapshot.recipes,
+    allArticles: shellSnapshot.articles,
+    allPlaylists,
+    max: 3,
+  });
   const ui = UI.tools as Record<string, string>;
   const appLd = buildWebApplicationJsonLd({
     name: `${def.nameFa} | ${def.metaEn}`,
@@ -99,6 +116,11 @@ export default async function CalculatorPage({
       <Suspense fallback={LOADING_FALLBACK}>
         <CalculatorEngine def={def} payload={payload} />
       </Suspense>
+      <ToolRelatedContent
+        recipes={relatedContent.recipes}
+        articles={relatedContent.articles}
+        playlists={relatedContent.playlists}
+      />
     </>
   );
 }

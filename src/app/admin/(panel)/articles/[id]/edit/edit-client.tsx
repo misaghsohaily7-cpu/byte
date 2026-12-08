@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "@/components/admin/image-upload";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 /* D2 — field affordances (caps mirror editSchema in /api/admin/articles) */
 import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
 
@@ -48,6 +49,7 @@ export type ArticleEditData = {
   cover: string;
   verticalId: string;
   tagSlugs: string[];
+  relatedToolIds?: string[];
   publishDate: string;
   published: boolean;
   // U — shell publish badge state (read-only here; publish lives in the shell)
@@ -166,6 +168,7 @@ export function ArticleEditClient({
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
     new Set(article.tagSlugs),
   );
+  const [relatedToolIds, setRelatedToolIds] = useState<string[]>(article.relatedToolIds ?? []);
   const [metaTitleFa, setMetaTitleFa] = useState(article.metaTitleFa ?? "");
   const [metaTitleEn, setMetaTitleEn] = useState(article.metaTitleEn ?? "");
   const [metaDescriptionFa, setMetaDescriptionFa] = useState(
@@ -213,6 +216,7 @@ export function ArticleEditClient({
     isSample,
     verticalId,
     tags: [...selectedTags],
+    relatedToolIds,
     metaTitleFa,
     metaTitleEn,
     metaDescriptionFa,
@@ -298,6 +302,7 @@ export function ArticleEditClient({
           authorId: authorId || null,
           verticalId,
           tagSlugs: [...selectedTags],
+          relatedToolIds,
           metaTitleFa: metaTitleFa.trim() || null,
           metaTitleEn: metaTitleEn.trim() || null,
           metaDescriptionFa: metaDescriptionFa.trim() || null,
@@ -523,6 +528,19 @@ export function ArticleEditClient({
             })}
           </div>
         )}
+      </section>
+      </Surface>
+      )}
+
+      {/* ---- related tools ---- */}
+      {show("BASE") && (
+      <Surface variant="raised" asChild className="p-4">
+      <section>
+        <RelatedToolsChecklist
+          value={relatedToolIds}
+          onChange={setRelatedToolIds}
+          verticalId={verticalId}
+        />
       </section>
       </Surface>
       )}

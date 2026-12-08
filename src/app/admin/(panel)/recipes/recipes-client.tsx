@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/table";
 import { exportToCsv } from "@/lib/admin/csv-export";
 import { RECIPE_CSV_HEADERS, recipeCsvRows } from "@/lib/admin/csv-rows";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import {
   Select,
   SelectContent,
@@ -84,12 +85,13 @@ function RecipeRowActions({
   onVisibility: (recipe: ListItem) => void;
   onDelete: (recipe: ListItem) => void;
 }) {
+  const { text } = useAdminLang();
   return (
     <div className={mobile ? "grid w-full grid-cols-3 gap-2" : "flex items-center justify-end gap-1.5"}>
       <Button asChild variant="outline" size={mobile ? "sm" : "icon-sm"}>
-        <Link href={`/admin/recipes/${recipe.slug}/edit`} aria-label={`Edit ${recipe.titleEn}`} title="Edit">
+        <Link href={`/admin/recipes/${recipe.slug}/edit`} aria-label={`${text("ویرایش", "Edit")} ${recipe.titleEn}`} title={text("ویرایش", "Edit")}>
           <Pencil aria-hidden />
-          {mobile && <span>Edit</span>}
+          {mobile && <span>{text("ویرایش", "Edit")}</span>}
         </Link>
       </Button>
       <Button
@@ -98,8 +100,8 @@ function RecipeRowActions({
         size={mobile ? "sm" : "icon-sm"}
         disabled={disabled}
         onClick={() => onVisibility(recipe)}
-        aria-label={`${recipe.published ? "Hide" : "Publish"} ${recipe.titleEn}`}
-        title={recipe.published ? "Hide" : "Publish"}
+        aria-label={`${recipe.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")} ${recipe.titleEn}`}
+        title={recipe.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")}
       >
         {busy ? (
           <LoaderCircle className="animate-spin" aria-hidden />
@@ -108,7 +110,7 @@ function RecipeRowActions({
         ) : (
           <Eye aria-hidden />
         )}
-        {mobile && <span>{recipe.published ? "Hide" : "Publish"}</span>}
+        {mobile && <span>{recipe.published ? text("مخفی‌سازی", "Hide") : text("انتشار", "Publish")}</span>}
       </Button>
       <Button
         type="button"
@@ -116,11 +118,11 @@ function RecipeRowActions({
         size={mobile ? "sm" : "icon-sm"}
         disabled={disabled}
         onClick={() => onDelete(recipe)}
-        aria-label={`Delete ${recipe.titleEn}`}
-        title="Delete"
+        aria-label={`${text("حذف", "Delete")} ${recipe.titleEn}`}
+        title={text("حذف", "Delete")}
       >
         <Trash2 aria-hidden />
-        {mobile && <span>Delete</span>}
+        {mobile && <span>{text("حذف", "Delete")}</span>}
       </Button>
     </div>
   );
@@ -128,6 +130,7 @@ function RecipeRowActions({
 
 export function RecipesClient({ initial }: { initial: { items: ListItem[]; total: number } }) {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [items, setItems] = useState(initial.items);
   const [total, setTotal] = useState(initial.total);
   const [page, setPage] = useState(1);
@@ -265,10 +268,10 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4" dir={dir}>
       <AdminPageHeader
-        title="Recipes"
-        subtitle={`${String(total).padStart(2, "0")} families · live from PostgreSQL`}
+        title={text("دستورپخت‌ها", "Recipes")}
+        subtitle={text(`${num(total)} دستور · اطلاعات زنده`, `${String(total).padStart(2, "0")} families · live from PostgreSQL`)}
         actions={
           <>
             <Button
@@ -284,11 +287,11 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
               }
               disabled={items.length === 0}
             >
-              <Download aria-hidden /> Download CSV
+              <Download aria-hidden /> {text("خروجی CSV", "Download CSV")}
             </Button>
             <Button asChild size="sm">
               <Link href="/admin/recipes/new">
-                <Plus aria-hidden /> New recipe
+                <Plus aria-hidden /> {text("دستور جدید", "New recipe")}
               </Link>
             </Button>
           </>
@@ -305,9 +308,9 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
               setPage(1);
               setQuery(e.target.value);
             }}
-            placeholder="Search title fa/en or slug…"
-            aria-label="Search recipes"
-            className="h-10 ps-9 font-mono text-sm"
+            placeholder={text("جستجوی عنوان یا اسلاگ دستور…", "Search title fa/en or slug…")}
+            aria-label={text("جستجوی دستورپخت‌ها", "Search recipes")}
+            className="h-10 ps-9 font-body text-sm"
           />
         </div>
         <Select
@@ -317,14 +320,14 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
             setVertical(v);
           }}
         >
-          <SelectTrigger aria-label="Filter by vertical" size="sm" className="h-10 w-full font-mono text-[11px] font-bold uppercase tracking-wider sm:w-44">
+          <SelectTrigger aria-label={text("فیلتر دنیا", "Filter by vertical")} size="sm" className="h-10 w-full font-body text-xs font-bold sm:w-44">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="font-mono text-xs">
-            <SelectItem value="all">ALL WORLDS</SelectItem>
+          <SelectContent className="font-body text-xs">
+            <SelectItem value="all">{text("همه دنیاها", "ALL WORLDS")}</SelectItem>
             {verticals.map((v) => (
               <SelectItem key={v.id} value={v.id}>
-                {v.nameEn.toUpperCase()}
+                {isFa ? v.nameFa : v.nameEn.toUpperCase()}
               </SelectItem>
             ))}
           </SelectContent>
@@ -338,7 +341,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
           <li>
             <AdminEmptyState
               icon={<Utensils className="size-6" aria-hidden />}
-              message="No recipes match. Start with + NEW RECIPE."
+              message={text("دستوری پیدا نشد.", "No recipes match. Start with + NEW RECIPE.")}
             />
           </li>
         )}
@@ -347,12 +350,12 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
             <li>
               <Link href={`/admin/recipes/${r.slug}/edit`} className="block">
                 <span dir="rtl" className="block text-sm font-semibold">{r.titleFa}</span>
-                <span className="mt-1.5 flex flex-wrap items-center gap-1.5" data-number-locale="latin">
-                  <Badge variant="outline" size="xs">{r.verticalNameEn}</Badge>
+                <span className="mt-1.5 flex flex-wrap items-center gap-1.5" data-number-locale={isFa ? undefined : "latin"}>
+                  <Badge variant="outline" size="xs">{isFa ? r.verticalNameFa : r.verticalNameEn}</Badge>
                   <AdminLocaleBadge label="FA" published={r.statusFa === "published"} />
                   <AdminLocaleBadge label="EN" published={r.statusEn === "published"} />
-                  {!r.published && <Badge variant="mustard" size="xs">hidden</Badge>}
-                  <span className="ms-auto font-mono text-[10px] tabular-nums text-ink-soft">
+                  {!r.published && <Badge variant="mustard" size="xs">{text("مخفی", "hidden")}</Badge>}
+                  <span dir="ltr" className="ms-auto font-mono text-[10px] tabular-nums text-ink-soft">
                     {r.updatedAt.slice(0, 10)}
                   </span>
                 </span>
@@ -366,8 +369,8 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
       </ul>
 
       <div className="hidden surface-raised min-w-0 overflow-hidden md:block">
-        <Table variant="admin" framed={false} className="table-fixed" data-number-locale="latin">
-          <caption className="sr-only">Recipe families</caption>
+        <Table variant="admin" framed={false} className="table-fixed" data-number-locale={isFa ? undefined : "latin"}>
+          <caption className="sr-only">{text("دستورپخت‌ها", "Recipe families")}</caption>
           <colgroup>
             <col className="w-[33%]" />
             <col className="w-[12%]" />
@@ -378,12 +381,12 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
           </colgroup>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>Recipe</TableHead>
-              <TableHead>World</TableHead>
-              <TableHead>Var</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Updated</TableHead>
-              <TableHead className="text-end">Actions</TableHead>
+              <TableHead>{text("دستورپخت", "Recipe")}</TableHead>
+              <TableHead>{text("دنیا", "World")}</TableHead>
+              <TableHead>{text("نسخه", "Var")}</TableHead>
+              <TableHead>{text("وضعیت", "Status")}</TableHead>
+              <TableHead>{text("به‌روزرسانی", "Updated")}</TableHead>
+              <TableHead className="text-end">{text("عملیات", "Actions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -392,7 +395,7 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
                 <TableCell colSpan={6} className="p-4">
                   <AdminEmptyState
                     icon={<Utensils className="size-6" aria-hidden />}
-                    message="No recipes match. Start with + NEW RECIPE."
+                    message={text("دستوری پیدا نشد.", "No recipes match. Start with + NEW RECIPE.")}
                   />
                 </TableCell>
               </TableRow>
@@ -402,25 +405,25 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
                 <TableCell>
                   <Link href={`/admin/recipes/${r.slug}/edit`} className="group block min-h-[36px]">
                     <span dir="rtl" className="block truncate text-sm font-semibold group-hover:underline">{r.titleFa}</span>
-                    <span className="block truncate font-mono text-[10px] text-ink-soft">
+                    <span dir="ltr" className="block truncate font-mono text-[10px] text-ink-soft">
                       {r.titleEn} · /recipes/{r.slug}
                     </span>
                   </Link>
                 </TableCell>
                 <TableCell>
-                  <Badge variant="outline" size="xs">{r.verticalNameEn}</Badge>
+                  <Badge variant="outline" size="xs">{isFa ? r.verticalNameFa : r.verticalNameEn}</Badge>
                 </TableCell>
                 <TableCell className="font-mono text-sm font-bold tabular-nums">
-                  {String(r.variationCount).padStart(2, "0")}
+                  {num(String(r.variationCount).padStart(2, "0"))}
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap items-center gap-1">
                     <AdminLocaleBadge label="FA" published={r.statusFa === "published"} />
                     <AdminLocaleBadge label="EN" published={r.statusEn === "published"} />
-                    {!r.published && <Badge variant="mustard" size="xs">hidden</Badge>}
+                    {!r.published && <Badge variant="mustard" size="xs">{text("مخفی", "hidden")}</Badge>}
                   </div>
                 </TableCell>
-                <TableCell className="font-mono text-[10px] tabular-nums text-ink-soft">
+                <TableCell dir="ltr" className="font-mono text-[10px] tabular-nums text-ink-soft">
                   {r.updatedAt.slice(0, 16).replace("T", " ")}
                 </TableCell>
                 <TableCell className="text-end">
@@ -440,23 +443,25 @@ export function RecipesClient({ initial }: { initial: { items: ListItem[]; total
       <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       <AlertDialog open={!!pendingDelete} onOpenChange={(open) => !open && setPendingDelete(null)}>
-        <AlertDialogContent className="max-w-sm" dir="ltr">
+        <AlertDialogContent className="max-w-sm" dir={dir}>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
-              Delete recipe?
+            <AlertDialogTitle className="font-display text-base font-bold">
+              {text("حذف دستورپخت؟", "Delete recipe?")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs leading-relaxed text-ink-soft">
               {pendingDelete && (
                 <>
-                  Delete <strong dir="rtl" className="text-ink">“{pendingDelete.titleFa}”</strong>? This permanently removes the recipe and all of its variations.
+                  {text("آیا از حذف دائمی", "Delete")}{" "}
+                  <strong className="text-ink">«{isFa ? pendingDelete.titleFa : pendingDelete.titleEn}»</strong>{" "}
+                  {text("مطمئن هستید؟ تمام وریشن‌ها حذف می‌شوند.", "permanently? All variations will be removed.")}
                 </>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{text("انصراف", "Cancel")}</AlertDialogCancel>
             <Button variant="destructive" onClick={() => void confirmDelete()} disabled={busyId !== null}>
-              {busyId === pendingDelete?.id ? <LoaderCircle className="animate-spin" aria-hidden /> : "Delete"}
+              {busyId === pendingDelete?.id ? <LoaderCircle className="animate-spin" aria-hidden /> : text("حذف", "Delete")}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

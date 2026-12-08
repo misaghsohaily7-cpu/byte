@@ -8,32 +8,26 @@ import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import { cn } from "@/lib/utils";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
-
-/**
- * IMPORT JSON (R4c-2) — upload zones for recipes/articles/products (+tags/
- * ingredients). Shape = the JSON-era seed-content contract (owner's AI
- * pipeline contract; the seed itself was retired in Rail 6).
- * Flow: pick file → DRY-RUN preview (per-entity summary «N آماده · M خطا» +
- * per-row errors) → CONFIRM → «X ایجاد شد · Y رد شد». Slug conflicts skip.
- */
 
 type ImportType = "recipes" | "articles" | "products" | "tags" | "ingredients";
 
 type RowResult = { index: number; key: string; ok: boolean; error?: string };
 type CommitSummary = { created: number; updated?: number; skipped: number; failed: number };
 
-const ZONES: { type: ImportType; label: string; hint: string }[] = [
-  { type: "recipes", label: "Recipes", hint: "JSON-era seed shape — full variations + formula" },
-  { type: "articles", label: "Articles", hint: "bodies: string[] or blocks" },
-  { type: "products", label: "Products", hint: "storefront items" },
-  { type: "tags", label: "Tags", hint: "optional — registry rows" },
-  { type: "ingredients", label: "Ingredients", hint: "optional — registry rows" },
+const ZONES: { type: ImportType; fa: string; en: string; hintFa: string; hintEn: string }[] = [
+  { type: "recipes", fa: "دستورپخت‌ها", en: "Recipes", hintFa: "ساختار JSON دستور + فرمول و وریشن‌ها", hintEn: "JSON-era seed shape — full variations + formula" },
+  { type: "articles", fa: "مقاله‌ها", en: "Articles", hintFa: "ساختار مقاله (رشته یا بلاک)", hintEn: "bodies: string[] or blocks" },
+  { type: "products", fa: "محصولات", en: "Products", hintFa: "محصولات فروشگاه", hintEn: "storefront items" },
+  { type: "tags", fa: "برچسب‌ها", en: "Tags", hintFa: "فهرست برچسب‌ها", hintEn: "optional — registry rows" },
+  { type: "ingredients", fa: "مواد اولیه", en: "Ingredients", hintFa: "فهرست مواد اولیه", hintEn: "optional — registry rows" },
 ];
 
 export function ImportClient() {
   const { toast } = useToast();
+  const { dir, isFa, text: tLang } = useAdminLang();
   const [type, setType] = useState<ImportType>("recipes");
   const [rows, setRows] = useState<unknown[] | null>(null);
   const [filename, setFilename] = useState("");
@@ -113,11 +107,16 @@ export function ImportClient() {
     }
   }
 
+  const activeZone = ZONES.find((z) => z.type === type);
+
   return (
-    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+    <div className="space-y-4" dir={dir} data-number-locale={isFa ? undefined : "latin"}>
       <AdminPageHeader
-        title="Import JSON"
-        subtitle="local AI pipeline → site · shape = the JSON-era seed contract · slug conflicts skip"
+        title={tLang("ورود اطلاعات JSON", "Import JSON")}
+        subtitle={tLang(
+          "ورود گروهی دستور، مقاله، محصول، تگ و ماده اولیه · پیش‌نمایش خطاها پیش از ثبت",
+          "local AI pipeline → site · shape = the JSON-era seed contract · slug conflicts skip",
+        )}
       />
 
       {/* type selector */}
@@ -132,10 +131,10 @@ export function ImportClient() {
           setFilename("");
         }}
       >
-        <TabsList aria-label="Import type" className="flex-wrap">
+        <TabsList aria-label={tLang("نوع فایل ورودی", "Import type")} className="flex-wrap">
           {ZONES.map((z) => (
-            <TabsTrigger key={z.type} value={z.type} className="font-mono text-[10px] uppercase tracking-widest">
-              {z.label}
+            <TabsTrigger key={z.type} value={z.type} className="font-body text-xs font-bold">
+              {tLang(z.fa, z.en)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -144,8 +143,8 @@ export function ImportClient() {
       {/* drop zone */}
       <Surface variant="raised" className="border-dashed p-6 text-center">
         <FileJson className="mx-auto mb-2 h-7 w-7 text-ink-soft" aria-hidden />
-        <p className="font-mono text-xs text-ink-soft">
-          {ZONES.find((z) => z.type === type)?.hint} · max 200 rows
+        <p className="font-body text-xs text-ink-soft">
+          {activeZone ? tLang(activeZone.hintFa, activeZone.hintEn) : ""} · {tLang("حداکثر ۲۰۰ ردیف", "max 200 rows")}
         </p>
         <input
           ref={fileRef}
@@ -163,13 +162,13 @@ export function ImportClient() {
           variant="ink"
           size="sm"
           onClick={() => fileRef.current?.click()}
-          className="mt-3 gap-1.5 font-mono text-[10px] uppercase tracking-widest"
+          className="mt-3 gap-1.5 font-body text-xs font-bold"
         >
-          <Upload className="h-3.5 w-3.5" aria-hidden /> Choose JSON file
+          <Upload className="h-3.5 w-3.5" aria-hidden /> {tLang("انتخاب فایل JSON", "Choose JSON file")}
         </Button>
         {filename && (
           <p className="mt-2 font-mono text-[10px] text-leaf-deep">
-            loaded: {filename} ({toFaDigits(rows?.length ?? 0)} rows)
+            {tLang("بارگذاری‌شده:", "loaded:")} {filename} ({toFaDigits(rows?.length ?? 0)} {tLang("ردیف", "rows")})
           </p>
         )}
       </Surface>
@@ -181,10 +180,10 @@ export function ImportClient() {
           size="lg"
           onClick={() => void dryRun()}
           disabled={busy === "dry"}
-          className="w-full gap-2 font-mono text-[11px] uppercase tracking-widest"
+          className="w-full gap-2 font-body text-xs font-bold"
         >
           {busy === "dry" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <CheckCircle2 className="h-4 w-4" aria-hidden />}
-          Validate (dry-run)
+          {tLang("بررسی آزمایشی (Dry-run)", "Validate (dry-run)")}
         </Button>
       )}
 

@@ -55,11 +55,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AdminEmptyState, AdminFilterBar, AdminPageHeader } from "@/components/admin/admin-ui";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import { cn } from "@/lib/utils";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type UserRow = {
   id: string;
+  accountCode?: string;
   email: string;
   username: string | null;
   name: string | null;
@@ -76,7 +78,12 @@ type UserRow = {
   referralCount?: number;
   activityTier?: string;
   /** Partner is a separate business relationship, not a User.role value. */
-  partner: { businessName: string; status: string } | null;
+  partner: { id?: string; businessName: string; status: string } | null;
+  membership?: {
+    tier: "free" | "club" | "pro";
+    code: string | null;
+    expiresAt: string | null;
+  };
 };
 
 type RoleFilter = "all" | "admin" | "editor" | "creator" | "staff" | "user" | "partner";
@@ -112,22 +119,30 @@ const ROLE_VARIANT: Record<string, BadgeProps["variant"]> = {
 
 const ROLE_OPTIONS = ["admin", "editor", "user"] as const;
 const CREATE_ROLE_OPTIONS = ["editor", "user"] as const;
-const FILTERS: { value: RoleFilter; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "admin", label: "Admins" },
-  { value: "editor", label: "Editors" },
-  { value: "creator", label: "Creators" },
-  { value: "partner", label: "Partners" },
-  { value: "staff", label: "Staff" },
-  { value: "user", label: "Users" },
+const FILTERS: { value: RoleFilter; fa: string; en: string }[] = [
+  { value: "all", fa: "همه", en: "All" },
+  { value: "admin", fa: "مدیران", en: "Admins" },
+  { value: "editor", fa: "ادیتورها", en: "Editors" },
+  { value: "creator", fa: "کریتورها", en: "Creators" },
+  { value: "partner", fa: "همکاران", en: "Partners" },
+  { value: "staff", fa: "تحریریه", en: "Staff" },
+  { value: "user", fa: "کاربران", en: "Users" },
 ];
 
+const ROLE_LABELS_MAP: Record<string, { fa: string; en: string }> = {
+  admin: { fa: "مدیر اصلی", en: "admin" },
+  editor: { fa: "ادیتور", en: "editor" },
+  staff: { fa: "تحریریه", en: "staff" },
+  user: { fa: "کاربر", en: "user" },
+};
+
 function PartnerBadge({ partner }: { partner: UserRow["partner"] }) {
+  const { text } = useAdminLang();
   if (!partner) return null;
   return (
     <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
-      <Badge variant="muted" size="xs" title={partner.businessName} className="max-w-40 truncate font-mono">
-        Partner · {partner.businessName}
+      <Badge variant="muted" size="xs" title={partner.businessName} className="max-w-40 truncate font-body">
+        {text("همکار", "Partner")} · {partner.businessName}
       </Badge>
       <Badge variant={PARTNER_STATUS_VARIANT[partner.status] ?? "muted"} size="xs" className="font-mono uppercase">
         {partner.status}
@@ -137,29 +152,47 @@ function PartnerBadge({ partner }: { partner: UserRow["partner"] }) {
 }
 
 function UserIdentity({ user, isSelf = false }: { user: UserRow; isSelf?: boolean }) {
+  const { text, num } = useAdminLang();
+  const tier = user.membership?.tier ?? "free";
   return (
     <div className="min-w-0 space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className={cn("truncate font-semibold", !user.isActive && "text-ink-soft line-through")}>
           {user.name ?? "—"}
         </span>
-        {isSelf && <Badge variant="outline" size="xs" className="font-mono">you</Badge>}
+        {user.accountCode && (
+          <Badge dir="ltr" variant="outline" size="xs" className="font-mono text-[10px] font-bold">
+            {user.accountCode}
+          </Badge>
+        )}
+        {tier === "pro" && (
+          <Badge dir="ltr" variant="solidBrand" size="xs" className="font-mono text-[10px] font-bold">
+            PRO{user.membership?.code ? ` · ${user.membership.code}` : ""}
+          </Badge>
+        )}
+        {tier === "club" && (
+          <Badge dir="ltr" variant="mustard" size="xs" className="font-mono text-[10px] font-bold">
+            LAB{user.membership?.code ? ` · ${user.membership.code}` : ""}
+          </Badge>
+        )}
+        {isSelf && <Badge variant="outline" size="xs" className="font-body">{text("شما", "you")}</Badge>}
       </div>
-      <p className="truncate font-mono text-[10px] text-ink-soft">{user.email}</p>
+      <p dir="ltr" className="truncate font-mono text-[10px] text-ink-soft">{user.email}</p>
       <p dir="ltr" className="truncate font-mono text-[10px] text-ink-soft">
-        {user.username ? `@${user.username}` : "no username yet"}
+        {user.username ? `@${user.username}` : text("بدون یوزرنیم", "no username yet")}
+        {user.membership?.expiresAt ? ` · exp ${user.membership.expiresAt.slice(0, 10)}` : ""}
       </p>
       {(user.instagramHandle || user.creatorEnabled) && (
         <div className="flex flex-wrap items-center gap-1 pt-0.5">
           {user.instagramHandle && <span dir="ltr" className="font-mono text-[9px] text-ink-soft">IG @{user.instagramHandle}</span>}
-          {user.isVerified && <Badge variant="success" size="xs" className="font-mono">verified</Badge>}
-          {user.isVerified && user.verifiedAt && <span className="font-mono text-[8px] text-ink-soft">{user.verifiedAt.slice(0, 10)}</span>}
+          {user.isVerified && <Badge variant="success" size="xs" className="font-body">{text("تأییدشده", "verified")}</Badge>}
+          {user.isVerified && user.verifiedAt && <span dir="ltr" className="font-mono text-[8px] text-ink-soft">{user.verifiedAt.slice(0, 10)}</span>}
           {!user.isVerified && user.handleCheckResult && (
             <Badge variant={user.handleCheckResult === "found" ? "success" : "muted"} size="xs" className="font-mono">
               {user.handleCheckResult}
             </Badge>
           )}
-          {(user.referralCount ?? 0) > 0 && <Badge variant="mustard" size="xs" className="font-mono">referrals {user.referralCount}</Badge>}
+          {(user.referralCount ?? 0) > 0 && <Badge variant="mustard" size="xs" className="font-body">{text("دعوت", "referrals")} {num(user.referralCount ?? 0)}</Badge>}
           {user.creatorEnabled && <Badge variant={TIER_BADGE[user.activityTier ?? "bronze"] ?? "muted"} size="xs" className="font-mono">{user.activityTier ?? "bronze"}</Badge>}
         </div>
       )}
@@ -180,32 +213,62 @@ function UserRoleControl({
   onChange: (role: string) => void;
   onCreatorChange: (enabled: boolean) => void;
 }) {
-  const readOnly = isSelf || user.role === "staff";
+  const { text } = useAdminLang();
+  const isPartnerAccount = Boolean(user.partner);
+  const readOnly = isSelf || user.role === "staff" || isPartnerAccount;
   return (
     <div className="min-w-0">
       {readOnly ? (
-        <Badge variant={ROLE_VARIANT[user.role] ?? "muted"} size="xs" title={isSelf ? selfRoleNote : "Legacy staff role is read-only; assign editor for current panel access."} className="font-mono uppercase tracking-widest">
-          {user.role}
+        <Badge
+          variant={isPartnerAccount ? "mustard" : (ROLE_VARIANT[user.role] ?? "muted")}
+          size="xs"
+          title={
+            isSelf
+              ? selfRoleNote
+              : isPartnerAccount
+                ? text("حساب همکار تجاری از پنل ادیتور جداست.", "Partner accounts are strictly isolated from Editor roles.")
+                : "Legacy staff role is read-only; assign editor for current panel access."
+          }
+          className="font-body font-bold"
+        >
+          {isPartnerAccount
+            ? text("همکار تجاری (پنل مجزا)", "Partner (isolated)")
+            : ROLE_LABELS_MAP[user.role]
+              ? text(ROLE_LABELS_MAP[user.role].fa, ROLE_LABELS_MAP[user.role].en)
+              : user.role}
         </Badge>
       ) : (
         <Select value={user.role} onValueChange={onChange}>
           <SelectTrigger
             aria-label={`Role for ${user.email}`}
-            className={cn("h-8 w-full min-w-0 font-mono text-[10px] font-bold uppercase tracking-widest sm:w-28", ROLE_BADGE[user.role] ?? ROLE_BADGE.user)}
+            className={cn("h-8 w-full min-w-0 font-body text-xs font-bold sm:w-32", ROLE_BADGE[user.role] ?? ROLE_BADGE.user)}
           >
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="font-mono text-xs">
+          <SelectContent className="font-body text-xs">
             {(user.role === "admin" ? ROLE_OPTIONS : ROLE_OPTIONS.filter((role) => role !== "admin")).map((role) => (
-              <SelectItem key={role} value={role} className="uppercase">{role}</SelectItem>
+              <SelectItem key={role} value={role}>
+                {ROLE_LABELS_MAP[role] ? text(ROLE_LABELS_MAP[role].fa, ROLE_LABELS_MAP[role].en) : role}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <label className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
-          <Switch size="sm" checked={user.creatorEnabled} onCheckedChange={onCreatorChange} aria-label={`Creator profile for ${user.email}`} />
-          <span>Creator profile</span>
+        <label
+          className={cn(
+            "inline-flex items-center gap-2 whitespace-nowrap font-body text-[11px] font-bold text-ink-soft",
+            isPartnerAccount ? "cursor-not-allowed opacity-55" : "cursor-pointer",
+          )}
+        >
+          <Switch
+            size="sm"
+            checked={user.creatorEnabled}
+            disabled={isPartnerAccount}
+            onCheckedChange={onCreatorChange}
+            aria-label={`Creator profile for ${user.email}`}
+          />
+          <span>{text("دسترسی کریتور", "Creator profile")}</span>
         </label>
         <PartnerBadge partner={user.partner} />
       </div>
@@ -230,13 +293,14 @@ function UserRowActions({
   onReset: (user: UserRow) => void;
   onDeactivate: (user: UserRow) => void;
 }) {
+  const { text } = useAdminLang();
   const size = mobile ? "xs" : "icon-sm";
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {user.role !== "user" && (
         <Button asChild variant="outline" size={size}>
           <Link href={`/admin/users/${encodeURIComponent(user.id)}/edit`} aria-label={`Edit profile for ${user.email}`}>
-            <Pencil className="h-3.5 w-3.5" aria-hidden />{mobile && <span>Edit</span>}
+            <Pencil className="h-3.5 w-3.5" aria-hidden />{mobile && <span>{text("ویرایش", "Edit")}</span>}
           </Link>
         </Button>
       )}
@@ -247,10 +311,10 @@ function UserRowActions({
         onClick={() => onReset(user)}
         disabled={resetBusy}
         aria-label={`Reset password for ${user.email}`}
-        title="Reset password (auto-generated + copied)"
+        title={text("بازنشانی رمز عبور", "Reset password (auto-generated + copied)")}
       >
         {resetBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <KeyRound className="h-3.5 w-3.5" aria-hidden />}
-        {mobile && <span>Password</span>}
+        {mobile && <span>{text("رمز عبور", "Password")}</span>}
       </Button>
       <Button
         type="button"
@@ -259,10 +323,10 @@ function UserRowActions({
         onClick={() => onDeactivate(user)}
         disabled={deleteBusy || !user.isActive || isSelf}
         aria-label={`Deactivate ${user.email}`}
-        title="Deactivate account"
+        title={text("غیرفعال‌سازی حساب", "Deactivate account")}
         className="border-brand-deep text-brand-deep hover:bg-brand-deep hover:text-surface"
       >
-        <UserX className="h-3.5 w-3.5" aria-hidden />{mobile && <span>Deactivate</span>}
+        <UserX className="h-3.5 w-3.5" aria-hidden />{mobile && <span>{text("غیرفعال", "Deactivate")}</span>}
       </Button>
     </div>
   );
@@ -271,6 +335,7 @@ function UserRowActions({
 export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   const { data: session } = useSession();
   const { toast } = useToast();
+  const { dir, isFa, text: tLang } = useAdminLang();
   const [users, setUsers] = useState<UserRow[]>(initialUsers);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -289,7 +354,12 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
 
   // reset-password dialog + generated password reveal
   const [resetBusyId, setResetBusyId] = useState<string | null>(null);
-  const [revealPw, setRevealPw] = useState<{ email: string; password: string | null; verificationUrl?: string } | null>(null);
+  const [revealPw, setRevealPw] = useState<{
+    email: string;
+    username?: string | null;
+    password: string | null;
+    loginPath?: string;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
 
   // create-account dialog state
@@ -412,9 +482,13 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
 
   function showPatchError(code: string) {
     const text: Record<string, string> = {
-      last_admin: "Refused — the LAST ACTIVE admin cannot be demoted/deactivated.",
-      admin_role_reserved: "Admin access is reserved for your account.",
-      self_role_change: "You cannot change your own role.",
+      last_admin: tLang("آخرین مدیر فعال را نمی‌توان تغییر داد یا غیرفعال کرد.", "Refused — the LAST ACTIVE admin cannot be demoted/deactivated."),
+      admin_role_reserved: tLang("نقش مدیر فقط مختص حساب مالک سایت است.", "Admin access is reserved for your account."),
+      partner_role_conflict: tLang(
+        "حساب همکار تجاری نمی‌تواند هم‌زمان ادیتور یا کریتور شود تا پنل‌ها قاطی نشوند.",
+        "Partner accounts cannot simultaneously become Editors or Creators.",
+      ),
+      self_role_change: tLang("نقش خودتان را نمی‌توانید از اینجا تغییر دهید.", "You cannot change your own role."),
       self_deactivate: "You cannot deactivate your own account.",
       forbidden: "Admin role required.",
       invalid_input: "Check the values.",
@@ -459,14 +533,29 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   }
 
   async function onCopyPassword() {
-    if (!revealPw?.password) return;
+    if (!revealPw) return;
+    const summary = [
+      `Login: ${revealPw.loginPath ?? "/login"}`,
+      revealPw.username ? `Username: ${revealPw.username}` : null,
+      `Email: ${revealPw.email}`,
+      revealPw.password ? `Password: ${revealPw.password}` : null,
+    ]
+      .filter(Boolean)
+      .join("\n");
     try {
-      await navigator.clipboard.writeText(revealPw.password);
+      await navigator.clipboard.writeText(summary);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      toast({ title: "Copied", description: "Generated password copied to the clipboard." });
+      toast({
+        title: tLang("کپی شد", "Copied"),
+        description: tLang("اطلاعات ورود در کلیپ‌بورد کپی شد.", "Login credentials copied to clipboard."),
+      });
     } catch {
-      toast({ title: "Copy failed", description: "Select and copy it manually.", variant: "destructive" });
+      toast({
+        title: tLang("کپی ناموفق بود", "Copy failed"),
+        description: tLang("متن را دستی انتخاب و کپی کنید.", "Select and copy manually."),
+        variant: "destructive",
+      });
     }
   }
 
@@ -475,6 +564,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
     setCreateBusy(true);
     setCreateError(null);
     try {
+      const submittedPassword = cPassword.trim();
       const res = await fetch("/api/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -482,35 +572,46 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
           name: cName.trim(),
           email: cEmail.trim(),
           username: cUsername.trim(),
-          password: cPassword.trim() || undefined,
+          password: submittedPassword || undefined,
           role: cRole,
           creatorEnabled: cCreatorEnabled,
         }),
       });
-      const data = (await res.json()) as { user?: UserRow; generatedPassword?: string; verificationUrl?: string; error?: string };
+      const data = (await res.json()) as {
+        user?: UserRow;
+        generatedPassword?: string;
+        loginPath?: string;
+        error?: string;
+      };
       if (res.status === 201 && data.user) {
         setUsers((prev) => [...prev, data.user!]);
         setCreateOpen(false);
         setCName(""); setCEmail(""); setCUsername(""); setCPassword(""); setCRole("editor");
         setCCreatorEnabled(false);
-        if (data.generatedPassword || data.verificationUrl) {
-          setRevealPw({ email: data.user.email, password: data.generatedPassword ?? null, verificationUrl: data.verificationUrl });
-          setCopied(false);
-        }
+        setRevealPw({
+          email: data.user.email,
+          username: data.user.username,
+          password: data.generatedPassword ?? (submittedPassword || null),
+          loginPath: data.loginPath ?? "/login",
+        });
+        setCopied(false);
         toast({
-          title: "Account created",
-          description: data.generatedPassword
-            ? "Verification email sent. Copy the generated password below; sign-in remains locked until email verification."
-            : `Verification email sent to ${data.user.email}. Sign-in remains locked until verified.`,
+          title: tLang("حساب ساخته و فعال شد", "Account created & ready"),
+          description: tLang(
+            "حساب بلافاصله قابل ورود است؛ مشخصات ورود را برای فرد ارسال کنید.",
+            "Account is active immediately; share the login credentials below.",
+          ),
         });
       } else {
-        const text: Record<string, string> = {
-          email_taken: "That email is already registered.",
-          username_taken: "That username is already registered.",
-          invalid_input: "Check fields — username 3–30 characters (lowercase letters, numbers, underscores).",
-          email_unavailable: "Email delivery is unavailable. No account was kept; retry after email is configured.",
+        const errText: Record<string, string> = {
+          email_taken: tLang("این ایمیل قبلاً ثبت شده است.", "That email is already registered."),
+          username_taken: tLang("این نام کاربری قبلاً انتخاب شده است.", "That username is already registered."),
+          invalid_input: tLang(
+            "فیلدها را بررسی کنید — نام کاربری باید ۳ تا ۳۰ حرف انگلیسی کوچک/عدد/زیرخط و رمز حداقل ۸ کاراکتر باشد.",
+            "Check fields — username 3–30 chars (lowercase letters, numbers, underscores) and password >= 8 chars.",
+          ),
         };
-        setCreateError(text[data.error ?? ""] ?? `Error ${res.status}`);
+        setCreateError(errText[data.error ?? ""] ?? tLang(`خطا (${res.status})`, `Error ${res.status}`));
       }
     } finally {
       setCreateBusy(false);
@@ -518,51 +619,56 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
   }
 
   return (
-    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+    <div className="space-y-4" dir={dir} data-number-locale={isFa ? undefined : "latin"}>
       <AdminPageHeader
-        title="Users"
-        subtitle="accounts · roles · active state"
+        title={tLang("کاربران و نقش‌ها", "Users")}
+        subtitle={tLang("ساخت ادیتور و کاربر · نقش‌ها · وضعیت فعال", "Provision editors & users · roles · active state")}
         actions={
-          <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-2 font-mono text-[11px] uppercase tracking-wider">
-            <UserPlus className="h-4 w-4" aria-hidden /> Add user
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm" className="font-body text-xs font-bold">
+              <Link href="/admin/partners">{tLang("ساخت همکار تجاری (پارتنر)", "New Partner Account")}</Link>
+            </Button>
+            <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-2 font-body text-xs font-bold">
+              <UserPlus className="h-4 w-4" aria-hidden /> {tLang("افزودن ادیتور / کاربر", "Add Editor / User")}
+            </Button>
+          </div>
         }
       />
 
       {/* search + role filters */}
       <AdminFilterBar className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem_10rem]">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input
             type="search"
             value={query}
             onChange={(e) => { setPage(1); setQuery(e.target.value); }}
-            placeholder="Search name, email, username or partner…"
-            aria-label="Search users"
-            className="h-10 ps-9 font-mono text-sm"
+            placeholder={tLang("جستجوی نام، ایمیل، یوزرنیم یا همکار…", "Search name, email, username or partner…")}
+            aria-label={tLang("جستجوی کاربران", "Search users")}
+            className="h-10 ps-9 font-body text-sm"
           />
           {loading && (
-            <LoaderCircle className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-soft" aria-hidden />
+            <LoaderCircle className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-ink-soft" aria-hidden />
           )}
         </div>
         <Select value={roleFilter} onValueChange={(v) => { setPage(1); setRoleFilter(v as RoleFilter); }}>
-          <SelectTrigger aria-label="Filter by role" className="h-10 w-full font-mono text-xs font-bold uppercase tracking-widest">
+          <SelectTrigger aria-label={tLang("فیلتر نقش", "Filter by role")} className="h-10 w-full font-body text-xs font-bold">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="font-mono text-xs">
+          <SelectContent className="font-body text-xs">
             {FILTERS.map((f) => (
-              <SelectItem key={f.value} value={f.value} className="uppercase">{f.label}</SelectItem>
+              <SelectItem key={f.value} value={f.value}>{tLang(f.fa, f.en)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
         {/* I8 — activity-tier filter */}
         <Select value={tierFilter} onValueChange={(v) => { setPage(1); setTierFilter(v as TierFilter); }}>
-          <SelectTrigger aria-label="Filter by activity tier" className="h-10 w-full font-mono text-xs font-bold uppercase tracking-widest">
+          <SelectTrigger aria-label={tLang("فیلتر سطح فعالیت", "Filter by activity tier")} className="h-10 w-full font-body text-xs font-bold">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="font-mono text-xs">
+          <SelectContent className="font-body text-xs">
             {TIER_FILTERS.map((t) => (
-              <SelectItem key={t} value={t} className="uppercase">{t === "all" ? "All tiers" : t}</SelectItem>
+              <SelectItem key={t} value={t}>{t === "all" ? tLang("همه سطوح", "All tiers") : t}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -571,10 +677,10 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
       <AdminListPagination page={safePage} pageSize={pageSize} total={filtered.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       {filtered.length === 0 ? (
-        <AdminEmptyState message={`No accounts match “${query}”.`} />
+        <AdminEmptyState message={tLang(`حسابی با فیلتر «${query}» یافت نشد.`, `No accounts match “${query}”.`)} />
       ) : (
         <>
-          <ul className="space-y-3 md:hidden" aria-label="User accounts">
+          <ul className="space-y-3 md:hidden" aria-label={tLang("حساب‌های کاربران", "User accounts")}>
             {sliceAdminPage(filtered, safePage, pageSize).map((user) => {
               const isSelf = user.id === meId;
               return (
@@ -583,7 +689,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                     <div className="flex items-start justify-between gap-3">
                       <UserIdentity user={user} isSelf={isSelf} />
                       <label className="flex shrink-0 cursor-pointer flex-col items-center gap-1.5 border-s border-line ps-3 has-[:disabled]:cursor-not-allowed">
-                        <span className="font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft">Active</span>
+                        <span className="font-body text-[10px] font-bold text-ink-soft">{tLang("فعال", "Active")}</span>
                         <Switch
                           size="sm"
                           checked={user.isActive}
@@ -595,7 +701,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                     </div>
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 border-t border-line pt-3">
                       <div>
-                        <p className="mb-1 font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft">Account role</p>
+                        <p className="mb-1 font-body text-[10px] font-bold text-ink-soft">{tLang("نقش حساب", "Account role")}</p>
                         <UserRoleControl
                           user={user}
                           isSelf={isSelf}
@@ -604,10 +710,10 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                           onCreatorChange={(creatorEnabled) => onToggleCreator(user, creatorEnabled)}
                         />
                       </div>
-                      <p className="text-right font-mono text-[9px] text-ink-soft">Joined<br />{user.createdAt.slice(0, 10)}</p>
+                      <p dir="ltr" className="text-right font-mono text-[9px] text-ink-soft">{tLang("عضویت", "Joined")}<br />{user.createdAt.slice(0, 10)}</p>
                     </div>
                     <div className="border-t border-line pt-3">
-                      <p className="mb-2 font-mono text-[8px] font-bold uppercase tracking-widest text-ink-soft">Account actions</p>
+                      <p className="mb-2 font-body text-[10px] font-bold text-ink-soft">{tLang("عملیات حساب", "Account actions")}</p>
                       <UserRowActions
                         user={user}
                         mobile
@@ -625,7 +731,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
           </ul>
 
           <Table variant="admin" containerClassName="hidden md:block" className="table-fixed">
-            <caption className="sr-only">User accounts, partner status and access management</caption>
+            <caption className="sr-only">{tLang("مدیریت حساب‌های کاربری", "User accounts, partner status and access management")}</caption>
             <colgroup>
               <col className="w-[34%]" />
               <col className="w-[22%]" />
@@ -635,11 +741,11 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             </colgroup>
             <TableHeader>
               <TableRow>
-                <TableHead>Account</TableHead>
-                <TableHead>Role / partner</TableHead>
-                <TableHead className="text-center">Active</TableHead>
-                <TableHead>Joined</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{tLang("حساب", "Account")}</TableHead>
+                <TableHead>{tLang("نقش / همکار", "Role / partner")}</TableHead>
+                <TableHead className="text-center">{tLang("فعال", "Active")}</TableHead>
+                <TableHead>{tLang("تاریخ عضویت", "Joined")}</TableHead>
+                <TableHead className="text-end">{tLang("عملیات", "Actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -668,8 +774,8 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                         />
                       </div>
                     </TableCell>
-                    <TableCell className="align-top font-mono text-[10px] text-ink-soft">{user.createdAt.slice(0, 10)}</TableCell>
-                    <TableCell className="text-right align-top">
+                    <TableCell dir="ltr" className="align-top font-mono text-[10px] text-ink-soft">{user.createdAt.slice(0, 10)}</TableCell>
+                    <TableCell className="text-end align-top">
                       <div className="inline-flex justify-end">
                         <UserRowActions
                           user={user}
@@ -771,70 +877,69 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* GENERATED-PASSWORD REVEAL */}
+      {/* GENERATED-PASSWORD / READY CREDENTIALS REVEAL */}
       <Dialog open={!!revealPw} onOpenChange={(o) => !o && setRevealPw(null)}>
-        <DialogContent className="max-w-sm surface-raised" dir="ltr">
+        <DialogContent className="max-w-sm surface-raised" dir={dir}>
           <DialogHeader>
-            <DialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
-              Account access
+            <DialogTitle className="font-display text-base font-bold">
+              {tLang("اطلاعات ورود حساب کاربری", "Account credentials")}
             </DialogTitle>
           </DialogHeader>
-          <p className="font-mono text-xs leading-relaxed text-ink-soft">
-            For <strong className="text-ink">{revealPw?.email}</strong>. Email verification is required before sign-in.
+          <p className="font-body text-xs leading-6 text-ink-soft">
+            {tLang(
+              "این حساب فعال است و بلافاصله می‌تواند از مسیر زیر وارد شود:",
+              "This account is active and can sign in immediately:",
+            )}
           </p>
-          {revealPw?.password ? <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate border-2 border-ink bg-cream px-3 py-2 font-mono text-sm font-bold">
-              {revealPw?.password}
-            </code>
-            <Button
-              type="button"
-              onClick={onCopyPassword}
-              aria-label="Copy password"
-              className="min-h-[36px] border-2 border-ink bg-cream font-mono text-xs font-bold uppercase tracking-widest shadow-hard-sm hover:bg-surface-dim"
-            >
-              {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
-              {copied ? "Copied" : "Copy"}
-            </Button>
-          </div> : null}
-          {revealPw?.verificationUrl ? (
-            <a href={`${new URL(revealPw.verificationUrl).pathname}${new URL(revealPw.verificationUrl).search}`} className="pressable-sm inline-flex min-h-10 items-center rounded-base border-2 border-border bg-brand-deep px-3 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm">
-              Verify email
-            </a>
-          ) : null}
+          <div className="space-y-2 rounded-base border-2 border-ink bg-cream p-3 font-mono text-xs" dir="ltr">
+            <p><span className="text-ink-soft">Login: </span><strong>{revealPw?.loginPath ?? "/login"}</strong></p>
+            {revealPw?.username && <p><span className="text-ink-soft">Username: </span><strong>{revealPw.username}</strong></p>}
+            <p><span className="text-ink-soft">Email: </span><strong>{revealPw?.email}</strong></p>
+            {revealPw?.password && <p><span className="text-ink-soft">Password: </span><strong>{revealPw.password}</strong></p>}
+          </div>
+          <Button
+            type="button"
+            onClick={onCopyPassword}
+            aria-label={tLang("کپی اطلاعات ورود", "Copy credentials")}
+            className="min-h-[36px] w-full border-2 border-ink bg-mustard font-body text-xs font-bold text-ink-on-accent shadow-hard-sm hover:bg-amber"
+          >
+            {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+            {copied ? tLang("کپی شد", "Copied") : tLang("کپی مشخصات ورود", "Copy login details")}
+          </Button>
         </DialogContent>
       </Dialog>
 
       {/* CREATE-ACCOUNT DIALOG */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-sm surface-raised" dir="ltr">
+        <DialogContent className="max-w-sm surface-raised" dir={dir}>
           <DialogHeader>
-            <DialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
-              New account
+            <DialogTitle className="font-display text-base font-bold">
+              {tLang("ساخت حساب ادیتور یا کاربر", "Create Editor / User account")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={onCreate} className="space-y-3" aria-label="Create account">
             <div className="space-y-1">
-              <Label htmlFor="uc-name" className="font-mono text-[10px] uppercase tracking-wider">Display name</Label>
+              <Label htmlFor="uc-name" className="font-body text-xs font-bold">{tLang("نام نمایشی", "Display name")}</Label>
               <Input id="uc-name" value={cName} onChange={(e) => setCName(e.target.value)} required minLength={2} maxLength={40}
+                className="h-9 border-2 border-ink bg-cream font-body text-sm" />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="uc-email" className="font-body text-xs font-bold">{tLang("ایمیل", "Email")}</Label>
+              <Input id="uc-email" dir="ltr" type="email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} required
                 className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="uc-email" className="font-mono text-[10px] uppercase tracking-wider">Email</Label>
-              <Input id="uc-email" type="email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} required
-                className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="uc-username" className="font-mono text-[10px] uppercase tracking-wider">Public username</Label>
+              <Label htmlFor="uc-username" className="font-body text-xs font-bold">{tLang("نام کاربری (برای ورود)", "Username")}</Label>
               <Input id="uc-username" value={cUsername} onChange={(e) => setCUsername(e.target.value.toLowerCase())} required minLength={3} maxLength={30}
-                autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" placeholder="byte_chef"
+                autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" placeholder="byte_editor"
                 className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="uc-password" className="font-mono text-[10px] uppercase tracking-wider">
-                Password (optional — empty generates one)
+              <Label htmlFor="uc-password" className="font-body text-xs font-bold">
+                {tLang("رمز عبور (اختیاری — در صورت خالی بودن خودکار ساخته می‌شود)", "Password (optional — auto-generated if empty)")}
               </Label>
               <div className="relative">
-                <Input id="uc-password" type={showPw ? "text" : "password"} value={cPassword} onChange={(e) => setCPassword(e.target.value)}
+                <Input id="uc-password" dir="ltr" type={showPw ? "text" : "password"} value={cPassword} onChange={(e) => setCPassword(e.target.value)}
                   minLength={8} maxLength={72} autoComplete="new-password"
                   className="h-9 bg-cream pe-9 font-mono text-sm" />
                 <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Hide password" : "Show password"}
@@ -844,33 +949,37 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
               </div>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="uc-role" className="font-mono text-[10px] uppercase tracking-wider">Role</Label>
+              <Label htmlFor="uc-role" className="font-body text-xs font-bold">{tLang("نقش", "Role")}</Label>
               <Select value={cRole} onValueChange={setCRole}>
                 <SelectTrigger id="uc-role" aria-label="Account role"
-                  className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs font-bold uppercase tracking-widest">
+                  className="h-9 w-full border-2 border-ink bg-cream font-body text-xs font-bold">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-2 border-ink font-mono text-xs">
+                <SelectContent className="border-2 border-ink font-body text-xs">
                   {CREATE_ROLE_OPTIONS.map((r) => (
-                    <SelectItem key={r} value={r} className="uppercase">{r}</SelectItem>
+                    <SelectItem key={r} value={r}>
+                      {r === "editor" ? tLang("ادیتور / نویسنده (Editor)", "Editor") : tLang("کاربر عادی (User)", "User")}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <p className="font-mono text-[9px] text-ink-soft">Admin access is reserved for your account.</p>
+              <p className="font-body text-[11px] text-ink-soft">
+                {tLang("دسترسی مدیر اصلی فقط مختص حساب شماست.", "Admin access is reserved for your account.")}
+              </p>
             </div>
-            <label className="flex cursor-pointer items-center gap-2.5 border border-line bg-surface-dim px-3 py-2.5 font-mono text-[10px] font-bold uppercase tracking-wider">
+            <label className="flex cursor-pointer items-center gap-2.5 border border-line bg-surface-dim px-3 py-2.5 font-body text-xs font-semibold">
               <Switch checked={cCreatorEnabled} onCheckedChange={setCCreatorEnabled} aria-label="Enable creator studio" />
-              <span>Enable creator profile and studio</span>
+              <span>{tLang("فعال‌سازی پنل و پروفایل کریتور", "Enable creator profile and studio")}</span>
             </label>
             {createError && (
-              <p role="alert" className="border-2 border-brand bg-brand/10 p-2 font-mono text-xs text-brand-deep">
+              <p role="alert" className="border-2 border-brand bg-brand/10 p-2 font-body text-xs text-brand-deep">
                 {createError}
               </p>
             )}
             <DialogFooter>
               <Button type="submit" disabled={createBusy}
-                className="h-9 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
-                {createBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create account"}
+                className="h-9 w-full border-2 border-ink bg-brand-deep font-body text-xs font-bold text-surface shadow-hard-sm hover:bg-brand-deep">
+                {createBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : tLang("ساخت حساب و دریافت مشخصات ورود", "Create account")}
               </Button>
             </DialogFooter>
           </form>

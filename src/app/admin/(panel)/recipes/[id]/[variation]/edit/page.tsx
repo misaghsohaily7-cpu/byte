@@ -49,6 +49,7 @@ export default async function VariationEditPage({
       </div>
       <VariationEditClient
         recipeSlug={found.recipe.slug}
+        verticalId={found.recipe.verticalId}
         variation={found.variation}
         ingredients={registries.ingredients}
         relatedRegistries={{ articlesLight: registries.articlesLight, productsLight: registries.productsLight }}

@@ -5,6 +5,7 @@ import { getPartnerBySlug } from "@/data";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { safeExternalUrl } from "@/lib/safe-external-url";
+import { getFollowSummary } from "@/lib/repositories/follows";
 import { PartnerProfileScreen } from "@/screens/partner-profile-screen";
 
 export const revalidate = 60;
@@ -48,6 +49,7 @@ export default async function PartnerProfilePage({
   if (!data) notFound();
 
   const { profile, story_fa, story_en, products, recipes } = data;
+  const followSummary = await getFollowSummary("partner", profile.slug);
   const websiteUrl = safeExternalUrl(profile.website);
 
   const orgLd = {
@@ -78,6 +80,8 @@ export default async function PartnerProfilePage({
         products={products}
         recipes={recipes}
         websiteUrl={websiteUrl}
+        followerCount={followSummary?.count ?? 0}
+        followTargetId={followSummary?.targetId ?? profile.slug}
       />
     </>
   );

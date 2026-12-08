@@ -83,6 +83,7 @@ import {
 } from "./repeater-sections";
 import { BrewParamsSection, ServeParamsSection } from "./brew-serve-panels";
 import { VariationSection } from "./variation-section";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 
 export type RecipeEditData = {
   secondaryVerticalIds?: string[];
@@ -128,6 +129,7 @@ export type RecipeEditData = {
   verticalId: string;
   category: string | null;
   tagSlugs: string[];
+  relatedToolIds?: string[];
   metaTitleFa: string | null;
   metaTitleEn: string | null;
   metaDescriptionFa: string | null;
@@ -186,6 +188,7 @@ export function RecipeEditClient({
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
     new Set(recipe.tagSlugs),
   );
+  const [relatedToolIds, setRelatedToolIds] = useState<string[]>(recipe.relatedToolIds ?? []);
   const [metaTitleFa, setMetaTitleFa] = useState(recipe.metaTitleFa ?? "");
   const [metaTitleEn, setMetaTitleEn] = useState(recipe.metaTitleEn ?? "");
   const [metaDescriptionFa, setMetaDescriptionFa] = useState(
@@ -300,6 +303,7 @@ export function RecipeEditClient({
         secondaryVerticalIds,
         category,
         selectedTags,
+        relatedToolIds,
         metaTitleFa,
         metaTitleEn,
         metaDescriptionFa,
@@ -343,6 +347,7 @@ export function RecipeEditClient({
       secondaryVerticalIds,
       category,
       selectedTags,
+      relatedToolIds,
       metaTitleFa,
       metaTitleEn,
       metaDescriptionFa,
@@ -404,6 +409,7 @@ export function RecipeEditClient({
     setSecondaryVerticalIds(Array.isArray(value.secondaryVerticalIds) ? value.secondaryVerticalIds as string[] : []);
     setCategory(String(value.category ?? ""));
     setSelectedTags(new Set(Array.isArray(value.tags) ? value.tags.map(String) : []));
+    setRelatedToolIds(Array.isArray(value.relatedToolIds) ? value.relatedToolIds.map(String) : []);
     setMetaTitleFa(String(value.metaTitleFa ?? ""));
     setMetaTitleEn(String(value.metaTitleEn ?? ""));
     setMetaDescriptionFa(String(value.metaDescriptionFa ?? ""));
@@ -644,6 +650,7 @@ export function RecipeEditClient({
           secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId),
           category: category.trim() || null,
           tagSlugs: [...selectedTags],
+          relatedToolIds,
           metaTitleFa: metaTitleFa.trim() || null,
           metaTitleEn: metaTitleEn.trim() || null,
           metaDescriptionFa: metaDescriptionFa.trim() || null,
@@ -1338,6 +1345,17 @@ export function RecipeEditClient({
               })}
             </div>
           )}
+        </section>
+      </Surface>
+
+      {/* ---- related tools ---- */}
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <RelatedToolsChecklist
+            value={relatedToolIds}
+            onChange={setRelatedToolIds}
+            verticalId={verticalId}
+          />
         </section>
       </Surface>
 

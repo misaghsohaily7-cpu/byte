@@ -20,8 +20,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
+import { localizeDigits } from "@/lib/design/numbers";
 import { cn } from "@/lib/utils";
 import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
 import { Button } from "@/components/ui/button";
@@ -39,7 +41,8 @@ const ITEMS = [
 }[];
 
 export function BottomNav() {
-  const { t } = useLanguage();
+  const { t, isFa } = useLanguage();
+  const { count: cartCount } = useCart();
   const ui = UI.header as Record<string, string>;
   const footerUi = UI.footer as Record<string, string>;
   const pathname = usePathname();
@@ -122,6 +125,12 @@ export function BottomNav() {
         {ITEMS.map((item) => {
           const active =
             item.key === "home" ? pathname === "/" : pathname.startsWith(item.to);
+          const showCartBadge = item.key === "shop" && cartCount > 0;
+          const badgeText = localizeDigits(
+            cartCount > 99 ? "99+" : String(cartCount),
+            isFa ? "fa" : "en",
+          );
+          const label = t(ui, item.key);
           return (
             <Button
               key={item.key}
@@ -133,9 +142,23 @@ export function BottomNav() {
                 active && "bg-ink text-cream",
               )}
             >
-              <Link href={item.to} aria-current={active ? "page" : undefined}>
-                <ByteIcon name={item.icon} className="h-6 w-6" />
-                <span className="leading-none">{t(ui, item.key)}</span>
+              <Link
+                href={item.to}
+                aria-current={active ? "page" : undefined}
+                aria-label={showCartBadge ? `${label} (${cartCount})` : undefined}
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <ByteIcon name={item.icon} className="h-6 w-6" />
+                  {showCartBadge && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-base border border-border bg-brand-deep px-1 font-mono text-[9px] font-bold leading-none text-surface"
+                    >
+                      {badgeText}
+                    </span>
+                  )}
+                </span>
+                <span className="leading-none">{label}</span>
               </Link>
             </Button>
           );

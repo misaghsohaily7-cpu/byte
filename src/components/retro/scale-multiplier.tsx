@@ -60,7 +60,7 @@ export function ScaleMultiplier({
       role="group"
       aria-label={isFa ? "ضریب مقیاس" : "Scale multiplier"}
       className={cn(
-        "no-print flex flex-wrap items-center gap-x-3 gap-y-2 rounded-base border-2 border-border bg-secondary-background px-4 py-3 shadow-hard-sm",
+        "no-print flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-base border-2 border-border bg-secondary-background px-3 py-2.5 shadow-hard-sm sm:px-4 sm:py-3",
         className,
       )}
     >
@@ -83,7 +83,7 @@ export function ScaleMultiplier({
           </Button>
         ))}
       </div>
-      <label className="ms-auto flex items-center gap-2">
+      <label className="ms-auto flex max-w-full items-center gap-2">
         <Input
           type="number"
           inputMode="decimal"

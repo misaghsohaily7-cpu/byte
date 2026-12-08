@@ -104,6 +104,7 @@ export default async function RecipeEditPage({
         verticalId: recipe.verticalId,
         category: recipe.category,
         tagSlugs: recipe.tagSlugs,
+        relatedToolIds: recipe.relatedToolIds,
         metaTitleFa: recipe.metaTitleFa,
         metaTitleEn: recipe.metaTitleEn,
         metaDescriptionFa: recipe.metaDescriptionFa,

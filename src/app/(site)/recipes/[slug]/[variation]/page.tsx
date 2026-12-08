@@ -2,10 +2,13 @@ import { RecipeContentProvider } from "@/data/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
-import { getRecipes, getRecipeSeoContext } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { getRecipeSeoContext } from "@/data";
+import { getSiteRecipeBundle } from "@/lib/site-content";
 import { VariationScreen } from "@/screens/variation-screen";
 import { getRecipeNutrition } from "@/lib/repositories/nutrition";
+import { listPublicPlaylistsForRecipe } from "@/lib/repositories/playlists";
+import { getRecipeCookCount } from "@/lib/repositories/cook-log";
+import { getRecipeRatingSummary } from "@/lib/repositories/recipe-ratings";
 import { buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildRecipeJsonLd,
@@ -16,10 +19,9 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 const SITE_URL = "https://byte.food";
 
 const getSnapshotVariation = cache(async (slug: string, variationSlug: string) => {
-  const snapshot = await buildSiteSnapshot();
-  const recipe = snapshot.recipes.find((item) => item.slug === slug);
-  const variation = recipe?.variations.find((item) => item.slug === variationSlug);
-  return recipe && variation ? { snapshot, recipe, variation } : undefined;
+  const bundle = await getSiteRecipeBundle(slug);
+  const variation = bundle?.recipe.variations.find((item) => item.slug === variationSlug);
+  return bundle && variation ? { ...bundle, variation } : undefined;
 });
 
 /**
@@ -32,16 +34,6 @@ const getSnapshotVariation = cache(async (slug: string, variationSlug: string) =
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
-
-export async function generateStaticParams() {
-  const recipes = await getRecipes();
-  return recipes.flatMap((recipe) =>
-    recipe.variations.map((variation) => ({
-      slug: recipe.slug,
-      variation: variation.slug,
-    })),
-  );
-}
 
 export async function generateMetadata({
   params,
@@ -79,9 +71,21 @@ export default async function VariationPage({
      BreadcrumbList (Home → Recipes → Family → Variation) + FAQPage. Gating
      honesty lives in getRecipeSeoContext — while gating is ON the steps
      mirror the FREE view and locked blocks are dropped by the builder. */
-  const [computedNutrition, seo] = await Promise.all([
+  const minimalSeoSnapshot = {
+    verticals: found.vertical ? [found.vertical] : [],
+    ingredients: found.ingredients,
+    tags: [],
+    recipes: [],
+    articles: [],
+    products: [],
+    playlists: [],
+  };
+  const [computedNutrition, seo, memberPlaylists, cookCount, ratingSummary] = await Promise.all([
     getRecipeNutrition(slug, variationSlug),
-    getRecipeSeoContext(slug, variationSlug, found.recipe, found.snapshot),
+    getRecipeSeoContext(slug, variationSlug, found.recipe, minimalSeoSnapshot),
+    listPublicPlaylistsForRecipe(slug),
+    getRecipeCookCount(slug),
+    getRecipeRatingSummary(slug, variationSlug),
   ]);
   if (!seo) notFound(); // R4c-1: real 404 status
   const recipeLd: JsonObject | null = buildRecipeJsonLd({
@@ -89,6 +93,10 @@ export default async function VariationPage({
     variation: seo.variation,
     lang: "fa",
     baseUrl: SITE_URL,
+    rating:
+      ratingSummary.count > 0
+        ? { ratingValue: ratingSummary.average, ratingCount: ratingSummary.count }
+        : undefined,
   });
   const breadcrumbLd = buildBreadcrumbJsonLd(
     [
@@ -123,7 +131,7 @@ export default async function VariationPage({
           </div>
         }
       >
-        <RecipeContentProvider recipe={found.recipe}><VariationScreen slug={slug} variation={variationSlug} computedNutrition={computedNutrition ?? undefined} /></RecipeContentProvider>
+        <RecipeContentProvider recipe={found.recipe} ingredients={found.ingredients}><VariationScreen slug={slug} variation={variationSlug} computedNutrition={computedNutrition ?? undefined} memberPlaylists={memberPlaylists} initialCookCount={cookCount} initialRatingAverage={ratingSummary.average} initialRatingCount={ratingSummary.count} /></RecipeContentProvider>
       </Suspense>
     </>
   );

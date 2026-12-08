@@ -36,6 +36,7 @@ import {
 import type { CoffeeInputType } from "@/lib/tools/coffee-math";
 import { buildRecipeHref, type ResolvedPizzaFamily } from "@/lib/tools/dough-source";
 import { formatWeightIn, gramsToOz, ozToGrams } from "@/lib/tools/dough-math";
+import { logToolUse } from "@/lib/kitchen-activity";
 import { runEngine, type EngineOutcome } from "@/lib/tools/engine-math";
 import { STARTER_FEED_RATIOS } from "@/lib/tools/starter-feed-math";
 import { PAN_SIZES, type PanShape, type PanSize } from "@/lib/tools/pan-size-math";
@@ -161,6 +162,10 @@ function GeneralCalculatorEngine({
   const { isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    logToolUse(def.slug);
+  }, [def.slug]);
 
   /* ---------------- resolve the selection ---------------- */
   const families = payload.shape === "families" ? payload.families : [];

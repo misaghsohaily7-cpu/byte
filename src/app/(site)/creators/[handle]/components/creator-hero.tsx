@@ -15,6 +15,7 @@ import { TIER_LABEL, type ReferralTier } from "@/lib/referral/referral-tiers";
 import { isActivityTier, TIER_CONFIG } from "@/lib/tiers/tier-types";
 import type { CreatorPublic } from "../creator-types";
 import { memberProfileHref } from "@/lib/username";
+import { FollowButton } from "@/components/social/follow-button";
 
 /**
  * CREATOR HERO (I3) — the page's first impression, tuned for the Instagram
@@ -26,11 +27,14 @@ export function CreatorHero({
   creator,
   recipeCount,
   tier,
+  followerCount = 0,
 }: {
   creator: CreatorPublic;
   recipeCount: number;
   /** I7 — referral tier badge (none = no badge) */
   tier?: ReferralTier;
+  /** Phase 4B — initial on-platform follower count */
+  followerCount?: number;
 }) {
   const { getVertical } = useContent();
   const { isFa } = useLanguage();
@@ -155,7 +159,12 @@ export function CreatorHero({
         )}
 
         {/* CTAs */}
-        <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <FollowButton
+            targetType="creator"
+            targetId={creator.id}
+            initialCount={followerCount}
+          />
           <a
             href={instagramUrl}
             target="_blank"

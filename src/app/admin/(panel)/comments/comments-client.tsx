@@ -24,6 +24,7 @@ import {
   AdminPageHeader,
 } from "@/components/admin/admin-ui";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 
 /**
  * COMMENTS moderation (R5a item 4) — status filter tabs (ALL / PUBLISHED /
@@ -51,14 +52,15 @@ type Counts = { all: number; published: number; hidden: number };
 
 type Filter = "all" | "published" | "hidden";
 
-const FILTERS: { key: Filter; label: string }[] = [
-  { key: "all", label: "ALL" },
-  { key: "published", label: "PUBLISHED" },
-  { key: "hidden", label: "HIDDEN" },
+const FILTERS: { key: Filter; fa: string; en: string }[] = [
+  { key: "all", fa: "همه", en: "ALL" },
+  { key: "published", fa: "منتشرشده", en: "PUBLISHED" },
+  { key: "hidden", fa: "در انتظار / مخفی", en: "HIDDEN" },
 ];
 
 export function CommentsClient() {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [rows, setRows] = useState<CommentRow[]>([]);
   const [counts, setCounts] = useState<Counts>({ all: 0, published: 0, hidden: 0 });
   const [filter, setFilter] = useState<Filter>("all");
@@ -128,11 +130,11 @@ export function CommentsClient() {
         body: JSON.stringify({ status }),
       });
       if (res.ok) {
-        toast({ title: status === "published" ? "Comment approved" : "Comment hidden" });
+        toast({ title: status === "published" ? text("دیدگاه تأیید و منتشر شد", "Comment approved") : text("دیدگاه مخفی شد", "Comment hidden") });
         await load(filter);
         window.dispatchEvent(new Event("byte:comments-updated"));
       } else {
-        toast({ title: "Update failed", variant: "destructive" });
+        toast({ title: text("به‌روزرسانی ناموفق بود", "Update failed"), variant: "destructive" });
       }
     } finally {
       setBusy(null);
@@ -145,12 +147,12 @@ export function CommentsClient() {
     try {
       const res = await fetch(`/api/admin/comments/${pendingDelete.id}`, { method: "DELETE" });
       if (res.ok) {
-        toast({ title: "Comment deleted" });
+        toast({ title: text("دیدگاه حذف شد", "Comment deleted") });
         setPendingDelete(null);
         await load(filter);
         window.dispatchEvent(new Event("byte:comments-updated"));
       } else {
-        toast({ title: "Delete failed", variant: "destructive" });
+        toast({ title: text("حذف ناموفق بود", "Delete failed"), variant: "destructive" });
       }
     } finally {
       setBusy(null);
@@ -158,17 +160,17 @@ export function CommentsClient() {
   }
 
   return (
-    <div className="space-y-6" data-number-locale="latin">
+    <div className="space-y-6" dir={dir} data-number-locale={isFa ? undefined : "latin"}>
       <AdminPageHeader
-        title="Comments"
-        subtitle="moderation queue · readers land HIDDEN · staff publish instantly"
+        title={text("دیدگاه‌ها", "Comments")}
+        subtitle={text("صف بررسی · نظرات جدید مخفی هستند تا توسط مدیر منتشر شوند", "moderation queue · readers land HIDDEN · staff publish instantly")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="success" size="sm" className="font-mono">
-              {counts.published} live
+            <Badge variant="success" size="sm" className="font-body">
+              {num(counts.published)} {text("منتشرشده", "live")}
             </Badge>
-            <Badge variant="mustard" size="sm" className="font-mono">
-              {counts.hidden} pending
+            <Badge variant="mustard" size="sm" className="font-body">
+              {num(counts.hidden)} {text("در انتظار", "pending")}
             </Badge>
           </div>
         }
@@ -182,14 +184,14 @@ export function CommentsClient() {
           setFilter(value as Filter);
         }}
       >
-        <TabsList aria-label="Status filter">
+        <TabsList aria-label={text("فیلتر وضعیت", "Status filter")}>
           {FILTERS.map((f) => {
             const count = f.key === "all" ? counts.all : f.key === "published" ? counts.published : counts.hidden;
             return (
-              <TabsTrigger key={f.key} value={f.key} className="gap-2 font-mono text-[11px] uppercase tracking-wider">
-                {f.label}
+              <TabsTrigger key={f.key} value={f.key} className="gap-2 font-body text-xs font-bold">
+                {isFa ? f.fa : f.en}
                 <Badge variant={filter === f.key ? "default" : "muted"} size="xs">
-                  {count}
+                  {num(count)}
                 </Badge>
               </TabsTrigger>
             );
@@ -203,11 +205,11 @@ export function CommentsClient() {
 
       {/* list */}
       {loading ? (
-        <AdminLoadingCard label="Loading comments…" />
+        <AdminLoadingCard label={text("در حال دریافت دیدگاه‌ها…", "Loading comments…")} />
       ) : rows.length === 0 ? (
         <AdminEmptyState
           icon={<MessageSquare className="mx-auto h-6 w-6 text-ink-soft" aria-hidden />}
-          message="nothing here — the queue is clear"
+          message={text("موردی در این بخش وجود ندارد.", "nothing here — the queue is clear")}
         />
       ) : (
         <ul className="space-y-3">
@@ -218,18 +220,18 @@ export function CommentsClient() {
                   <Badge
                     variant={c.status === "published" ? "success" : "mustard"}
                     size="xs"
-                    className="font-mono uppercase tracking-wider"
+                    className="font-body"
                   >
-                    {c.status}
+                    {c.status === "published" ? text("منتشرشده", "published") : text("مخفی", "hidden")}
                   </Badge>
-                  <Badge variant="muted" size="xs" className="font-mono uppercase tracking-wider">
-                    {c.contentType}
+                  <Badge variant="muted" size="xs" className="font-body">
+                    {c.contentType === "article" ? text("مقاله", "article") : text("دستور", "variation")}
                   </Badge>
-                  <span className="truncate font-mono text-[11px] font-bold">
+                  <span className="truncate font-body text-xs font-bold">
                     {c.authorName}
-                    <span className="ms-1.5 font-normal text-ink-soft">{c.authorEmail}</span>
+                    <span dir="ltr" className="ms-1.5 font-mono text-[11px] font-normal text-ink-soft">{c.authorEmail}</span>
                   </span>
-                  <time dateTime={c.createdAt} className="ms-auto font-mono text-[10px] text-ink-soft">
+                  <time dir="ltr" dateTime={c.createdAt} className="ms-auto font-mono text-[10px] text-ink-soft">
                     {new Date(c.createdAt).toLocaleString("en-GB", { hour12: false })}
                   </time>
                 </div>
@@ -237,8 +239,8 @@ export function CommentsClient() {
                 <div className="grid gap-3 px-4 py-3 md:grid-cols-[1fr_auto] md:items-center">
                   <div className="min-w-0">
                     <p className="whitespace-pre-wrap break-words text-sm leading-6">{c.text}</p>
-                    <p className="mt-1.5 truncate font-mono text-[10px] text-ink-soft">
-                      on: {c.contentTitleFa ?? c.contentTitleEn ?? c.contentId}
+                    <p className="mt-1.5 truncate font-body text-xs text-ink-soft">
+                      {text("روی:", "on:")} {isFa ? c.contentTitleFa ?? c.contentTitleEn ?? c.contentId : c.contentTitleEn ?? c.contentTitleFa ?? c.contentId}
                     </p>
                   </div>
 
@@ -250,9 +252,9 @@ export function CommentsClient() {
                         size="sm"
                         disabled={busy === c.id}
                         onClick={() => flip(c, "published")}
-                        className="gap-1.5 font-mono text-xs uppercase"
+                        className="gap-1.5 font-body text-xs font-bold"
                       >
-                        <Check className="h-3.5 w-3.5" aria-hidden /> Approve
+                        <Check className="h-3.5 w-3.5" aria-hidden /> {text("تأیید", "Approve")}
                       </Button>
                     ) : (
                       <Button
@@ -261,9 +263,9 @@ export function CommentsClient() {
                         size="sm"
                         disabled={busy === c.id}
                         onClick={() => flip(c, "hidden")}
-                        className="gap-1.5 font-mono text-xs uppercase"
+                        className="gap-1.5 font-body text-xs font-bold"
                       >
-                        <EyeOff className="h-3.5 w-3.5" aria-hidden /> Hide
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden /> {text("مخفی‌سازی", "Hide")}
                       </Button>
                     )}
                     <Button
@@ -272,9 +274,9 @@ export function CommentsClient() {
                       size="sm"
                       disabled={busy === c.id}
                       onClick={() => setPendingDelete(c)}
-                      className="gap-1.5 border-brand-deep font-mono text-xs uppercase text-brand-deep hover:bg-brand-deep hover:text-surface"
+                      className="gap-1.5 border-brand-deep font-body text-xs font-bold text-brand-deep hover:bg-brand-deep hover:text-surface"
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden /> Delete
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden /> {text("حذف", "Delete")}
                     </Button>
                   </div>
                 </div>
@@ -288,22 +290,22 @@ export function CommentsClient() {
 
       {/* delete confirm modal */}
       <AlertDialog open={pendingDelete !== null} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent className="surface-raised">
+        <AlertDialogContent className="surface-raised" dir={dir}>
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-mono uppercase tracking-wide">
-              Delete this comment?
+            <AlertDialogTitle className="font-display text-base font-bold">
+              {text("حذف این دیدگاه؟", "Delete this comment?")}
             </AlertDialogTitle>
             <AlertDialogDescription className="whitespace-pre-wrap break-words">
               {pendingDelete?.text}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{text("انصراف", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={doDelete}
               className="bg-brand text-surface hover:bg-brand-deep"
             >
-              Delete permanently
+              {text("حذف دائمی", "Delete permanently")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

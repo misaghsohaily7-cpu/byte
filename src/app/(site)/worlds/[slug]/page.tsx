@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { catalogSnapshot } from "@/data/catalog-snapshot";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildPublicSiteShellSnapshot } from "@/lib/site-content";
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { verticalPageHref } from "@/lib/vertical-routes";
@@ -14,7 +13,7 @@ const SITE_URL = "https://byte.food";
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-  const snapshot = await buildSiteSnapshot();
+  const snapshot = await buildPublicSiteShellSnapshot();
   return snapshot.verticals.map((vertical) => ({ slug: vertical.id }));
 }
 
@@ -24,7 +23,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const snapshot = await buildSiteSnapshot();
+  const snapshot = await buildPublicSiteShellSnapshot();
   const vertical = snapshot.verticals.find((item) => item.id === slug);
   if (!vertical) notFound();
 
@@ -47,11 +46,11 @@ export default async function VerticalPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [snapshot, playlists] = await Promise.all([buildSiteSnapshot(), listPublicPlaylists("vertical", slug)]);
+  const [snapshot, playlists] = await Promise.all([buildPublicSiteShellSnapshot(), listPublicPlaylists("vertical", slug)]);
   const vertical = snapshot.verticals.find((item) => item.id === slug);
   if (!vertical) notFound();
 
-  const content = catalogSnapshot(snapshot);
+  const content = snapshot;
   const recipes = content.recipes.filter((recipe) => recipe.vertical === slug || recipe.secondary_verticals?.includes(slug));
   const articles = content.articles.filter((article) => article.vertical === slug);
   const products = content.products.filter((product) => product.published && product.vertical === slug);

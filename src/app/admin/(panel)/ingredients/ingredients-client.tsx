@@ -68,6 +68,7 @@ import { IngredientCreateDialog, IngredientEditDialog } from "./ingredient-dialo
 import { UsagePreview } from "@/components/admin/ingredient-usage-list";
 import { BulkBar } from "./bulk-bar";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import { useIngredientUsage } from "./use-ingredient-usage";
 import {
   createPayloadFromState,
@@ -101,6 +102,7 @@ function normalizeIngredientSearch(value: string): string {
 
 export function IngredientsClient() {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [rows, setRows] = useState<IngredientRow[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -111,6 +113,9 @@ export function IngredientsClient() {
   const [newIng, setNewIng] = useState<CreateFormState>(bulkEmptyCreateLocal());
   const [busy, setBusy] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<IngredientRow | null>(null);
+  const [mergeSource, setMergeSource] = useState<IngredientRow | null>(null);
+  const [mergeTargetId, setMergeTargetId] = useState("");
+  const [mergeQuery, setMergeQuery] = useState("");
   /* UI2 — the promotion queue: a sandbox row (no vertical) promoted through
    * the SAME dialog as an edit; promoting tracks the mode for the title and
    * the toast. confirmSave is the "affects N recipes" second chance. */
@@ -458,24 +463,70 @@ export function IngredientsClient() {
     }
   }
 
+  async function doMerge() {
+    if (!mergeSource || !mergeTargetId) return;
+    setBusy("merge");
+    try {
+      const res = await fetch("/api/admin/ingredients/merge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sourceId: mergeSource.id, targetId: mergeTargetId }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        movedItems?: number;
+        mergedItems?: number;
+        skippedUnitConflicts?: number;
+        error?: string;
+      };
+      if (res.ok) {
+        toast({
+          title: `Merged ${mergeSource.nameEn}`,
+          description: `${data.movedItems ?? 0} moved · ${data.mergedItems ?? 0} summed · ${data.skippedUnitConflicts ?? 0} unit conflicts skipped`,
+        });
+        setMergeSource(null);
+        setMergeTargetId("");
+        setMergeQuery("");
+        await load();
+      } else {
+        toast({
+          title: "Merge failed",
+          description: data.error ?? String(res.status),
+          variant: "destructive",
+        });
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const mergeCandidates = useMemo(() => {
+    if (!mergeSource) return [];
+    const q = normalizeIngredientSearch(mergeQuery);
+    return rows
+      .filter((r) => r.id !== mergeSource.id && (!q || (searchHaystackById.get(r.id) ?? "").includes(q)))
+      .slice(0, 30);
+  }, [mergeSource, mergeQuery, rows, searchHaystackById]);
+
   return (
-    <div className="space-y-4" dir="ltr" data-number-locale="latin">
+    <div className="space-y-4" dir={dir} data-number-locale={isFa ? undefined : "latin"}>
       <AdminPageHeader
-        title="Ingredients"
-        subtitle={`${String(tab === "queue" ? sandboxRows.length : visibleRows.length).padStart(2, "0")} shown · ${String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water`}
+        title={text("مواد اولیه", "Ingredients")}
+        subtitle={text(
+          `${num(tab === "queue" ? sandboxRows.length : visibleRows.length)} نمایش‌داده‌شده · ${num(rows.length)} ثبت‌شده در سیستم`,
+          `${String(tab === "queue" ? sandboxRows.length : visibleRows.length).padStart(2, "0")} shown · ${String(rows.length).padStart(2, "0")} in registry · is_flour ≡ type=flour · is_water ≡ type=water`,
+        )}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {/* UI2 — the promotion queue; the badge count is sandbox rows */}
             <Tabs value={tab} onValueChange={(v) => setTab(v as "registry" | "queue")}>
               <TabsList>
-                <TabsTrigger value="registry" className="font-mono text-[10px] uppercase tracking-widest">
-                  Registry
+                <TabsTrigger value="registry" className="font-body text-xs font-bold">
+                  {text("فهرست کل", "Registry")}
                 </TabsTrigger>
-                <TabsTrigger value="queue" className="gap-1.5 font-mono text-[10px] uppercase tracking-widest">
-                  Promotion queue · <span dir="rtl">صف ارتقا</span>
+                <TabsTrigger value="queue" className="gap-1.5 font-body text-xs font-bold">
+                  {text("صف ارتقا", "Promotion queue")}
                   {sandboxRows.length > 0 && (
                     <Badge variant="default" size="xs" className="font-mono">
-                      {sandboxRows.length}
+                      {num(sandboxRows.length)}
                     </Badge>
                   )}
                 </TabsTrigger>
@@ -493,19 +544,22 @@ export function IngredientsClient() {
                 )
               }
               disabled={visibleRows.length === 0}
-              className="gap-1.5 font-mono text-[11px] uppercase tracking-wider"
+              className="gap-1.5 font-body text-xs font-bold"
             >
               <Download className="h-4 w-4" aria-hidden /> CSV
             </Button>
-            <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5 font-mono text-[11px] uppercase tracking-wider">
-              <Plus className="h-4 w-4" aria-hidden /> New ingredient
+            <Button size="sm" onClick={() => setCreateOpen(true)} className="gap-1.5 font-body text-xs font-bold">
+              <Plus className="h-4 w-4" aria-hidden /> {text("ماده جدید", "New ingredient")}
             </Button>
           </div>
         }
       />
 
-      <Surface variant="flat" className="bg-surface-dim p-2.5 font-mono text-[10px] tracking-wide text-ink-soft">
-        Dough-water factors only affect bakery or pastry formulas when the ingredient&apos;s group is LIQUIDS. They approximate water content; they do not change calories or other recipe calculations.
+      <Surface variant="flat" className="bg-surface-dim p-2.5 font-body text-xs text-ink-soft">
+        {text(
+          "ضریب آب خمیر فقط زمانی که گروه ماده «مایعات» باشد در فرمول نانوایی/شیرینی اعمال می‌شود و روی کالری تأثیری ندارد.",
+          "Dough-water factors only affect bakery or pastry formulas when the ingredient's group is LIQUIDS. They approximate water content; they do not change calories or other recipe calculations.",
+        )}
       </Surface>
 
       {loadError && <AdminErrorCard message={loadError} onRetry={retryLoad} />}
@@ -514,12 +568,12 @@ export function IngredientsClient() {
       <>
       {/* R2a — shareable vertical + facet filters (URL-backed) */}
       <AdminFilterBar className="flex-col items-stretch space-y-2.5">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter ingredients by vertical">
-          <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">world:</span>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={text("فیلتر دنیا", "Filter ingredients by vertical")}>
+          <span className="font-body text-xs font-bold text-ink-soft">{text("دنیا:", "world:")}</span>
           {([
-            { key: "all", label: <>ALL · <span dir="rtl">همه</span></> },
-            ...verticals.map((v) => ({ key: v.id, label: <>{v.id} · <span dir="rtl">{v.nameFa}</span></> })),
-            { key: "shared", label: <>shared · <span dir="rtl">مشترک</span></> },
+            { key: "all", label: text("همه", "ALL") },
+            ...verticals.map((v) => ({ key: v.id, label: isFa ? v.nameFa : v.nameEn })),
+            { key: "shared", label: text("مشترک", "shared") },
           ] as const).map(({ key, label }) => (
             <Button
               key={key}
@@ -528,38 +582,38 @@ export function IngredientsClient() {
               variant={vertical === key ? "ink" : "outline"}
               aria-pressed={vertical === key}
               onClick={() => setFilter("vertical", key)}
-              className="font-mono text-[10px] uppercase tracking-widest"
+              className="font-body text-xs font-bold"
             >
               {label}
             </Button>
           ))}
         </div>
         <div className="grid gap-2 sm:grid-cols-[minmax(14rem,1fr)_minmax(10rem,14rem)_auto] sm:items-center">
-          <label className="sr-only" htmlFor="ingredient-search">Search ingredients by Persian name, English name, or ID</label>
+          <label className="sr-only" htmlFor="ingredient-search">{text("جستجوی ماده اولیه", "Search ingredients by Persian name, English name, or ID")}</label>
           <Input
             id="ingredient-search"
             type="search"
             value={query}
             onChange={(e) => setFilter("q", e.target.value)}
-            placeholder="Search name or ID · جست‌وجوی ماده"
-            className="h-9 min-w-0 font-mono text-xs"
+            placeholder={text("جستجوی نام یا شناسه ماده…", "Search name or ID…")}
+            className="h-9 min-w-0 font-body text-xs"
           />
-          <label className="sr-only" htmlFor="ingredient-type-filter">Filter ingredients by category</label>
+          <label className="sr-only" htmlFor="ingredient-type-filter">{text("فیلتر دسته‌بندی", "Filter ingredients by category")}</label>
           <Select value={typeFilter} onValueChange={(v) => setFilter("type", v)}>
-            <SelectTrigger id="ingredient-type-filter" aria-label="Filter ingredients by category" className="h-9 min-w-0 font-mono text-xs font-bold">
-              <SelectValue placeholder="All categories · همه دسته‌ها" />
+            <SelectTrigger id="ingredient-type-filter" aria-label={text("فیلتر دسته‌بندی", "Filter ingredients by category")} className="h-9 min-w-0 font-body text-xs font-bold">
+              <SelectValue placeholder={text("همه دسته‌ها", "All categories")} />
             </SelectTrigger>
-            <SelectContent className="font-mono text-xs">
-              <SelectItem value="all">All categories · همه دسته‌ها</SelectItem>
+            <SelectContent className="font-body text-xs">
+              <SelectItem value="all">{text("همه دسته‌ها", "All categories")}</SelectItem>
               {typeOptions.map((type) => <SelectItem key={type} value={type}>{type}</SelectItem>)}
             </SelectContent>
           </Select>
-          <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-base border-2 border-border bg-surface px-2.5 font-mono text-[10px] font-bold uppercase tracking-wide text-ink shadow-hard-sm">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-base border-2 border-border bg-surface px-2.5 font-body text-xs font-bold text-ink shadow-hard-sm">
             <Checkbox
               checked={missingUnitOnly}
               onCheckedChange={(checked) => setFilter("unit", checked === true ? "missing" : "")}
             />
-            Missing unit · {missingUnitCount}
+            {text("بدون واحد", "Missing unit")} · {num(missingUnitCount)}
           </label>
         </div>
         {tagChips.length > 0 && (
@@ -622,6 +676,7 @@ export function IngredientsClient() {
         onToggleSelected={toggleSelected}
         onEdit={(g) => { setPromoting(false); setEditing(toDraft(g, dietarySlugs)); }}
         onDelete={(g) => setPendingDelete(g)}
+        onMerge={(g) => { setMergeSource(g); setMergeTargetId(""); setMergeQuery(""); }}
         onClearFilters={clearFilters}
       />
       <AdminListPagination page={safePage} pageSize={pageSize} total={visibleRows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
@@ -756,6 +811,64 @@ export function IngredientsClient() {
               className="border-2 border-brand-deep bg-brand font-mono text-xs uppercase text-surface"
             >
               {busy === "edit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Continue · ادامه"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={!!mergeSource} onOpenChange={(o) => { if (!o) { setMergeSource(null); setMergeTargetId(""); setMergeQuery(""); } }}>
+        <AlertDialogContent className="max-w-md surface-raised" dir="ltr">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">
+              Merge duplicate ingredient
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 font-mono text-xs text-ink-soft">
+                {mergeSource && (
+                  <p>
+                    Move all formula rows from{" "}
+                    <strong className="text-ink">{mergeSource.nameEn}</strong> ({mergeSource.id}) into canonical target and delete source:
+                  </p>
+                )}
+                <Input
+                  value={mergeQuery}
+                  onChange={(e) => setMergeQuery(e.target.value)}
+                  placeholder="Search target ingredient (FA / EN / id)..."
+                  aria-label="Search target ingredient"
+                  className="bg-cream text-xs"
+                />
+                <div className="max-h-48 overflow-y-auto border-2 border-line bg-cream">
+                  {mergeCandidates.length === 0 ? (
+                    <p className="p-3 text-center text-[11px] text-ink-soft">No matching target ingredients</p>
+                  ) : (
+                    mergeCandidates.map((cand) => (
+                      <button
+                        key={cand.id}
+                        type="button"
+                        onClick={() => setMergeTargetId(cand.id)}
+                        className={`flex w-full items-center justify-between gap-2 border-b border-line px-3 py-2 text-left text-xs last:border-b-0 ${
+                          mergeTargetId === cand.id ? "bg-mustard/30 font-bold text-ink" : "hover:bg-surface-dim"
+                        }`}
+                      >
+                        <span className="min-w-0 truncate">
+                          {cand.nameEn} · <span dir="rtl">{cand.nameFa}</span>
+                        </span>
+                        <span className="shrink-0 text-[10px] text-ink-soft">{cand.id}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); void doMerge(); }}
+              disabled={!mergeTargetId || busy === "merge"}
+              className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
+            >
+              {busy === "merge" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Merge & Delete Source"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

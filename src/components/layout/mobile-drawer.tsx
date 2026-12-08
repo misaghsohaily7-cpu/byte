@@ -2,6 +2,7 @@
 
 import { memo, useMemo, useState } from "react";
 import Link from "next/link";
+import { ListVideo } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
@@ -176,7 +177,7 @@ export const MobileDrawer = memo(function MobileDrawer({ open, onClose, currentP
           {/* primary destinations */}
           <nav aria-label={t(ui, "menu_open")} className="space-y-2">
             <Accordion type="single" collapsible variant="surface" className="space-y-1.5">
-              {PRIMARY_NAV.map((item) => {
+              {PRIMARY_NAV.filter((item) => item.key !== "club").map((item) => {
                 const active = isNavActive(item.key, currentPath);
                 const entries = submenuByKey[item.key];
                 return (
@@ -196,7 +197,17 @@ export const MobileDrawer = memo(function MobileDrawer({ open, onClose, currentP
                       <div dir={isFa ? "rtl" : "ltr"} className="flex flex-wrap items-start gap-1.5">
                         {entries.map((entry) => {
                           if (entry.kind === "heading") {
-                            return <p key={entry.key} className="w-full basis-full border-t border-line px-2 pb-0.5 pt-3 font-mono text-[9px] font-bold uppercase tracking-widest text-brand-deep first:border-t-0">{entry.label}</p>;
+                            return (
+                              <p
+                                key={entry.key}
+                                className={cn(
+                                  "w-full basis-full border-t border-line px-2 pb-0.5 pt-3 text-brand-deep first:border-t-0",
+                                  isFa ? "font-body text-xs font-bold" : "font-mono text-[10px] font-bold uppercase tracking-widest",
+                                )}
+                              >
+                                {entry.label}
+                              </p>
+                            );
                           }
                           const ToolIcon = entry.calculatorIcon ? CALCULATOR_ICONS[entry.calculatorIcon] : null;
                           const content = (
@@ -238,12 +249,49 @@ export const MobileDrawer = memo(function MobileDrawer({ open, onClose, currentP
                             </span>
                           );
                         })}
+                        {item.key === "recipes" && (
+                          <Button
+                            asChild
+                            variant={currentPath === "/playlists" ? "mustard" : "outline"}
+                            size="sm"
+                            className={cn(
+                              "min-h-11 min-w-0 flex-[1_1_100%] justify-start gap-2 px-2.5 py-2 font-body text-xs font-semibold normal-case tracking-normal sm:text-sm",
+                              currentPath === "/playlists" ? "shadow-none" : "bg-cream",
+                            )}
+                          >
+                            <Link
+                              href="/playlists"
+                              onClick={onClose}
+                              aria-current={currentPath === "/playlists" ? "page" : undefined}
+                            >
+                              <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
+                              <span>{isFa ? "مجموعه‌های منتخب دستورها" : "Curated collections"}</span>
+                            </Link>
+                          </Button>
+                        )}
                       </div>
                     </AccordionContent>
                   </AccordionItem>
                 );
               })}
             </Accordion>
+            <Button
+              asChild
+              variant={isNavActive("club", currentPath) ? "mustard" : "outline"}
+              className={cn(
+                "min-h-12 w-full justify-start gap-3 px-3 py-2 font-body text-sm font-semibold normal-case tracking-normal",
+                isNavActive("club", currentPath) && "shadow-none",
+              )}
+            >
+              <Link
+                href="/club"
+                onClick={onClose}
+                aria-current={isNavActive("club", currentPath) ? "page" : undefined}
+              >
+                <ByteIcon name={NAV_ICONS.club} className="h-6 w-6" />
+                {navLabel.club}
+              </Link>
+            </Button>
             {informationalNav.map((item) => {
               const active = currentPath === item.to;
               return (

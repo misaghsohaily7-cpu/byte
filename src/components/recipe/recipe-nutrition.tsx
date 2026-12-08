@@ -47,11 +47,14 @@ export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "m
      (the honest zeros stay in ADMIN/editor views, not here). */
   if (!anyNutrition) {
     return (
-      <div {...dataVertical(verticalColor)} dir={direction} className="mt-5 overflow-hidden rounded-base border-2 border-[var(--vertical-primary)] bg-[color-mix(in_srgb,var(--vertical-primary)_12%,var(--color-surface))] p-3 text-start shadow-hard-sm" aria-label={heading}>
-        <p className="-mx-3 -mt-3 mb-3 border-b-2 border-border bg-[var(--vertical-primary)] px-3 py-2 text-xs font-bold text-[var(--vertical-text)]">
-          {heading}
-        </p>
-        <p className="mt-2 text-sm leading-6 text-ink-soft">
+      <div
+        {...dataVertical(verticalColor)}
+        dir={direction}
+        className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-base border border-line bg-surface/85 px-3.5 py-2.5 text-start"
+        aria-label={heading}
+      >
+        <span className="text-[11px] font-bold text-ink-soft">{heading}</span>
+        <p className="text-xs leading-5 text-ink-soft">
           {isFa ? "اطلاعات تغذیه‌ای این دستور هنوز تکمیل نشده است." : "Nutrition information for this recipe is not yet available."}
         </p>
       </div>
@@ -64,61 +67,79 @@ export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "m
     { key: "fat", label: isFa ? "چربی" : "Fat", value: number(nutrition.fatG), unit: isFa ? "گرم" : "g" },
     ...(nutrition.fiberG !== null ? [{ key: "fiber", label: isFa ? "فیبر" : "Fiber", value: number(nutrition.fiberG), unit: isFa ? "گرم" : "g" }] : []),
   ];
+  const hasFootnotes = partial || incompleteMacros.length > 0 || skipped.length > 0;
 
   return (
-    <section {...dataVertical(verticalColor)} dir={direction} className="mt-5 min-w-0 overflow-hidden rounded-base border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-secondary-background p-4 text-start shadow-shadow sm:p-5" aria-label={heading}>
-      <header className="-mx-4 -mt-4 flex items-center gap-2 border-b-2 border-border bg-[var(--vertical-primary)] px-4 pt-4 pb-3 text-[var(--vertical-text)] sm:-mx-5 sm:-mt-5 sm:px-5 sm:pt-5">
-        <span aria-hidden className="size-2 shrink-0 border border-[var(--vertical-text)] bg-[var(--vertical-text)]" />
-        <h2 className="text-sm font-bold text-[var(--vertical-text)]">{heading}</h2>
-      </header>
-
-      <div className="mt-4 grid min-w-0 gap-3 sm:grid-cols-[minmax(10rem,0.8fr)_minmax(0,2fr)]">
-        <div className="flex min-w-0 flex-col justify-center rounded-base border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-[var(--vertical-muted)] p-3 text-[var(--color-vertical-muted-text)] shadow-hard-sm sm:p-4">
-          <p className="text-xs font-semibold opacity-85">{isFa ? "کل دستور" : "Whole recipe"}</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xl font-black leading-8 sm:text-2xl">
-            <span>{number(coverage.covered > 0 ? nutrition.kcal : null)}</span>
-            <span className="text-sm font-bold">{isFa ? "کیلوکالری" : "kcal"}</span>
-          </p>
+    <section
+      {...dataVertical(verticalColor)}
+      dir={direction}
+      className="mt-3 min-w-0 rounded-base border border-line bg-surface/90 px-3.5 py-2.5 text-start"
+      aria-label={heading}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h2 className="inline-flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--vertical-primary)]" />
+            {heading}
+          </h2>
+          {perServing && (
+            <p className="text-xs leading-5 text-ink-soft">
+              {isFa
+                ? <>هر سروینگ: <strong className="font-bold text-ink">{number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری</strong><span aria-hidden> · </span>{number(perServing.proteinG)} گرم پروتئین</>
+                : <>Per serving: <strong className="font-bold text-ink">{fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal</strong><span aria-hidden> · </span>{fmtKnown(perServing.proteinG)}g protein</>}
+            </p>
+          )}
         </div>
 
-        <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {macroValues.map((item) => (
-            <div key={item.key} className="min-w-0 rounded-base border-2 border-[var(--vertical-primary)] border-t-4 border-t-ink bg-[color-mix(in_srgb,var(--vertical-primary)_9%,var(--color-surface))] p-3">
-              <dt className="truncate text-xs font-semibold text-ink-soft">{item.label}</dt>
-              <dd className="mt-1 flex flex-wrap items-baseline gap-x-1 text-base font-bold text-ink">
-                <span>{item.value}</span><span className="text-xs font-medium text-ink-soft">{item.unit}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <p className="text-[11px] text-ink-soft">
+          <span>{isFa ? "کل دستور" : "Whole recipe"}</span>
+          {": "}
+          <strong className="font-bold text-ink">{number(coverage.covered > 0 ? nutrition.kcal : null)}</strong>{" "}
+          <span>{isFa ? "کیلوکالری" : "kcal"}</span>
+        </p>
       </div>
 
-      {perServing && (
-        <p className="mt-3 border-s-4 border-s-[var(--vertical-primary)] bg-[color-mix(in_srgb,var(--vertical-primary)_14%,var(--color-surface))] px-3 py-2 text-xs leading-6 text-ink-soft">
-          {isFa
-            ? <>هر سروینگ: <strong className="text-ink">{number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری</strong><span aria-hidden> · </span>{number(perServing.proteinG)} گرم پروتئین</>
-            : <>Per serving: <strong className="text-ink">{fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal</strong><span aria-hidden> · </span>{fmtKnown(perServing.proteinG)}g protein</>}
-        </p>
-      )}
+      <dl className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line/70 pt-2 text-xs">
+        {macroValues.map((item) => (
+          <div key={item.key} className="inline-flex items-baseline gap-1">
+            <dt className="text-[11px] text-ink-soft">{item.label}</dt>
+            <dd className="font-semibold text-ink">
+              <span>{item.value}</span>{" "}
+              <span className="text-[10px] font-normal text-ink-soft">{item.unit}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      {partial && (
-        <p className="mt-2 text-xs leading-6 text-brand-deep">
-          {isFa ? `محاسبه بر اساس اطلاعات ${number(coverage.covered)} از ${number(coverage.total)} ماده؛ مقادیر ممکن است ناقص باشند.` : `Based on ${coverage.covered}/${coverage.total} ingredients`}
-        </p>
-      )}
+      {hasFootnotes && (
+        <details className="mt-2 border-t border-line/60 pt-1.5 text-[11px] text-ink-soft">
+          <summary className="cursor-pointer select-none font-medium text-ink-soft hover:text-ink">
+            {isFa
+              ? `جزئیات محاسبه (${number(coverage.covered)} از ${number(coverage.total)} ماده)`
+              : `Calculation details (${coverage.covered}/${coverage.total} ingredients)`}
+          </summary>
+          <div className="mt-1.5 space-y-1 leading-5">
+            {partial && (
+              <p className="text-brand-deep">
+                {isFa ? `محاسبه بر اساس اطلاعات ${number(coverage.covered)} از ${number(coverage.total)} ماده؛ مقادیر ممکن است ناقص باشند.` : `Based on ${coverage.covered}/${coverage.total} ingredients`}
+              </p>
+            )}
 
-      {incompleteMacros.length > 0 && (
-        <p className="mt-1 text-xs leading-6 text-brand-deep">
-          {isFa ? "اطلاعات ناقص مواد مغذی: " : "Incomplete macro data: "}{incompleteMacros.map(([key, label]) =>
-            `${label} ${number(nutrition.macroCoverage[key].covered)}/${number(nutrition.macroCoverage[key].total)}`,
-          ).join(" · ")}
-        </p>
-      )}
+            {incompleteMacros.length > 0 && (
+              <p className="text-brand-deep">
+                {isFa ? "اطلاعات ناقص مواد مغذی: " : "Incomplete macro data: "}{incompleteMacros.map(([key, label]) =>
+                  `${label} ${number(nutrition.macroCoverage[key].covered)}/${number(nutrition.macroCoverage[key].total)}`,
+                ).join(" · ")}
+              </p>
+            )}
 
-      {skipped.length > 0 && (
-        <p className="mt-1 break-words text-xs leading-6 text-ink-soft/80">
-          {isFa ? `تعداد موارد لحاظ‌نشده در محاسبه: ${number(skipped.length)}` : `excluded from the sum: ${skipped.join(", ")}`}
-        </p>
+            {skipped.length > 0 && (
+              <p className="break-words text-ink-soft/80">
+                {isFa ? `تعداد موارد لحاظ‌نشده در محاسبه: ${number(skipped.length)}` : `excluded from the sum: ${skipped.join(", ")}`}
+              </p>
+            )}
+          </div>
+        </details>
       )}
     </section>
   );
@@ -141,26 +162,35 @@ export function FamilyNutritionCard({ summary, lang = "en", verticalColor = "mus
   const label = familyCalorieLabel(summary, lang);
   const number = (value: number) => value.toLocaleString(isFa ? "fa-IR" : "en-US");
   return (
-    <section {...dataVertical(verticalColor)} dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "کالری روایت‌ها" : "Variation calories"} className="mt-5 min-w-0 overflow-hidden rounded-base border-2 border-border bg-secondary-background text-start shadow-shadow">
-      <h2 className="border-b-2 border-border bg-[var(--vertical-primary)] px-4 py-3 text-sm font-bold text-[var(--vertical-text)]">
-        {isFa ? "کالری روایت‌ها" : "Variation calories"}
-      </h2>
-      <div className="p-4 sm:p-5">
+    <section
+      {...dataVertical(verticalColor)}
+      dir={isFa ? "rtl" : "ltr"}
+      aria-label={isFa ? "کالری روایت‌ها" : "Variation calories"}
+      className="mt-3 min-w-0 rounded-base border border-line bg-surface/90 px-3.5 py-2.5 text-start"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="inline-flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--vertical-primary)]" />
+          {isFa ? "کالری روایت‌ها" : "Variation calories"}
+        </h2>
         {label === null ? (
-          <p className="text-sm leading-7 text-ink-soft">{isFa ? "اطلاعات کالری هر سروینگِ روایت‌ها هنوز کامل نیست." : "Per-serving calorie information is not yet complete for these variations."}</p>
+          <p className="text-xs leading-5 text-ink-soft">
+            {isFa ? "اطلاعات کالری هر سروینگِ روایت‌ها هنوز کامل نیست." : "Per-serving calorie information is not yet complete for these variations."}
+          </p>
         ) : (
-          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 leading-8">
-            <strong className="text-2xl font-black text-ink">{label}</strong>
-            <span className="text-sm font-semibold text-ink-soft">{isFa ? "کیلوکالری در هر سروینگ" : "kcal per serving"}</span>
+          <p className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-ink-soft">
+            <strong className="text-sm font-black text-ink">{label}</strong>
+            <span>{isFa ? "کیلوکالری در هر سروینگ" : "kcal per serving"}</span>
           </p>
         )}
-        {summary.partial && label !== null && (
-          <p className="mt-2 text-xs leading-6 text-ink-soft">{isFa
-            ? `بر اساس روایت‌های در دسترس با اطلاعات کامل کالری و سروینگ: ${number(summary.coverage.covered)} از ${number(summary.coverage.total)} روایت.`
-            : `Based on accessible variations with complete calorie and serving data: ${number(summary.coverage.covered)} of ${number(summary.coverage.total)} variations.`}</p>
-        )}
-        <p className="mt-2 text-xs leading-6 text-ink-soft">{isFa ? "مقادیر دقیق مواد مغذی و اندازهٔ سروینگ را داخل هر روایت ببینید." : "See each variation for its serving size and full nutrition details."}</p>
       </div>
+      {summary.partial && label !== null && (
+        <p className="mt-1.5 border-t border-line/60 pt-1.5 text-[11px] leading-5 text-ink-soft">
+          {isFa
+            ? `بر اساس روایت‌های در دسترس با اطلاعات کامل کالری و سروینگ: ${number(summary.coverage.covered)} از ${number(summary.coverage.total)} روایت.`
+            : `Based on accessible variations with complete calorie and serving data: ${number(summary.coverage.covered)} of ${number(summary.coverage.total)} variations.`}
+        </p>
+      )}
     </section>
   );
 }

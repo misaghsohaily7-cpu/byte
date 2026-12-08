@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
 import { SearchScreen } from "@/screens/search-screen";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildSiteCatalogSnapshot } from "@/lib/site-content";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 import { createContentReader } from "@/data/content-reader";
 import type { SearchHit } from "@/data/shared";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -32,7 +33,11 @@ export default async function SearchPage({
   const query = Array.isArray(params.q) ? params.q[0] ?? "" : params.q ?? "";
   let hits: SearchHit[] = [];
   if (query.trim()) {
-    hits = createContentReader(await buildSiteSnapshot()).searchByte(query);
+    const [snapshot, publicPlaylists] = await Promise.all([
+      buildSiteCatalogSnapshot(),
+      listPublicPlaylists(),
+    ]);
+    hits = createContentReader({ ...snapshot, publicPlaylists }).searchByte(query);
   }
   return (
     <Suspense

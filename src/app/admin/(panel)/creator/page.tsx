@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Award, BadgeCheck, CheckCircle2, Clock, Eye, FilePen, Gem, Medal, Plus, Trophy } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -60,7 +61,10 @@ function StatCard({
 export default async function CreatorDashboardPage() {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
-  if (!viewer.creatorEnabled) return <AdminForbidden page="/admin/creator" role={viewer.role} />;
+  if (!viewer.creatorEnabled) {
+    if (viewer.role === "admin") redirect("/creator/panel");
+    return <AdminForbidden page="/admin/creator" role={viewer.role} />;
+  }
 
   const [profile, recipes, totalViews, signals] = await Promise.all([
     getUserProfile(viewer.userId),

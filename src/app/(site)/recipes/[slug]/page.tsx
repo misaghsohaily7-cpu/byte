@@ -1,9 +1,12 @@
 import { RecipeContentProvider } from "@/data/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRecipes, getRecipeSeoContext } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { getRecipeSeoContext } from "@/data";
+import { getSiteRecipeBundle } from "@/lib/site-content";
 import { getRecipeFamilyNutrition } from "@/lib/repositories/nutrition";
+import { listPublicPlaylistsForRecipe } from "@/lib/repositories/playlists";
+import { getRecipeCookCount } from "@/lib/repositories/cook-log";
+import { getRecipeRatingSummary } from "@/lib/repositories/recipe-ratings";
 import {
   getEntityTotalViews,
   getRecipeAnalyticsContext,
@@ -24,15 +27,11 @@ const SITE_URL = "https://byte.food";
 
 /**
  * /recipes/:slug — FAMILY page, real server route (R2).
- * generateStaticParams pre-renders every published family at build time;
- * revalidate=60 refreshes it cleanly.
+ * Renders dynamically per request so viewer-tier gating stays exact while the
+ * underlying tier-scoped recipe bundle remains cached independently.
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
-
-export async function generateStaticParams() {
-  return getRecipes().then((recipes) => recipes.map((recipe) => ({ slug: recipe.slug })));
-}
 
 export async function generateMetadata({
   params,
@@ -40,11 +39,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const snapshot = await buildSiteSnapshot();
-  const recipe = snapshot.recipes.find((item) => item.slug === slug);
-  if (!recipe) {
+  const bundle = await getSiteRecipeBundle(slug);
+  if (!bundle) {
     notFound();
   }
+  const { recipe } = bundle;
   return buildPageMetadata({
     title: recipe.meta_title_fa ?? recipe.title_fa,
     description: recipe.meta_description_fa ?? recipe.description_fa,
@@ -62,17 +61,29 @@ export default async function RecipeFamilyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const snapshot = await buildSiteSnapshot();
-  const recipe = snapshot.recipes.find((item) => item.slug === slug);
-  if (!recipe) notFound();
+  const bundle = await getSiteRecipeBundle(slug);
+  if (!bundle) notFound();
+  const { recipe, ingredients, vertical } = bundle;
+  const minimalSeoSnapshot = {
+    verticals: vertical ? [vertical] : [],
+    ingredients,
+    tags: [],
+    recipes: [],
+    articles: [],
+    products: [],
+    playlists: [],
+  };
 
-  const [analyticsCtx, computedNutrition, seo] = await Promise.all([
+  const [analyticsCtx, computedNutrition, seo, memberPlaylists, cookCount, ratingSummary] = await Promise.all([
     getRecipeAnalyticsContext(slug),
     getRecipeFamilyNutrition(slug),
-    getRecipeSeoContext(slug, undefined, recipe, snapshot),
+    getRecipeSeoContext(slug, undefined, recipe, minimalSeoSnapshot),
+    listPublicPlaylistsForRecipe(slug),
+    getRecipeCookCount(slug),
+    getRecipeRatingSummary(slug),
   ]);
-  const trackable = !!analyticsCtx?.authorIsCreator;
-  const viewCount = trackable ? await getEntityTotalViews("recipe", analyticsCtx!.recipeId) : null;
+  const showCreatorViews = !!analyticsCtx?.authorIsCreator;
+  const viewCount = showCreatorViews ? await getEntityTotalViews("recipe", analyticsCtx!.recipeId) : null;
 
   // A multi-variation family is a collection, not the first variation's recipe.
   const recipeLd: JsonObject | null = recipe.variations.length > 1 ? {
@@ -95,6 +106,10 @@ export default async function RecipeFamilyPage({
         variation: seo.variation,
         lang: "fa",
         baseUrl: SITE_URL,
+        rating:
+          ratingSummary.count > 0
+            ? { ratingValue: ratingSummary.average, ratingCount: ratingSummary.count }
+            : undefined,
       })
     : null;
   const breadcrumbLd = seo
@@ -120,11 +135,15 @@ export default async function RecipeFamilyPage({
       {faqLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />
       )}
-      {trackable && <ViewTracker entityType="recipe" entityId={analyticsCtx!.recipeId} />}
-      <RecipeContentProvider recipe={recipe}><RecipeFamilyScreen
+      {analyticsCtx?.recipeId && <ViewTracker entityType="recipe" entityId={analyticsCtx.recipeId} />}
+      <RecipeContentProvider recipe={recipe} ingredients={ingredients}><RecipeFamilyScreen
         slug={slug}
         computedNutrition={computedNutrition ?? undefined}
         viewCount={viewCount}
+        memberPlaylists={memberPlaylists}
+        initialCookCount={cookCount}
+        initialRatingAverage={ratingSummary.average}
+        initialRatingCount={ratingSummary.count}
       /></RecipeContentProvider>
     </>
   );

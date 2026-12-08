@@ -396,3 +396,8 @@ export function useFavorites(): FavoritesValue {
   if (!ctx) throw new Error("useFavorites must be used inside <FavoritesProvider>");
   return ctx;
 }
+
+/** Optional variant for surfaces/tests that may render without FavoritesProvider mounted. */
+export function useOptionalFavorites(): FavoritesValue | null {
+  return useContext(FavoritesContext);
+}

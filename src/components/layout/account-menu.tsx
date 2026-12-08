@@ -118,17 +118,9 @@ export function AccountMenu({
   const numberFormat = isFa ? FA_INT_FORMAT : EN_INT_FORMAT;
   const localizedFavoriteCount = numberFormat.format(favoriteCount);
   const localizedCartCount = numberFormat.format(cartCount);
-  const accountButtonLabel = dest ? `${t(acct, "menu_aria")}: ${dest.triggerLabel}` : t(auth, "signin_aria");
-  const hasHeaderCounts = favoriteCount > 0 || cartCount > 0;
-  const countAnnouncements = hasHeaderCounts
-    ? [
-        `${localizedFavoriteCount} ${isFa ? "مورد علاقه‌مندی" : "favorites"}`,
-        `${localizedCartCount} ${isFa ? "مورد در سبد خرید" : "items in cart"}`,
-      ]
-    : [];
-  const accountButtonAriaLabel = countAnnouncements.length
-    ? `${accountButtonLabel}${isFa ? "، " : ", "}${countAnnouncements.join(isFa ? "، " : ", ")}`
-    : accountButtonLabel;
+  const accountButtonAriaLabel = dest
+    ? `${t(acct, "menu_aria")}: ${dest.triggerLabel}`
+    : t(auth, "signin_aria");
 
   const doSignOut = () => {
     void signOut({ redirect: false }).then(() => router.push("/"));
@@ -149,20 +141,6 @@ export function AccountMenu({
           )}
         >
           <ByteIcon name="account" className="h-6 w-6" />
-          {hasHeaderCounts && (
-            <span
-              aria-hidden="true"
-              className="absolute left-1/2 -top-2.5 z-10 inline-flex min-h-5 -translate-x-1/2 items-center justify-center gap-1 rounded-base border-2 border-border bg-mustard px-1 font-mono text-[9px] font-bold leading-none text-ink-on-accent shadow-hard-sm"
-            >
-              <span data-favorites-count-badge="" className="inline-flex items-center gap-0.5">
-                <Heart className="size-2.5" aria-hidden />{localizedFavoriteCount}
-              </span>
-              <span aria-hidden className="opacity-60">·</span>
-              <span data-cart-count-badge="" className="inline-flex items-center gap-0.5">
-                <ShoppingBag className="size-2.5" aria-hidden />{localizedCartCount}
-              </span>
-            </span>
-          )}
           {!iconOnly && (
             <>
               <span dir="ltr" className="font-mono text-xs font-bold tracking-widest">
@@ -176,18 +154,22 @@ export function AccountMenu({
       <DropdownMenuContent
         align={isFa ? "start" : "end"}
         sideOffset={8}
-        className="w-60 rounded-base border-2 border-border bg-cream font-mono text-start shadow-hard"
+        className="w-60 rounded-base border-2 border-border bg-cream font-body text-start shadow-hard"
       >
         <DropdownMenuItem asChild className="px-3 py-2 focus:bg-surface-dim">
           <Link
             href="/favorites"
             aria-label={`${favoritesLabel} (${favoriteCount})`}
             aria-current={pathname === "/favorites" ? "page" : undefined}
-            className="flex items-center gap-3"
+            className="flex items-center gap-3 text-sm font-medium"
           >
             <Heart className="h-4 w-4 shrink-0 text-brand" aria-hidden />
             <span className="min-w-0 flex-1">{favoritesLabel}</span>
-            {favoriteCount > 0 && <span dir="ltr" className="min-w-5 rounded-base border border-border/30 px-1 text-center font-mono text-[10px]">{favoriteCount}</span>}
+            {favoriteCount > 0 && (
+              <span dir="ltr" className="min-w-5 rounded-base border border-border/30 px-1 text-center font-mono text-[10px]">
+                {localizedFavoriteCount}
+              </span>
+            )}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="px-3 py-2 focus:bg-surface-dim">
@@ -195,15 +177,19 @@ export function AccountMenu({
             href="/cart"
             aria-label={`${cartLabel} (${cartCount})`}
             aria-current={pathname === "/cart" ? "page" : undefined}
-            className="flex items-center gap-3"
+            className="flex items-center gap-3 text-sm font-medium"
           >
             <ShoppingBag className="h-4 w-4 shrink-0 text-leaf" aria-hidden />
             <span className="min-w-0 flex-1">{cartLabel}</span>
-            {cartCount > 0 && <span dir="ltr" className="min-w-5 rounded-base border border-border/30 px-1 text-center font-mono text-[10px]">{cartCount}</span>}
+            {cartCount > 0 && (
+              <span dir="ltr" className="min-w-5 rounded-base border border-border/30 px-1 text-center font-mono text-[10px]">
+                {localizedCartCount}
+              </span>
+            )}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator className="bg-border/20" />
-        {dest ? dest.items.filter((item) => item.key !== "favorites").map((item) => (
+        {dest ? dest.items.filter((item) => item.key !== "favorites" && item.key !== "admin_panel").map((item) => (
           <DropdownMenuItem
             key={item.key}
             asChild

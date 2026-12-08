@@ -33,6 +33,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { TAG_GROUPS, tagGroupLabel } from "@/lib/tag-groups";
+import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import {
   AdminEmptyState,
   AdminErrorCard,
@@ -87,6 +88,7 @@ function TagGroupSelect({
 /** Admin registry for bilingual tags, their semantic group, and usage. */
 export function TagsClient() {
   const { toast } = useToast();
+  const { dir, isFa, text, num } = useAdminLang();
   const [tags, setTags] = useState<TagRow[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -248,10 +250,13 @@ export function TagsClient() {
     tags.filter((tag) => tag.group === group).length;
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4" dir={dir}>
       <AdminPageHeader
-        title="Tags"
-        subtitle={`${String(tags.length).padStart(2, "0")} in registry · ${filteredTags.length} shown · slug = identity`}
+        title={text("برچسب‌ها (تگ‌ها)", "Tags")}
+        subtitle={text(
+          `${num(tags.length)} برچسب ثبت‌شده · ${num(filteredTags.length)} نمایش‌داده‌شده`,
+          `${String(tags.length).padStart(2, "0")} in registry · ${filteredTags.length} shown · slug = identity`,
+        )}
         actions={
           <>
             <Button
@@ -261,38 +266,38 @@ export function TagsClient() {
               disabled={syncing}
             >
               <RefreshCw className={syncing ? "animate-spin" : undefined} aria-hidden />
-              Sync standard tags
+              {text("همگام‌سازی تگ‌های استاندارد", "Sync standard tags")}
             </Button>
             <Button size="sm" onClick={() => setCreateOpen(true)}>
-              <Plus aria-hidden /> New tag
+              <Plus aria-hidden /> {text("تگ جدید", "New tag")}
             </Button>
           </>
         }
       />
 
-      <AdminFilterBar aria-label="Filter tags" data-number-locale="latin">
+      <AdminFilterBar aria-label={text("فیلتر برچسب‌ها", "Filter tags")} data-number-locale={isFa ? undefined : "latin"}>
         <div className="relative min-w-[14rem] flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input
             value={query}
             onChange={(event) => { setPage(1); setQuery(event.target.value); }}
-            placeholder="Search Persian, English, or slug…"
-            aria-label="Search tags by Persian name, English name, or slug"
-            className="h-10 ps-9 font-mono text-xs"
+            placeholder={text("جستجوی نام فارسی، انگلیسی یا اسلاگ…", "Search Persian, English, or slug…")}
+            aria-label={text("جستجوی برچسب‌ها", "Search tags by Persian name, English name, or slug")}
+            className="h-10 ps-9 font-body text-xs"
           />
         </div>
-        <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
-          <span className="text-ink-soft">Group</span>
+        <div className="flex items-center gap-2 font-body text-xs font-bold">
+          <span className="text-ink-soft">{text("گروه", "Group")}</span>
           <Select value={groupFilter} onValueChange={(next) => { setPage(1); setGroupFilter(next); }}>
-            <SelectTrigger aria-label="Filter tags by group" size="sm" className="h-10 w-52 font-mono text-[11px] font-bold">
+            <SelectTrigger aria-label={text("فیلتر گروه برچسب", "Filter tags by group")} size="sm" className="h-10 w-52 font-body text-xs font-bold">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="font-mono text-xs">
-              <SelectItem value="all">All groups · {tags.length}</SelectItem>
-              <SelectItem value="unassigned">Unassigned · {groupCount(null)}</SelectItem>
+            <SelectContent className="font-body text-xs">
+              <SelectItem value="all">{text("همه گروه‌ها", "All groups")} · {num(tags.length)}</SelectItem>
+              <SelectItem value="unassigned">{text("بدون گروه", "Unassigned")} · {num(groupCount(null))}</SelectItem>
               {TAG_GROUPS.map((group) => (
                 <SelectItem key={group.value} value={group.value}>
-                  {group.nameEn} · {groupCount(group.value)}
+                  {isFa ? group.nameFa : group.nameEn} · {num(groupCount(group.value))}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -302,7 +307,7 @@ export function TagsClient() {
 
       {loadError && (
         <AdminErrorCard
-          message="Could not load the tag registry. Check the connection and retry."
+          message={text("بارگذاری برچسب‌ها ناموفق بود. اتصال را بررسی و دوباره تلاش کنید.", "Could not load the tag registry. Check the connection and retry.")}
           onRetry={() => void load()}
         />
       )}
@@ -374,7 +379,7 @@ export function TagsClient() {
         ))}
       </ul>
 
-      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed" data-number-locale="latin">
+      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed" data-number-locale={isFa ? undefined : "latin"}>
         <colgroup>
           <col className="w-[27%]" />
           <col className="w-[21%]" />
@@ -382,14 +387,14 @@ export function TagsClient() {
           <col className="w-[18%]" />
           <col className="w-[16%]" />
         </colgroup>
-        <caption className="sr-only">Tag registry</caption>
+        <caption className="sr-only">{text("فهرست برچسب‌ها", "Tag registry")}</caption>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead>Name (fa / en)</TableHead>
-            <TableHead>Slug</TableHead>
-            <TableHead>Group</TableHead>
-            <TableHead>Used in</TableHead>
-            <TableHead className="text-end">Actions</TableHead>
+            <TableHead>{text("نام (فارسی / انگلیسی)", "Name (fa / en)")}</TableHead>
+            <TableHead>{text("اسلاگ", "Slug")}</TableHead>
+            <TableHead>{text("گروه", "Group")}</TableHead>
+            <TableHead>{text("تعداد استفاده", "Used in")}</TableHead>
+            <TableHead className="text-end">{text("عملیات", "Actions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -401,11 +406,11 @@ export function TagsClient() {
               <TableCell colSpan={5} className="p-4">
                 <AdminEmptyState
                   icon={<Tags className="size-6" aria-hidden />}
-                  message={tags.length ? "No tags match these filters." : "The tag registry is empty."}
+                  message={tags.length ? text("برچسبی با این فیلتر پیدا نشد.", "No tags match these filters.") : text("فهرست برچسب‌ها خالی است.", "The tag registry is empty.")}
                   action={
                     (query || groupFilter !== "all") ? (
                       <Button variant="outline" size="xs" onClick={() => { setPage(1); setQuery(""); setGroupFilter("all"); }}>
-                        Clear filters
+                        {text("پاک کردن فیلترها", "Clear filters")}
                       </Button>
                     ) : undefined
                   }
@@ -427,7 +432,7 @@ export function TagsClient() {
                   </span>
                 )}
               </TableCell>
-              <TableCell className="break-all font-mono text-xs text-ink-soft">/{tag.slug}</TableCell>
+              <TableCell dir="ltr" className="break-all font-mono text-xs text-ink-soft">/{tag.slug}</TableCell>
               <TableCell>
                 {editing?.id === tag.id ? (
                   <TagGroupSelect
@@ -443,24 +448,24 @@ export function TagsClient() {
               </TableCell>
               <TableCell>
                 <div className="flex flex-wrap gap-1">
-                  <Badge variant="outline" size="xs">rec {String(tag.usage.recipes).padStart(2, "0")}</Badge>
-                  <Badge variant="outline" size="xs">log {String(tag.usage.articles).padStart(2, "0")}</Badge>
-                  <Badge variant="outline" size="xs">shop {String(tag.usage.products).padStart(2, "0")}</Badge>
+                  <Badge variant="outline" size="xs">{text("دستور", "rec")} {num(tag.usage.recipes)}</Badge>
+                  <Badge variant="outline" size="xs">{text("مقاله", "log")} {num(tag.usage.articles)}</Badge>
+                  <Badge variant="outline" size="xs">{text("کالا", "shop")} {num(tag.usage.products)}</Badge>
                 </div>
               </TableCell>
               <TableCell className="text-end">
                 {editing?.id === tag.id ? (
                   <div className="flex justify-end gap-1.5">
-                    <Button variant="success" size="xs" onClick={() => void saveEdit()} disabled={busy === "edit"}>Save</Button>
-                    <Button variant="neutral" size="xs" onClick={() => setEditing(null)}><X aria-hidden />Cancel</Button>
+                    <Button variant="success" size="xs" onClick={() => void saveEdit()} disabled={busy === "edit"}>{text("ذخیره", "Save")}</Button>
+                    <Button variant="neutral" size="xs" onClick={() => setEditing(null)}><X aria-hidden />{text("انصراف", "Cancel")}</Button>
                   </div>
                 ) : (
                   <div className="flex justify-end gap-1.5">
                     <Button variant="outline" size="xs" onClick={() => setEditing({ id: tag.id, nameFa: tag.nameFa, nameEn: tag.nameEn, group: tag.group ?? "" })}>
-                      Edit
+                      {text("ویرایش", "Edit")}
                     </Button>
                     <Button variant="destructive" size="xs" onClick={() => setPendingDelete(tag)} aria-label={`Delete ${tag.nameEn}`}>
-                      Delete
+                      {text("حذف", "Delete")}
                     </Button>
                   </div>
                 )}

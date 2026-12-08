@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import { notFound } from "next/navigation";
 import { UI, getTags } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildPublicSiteShellSnapshot } from "@/lib/site-content";
 import { TagsScreen } from "@/screens/tags-screen";
 import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
@@ -13,7 +13,7 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 export const revalidate = 60;
 
 const getTagBundle = cache(async (slug: string) => {
-  const snapshot = await buildSiteSnapshot();
+  const snapshot = await buildPublicSiteShellSnapshot();
   const tag = snapshot.tags.find((item) => item.slug === slug);
   if (!tag) return null;
   const recipes = snapshot.recipes.filter((r) => r.tags.includes(slug));

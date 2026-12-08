@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildSiteCatalogSnapshot } from "@/lib/site-content";
 import { articleSearchText, matchesSearchTerms } from "@/lib/public-content-filters";
 import { LogScreen } from "@/screens/log-screen";
+import { PlaylistShelf } from "@/components/retro/playlist-shelf";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata, resolveListingSeoState } from "@/lib/seo/metadata";
 
@@ -54,7 +56,11 @@ export default async function LogPage({
 }) {
   /* SEO1c — ItemList of published notes from the shared public snapshot,
      newest first, through the single @/lib/seo/jsonld source. */
-  const [snapshot, params] = await Promise.all([buildSiteSnapshot(), searchParams]);
+  const [snapshot, params, logPlaylists] = await Promise.all([
+    buildSiteCatalogSnapshot(),
+    searchParams,
+    listPublicPlaylists("log"),
+  ]);
   const { articles } = snapshot;
   const query = Array.isArray(params.q) ? params.q[0] ?? "" : params.q ?? "";
   const tagsBySlug = new Map(snapshot.tags.map((tag) => [tag.slug, tag]));
@@ -103,6 +109,7 @@ export default async function LogPage({
       >
         <LogScreen articleSearchMatches={articleSearchMatches} />
       </Suspense>
+      <PlaylistShelf slot="log" playlists={logPlaylists} />
     </>
   );
 }
