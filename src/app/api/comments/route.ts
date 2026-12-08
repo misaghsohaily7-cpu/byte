@@ -1,34 +1,41 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireLiveMe } from "@/lib/me-guard";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import {
   commentTargetExists,
   createComment,
   isCommentTarget,
+  isSafeCommentPhotoUrl,
   listPublicComments,
+  MAX_COMMENT_PHOTO_URL_LEN,
 } from "@/lib/repositories/comments";
 
 /**
- * /api/comments (R5a item 4) — PUBLIC comment surface.
+ * /api/comments (R5a item 4 + Phase 4B) — PUBLIC comment surface.
  *
  * GET  ?contentType=article|variation&contentId=<id>
- *        → published comments only, newest first (no auth needed).
- * POST { contentType, contentId, text }
+ *        → published comments only (including `parentId` + `photoUrl`),
+ *          newest first (no auth needed).
+ * POST { contentType, contentId, text, parentId?, photoUrl? }
  *        → login-gated; rate limit 5/hour/user (sliding window, Redis swap
- *          documented in rate-limit.ts); ROLE-BASED DEFAULT STATUS:
- *          panel roles publish instantly, plain users land "hidden" and
- *          the UI says so honestly. Content target must exist.
+ *          documented in rate-limit.ts); trusted-user auto-publish policy
+ *          (panel/creator/approved partner, verified email, verified SMS, or
+ *          ≥1 CookLog → published; otherwise hidden for moderation).
+ *          Optional `parentId` enforces 1-level threading on the same published
+ *          content target; optional `photoUrl` is SSRF/XSS-validated.
  *
  * Error contract (JSON): { error: "code" }
- *   unauthorized | session_expired | invalid_input | rate_limited |
- *   target_not_found | server_error
+ *   unauthorized | session_expired | invalid_input | invalid_photo_url |
+ *   invalid_parent | rate_limited | target_not_found | server_error
  */
 
 const postSchema = z.object({
   contentType: z.string().refine(isCommentTarget, "invalid_target"),
   contentId: z.string().min(1).max(80),
   text: z.string().trim().min(1).max(1000),
+  parentId: z.string().trim().min(1).max(80).nullish(),
+  photoUrl: z.string().trim().max(MAX_COMMENT_PHOTO_URL_LEN).nullish(),
 });
 
 const querySchema = z.object({
@@ -64,8 +71,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_input" }, { status: 400 });
   }
 
+  const normalizedPhotoUrl = parsed.data.photoUrl?.trim() || null;
+  if (normalizedPhotoUrl && !isSafeCommentPhotoUrl(normalizedPhotoUrl)) {
+    return NextResponse.json({ error: "invalid_photo_url" }, { status: 400 });
+  }
+
   // Owner rate limit: 5 comments per hour per account.
-  if (!rateLimit(`comment:${me.userId}`, 5, 60 * 60 * 1000)) {
+  if (!(await rateLimitAsync(`comment:${me.userId}`, 5, 60 * 60 * 1000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
@@ -79,8 +91,13 @@ export async function POST(request: Request) {
       contentType: parsed.data.contentType,
       contentId: parsed.data.contentId,
       text: parsed.data.text,
+      parentId: parsed.data.parentId ?? null,
+      photoUrl: normalizedPhotoUrl,
     });
-    if (!created) {
+    if (!created.ok) {
+      if (created.error === "invalid_parent" || created.error === "invalid_photo_url") {
+        return NextResponse.json({ error: created.error }, { status: 400 });
+      }
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
     return NextResponse.json({ ok: true, id: created.id, status: created.status }, { status: 201 });

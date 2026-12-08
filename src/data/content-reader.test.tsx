@@ -93,4 +93,39 @@ describe("isolated content readers", () => {
     expect(compact.products[0].images).toBeUndefined();
     expect(compact.products[0].why_chose_fa).toBeUndefined();
   });
+
+  it("merges full ingredient measurement facts in RecipeContentProvider without mutating parent", () => {
+    const stubCatalog: ContentSnapshot = {
+      ...snapshot("bread"),
+      ingredients: [{ id: "bread-flour", name_fa: "آرد نان", name_en: "Bread Flour", type: "flour" }],
+    };
+    function FlourDensity() {
+      const flour = useContent().getIngredient("bread-flour");
+      return <span>{String(flour?.cup_weight_g ?? "none")}</span>;
+    }
+    const html = renderToStaticMarkup(
+      <ContentProvider content={stubCatalog}>
+        <FlourDensity />
+        <RecipeContentProvider
+          recipe={family}
+          ingredients={[
+            {
+              id: "bread-flour",
+              name_fa: "آرد نان",
+              name_en: "Bread Flour",
+              type: "flour",
+              density_g_per_ml: 0.53,
+              cup_weight_g: 127,
+              piece_weight_g: null,
+            },
+          ]}
+        >
+          <FlourDensity />
+        </RecipeContentProvider>
+        <FlourDensity />
+      </ContentProvider>,
+    );
+    expect(html).toBe("<span>none</span><span>127</span><span>none</span>");
+    expect(stubCatalog.ingredients[0].cup_weight_g).toBeUndefined();
+  });
 });

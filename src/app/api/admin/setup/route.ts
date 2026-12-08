@@ -6,7 +6,7 @@ import { usernameSchema } from "@/lib/username";
 import { isValidNewPassword } from "@/lib/password-policy";
 import { emailTransport } from "@/lib/email/provider";
 import { requestEmailVerification } from "@/lib/repositories/email-verification";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { trustedClientIp, bufferRequestBodyBounded } from "@/lib/request-security";
 
 /**
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
   if (!emailTransport()) return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
   const ip = trustedClientIp(request.headers);
   const key = ip ? `admin-setup:${ip}` : "admin-setup:unattributed";
-  if (!rateLimit(key, 5, 10 * 60_000)) {
+  if (!(await rateLimitAsync(key, 5, 10 * 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   const bounded = await bufferRequestBodyBounded(request, 16 * 1024);

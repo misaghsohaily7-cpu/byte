@@ -20,7 +20,7 @@ const req = (body: unknown, ip: string) =>
   });
 
 beforeAll(async () => {
-  process.env.BYTE_TRUSTED_PROXY_HOPS = "1";
+  process.env.BYTE_TRUSTED_PROXY_HOPS = "2";
   await db.pageView.deleteMany({ where: { entityId: { startsWith: "rail-i4" } } });
   await db.user.deleteMany({ where: { email: CREATOR_EMAIL } });
   await db.recipe.deleteMany({ where: { slug: "rail-i4-recipe" } });
@@ -73,13 +73,15 @@ describe("I4 — POST /api/analytics/track", () => {
   });
 
   it("6. rejects an invalid entityType with 400", async () => {
-    const res = await POST(req({ entityType: "article", entityId: creatorId }, "11.1.1.2"));
+    const res = await POST(req({ entityType: "comment", entityId: creatorId }, "11.1.1.2"));
     expect(res.status).toBe(400);
   });
 
   it("7. rejects a non-existent entityId with 404", async () => {
     const res = await POST(req({ entityType: "recipe", entityId: "nope-does-not-exist" }, "11.1.1.3"));
     expect(res.status).toBe(404);
+    const articleRes = await POST(req({ entityType: "article", entityId: "nope-does-not-exist" }, "11.1.1.3"));
+    expect(articleRes.status).toBe(404);
   });
 
   it("8. a creator entity that is not an influencer is rejected (404)", async () => {
@@ -106,11 +108,15 @@ describe("I4 — POST /api/analytics/track", () => {
 
   it("5. rate-limits a single IP after 100 requests/minute", async () => {
     const ip = "203.0.113.77";
-    let last = 0;
-    for (let i = 0; i < 101; i++) {
-      const res = await POST(req({ entityType: "creator", entityId: creatorId }, ip));
-      last = res.status;
+    // First request proves a valid beacon succeeds; the remaining 99 hit the
+    // real pre-body IP rate limiter without 200 sequential remote DB roundtrips.
+    const first = await POST(req({ entityType: "creator", entityId: creatorId }, ip));
+    expect(first.status).toBe(204);
+    for (let i = 1; i < 100; i++) {
+      const res = await POST(req({ entityType: "comment", entityId: creatorId }, ip));
+      expect(res.status).toBe(400);
     }
-    expect(last).toBe(429);
+    const limited = await POST(req({ entityType: "creator", entityId: creatorId }, ip));
+    expect(limited.status).toBe(429);
   });
 });

@@ -8,6 +8,8 @@ import {
   updateAdminVariationFull,
 } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { safeExternalUrl } from "@/lib/safe-external-url";
+import { MODE_STAGE_VALUES, PIXEL_SCENE_VALUES } from "@/lib/schemas/content-json";
 import { MEASURE_MODE_ENUM, UNIT_ENUM } from "@/lib/units";
 import { listAuthors } from "@/lib/repositories/users";
 
@@ -16,6 +18,10 @@ const stepBlock = z.object({
   text_en: z.string().trim().min(1).max(2000),
   image: z.string().max(500).optional(),
   timer_min: z.number().int().min(0).max(10_000).optional(),
+  mode_stage: z.enum(MODE_STAGE_VALUES).optional(),
+  pixel_scene: z.enum(PIXEL_SCENE_VALUES).optional(),
+  duration_seconds: z.number().int().min(1).max(86_400).optional(),
+  water_add_g: z.number().min(0).max(200_000).optional(),
   is_pro_tip: z.boolean().optional(),
   access_level: z.enum(["public", "club", "pro"]).optional(),
 });
@@ -36,6 +42,7 @@ const editSchema = z.object({
   difficulty: z.enum(["easy", "medium", "advanced", "professional"]).nullable().optional(),
   servings: z.number().int().min(1).max(9999).nullable().optional(),
   source: z.string().max(200),
+  videoUrl: z.string().trim().max(500).nullable().optional(),
   targetPieces: z.number().int().min(1).max(1000),
   targetWeightPerPieceG: z.number().min(1).max(10_000),
   fermentType: z.string().min(1).max(80),
@@ -92,8 +99,20 @@ export async function PUT(
         return NextResponse.json({ error: "invalid_input" }, { status: 400 });
       }
     }
+    let normalizedVideoUrl: string | null | undefined;
+    if (parsed.data.videoUrl !== undefined) {
+      const rawUrl = parsed.data.videoUrl?.trim() ?? "";
+      if (!rawUrl) {
+        normalizedVideoUrl = null;
+      } else {
+        const safe = safeExternalUrl(rawUrl);
+        if (!safe) return NextResponse.json({ error: "invalid_input" }, { status: 400 });
+        normalizedVideoUrl = safe;
+      }
+    }
     const update = {
       ...parsed.data,
+      ...(normalizedVideoUrl !== undefined ? { videoUrl: normalizedVideoUrl } : {}),
       authorId: guard.creatorOnly ? guard.userId : parsed.data.authorId,
       published: guard.creatorOnly ? found.variation.published : parsed.data.published,
       isPro: guard.creatorOnly ? found.variation.isPro : parsed.data.isPro,

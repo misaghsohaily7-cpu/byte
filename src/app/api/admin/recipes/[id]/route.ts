@@ -25,6 +25,7 @@ import {
   revalidateContent,
   revalidateRecipeSelf,
 } from "@/lib/revalidate-content";
+import { isSafeMediaUrl } from "@/lib/safe-media-url";
 
 /**
  * /api/admin/recipes/[id] (R4b-1) — panel-role gated.
@@ -45,7 +46,12 @@ const baseSchema = z.object({
   descriptionEn: z.string().max(2000).optional(),
   storyFa: z.array(z.string().max(8000)).max(30).optional(),
   storyEn: z.array(z.string().max(8000)).max(30).optional(),
-  image: z.string().max(500).optional(),
+  image: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => !v || isSafeMediaUrl(v), "invalid_media_url")
+    .optional(),
   verticalId: z.string().min(1).optional(),
   secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
   category: z.string().max(300).nullable().optional(),

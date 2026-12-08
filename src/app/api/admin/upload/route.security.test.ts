@@ -10,8 +10,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/admin-guard", () => ({ requirePanelOrCreator: mocks.adminGuard }));
-vi.mock("@/lib/partner-guard", () => ({ requireSessionUser: mocks.partnerGuard }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }));
+vi.mock("@/lib/partner-guard", () => ({ requirePartner: mocks.partnerGuard }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: mocks.rateLimit,
+  rateLimitAsync: (...args: unknown[]) => Promise.resolve((mocks.rateLimit as (...a: unknown[]) => boolean)(...args)),
+}));
 vi.mock("@/lib/upload/validate", () => ({ MAX_UPLOAD_SIZE: 5 * 1024 * 1024, validateUpload: mocks.validateUpload, validateUploadWithBytes: mocks.validateUploadWithBytes }));
 vi.mock("@/lib/storage", () => ({ getStorage: () => ({ put: mocks.put }), safeKey: () => "safe-key.png" }));
 
@@ -29,7 +32,11 @@ function multipartRequest(url: string): Request {
 describe("upload request boundaries", () => {
   beforeEach(() => {
     mocks.adminGuard.mockReset().mockResolvedValue(allowed);
-    mocks.partnerGuard.mockReset().mockResolvedValue({ ok: true, userId: "test-partner" });
+    mocks.partnerGuard.mockReset().mockResolvedValue({
+      ok: true,
+      userId: "test-partner",
+      partner: { id: "partner-1", status: "approved" },
+    });
     mocks.rateLimit.mockReset().mockReturnValue(true);
     mocks.put.mockReset().mockResolvedValue({ url: "/media/test.png" });
     mocks.validateUpload.mockReset().mockReturnValue({ ok: true });
@@ -82,5 +89,17 @@ describe("upload request boundaries", () => {
     expect(partner.status).toBe(200);
     expect(mocks.put).toHaveBeenCalledTimes(2);
     expect(mocks.validateUploadWithBytes).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects non-partner or unapproved partner uploads before reading body or writing storage", async () => {
+    mocks.partnerGuard.mockResolvedValue({
+      ok: false,
+      res: Response.json({ error: "partner_not_approved" }, { status: 403 }),
+    });
+    const response = await uploadPartner(multipartRequest("http://byte.test/api/partner/upload"));
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "partner_not_approved" });
+    expect(mocks.rateLimit).not.toHaveBeenCalled();
+    expect(mocks.put).not.toHaveBeenCalled();
   });
 });

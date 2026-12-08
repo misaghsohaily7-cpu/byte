@@ -3,8 +3,9 @@ import { z } from "zod";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { requireLiveMe } from "@/lib/me-guard";
 import { logError } from "@/lib/logger";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { createShopOrderDraft, ShopOrderDraftError } from "@/lib/repositories/shop-orders";
+import { listMyShopOrders } from "@/lib/repositories/shop-fulfillments";
 
 export const dynamic = "force-dynamic";
 
@@ -29,11 +30,24 @@ function privateJson(body: unknown, status = 200) {
   return response;
 }
 
+/** List the authenticated shopper's non-draft orders with per-seller tracking. */
+export async function GET(request: Request) {
+  const gate = await requireLiveMe();
+  if (!gate.ok) return gate.res;
+  try {
+    const orders = await listMyShopOrders(gate.userId);
+    return privateJson({ orders });
+  } catch (error) {
+    logError("[api/me/shop-orders GET]", error, { requestId: request.headers.get("x-request-id") });
+    return privateJson({ error: "server_error" }, 500);
+  }
+}
+
 /** Create a priced draft only. This endpoint does not initiate a payment. */
 export async function POST(request: Request) {
   const gate = await requireLiveMe();
   if (!gate.ok) return gate.res;
-  if (!rateLimit(`shop-order-draft:${gate.userId}`, 10, 60_000)) {
+  if (!(await rateLimitAsync(`shop-order-draft:${gate.userId}`, 10, 60_000))) {
     return privateJson({ error: "rate_limited" }, 429);
   }
 

@@ -8,7 +8,11 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("@/lib/me-guard", () => ({ requireLiveMe: async () => harness.gate }));
 vi.mock("@/lib/repositories/users", () => ({ changeUserPassword: harness.changeUserPassword }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: harness.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: harness.rateLimit,
+  rateLimitAsync: (...args: unknown[]) =>
+    Promise.resolve((harness.rateLimit as (...a: unknown[]) => boolean)(...args)),
+}));
 
 import { POST } from "./route";
 

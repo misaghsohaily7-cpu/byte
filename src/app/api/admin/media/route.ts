@@ -5,7 +5,7 @@ import { requirePanelOrCreator } from "@/lib/admin-guard";
 import { db } from "@/lib/db";
 import { getStorage, safeKey } from "@/lib/storage";
 import { validateUploadWithBytes, MAX_UPLOAD_SIZE } from "@/lib/upload/validate";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { bufferRequestBodyBounded, hasMultipartBoundary } from "@/lib/request-security";
 
 /**
@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const guard = await requirePanelOrCreator();
   if (!guard.ok) return guard.res;
-  if (!rateLimit(`a-upload:${guard.userId}`, 40, 10 * 60_000)) {
+  if (!(await rateLimitAsync(`a-upload:${guard.userId}`, 40, 10 * 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   if (!hasMultipartBoundary(request.headers.get("content-type"))) {

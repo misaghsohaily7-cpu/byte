@@ -10,7 +10,11 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/db", () => ({ db: { productionProject: h } }));
 vi.mock("@/lib/production-project-access", () => ({ requireProductionProjectAccess: h.gate }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: h.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: h.rateLimit,
+  rateLimitAsync: (...args: unknown[]) =>
+    Promise.resolve((h.rateLimit as (...a: unknown[]) => boolean)(...args)),
+}));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 
 import { DELETE, PATCH } from "./route";

@@ -1,6 +1,7 @@
 import type { Article, ContentPlaylist, Formula, Ingredient, Product, RecipeFamily, Tag, Variation, Vertical } from "./types";
-import { normalizeFa, resolveVerticalName, type SearchHit } from "./shared";
-import { articleSearchText, matchesSearchTerms, recipeSearchText } from "@/lib/public-content-filters";
+import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
+import { normalizeFa, resolveVerticalName } from "./shared";
+import { buildUnifiedSearchDocs, runUnifiedSearch } from "@/lib/search-engine";
 import { recipeMatchesVertical } from "@/lib/recipe-portions";
 type ContentSnapshot = {
   verticals: Vertical[];
@@ -10,6 +11,7 @@ type ContentSnapshot = {
   articles: Article[];
   products: Product[];
   playlists?: ContentPlaylist[];
+  publicPlaylists?: PublicPlaylistSummary[];
 };
 export type { ContentSnapshot };
 
@@ -286,61 +288,14 @@ export function createContentReader(content: ContentSnapshot) {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Search (client-side for now - R4 plan: server /api/search-index)    */
+  /* Unified ranked search across recipes, tools, playlists & articles  */
   /* ------------------------------------------------------------------ */
 
-  function buildSearchIndex(): Array<{ text: string; hit: SearchHit }> {
-    const hits: Array<{ text: string; hit: SearchHit }> = [];
-    const snapshot = snap();
-
-    for (const recipe of snapshot.recipes) {
-      {
-        hits.push({ text: recipeSearchText(recipe, ingredientsById, tagsBySlug), hit: {
-          type: "recipe",
-          slug: recipe.slug,
-          titleFa: recipe.title_fa,
-          titleEn: recipe.title_en,
-          excerptFa: recipe.description_fa,
-          excerptEn: recipe.description_en,
-        }});
-      }
-      for (const variation of recipe.variations) {
-        {
-          hits.push({ text: [variation.slug, variation.name_fa, variation.name_en, variation.source].join(" "), hit: {
-            type: "variation",
-            slug: variation.slug,
-            recipeSlug: recipe.slug,
-            titleFa: `${recipe.title_fa} — ${variation.name_fa}`,
-            titleEn: `${recipe.title_en} — ${variation.name_en}`,
-            excerptFa: recipe.description_fa,
-            excerptEn: recipe.description_en,
-          }});
-        }
-      }
-    }
-
-    for (const article of snapshot.articles) {
-      {
-        hits.push({ text: articleSearchText(article, tagsBySlug), hit: {
-          type: "article",
-          slug: article.slug,
-          titleFa: article.title_fa,
-          titleEn: article.title_en,
-          excerptFa: article.excerpt_fa,
-          excerptEn: article.excerpt_en,
-        }});
-      }
-    }
-
-    return hits;
-  }
-
-  // Construct searchable text once per immutable catalog, only if search is used.
-  let searchIndex: ReturnType<typeof buildSearchIndex> | undefined;
-  function searchByte(query: string): SearchHit[] {
+  let searchDocs: ReturnType<typeof buildUnifiedSearchDocs> | undefined;
+  function searchByte(query: string) {
     if (!normalizeFa(query)) return [];
-    searchIndex ??= buildSearchIndex();
-    return searchIndex.filter(entry => matchesSearchTerms(entry.text, query)).map(entry => entry.hit);
+    searchDocs ??= buildUnifiedSearchDocs(snap());
+    return runUnifiedSearch(snap(), query, searchDocs);
   }
 
   return { getVerticals, getVertical, getVerticalDisplayName, getRecipes, getRecipeBySlug, getVariation, getFeaturedRecipe, getArticles, getArticleBySlug, getLatestArticles, getPlaylists, getPlaylistBySlug, getRelatedArticles, getRelatedRecipes, getProductRelatedRecipes, getRelatedProducts, getRelatedProductsForRecipe, getArticleTags, getRecipeTags, getTags, getTagBySlug, getTaggables, getTagUsage, searchTags, getProducts, getProductBySlug, getRandomVariation, getIngredient, getIngredients, getDataStats, formulaSalt, searchByte };

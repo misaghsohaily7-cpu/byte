@@ -9,7 +9,10 @@ const harness = vi.hoisted(() => ({
 
 vi.mock("@/lib/admin-guard", () => ({ requirePanelOrCreator: async () => harness.guard }));
 vi.mock("@/lib/db", () => ({ db: { media: { findMany: harness.findMany, count: harness.count } } }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: harness.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: harness.rateLimit,
+  rateLimitAsync: (...args: unknown[]) => Promise.resolve((harness.rateLimit as (...a: unknown[]) => boolean)(...args)),
+}));
 
 import { GET, POST } from "./route";
 
@@ -25,7 +28,8 @@ describe("GET /api/admin/media", () => {
     expect(response.status).toBe(200);
     expect(harness.findMany).toHaveBeenCalledWith(expect.objectContaining({
       where: { createdBy: "creator-1" },
-      skip: 24,
+      skip: 10,
+      take: 10,
     }));
     expect(harness.count).toHaveBeenCalledWith({ where: { createdBy: "creator-1" } });
   });

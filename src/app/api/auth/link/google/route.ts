@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { getLiveUser, sessionVersionMatches } from "@/lib/repositories/users";
 import { startGoogleAccountLink } from "@/lib/repositories/google-accounts";
 import { bufferRequestBodyBounded } from "@/lib/request-security";
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
     return NextResponse.json({ error: "google_unavailable" }, { status: 503 });
   }
-  if (!rateLimit(`google-link:${userId}`, 5, 15 * 60_000)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  if (!(await rateLimitAsync(`google-link:${userId}`, 5, 15 * 60_000))) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   const bounded = await bufferRequestBodyBounded(request, 4 * 1024);
   if (!bounded.ok) return NextResponse.json({ error: bounded.error }, { status: bounded.status });

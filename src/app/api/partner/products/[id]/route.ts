@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePartner } from "@/lib/partner-guard";
 import { deletePartnerProduct, updatePartnerProduct } from "@/lib/repositories/partners";
+import { isSafeMediaUrl } from "@/lib/safe-media-url";
 
 /**
  * PHASE 3A — partner-owned product mutations (owner-checked).
@@ -16,7 +17,13 @@ const updateSchema = z.object({
   blurbEn: z.string().trim().max(1000).optional(),
   priceFa: z.string().trim().max(50).optional().nullable(),
   priceEn: z.string().trim().max(50).optional().nullable(),
-  image: z.string().trim().max(300).optional().nullable(),
+  image: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((v) => !v || isSafeMediaUrl(v), "invalid_media_url")
+    .optional()
+    .nullable(),
   verticalId: z.string().trim().max(50).optional().nullable(),
   category: z.string().trim().max(80).optional().nullable(),
   inStock: z.boolean().optional(),

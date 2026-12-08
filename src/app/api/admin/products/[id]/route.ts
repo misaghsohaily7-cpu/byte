@@ -35,6 +35,7 @@ const patchSchema = z.object({
   sku: z.string().max(80).nullable().optional(),
   tagSlugs: z.array(z.string().max(80)).max(30).optional(),
   relatedRecipeIds: z.array(z.string().max(80)).max(50).optional(),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
   isPro: z.boolean().optional(),
 });
 

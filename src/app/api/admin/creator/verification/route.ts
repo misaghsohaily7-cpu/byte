@@ -7,6 +7,7 @@ import {
   requestVerification,
   runHandleCheck,
 } from "@/lib/repositories/users";
+import { isSafeMediaUrl } from "@/lib/safe-media-url";
 
 /**
  * POST /api/admin/creator/verification (I6) — an influencer submits proof
@@ -17,7 +18,7 @@ import {
 export const runtime = "nodejs";
 
 const bodySchema = z.object({
-  proof: z.string().trim().min(1).max(500),
+  proof: z.string().trim().min(1).max(500).refine(isSafeMediaUrl, "invalid_media_url"),
   note: z.string().trim().max(500).nullable().optional(),
 });
 

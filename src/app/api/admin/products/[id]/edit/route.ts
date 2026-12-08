@@ -59,6 +59,7 @@ const editSchema = z.object({
   isPro: z.boolean(),
   verticalId: z.string().min(1).max(80).nullable(),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
   /* U — product SEO.DAT (schema columns exist; mirrors Recipe/Article) */
   metaTitleFa: z.string().max(200).nullable(),
   metaTitleEn: z.string().max(200).nullable(),
@@ -135,6 +136,7 @@ export async function PUT(
       isPro: d.isPro,
       verticalId: d.verticalId,
       tagSlugs: d.tagSlugs,
+      ...(d.relatedToolIds !== undefined ? { relatedToolIds: d.relatedToolIds } : {}),
       metaTitleFa: d.metaTitleFa,
       metaTitleEn: d.metaTitleEn,
       metaDescriptionFa: d.metaDescriptionFa,

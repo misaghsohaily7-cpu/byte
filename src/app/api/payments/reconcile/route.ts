@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireLiveMe } from "@/lib/me-guard";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { reconcilePayment } from "@/lib/payments/reconcile";
 import { getPaymentForVerification } from "@/lib/repositories/payments";
 
@@ -11,7 +11,7 @@ const schema = z.object({ ref: z.string().min(6).max(64) });
 export async function POST(request: Request) {
   const me = await requireLiveMe();
   if (!me.ok) return me.res;
-  if (!rateLimit(`pay-reconcile:${me.userId}`, 5, 60_000)) {
+  if (!(await rateLimitAsync(`pay-reconcile:${me.userId}`, 5, 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   let body: unknown;

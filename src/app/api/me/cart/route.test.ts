@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ gate: vi.fn(), rateLimit: vi.fn(), get: vi.fn(), apply: vi.fn() }));
 vi.mock("@/lib/me-guard", () => ({ requireLiveMe: h.gate }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: h.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: h.rateLimit,
+  rateLimitAsync: (...args: unknown[]) => Promise.resolve((h.rateLimit as (...a: unknown[]) => boolean)(...args)),
+}));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 vi.mock("@/lib/repositories/shop-cart", () => ({
   getMyShopCart: h.get,
