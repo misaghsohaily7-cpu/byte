@@ -311,7 +311,7 @@ export function CartScreen() {
 
                     <div className="text-end">
                       <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
-                        {t(ui, "line_total_fa")}
+                        {t(ui, "line_total")}
                       </p>
                       <p dir="ltr" className={cn("font-mono text-sm font-bold", !unit && "text-ink-soft")}>
                         {unit === null ? "—" : formatIranianRials(unit * BigInt(item.qty), isFa)}
@@ -366,7 +366,7 @@ export function CartScreen() {
                 {isFa ? ui.summary_title_fa : ui.summary_title_en}
               </p>
               <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-cream/60">
-                {t(ui, "subtotal_fa")}
+                {t(ui, "subtotal")}
               </p>
               <p dir="ltr" className="mt-1 font-mono text-2xl font-bold text-mustard">
                 {lines.length === 0 || hasUnpriced ? "—" : formatIranianRials(subtotal, isFa)}

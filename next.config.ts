@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   // Bound prerender workers: each worker owns a database pool.
   experimental: {
+    agentUpgrade: "security",
     cpus: buildCpus,
     webpackBuildWorker: configuredWebpackBuildWorker === "0"
       ? false

@@ -217,8 +217,8 @@ export function ClubScreen({ plans }: { plans: PlanView[] }) {
             </article>
             {(["club", "pro"] as const).map((level) => {
               const tierPlans = uniqueTierPlans(plans, level);
-              if (tierPlans.length === 0) return <ComingSoonTier key={`${level}-coming-soon`} level={level} isFa={isFa} />;
-              return <PlanTierCard key={level} plans={tierPlans} isFa={isFa} ui={ui} bestValueId={bestValuePlanId(plans)} isMember={isMember} loading={loading} failed={failed} authed={status === "authenticated"} />;
+              if (!tierPlans.some((plan) => plan.canPurchase)) return <ComingSoonTier key={`${level}-coming-soon`} level={level} isFa={isFa} />;
+              return <PlanTierCard key={level} plans={tierPlans.filter((plan) => plan.canPurchase)} isFa={isFa} ui={ui} bestValueId={bestValuePlanId(plans)} isMember={isMember} loading={loading} failed={failed} authed={status === "authenticated"} />;
             })}
           </div>
 
