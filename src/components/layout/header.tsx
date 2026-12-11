@@ -338,12 +338,14 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
+  const [headerHidden, setHeaderHidden] = useState(false);
   const [previousPathname, setPreviousPathname] = useState(pathname);
 
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const searchFormRef = useRef<HTMLFormElement>(null);
+  const lastScrollYRef = useRef(0);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
@@ -352,6 +354,7 @@ export function Header() {
     setSearchOpen(false);
     setSearchQuery("");
     setOpenMenuKey(null);
+    setHeaderHidden(false);
   }
 
   const cancelMenuTimers = useCallback(() => {
@@ -498,6 +501,25 @@ export function Header() {
   }, [searchOpen]);
 
   useEffect(() => {
+    lastScrollYRef.current = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const dy = y - lastScrollYRef.current;
+      if (y < 64) {
+        setHeaderHidden(false);
+      } else if (dy > 8) {
+        setHeaderHidden(true);
+      } else if (dy < -8) {
+        setHeaderHidden(false);
+      }
+      lastScrollYRef.current = y;
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing =
@@ -530,10 +552,17 @@ export function Header() {
     pathname.startsWith("/about/") ||
     pathname === "/contact" ||
     pathname.startsWith("/contact/");
+  const hideHeader = headerHidden && !searchOpen && !drawerOpen && !openMenuKey;
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-[0_3px_0_0_var(--color-ink)]">
+      <header
+        data-header-hidden={hideHeader ? "true" : undefined}
+        className={cn(
+          "sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-[0_3px_0_0_var(--color-ink)] transition-transform duration-200 will-change-transform motion-reduce:transition-none",
+          hideHeader ? "-translate-y-full" : "translate-y-0",
+        )}
+      >
         <div className="mx-auto flex h-16 w-full min-w-0 max-w-6xl items-center gap-1 px-2.5 sm:gap-3 sm:px-6 2xl:max-w-[1280px]">
           {/* brand anchor */}
           <Link

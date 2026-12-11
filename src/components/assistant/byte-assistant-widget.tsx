@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, Crown, LoaderCircle, Send, Sparkles, X } from "lucide-react";
+import { Crown, LoaderCircle, Send, Sparkles, X } from "lucide-react";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -173,8 +174,15 @@ export function ByteAssistantWidget({
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b-2 border-border bg-ink px-3.5 py-2.5 text-cream">
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <Bot className="size-4 shrink-0 text-mustard" aria-hidden />
+              <div className="flex items-center gap-2">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-base border border-cream/30 bg-cream">
+                  <PixelCrumb
+                    size={28}
+                    variant={sending ? "chef" : "awake"}
+                    decorative
+                    className="shrink-0"
+                  />
+                </span>
                 <p className="truncate font-display text-sm font-bold text-cream">{title}</p>
               </div>
               <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-mustard">
@@ -313,7 +321,9 @@ export function ByteAssistantWidget({
           aria-label={title}
           className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-base border-2 border-border bg-ink px-3.5 text-xs font-bold text-cream shadow-hard-sm transition-transform duration-150 hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <Bot className="size-4 text-mustard" aria-hidden />
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-base border border-border bg-cream">
+            <PixelCrumb size={28} variant="awake" decorative className="shrink-0" />
+          </span>
           <span className="font-body">{isFa ? "دستیار بایت" : "BYTE AI"}</span>
           {tier === "pro" && <Badge variant="mustard" size="xs" className="text-[9px]">PRO</Badge>}
         </button>

@@ -36,6 +36,9 @@ describe("Task 4.2 — Mobile-Web & Core Web Vitals", () => {
     state.cartCount = 0;
     const emptyHtml = renderToString(<BottomNav />);
     expect(emptyHtml).not.toContain('aria-label="shop (');
+    expect(emptyHtml).toContain("fixed inset-x-0 bottom-0");
+    expect(emptyHtml).toContain("translate-y-0");
+    expect(emptyHtml).toContain('aria-controls="mobile-quick-hub"');
 
     state.cartCount = 3;
     const filledHtml = renderToString(<BottomNav />);

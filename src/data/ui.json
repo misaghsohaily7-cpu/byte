@@ -40,7 +40,17 @@
     "about_us_fa": "دربارهٔ ما",
     "about_us_en": "ABOUT US",
     "contact_us_fa": "تماس با ما",
-    "contact_us_en": "CONTACT US"
+    "contact_us_en": "CONTACT US",
+    "more_fa": "بیشتر",
+    "more_en": "MORE",
+    "quick_hub_fa": "دسترسی سریع",
+    "quick_hub_en": "QUICK HUB",
+    "playlists_fa": "مجموعه‌ها",
+    "playlists_en": "PLAYLISTS",
+    "cart_fa": "سبد خرید",
+    "cart_en": "CART",
+    "to_top_short_fa": "بالا",
+    "to_top_short_en": "TOP"
   },
   "footer": {
     "worlds_fa": "دنیاها",
