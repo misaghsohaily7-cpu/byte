@@ -3,7 +3,7 @@ import { z } from "zod";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { requireLiveMe } from "@/lib/me-guard";
 import { logError } from "@/lib/logger";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { applyShopCartRequest, getMyShopCart, ShopCartError } from "@/lib/repositories/shop-cart";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +63,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const gate = await requireLiveMe();
   if (!gate.ok) return gate.res;
-  if (!rateLimit(`shop-cart:${gate.userId}`, 90, 60_000)) return privateJson({ error: "rate_limited" }, 429);
+  if (!(await rateLimitAsync(`shop-cart:${gate.userId}`, 90, 60_000))) return privateJson({ error: "rate_limited" }, 429);
 
   const body = await readBoundedJson(request, 32_000);
   if (!body.ok) {

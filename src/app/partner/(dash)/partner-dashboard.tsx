@@ -12,7 +12,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, ChefHat, Copy, ExternalLink, Package, Plus } from "lucide-react";
+import { Check, ChefHat, Copy, ExternalLink, Package, Plus, Truck } from "lucide-react";
+import type { PartnerSalesSummary } from "@/lib/repositories/shop-fulfillments";
+import { useLanguage } from "@/context/language-context";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -40,8 +42,17 @@ type Counts = {
   pendingRecipes: number;
 };
 
-export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile; counts: Counts }) {
+export function PartnerDashboard({
+  partner,
+  counts,
+  sales,
+}: {
+  partner: PartnerProfile;
+  counts: Counts;
+  sales: PartnerSalesSummary;
+}) {
   const { toast } = useToast();
+  const { isFa } = useLanguage();
   const [copied, setCopied] = useState(false);
   const publicPath = `/partners/${partner.slug}`;
 
@@ -58,8 +69,10 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6" dir="ltr">
-      
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6" dir={isFa ? "rtl" : "ltr"}>
+      <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">
+        BYTE · PARTNER PANEL
+      </p>
       <h1 dir="rtl" className="mt-1 font-display text-3xl font-bold">{partner.businessName}</h1>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
@@ -140,23 +153,25 @@ export function PartnerDashboard({ partner, counts }: { partner: PartnerProfile;
               </span>
             </p>
           </div>
-          {/* P2 — SALES: honest disabled state, no invented numbers (3B) */}
-          <div
-            className="border-2 border-dashed border-line bg-surface-dim p-4"
-            aria-disabled="true"
+          <Link
+            href="/partner/orders"
+            className="group block surface-raised bg-cream p-4 hover-lift"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                فروش · Sales
+                سفارش‌ها و فروش · Orders &amp; Sales
               </span>
-              <span className="border-2 border-ink bg-cream px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
-                soon
-              </span>
+              <Truck className="h-4 w-4 text-brand-deep" aria-hidden />
             </div>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-              منتظر سفارش‌ها · awaiting orders (3B)
+            <p className="mt-1 font-display text-2xl font-bold">
+              {Number(sales.netPayoutToman).toLocaleString("en-US")}{" "}
+              <span className="font-mono text-xs font-bold text-ink-soft">T</span>
             </p>
-          </div>
+            <p className="font-mono text-[10px] uppercase tracking-wider text-leaf-deep">
+              {sales.totalOrders} orders ·{" "}
+              <span className="text-brand-deep">{sales.pendingFulfillmentCount} to ship</span>
+            </p>
+          </Link>
         </section>
 
         {/* ---------- c. public profile link ---------- */}

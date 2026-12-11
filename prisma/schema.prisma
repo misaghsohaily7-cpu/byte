@@ -45,6 +45,8 @@ model User {
   email                 String    @unique
   /// Public handle and alternate login identifier; nullable for legacy users.
   username              String?   @unique
+  /// Unique immutable-style human-readable account identifier (ADM-/EDT-/PRT-/USR-XXXXXXXX).
+  accountCode           String?   @unique
   name                  String?
   passwordHash          String?
   /// Legacy accounts are backfilled as verified; new password registrations must verify first.
@@ -115,6 +117,8 @@ model User {
   /// (auth.ts authorize) and lose admin/me access (getLiveUser gate).
   /// "Delete" in /admin/users is THIS soft-disable, never a row removal.
   isActive              Boolean   @default(true)
+  /// Phase 4 — SMS marketing / notification opt-out flag
+  smsOptOut             Boolean   @default(false)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
@@ -122,6 +126,9 @@ model User {
   formulas              SavedFormula[]
   productionProjects    ProductionProject[]
   comments              Comment[]
+  cookLogs              CookLog[]
+  recipeRatings         RecipeRating[]
+  follows               Follow[]               @relation("UserFollows")
   /// BYTE CLUB (R5b) — membership + payment ledger
   subscriptions         Subscription[]
   payments              Payment[]
@@ -139,6 +146,7 @@ model User {
   partner               Partner?
   adminSessions         AdminSession[]
   adminMfaRecoveryCodes AdminMfaRecoveryCode[]
+  mobileRefreshTokens   MobileRefreshToken[]
   adminAuditEvents      AdminAuditEvent[] @relation("AdminAuditActor")
   identities            UserIdentity[]
 
@@ -190,6 +198,28 @@ model AdminMfaRecoveryCode {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, usedAt])
+}
+
+/// Rotating refresh token for mobile/API Bearer JWT sessions (Phase 3.3).
+/// Only SHA-256 hashes are stored; raw tokens are returned once at issue/rotate.
+model MobileRefreshToken {
+  id           String    @id @default(cuid())
+  userId       String
+  tokenHash    String    @unique
+  familyId     String
+  deviceName   String?
+  userAgent    String?
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  lastUsedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([familyId])
+  @@index([expiresAt])
 }
 
 /// Restricted audit trail for security and other sensitive admin mutations.
@@ -265,12 +295,74 @@ model Comment {
   contentType String // "variation" | "article"
   contentId   String
   status      String   @default("published") // Decision B: publish-now; staff can hide
+  parentId    String?
+  photoUrl    String?
   createdAt   DateTime @default(now())
 
-  user User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  user    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
 
   @@index([contentType, contentId, status])
   @@index([authorId])
+  @@index([parentId])
+}
+
+/// Phase 4 — User cook log ("I made this") entries.
+model CookLog {
+  id            String   @id @default(cuid())
+  userId        String
+  recipeSlug    String
+  variationSlug String
+  titleFa       String
+  titleEn       String   @default("")
+  variationFa   String   @default("")
+  variationEn   String   @default("")
+  vertical      String   @default("cooking")
+  note          String?
+  photoUrl      String?
+  cookedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, cookedAt])
+  @@index([recipeSlug])
+  @@index([recipeSlug, variationSlug])
+}
+
+/// Phase 4 — Per-user star rating and review for a recipe variation.
+model RecipeRating {
+  id            String   @id @default(cuid())
+  userId        String
+  recipeSlug    String
+  variationSlug String
+  stars         Int
+  reviewNote    String?
+  photoUrl      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeSlug, variationSlug])
+  @@index([recipeSlug])
+  @@index([recipeSlug, variationSlug])
+}
+
+/// Phase 4 — Polymorphic user follow relationships (e.g. creators, writers, verticals).
+model Follow {
+  id         String   @id @default(cuid())
+  followerId String
+  targetType String
+  targetId   String
+  createdAt  DateTime @default(now())
+
+  follower User @relation("UserFollows", fields: [followerId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, targetType, targetId])
+  @@index([targetType, targetId])
+  @@index([followerId, createdAt])
 }
 
 /**
@@ -502,6 +594,7 @@ model RecipeVariation {
   nameFa                 String
   nameEn                 String
   source                 String
+  videoUrl               String?
   // formula target — embedded (spec has no separate Formula model)
   targetPieces           Int
   targetWeightPerPieceG  Float
@@ -617,6 +710,7 @@ model Article {
   relatedRecipeIds  Json
   relatedArticleIds Json
   relatedProductIds Json
+  relatedToolIds    Json     @default("[]") // live calculator slug string[]
   /// C1 AUTHOR ATTRIBUTION — nullable; SetNull keeps content working if
   /// the author user is ever deleted
   authorId          String?
@@ -658,6 +752,7 @@ model ContentPlaylist {
   metaDescriptionFa String?
   metaDescriptionEn String?
   socialImage       String?
+  relatedToolIds    Json     @default("[]") // live calculator slug string[]
   showPageAfterEnd  Boolean  @default(true)
   published         Boolean  @default(false)
   createdById       String?
@@ -689,6 +784,10 @@ model ContentPlaylistItem {
   article     Article?        @relation(fields: [articleId], references: [id], onDelete: SetNull)
   productId   String?
   product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  noteFa      String?
+  noteEn      String?
+  badgeFa     String?
+  badgeEn     String?
   createdAt   DateTime        @default(now())
 
   @@unique([playlistId, position])
@@ -706,7 +805,7 @@ model ContentPlaylistPlacement {
   id         String          @id @default(cuid())
   playlistId String
   playlist   ContentPlaylist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
-  slot       String // home | index | vertical
+  slot       String // home | index | vertical | recipes | log | shop
   placementKey String
   verticalId String?
   vertical   Vertical?       @relation(fields: [verticalId], references: [id], onDelete: Cascade)
@@ -764,6 +863,7 @@ model Product {
   relatedRecipeIds  Json
   relatedArticleIds Json
   relatedProductIds Json
+  relatedToolIds    Json     @default("[]") // live calculator slug string[]
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -839,6 +939,15 @@ enum ShopOrderPaymentStatus {
   REFUNDED
 }
 
+enum ShopFulfillmentStatus {
+  PENDING_PAYMENT
+  PAID
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
 model ShopOrder {
   id                  String                 @id @default(cuid())
   orderRef            String                 @unique
@@ -851,12 +960,24 @@ model ShopOrder {
   shippingAmountToman BigInt?
   /// Null until every payable component has a server-authoritative value.
   totalAmountToman    BigInt?
+  countryCode         String                 @default("IR")
+  shippingMethod      String?
+  shippingPaymentMode String?
+  recipientName       String?
+  recipientPhone      String?
+  province            String?
+  city                String?
+  addressLine         String?
+  postalCode          String?
+  deliveryNote        String?
   createdAt           DateTime               @default(now())
   updatedAt           DateTime               @updatedAt
 
-  user  User            @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items ShopOrderItem[]
+  user                 User                       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items                ShopOrderItem[]
   inventoryReservation ShopInventoryReservation?
+  payments             Payment[]
+  fulfillments         ShopPartnerFulfillment[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -870,6 +991,8 @@ model ShopOrderItem {
   orderId              String
   productId            String?
   variantId            String?
+  partnerId            String?
+  fulfillmentId        String?
   productSlug          String
   productNameFa        String
   productNameEn        String
@@ -883,14 +1006,43 @@ model ShopOrderItem {
   currency             String   @default("TOMAN")
   createdAt            DateTime @default(now())
 
-  order   ShopOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
-  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  order                    ShopOrder                     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product                  Product?                      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant                  ProductVariant?               @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  fulfillment              ShopPartnerFulfillment?       @relation(fields: [fulfillmentId], references: [id], onDelete: SetNull)
   inventoryReservationItem ShopInventoryReservationItem?
 
   @@index([orderId])
   @@index([productId])
   @@index([variantId])
+  @@index([partnerId])
+  @@index([fulfillmentId])
+}
+
+/// Seller-level fulfillment slice (BYTE editorial or Partner) created per order.
+model ShopPartnerFulfillment {
+  id                    String                @id @default(cuid())
+  orderId               String
+  partnerId             String?
+  partnerBusinessName   String?
+  commissionRate        Float                 @default(0)
+  subtotalAmountToman   BigInt
+  commissionAmountToman BigInt
+  payoutAmountToman     BigInt
+  status                ShopFulfillmentStatus @default(PENDING_PAYMENT)
+  carrier               String?
+  trackingCode          String?
+  shippedAt             DateTime?
+  deliveredAt           DateTime?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  order   ShopOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partner Partner?        @relation(fields: [partnerId], references: [id], onDelete: SetNull)
+  items   ShopOrderItem[]
+
+  @@index([orderId])
+  @@index([partnerId, status, createdAt])
 }
 
 enum ShopInventoryReservationStatus {
@@ -1011,6 +1163,8 @@ model Partner {
   userId          String    @unique
   businessName    String
   slug            String    @unique
+  /// Unique human-readable partner identifier (PRT-XXXXXXXX).
+  partnerCode     String?   @unique
   bioFa           String?
   bioEn           String?
   /// brand story — BYTE unique editorial voice
@@ -1036,10 +1190,11 @@ model Partner {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  verticals Vertical[]
-  products  Product[]
-  recipes   Recipe[]
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verticals    Vertical[]
+  products     Product[]
+  recipes      Recipe[]
+  fulfillments ShopPartnerFulfillment[]
 
   @@index([status])
 }
@@ -1155,6 +1310,8 @@ model Subscription {
   id         String    @id @default(cuid())
   userId     String
   planId     String
+  /// Unique human-readable membership pass code (PRO-XXXXXXXX / LAB-XXXXXXXX).
+  membershipCode String? @unique
   /// "active" | "scheduled" | "expired" | "cancelled"
   status     String    @default("active")
   startedAt  DateTime  @default(now())
@@ -1188,6 +1345,7 @@ model Payment {
   userId         String
   subscriptionId String?
   planId         String?
+  shopOrderId    String?
   /// Immutable checkout snapshot; catalog edits do not rewrite old receipts.
   planNameFa     String?
   planNameEn     String?
@@ -1217,13 +1375,15 @@ model Payment {
   reconciliationLeaseUntil   DateTime?
   createdAt      DateTime @default(now())
 
-  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subscription Subscription?   @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-  plan         MembershipPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscription     Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  plan             MembershipPlan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+  shopOrder        ShopOrder?        @relation(fields: [shopOrderId], references: [id], onDelete: SetNull)
   membershipPeriod MembershipPeriod?
 
   @@index([userId])
   @@index([planId])
+  @@index([shopOrderId])
   @@index([status])
   @@index([provider, createdAt])
   @@index([status, reconciliationNextAttemptAt])
@@ -1421,4 +1581,30 @@ model PageViewDaily {
 
   @@unique([entityType, entityId, date])
   @@index([entityId, date])
+}
+
+/// Managed editorial/sponsor ad banner campaign rendered in designated site slots.
+model AdCampaign {
+  id             String    @id @default(cuid())
+  title          String
+  slot           String    // top_leaderboard | home_hero_below | home_rail_top | home_rail_sticky | home_infeed | detail_sidebar
+  imageUrl       String
+  mobileImageUrl String?
+  altFa          String
+  altEn          String?
+  targetUrl      String
+  sponsorName    String?
+  badgeLabelFa   String?
+  badgeLabelEn   String?
+  active         Boolean   @default(true)
+  priority       Int       @default(0)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  clickCount      Int       @default(0)
+  impressionCount Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([slot, active, priority])
+  @@index([startsAt, endsAt])
 }

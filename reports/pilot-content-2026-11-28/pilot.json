@@ -1,0 +1,245 @@
+[
+  {
+    "id": "napoletana-pizza/avpn-traditional",
+    "title_fa": "خمیر ناپولیتانا",
+    "title_en": "Neapolitan pizza dough",
+    "image": "napoletana-pizza.png",
+    "image_origin": "AI-generated for BYTE, illustrative",
+    "reference": "src/data/recipes.json",
+    "editorial_status": "ready_for_internal_preview",
+    "yield": {
+      "pieces": 6,
+      "weight_per_piece_g": 250
+    },
+    "servings": null,
+    "nutrition_per_serving": null,
+    "dough_items": [
+      {
+        "ingredient": "farina-00",
+        "bakers_pct": 100,
+        "approx_g": 919.68
+      },
+      {
+        "ingredient": "water",
+        "bakers_pct": 60,
+        "approx_g": 551.81
+      },
+      {
+        "ingredient": "sea-salt",
+        "bakers_pct": 2.8,
+        "approx_g": 25.75
+      },
+      {
+        "ingredient": "fresh-yeast",
+        "bakers_pct": 0.3,
+        "approx_g": 2.76
+      }
+    ],
+    "fermentation": {
+      "time_h": 8,
+      "temp_c": 22,
+      "type": "room"
+    },
+    "steps": [
+      {
+        "text_fa": "آب و نمک را حل کنید؛ یک‌دهم آرد را اضافه و هم بزنید تا دوغی یکدست شود.",
+        "text_en": "Dissolve the salt in the water; add a tenth of the flour and whisk into a smooth slurry."
+      },
+      {
+        "text_fa": "مخمر را در کمی آب حل کرده و به مایه اضافه کنید.",
+        "text_en": "Dissolve the yeast in a little of the water and add to the mix."
+      },
+      {
+        "text_fa": "بقیه آرد را در سه مرحله اضافه کنید و هر بار تا حل‌شدن کامل هم بزنید؛ ورز دادن سنگین ممنوع است.",
+        "text_en": "Add the remaining flour in three additions, stirring until homogenous each time — no heavy kneading."
+      },
+      {
+        "text_fa": "خمیر را ۲۰ دقیقه استراحت دهید (خودخوری)، سپس ۱۰ دقیقه با چنگک دوختن (تغییر جهت هر ۱۰ ثانیه) تا سطح صاف شود.",
+        "text_en": "Rest 20 minutes (autolyse), then knead 10 minutes with the pinch-and-fold method, turning the bowl every 10 seconds, until the surface is smooth.",
+        "timer_min": 20
+      },
+      {
+        "text_fa": "اولین رسیدن: ۲ ساعت در دمای اتاق، زیر پوشش نم‌دار.",
+        "text_en": "First rise: 2 hours at room temperature under a damp cover.",
+        "timer_min": 120
+      },
+      {
+        "text_fa": "خمیر را به ۶ گوی ۲۵۰ گرمی تقسیم کنید؛ در جعبه‌ی بسته ۴ تا ۶ ساعت دومین رسیدن را بدهید.",
+        "text_en": "Divide into six 250 g balls; proof 4–6 more hours in a closed box."
+      },
+      {
+        "text_fa": "با دست و بدون وردنه باز کنید؛ مرکز نازک (۳ میلی‌متر) و لبه ۱ تا ۲ سانتی‌متر باقی بماند.",
+        "text_en": "Open by hand only — never a rolling pin: 3 mm center, 1–2 cm raised border.",
+        "is_pro_tip": true
+      },
+      {
+        "text_fa": "روی سنگ داغ با حداکثر حرارت (۴۵۰ تا ۴۸۵ درجه) ۶۰ تا ۹۰ ثانیه با چرخش بپزید.",
+        "text_en": "Launch onto a screaming-hot stone (450–485°C) and bake 60–90 seconds, turning once."
+      }
+    ],
+    "editor_note_fa": "۶ چانهٔ ۲۵۰ گرمی؛ تخمیر اول ۲ ساعت و تخمیر دوم ۴ تا ۶ ساعت. پخت ۶۰ تا ۹۰ ثانیه در فر مناسب ۴۵۰ تا ۴۸۵ درجه. تصویر، پیشنهاد سرو است."
+  },
+  {
+    "id": "barbari-bread/traditional",
+    "title_fa": "نان بربری سنتی",
+    "title_en": "Traditional barbari bread",
+    "image": "barbari-bread.png",
+    "image_origin": "AI-generated for BYTE, illustrative",
+    "reference": "src/data/recipes.json",
+    "editorial_status": "ready_for_internal_preview",
+    "yield": {
+      "pieces": 4,
+      "weight_per_piece_g": 300
+    },
+    "servings": null,
+    "nutrition_per_serving": null,
+    "dough_items": [
+      {
+        "ingredient": "bread-flour",
+        "bakers_pct": 100,
+        "approx_g": 753.3
+      },
+      {
+        "ingredient": "water",
+        "bakers_pct": 56,
+        "approx_g": 421.85
+      },
+      {
+        "ingredient": "sea-salt",
+        "bakers_pct": 1.8,
+        "approx_g": 13.56
+      },
+      {
+        "ingredient": "dry-yeast",
+        "bakers_pct": 0.9,
+        "approx_g": 6.78
+      },
+      {
+        "ingredient": "sugar",
+        "bakers_pct": 0.6,
+        "approx_g": 4.52
+      }
+    ],
+    "fermentation": {
+      "time_h": 1.5,
+      "temp_c": 28,
+      "type": "room"
+    },
+    "steps": [
+      {
+        "text_fa": "همه‌ی مواد را با آب ولرم مخلوط و ۸ دقیقه ورز دهید تا خمیر نرم و کمی چسبنده شود.",
+        "text_en": "Mix everything with warm water and knead 8 minutes until soft and slightly tacky.",
+        "timer_min": 8
+      },
+      {
+        "text_fa": "۱ ساعت اولین رسیدن در دمای گرم آشپزخانه.",
+        "text_en": "First rise: 1 hour in a warm spot.",
+        "timer_min": 60
+      },
+      {
+        "text_fa": "خمیر را به ۴ قطعه ۳۰۰ گرمی تقسیم کنید؛ ۱۵ دقیقه استراحت.",
+        "text_en": "Divide into four 300 g pieces; rest 15 minutes.",
+        "timer_min": 15
+      },
+      {
+        "text_fa": "هر قطعه را با پنجه به بیضی کشیده باز کنید (۳۰×۲۰ سانتی‌متر)؛ ورز اضافه ندهید.",
+        "text_en": "Open each piece with the heel of your hand into an oval (30×20 cm) — no extra kneading."
+      },
+      {
+        "text_fa": "رومال: ۲ قاشق آرد + ۱۰۰ میلی‌لیتر آب + ۱ قاشق روغن را بجوشانید تا سفت و براق شود.",
+        "text_en": "Rumal glaze: boil 2 tbsp flour + 100 ml water + 1 tbsp oil until thick and glossy."
+      },
+      {
+        "text_fa": "روی سطح رومال بمالید و با انگشتان خط‌های کشیده بزنید؛ ۱۵ دقیقه دومین رسیدن.",
+        "text_en": "Brush the rumal over the surface and drag long grooves with your fingertips; proof 15 minutes more.",
+        "timer_min": 15
+      },
+      {
+        "text_fa": "روی سنگ داغ با بخار (کتری آب جوش در فر) در ۲۲۰ درجه ۱۵ تا ۱۸ دقیقه بپزید تا سطح طلایی فندقی شود.",
+        "text_en": "Bake on a hot stone with steam (a kettle of boiling water in the oven) at 220°C for 15–18 minutes, until hazelnut gold."
+      }
+    ],
+    "editor_note_fa": "برای چهار نان، رومال جدا از خمیر: ۲ قاشق غذاخوری آرد، ۱۰۰ میلی‌لیتر آب و ۱ قاشق غذاخوری روغن، طبق مرحلهٔ پنجم انگلیسی. برای دو نان، نصف این مقدار. دانه‌های تصویر جزو فرمول نیستند."
+  },
+  {
+    "id": "focaccia/classic-genovese",
+    "title_fa": "فوکاچیای جنوایی",
+    "title_en": "Genoese focaccia",
+    "image": "focaccia.png",
+    "image_origin": "AI-generated for BYTE, illustrative",
+    "reference": "src/data/recipes.json",
+    "editorial_status": "hold",
+    "yield": {
+      "pieces": 1,
+      "weight_per_piece_g": 900
+    },
+    "servings": null,
+    "nutrition_per_serving": null,
+    "dough_items": [
+      {
+        "ingredient": "bread-flour",
+        "bakers_pct": 100,
+        "approx_g": 494.23
+      },
+      {
+        "ingredient": "water",
+        "bakers_pct": 70,
+        "approx_g": 345.96
+      },
+      {
+        "ingredient": "olive-oil",
+        "bakers_pct": 8,
+        "approx_g": 39.54
+      },
+      {
+        "ingredient": "sea-salt",
+        "bakers_pct": 2.5,
+        "approx_g": 12.36
+      },
+      {
+        "ingredient": "dry-yeast",
+        "bakers_pct": 0.6,
+        "approx_g": 2.97
+      },
+      {
+        "ingredient": "diastatic-malt",
+        "bakers_pct": 1,
+        "approx_g": 4.94
+      }
+    ],
+    "fermentation": {
+      "time_h": 2.5,
+      "temp_c": 23,
+      "type": "room"
+    },
+    "steps": [
+      {
+        "text_fa": "همه‌ی مواد را مخلوط کنید؛ خمیر باید مثل دوغ سفت جابه‌جا شود، نه مثل توپ.",
+        "text_en": "Mix everything; the dough should slump like thick porridge, not ball like a cannonball."
+      },
+      {
+        "text_fa": "در کاسه‌ی روغن‌مالی‌شده ۱ ساعت با ۲ تاخواژ (دقیقه‌ی ۳۰ و ۶۰) استراحت دهید.",
+        "text_en": "Rest 1 hour in an oiled bowl with 2 coil folds (at minutes 30 and 60).",
+        "timer_min": 60
+      },
+      {
+        "text_fa": "سینی را با ۳ قاشق روغن چرب کنید؛ خمیر را بریزید و با دست روغنی پهن کنید.",
+        "text_en": "Oil the tray with 3 tbsp olive oil; pour in the dough and stretch with oiled hands."
+      },
+      {
+        "text_fa": "۴۵ دقیقه دومین رسیدن در سینی، زیر پوشش.",
+        "text_en": "Second rise: 45 minutes in the tray, covered.",
+        "timer_min": 45
+      },
+      {
+        "text_fa": "با انگشتان تا بند فروروید و دریاچه بسازید؛ روی هر حفره کمی روغن و نمک درشت.",
+        "text_en": "Dimple down to the fingertips, making lakes; drop a little oil and coarse salt into each."
+      },
+      {
+        "text_fa": "در ۲۲۰ درجه ۲۰ تا ۲۵ دقیقه تا لبه‌ها طلایی و زیر برشته شود؛ گرم ببرید، سرد نخورید.",
+        "text_en": "Bake at 220°C for 20–25 minutes until the edges are gold and the base is crisp. Eat warm — never cold."
+      }
+    ],
+    "editor_note_fa": "۸٪ روغن در فرمول ثبت شده و مرحلهٔ سوم ۳ قاشق غذاخوری روغن برای سینی می‌خواهد. تا تعیین رابطهٔ این دو مقدار، جمع روغن یا ارزش غذایی نمایش داده نشود. مراحل ۱۰۵ دقیقه استراحت مشخص می‌کنند، در حالی که فیلد تخمیر ۱۵۰ دقیقه است. انتشار این روایت در انتظار رفع اختلاف زمان و روغن بماند."
+  }
+]

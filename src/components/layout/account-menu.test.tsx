@@ -71,12 +71,13 @@ describe("account drawer quick links", () => {
     expect(markup).toContain('data-align="end"');
   });
 
-  it("offers favorites, cart, and sign-in choices to guests", () => {
+  it("offers favorites, cart, and sign-in choices to guests without a cluttered dual badge on the trigger", () => {
     const markup = renderToStaticMarkup(<AccountMenu account={null} iconOnly />);
 
-    expect(markup).toContain('data-favorites-count-badge=""');
-    expect(markup).toContain('data-cart-count-badge=""');
-    expect(markup).toContain('aria-label="Sign in or create an account, 3 favorites, 2 items in cart"');
+    expect(markup).not.toContain('data-favorites-count-badge=""');
+    expect(markup).not.toContain('data-cart-count-badge=""');
+    expect(markup).toContain('aria-label="Sign in or create an account"');
+    expect(markup).toContain("font-body");
     expect(markup).toContain('href="/favorites" aria-label="FAVORITES (3)"');
     expect(markup).toContain('href="/cart" aria-label="YOUR CART (2)"');
     expect(markup).toContain('href="/login"');
@@ -84,26 +85,30 @@ describe("account drawer quick links", () => {
     expect(markup).not.toContain('href="/me"');
   });
 
-  it("keeps the same quick links alongside role-specific destinations for members", () => {
-    const markup = renderToStaticMarkup(
+  it("keeps quick links alongside member/partner destinations while keeping admin panel out of the dropdown", () => {
+    const adminMarkup = renderToStaticMarkup(
       <AccountMenu account={{ role: "admin", isPartner: false, email: "private@example.test" }} iconOnly />,
     );
 
-    expect(markup).toContain('href="/favorites" aria-label="FAVORITES (3)"');
-    expect(markup).toContain('href="/cart" aria-label="YOUR CART (2)"');
-    expect(markup).toContain('href="/admin"');
-    expect(markup).toContain('href="/me"');
-    expect([...markup.matchAll(/href="\/favorites"/g)]).toHaveLength(1);
-    expect(markup).not.toContain("private@example.test");
+    expect(adminMarkup).toContain('href="/favorites" aria-label="FAVORITES (3)"');
+    expect(adminMarkup).toContain('href="/cart" aria-label="YOUR CART (2)"');
+    expect(adminMarkup).not.toContain('href="/admin"');
+    expect(adminMarkup).toContain('href="/me"');
+    expect([...adminMarkup.matchAll(/href="\/favorites"/g)]).toHaveLength(1);
+    expect(adminMarkup).not.toContain("private@example.test");
+
+    const partnerMarkup = renderToStaticMarkup(
+      <AccountMenu account={{ role: "user", isPartner: true, partnerStatus: "approved", email: "p@example.test" }} iconOnly />,
+    );
+    expect(partnerMarkup).toContain('href="/partner/panel"');
   });
 
-  it("keeps both counters visible when the cart is empty", () => {
+  it("keeps cart menu item accessible even when the cart is empty", () => {
     cartState.count = 0;
     const markup = renderToStaticMarkup(<AccountMenu account={null} iconOnly />);
     cartState.count = 2;
 
-    expect(markup).toContain('data-favorites-count-badge=""');
-    expect(markup).toContain('data-cart-count-badge=""');
-    expect(markup).toContain('aria-label="Sign in or create an account, 3 favorites, 0 items in cart"');
+    expect(markup).toContain('href="/cart" aria-label="YOUR CART (0)"');
+    expect(markup).toContain('aria-label="Sign in or create an account"');
   });
 });

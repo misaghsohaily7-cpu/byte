@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Timer } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 
@@ -40,7 +41,7 @@ export function StepSequenceConnector({ checked, isLast = false }: { checked: bo
       className="pointer-events-none absolute start-[23px] top-[calc(50%_-_10px)] bottom-[calc(10px_-_50%)] z-0 w-0.5 bg-line sm:start-[27px]"
     >
       <span
-        className={`absolute inset-0 origin-top bg-leaf-deep transition-transform duration-300 ease-out motion-reduce:transition-none ${checked ? "scale-y-100" : "scale-y-0"}`}
+        className={`absolute inset-0 origin-top bg-mustard transition-transform duration-300 ease-out motion-reduce:transition-none ${checked ? "scale-y-100" : "scale-y-0"}`}
       />
     </span>
   );
@@ -73,7 +74,7 @@ export function StepChecklistRow({
   const [bounceOnCheck, setBounceOnCheck] = useState(false);
 
   return (
-    <li className={cn("relative print-avoid-break", !isLast && "pb-5")}>
+    <li className={cn("relative print-avoid-break", !isLast && (sequence ? "pb-4" : "pb-2.5"))}>
       {sequence && <StepSequenceConnector checked={checked} isLast={isLast} />}
       <button
         type="button"
@@ -84,23 +85,29 @@ export function StepChecklistRow({
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
         className={cn(
-          "group relative z-10 flex min-h-11 w-full items-center gap-2.5 px-3 text-start sm:gap-3 sm:px-4",
+          "group relative z-10 flex min-h-12 w-full max-w-full overflow-hidden cursor-pointer items-center gap-2 rounded-base border-2 px-2.5 py-2.5 text-start transition-all duration-[var(--dur-key)] sm:gap-3 sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          checked
+            ? "translate-x-[var(--byte-press-sm-x)] translate-y-[var(--byte-press-sm-y)] border-border/55 bg-surface-dim/85 text-ink-soft shadow-none hover:bg-surface-dim"
+            : "border-border bg-surface text-ink shadow-hard-sm hover:bg-cream active:translate-x-[var(--byte-press-sm-x)] active:translate-y-[var(--byte-press-sm-y)] active:shadow-none",
           checked && bounceOnCheck && "step-row-bounce",
         )}
       >
-        {/* compact checkbox — the full row remains the touch target */}
+        {/* tactile Neobrutalism checkbox — snaps and settles when checked */}
         <span
           aria-hidden
           className={cn(
-            "self-center flex h-6 w-6 shrink-0 items-center justify-center border-2 border-ink transition-colors duration-[var(--dur-key)]",
-            checked ? "bg-leaf-deep text-surface" : "bg-cream group-hover:bg-surface-dim",
+            "self-center flex h-6 w-6 shrink-0 items-center justify-center rounded-base border-2 border-border transition-colors duration-[var(--dur-key)]",
+            checked
+              ? "bg-mustard text-ink-on-accent shadow-none"
+              : "bg-cream text-ink shadow-hard-xs group-hover:bg-mustard/25",
+            checked && bounceOnCheck && "checklist-box-pop",
           )}
         >
           <Check
             strokeWidth={3.5}
             className={cn(
-              "h-4 w-4 transition-opacity duration-[var(--dur-key)]",
-              checked ? "opacity-100" : "opacity-0",
+              "h-4 w-4 transition-transform duration-[var(--dur-key)] ease-out",
+              checked ? "scale-100 opacity-100" : "scale-50 opacity-0",
             )}
           />
         </span>
@@ -109,8 +116,8 @@ export function StepChecklistRow({
         <span
           dir="ltr"
           className={cn(
-            "w-7 shrink-0 font-mono text-xs font-bold transition-colors",
-            checked ? "text-line" : "text-ink-soft",
+            "w-5 shrink-0 font-mono text-xs font-bold transition-colors sm:w-7",
+            checked ? "text-ink-soft/75" : "text-ink-soft",
           )}
         >
           {String(index + 1).padStart(2, "0")}
@@ -120,8 +127,9 @@ export function StepChecklistRow({
         <span className="min-w-0 flex-1">
           <span
             className={cn(
-              "block max-w-[75ch] leading-8 text-ink-soft transition-colors duration-[var(--dur-key)]",
-              checked && "text-line line-through decoration-2",
+              "block max-w-[75ch] break-words [overflow-wrap:anywhere] text-sm leading-7 transition-colors duration-[var(--dur-key)] sm:text-base sm:leading-8",
+              sequence && "text-justify [text-justify:inter-word] [text-align-last:start]",
+              checked ? "text-ink-soft line-through decoration-2 decoration-ink-soft/75" : "text-ink",
             )}
           >
             {text}
@@ -132,35 +140,40 @@ export function StepChecklistRow({
             <img
               src={image}
               alt=""
+              width={640}
+              height={480}
               loading="lazy"
-              className="mt-3 max-h-64 w-full max-w-md border-2 border-ink object-cover"
+              decoding="async"
+              className="mt-3 h-auto max-h-64 w-full max-w-md rounded-base border-2 border-border object-cover shadow-hard-sm"
             />
           ) : null}
 
           {(typeof timerMin === "number" || proTip) && (
-            <span className="mt-1 flex flex-wrap items-center gap-1.5">
+            <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {typeof timerMin === "number" && (
-                <span
+                <Badge
+                  variant="outline"
+                  size="sm"
                   dir={isFa ? "rtl" : "ltr"}
-                  className="inline-flex items-center gap-1 border-2 border-ink bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-widest text-ink"
+                  className="gap-1 bg-cream text-ink"
                 >
                   <Timer className="h-3 w-3" aria-hidden />
                   {isFa
                     ? formatRecipeDuration(timerMin, true)
                     : formatRecipeDuration(timerMin, false).toUpperCase()}
-                </span>
+                </Badge>
               )}
               {proTip && (
-                <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-pixel text-[8px] leading-none text-ink-on-accent">
+                <Badge variant="mustard" size="xs" dir="ltr" className="font-pixel text-[9px] leading-normal">
                   PRO
-                </span>
+                </Badge>
               )}
             </span>
           )}
         </span>
 
         {/* calculator gram readouts etc. */}
-        {endSlot && <span className="shrink-0 self-center">{endSlot}</span>}
+        {endSlot && <span className="max-w-[44%] shrink-0 self-center text-end">{endSlot}</span>}
       </button>
     </li>
   );

@@ -73,23 +73,24 @@ export function SandboxToggle({
   if (!canWrite) return null;
   const on = mode === "sandbox";
   return (
-    <button
+    <Button
       type="button"
+      size="xs"
       aria-pressed={on}
       aria-label={`SANDBOX mode ${on ? "on" : "off"} — SANDBOX adds rows by typing names; the ingredient is created uncurated (no world) until ONT3b maps it`}
       onClick={() => onModeChange(on ? "registry" : "sandbox")}
       title="SANDBOX adds rows by typing names — the ingredient is created uncurated (no world) until ONT3b maps it"
       className={cn(
-        "pressable-sm min-h-[30px] border-2 px-2 font-mono text-[9px] font-bold uppercase tracking-widest",
+        "min-h-[30px] shadow-none hover:shadow-none",
         on
-          ? "border-cream bg-cream text-ink"
-          : "border-cream/30 text-cream/70 hover:border-cream hover:text-cream",
+          ? "border-cream bg-cream text-ink hover:bg-cream"
+          : "border-cream/30 bg-transparent text-cream/80 hover:border-cream hover:bg-transparent hover:text-cream",
       )}
     >
       {SANDBOX_TOGGLE.en}
       <span dir="rtl" className="mx-1 opacity-80">·</span>
       <span dir="rtl">{SANDBOX_TOGGLE.fa}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -297,53 +298,59 @@ export function SandboxNameEdit({
 
   if (!open) {
     return (
-      <button
+      <Button
         type="button"
+        size="xs"
+        variant="outline"
         onClick={() => setOpen(true)}
         aria-label={`edit sandbox names for ${ingredient.nameEn}`}
         title="Edit this sandbox ingredient's names (registry-wide — it is in use by this row)"
-        className="ml-1.5 inline-flex items-center border border-line bg-cream px-1 font-mono text-[8px] font-bold uppercase tracking-wider text-ink-soft hover:border-ink hover:text-ink"
+        className="ml-1.5 h-6 min-h-6 px-1.5 text-[8px]"
       >
-        <Pencil className="inline h-2.5 w-2.5" /> edit
-      </button>
+        <Pencil className="h-2.5 w-2.5" /> edit
+      </Button>
     );
   }
   return (
-    <span className="ml-1.5 inline-flex flex-wrap items-center gap-1 border-2 border-line bg-cream p-1">
+    <span className="ml-1.5 inline-flex flex-wrap items-center gap-1 rounded-base border-2 border-line bg-cream p-1">
       <Input
         dir="rtl"
         value={fa}
         onChange={(e) => setFa(e.target.value)}
         maxLength={SANDBOX_NAME_MAX}
         aria-label="sandbox name (Farsi)"
-        className="h-7 w-28 border-2 border-ink bg-surface text-right text-xs"
+        className="h-7 w-28 text-right text-xs"
       />
       <Input
         value={en}
         onChange={(e) => setEn(e.target.value)}
         maxLength={SANDBOX_NAME_MAX}
         aria-label="sandbox name (English)"
-        className="h-7 w-32 border-2 border-ink bg-surface font-mono text-xs"
+        className="h-7 w-32 font-mono text-xs"
       />
-      <button
+      <Button
         type="button"
+        size="xs"
+        variant="ink"
         onClick={() => void save()}
         disabled={busy || !fa.trim() || !en.trim()}
-        className="inline-flex h-7 items-center border-2 border-ink bg-ink px-1.5 font-mono text-[8px] font-bold uppercase text-cream disabled:opacity-40"
+        className="h-7 min-h-7 px-2 text-[9px]"
       >
-        {busy ? <LoaderCircle className="inline h-2.5 w-2.5 animate-spin" /> : "save"}
-      </button>
-      <button
+        {busy ? <LoaderCircle className="h-2.5 w-2.5 animate-spin" /> : "save"}
+      </Button>
+      <Button
         type="button"
+        size="icon-xs"
+        variant="outline"
         onClick={() => {
           setFa(ingredient.nameFa);
           setEn(ingredient.nameEn);
           setOpen(false);
         }}
-        className="inline-flex h-7 items-center border-2 border-line px-1.5 font-mono text-[8px] font-bold uppercase text-ink-soft"
+        className="h-7 min-h-7 w-7 text-[9px]"
       >
         ✕
-      </button>
+      </Button>
     </span>
   );
 }

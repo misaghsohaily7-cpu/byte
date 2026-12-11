@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Gift, Trophy, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
 import { getInfluencerReferrals } from "@/lib/repositories/referrals";
@@ -41,16 +43,14 @@ export default async function CreatorReferralsPage() {
     return (
       <div className="mx-auto max-w-xl space-y-4" dir="ltr">
         <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Referrals</h1>
-        <div className="border-2 border-mustard bg-mustard/10 p-5 shadow-hard">
-          <p className="font-mono text-sm text-crust">
-            🎁 Referrals unlock once your account is <strong>verified</strong>.
+        <div className="rounded-base border-2 border-mustard bg-mustard/10 p-5 shadow-shadow">
+          <p className="flex items-center gap-2 font-mono text-sm text-crust">
+            <Gift className="size-4 shrink-0 text-brand-deep" aria-hidden />
+            <span>Referrals unlock once your account is <strong>verified</strong>.</span>
           </p>
-          <Link
-            href="/admin/creator/profile/verify"
-            className="mt-3 inline-flex min-h-[44px] items-center border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
-          >
-            Get verified →
-          </Link>
+          <Button asChild variant="default" className="mt-3">
+            <Link href="/admin/creator/profile/verify">Get verified →</Link>
+          </Button>
         </div>
       </div>
     );
@@ -70,8 +70,8 @@ export default async function CreatorReferralsPage() {
 
       {/* invite link */}
       <section className="space-y-3 surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          🎁 Your referrer link
+        <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+          <Gift className="size-3.5 text-brand-deep" aria-hidden /> Your referrer link
         </p>
         <CopyLink url={inviteUrl} />
       </section>
@@ -94,8 +94,8 @@ export default async function CreatorReferralsPage() {
 
       {/* rewards */}
       <section className="surface-raised">
-        <h2 className="border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
-          🏆 Your rewards — {tierLabel}
+        <h2 className="flex items-center gap-2 border-b-2 border-border px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
+          <Trophy className="size-4 text-brand-deep" aria-hidden /> Your rewards — {tierLabel}
         </h2>
         <ul className="divide-y-2 divide-line">
           {TIER_ROWS.map((t) => {
@@ -119,8 +119,8 @@ export default async function CreatorReferralsPage() {
 
       {/* invited people */}
       <section className="surface-raised">
-        <h2 className="border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
-          👥 People you&apos;ve invited
+        <h2 className="flex items-center gap-2 border-b-2 border-border px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
+          <Users className="size-4 text-brand-deep" aria-hidden /> People you&apos;ve invited
         </h2>
         <ReferralList referrals={data.referrals} />
       </section>

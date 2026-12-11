@@ -9,7 +9,10 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
 import { Switch } from "@/components/ui/switch";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 import {
   Select,
   SelectContent,
@@ -40,6 +43,7 @@ export function NewRecipeForm({
   const [servings, setServings] = useState("4");
   const [showFormulaCalculator, setShowFormulaCalculator] = useState(true);
   const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>([]);
+  const [relatedToolIds, setRelatedToolIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   // live uniqueness check (debounced)
@@ -68,7 +72,7 @@ export function NewRecipeForm({
       const res = await fetch("/api/admin/recipes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, servings: Number(servings), showFormulaCalculator, secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId) }),
+        body: JSON.stringify({ titleFa, titleEn, verticalId, slug, servings: Number(servings), showFormulaCalculator, secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId), relatedToolIds }),
       });
       const data = (await res.json()) as { id?: string; error?: string };
       if (res.status === 201 && data.id) {
@@ -86,23 +90,23 @@ export function NewRecipeForm({
 
   return (
     <div className="mx-auto max-w-xl space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">New recipe</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          starts as a private draft — publish happens inside the editor
-        </p>
-      </div>
-      <form onSubmit={onSubmit} className="kb-aware space-y-4 surface-raised p-6" aria-label="Create recipe">
+      <AdminPageHeader
+        kicker="CREATE.SYS"
+        title="New recipe"
+        subtitle="starts as a private draft — publish happens inside the editor"
+      />
+      <Surface variant="raised" asChild className="kb-aware space-y-4 p-6">
+      <form onSubmit={onSubmit} aria-label="Create recipe">
         <div className="space-y-1.5">
           <Label htmlFor="nr-fa" className="font-mono text-xs uppercase tracking-wider">
-            عنوان فارسی <span className="text-brand">*</span>
+            عنوان فارسی <span className="text-brand-deep">*</span>
           </Label>
           <Input id="nr-fa" dir="rtl" value={titleFa} onChange={(e) => setTitleFa(e.target.value)} required minLength={2} maxLength={120}
-            className="h-10 border-2 border-ink bg-cream text-right text-sm" />
+            className="text-right" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="nr-en" className="font-mono text-xs uppercase tracking-wider">
-            English title <span className="text-brand">*</span>
+            English title <span className="text-brand-deep">*</span>
           </Label>
           <Input id="nr-en" value={titleEn} onChange={(e) => {
             const next = e.target.value;
@@ -113,32 +117,32 @@ export function NewRecipeForm({
               setSlug(auto);
             }
           }} required minLength={2} maxLength={120}
-            className="h-10 border-2 border-ink bg-cream font-mono text-sm" />
+            className="font-mono" />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="nr-slug" className="font-mono text-xs uppercase tracking-wider">
-            Slug (/recipes/…) <span className="text-brand">*</span>
+            Slug (/recipes/…) <span className="text-brand-deep">*</span>
           </Label>
           <div className="flex items-center gap-2">
             <span className="font-mono text-xs text-ink-soft">/recipes/</span>
             <Input id="nr-slug" value={slug} onChange={(e) => { setSlugTouched(true); setSlugState(null); setSlug(e.target.value); }} required maxLength={80}
-              className="h-10 flex-1 border-2 border-ink bg-cream font-mono text-sm" />
+              className="flex-1 font-mono" />
           </div>
           {slugState?.taken && (
-            <p role="status" className="border-2 border-brand bg-brand/10 p-1.5 font-mono text-[10px] text-brand-deep">
+            <p role="status" className="rounded-base border-2 border-brand-deep bg-brand/10 p-2 font-mono text-[10px] text-brand-deep">
               taken — free suggestion: <strong>{slugState.suggestion}</strong>
             </p>
           )}
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="nr-vertical" className="font-mono text-xs uppercase tracking-wider">
-            World / vertical <span className="text-brand">*</span>
+            World / vertical <span className="text-brand-deep">*</span>
           </Label>
           <Select value={verticalId} onValueChange={setVerticalId}>
-            <SelectTrigger id="nr-vertical" className="h-10 w-full border-2 border-ink bg-cream font-mono text-xs uppercase">
+            <SelectTrigger id="nr-vertical" className="w-full font-mono text-xs uppercase">
               <SelectValue placeholder="pick a world" />
             </SelectTrigger>
-            <SelectContent className="border-2 border-ink font-mono text-xs">
+            <SelectContent className="font-mono text-xs">
               {verticals.map((v) => (
                 <SelectItem key={v.id} value={v.id}>
                   {v.nameEn} — {v.nameFa}
@@ -150,27 +154,36 @@ export function NewRecipeForm({
         <SecondaryVerticalPicker verticals={verticals} primary={verticalId} value={secondaryVerticalIds} onChange={setSecondaryVerticalIds} />
         <div className="space-y-1.5">
           <Label htmlFor="nr-servings">تعداد سروینگ پیش‌فرض / Default servings</Label>
-          <Input id="nr-servings" type="number" min={1} max={9999} step={1} required value={servings} onChange={(e) => setServings(e.target.value)} />
+          <Input id="nr-servings" type="number" min={1} max={9999} step={1} required value={servings} onChange={(e) => setServings(e.target.value)} data-number-locale="latin" />
           <p className="text-xs leading-6 text-ink-soft" dir="rtl">در ویرایش هر روایت می‌توان تعداد سروینگ مستقل تعیین کرد.</p>
         </div>
-        <div className="flex items-center justify-between gap-4 border-2 border-ink bg-surface-dim p-3">
-          <div>
-            <p className="text-sm font-bold">نمایش فرمول و ماشین‌حساب / Show formula & calculator</p>
-            <p className="mt-1 text-xs leading-5 text-ink-soft">برای دستورهایی مثل سوپ خاموشش کنید؛ فهرست مواد حفظ می‌شود.</p>
-          </div>
-          <Switch checked={showFormulaCalculator} onCheckedChange={setShowFormulaCalculator} aria-label="Show formula and calculator" />
-        </div>
+        <Surface variant="inset" asChild className="flex cursor-pointer items-center justify-between gap-4 p-3">
+          <label>
+            <div className="min-w-0">
+              <p className="text-sm font-bold">نمایش فرمول و ماشین‌حساب / Show formula & calculator</p>
+              <p className="mt-1 text-xs leading-5 text-ink-soft">برای دستورهایی مثل سوپ خاموشش کنید؛ فهرست مواد حفظ می‌شود.</p>
+            </div>
+            <Switch checked={showFormulaCalculator} onCheckedChange={setShowFormulaCalculator} aria-label="Show formula and calculator" />
+          </label>
+        </Surface>
+        <Surface variant="inset" className="p-3" dir="rtl">
+          <RelatedToolsChecklist
+            value={relatedToolIds}
+            onChange={setRelatedToolIds}
+            verticalId={verticalId}
+            compact
+          />
+        </Surface>
         <div className="flex gap-2 pt-2">
-          <Button type="submit" disabled={!canCreate || busy}
-            className="h-10 flex-1 border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep">
+          <Button type="submit" disabled={!canCreate || busy} className="flex-1">
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create draft → open editor"}
           </Button>
-          <Button asChild variant="outline"
-            className="h-10 surface-raised-sm font-mono text-xs uppercase">
+          <Button asChild variant="neutral">
             <Link href="/admin/recipes">Cancel</Link>
           </Button>
         </div>
       </form>
+      </Surface>
     </div>
   );
 }

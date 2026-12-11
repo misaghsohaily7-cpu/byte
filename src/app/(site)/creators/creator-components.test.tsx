@@ -82,7 +82,7 @@ describe("I3 — CreatorHero (SSR)", () => {
     expect(out).toContain("Chef Test");
     expect(out).toContain("@chef_test");
     expect(out).toContain("حساب اینستاگرام بررسی‌شده توسط بایت");
-    expect(out).toContain("50K followers");
+    expect(out).toContain("50K دنبال‌کننده");
   });
 
   it("2. shows both bios", () => {
@@ -135,7 +135,7 @@ describe("I3 — BottomCta (SSR)", () => {
     expect(out).toContain("https://instagram.com/chef_test");
     expect(out).toContain('target="_blank"');
     expect(out).toContain('rel="noopener noreferrer"');
-    expect(out).toContain("(50K)");
+    expect(out).toContain("(50K دنبال‌کننده)");
   });
 });
 

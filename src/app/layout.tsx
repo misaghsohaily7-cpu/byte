@@ -4,7 +4,6 @@ import "@fontsource/estedad/400.css";
 import "@fontsource/estedad/500.css";
 import "@fontsource/estedad/600.css";
 import "@fontsource/estedad/700.css";
-import "@fontsource/estedad/800.css";
 import "@fontsource/estedad/900.css";
 import "./globals.css";
 import "@/components/brand/byte-logo.css";
@@ -12,6 +11,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Providers } from "@/components/system/providers";
 import { KeyboardInsetReporter } from "@/components/system/keyboard-inset";
 import { PageLoadingCursor } from "@/components/layout/page-loading-cursor";
+import { DEFAULT_OG_IMAGE, DEFAULT_SITE_DESCRIPTION } from "@/lib/seo/metadata";
 import "@/lib/env";
 
 export const metadata: Metadata = {
@@ -20,8 +20,7 @@ export const metadata: Metadata = {
     default: "BYTE — دیجیتال فود کالچر | Digital Food Culture",
     template: "%s | BYTE",
   },
-  description:
-    "BYTE is a bilingual (Persian/English) food & beverage content platform with a genuinely retro digital soul. بایت؛ پلتفرم دوزبانهٔ فرهنگ غذای دیجیتال با روح رترو.",
+  description: DEFAULT_SITE_DESCRIPTION,
   keywords: [
     "BYTE",
     "Digital Food Culture",
@@ -37,27 +36,36 @@ export const metadata: Metadata = {
   ],
   applicationName: "BYTE",
   openGraph: {
-    title: "BYTE — Digital Food Culture | دیجیتال فود کالچر",
-    description:
-      "A bilingual food platform from a parallel universe where 1990s digital culture became modern food culture.",
+    title: "BYTE — دیجیتال فود کالچر | Digital Food Culture",
+    description: DEFAULT_SITE_DESCRIPTION,
     url: "/",
     siteName: "BYTE",
     type: "website",
     locale: "fa_IR",
     alternateLocale: ["en_US"],
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        width: 1200,
+        height: 630,
+        alt: "BYTE — دیجیتال فود کالچر | Digital Food Culture",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "BYTE — Digital Food Culture",
-    description:
-      "A bilingual food platform with a retro digital soul. بایت؛ دیجیتال فود کالچر.",
-    // image auto-injected by src/app/opengraph-image.tsx (file convention)
+    title: "BYTE — دیجیتال فود کالچر | Digital Food Culture",
+    description: DEFAULT_SITE_DESCRIPTION,
+    images: [DEFAULT_OG_IMAGE],
   },
   robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#F6F0E1",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F6F0E1" },
+    { media: "(prefers-color-scheme: dark)", color: "#1A1612" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -69,7 +77,7 @@ export const viewport: Viewport = {
  * CSS-driven off [data-theme]; this only paints the attribute early.
  * (KEY HYGIENE: "byte-theme" is a NEW storage key — existing keys untouched.)
  */
-const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('byte-theme');if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();`;
+const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('byte-theme');if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);var c=t==='dark'?'#1A1612':'#F6F0E1';var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++){m[i].setAttribute('content',c);}}catch(e){}})();`;
 
 /**
  * ROOT layout — R4a slim-down.

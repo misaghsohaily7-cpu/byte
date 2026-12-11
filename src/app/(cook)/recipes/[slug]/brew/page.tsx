@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
-import { GuidedModePage } from "../guided-mode-page";
+import { buildGuidedModeMetadata, GuidedModePage } from "../guided-mode-page";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "Brew Mode | BYTE", robots: { index: false, follow: true } };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  return buildGuidedModeMetadata(slug, "brew");
+}
 
 export default async function BrewPage({ params, searchParams }: {
   params: Promise<{ slug: string }>;

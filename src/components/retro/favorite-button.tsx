@@ -3,6 +3,7 @@
 import { Heart } from "lucide-react";
 import { useFavorites, type FavType } from "@/context/favorites-context";
 import { useLanguage } from "@/context/language-context";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { pixelBurst } from "@/lib/motion";
 
@@ -24,8 +25,10 @@ export function FavoriteButton({
     : (isFa ? "افزودن به علاقه‌مندی‌ها" : "Add to favorites");
 
   return (
-    <button
+    <Button
       type="button"
+      size="icon"
+      variant={saved ? "mustard" : "outline"}
       aria-label={label}
       aria-pressed={saved}
       title={label}
@@ -37,13 +40,12 @@ export function FavoriteButton({
         toggleFavorite(slug, type);
       }}
       className={cn(
-        "absolute end-3 top-3 z-20 inline-flex size-10 items-center justify-center border-2 border-ink shadow-hard-sm transition-all",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2",
-        saved ? "bg-mustard text-ink" : "bg-cream text-ink hover:-translate-y-0.5 hover:bg-mustard",
+        "absolute end-3 top-3 z-20 size-11 min-h-11 sm:size-10 sm:min-h-10",
+        saved ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink hover:bg-mustard hover:text-ink-on-accent",
         className,
       )}
     >
       <Heart className={cn("size-5", saved && "fill-current")} aria-hidden />
-    </button>
+    </Button>
   );
 }

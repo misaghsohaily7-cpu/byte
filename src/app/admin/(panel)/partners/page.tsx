@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
+import { getVerticals } from "@/data";
+import { accountCodeFor } from "@/lib/account-identity";
 import { authOptions } from "@/lib/auth";
 import { getUserRole, isAdminRole } from "@/lib/repositories/users";
+import { AdminBilingualHeader } from "@/components/admin/admin-ui";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { listAdminPartners } from "@/lib/repositories/partners";
+import { getPartnerSettlementOverview } from "@/lib/repositories/partner-settlements";
+import { getAdminPartnerSettlementMap } from "@/lib/repositories/shop-fulfillments";
 import { PartnersClient } from "./partners-client";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin — Partners",
+  title: "همکاران تجاری — Admin Partners",
   robots: { index: false, follow: false },
 };
 
-/**
- * /admin/partners (PHASE 3A) — partner moderation: approve/reject/suspend,
- * commission + trusted toggles. Server-fetched initial list; the client
- * refetches per status filter. P2 — ADMIN-ONLY page gate (retro 403 card);
- * the API enforces requireAdmin independently.
- */
 export default async function AdminPartnersPage() {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
@@ -27,18 +26,27 @@ export default async function AdminPartnersPage() {
     return <AdminForbidden page="/admin/partners" role={role} />;
   }
 
-  const partners = await listAdminPartners("all");
+  const [partners, settlements, settlementOverview, verticals] = await Promise.all([
+    listAdminPartners("all"),
+    getAdminPartnerSettlementMap(),
+    getPartnerSettlementOverview(),
+    getVerticals(),
+  ]);
   return (
-    <div className="space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Partners</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          B2B applications · commission · trust · suspension
-        </p>
-      </div>
+    <div className="space-y-4">
+      <AdminBilingualHeader
+        kicker="BYTE · PARTNERS"
+        titleFa="همکاران تجاری"
+        titleEn="Partners"
+        subtitleFa="بررسی درخواست‌های همکاری · ساخت حساب پارتنر · کمیسیون · نشان اعتماد"
+        subtitleEn="Provision partner accounts · commission · trust · suspension"
+      />
       <PartnersClient
+        verticals={verticals.map((v) => ({ id: v.id, nameFa: v.name_fa, nameEn: v.name_en }))}
+        initialSettlementOverview={settlementOverview}
         initial={partners.map((p) => ({
           id: p.id,
+          partnerCode: accountCodeFor({ userId: "", role: "user", partnerId: p.id }),
           businessName: p.businessName,
           slug: p.slug,
           status: p.status,
@@ -50,6 +58,7 @@ export default async function AdminPartnersPage() {
           verticals: p.verticals.map((v) => ({ id: v.id, nameEn: v.nameEn, nameFa: v.nameFa })),
           productCount: p._count.products,
           recipeCount: p._count.recipes,
+          settlement: settlements[p.id],
         }))}
       />
     </div>

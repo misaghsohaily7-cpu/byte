@@ -62,7 +62,7 @@ describe("I4 — clientIpFromHeaders", () => {
   });
   it("selects the rightmost client hop when the trusted proxy count is configured", () => {
     process.env.BYTE_TRUSTED_PROXY_HOPS = "2";
-    expect(clientIpFromHeaders(h({ "x-forwarded-for": "9.9.9.9, 8.8.8.8, 10.0.0.1" }))).toBe("9.9.9.9");
+    expect(clientIpFromHeaders(h({ "x-forwarded-for": "9.9.9.9, 8.8.8.8, 10.0.0.1" }))).toBe("8.8.8.8");
     process.env.BYTE_TRUSTED_PROXY_HOPS = previousHops;
   });
   it("does not accept x-real-ip without a trusted proxy declaration", () => {
@@ -75,9 +75,12 @@ describe("I4 — clientIpFromHeaders", () => {
 });
 
 describe("I4 — entity type guard", () => {
-  it("accepts creator/recipe only", () => {
+  it("accepts creator/recipe/article/product only", () => {
     expect(isAnalyticsEntityType("creator")).toBe(true);
     expect(isAnalyticsEntityType("recipe")).toBe(true);
-    expect(isAnalyticsEntityType("article")).toBe(false);
+    expect(isAnalyticsEntityType("article")).toBe(true);
+    expect(isAnalyticsEntityType("product")).toBe(true);
+    expect(isAnalyticsEntityType("comment")).toBe(false);
+    expect(isAnalyticsEntityType("")).toBe(false);
   });
 });

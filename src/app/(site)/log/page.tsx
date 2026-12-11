@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildSiteCatalogSnapshot } from "@/lib/site-content";
 import { articleSearchText, matchesSearchTerms } from "@/lib/public-content-filters";
 import { LogScreen } from "@/screens/log-screen";
-import { buildItemListJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import { PlaylistShelf } from "@/components/retro/playlist-shelf";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
+import { buildBreadcrumbJsonLd, buildItemListJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata, resolveListingSeoState } from "@/lib/seo/metadata";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -18,15 +21,32 @@ const SITE_URL = "https://byte.food";
  */
 export const revalidate = 60;
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
   const ui = UI.log as Record<string, string>;
-  const description = ui.sub_fa ?? ui.sub_en ?? "";
-  return {
+  const sp = await searchParams;
+  const listingSeo = resolveListingSeoState("/log", sp, [
+    "vertical",
+    "q",
+    "tag",
+    "author",
+    "reading",
+    "sort",
+    "type",
+    "pageSize",
+    "page-size",
+  ]);
+  return buildPageMetadata({
     title: "لاگ",
-    description,
-    alternates: { canonical: "/log" },
-    openGraph: { title: "لاگ | BYTE", description, url: "/log" },
-  };
+    description: ui.sub_fa ?? ui.sub_en,
+    fallbackDescription:
+      "بایگانی یادداشت‌ها و مقاله‌های علمی آشپزی، تخمیر، نانوایی و فرهنگ غذای دیجیتال در بایت.",
+    canonical: listingSeo.canonical,
+    noIndex: listingSeo.noIndex,
+  });
 }
 
 export default async function LogPage({
@@ -36,27 +56,48 @@ export default async function LogPage({
 }) {
   /* SEO1c — ItemList of published notes from the shared public snapshot,
      newest first, through the single @/lib/seo/jsonld source. */
-  const snapshot = await buildSiteSnapshot();
+  const [snapshot, params, logPlaylists] = await Promise.all([
+    buildSiteCatalogSnapshot(),
+    searchParams,
+    listPublicPlaylists("log"),
+  ]);
   const { articles } = snapshot;
-  const params = await searchParams;
   const query = Array.isArray(params.q) ? params.q[0] ?? "" : params.q ?? "";
   const tagsBySlug = new Map(snapshot.tags.map((tag) => [tag.slug, tag]));
   const articleSearchMatches = query.trim()
     ? articles.filter((article) => matchesSearchTerms(articleSearchText(article, tagsBySlug), query)).map((article) => article.slug)
     : undefined;
-  const jsonLd = buildItemListJsonLd(
+  const listLd = buildItemListJsonLd(
     articles.map((a) => ({ name: a.title_fa, url: `/log/${a.slug}`, image: a.cover })),
     SITE_URL,
     { name: "BYTE — لاگ | The Byte Log" },
   );
+  const collectionLd = buildWebPageJsonLd({
+    type: "CollectionPage",
+    name: "لاگ | BYTE",
+    description:
+      "یادداشت‌های علمی آشپزی، تخمیر، رطوبت خمیر و فرهنگ غذای دیجیتال در بایت.",
+    url: "/log",
+    baseUrl: SITE_URL,
+    mainEntity: listLd,
+  });
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: "لاگ", url: "/log" },
+    ],
+    SITE_URL,
+  );
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-        />
-      )}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(collectionLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }}
+      />
       <Suspense
         fallback={
           <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
@@ -68,6 +109,7 @@ export default async function LogPage({
       >
         <LogScreen articleSearchMatches={articleSearchMatches} />
       </Suspense>
+      <PlaylistShelf slot="log" playlists={logPlaylists} />
     </>
   );
 }

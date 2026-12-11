@@ -20,8 +20,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
+import { localizeDigits } from "@/lib/design/numbers";
 import { cn } from "@/lib/utils";
 import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
 import { Button } from "@/components/ui/button";
@@ -39,7 +41,8 @@ const ITEMS = [
 }[];
 
 export function BottomNav() {
-  const { t } = useLanguage();
+  const { t, isFa } = useLanguage();
+  const { count: cartCount } = useCart();
   const ui = UI.header as Record<string, string>;
   const footerUi = UI.footer as Record<string, string>;
   const pathname = usePathname();
@@ -57,8 +60,12 @@ export function BottomNav() {
     setHidden(false);
   }
 
-  /* dock on scroll-down, return on scroll-up (8px thresholds) */
+  /* dock on scroll-down, return on scroll-up (8px thresholds), mobile only */
   useEffect(() => {
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    const vv = window.visualViewport;
+    let listening = false;
+
     const onScroll = () => {
       const y = window.scrollY;
       const dy = y - lastY.current;
@@ -67,15 +74,9 @@ export function BottomNav() {
       else if (dy < -8) setHidden(false);
       lastY.current = y;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
-  /* the keyboard covers the deck — dock while a field is focused */
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
     const onVV = () => {
+      if (!vv) return;
       if (window.innerHeight - vv.height > 120) {
         setHidden(true);
       } else {
@@ -83,15 +84,40 @@ export function BottomNav() {
         lastY.current = window.scrollY;
       }
     };
-    vv.addEventListener("resize", onVV);
-    return () => vv.removeEventListener("resize", onVV);
+
+    const attach = () => {
+      if (listening) return;
+      listening = true;
+      lastY.current = window.scrollY;
+      window.addEventListener("scroll", onScroll, { passive: true });
+      vv?.addEventListener("resize", onVV, { passive: true });
+    };
+
+    const detach = () => {
+      if (!listening) return;
+      listening = false;
+      window.removeEventListener("scroll", onScroll);
+      vv?.removeEventListener("resize", onVV);
+    };
+
+    const syncViewport = () => {
+      if (mobileQuery.matches) attach();
+      else detach();
+    };
+
+    syncViewport();
+    mobileQuery.addEventListener("change", syncViewport);
+    return () => {
+      mobileQuery.removeEventListener("change", syncViewport);
+      detach();
+    };
   }, []);
 
   return (
     <nav
       aria-label={t(footerUi, "menu")}
       className={cn(
-        "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-cream transition-transform duration-200 md:hidden",
+        "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-cream transition-transform duration-200 md:hidden",
         hidden ? "translate-y-full" : "translate-y-0",
       )}
     >
@@ -99,6 +125,12 @@ export function BottomNav() {
         {ITEMS.map((item) => {
           const active =
             item.key === "home" ? pathname === "/" : pathname.startsWith(item.to);
+          const showCartBadge = item.key === "shop" && cartCount > 0;
+          const badgeText = localizeDigits(
+            cartCount > 99 ? "99+" : String(cartCount),
+            isFa ? "fa" : "en",
+          );
+          const label = t(ui, item.key);
           return (
             <Button
               key={item.key}
@@ -110,9 +142,23 @@ export function BottomNav() {
                 active && "bg-ink text-cream",
               )}
             >
-              <Link href={item.to} aria-current={active ? "page" : undefined}>
-                <ByteIcon name={item.icon} className="h-6 w-6" />
-                <span className="leading-none">{t(ui, item.key)}</span>
+              <Link
+                href={item.to}
+                aria-current={active ? "page" : undefined}
+                aria-label={showCartBadge ? `${label} (${cartCount})` : undefined}
+              >
+                <span className="relative inline-flex items-center justify-center">
+                  <ByteIcon name={item.icon} className="h-6 w-6" />
+                  {showCartBadge && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-base border border-border bg-brand-deep px-1 font-mono text-[9px] font-bold leading-none text-surface"
+                    >
+                      {badgeText}
+                    </span>
+                  )}
+                </span>
+                <span className="leading-none">{label}</span>
               </Link>
             </Button>
           );

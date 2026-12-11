@@ -2,10 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { SeasonalCursorGlyph } from "@/components/layout/seasonal-svg";
+import { seasonalThemeIds, type SeasonalThemeId } from "@/lib/seasonal-themes";
 
 const MINIMUM_VISIBLE_MS = 320;
 const LOADING_FAILSAFE_MS = 12_000;
 const PIXEL_COLORS = ["cooking", "health", "mustard", "brand", "crust", "blue"] as const;
+const VALID_SEASONAL_IDS = new Set<string>(seasonalThemeIds);
+
+function readActiveSeasonalTheme(): SeasonalThemeId {
+  if (typeof document === "undefined") return "none";
+  const attr = document.documentElement.getAttribute("data-seasonal");
+  return attr && VALID_SEASONAL_IDS.has(attr) ? (attr as SeasonalThemeId) : "none";
+}
 
 function normalizedPath(path: string) {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
@@ -27,7 +36,7 @@ function isModifiedClick(event: MouseEvent) {
   return event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 }
 
-/** Replaces the native pointer with BYTE's six-color mark during route changes. */
+/** Replaces the native pointer with BYTE's six-color mark (or seasonal motif) during route changes. */
 export function PageLoadingCursor() {
   const pathname = usePathname();
   const cursorRef = useRef<HTMLSpanElement>(null);
@@ -37,10 +46,29 @@ export function PageLoadingCursor() {
   const finishTimerRef = useRef<number | null>(null);
   const failsafeTimerRef = useRef<number | null>(null);
   const [visible, setVisible] = useState(false);
+  const [seasonalTheme, setSeasonalTheme] = useState<SeasonalThemeId>("none");
 
   useEffect(() => {
     currentPathRef.current = pathname;
   }, [pathname]);
+
+  useEffect(() => {
+    const syncSeasonal = () => {
+      setSeasonalTheme(readActiveSeasonalTheme());
+    };
+    const raf = window.requestAnimationFrame(syncSeasonal);
+    const observer = new MutationObserver(syncSeasonal);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-seasonal"],
+    });
+    window.addEventListener("byte:seasonal-change", syncSeasonal);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      observer.disconnect();
+      window.removeEventListener("byte:seasonal-change", syncSeasonal);
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -69,11 +97,8 @@ export function PageLoadingCursor() {
       root.setAttribute("data-byte-page-loading", "true");
       setVisible(true);
       failsafeTimerRef.current = window.setTimeout(stop, LOADING_FAILSAFE_MS);
-      // Keep a very short transition visible even when a local route loads instantly.
       if (nextPath === normalizedPath(currentPathRef.current)) stop();
     };
-
-    const onPointerMove = (event: PointerEvent) => positionAt(event.clientX, event.clientY);
 
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || isModifiedClick(event)) return;
@@ -95,12 +120,10 @@ export function PageLoadingCursor() {
       if (nextPath) begin(nextPath);
     };
 
-    document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("click", onClick, true);
     document.addEventListener("submit", onSubmit, true);
 
     return () => {
-      document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("submit", onSubmit, true);
       if (finishTimerRef.current !== null) window.clearTimeout(finishTimerRef.current);
@@ -108,6 +131,17 @@ export function PageLoadingCursor() {
       root.removeAttribute("data-byte-page-loading");
     };
   }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    const onPointerMove = (event: PointerEvent) => {
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${event.clientX + 13}px, ${event.clientY + 13}px, 0)`;
+      }
+    };
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    return () => document.removeEventListener("pointermove", onPointerMove);
+  }, [visible]);
 
   useEffect(() => {
     const sourcePath = sourcePathRef.current;
@@ -133,10 +167,15 @@ export function PageLoadingCursor() {
       aria-hidden="true"
       className="byte-page-loading-cursor"
       data-visible={visible ? "true" : "false"}
+      data-seasonal={seasonalTheme !== "none" ? seasonalTheme : undefined}
     >
-      {PIXEL_COLORS.map((color, index) => (
-        <span key={color} data-vertical={color} data-pixel-index={index} />
-      ))}
+      {seasonalTheme !== "none" ? (
+        <SeasonalCursorGlyph theme={seasonalTheme} className="byte-seasonal-cursor-svg size-6" />
+      ) : (
+        PIXEL_COLORS.map((color, index) => (
+          <span key={color} data-vertical={color} data-pixel-index={index} />
+        ))
+      )}
     </span>
   );
 }

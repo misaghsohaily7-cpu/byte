@@ -14,17 +14,18 @@
  */
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { notifyOrderPaidSms } from "@/lib/sms/transactional";
 
 export type PaymentStatus = "pending" | "paid" | "failed" | "cancelled";
 
-/** OUR order reference — collision-safe, human-readable, uppercase. */
+const LATE_SETTLEMENT_STOCK_INSUFFICIENT_CODE = "late_settlement_stock_insufficient";
+const LATE_SETTLEMENT_OPS_FLAG = `[OPS_REVIEW:${LATE_SETTLEMENT_STOCK_INSUFFICIENT_CODE}]`;
+
+/** OUR order reference — collision-safe, cryptographically unguessable, uppercase. */
 export function newOrderRef(): string {
   const ts = Date.now().toString(36).toUpperCase();
-  const rnd = Math.floor(Math.random() * 0xfffff)
-    .toString(36)
-    .toUpperCase()
-    .padStart(3, "0");
+  const rnd = randomBytes(12).toString("hex").toUpperCase();
   return `BYTE-${ts}-${rnd}`;
 }
 
@@ -43,6 +44,7 @@ export interface PaymentView {
   planNameFa: string | null;
   planNameEn: string | null;
   planInterval: string | null;
+  shopOrderRef?: string | null;
   createdAt: string;
   membershipPeriod: { startedAt: string; expiresAt: string } | null;
 }
@@ -66,6 +68,7 @@ export interface MyPaymentHistoryRow {
   createdAt: string;
   planNameFa: string | null;
   planNameEn: string | null;
+  shopOrderRef?: string | null;
   membershipPeriod: { startedAt: string; expiresAt: string } | null;
 }
 
@@ -215,6 +218,7 @@ function toView(row: {
   planNameEn: string | null;
   planInterval: string | null;
   createdAt: Date;
+  shopOrder?: { orderRef: string } | null;
   membershipPeriod?: { startedAt: Date; expiresAt: Date } | null;
 }): PaymentView {
   return {
@@ -228,12 +232,36 @@ function toView(row: {
     planNameFa: row.planNameFa,
     planNameEn: row.planNameEn,
     planInterval: row.planInterval,
+    ...(row.shopOrder ? { shopOrderRef: row.shopOrder.orderRef } : {}),
     createdAt: row.createdAt.toISOString(),
     membershipPeriod: row.membershipPeriod ? {
       startedAt: row.membershipPeriod.startedAt.toISOString(),
       expiresAt: row.membershipPeriod.expiresAt.toISOString(),
     } : null,
   };
+}
+
+/** Create a pending shop-order payment row (lifecycle step 1). */
+export async function createPendingShopPayment(input: {
+  userId: string;
+  shopOrderId: string;
+  amount: number;
+  currency: string;
+  provider: string;
+}): Promise<PaymentView> {
+  const row = await db.payment.create({
+    data: {
+      userId: input.userId,
+      shopOrderId: input.shopOrderId,
+      orderRef: newOrderRef(),
+      amount: input.amount,
+      currency: input.currency,
+      status: "pending",
+      provider: input.provider,
+    },
+    include: { shopOrder: { select: { orderRef: true } } },
+  });
+  return toView(row);
 }
 
 /** Create the pending row (lifecycle step 1). Provider recorded per row. */
@@ -303,7 +331,10 @@ export async function getPaymentByOrderRef(
 ): Promise<PaymentView | null> {
   const row = await db.payment.findUnique({
     where: { orderRef },
-    include: { membershipPeriod: { select: { startedAt: true, expiresAt: true } } },
+    include: {
+      shopOrder: { select: { orderRef: true } },
+      membershipPeriod: { select: { startedAt: true, expiresAt: true } },
+    },
   });
   return row ? toView(row) : null;
 }
@@ -329,6 +360,7 @@ export async function listMyPayments(
       createdAt: true,
       planNameFa: true,
       planNameEn: true,
+      shopOrder: { select: { orderRef: true } },
       membershipPeriod: { select: { startedAt: true, expiresAt: true } },
     },
   });
@@ -341,6 +373,7 @@ export async function listMyPayments(
     createdAt: row.createdAt.toISOString(),
     planNameFa: row.planNameFa,
     planNameEn: row.planNameEn,
+    ...(row.shopOrder ? { shopOrderRef: row.shopOrder.orderRef } : {}),
     membershipPeriod: row.membershipPeriod ? {
       startedAt: row.membershipPeriod.startedAt.toISOString(),
       expiresAt: row.membershipPeriod.expiresAt.toISOString(),
@@ -365,6 +398,11 @@ export async function settlePaymentFromPending(
     : result.rawOutcome === "cancelled"
       ? "cancelled"
       : "failed";
+  let paidShopOrderSms: {
+    recipientPhone: string;
+    orderRef: string;
+    totalToman: string;
+  } | null = null;
   await db.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({ where: { orderRef } });
     if (!payment || payment.status !== "pending") return;
@@ -385,22 +423,38 @@ export async function settlePaymentFromPending(
         reconciliationNextAttemptAt: null,
       },
     });
-    if (claimed.count !== 1 || !result.paid || !payment.planId || !payment.periodDays) return;
+    if (claimed.count !== 1) return;
+
+    if (payment.shopOrderId) {
+      paidShopOrderSms = await settleShopOrderFromPayment(tx, {
+        orderRef,
+        shopOrderId: payment.shopOrderId,
+        userId: payment.userId,
+        paid: result.paid,
+        outcomeStatus: status,
+        paymentAmountToman: payment.amount,
+      });
+      return;
+    }
+
+    if (!result.paid || !payment.planId || !payment.periodDays) return;
 
     const now = clock();
     const periodMs = payment.periodDays * 86_400_000;
-    const active = await tx.subscription.findFirst({
-      where: {
-        userId: payment.userId,
-        status: "active",
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
-      orderBy: [{ createdAt: "desc" }],
-    });
-    const scheduled = await tx.subscription.findFirst({
-      where: { userId: payment.userId, status: "scheduled" },
-      orderBy: [{ expiresAt: "desc" }],
-    });
+    const [active, scheduled] = await Promise.all([
+      tx.subscription.findFirst({
+        where: {
+          userId: payment.userId,
+          status: "active",
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+        orderBy: [{ createdAt: "desc" }],
+      }),
+      tx.subscription.findFirst({
+        where: { userId: payment.userId, status: "scheduled" },
+        orderBy: [{ expiresAt: "desc" }],
+      }),
+    ]);
 
     let subscriptionId: string;
     let periodStartedAt: Date;
@@ -540,8 +594,329 @@ export async function settlePaymentFromPending(
         data: { userId: payment.userId, event: "renewal", tier: payment.planAccessLevel, planId: payment.planId },
       });
     }
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+  }, {
+    isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+    timeout: 15_000,
+    maxWait: 10_000,
+  });
+  if (paidShopOrderSms) {
+    void notifyOrderPaidSms(paidShopOrderSms);
+  }
   return getPaymentByOrderRef(orderRef);
+}
+
+async function decrementLateShopOrderStock(
+  tx: Prisma.TransactionClient,
+  shopOrderId: string,
+): Promise<{ ok: boolean; deliveryNote: string | null }> {
+  const order = await tx.shopOrder.findUnique({
+    where: { id: shopOrderId },
+    select: {
+      deliveryNote: true,
+      items: {
+        select: {
+          productId: true,
+          variantId: true,
+          quantity: true,
+          product: { select: { id: true, stockQuantity: true, reservedQuantity: true } },
+          variant: { select: { id: true, stockQuantity: true, reservedQuantity: true } },
+        },
+      },
+    },
+  });
+  const deliveryNote = order?.deliveryNote ?? null;
+  if (!order) {
+    return { ok: false, deliveryNote };
+  }
+
+  const demands = new Map<string, { target: "PRODUCT" | "VARIANT"; id: string; quantity: number }>();
+  for (const item of order.items) {
+    if (item.variantId) {
+      if (!item.variant) return { ok: false, deliveryNote };
+      if (item.variant.stockQuantity != null) {
+        const key = `V:${item.variant.id}`;
+        const prev = demands.get(key);
+        demands.set(key, {
+          target: "VARIANT",
+          id: item.variant.id,
+          quantity: (prev?.quantity ?? 0) + item.quantity,
+        });
+        continue;
+      }
+    }
+    if (!item.productId || !item.product) {
+      return { ok: false, deliveryNote };
+    }
+    if (item.product.stockQuantity != null) {
+      const key = `P:${item.product.id}`;
+      const prev = demands.get(key);
+      demands.set(key, {
+        target: "PRODUCT",
+        id: item.product.id,
+        quantity: (prev?.quantity ?? 0) + item.quantity,
+      });
+    }
+  }
+
+  if (demands.size === 0) {
+    return { ok: true, deliveryNote };
+  }
+
+  // Deterministic lock order: P:* before V:* (matches shop-orders.ts).
+  const ordered = [...demands.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, demand]) => demand);
+
+  for (const demand of ordered) {
+    if (demand.target === "PRODUCT") {
+      await tx.$queryRaw`SELECT "id" FROM "Product" WHERE "id" = ${demand.id} FOR UPDATE`;
+    } else {
+      await tx.$queryRaw`SELECT "id" FROM "ProductVariant" WHERE "id" = ${demand.id} FOR UPDATE`;
+    }
+  }
+
+  type LockedStockRow = { id: string; stockQuantity: number | null; reservedQuantity: number };
+  const productIds = ordered.filter((d) => d.target === "PRODUCT").map((d) => d.id);
+  const variantIds = ordered.filter((d) => d.target === "VARIANT").map((d) => d.id);
+  const [lockedProducts, lockedVariants]: [LockedStockRow[], LockedStockRow[]] = await Promise.all([
+    productIds.length > 0
+      ? tx.product.findMany({
+          where: { id: { in: productIds } },
+          select: { id: true, stockQuantity: true, reservedQuantity: true },
+        })
+      : Promise.resolve([]),
+    variantIds.length > 0
+      ? tx.productVariant.findMany({
+          where: { id: { in: variantIds } },
+          select: { id: true, stockQuantity: true, reservedQuantity: true },
+        })
+      : Promise.resolve([]),
+  ]);
+  const productMap = new Map(lockedProducts.map((p): [string, LockedStockRow] => [p.id, p]));
+  const variantMap = new Map(lockedVariants.map((v): [string, LockedStockRow] => [v.id, v]));
+
+  const toDecrement: Array<{ target: "PRODUCT" | "VARIANT"; id: string; quantity: number; requiredStock: number }> = [];
+  for (const demand of ordered) {
+    const row = demand.target === "PRODUCT" ? productMap.get(demand.id) : variantMap.get(demand.id);
+    if (!row) return { ok: false, deliveryNote };
+    if (row.stockQuantity == null) continue;
+    const requiredStock = row.reservedQuantity + demand.quantity;
+    if (row.stockQuantity < requiredStock) {
+      return { ok: false, deliveryNote };
+    }
+    toDecrement.push({ ...demand, requiredStock });
+  }
+
+  const applied: Array<{ target: "PRODUCT" | "VARIANT"; id: string; quantity: number }> = [];
+  for (const entry of toDecrement) {
+    const updated = entry.target === "PRODUCT"
+      ? await tx.product.updateMany({
+          where: { id: entry.id, stockQuantity: { gte: entry.requiredStock } },
+          data: { stockQuantity: { decrement: entry.quantity } },
+        })
+      : await tx.productVariant.updateMany({
+          where: { id: entry.id, stockQuantity: { gte: entry.requiredStock } },
+          data: { stockQuantity: { decrement: entry.quantity } },
+        });
+    if (updated.count !== 1) {
+      for (const prev of applied) {
+        if (prev.target === "PRODUCT") {
+          await tx.product.updateMany({
+            where: { id: prev.id },
+            data: { stockQuantity: { increment: prev.quantity } },
+          });
+        } else {
+          await tx.productVariant.updateMany({
+            where: { id: prev.id },
+            data: { stockQuantity: { increment: prev.quantity } },
+          });
+        }
+      }
+      return { ok: false, deliveryNote };
+    }
+    applied.push({ target: entry.target, id: entry.id, quantity: entry.quantity });
+  }
+
+  for (const entry of applied) {
+    if (entry.target === "PRODUCT") {
+      await tx.product.updateMany({
+        where: { id: entry.id, stockQuantity: { lte: 0 } },
+        data: { inStock: false },
+      });
+    }
+  }
+
+  return { ok: true, deliveryNote };
+}
+
+async function settleShopOrderFromPayment(
+  tx: Prisma.TransactionClient,
+  input: {
+    orderRef: string;
+    shopOrderId: string;
+    userId: string;
+    paid: boolean;
+    outcomeStatus: PaymentStatus;
+    paymentAmountToman: number;
+  },
+): Promise<{ recipientPhone: string; orderRef: string; totalToman: string } | null> {
+  const reservation = await tx.shopInventoryReservation.findFirst({
+    where: { orderId: input.shopOrderId, status: "ACTIVE" },
+    include: {
+      items: {
+        select: {
+          target: true,
+          quantity: true,
+          productId: true,
+          variantId: true,
+          orderItem: { select: { productId: true, variantId: true } },
+        },
+      },
+    },
+  });
+
+  if (input.paid) {
+    let reservationCommitted = false;
+    if (reservation) {
+      const committed = await tx.shopInventoryReservation.updateMany({
+        where: { id: reservation.id, status: "ACTIVE" },
+        data: { status: "COMMITTED" },
+      });
+      if (committed.count === 1) {
+        reservationCommitted = true;
+        const sortedItems = [...reservation.items].sort((a, b) => {
+          const aKey = a.target === "PRODUCT" ? `P:${a.productId ?? a.orderItem.productId ?? ""}` : `V:${a.variantId ?? a.orderItem.variantId ?? ""}`;
+          const bKey = b.target === "PRODUCT" ? `P:${b.productId ?? b.orderItem.productId ?? ""}` : `V:${b.variantId ?? b.orderItem.variantId ?? ""}`;
+          return aKey.localeCompare(bKey);
+        });
+        for (const item of sortedItems) {
+          const productId = item.productId ?? item.orderItem.productId;
+          const variantId = item.variantId ?? item.orderItem.variantId;
+          if (item.target === "PRODUCT" && productId) {
+            await tx.product.updateMany({
+              where: { id: productId, reservedQuantity: { gte: item.quantity }, stockQuantity: { gte: item.quantity } },
+              data: {
+                reservedQuantity: { decrement: item.quantity },
+                stockQuantity: { decrement: item.quantity },
+              },
+            });
+            await tx.product.updateMany({
+              where: { id: productId, stockQuantity: { lte: 0 } },
+              data: { inStock: false },
+            });
+          } else if (item.target === "VARIANT" && variantId) {
+            await tx.productVariant.updateMany({
+              where: { id: variantId, reservedQuantity: { gte: item.quantity }, stockQuantity: { gte: item.quantity } },
+              data: {
+                reservedQuantity: { decrement: item.quantity },
+                stockQuantity: { decrement: item.quantity },
+              },
+            });
+          }
+        }
+      }
+    }
+
+    if (!reservationCommitted) {
+      const stockResult = await decrementLateShopOrderStock(tx, input.shopOrderId);
+      if (!stockResult.ok) {
+        const existingNote = stockResult.deliveryNote?.trim() ?? "";
+        const nextNote = existingNote.includes(LATE_SETTLEMENT_OPS_FLAG)
+          ? existingNote
+          : existingNote
+            ? `${existingNote}\n${LATE_SETTLEMENT_OPS_FLAG}`
+            : LATE_SETTLEMENT_OPS_FLAG;
+        await tx.shopOrder.update({
+          where: { id: input.shopOrderId },
+          data: {
+            paymentStatus: "PAID",
+            deliveryNote: nextNote,
+          },
+        });
+        await tx.payment.update({
+          where: { orderRef: input.orderRef },
+          data: { reconciliationError: LATE_SETTLEMENT_STOCK_INSUFFICIENT_CODE },
+        });
+        console.warn("[payments] late shop payment settled with insufficient stock; flagged for ops review", {
+          orderRef: input.orderRef,
+          shopOrderId: input.shopOrderId,
+        });
+        return null;
+      }
+    }
+
+    const confirmedOrder = await tx.shopOrder.update({
+      where: { id: input.shopOrderId },
+      data: { status: "CONFIRMED", paymentStatus: "PAID" },
+      select: {
+        orderRef: true,
+        recipientPhone: true,
+        totalAmountToman: true,
+      },
+    });
+    await tx.shopPartnerFulfillment.updateMany({
+      where: { orderId: input.shopOrderId, status: "PENDING_PAYMENT" },
+      data: { status: "PAID" },
+    });
+
+    const orderItems = await tx.shopOrderItem.findMany({
+      where: { orderId: input.shopOrderId, productId: { not: null } },
+      select: { productId: true },
+    });
+    const purchasedProductIds = [...new Set(orderItems.flatMap((row) => row.productId ? [row.productId] : []))];
+    if (purchasedProductIds.length > 0) {
+      await tx.shopCartItem.deleteMany({
+        where: { cart: { userId: input.userId }, productId: { in: purchasedProductIds } },
+      });
+    }
+    const recipientPhone = confirmedOrder?.recipientPhone?.trim() ?? "";
+    if (!recipientPhone) return null;
+    return {
+      recipientPhone,
+      orderRef: confirmedOrder?.orderRef ?? input.orderRef,
+      totalToman:
+        confirmedOrder?.totalAmountToman != null
+          ? confirmedOrder.totalAmountToman.toString()
+          : String(input.paymentAmountToman),
+    };
+  }
+
+  await tx.shopOrder.update({
+    where: { id: input.shopOrderId },
+    data: {
+      status: "CANCELLED",
+      paymentStatus: input.outcomeStatus === "cancelled" ? "CANCELLED" : "FAILED",
+    },
+  });
+  await tx.shopPartnerFulfillment.updateMany({
+    where: { orderId: input.shopOrderId, status: "PENDING_PAYMENT" },
+    data: { status: "CANCELLED" },
+  });
+
+  if (reservation) {
+    const released = await tx.shopInventoryReservation.updateMany({
+      where: { id: reservation.id, status: "ACTIVE" },
+      data: { status: "RELEASED" },
+    });
+    if (released.count === 1) {
+      for (const item of reservation.items) {
+        const productId = item.productId ?? item.orderItem.productId;
+        const variantId = item.variantId ?? item.orderItem.variantId;
+        if (item.target === "PRODUCT" && productId) {
+          await tx.product.updateMany({
+            where: { id: productId, reservedQuantity: { gte: item.quantity } },
+            data: { reservedQuantity: { decrement: item.quantity } },
+          });
+        } else if (item.target === "VARIANT" && variantId) {
+          await tx.productVariant.updateMany({
+            where: { id: variantId, reservedQuantity: { gte: item.quantity } },
+            data: { reservedQuantity: { decrement: item.quantity } },
+          });
+        }
+      }
+    }
+  }
+  return null;
 }
 
 async function scheduleTierChange(
@@ -590,21 +965,23 @@ async function scheduleTierChange(
  */
 export async function findActiveSubscription(userId: string, clock: () => Date = () => new Date()) {
   const now = clock();
-  // Resolve every due row. Expired queued periods must not remain scheduled
-  // ahead of a later period that currently grants access.
-  await db.subscription.updateMany({
-    where: { userId, status: "scheduled", startedAt: { lte: now }, expiresAt: { lte: now } },
-    data: { status: "expired" },
-  });
-  await db.subscription.updateMany({
-    where: {
-      userId,
-      status: "scheduled",
-      startedAt: { lte: now },
-      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-    },
-    data: { status: "active" },
-  });
+  // Resolve every due row in parallel (disjoint predicates: expired vs currently valid).
+  // Expired queued periods must not remain scheduled ahead of a later period that grants access.
+  await Promise.all([
+    db.subscription.updateMany({
+      where: { userId, status: "scheduled", startedAt: { lte: now }, expiresAt: { lte: now } },
+      data: { status: "expired" },
+    }),
+    db.subscription.updateMany({
+      where: {
+        userId,
+        status: "scheduled",
+        startedAt: { lte: now },
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+      },
+      data: { status: "active" },
+    }),
+  ]);
   const active = await db.subscription.findMany({
     where: {
       userId,

@@ -52,6 +52,7 @@ export default async function ArticleEditPage({
         cover: article.cover,
         verticalId: article.verticalId,
         tagSlugs: article.tagSlugs,
+        relatedToolIds: article.relatedToolIds,
         publishDate: article.publishDate.slice(0, 10),
         published: article.published,
         statusFa: article.statusFa,

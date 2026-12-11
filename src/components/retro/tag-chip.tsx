@@ -24,8 +24,8 @@ export function TagChip({ slug, className }: TagChipProps) {
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : slug;
 
   const cls = cn(
-    "inline-flex max-w-full items-center border-2 border-ink bg-surface px-1.5 py-0.5 text-ink transition-colors duration-[var(--dur-key)]",
-    isFa ? "text-[11px] leading-5" : "font-mono text-[10px] uppercase tracking-widest",
+    "inline-flex max-w-full min-h-7 items-center rounded-base border-2 border-border bg-secondary-background px-2 py-1 text-foreground leading-snug transition-colors duration-[var(--dur-key)] hover:bg-mustard hover:text-ink-on-accent",
+    isFa ? "text-xs font-medium" : "font-mono text-[10px] uppercase tracking-widest",
     "tag-chip-link border-s-4 border-s-[var(--vertical-primary)] tap-48 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2", /* R6 STEP C: invisible hit-area → 48px touch target */
     className,
   );

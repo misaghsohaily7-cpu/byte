@@ -1,25 +1,27 @@
 "use client";
 
 /**
- * /tools — BYTE LAB hub (MEGA P3). The card grid is DATA-DRIVEN from the
- * CALCULATOR REGISTRY (src/lib/tools/calculator-registry.ts) — the single
- * source of truth every calculator surface shares. A "live" entry links to
- * /tools/<slug>; a "soon" entry renders a disabled card with a SOON chip and
- * its route 404s. Adding a calculator = one registry entry — no JSX here.
- * (The old lab-modules.json + LAB_MODULES getters are deleted.)
- * Page-level metadata is rendered server-side by src/app/tools/page.tsx.
+ * /tools — BYTE LAB hub (MEGA P3). Data-driven from CALCULATOR REGISTRY.
+ * Crisp 3-column calculator grid on desktop with vertical accent border,
+ * clean Estedad Persian typography, and proper h2 -> h3 heading hierarchy.
  */
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, LockKeyhole, Sparkles } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
 import { CALCULATORS, CALCULATOR_CATEGORIES, getCalculatorCategoryKey, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
-import { VerticalPixelMark } from "@/components/brand/vertical-pixel-mark";
+import { PageHero } from "@/components/layout/page-hero";
+import { PageSection } from "@/components/layout/page-section";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Surface } from "@/components/ui/surface";
 import type { ClubFeaturePolicy, ClubTier } from "@/lib/club-policy";
 
 export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
@@ -30,145 +32,350 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
   const { getVertical } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
+  const [tierFilter, setTierFilter] = useState<"all" | "free" | "member">("all");
 
   const Arrow = isFa ? ArrowLeft : ArrowRight;
 
+  const { freeCount, memberCount, lockedLiveToolsCount } = useMemo(() => {
+    let free = 0;
+    let member = 0;
+    let locked = 0;
+    for (const tool of CALCULATORS) {
+      const policy = toolPolicies[tool.slug];
+      if (!policy?.showInHub) continue;
+      const active = tool.status === "live" && policy.status === "active" && policy.usageEnabled;
+      const isMemberTool = policy.minAccessLevel !== "public";
+      if (isMemberTool) {
+        member += 1;
+      } else {
+        free += 1;
+      }
+      if (active && !isAccessAllowed(accessLevel, policy.minAccessLevel)) {
+        locked += 1;
+      }
+    }
+    const studioPolicy = featurePolicies["production-workbench"];
+    if (studioPolicy?.showInHub) {
+      if (studioPolicy.minAccessLevel !== "public") {
+        member += 1;
+      } else {
+        free += 1;
+      }
+      if (
+        studioPolicy.status === "active" &&
+        studioPolicy.usageEnabled &&
+        !isAccessAllowed(accessLevel, studioPolicy.minAccessLevel)
+      ) {
+        locked += 1;
+      }
+    }
+    return { freeCount: free, memberCount: member, lockedLiveToolsCount: locked };
+  }, [accessLevel, featurePolicies, toolPolicies]);
+
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: t(ui, "title") }]} />
-      {/* ---------------- header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">{t(ui, "title")}</h1>
-          <p className="mt-3 max-w-[60ch] leading-7 text-ink-soft">{t(ui, "sub")}</p>
-        </div>
-      </section>
+      <PageHero
+        breadcrumbs={[{ label: t(ui, "title") }]}
+        kicker={ui.kicker}
+        title={t(ui, "title")}
+        description={t(ui, "sub")}
+      />
 
       {/* ---------------- grouped tools from the registry ---------------- */}
-      <section aria-label={t(ui, "title")} className="bg-surface-dim">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-12">
-          <nav aria-label={isFa ? "دسته‌بندی ابزارها" : "Tool categories"} dir={isFa ? "rtl" : "ltr"} className="mb-8 flex gap-2 overflow-x-auto pb-3">
-            {CALCULATOR_CATEGORIES.map((category) => <a key={category.key} href={`#tools-${category.key}`} className="pressable-sm min-h-10 shrink-0 border-2 border-ink bg-surface px-3 py-2 text-sm font-bold shadow-hard-xs hover:bg-mustard">{isFa ? category.labelFa : category.labelEn}</a>)}
+      <PageSection tone="dim" border="none" ariaLabel={t(ui, "title")} containerClassName="py-8 md:py-10">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label={isFa ? "دسته‌بندی ابزارها" : "Tool categories"}
+            dir={isFa ? "rtl" : "ltr"}
+            className="inline-flex max-w-full items-center gap-1.5 overflow-x-auto rounded-base border-2 border-border bg-secondary-background p-1.5 shadow-shadow"
+          >
+            {CALCULATOR_CATEGORIES.map((category) => (
+              <Button
+                key={category.key}
+                asChild
+                variant="outline"
+                size="sm"
+                className="min-h-10 shrink-0 font-body text-xs font-semibold normal-case tracking-normal hover:bg-mustard hover:text-ink-on-accent sm:min-h-9"
+              >
+                <a href={`#tools-${category.key}`}>{isFa ? category.labelFa : category.labelEn}</a>
+              </Button>
+            ))}
           </nav>
-          {CALCULATOR_CATEGORIES.map((category) => {
-            const tools = CALCULATORS.filter((tool) => getCalculatorCategoryKey(tool) === category.key && toolPolicies[tool.slug]?.showInHub);
-            const studioPolicy = featurePolicies["production-workbench"];
-            if (category.key === "professional") {
-              if (!studioPolicy?.showInHub) return null;
-              const studioActive = studioPolicy.status === "active" && studioPolicy.usageEnabled;
-              const studioCard = <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-                <span>
-                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep">BYTE STUDIO · WORKSHOP</span>
-                  <span className="mt-1 block font-display text-xl font-bold">{isFa ? "کارگاه هزینه و تولید" : "Production & costing workshop"}</span>
-                  <span className="mt-1 block text-sm text-ink-soft">{isFa ? "نسخه‌بندی فرمول، مقایسهٔ سناریو، هزینهٔ مواد و برگهٔ تولید" : "Formula versioning, scenario comparison, ingredient costing and production sheets"}</span>
-                </span>
-                <span className="border-2 border-ink bg-mustard px-4 py-2 font-bold text-ink-on-accent">{studioActive ? (isFa ? "ورود به کارگاه" : "Open workshop") : studioPolicy.status === "soon" ? (isFa ? "به‌زودی" : "Coming soon") : (isFa ? "موقتاً غیرفعال" : "Temporarily unavailable")}</span>
-              </div>;
-              return <section key={category.key} id="tools-professional" aria-labelledby="tools-title-professional" className="scroll-mt-24 border-t-2 border-line py-7">
-                <h2 id="tools-title-professional" className="mb-4 font-display text-xl font-bold">{isFa ? category.labelFa : category.labelEn}</h2>
-                {studioActive ? <Link href="/tools/production" className="group block border-2 border-ink bg-surface shadow-hard-sm transition-colors hover:bg-mustard hover:text-ink-on-accent">{studioCard}</Link> : <div aria-disabled="true" className="border-2 border-ink bg-surface opacity-85 shadow-hard-sm">{studioCard}</div>}
-              </section>;
-            }
-            if (tools.length === 0) return null;
-            return <section key={category.key} id={`tools-${category.key}`} aria-labelledby={`tools-title-${category.key}`} className="scroll-mt-24 border-t-2 border-line py-7 first:border-t-0 first:pt-0">
-              <h2 id={`tools-title-${category.key}`} className="mb-4 font-display text-xl font-bold">{isFa ? category.labelFa : category.labelEn}<span className="ms-2 font-mono text-xs text-ink-soft">{String(tools.length).padStart(2, "0")}</span></h2>
-              <div className="grid gap-5 sm:grid-cols-2">
-          {tools.map((m: CalculatorDefinition) => {
-            const Icon = CALCULATOR_ICONS[m.icon];
-            const itemPolicy = toolPolicies[m.slug];
-            const active = m.status === "live" && itemPolicy?.status === "active" && itemPolicy.usageEnabled;
-            const allowed = active && isAccessAllowed(accessLevel, itemPolicy.minAccessLevel);
-            const vertical = getVertical(m.vertical);
-            const color = getVerticalColor(vertical?.color ?? "mustard");
 
-            const titleBar = (
-              <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2">
-                {/* window chrome dots */}
-                <VerticalPixelMark />
-                <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-widest text-cream">
-                  {m.id}
+          {memberCount > 0 && freeCount > 0 && (
+            <div
+              role="group"
+              aria-label={isFa ? "فیلتر سطح دسترسی ابزارها" : "Filter tools by access tier"}
+              className="inline-flex flex-wrap items-center gap-1.5 rounded-base border-2 border-border bg-surface p-1.5 shadow-hard-xs"
+            >
+              {(
+                [
+                  { id: "all", fa: "همه ابزارها", en: "All", count: freeCount + memberCount },
+                  { id: "free", fa: "رایگان", en: "Free", count: freeCount },
+                  { id: "member", fa: "ویژه اعضا", en: "Members", count: memberCount },
+                ] as const
+              ).map((pill) => {
+                const active = tierFilter === pill.id;
+                const countStr = isFa ? toPersianDigits(String(pill.count)) : String(pill.count);
+                return (
+                  <Button
+                    key={pill.id}
+                    type="button"
+                    size="xs"
+                    variant={active ? "ink" : "outline"}
+                    aria-pressed={active}
+                    onClick={() => setTierFilter(pill.id)}
+                    className="gap-1.5 font-body text-xs font-bold"
+                  >
+                    <span>{isFa ? pill.fa : pill.en}</span>
+                    <span dir="ltr" className="font-mono text-[10px] opacity-80">
+                      {countStr}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {CALCULATOR_CATEGORIES.map((category) => {
+          const tools = CALCULATORS.filter((tool) => {
+            if (getCalculatorCategoryKey(tool) !== category.key) return false;
+            const policy = toolPolicies[tool.slug];
+            if (!policy?.showInHub) return false;
+            if (tierFilter === "free") return policy.minAccessLevel === "public";
+            if (tierFilter === "member") return policy.minAccessLevel !== "public";
+            return true;
+          });
+          const studioPolicy = featurePolicies["production-workbench"];
+          if (category.key === "professional") {
+            if (!studioPolicy?.showInHub || tierFilter === "free") return null;
+            const studioActive = studioPolicy.status === "active" && studioPolicy.usageEnabled;
+            const studioCard = (
+              <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+                <span>
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep">
+                    BYTE STUDIO · WORKSHOP
+                  </span>
+                  <span className="mt-1 block font-display text-xl font-bold">
+                    {isFa ? "کارگاه هزینه و تولید" : "Production & costing workshop"}
+                  </span>
+                  <span className="mt-1 block text-sm text-ink-soft">
+                    {isFa
+                      ? "نسخه‌بندی فرمول، مقایسهٔ سناریو، هزینهٔ مواد و برگهٔ تولید"
+                      : "Formula versioning, scenario comparison, ingredient costing and production sheets"}
+                  </span>
                 </span>
+                <Badge variant="mustard" className="px-4 py-2 font-body text-xs font-bold">
+                  {studioActive
+                    ? isFa
+                      ? "ورود به کارگاه"
+                      : "Open workshop"
+                    : studioPolicy.status === "soon"
+                      ? isFa
+                        ? "به‌زودی"
+                        : "Coming soon"
+                      : isFa
+                        ? "موقتاً غیرفعال"
+                        : "Temporarily unavailable"}
+                </Badge>
+              </div>
+            );
+            return (
+              <section
+                key={category.key}
+                id="tools-professional"
+                aria-labelledby="tools-title-professional"
+                className="scroll-mt-24 border-t-2 border-line py-7"
+              >
+                <h2 id="tools-title-professional" className="mb-4 font-display text-xl font-bold">
+                  {isFa ? category.labelFa : category.labelEn}
+                </h2>
+                {studioActive ? (
+                  <Link
+                    href="/tools/production"
+                    className="hover-lift group block rounded-base border-2 border-border border-s-4 border-s-brand-deep bg-secondary-background shadow-shadow transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                  >
+                    {studioCard}
+                  </Link>
+                ) : (
+                  <Card aria-disabled="true" className="gap-0 border-s-4 border-s-brand-deep py-0 opacity-85">
+                    {studioCard}
+                  </Card>
+                )}
+              </section>
+            );
+          }
+
+          if (tools.length === 0) return null;
+          return (
+            <section
+              key={category.key}
+              id={`tools-${category.key}`}
+              aria-labelledby={`tools-title-${category.key}`}
+              className="scroll-mt-24 border-t-2 border-line py-7 first:border-t-0 first:pt-0"
+            >
+              <h2 id={`tools-title-${category.key}`} className="mb-4 font-display text-xl font-bold">
+                {isFa ? category.labelFa : category.labelEn}
                 <span
                   className={cn(
-                    "border border-cream/40 px-1.5 py-0.5 font-pixel text-[8px] leading-none",
-                    active ? "bg-mustard text-ink-on-accent" : "text-cream/70",
+                    "ms-2 text-ink-soft",
+                    isFa ? "font-body text-xs font-semibold" : "font-mono text-xs",
                   )}
                 >
-                  {active ? (allowed ? t(ui, "status_active") : (isFa ? "عضویت لازم است" : "Membership required")) : itemPolicy?.status === "disabled" ? (isFa ? "موقتاً غیرفعال" : "Temporarily unavailable") : t(ui, "status_soon")}
+                  {isFa ? toPersianDigits(String(tools.length)) : String(tools.length).padStart(2, "0")}
                 </span>
-              </div>
-            );
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {tools.map((m: CalculatorDefinition) => {
+                  const Icon = CALCULATOR_ICONS[m.icon];
+                  const itemPolicy = toolPolicies[m.slug];
+                  const active = m.status === "live" && itemPolicy?.status === "active" && itemPolicy.usageEnabled;
+                  const allowed = active && isAccessAllowed(accessLevel, itemPolicy.minAccessLevel);
+                  const vertical = getVertical(m.vertical);
+                  const color = getVerticalColor(vertical?.color ?? "mustard");
+                  const statusNotice = !active
+                    ? itemPolicy?.status === "disabled"
+                      ? isFa
+                        ? "موقتاً غیرفعال"
+                        : "Temporarily unavailable"
+                      : t(ui, "status_soon")
+                    : !allowed
+                      ? isFa
+                        ? "عضویت لازم"
+                        : "Membership required"
+                      : null;
 
-            const body = (
-              <>
-                <div className="flex items-start gap-3 p-4">
-                  <span
-                    className={cn(
-                      "flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink",
-                      active ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink-soft",
-                    )}
-                  >
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="font-display text-lg font-bold leading-snug">
-                      {isFa ? m.nameFa : m.nameEn}
-                    </h2>
-                    <p className="mt-1 text-sm leading-6 text-ink-soft">
-                      {isFa ? m.descFa : m.descEn}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between border-t-2 border-dashed border-line px-4 py-2.5">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
-                    <span
-                      aria-hidden
+                  const cardBody = (
+                    <>
+                      <div className="flex flex-1 flex-col p-4 pb-3">
+                        <div className="mb-3 flex items-start justify-between gap-2">
+                          <span
+                            className={cn(
+                              "flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border",
+                              active
+                                ? "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]"
+                                : "bg-cream text-ink-soft",
+                            )}
+                          >
+                            <Icon className="h-5 w-5" aria-hidden />
+                          </span>
+                          {statusNotice && (
+                            <Badge
+                              variant="outline"
+                              size="sm"
+                              dir={isFa ? "rtl" : "ltr"}
+                              className="shrink-0 font-body text-[11px] font-bold text-ink-soft"
+                            >
+                              {statusNotice}
+                            </Badge>
+                          )}
+                        </div>
+                        <h3 className="font-display text-base font-bold leading-snug">
+                          {isFa ? m.nameFa : m.nameEn}
+                        </h3>
+                        <p className="mt-1.5 flex-1 text-xs leading-6 text-ink-soft sm:text-sm">
+                          {isFa ? m.descFa : m.descEn}
+                        </p>
+                      </div>
+                      <div className="mt-auto flex items-center justify-between border-t border-line px-4 py-2.5">
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5 text-ink-soft",
+                            isFa ? "font-body text-xs font-medium" : "font-mono text-[10px] uppercase tracking-widest",
+                          )}
+                        >
+                          <span
+                            aria-hidden
+                            className="inline-block h-2 w-2 rounded-[2px] border border-border bg-[var(--vertical-primary)]"
+                          />
+                          {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : m.vertical}
+                        </span>
+                        {active && allowed ? (
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 text-brand-deep",
+                              isFa
+                                ? "font-body text-xs font-bold"
+                                : "font-mono text-[10px] font-bold uppercase tracking-widest",
+                            )}
+                          >
+                            {isFa ? "باز کردن ابزار" : "Open tool"}
+                            <Arrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden />
+                          </span>
+                        ) : active && !allowed ? (
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 text-ink-soft",
+                              isFa ? "font-body text-xs font-bold" : "font-mono text-[10px] font-bold uppercase",
+                            )}
+                          >
+                            {isFa ? itemPolicy.ctaFa || "بایت کلاب" : itemPolicy.ctaEn || "BYTE LAB"}
+                          </span>
+                        ) : null}
+                      </div>
+                    </>
+                  );
+
+                  return active ? (
+                    <Link
+                      key={m.id}
+                      href={`/tools/${m.slug}`}
                       {...color.data}
-                      className="inline-block h-2 w-2 border border-ink bg-[var(--vertical-primary)]"
-                    />
-                    {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : m.vertical}
-                  </span>
-                  {active && allowed && (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-deep">
-                      {t(ui, "status_active")}
-                      <Arrow className="h-3.5 w-3.5" aria-hidden />
-                    </span>
-                  )}
-                  {active && !allowed && (
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase text-ink-soft">{isFa ? itemPolicy.ctaFa || "BYTE LAB" : itemPolicy.ctaEn || "BYTE LAB"}</span>
-                  )}
-                </div>
-              </>
-            );
+                      className="hover-lift group flex h-full flex-col overflow-hidden rounded-base border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-secondary-background shadow-shadow transition-colors hover:bg-[var(--vertical-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    >
+                      {cardBody}
+                    </Link>
+                  ) : (
+                    <Card
+                      key={m.id}
+                      {...color.data}
+                      aria-disabled="true"
+                      className="flex h-full flex-col gap-0 overflow-hidden border-s-4 border-s-[var(--vertical-primary)] py-0 opacity-80"
+                    >
+                      {cardBody}
+                    </Card>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
 
-            return active ? (
-              <Link
-                key={m.id}
-                href={`/tools/${m.slug}`}
-                className="group block surface-raised hover-lift"
-              >
-                {titleBar}
-                {body}
-              </Link>
-            ) : (
-              <div
-                key={m.id}
-                aria-disabled="true"
-                className="surface-raised hover-lift opacity-80"
-              >
-                {titleBar}
-                {body}
+        {lockedLiveToolsCount > 0 && (
+          <Surface variant="raised" className="mt-6 bg-cream p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-mustard text-ink-on-accent shadow-hard-xs">
+                  <LockKeyhole className="size-5" aria-hidden />
+                </span>
+                <div>
+                  <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
+                    <Sparkles className="size-3.5" aria-hidden />
+                    BYTE LAB · STUDIO TOOLS
+                  </p>
+                  <p className="mt-1 font-display text-lg font-bold">
+                    {isFa
+                      ? `${toPersianDigits(String(lockedLiveToolsCount))} ابزار تخصصی دیگر با عضویت باز می‌شود`
+                      : `${lockedLiveToolsCount} more specialized calculators unlock with membership`}
+                  </p>
+                  <p className="mt-1 text-xs leading-6 text-ink-soft sm:text-sm">
+                    {isFa
+                      ? "با عضویت آزمایشگاه یا استودیو، به محاسبه‌گرهای حرفه‌ای و کارگاه تولید دسترسی کامل دارید."
+                      : "Upgrade to BYTE LAB or BYTE STUDIO to unlock advanced formula and costing calculators."}
+                  </p>
+                </div>
               </div>
-            );
-          })}
-              </div>
-            </section>;
-          })}
-        </div>
-      </section>
+              <Button asChild variant="mustard" size="sm" className="gap-2 font-body text-xs font-bold">
+                <Link href="/club?from=tools">
+                  {isFa ? "مقایسه پلن‌های عضویت" : "Compare membership plans"}
+                  <Arrow className="size-4" aria-hidden />
+                </Link>
+              </Button>
+            </div>
+          </Surface>
+        )}
+      </PageSection>
     </div>
   );
 }

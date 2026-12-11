@@ -54,6 +54,7 @@ const createSchema = z.object({
   titleEn: z.string().trim().min(2).max(120),
   verticalId: z.string().min(1),
   slug: z.string().trim().max(80).optional(),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
   /* I5 — the simplified creator wizard sends the full recipe in one call */
   descriptionFa: z.string().max(2000).optional(),
   descriptionEn: z.string().max(2000).optional(),
@@ -108,6 +109,7 @@ export async function POST(request: Request) {
         titleEn: parsed.data.titleEn,
         verticalId: parsed.data.verticalId,
         slug: parsed.data.slug,
+        relatedToolIds: parsed.data.relatedToolIds,
         authorId: guard.userId,
         descriptionFa: parsed.data.descriptionFa,
         descriptionEn: parsed.data.descriptionEn,
@@ -129,6 +131,7 @@ export async function POST(request: Request) {
       titleEn: parsed.data.titleEn,
       verticalId: parsed.data.verticalId,
       slug: parsed.data.slug,
+      relatedToolIds: parsed.data.relatedToolIds,
       ...(isInfluencer ? { authorId: guard.userId } : {}),
     });
     // new slug pages + lists + sitemap (safe sweep; nothing public yet —

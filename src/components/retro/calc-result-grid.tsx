@@ -53,29 +53,29 @@ export function CalcResultGrid({ rows, className, columns = 3, revealKey }: Calc
         <div
           key={`${revealKey ?? "static"}|${row.key ?? row.nameEn}`}
           className={cn(
-            "tool-card receipt-line border-2 border-ink p-[var(--sp-4)] shadow-hard-sm",
-            row.highlight ? "bg-cream" : "bg-surface",
+            "tool-card receipt-line min-w-0 overflow-hidden rounded-base border-2 border-border p-3.5 shadow-hard-sm sm:p-[var(--sp-4)]",
+            row.highlight ? "bg-cream" : "bg-secondary-background",
           )}
           style={{ "--i": i } as CSSProperties}
         >
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-display text-base font-bold">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <p className="min-w-0 break-words [overflow-wrap:anywhere] font-display text-base font-bold">
               {isFa ? row.nameFa : row.nameEn}
             </p>
             {row.key && (
               <span
                 dir="ltr"
-                className="font-mono text-[9px] uppercase tracking-widest text-ink-soft"
+                className="max-w-[40%] shrink-0 truncate font-mono text-[9px] uppercase tracking-widest text-ink-soft"
               >
                 {row.key.toUpperCase()}
               </span>
             )}
           </div>
-          <p dir="ltr" className="mt-2 font-mono text-2xl font-bold text-ink">
+          <p dir="ltr" className="mt-2 break-words font-mono text-xl font-bold text-ink sm:text-2xl">
             {row.amount}
           </p>
           {row.sub && (
-            <p dir="ltr" className="mt-1 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            <p dir="ltr" className="mt-1 break-words font-mono text-[10px] uppercase tracking-widest text-ink-soft">
               {row.sub}
             </p>
           )}

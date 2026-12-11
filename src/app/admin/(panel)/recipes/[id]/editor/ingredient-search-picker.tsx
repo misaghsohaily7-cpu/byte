@@ -185,7 +185,8 @@ export function IngredientSearchPicker({
           aria-expanded={open}
           aria-label={ariaLabel}
           variant="outline"
-          className="h-8 w-52 justify-start border-2 border-ink bg-cream font-mono text-[11px] shadow-hard-sm"
+          size="sm"
+          className="h-8 min-h-8 w-52 justify-start font-mono text-[11px]"
         >
           {selected ? (
             <span className="truncate">

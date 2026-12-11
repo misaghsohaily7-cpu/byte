@@ -5,10 +5,15 @@ import { getCalculator } from "@/lib/tools/calculator-registry";
 import { buildCalcPayload } from "@/lib/tools/calc-payload";
 import { CalculatorEngine } from "@/components/retro/calculator-engine";
 import { UI } from "@/data";
-import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, buildWebApplicationJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata, normalizeMetaDescription } from "@/lib/seo/metadata";
 import { canUseTool, getClubPolicy, getToolPolicy } from "@/lib/club-policy";
 import { resolveViewer } from "@/lib/membership";
 import { ToolAccessGate } from "@/components/club/tool-access-gate";
+import { ToolRelatedContent } from "@/components/retro/tool-related-content";
+import { suggestContentForTool } from "@/lib/content-graph";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
+import { buildSiteShellSnapshot } from "@/lib/site-content";
 
 /**
  * /tools/[slug] — MEGA P3: the ONE calculator route. Every entry of the
@@ -30,18 +35,13 @@ export async function generateMetadata({
   const { slug } = await params;
   if (slug === "dough") return { title: "BYTE LAB" }; // redirects — metadata unused
   const def = getCalculator(slug);
-  if (!def || def.status !== "live") return {};
-  const description = `${def.descFa} ${def.descEn}`;
-  return {
+  if (!def || def.status !== "live") notFound();
+  return buildPageMetadata({
     title: `${def.nameFa} | ${def.metaEn}`,
-    description,
-    alternates: { canonical: `/tools/${def.slug}` },
-    openGraph: {
-      title: `${def.nameFa} | ${def.metaEn}`,
-      description: def.descFa,
-      url: `/tools/${def.slug}`,
-    },
-  };
+    description: def.descFa,
+    fallbackDescription: def.descEn,
+    canonical: `/tools/${def.slug}`,
+  });
 }
 
 const LOADING_FALLBACK = (
@@ -71,14 +71,35 @@ export default async function CalculatorPage({
   const def = getCalculator(slug);
   if (!def || def.status !== "live") notFound();
 
-  const [policy, viewer] = await Promise.all([getClubPolicy(), resolveViewer()]);
+  const [policy, viewer, shellSnapshot, allPlaylists] = await Promise.all([
+    getClubPolicy(),
+    resolveViewer(),
+    buildSiteShellSnapshot(),
+    listPublicPlaylists(),
+  ]);
   const access = getToolPolicy(policy, def.slug);
   if (access.status !== "active" || !access.usageEnabled || !canUseTool(policy, def.slug, viewer.accessLevel, viewer.entitlementSnapshot)) {
     return <ToolAccessGate policy={access} title={def.nameFa} />;
   }
 
-  const payload = await buildCalcPayload(def);
+  const [payload] = await Promise.all([buildCalcPayload(def)]);
+  const relatedContent = suggestContentForTool({
+    toolSlug: def.slug,
+    toolVertical: def.vertical,
+    allRecipes: shellSnapshot.recipes,
+    allArticles: shellSnapshot.articles,
+    allPlaylists,
+    max: 3,
+  });
   const ui = UI.tools as Record<string, string>;
+  const appLd = buildWebApplicationJsonLd({
+    name: `${def.nameFa} | ${def.metaEn}`,
+    alternateName: def.nameEn,
+    description: normalizeMetaDescription(def.descFa, def.descEn),
+    url: `/tools/${def.slug}`,
+    baseUrl: "https://byte.food",
+    isFree: access.minAccessLevel === "public",
+  });
   const breadcrumbLd = buildBreadcrumbJsonLd(
     [
       { name: "خانه", url: "/" },
@@ -90,10 +111,16 @@ export default async function CalculatorPage({
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(appLd) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       <Suspense fallback={LOADING_FALLBACK}>
         <CalculatorEngine def={def} payload={payload} />
       </Suspense>
+      <ToolRelatedContent
+        recipes={relatedContent.recipes}
+        articles={relatedContent.articles}
+        playlists={relatedContent.playlists}
+      />
     </>
   );
 }

@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: ui.title_fa ?? "حساب من",
     description,
     alternates: { canonical: "/me" },
-    robots: { index: false, follow: false },
+    robots: { index: false, follow: true },
   };
 }
 

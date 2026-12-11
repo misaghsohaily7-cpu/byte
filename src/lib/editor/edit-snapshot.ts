@@ -27,6 +27,7 @@ export interface FamilyEditorState {
   verticalId: string;
   category: string;
   selectedTags: ReadonlySet<string>;
+  relatedToolIds?: string[];
   metaTitleFa: string;
   metaTitleEn: string;
   metaDescriptionFa: string;
@@ -72,6 +73,7 @@ export function buildEditSnapshot(s: FamilyEditorState): string {
     secondaryVerticalIds: s.secondaryVerticalIds ?? [],
     category: s.category,
     tags: [...s.selectedTags],
+    relatedToolIds: s.relatedToolIds ?? [],
     metaTitleFa: s.metaTitleFa,
     metaTitleEn: s.metaTitleEn,
     metaDescriptionFa: s.metaDescriptionFa,

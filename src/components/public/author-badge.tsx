@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { PublicAuthor } from "@/data/types";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { memberProfileHref } from "@/lib/username";
 
 /**
  * AUTHOR.BAT (C1) — attribution badge under article/recipe titles.
- * Retro-terminal: 2px ink border, mono meta, pixel-art avatar frame.
+ * Retro-terminal: 2px border, mono meta, Neobrutalist avatar frame.
  * Server component (no hooks) — renders identically in SSR and RSC.
  * Bilingual-safe: layout follows the page's dir; text flows inline.
  */
@@ -17,22 +18,12 @@ export function AuthorBadge({ author }: { author: PublicAuthor }) {
       href={href}
       className="group mt-4 inline-flex items-center gap-3 surface-raised-sm px-3 py-2 transition-colors hover:bg-surface-dim"
     >
-      {author.avatar ? (
-        <img
-          src={author.avatar}
-          alt={author.name}
-          width={40}
-          height={40}
-          className="h-10 w-10 shrink-0 rounded-full border-2 border-ink object-cover"
-        />
-      ) : (
-        <span
-          aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-cream font-display text-lg font-bold text-ink"
-        >
+      <Avatar className="size-10 shrink-0">
+        {author.avatar ? <AvatarImage src={author.avatar} alt={author.name} /> : null}
+        <AvatarFallback className="bg-cream font-display text-lg font-bold text-ink">
           {author.name.slice(0, 1).toUpperCase()}
-        </span>
-      )}
+        </AvatarFallback>
+      </Avatar>
       <span className="flex min-w-0 flex-col">
         <span className="font-mono text-[9px] font-bold uppercase tracking-[0.25em] text-ink-soft">
           WRITTEN BY

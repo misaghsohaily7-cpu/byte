@@ -24,13 +24,15 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe("D3 — dashboard stat de-duplication", () => {
-  const src = read("src/app/admin/(panel)/page.tsx");
-  it("1. RECIPES is a stat card exactly once; the duplicate row is gone", () => {
-    expect((src.match(/label="RECIPES"/g) ?? []).length).toBe(1);
-    expect(src).not.toContain('aria-label="Content statistics"');
-    expect(src).not.toContain('label="Recipes"');
-    // the USERS/TAGS card survives (moved into the top strip)
-    expect(src).toContain("USERS / TAGS");
+  const pageSrc = read("src/app/admin/(panel)/page.tsx");
+  const clientSrc = read("src/components/admin/admin-dashboard-client.tsx");
+  it("1. Recipes is a stat card exactly once; the duplicate row is gone", () => {
+    expect(pageSrc).toContain("<AdminDashboardClient");
+    expect((clientSrc.match(/text\("دستورپخت‌ها",\s*"Recipes"\)/g) ?? []).length).toBe(1);
+    expect(clientSrc).not.toContain('aria-label="Content statistics"');
+    expect(clientSrc).not.toContain('label="Recipes"');
+    // the Users / Tags card survives (moved into the top strip)
+    expect(clientSrc).toContain('text("کاربران / برچسب‌ها", "Users / Tags")');
   });
 });
 

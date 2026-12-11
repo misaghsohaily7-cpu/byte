@@ -26,13 +26,14 @@ export async function resolveAccount(): Promise<AccountView | null> {
   const userId = session?.user?.id;
   if (!userId) return null;
 
-  const live = await getLiveUser(userId); // soft-disabled users read as null
+  const [live, partner] = await Promise.all([
+    getLiveUser(userId), // soft-disabled users read as null
+    db.partner.findFirst({
+      where: { userId },
+      select: { status: true },
+    }),
+  ]);
   if (!live || !sessionVersionMatches(session?.user?.sver, live)) return null;
-
-  const partner = await db.partner.findFirst({
-    where: { userId },
-    select: { status: true },
-  });
 
   return {
     role: (ROLES.has(live.role) ? live.role : "user") as AccountRole,

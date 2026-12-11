@@ -4,7 +4,9 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Check, MailCheck, RefreshCw } from "lucide-react";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/context/language-context";
 
@@ -91,22 +93,22 @@ function VerifyForm() {
     finally { setBusy(false); }
   }
 
-  return <main dir={dir} className="mx-auto flex min-h-[65vh] w-full max-w-lg flex-1 items-center px-4 py-14">
-    <section className="w-full border-2 border-ink bg-surface p-6 shadow-hard sm:p-8">
-      <div className="mb-5 flex items-center gap-3"><MailCheck className="h-6 w-6 text-brand" aria-hidden /><p dir="ltr" className="font-mono text-xs font-bold tracking-[.18em] text-ink-soft">BYTE.ID · EMAIL</p></div>
+  return <div dir={dir} className="mx-auto flex min-h-[65vh] w-full max-w-lg flex-1 items-center px-4 py-14">
+    <Card className="w-full gap-0 p-6 sm:p-8">
+      <div className="mb-5 flex items-center gap-3"><MailCheck className="h-6 w-6 text-brand-deep" aria-hidden /><p dir="ltr" className="font-mono text-xs font-bold tracking-[.18em] text-ink-soft">BYTE.ID · EMAIL</p></div>
       <h1 className="font-display text-2xl font-bold">{copy.title}</h1>
       <p className="mt-3 leading-7 text-ink-soft">{done ? copy.done : copy.intro}</p>
-      {error && <p role="alert" className="mt-4 border-2 border-brand bg-brand/10 p-3 text-sm">{copy[error]}</p>}
-      {done ? <RetroButton asChild tone="primary" className="mt-6"><Link href="/login"><Check className="me-2 h-4 w-4" aria-hidden />{copy.login}</Link></RetroButton> : token ? <RetroButton type="button" onClick={verify} disabled={busy} tone="primary" className="mt-6">{busy ? copy.verifying : copy.verify}</RetroButton> : <>
+      {error && <Alert variant="destructive" role="alert" className="mt-4"><AlertDescription>{copy[error]}</AlertDescription></Alert>}
+      {done ? <Button asChild className="mt-6"><Link href="/login"><Check className="h-4 w-4" aria-hidden />{copy.login}</Link></Button> : token ? <Button type="button" onClick={verify} disabled={busy} className="mt-6">{busy ? copy.verifying : copy.verify}</Button> : <>
         <p className="mt-4 text-sm leading-6 text-ink-soft">{copy.missing}</p>
         <form onSubmit={resend} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start">
-          <Input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setSent(false); setError(null); }} aria-label={isFa ? "ایمیل" : "Email"} className="min-w-0 border-2 border-ink bg-cream" />
-          <RetroButton type="submit" disabled={busy || sent} tone="secondary" className="shrink-0">{busy ? copy.sending : <><RefreshCw className="me-2 h-4 w-4" aria-hidden />{copy.resend}</>}</RetroButton>
+          <Input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setSent(false); setError(null); }} aria-label={isFa ? "ایمیل" : "Email"} className="min-w-0" />
+          <Button type="submit" disabled={busy || sent} variant="outline" className="shrink-0">{busy ? copy.sending : <><RefreshCw className="h-4 w-4" aria-hidden />{copy.resend}</>}</Button>
         </form>
-        {sent && <p role="status" aria-live="polite" className="mt-3 border-s-2 border-leaf-deep ps-3 text-sm leading-6 text-ink-soft">{copy.sent}</p>}
+        {sent && <Alert variant="success" role="status" aria-live="polite" className="mt-3"><AlertDescription>{copy.sent}</AlertDescription></Alert>}
       </>}
-    </section>
-  </main>;
+    </Card>
+  </div>;
 }
 
 export function VerifyEmailForm() {

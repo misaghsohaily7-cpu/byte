@@ -12,6 +12,9 @@ import {
   type WizardState,
 } from "@/lib/creator-wizard";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Surface } from "@/components/ui/surface";
 
 type SearchIngredient = { id: string; nameFa: string; nameEn: string; verticals: string[] };
 
@@ -49,13 +52,13 @@ export function StepIngredients({
           Search for an ingredient
         </p>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="flour, sugar, آرد…"
             aria-label="Search ingredients"
-            className="h-12 border-2 border-ink bg-cream pl-9 text-base shadow-hard-sm"
+            className="h-12 bg-cream ps-9 text-base shadow-hard-sm"
           />
         </div>
 
@@ -88,49 +91,55 @@ export function StepIngredients({
           Your ingredients ({state.ingredients.length})
         </p>
         {state.ingredients.length === 0 ? (
-          <p className="border-2 border-dashed border-line bg-surface-dim p-4 text-center font-mono text-xs text-ink-soft">
+          <Surface variant="dashed" className="p-4 text-center font-mono text-xs text-ink-soft">
             Add at least 2 ingredients.
-          </p>
+          </Surface>
         ) : (
           <ul className="space-y-2">
             {state.ingredients.map((ing, i) => {
               const info = byId.get(ing.ingredientId);
               return (
-                <li
+                <Surface
                   key={`${ing.ingredientId}-${i}`}
-                  className="flex flex-wrap items-center gap-2 surface-raised-sm p-2"
+                  variant="raised-sm"
+                  asChild
+                  className="flex flex-wrap items-center gap-2 p-2"
                 >
+                <li>
                   <span dir="rtl" className="min-w-0 flex-1 truncate text-sm font-semibold">
                     {info?.nameFa ?? info?.nameEn ?? ing.ingredientId}
                   </span>
                   <Input
                     inputMode="decimal"
+                    data-number-locale="latin"
                     aria-label={`amount for ${info?.nameEn ?? ing.ingredientId}`}
                     value={String(ing.amount)}
                     onChange={(e) =>
                       setState((s) => updateIngredient(s, i, { amount: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 }))
                     }
-                    className="h-11 w-20 border-2 border-ink bg-cream text-right font-mono text-sm"
+                    className="h-11 w-20 text-right font-mono text-sm"
                   />
-                  <select
+                  <NativeSelect
                     aria-label={`unit for ${info?.nameEn ?? ing.ingredientId}`}
                     value={ing.unit}
                     onChange={(e) => setState((s) => updateIngredient(s, i, { unit: e.target.value }))}
-                    className="h-11 border-2 border-ink bg-cream px-2 font-mono text-sm"
+                    className="h-11 w-auto px-2 font-mono text-sm"
                   >
                     {WIZARD_UNITS.map((u) => (
                       <option key={u} value={u}>{u}</option>
                     ))}
-                  </select>
-                  <button
+                  </NativeSelect>
+                  <Button
                     type="button"
+                    size="icon"
+                    variant="destructive"
                     aria-label={`remove ${info?.nameEn ?? ing.ingredientId}`}
                     onClick={() => setState((s) => removeIngredient(s, i))}
-                    className="pressable-sm flex h-11 w-11 shrink-0 items-center justify-center border-2 border-ink bg-cream text-brand-deep transition-colors hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     <X className="h-4 w-4" aria-hidden />
-                  </button>
+                  </Button>
                 </li>
+                </Surface>
               );
             })}
           </ul>

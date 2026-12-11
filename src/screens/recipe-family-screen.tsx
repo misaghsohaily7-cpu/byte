@@ -9,30 +9,46 @@
  */
 
 import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CookingPot, ExternalLink, Eye, Heart, Utensils, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, Coffee, CookingPot, ExternalLink, Eye, GlassWater, Heart, ListVideo, Utensils, Wheat, Wrench, Youtube } from "lucide-react";
+import { safeExternalUrl } from "@/lib/safe-external-url";
 import { setLiveTabTitle } from "@/components/system/tab-title";
+import { logContentRead } from "@/lib/kitchen-activity";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites } from "@/context/favorites-context";
 import { UI, formulaHydration, formulaTotalG, useContent } from "@/data/client";
 import type { Formula, Ingredient } from "@/data/types";
+import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 import { UNITS, isUnitKey } from "@/lib/units";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { formatCount, showViewCount } from "@/lib/creator-format";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { SpecBadge } from "@/components/retro/spec-badge";
-import { RecipeRichContent } from "@/components/retro/recipe-rich-content";
-import { RecipeRelatedSections } from "@/components/recipe/recipe-related-sections";
 import { TagChip } from "@/components/retro/tag-chip";
+import { VariationFibonacciGallery } from "@/components/recipe/variation-fibonacci-gallery";
+import { RecipeSocialBar } from "@/components/recipe/recipe-social-bar";
+
+const RecipeRichContent = dynamic(() =>
+  import("@/components/retro/recipe-rich-content").then((m) => m.RecipeRichContent),
+);
+const RecipeRelatedSections = dynamic(() =>
+  import("@/components/recipe/recipe-related-sections").then((m) => m.RecipeRelatedSections),
+);
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { AccessPaywall } from "@/components/club/access-paywall";
-import { defaultGuidedMode, guidedModeHref, guidedModeLabel } from "@/lib/cook/guided-mode";
+import { guidedModeHref, guidedModeLabel, resolveRecipeGuidedMode, type GuidedMode } from "@/lib/cook/guided-mode";
 import { FamilyNutritionCard, VariationCalorieBadge } from "@/components/recipe/recipe-nutrition";
 import type { RecipeFamilyNutrition } from "@/lib/recipe-nutrition";
 import { averageRecipeDurationLabel, formatRecipeDifficultyRange } from "@/lib/recipe-family-summary";
@@ -41,13 +57,20 @@ import { effectiveServings } from "@/lib/recipe-portions";
 import { formulaWeightGrams } from "@/lib/recipe-measures";
 import { pixelBurst } from "@/lib/motion";
 
+function GuidedModeIcon({ mode }: { mode: GuidedMode }) {
+  if (mode === "bake") return <Wheat className="h-4 w-4" aria-hidden />;
+  if (mode === "brew") return <Coffee className="h-4 w-4" aria-hidden />;
+  if (mode === "mix") return <GlassWater className="h-4 w-4" aria-hidden />;
+  return <CookingPot className="h-4 w-4" aria-hidden />;
+}
+
 /** one mono row of the variation formula card */
 function SpecRow({ label, value, valueDir = "ltr" }: { label: string; value: string; valueDir?: "rtl" | "ltr" }) {
   const { isFa } = useLanguage();
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-line py-1.5 last:border-b-0">
-      <span className={cn("min-w-0 text-ink-soft", isFa ? "text-xs" : "font-mono text-[10px] uppercase tracking-widest")}>{label}</span>
-      <span dir={valueDir} className={cn("min-w-0 break-words text-xs font-bold text-ink", isFa ? "" : "font-mono")}>
+    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-dashed border-line py-1.5 last:border-b-0">
+      <span className={cn("min-w-0 break-words text-ink-soft", isFa ? "text-xs" : "font-mono text-[10px] uppercase tracking-widest")}>{label}</span>
+      <span dir={valueDir} className={cn("min-w-0 max-w-full break-words text-end text-xs font-bold text-ink", isFa ? "" : "font-mono")}>
         {value}
       </span>
     </div>
@@ -76,12 +99,20 @@ export function RecipeFamilyScreen({
   slug,
   computedNutrition,
   viewCount,
+  memberPlaylists = [],
+  initialCookCount = 0,
+  initialRatingAverage = 0,
+  initialRatingCount = 0,
 }: {
   slug: string;
   /** Per-serving range across variations, plus each accessible variation. */
   computedNutrition?: RecipeFamilyNutrition;
   /** I4 — influencer-authored view count (absent/0 ⇒ nothing rendered) */
   viewCount?: number | null;
+  memberPlaylists?: PublicPlaylistSummary[];
+  initialCookCount?: number;
+  initialRatingAverage?: number;
+  initialRatingCount?: number;
 }) {
   const { formulaSalt, getIngredient, getRecipeBySlug, getVertical } = useContent();
   const { t, isFa } = useLanguage();
@@ -103,6 +134,14 @@ export function RecipeFamilyScreen({
   useEffect(() => {
     const r = getRecipeBySlug(slug);
     setLiveTabTitle(r ? { fa: r.title_fa, en: r.title_en } : null);
+    if (r) {
+      logContentRead({
+        kind: "recipe",
+        slug: r.slug,
+        titleFa: r.title_fa,
+        titleEn: r.title_en,
+      });
+    }
     return () => setLiveTabTitle(null);
   }, [slug, getRecipeBySlug]);
 
@@ -114,9 +153,9 @@ export function RecipeFamilyScreen({
         <PixelCrumb size={120} />
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_RECIPE</p>
-        <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+        <Button asChild className="mt-8 text-xs">
           <Link href="/recipes">{t(ui, "back_all")}</Link>
-        </RetroButton>
+        </Button>
       </div>
     );
   }
@@ -127,6 +166,7 @@ export function RecipeFamilyScreen({
     : (recipe.story_en.length ? recipe.story_en : recipe.story_fa);
   const averageTime = averageRecipeDurationLabel(recipe, isFa);
   const difficultyRange = formatRecipeDifficultyRange(recipe, (level) => t(difficulty, level));
+  const primaryVariation = recipe.variations.find((v) => !v.content_locked) ?? recipe.variations[0];
 
   function onSave(anchor: HTMLElement) {
     if (!saved) void pixelBurst(anchor);
@@ -144,24 +184,23 @@ export function RecipeFamilyScreen({
       />
 
       {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 md:py-14">
-          <div>
-            
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+      <section className="border-b-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_5%,var(--color-cream))]">
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-10 md:py-11">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge className={cn("gap-1.5", color.chip)}>
+                {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
+              </Badge>
               <span
                 className={cn(
-                  "inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
-                  color.chip,
+                  "text-ink-soft",
+                  isFa ? "font-body text-xs font-medium" : "font-mono text-[10px] uppercase tracking-widest",
                 )}
               >
-                {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                 {recipe.category}
               </span>
             </div>
-            <h1 className="mt-3 font-display text-4xl font-bold leading-tight sm:text-5xl">
+            <h1 className="mt-3 break-words [overflow-wrap:anywhere] font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.6rem]">
               {isFa ? recipe.title_fa : recipe.title_en}
             </h1>
 
@@ -171,22 +210,37 @@ export function RecipeFamilyScreen({
                 <Eye className="h-3.5 w-3.5" aria-hidden /> {formatCount(viewCount)} views
               </p>
             )}
-            <p className="body-fa mt-4 max-w-[60ch] text-start text-ink-soft">
-              {isFa ? recipe.description_fa : recipe.description_en}
-            </p>
+            {(isFa ? recipe.description_fa : recipe.description_en) && (
+              <div className="mt-4 max-w-[58ch] border-s-2 border-[var(--vertical-primary)]/45 ps-3.5">
+                <p className="body-fa text-start text-sm leading-7 text-ink-soft">
+                  {isFa ? recipe.description_fa : recipe.description_en}
+                </p>
+              </div>
+            )}
 
-            <div className="mt-6 flex flex-wrap gap-2">
+            <div className="mt-5 flex flex-wrap gap-2">
               <SpecBadge label={isFa ? "میانگین زمان" : "AVG. TIME"} value={averageTime} />
               <SpecBadge label={isFa ? "درجهٔ سختی" : t(home, "difficulty_label")} value={difficultyRange} />
               <SpecBadge
                 label={t(home, "variations_label")}
-                value={String(recipe.variations.length).padStart(2, "0")}
+                value={isFa ? toPersianDigits(String(recipe.variations.length)) : String(recipe.variations.length).padStart(2, "0")}
               />
             </div>
 
-            {/* UI5 — computed calories (server-computed; present in SSR HTML) */}
-            {(recipe.secondary_verticals ?? []).map((id) => <Link key={id} href={verticalPageHref(id)} className="mt-3 inline-flex min-h-11 items-center border-2 border-line px-3 py-2 text-sm me-2">{isFa ? "مرتبط با: " : "Also in: "}{getVertical(id) ? (isFa ? getVertical(id)!.name_fa : getVertical(id)!.name_en) : id}</Link>)}
-            {!recipe.content_locked && computedNutrition && <FamilyNutritionCard summary={computedNutrition.summary} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} />}
+            {(recipe.secondary_verticals ?? []).length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {(recipe.secondary_verticals ?? []).map((id) => (
+                  <Link
+                    key={id}
+                    href={verticalPageHref(id)}
+                    className="inline-flex min-h-10 items-center rounded-base border border-line bg-secondary-background px-3 py-1.5 text-xs font-semibold hover:border-border"
+                  >
+                    {isFa ? "مرتبط با: " : "Also in: "}
+                    {getVertical(id) ? (isFa ? getVertical(id)!.name_fa : getVertical(id)!.name_en) : id}
+                  </Link>
+                ))}
+              </div>
+            )}
 
             {/* tag chips → /tags/:slug aggregate pages */}
             {recipe.tags.length > 0 && (
@@ -197,51 +251,111 @@ export function RecipeFamilyScreen({
               </div>
             )}
 
-            <div className="mt-7 flex flex-wrap items-center gap-4">
-              <RetroButton
-                tone={saved ? "mustard" : "secondary"}
+            {memberPlaylists.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {memberPlaylists.map((pl) => (
+                  <Link
+                    key={pl.id}
+                    href={`/playlists/${pl.slug}`}
+                    className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-base border border-border bg-mustard/20 px-2.5 py-1 text-xs font-semibold text-ink break-words transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                  >
+                    <ListVideo className="size-3.5 text-brand-deep" aria-hidden />
+                    {isFa ? `عضو مجموعهٔ: ${pl.titleFa}` : `In collection: ${pl.titleEn}`}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              {!recipe.content_locked && primaryVariation && !primaryVariation.content_locked && (() => {
+                const primaryMode = resolveRecipeGuidedMode(recipe, primaryVariation);
+                return (
+                  <Button asChild className="text-xs">
+                    <Link href={guidedModeHref(recipe.slug, primaryVariation.slug, primaryMode)}>
+                      <GuidedModeIcon mode={primaryMode} />
+                      {guidedModeLabel(primaryMode, isFa)}
+                    </Link>
+                  </Button>
+                );
+              })()}
+              {recipe.variations.length > 0 && primaryVariation && (
+                <Button asChild variant="outline" className="text-xs">
+                  <Link href={recipe.variations.length === 1 ? `/recipes/${recipe.slug}/${primaryVariation.slug}` : "#variations"}>
+                    {t(ui, recipe.variations.length === 1 ? "see_variation" : "jump_variations")}
+                    <Arrow className="h-3.5 w-3.5" aria-hidden />
+                  </Link>
+                </Button>
+              )}
+              <Button
+                variant={saved ? "mustard" : "outline"}
                 onClick={(event) => onSave(event.currentTarget)}
                 aria-pressed={saved}
                 aria-label={t(ui, "save_aria")}
-                className="font-mono text-xs"
+                className="text-xs"
               >
                 <Heart className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
                 {saved ? t(ui, "saved") : t(ui, "save")}
-              </RetroButton>
+              </Button>
             </div>
+            {!recipe.content_locked && primaryVariation && (
+              <RecipeSocialBar
+                recipeSlug={recipe.slug}
+                variationSlug={primaryVariation.slug}
+                titleFa={recipe.title_fa}
+                titleEn={recipe.title_en}
+                variationFa={primaryVariation.name_fa}
+                variationEn={primaryVariation.name_en}
+                vertical={recipe.vertical}
+                initialCookCount={initialCookCount}
+                initialRatingAverage={initialRatingAverage}
+                initialRatingCount={initialRatingCount}
+              />
+            )}
           </div>
 
-          {/* D1 — placeholder/"Z" logo never renders publicly: tinted panel */}
-          {isPlaceholderImage(recipe.image) ? (
-            <div
-              {...color.data}
-              className="flex aspect-[4/3] w-full items-center justify-center border-2 border-ink bg-[var(--vertical-muted)] shadow-hard-lg"
-            >
-              <Utensils aria-hidden className="h-16 w-16 text-[var(--vertical-primary)]" />
-            </div>
-          ) : (
-            <ImageFrame
-              src={recipe.image}
-              alt={isFa ? recipe.title_fa : recipe.title_en}
-              aspect="aspect-[4/3]"
-              className="shadow-hard-lg hover-lift-lg"
-            />
-          )}
+          {/* D1 — placeholder/"Z" logo never renders publicly; show Fibonacci mosaic when multiple variations exist */}
+          <div {...color.data} className="min-w-0">
+            {recipe.variations.length > 1 ? (
+              <VariationFibonacciGallery recipe={recipe} isFa={isFa} priority />
+            ) : isPlaceholderImage(recipe.image) ? (
+              <div className="flex aspect-[4/3] w-full items-center justify-center rounded-base border-2 border-border bg-[var(--vertical-muted)] shadow-hard-lg">
+                <Utensils aria-hidden className="h-16 w-16 text-[var(--vertical-primary)]" />
+              </div>
+            ) : (
+              <ImageFrame
+                src={recipe.image}
+                alt={isFa ? recipe.title_fa : recipe.title_en}
+                aspect="aspect-[4/3]"
+                sizes="(max-width: 768px) 100vw, 50vw"
+                priority
+                className="shadow-hard-lg hover-lift-lg"
+              />
+            )}
+            {/* UI5 — computed calories (server-computed; compact minimal strip under hero photo) */}
+            {!recipe.content_locked && computedNutrition && (
+              <FamilyNutritionCard
+                summary={computedNutrition.summary}
+                lang={isFa ? "fa" : "en"}
+                verticalColor={vertical?.color ?? "mustard"}
+              />
+            )}
+          </div>
         </div>
       </section>
 
-      {recipe.content_locked && <section className="border-b-2 border-ink bg-cream px-4 py-10 sm:px-6">
-        <AccessPaywall level={recipe.access_level ?? "club"} isFa={isFa} />
+      {recipe.content_locked && <section className="border-b-2 border-border bg-cream px-4 py-10 sm:px-6">
+        <AccessPaywall
+          level={recipe.access_level ?? "club"}
+          isFa={isFa}
+          fromSlug={recipe.slug}
+          summary={recipe.locked_summary}
+        />
       </section>}
 
       {/* ---------------- variations ---------------- */}
-      <section aria-label={t(ui, "vars_title")} data-reveal className="border-b-2 border-ink bg-surface-dim">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.vars_kicker}
-          </p>
-          <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{t(ui, "vars_title")}</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <PageSection tone="dim" reveal ariaLabel={t(ui, "vars_title")}>
+          <SectionHeader kicker={ui.vars_kicker} title={t(ui, "vars_title")} />
+          <div id="variations" className="scroll-mt-24 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {recipe.variations.map((variation, index) => {
               const hydration = formulaHydration(variation.formula);
               const salt = formulaSalt(variation.formula);
@@ -252,7 +366,15 @@ export function RecipeFamilyScreen({
                   : variation.fermentation.type === "room"
                     ? t(ui, "ferment_room")
                     : variation.fermentation.type.toUpperCase();
-              const hasFermentationDetails = variation.fermentation.type !== "none" || variation.fermentation.time_h > 0 || variation.fermentation.temp_c > 0;
+              const hasFermentationDetails =
+                variation.fermentation.type !== "none" &&
+                Boolean(variation.fermentation.type?.trim()) &&
+                (variation.fermentation.time_h > 0 || variation.fermentation.temp_c > 0);
+              const openSteps = variation.steps.filter((s) => !s.locked);
+              const timedSteps = openSteps.filter(
+                (s) => (s.duration_seconds ?? 0) > 0 || (s.timer_min ?? 0) > 0,
+              ).length;
+              const hasVideo = Boolean(safeExternalUrl(variation.video_url));
               return (
                 <article
                   key={variation.slug}
@@ -265,14 +387,11 @@ export function RecipeFamilyScreen({
                     >
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    {hasFermentationDetails && <span
-                      className={cn(
-                        "border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest",
-                        variation.fermentation.type === "cold" ? "bg-leaf-deep text-surface" : "bg-mustard text-ink-on-accent",
-                      )}
+                    {hasFermentationDetails && <Badge
+                      variant={variation.fermentation.type === "cold" ? "solidLeaf" : "mustard"}
                     >
                       {fermentLabel}
-                    </span>}
+                    </Badge>}
                   </div>
                   <h3 className="mt-3 font-display text-xl font-bold leading-snug">
                     {isFa ? variation.name_fa : variation.name_en}
@@ -282,7 +401,7 @@ export function RecipeFamilyScreen({
                       UQM: mode-aware — bakers keeps the % summary, standard
                       shows the ingredient list with bilingual units, ratio
                       shows parts + the ratio label badge. */}
-                  {!variation.content_locked && showFormulaCalculator && <div className="mt-4 border-2 border-ink bg-cream px-3 py-2">
+                  {!variation.content_locked && showFormulaCalculator && <Surface variant="inset" className="mt-4 overflow-hidden px-3 py-2">
                     {variation.measure_mode === "standard" || variation.measure_mode === "ratio" ? (
                       <>
                         <SpecRow
@@ -300,23 +419,23 @@ export function RecipeFamilyScreen({
                               <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                                 {isFa ? "نسبت" : "RATIO"}
                               </span>
-                              <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
+                              <Badge variant="mustard" size="sm" dir={isFa ? "rtl" : "ltr"} className="font-bold">
                                 {variation.ratio_label}
-                              </span>
+                              </Badge>
                             </div>
                           )
                         )}
-                        <div className="mt-2 space-y-1">
+                        <div className="mt-2 space-y-1.5">
                           {variation.formula.items.map((item) => {
                             const ingredient = getIngredient(item.ingredient);
                             const sourceUnit = item.unit ?? (variation.measure_mode === "ratio" ? "part" : "g");
                             const amount = `${localizeDigits(String(item.bakers_pct), isFa ? "fa" : "en")} ${unitLabel(sourceUnit, isFa)}`;
                             return (
-                              <div key={item.ingredient} className="flex items-baseline justify-between gap-2">
-                                <span className="min-w-0 flex-1 truncate font-mono text-[11px]">
+                              <div key={item.ingredient} className="flex min-w-0 items-baseline justify-between gap-2">
+                                <span className={cn("min-w-0 flex-1 break-words [overflow-wrap:anywhere]", isFa ? "font-body text-xs" : "font-mono text-[11px]")}>
                                   {ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient}
                                 </span>
-                                <span dir="ltr" className="shrink-0 font-mono text-[11px] font-bold">
+                                <span dir="ltr" className="max-w-[45%] shrink-0 break-words text-end font-mono text-[11px] font-bold">
                                   {amount}
                                 </span>
                               </div>
@@ -342,25 +461,54 @@ export function RecipeFamilyScreen({
                         />
                       </>
                     )}
-                  </div>}
+                  </Surface>}
 
                   {!variation.content_locked && effectiveServings(variation, recipe) && <p className="mt-3 text-sm leading-6">{isFa ? `${effectiveServings(variation, recipe)!.toLocaleString("fa-IR")} سروینگ` : `${effectiveServings(variation, recipe)} servings`}</p>}
+                  {!variation.content_locked && (openSteps.length > 0 || hasVideo) && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                      {openSteps.length > 0 && (
+                        <Badge variant="outline" size="xs" dir={isFa ? "rtl" : "ltr"} className="gap-1">
+                          <Clock3 className="h-3 w-3 text-ink-soft" aria-hidden />
+                          <span>
+                            {localizeDigits(String(openSteps.length), isFa ? "fa" : "en")} {t(ui, "steps_unit")}
+                            {timedSteps > 0 ? ` · ${localizeDigits(String(timedSteps), isFa ? "fa" : "en")} ${t(ui, "timers_unit")}` : ""}
+                          </span>
+                        </Badge>
+                      )}
+                      {hasVideo && (
+                        <Badge variant="mustard" size="xs" dir={isFa ? "rtl" : "ltr"} className="gap-1">
+                          <Youtube className="h-3 w-3" aria-hidden />
+                          <span>{t(ui, "video_badge")}</span>
+                        </Badge>
+                      )}
+                    </div>
+                  )}
                   {!variation.content_locked && computedNutrition?.variations[variation.slug] && <div><VariationCalorieBadge summary={computedNutrition.variations[variation.slug]} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} /></div>}
                   {variation.content_locked && <p className="mt-4 text-sm leading-7 text-ink-soft">{isFa ? "محتوای کامل این روایت با عضویت باز می‌شود." : "Unlock the complete variation with a membership."}</p>}
                   <div className="mt-auto flex flex-col items-stretch gap-2 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
-                    <RetroButton asChild tone="primary" className="font-mono text-[11px]">
+                    <Button asChild size="sm" className="text-[11px]">
                       <Link href={`/recipes/${recipe.slug}/${variation.slug}`}>
                         {t(ui, "see_variation")}
                         <Arrow className="h-3.5 w-3.5" aria-hidden />
                       </Link>
-                    </RetroButton>
-                    {!variation.content_locked && <RetroButton asChild tone="secondary" className="font-mono text-[10px]">
-                      <Link href={guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))}>
-                        <CookingPot className="h-4 w-4" aria-hidden />
-                        {guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)}
-                      </Link>
-                    </RetroButton>}
-                    <span className="truncate font-mono text-[10px] text-ink-soft sm:ms-auto sm:max-w-[45%]" title={variation.source}>
+                    </Button>
+                    {!variation.content_locked && (() => {
+                      const cardMode = resolveRecipeGuidedMode(recipe, variation);
+                      return (
+                        <Button asChild variant="outline" size="sm" className="text-[10px]">
+                          <Link href={guidedModeHref(recipe.slug, variation.slug, cardMode)}>
+                            <GuidedModeIcon mode={cardMode} />
+                            {guidedModeLabel(cardMode, isFa)}
+                          </Link>
+                        </Button>
+                      );
+                    })()}
+                    <span
+                      dir="ltr"
+                      data-number-locale="latin"
+                      className="truncate font-mono text-[10px] text-ink-soft sm:ms-auto sm:max-w-[45%]"
+                      title={variation.source}
+                    >
                       {variation.source}
                     </span>
                   </div>
@@ -368,27 +516,29 @@ export function RecipeFamilyScreen({
               );
             })}
           </div>
-        </div>
-      </section>
+      </PageSection>
 
       {/* The concise description remains in the hero; the long editorial story
           is optional and visually secondary to the variation cards. */}
       {!recipe.content_locked && storyParagraphs.length > 0 && (
-        <section aria-label={t(ui, "story_title")} className="border-b-2 border-ink bg-surface">
+        <section aria-label={t(ui, "story_title")} className="border-b-2 border-border bg-surface">
           <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 md:py-8">
-            <details className="group border-2 border-line bg-cream px-4 py-3 sm:px-5">
-              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-4 font-display text-lg font-bold marker:hidden sm:text-xl">
-                <span>{t(ui, "story_title")}</span>
-                <span aria-hidden className="font-mono text-xs text-ink-soft transition-transform group-open:rotate-180">⌄</span>
-              </summary>
-              <div dir={isFa ? "rtl" : "ltr"} className="mt-4 max-w-[75ch] space-y-4 border-t-2 border-line pt-4">
-                {storyParagraphs.map((paragraph, i) => (
-                  <p key={i} className={cn("body-fa text-ink-soft", i === 0 && "body-fa-lg text-ink")}>
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-            </details>
+            <Accordion type="single" collapsible variant="surface">
+              <AccordionItem value="story">
+                <AccordionTrigger className="bg-cream font-display text-lg font-bold hover:bg-surface-dim sm:text-xl">
+                  <span>{t(ui, "story_title")}</span>
+                </AccordionTrigger>
+                <AccordionContent className="bg-cream p-0">
+                  <div dir={isFa ? "rtl" : "ltr"} className="max-w-[75ch] space-y-4 border-t-2 border-line px-4 py-4 sm:px-5">
+                    {storyParagraphs.map((paragraph, i) => (
+                      <p key={i} className={cn("body-fa text-ink-soft", i === 0 && "body-fa-lg text-ink")}>
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </div>
         </section>
       )}
@@ -404,30 +554,24 @@ export function RecipeFamilyScreen({
         recipe.care ||
         (recipe.schedule && recipe.schedule.length > 0) ||
         (recipe.faq && recipe.faq.length > 0)) && (
-        <section aria-label="rich content" className="border-b-2 border-ink bg-cream">
-          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            <RecipeRichContent recipe={recipe} />
-          </div>
-        </section>
+        <PageSection tone="cream" ariaLabel="rich content">
+          <RecipeRichContent recipe={recipe} />
+        </PageSection>
       )}
 
       {/* ---------------- equipment (PHASE 1.3) ---------------- */}
       {recipe.equipment && recipe.equipment.length > 0 && (
-        <section aria-label={isFa ? "تجهیزات لازم" : "Equipment"} className="border-b-2 border-ink bg-cream">
-          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            
-            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-              {isFa ? "تجهیزات لازم" : "Equipment"}
-            </h2>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <PageSection tone="cream" ariaLabel={isFa ? "تجهیزات لازم" : "Equipment"}>
+            <SectionHeader title={isFa ? "تجهیزات لازم" : "Equipment"} />
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {recipe.equipment.map((item, i) => {
                 const shell =
-                  "flex items-center gap-3 border-2 border-ink bg-surface p-3 shadow-hard-sm hover-lift";
+                  "flex items-center gap-3 surface-raised-sm p-3 hover-lift";
                 const body = (
                   <>
                     <span
                       aria-hidden
-                      className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-ink bg-surface-dim"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-surface-dim"
                     >
                       <Wrench className="h-4 w-4" />
                     </span>
@@ -456,44 +600,39 @@ export function RecipeFamilyScreen({
                 );
               })}
             </div>
-          </div>
-        </section>
+        </PageSection>
       )}
 
       {/* ---------------- pro tips (PHASE 1.3) ---------------- */}
       {recipe.tips && recipe.tips.length > 0 && (
-        <section aria-label={isFa ? "نکته‌های سرآشپز" : "Pro Tips"} className="border-b-2 border-ink bg-surface-dim">
-          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-            
-            <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-              {isFa ? "نکته‌های سرآشپز" : "Pro Tips"}
-            </h2>
-            <div className="mt-8 space-y-4">
+        <PageSection tone="dim" ariaLabel={isFa ? "نکته‌های سرآشپز" : "Pro Tips"}>
+            <SectionHeader title={isFa ? "نکته‌های سرآشپز" : "Pro Tips"} />
+            <div className="space-y-4">
               {recipe.tips.map((tip, i) => {
                 const text = isFa ? tip.text_fa || tip.text_en : tip.text_en || tip.text_fa;
                 if (!text) return null;
                 return tip.is_pro_tip ? (
-                  <div
+                  <Surface
                     key={`tip-${i}`}
-                    className="border-2 border-dashed border-ink bg-surface p-5"
+                    variant="dashed"
+                    className="p-5"
                   >
-                    <span className="inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent">
+                    <Badge variant="mustard" className="tracking-widest">
                       PRO TIP
-                    </span>
+                    </Badge>
                     <p className="mt-3 leading-8 text-ink">{text}</p>
-                  </div>
+                  </Surface>
                 ) : (
-                  <div key={`tip-${i}`} className="border-2 border-line bg-surface p-5">
+                  <Surface key={`tip-${i}`} variant="flat" className="border-line p-5">
                     <p className="leading-8 text-ink-soft">{text}</p>
-                  </div>
+                  </Surface>
                 );
               })}
             </div>
-          </div>
-        </section>
+        </PageSection>
       )}
 
-      <RecipeRelatedSections recipe={recipe} />
+      <RecipeRelatedSections recipe={recipe} memberPlaylists={memberPlaylists} />
     </div>
   );
 }

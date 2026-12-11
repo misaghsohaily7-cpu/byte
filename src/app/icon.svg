@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="1740 -140 960 960" role="img" aria-label="BYTE"><rect x="1740" y="-140" width="960" height="960" fill="#f6f0e1"/><path d="M1823 662V0H2275V78.5H2209.5V144H2007V265H2183.5V330.5H2118V396H2007V519H2144V584.5H2275V662Z" fill="#211a12"/><rect x="2390" y="259.5" width="65.5" height="65.5" fill="#c65d3e"/><rect x="2467.5" y="259.5" width="65.5" height="65.5" fill="#8bc34a"/><rect x="2545" y="259.5" width="65.5" height="65.5" fill="#f2b72e"/><rect x="2390" y="337" width="65.5" height="65.5" fill="#e8432d"/><rect x="2467.5" y="337" width="65.5" height="65.5" fill="#7a4a2b"/><rect x="2545" y="337" width="65.5" height="65.5" fill="#2d718f"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BYTE">
+  <title>BYTE — Digital Food Culture</title>
+  <rect x="16" y="16" width="480" height="480" rx="88" fill="#f6f0e1" stroke="#211a12" stroke-width="28"/>
+  <g transform="translate(74 100.5) scale(0.47)">
+    <path d="M0 662V0H298Q405 0 467.5 48.5Q530 97 530 189Q530 238 507.5 273.5Q485 309 425 328V333Q489 349 519.5 392Q550 435 550 497Q550 582 497.5 622Q445 662 339 662ZM184 519H296Q328 519 345 503Q362 487 362 456Q362 425 345 408.5Q328 392 296 392H184ZM184 269H280Q311 269 328.5 253Q346 237 346 206Q346 174 328.5 158.5Q311 143 280 143H184Z" fill="#211a12"/>
+  </g>
+  <rect x="284" y="96" width="56" height="46" fill="#f6f0e1"/>
+  <rect x="262" y="138" width="76" height="36" fill="#f6f0e1"/>
+  <rect x="292" y="370" width="48" height="46" fill="#f6f0e1"/>
+  <rect x="350" y="183" width="42" height="42" fill="#c65d3e"/>
+  <rect x="402" y="183" width="42" height="42" fill="#8bc34a"/>
+  <rect x="350" y="235" width="42" height="42" fill="#f2b72e"/>
+  <rect x="402" y="235" width="42" height="42" fill="#e8432d"/>
+  <rect x="350" y="287" width="42" height="42" fill="#7a4a2b"/>
+  <rect x="402" y="287" width="42" height="42" fill="#2d718f"/>
+</svg>

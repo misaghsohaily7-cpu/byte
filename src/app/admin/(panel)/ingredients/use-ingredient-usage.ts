@@ -26,20 +26,20 @@ export function useIngredientUsage(id: string | null): IngredientUsageState {
 
   useEffect(() => {
     if (!id) return;
-    let alive = true;
-    fetch(`/api/admin/ingredients/${encodeURIComponent(id)}/usage`)
+    const controller = new AbortController();
+    fetch(`/api/admin/ingredients/${encodeURIComponent(id)}/usage`, { signal: controller.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         return (await res.json()) as { usage?: IngredientUsageItem[] };
       })
       .then((data) => {
-        if (alive) setLoaded({ id, items: data.usage ?? [], error: false });
+        if (!controller.signal.aborted) setLoaded({ id, items: data.usage ?? [], error: false });
       })
       .catch(() => {
-        if (alive) setLoaded({ id, items: [], error: true });
+        if (!controller.signal.aborted) setLoaded({ id, items: [], error: true });
       });
     return () => {
-      alive = false;
+      controller.abort();
     };
   }, [id]);
 

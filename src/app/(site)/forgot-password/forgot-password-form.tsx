@@ -91,13 +91,13 @@ export function ForgotPasswordForm() {
     }
   }
 
-  const inputCls = "h-10 border-2 border-ink bg-cream text-sm";
+  const inputCls = "bg-cream text-sm";
 
   return (
     <div
       dir={dir}
       lang={isFa ? "fa" : "en"}
-      className="flex min-h-screen items-center justify-center bg-cream p-4 [font-family:var(--font-vazir),sans-serif]"
+      className="flex min-h-screen items-center justify-center bg-cream p-4"
     >
       <div className="w-full max-w-sm">
         <div className="mb-4 flex items-center gap-2">
@@ -108,14 +108,14 @@ export function ForgotPasswordForm() {
         </div>
 
         {done ? (
-          <div className="space-y-3 border-2 border-leaf-deep bg-surface p-6 shadow-hard" role="status">
-            <h1 className="font-mono text-sm font-bold uppercase tracking-widest text-leaf-deep" dir="ltr">
+          <div className="space-y-3 rounded-base border-2 border-leaf-deep bg-surface p-6 shadow-hard" role="status">
+            <h1 className="font-mono text-sm font-bold uppercase tracking-widest text-leaf-deep" dir={isFa ? "rtl" : "ltr"}>
               {copy.successTitle}
             </h1>
             <p className="text-sm leading-7 text-ink">{copy.success}</p>
             <Link
               href="/login"
-              className="inline-block border-2 border-ink bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+              className="inline-block rounded-base border-2 border-border bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
             >
               {copy.back}
             </Link>
@@ -148,7 +148,7 @@ export function ForgotPasswordForm() {
             <Button
               type="submit"
               disabled={busy}
-              className="h-11 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="h-11 w-full bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface hover:bg-brand-deep"
             >
               {busy ? (
                 <span className="inline-flex items-center gap-2" role="status" aria-live="polite">

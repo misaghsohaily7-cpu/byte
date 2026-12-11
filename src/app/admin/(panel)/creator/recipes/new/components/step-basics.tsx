@@ -1,8 +1,11 @@
 "use client";
 
+import { Camera } from "lucide-react";
 import { PickMediaButton } from "@/components/admin/media-picker";
 import { SecondaryVerticalPicker } from "@/components/recipe/secondary-vertical-picker";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { WizardState } from "@/lib/creator-wizard";
 
@@ -31,19 +34,21 @@ export function StepBasics({
             <img
               src={basics.photo}
               alt=""
-              className="h-56 w-full border-2 border-ink object-cover shadow-hard"
+              className="h-56 w-full rounded-base border-2 border-border object-cover shadow-shadow"
             />
-            <button
+            <Button
               type="button"
+              size="xs"
+              variant="neutral"
               onClick={() => onChange({ photo: null })}
-              className="absolute end-2 top-2 border-2 border-ink bg-cream px-2 py-1 font-mono text-[10px] font-bold uppercase"
+              className="absolute end-2 top-2"
             >
               remove
-            </button>
+            </Button>
           </div>
         ) : (
-          <div className="flex h-56 flex-col items-center justify-center gap-2 border-2 border-dashed border-ink bg-surface-dim text-center">
-            <span className="text-3xl" aria-hidden>📷</span>
+          <div className="flex h-56 flex-col items-center justify-center gap-2 rounded-base border-2 border-dashed border-border bg-surface-dim text-center">
+            <Camera className="size-8 text-ink-soft" aria-hidden />
             <span className="font-mono text-xs text-ink-soft">Click to add a photo</span>
             <PickMediaButton label="add photo" onPick={(url) => onChange({ photo: url })} />
           </div>
@@ -85,11 +90,11 @@ export function StepBasics({
         <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
           Category *
         </span>
-        <select
+        <NativeSelect
           value={basics.vertical}
           onChange={(e) => onChange({ vertical: e.target.value })}
           aria-label="Category"
-          className="h-12 w-full border-2 border-ink bg-cream px-3 font-mono text-sm"
+          className="h-12 w-full bg-cream px-3 font-mono text-sm"
         >
           <option value="">Pick a category…</option>
           {verticals.map((v) => (
@@ -97,7 +102,7 @@ export function StepBasics({
               {v.nameEn} — {v.nameFa}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </label>
 
       <label className="block space-y-1.5">

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { catalogSnapshot } from "@/data/catalog-snapshot";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildPublicSiteShellSnapshot } from "@/lib/site-content";
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { VerticalScreen } from "@/screens/vertical-screen";
 import { listPublicPlaylists } from "@/lib/repositories/playlists";
@@ -13,7 +13,7 @@ const SITE_URL = "https://byte.food";
 export const revalidate = 60;
 
 export async function generateStaticParams() {
-  const snapshot = await buildSiteSnapshot();
+  const snapshot = await buildPublicSiteShellSnapshot();
   return snapshot.verticals.map((vertical) => ({ slug: vertical.id }));
 }
 
@@ -23,18 +23,21 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const snapshot = await buildSiteSnapshot();
+  const snapshot = await buildPublicSiteShellSnapshot();
   const vertical = snapshot.verticals.find((item) => item.id === slug);
   if (!vertical) notFound();
 
   const title = `${vertical.name_fa} | ${vertical.name_en}`;
-  const description = vertical.subtitle_fa?.trim() || vertical.tagline_fa;
-  return {
+  const rawSub = vertical.subtitle_fa?.trim() || vertical.tagline_fa?.trim() || "";
+  const description =
+    rawSub.length >= 50
+      ? rawSub
+      : `${rawSub ? `${rawSub} — ` : ""}دستورهای پخت، یادداشت‌ها، ابزارها و محصولات تخصصی دنیای ${vertical.name_fa} در بایت.`;
+  return buildPageMetadata({
     title,
     description,
-    alternates: { canonical: verticalPageHref(vertical.id) },
-    openGraph: { title: `${title} | BYTE`, description, url: verticalPageHref(vertical.id), type: "website" },
-  };
+    canonical: verticalPageHref(vertical.id),
+  });
 }
 
 export default async function VerticalPage({
@@ -43,11 +46,11 @@ export default async function VerticalPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [snapshot, playlists] = await Promise.all([buildSiteSnapshot(), listPublicPlaylists("vertical", slug)]);
+  const [snapshot, playlists] = await Promise.all([buildPublicSiteShellSnapshot(), listPublicPlaylists("vertical", slug)]);
   const vertical = snapshot.verticals.find((item) => item.id === slug);
   if (!vertical) notFound();
 
-  const content = catalogSnapshot(snapshot);
+  const content = snapshot;
   const recipes = content.recipes.filter((recipe) => recipe.vertical === slug || recipe.secondary_verticals?.includes(slug));
   const articles = content.articles.filter((article) => article.vertical === slug);
   const products = content.products.filter((product) => product.published && product.vertical === slug);

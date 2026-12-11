@@ -12,7 +12,10 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ db: { user: { upsert: harness.upsert, create: harness.create, findUnique: harness.findUnique }, adminSession: { create: harness.adminSessionCreate } } }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: harness.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: harness.rateLimit,
+  rateLimitAsync: (...args: unknown[]) => Promise.resolve((harness.rateLimit as (...a: unknown[]) => boolean)(...args)),
+}));
 vi.mock("@/lib/repositories/google-accounts", () => ({
   resolveGoogleSignIn: harness.resolveGoogleSignIn,
   getGoogleIdentityUser: harness.getGoogleIdentityUser,

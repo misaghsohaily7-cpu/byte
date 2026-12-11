@@ -3,6 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 
 import {
   canAdvance,
@@ -105,22 +108,20 @@ export function WizardClient({
           reviewed by our team. You&apos;ll see it in your dashboard once it&apos;s approved.
         </p>
         <div className="flex flex-col gap-2">
-          <Link
-            href="/admin/creator/recipes"
-            className="flex min-h-[48px] items-center justify-center border-2 border-ink bg-brand px-5 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
-          >
-            View my recipes
-          </Link>
-          <button
+          <Button asChild variant="default" className="w-full">
+            <Link href="/admin/creator/recipes">View my recipes</Link>
+          </Button>
+          <Button
             type="button"
+            variant="outline"
+            className="w-full"
             onClick={() => {
               setState(EMPTY_WIZARD);
               setSubmitted(null);
             }}
-            className="flex min-h-[48px] items-center justify-center surface-raised-sm px-5 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim"
           >
             Add another recipe
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -131,16 +132,15 @@ export function WizardClient({
 
   return (
     <div className="mx-auto max-w-xl space-y-5" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Add a recipe</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          Step {step} of 4 · about 3 minutes
-        </p>
-      </div>
+      <AdminPageHeader
+        kicker="CREATOR.WIZARD"
+        title="Add a recipe"
+        subtitle={`Step ${step} of 4 · about 3 minutes`}
+      />
 
       <WizardProgress current={step} />
 
-      <div className="surface-raised p-4 sm:p-5">
+      <Surface variant="raised" className="p-4 sm:p-5">
         {step === 1 && (
           <StepBasics
             basics={state.basics}
@@ -153,42 +153,45 @@ export function WizardClient({
         )}
         {step === 3 && <StepSteps state={state} setState={setState} />}
         {step === 4 && <StepPreview state={state} verticalName={verticalName} />}
-      </div>
+      </Surface>
 
       {error && (
-        <p role="alert" className="border-2 border-brand bg-brand/10 p-2 font-mono text-xs text-brand-deep">
+        <p role="alert" className="rounded-base border-2 border-brand-deep bg-brand/10 p-2 font-mono text-xs text-brand-deep">
           {error}
         </p>
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
         {step > 1 && (
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => setState((s) => ({ ...s, currentStep: clampStep(s.currentStep - 1) }))}
-            className="flex min-h-[48px] items-center justify-center surface-raised-sm px-5 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim sm:w-40"
+            className="sm:w-40"
           >
             ← Back
-          </button>
+          </Button>
         )}
         {step < 4 ? (
-          <button
+          <Button
             type="button"
+            variant="ink"
             disabled={!ready}
             onClick={() => setState((s) => ({ ...s, currentStep: clampStep(s.currentStep + 1) }))}
-            className="flex min-h-[48px] flex-1 items-center justify-center border-2 border-ink bg-ink px-5 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft disabled:opacity-40"
+            className="flex-1"
           >
             Next →
-          </button>
+          </Button>
         ) : (
-          <button
+          <Button
             type="button"
+            variant="default"
             disabled={submitting || !ready}
             onClick={() => void submit()}
-            className="flex min-h-[48px] flex-1 items-center justify-center gap-2 border-2 border-ink bg-brand-deep px-5 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
+            className="flex-1"
           >
             {submitting ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "✨"} Submit for review
-          </button>
+          </Button>
         )}
       </div>
     </div>

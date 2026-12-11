@@ -22,6 +22,7 @@ vi.mock("@/lib/club-policy", () => ({
   createInitialClubPolicy: () => ({ marker: "legacy-defaults" }),
 }));
 
+import { membershipCodeFor } from "@/lib/account-identity";
 import { resolveViewer } from "./membership";
 
 describe("resolveViewer", () => {
@@ -55,6 +56,9 @@ describe("resolveViewer", () => {
     await expect(resolveViewer()).resolves.toEqual({
       userId: "u1",
       accessLevel: "club",
+      subscriptionId: "sub1",
+      membershipCode: membershipCodeFor({ subscriptionId: "sub1", accessLevel: "club" }),
+      expiresAt: null,
       entitlementSnapshot: snapshot,
       unlocked: true,
       via: "member",

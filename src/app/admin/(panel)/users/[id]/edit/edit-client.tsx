@@ -12,10 +12,19 @@ import { useRouter } from "next/navigation";
 import { Loader2, Plus, Save, Trash2 } from "lucide-react";
 import type { UserProfileRow } from "@/lib/repositories/users";
 import { useToast } from "@/hooks/use-toast";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Surface } from "@/components/ui/surface";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { normalizeHandleInput } from "@/lib/schemas/influencer";
 import { parseEditorialProfile, type EditorialProfile } from "@/lib/schemas/editorial-profile";
 
@@ -31,13 +40,13 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+    <div className="space-y-1.5">
+      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         {label}
       </span>
       {children}
       {hint && <span className="block font-mono text-[9px] text-ink-soft">{hint}</span>}
-    </label>
+    </div>
   );
 }
 
@@ -139,185 +148,198 @@ export function UserProfileEditClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-number-locale="latin">
       {/* ---- identity (read-only) ---- */}
-      <section className="surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          IDENTITY.SYS (read-only)
-        </p>
-        <p className="mt-2 font-mono text-xs">
-          <span dir="ltr">{profile.email}</span>
-          <span className="ms-3 border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase">
-            {profile.role}
-          </span>
-        </p>
-      </section>
+      <Surface variant="raised" asChild className="p-4">
+        <section>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            IDENTITY.SYS (read-only)
+          </p>
+          <p className="mt-2 flex items-center gap-2 font-mono text-xs">
+            <span dir="ltr">{profile.email}</span>
+            <Badge variant="muted" size="xs" className="font-mono uppercase">
+              {profile.role}
+            </Badge>
+          </p>
+        </section>
+      </Surface>
 
       {/* ---- public profile ---- */}
-      <section className="space-y-4 surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          AUTHOR.SYS
-        </p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Display name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} dir="rtl" required />
-          </Field>
-          <Field label="Title" hint="e.g. نویسنده ارشد / Senior Writer">
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
-          </Field>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Bio (FA)" hint="max 500 chars">
-            <Textarea value={bioFa} onChange={(e) => setBioFa(e.target.value)} dir="rtl" rows={4} />
-          </Field>
-          <Field label="Bio (EN)" hint="max 500 chars">
-            <Textarea value={bioEn} onChange={(e) => setBioEn(e.target.value)} dir="ltr" rows={4} />
-          </Field>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Avatar URL">
-            <Input value={avatar} onChange={(e) => setAvatar(e.target.value)} dir="ltr" placeholder="/uploads/…" className="font-mono" />
-          </Field>
-          <Field
-            label="Profile slug"
-            hint="public URL key → /writers/[slug] · empty = not an author"
-          >
-            <Input
-              value={slug}
-              onChange={(e) => setSlug(slugifyInput(e.target.value))}
-              dir="ltr"
-              placeholder="senior-writer"
-              className="font-mono"
-            />
-          </Field>
-        </div>
-        {slug && (
-          <p className="font-mono text-[10px] text-ink-soft">
-            public page: <span dir="ltr">/writers/{slug}</span>
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            AUTHOR.SYS
           </p>
-        )}
-      </section>
-
-      {/* ---- editorial resume ---- */}
-      <section className="space-y-4 surface-raised p-4">
-        <div>
-          <h2 className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">EDITORIAL RESUME · PUBLIC</h2>
-          <p className="mt-2 max-w-3xl text-xs leading-6 text-ink-soft">این اطلاعات در صفحهٔ عمومی نویسنده نمایش داده می‌شود. ایمیل، شماره تماس و اطلاعات خصوصی را اینجا وارد نکنید. رزومه فقط با داشتن نشانی عمومی نویسنده (slug) قابل مشاهده است.</p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Professional headline (FA)"><Input value={resume.headlineFa} onChange={(e) => setResume((v) => ({ ...v, headlineFa: e.target.value }))} dir="rtl" maxLength={140} /></Field>
-          <Field label="Professional headline (EN)"><Input value={resume.headlineEn} onChange={(e) => setResume((v) => ({ ...v, headlineEn: e.target.value }))} dir="ltr" maxLength={140} /></Field>
-          <Field label="Location (FA) · optional"><Input value={resume.locationFa} onChange={(e) => setResume((v) => ({ ...v, locationFa: e.target.value }))} dir="rtl" maxLength={80} /></Field>
-          <Field label="Location (EN) · optional"><Input value={resume.locationEn} onChange={(e) => setResume((v) => ({ ...v, locationEn: e.target.value }))} dir="ltr" maxLength={80} /></Field>
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Field label="Expertise (FA)" hint="یک تخصص در هر خط · حداکثر ۱۲ مورد"><Textarea value={resume.expertiseFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, expertiseFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="rtl" rows={4} /></Field>
-          <Field label="Expertise (EN)" hint="One item per line · max 12"><Textarea value={resume.expertiseEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, expertiseEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="ltr" rows={4} /></Field>
-          <Field label="Experience / career highlights (FA)" hint="یک مورد در هر خط · حداکثر ۱۲ مورد"><Textarea value={resume.experienceFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, experienceFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="rtl" rows={5} /></Field>
-          <Field label="Experience / career highlights (EN)" hint="One item per line · max 12"><Textarea value={resume.experienceEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, experienceEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="ltr" rows={5} /></Field>
-          <Field label="Education & certifications (FA)" hint="یک مدرک یا گواهی در هر خط · حداکثر ۱۰ مورد"><Textarea value={resume.educationFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, educationFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="rtl" rows={4} /></Field>
-          <Field label="Education & certifications (EN)" hint="One degree or certification per line · max 10"><Textarea value={resume.educationEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, educationEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="ltr" rows={4} /></Field>
-          <Field label="Languages (FA)" hint="یک زبان در هر خط · حداکثر ۱۰ مورد"><Textarea value={resume.languagesFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, languagesFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="rtl" rows={3} /></Field>
-          <Field label="Languages (EN)" hint="One language per line · max 10"><Textarea value={resume.languagesEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, languagesEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="ltr" rows={3} /></Field>
-        </div>
-        <div className="space-y-3 border-t-2 border-line pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h3 className="font-mono text-xs font-bold uppercase tracking-wider">Public links</h3><p className="mt-1 text-xs text-ink-soft">فقط نشانی امن HTTPS نمایش داده می‌شود؛ اطلاعات تماس خصوصی وارد نکنید.</p></div>
-            <Button type="button" variant="outline" onClick={() => setResume((v) => ({ ...v, socialLinks: [...v.socialLinks, { labelFa: "", labelEn: "", url: "" }].slice(0, 8) }))} disabled={resume.socialLinks.length >= 8} className="min-h-10 surface-raised-sm font-mono text-[10px] font-bold uppercase tracking-wider"><Plus className="me-2 h-4 w-4" aria-hidden /> Add link</Button>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Display name">
+              <Input value={name} onChange={(e) => setName(e.target.value)} dir="rtl" required />
+            </Field>
+            <Field label="Title" hint="e.g. نویسنده ارشد / Senior Writer">
+              <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+            </Field>
           </div>
-          <div className="space-y-2">
-            {resume.socialLinks.map((link, index) => (
-              <div key={index} className="grid gap-2 border-2 border-line p-3 sm:grid-cols-[1fr_1fr_minmax(180px,2fr)_auto] sm:items-end">
-                <Field label="Label (FA)"><Input value={link.labelFa} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, labelFa: e.target.value } : row) }))} dir="rtl" maxLength={40} /></Field>
-                <Field label="Label (EN)"><Input value={link.labelEn} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, labelEn: e.target.value } : row) }))} dir="ltr" maxLength={40} /></Field>
-                <Field label="HTTPS URL"><Input value={link.url} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, url: e.target.value } : row) }))} dir="ltr" placeholder="https://…" className="font-mono text-xs" /></Field>
-                <Button type="button" variant="outline" aria-label={"Remove link " + (index + 1)} onClick={() => setResume((v) => ({ ...v, socialLinks: v.socialLinks.filter((_, i) => i !== index) }))} className="h-10 w-10 border-2 border-ink p-0 text-brand-deep hover:bg-brand/10"><Trash2 className="h-4 w-4" aria-hidden /></Button>
-              </div>
-            ))}
-            {resume.socialLinks.length === 0 && <p className="border-2 border-dashed border-line px-3 py-4 text-xs text-ink-soft">No public links added.</p>}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Bio (FA)" hint="max 500 chars">
+              <Textarea value={bioFa} onChange={(e) => setBioFa(e.target.value)} dir="rtl" rows={4} />
+            </Field>
+            <Field label="Bio (EN)" hint="max 500 chars">
+              <Textarea value={bioEn} onChange={(e) => setBioEn(e.target.value)} dir="ltr" rows={4} />
+            </Field>
           </div>
-        </div>
-      </section>
-
-      {/* ---- influencer profile (I1) ---- */}
-      <section className="space-y-4 surface-raised p-4">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          CREATOR.SYS (influencer)
-        </p>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Instagram handle" hint="no @ · 1–30 of a–z 0–9 . _ · lowercase, unique">
-            <div className="flex items-center gap-1">
-              <span className="font-mono text-sm text-ink-soft">@</span>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Avatar URL">
+              <Input value={avatar} onChange={(e) => setAvatar(e.target.value)} dir="ltr" placeholder="/uploads/…" className="font-mono" />
+            </Field>
+            <Field
+              label="Profile slug"
+              hint="public URL key → /writers/[slug] · empty = not an author"
+            >
               <Input
-                value={handle}
-                onChange={(e) => setHandle(normalizeHandleInput(e.target.value))}
+                value={slug}
+                onChange={(e) => setSlug(slugifyInput(e.target.value))}
                 dir="ltr"
-                placeholder="chef_ali"
+                placeholder="senior-writer"
                 className="font-mono"
               />
-            </div>
-          </Field>
-          <Field label="Followers" hint="read-only — refreshed server-side only">
-            <Input
-              value={profile.instagramFollowers ?? "—"}
-              readOnly
-              disabled
-              dir="ltr"
-              className="font-mono"
-            />
-          </Field>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="Specialty" hint="the creator's main vertical">
-            <select
-              value={specialty}
-              onChange={(e) => setSpecialty(e.target.value)}
-              className="h-10 w-full border-2 border-ink bg-cream px-2 font-mono text-xs"
-            >
-              <option value="">— none —</option>
-              {verticals.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.id} · {v.nameEn}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <div className="flex items-end pb-1">
-            <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
-              <Switch checked={isVerified} onCheckedChange={setIsVerified} /> verified creator
-            </label>
+            </Field>
           </div>
-        </div>
-        {handle && (
-          <p className="font-mono text-[10px] text-ink-soft">
-            public page: <span dir="ltr">/creators/{handle}</span>
+          {slug && (
+            <p className="font-mono text-[10px] text-ink-soft">
+              public page: <span dir="ltr">/writers/{slug}</span>
+            </p>
+          )}
+        </section>
+      </Surface>
+
+      {/* ---- editorial resume ---- */}
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section>
+          <div>
+            <h2 className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">EDITORIAL RESUME · PUBLIC</h2>
+            <p className="mt-2 max-w-3xl text-xs leading-6 text-ink-soft">این اطلاعات در صفحهٔ عمومی نویسنده نمایش داده می‌شود. ایمیل، شماره تماس و اطلاعات خصوصی را اینجا وارد نکنید. رزومه فقط با داشتن نشانی عمومی نویسنده (slug) قابل مشاهده است.</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Professional headline (FA)"><Input value={resume.headlineFa} onChange={(e) => setResume((v) => ({ ...v, headlineFa: e.target.value }))} dir="rtl" maxLength={140} /></Field>
+            <Field label="Professional headline (EN)"><Input value={resume.headlineEn} onChange={(e) => setResume((v) => ({ ...v, headlineEn: e.target.value }))} dir="ltr" maxLength={140} /></Field>
+            <Field label="Location (FA) · optional"><Input value={resume.locationFa} onChange={(e) => setResume((v) => ({ ...v, locationFa: e.target.value }))} dir="rtl" maxLength={80} /></Field>
+            <Field label="Location (EN) · optional"><Input value={resume.locationEn} onChange={(e) => setResume((v) => ({ ...v, locationEn: e.target.value }))} dir="ltr" maxLength={80} /></Field>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <Field label="Expertise (FA)" hint="یک تخصص در هر خط · حداکثر ۱۲ مورد"><Textarea value={resume.expertiseFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, expertiseFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="rtl" rows={4} /></Field>
+            <Field label="Expertise (EN)" hint="One item per line · max 12"><Textarea value={resume.expertiseEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, expertiseEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="ltr" rows={4} /></Field>
+            <Field label="Experience / career highlights (FA)" hint="یک مورد در هر خط · حداکثر ۱۲ مورد"><Textarea value={resume.experienceFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, experienceFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="rtl" rows={5} /></Field>
+            <Field label="Experience / career highlights (EN)" hint="One item per line · max 12"><Textarea value={resume.experienceEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, experienceEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 12) }))} dir="ltr" rows={5} /></Field>
+            <Field label="Education & certifications (FA)" hint="یک مدرک یا گواهی در هر خط · حداکثر ۱۰ مورد"><Textarea value={resume.educationFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, educationFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="rtl" rows={4} /></Field>
+            <Field label="Education & certifications (EN)" hint="One degree or certification per line · max 10"><Textarea value={resume.educationEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, educationEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="ltr" rows={4} /></Field>
+            <Field label="Languages (FA)" hint="یک زبان در هر خط · حداکثر ۱۰ مورد"><Textarea value={resume.languagesFa.join("\n")} onChange={(e) => setResume((v) => ({ ...v, languagesFa: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="rtl" rows={3} /></Field>
+            <Field label="Languages (EN)" hint="One language per line · max 10"><Textarea value={resume.languagesEn.join("\n")} onChange={(e) => setResume((v) => ({ ...v, languagesEn: e.target.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 10) }))} dir="ltr" rows={3} /></Field>
+          </div>
+          <div className="space-y-3 border-t-2 border-line pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><h3 className="font-mono text-xs font-bold uppercase tracking-wider">Public links</h3><p className="mt-1 text-xs text-ink-soft">فقط نشانی امن HTTPS نمایش داده می‌شود؛ اطلاعات تماس خصوصی وارد نکنید.</p></div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setResume((v) => ({ ...v, socialLinks: [...v.socialLinks, { labelFa: "", labelEn: "", url: "" }].slice(0, 8) }))} disabled={resume.socialLinks.length >= 8} className="font-mono text-[10px] uppercase tracking-wider"><Plus className="me-1.5 h-4 w-4" aria-hidden /> Add link</Button>
+            </div>
+            <div className="space-y-2">
+              {resume.socialLinks.map((link, index) => (
+                <Surface key={index} variant="flat" className="grid gap-2 p-3 sm:grid-cols-[1fr_1fr_minmax(180px,2fr)_auto] sm:items-end">
+                  <Field label="Label (FA)"><Input value={link.labelFa} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, labelFa: e.target.value } : row) }))} dir="rtl" maxLength={40} /></Field>
+                  <Field label="Label (EN)"><Input value={link.labelEn} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, labelEn: e.target.value } : row) }))} dir="ltr" maxLength={40} /></Field>
+                  <Field label="HTTPS URL"><Input value={link.url} onChange={(e) => setResume((v) => ({ ...v, socialLinks: v.socialLinks.map((row, i) => i === index ? { ...row, url: e.target.value } : row) }))} dir="ltr" placeholder="https://…" className="font-mono text-xs" /></Field>
+                  <Button type="button" variant="outline" size="icon-sm" aria-label={"Remove link " + (index + 1)} onClick={() => setResume((v) => ({ ...v, socialLinks: v.socialLinks.filter((_, i) => i !== index) }))} className="border-brand-deep text-brand-deep hover:bg-brand-deep hover:text-surface"><Trash2 className="h-4 w-4" aria-hidden /></Button>
+                </Surface>
+              ))}
+              {resume.socialLinks.length === 0 && <p className="rounded-base border-2 border-dashed border-line px-3 py-4 text-xs text-ink-soft">No public links added.</p>}
+            </div>
+          </div>
+        </section>
+      </Surface>
+
+      {/* ---- influencer profile (I1) ---- */}
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            CREATOR.SYS (influencer)
           </p>
-        )}
-      </section>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Instagram handle" hint="no @ · 1–30 of a–z 0–9 . _ · lowercase, unique">
+              <div className="flex items-center gap-1">
+                <span className="font-mono text-sm text-ink-soft">@</span>
+                <Input
+                  value={handle}
+                  onChange={(e) => setHandle(normalizeHandleInput(e.target.value))}
+                  dir="ltr"
+                  placeholder="chef_ali"
+                  className="font-mono"
+                />
+              </div>
+            </Field>
+            <Field label="Followers" hint="read-only — refreshed server-side only">
+              <Input
+                value={profile.instagramFollowers ?? "—"}
+                readOnly
+                disabled
+                dir="ltr"
+                className="font-mono"
+              />
+            </Field>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Specialty" hint="the creator's main vertical">
+              <Select value={specialty || "__none__"} onValueChange={(value) => setSpecialty(value === "__none__" ? "" : value)}>
+                <SelectTrigger className="bg-cream font-mono text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">— none —</SelectItem>
+                  {verticals.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.id} · {v.nameEn}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <div className="flex items-end pb-1">
+              <label className="flex cursor-pointer items-center gap-2.5 font-mono text-[10px] font-bold uppercase tracking-wider">
+                <Switch checked={isVerified} onCheckedChange={setIsVerified} />
+                <span>verified creator</span>
+              </label>
+            </div>
+          </div>
+          {handle && (
+            <p className="font-mono text-[10px] text-ink-soft">
+              public page: <span dir="ltr">/creators/{handle}</span>
+            </p>
+          )}
+        </section>
+      </Surface>
 
       {/* ---- actions ---- */}
-      <div className="flex items-center gap-3 surface-raised p-4">
+      <Surface variant="raised" className="flex flex-wrap items-center gap-3 p-4">
         <Button
           type="button"
+          variant="ink"
+          size="sm"
           onClick={onSave}
           disabled={saving}
-          className="min-h-[40px] border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+          className="gap-2 font-mono text-xs uppercase tracking-widest"
         >
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           {saving ? "Saving…" : "Save"}
         </Button>
         <Button
           type="button"
           variant="outline"
+          size="sm"
           onClick={() => router.push("/admin/users")}
-          className="min-h-[40px] surface-raised-sm font-mono text-xs font-bold uppercase tracking-widest"
+          className="font-mono text-xs uppercase tracking-widest"
         >
           Back to users
         </Button>
         <span className="ml-auto font-mono text-[10px] uppercase tracking-wider text-ink-soft">
           PUT /api/admin/users/{profile.id}/profile
         </span>
-      </div>
+      </Surface>
     </div>
   );
 }

@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 import type { BreadTotals } from "@/lib/bread-math";
 
@@ -36,7 +37,7 @@ export function LiveSummaryPanel({
   flourSumOk: boolean;
 }) {
   return (
-    <div className="space-y-2 border-2 border-ink bg-ink p-4 text-cream shadow-hard">
+    <div className="space-y-2 rounded-base border-2 border-border bg-ink p-4 text-cream shadow-hard" data-number-locale="latin">
       <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/60">live summary</h3>
       {/* D2 — the panel's contract, stated where the eye lands */}
       <p dir="rtl" className="font-mono text-[9px] uppercase tracking-wider text-cream/50">
@@ -51,13 +52,13 @@ export function LiveSummaryPanel({
           ["dough Σ%", `${totals.totalDoughPct.toFixed(0)}%`, true],
           ["per piece", totals.perPieceG !== null ? `${totals.perPieceG.toFixed(0)}g` : "—", true],
         ] as const).map(([label, value, ok]) => (
-          <div key={label} className={cn("border p-2", ok ? "border-cream/25" : "border-brand")}>
+          <div key={label} className={cn("rounded-base border p-2", ok ? "border-cream/25" : "border-brand")}>
             <p className="font-mono text-[9px] uppercase tracking-wider text-cream/50">{label}</p>
             <p className="font-mono text-lg font-bold leading-tight">{value}</p>
           </div>
         ))}
       </div>
-      <div className="border border-cream/25 p-2">
+      <div className="rounded-base border border-cream/25 p-2">
         <p className="font-mono text-[9px] uppercase tracking-wider text-cream/50">total dough</p>
         <p className="font-mono text-2xl font-bold">{totals.totalDoughG > 0 ? `${totals.totalDoughG.toFixed(0)} g` : "—"}</p>
         <p className="font-mono text-[9px] text-cream/50">
@@ -74,7 +75,7 @@ export function ReceiptPreview({
   totals: BreadTotals;
 }) {
   return (
-    <div className="surface-raised p-4">
+    <Surface variant="raised" className="p-4" data-number-locale="latin">
       <h3 className="mb-2 font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">receipt preview (grams)</h3>
       <ul className="max-h-64 space-y-1 overflow-y-auto font-mono text-xs">
         {totals.receipt.map((r) => (
@@ -97,7 +98,7 @@ export function ReceiptPreview({
       <p className="mt-2 font-mono text-[9px] leading-relaxed text-ink-soft">
         Water-content factors come from the registry and apply only to LIQUIDS; they do not change calories or ingredient values.
       </p>
-    </div>
+    </Surface>
   );
 }
 

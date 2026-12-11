@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 /**
@@ -79,13 +80,13 @@ export async function getDashboardStats(): Promise<DashboardStats> {
  */
 export type DraftCounts = { recipes: number; articles: number; products: number };
 
-export async function getDraftCounts(): Promise<DraftCounts> {
+export const getDraftCounts = cache(async (): Promise<DraftCounts> => {
   const rows = await db.$queryRaw<[DraftCounts]>`SELECT
     (SELECT COUNT(*)::int FROM "Recipe"  WHERE "published" = false) AS recipes,
     (SELECT COUNT(*)::int FROM "Article" WHERE "published" = false) AS articles,
     (SELECT COUNT(*)::int FROM "Product" WHERE "published" = false) AS products`;
   return rows[0];
-}
+});
 
 export type RecentEditRow = {
   kind: "recipe" | "article" | "product";

@@ -11,6 +11,7 @@ import {
 } from "@/lib/repositories/users";
 import { verticalExists } from "@/lib/repositories/taxonomy";
 import { instagramHandleSchema } from "@/lib/schemas/influencer";
+import { isSafeMediaUrl } from "@/lib/safe-media-url";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { revalidatePath } from "next/cache";
 
@@ -27,7 +28,13 @@ const selfSchema = z.object({
   instagramHandle: instagramHandleSchema.nullable().optional(),
   bioFa: z.string().max(500).nullable().optional(),
   bioEn: z.string().max(500).nullable().optional(),
-  avatar: z.string().max(500).nullable().optional(),
+  avatar: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => !v || isSafeMediaUrl(v), "invalid_media_url")
+    .nullable()
+    .optional(),
   specialty: z.string().max(40).nullable().optional(),
 });
 

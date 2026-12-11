@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireSessionUser } from "@/lib/partner-guard";
-import { rateLimit } from "@/lib/rate-limit";
+import { requirePartner } from "@/lib/partner-guard";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { validateUpload, validateUploadWithBytes, MAX_UPLOAD_SIZE } from "@/lib/upload/validate";
 import { getStorage, safeKey } from "@/lib/storage";
 import { bufferRequestBodyBounded, hasMultipartBoundary } from "@/lib/request-security";
@@ -9,20 +9,18 @@ import { bufferRequestBodyBounded, hasMultipartBoundary } from "@/lib/request-se
 const MAX_MULTIPART_BODY = MAX_UPLOAD_SIZE + 128 * 1024;
 
 /**
- * POST /api/partner/upload (PHASE 3A) — partner logo upload.
+ * POST /api/partner/upload (PHASE 3A) — partner media upload.
  * Uses the same MIME, size, extension and magic-byte checks as admin uploads,
  * then writes through the shared storage adapter.
- * Guard: requireSessionUser. Access: applicants (no Partner yet, they need
- * it for the apply form) and existing partners of ANY status — the public
- * file is inert until referenced by an approved profile.
+ * Guard: requirePartner (approved partners only — blocks arbitrary user uploads).
  * H2 — rate limit: 20 uploads / 10 min / user (upload-flood hardening).
  */
 
 export async function POST(request: Request) {
-  const guard = await requireSessionUser();
+  const guard = await requirePartner();
   if (!guard.ok) return guard.res;
 
-  if (!rateLimit(`p-upload:${guard.userId}`, 20, 10 * 60_000)) {
+  if (!(await rateLimitAsync(`p-upload:${guard.userId}`, 20, 10 * 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 

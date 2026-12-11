@@ -1,25 +1,29 @@
 import type { Metadata } from "next";
 import { UI } from "@/data";
+import { getSmsAuthConfig } from "@/lib/sms/config";
 import { AuthScreen } from "@/screens/auth-screen";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-/**
- * /register — BYTE.ID.SYS sign-up, real server route shell (R2 Batch D).
- * Per-mode metadata is server-rendered; the registration form hydrates
- * inside as a client component (POST /api/auth/register → auto sign-in).
- */
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = UI.auth as Record<string, string>;
-  const description = ui.register_sub_fa ?? ui.register_sub_en ?? "";
-  return {
+  return buildPageMetadata({
     title: "ثبت‌نام",
-    description,
-    alternates: { canonical: "/register" },
-    openGraph: { title: "ثبت‌نام | BYTE", description, url: "/register" },
-  };
+    description: ui.register_sub_fa ?? ui.register_sub_en,
+    fallbackDescription:
+      "ساخت حساب کاربری در بایت برای ذخیرهٔ دستورهای موردعلاقه، فرمول‌ها و دسترسی به آزمایشگاه بایت.",
+    canonical: "/register",
+    noIndex: true,
+    follow: true,
+  });
 }
 
-export default function RegisterPage() {
-  return <AuthScreen mode="register" />;
+export default async function RegisterPage() {
+  const smsConfig = await getSmsAuthConfig();
+  const googleEnabled =
+    Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()) ||
+    process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true";
+
+  return <AuthScreen mode="register" googleEnabled={googleEnabled} smsEnabled={smsConfig.enabled} />;
 }

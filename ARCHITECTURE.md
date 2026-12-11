@@ -6,9 +6,14 @@ phase tags reference the delivery history in the worklog. The CLEANUP RAILS
 (Rail 1–11) ran afterwards and are summarized in §8b; the naming glossary
 (§13) resolves the nutrition/servings vocabulary.
 
-Stack: **Next.js 16 (App Router, Turbopack) · Prisma + PostgreSQL · Tailwind
-v4 · zod · next-auth v4 (credentials + optional Google) · vitest**. No Redis,
-no queue, no Sentry (yet) — everything runs against one local Postgres.
+Stack: **Next.js 16 (App Router, Turbopack) · Prisma 6 + Neon PostgreSQL · Tailwind
+v4 · zod 4 · next-auth v4 (credentials + optional Google OAuth + Iran SMS OTP)
++ Mobile Bearer JWT · vitest**. Optional zero-dependency Redis HTTP REST
+adapter (`src/lib/redis.ts`, Upstash-compatible with automatic local fallback)
+backs catalog caching and distributed rate limits; pluggable media storage
+(`src/lib/storage/index.ts`, `src/lib/storage/s3.ts`) supports local disk or
+SigV4 S3-compatible buckets (ArvanCloud S3, Cloudflare R2, AWS S3, MinIO). No
+background job queue or Sentry DSN yet.
 
 ---
 
@@ -49,30 +54,38 @@ Key facts:
 
 ## 2. Auth & sessions
 
-- next-auth v4, **JWT strategy** (30-day), credentials provider only
-  (Google gated by `NEXT_PUBLIC_GOOGLE_ENABLED`). Login normalizes
-  `email.trim().toLowerCase()`; `authorize()` refuses accounts without a
-  hash or with `isActive === false`.
+- **Web sessions**: next-auth v4, **JWT strategy** (30-day), supporting
+  **Credentials** (email/password), optional **Google OAuth** (gated by
+  `NEXT_PUBLIC_GOOGLE_ENABLED`), and **Iran SMS OTP** (`/api/auth/sms/`,
+  backed by `src/lib/sms/otp.ts` & `src/lib/sms/phone.ts`). Credentials login
+  normalizes `email.trim().toLowerCase()`; `authorize()` refuses accounts
+  without a hash or with `isActive === false`.
+- **Mobile API auth** (`src/lib/mobile-auth.ts`, `/api/v1/auth/`): short-lived
+  HS256 **Mobile Bearer JWT** (`15m` TTL, `purpose: "mobile-access"`, carrying
+  `sver` checked against `User.sessionVersion`) paired with a 30-day
+  SHA-256-hashed rotating **`MobileRefreshToken`**.
 - **Guards** (`src/lib/me-guard.ts`, `src/lib/admin-guard.ts`):
-  - `requireLiveMe()` — every `/api/me*` route: session → LIVE DB user →
-    must exist and be active. The JWT is only a pointer; the DB is the gate.
+  - `requireLiveMe()` — every `/api/me*` route: session (web cookie or Mobile
+    Bearer JWT) → LIVE DB user → must exist and be active. The JWT is only a
+    pointer; the DB is the gate.
   - `requirePanel()` / `requireAdmin()` — `/api/admin*`: live role from DB
     (`admin|editor|staff` ∈ PANEL_ROLES; `staff` ≡ editor) plus
     `sessionVersionMatches(session.sver, live)`.
   - Pages: the `(panel)` layout admits panel roles; ADMIN-only pages
     (users, partners, members, profile edit) run their own `isAdminRole`
     check and render the shared `<AdminForbidden>` retro 403 card — the API
-    layer is the real boundary, the page card is UX. Editors additionally
-    get a TRIMMED nav (Content / Approvals / Registry only —
-    `admin-chrome.tsx`).
+    layer is the real boundary, the page card is UX. Editors and creators
+    receive trimmed role decks (`EDITOR_NAV` / `CREATOR_NAV` in
+    `admin-chrome.tsx`) alongside dedicated `/editor` and `/creator` panels.
 - **sessionVersion** bump (password change, role change, admin deactivate)
-  silently invalidates every stale token: guards compare and bounce to
-  login (`?expired=1`). Client refreshes its own copy via `update()`.
-- **Rate limits** (`src/lib/rate-limit.ts`, in-memory sliding window):
-  register 5/10min·IP · forgot 3/h·email · reset 15min·IP 10 ·
-  change-pw 5/15min · comment 5/h · partner-apply 5/15min · uploads
-  20–40/10min · payments 10/h. Process-local — see §9/§10 for the
-  multi-instance trigger to move it to Redis.
+  silently invalidates every stale web and mobile token: guards compare and
+  bounce to login (`?expired=1`). Client refreshes its own copy via `update()`.
+- **Rate limits** (`src/lib/rate-limit.ts`): uses the shared Redis HTTP REST
+  fixed-window counter (`redisFixedWindowHit` in `src/lib/redis.ts`) when
+  Redis is configured, degrading cleanly to a process-local in-memory sliding
+  window otherwise (register 5/10min·IP · forgot 3/h·email · reset 15min·IP
+  10 · change-pw 5/15min · comment 5/h · partner-apply 5/15min · uploads
+  20–40/10min · payments 10/h · SMS OTP).
 - **Password reset**: single-use token stored hashed, expiry window, email
   is dev-console/logged until SMTP lands; `/reset-password` exchanges it and
   bumps sessionVersion.
@@ -91,20 +104,28 @@ So a suspended partner's approved products vanish publicly without touching
 the rows (P2 test: `test-p3-hidden-yeast`). Partner submissions enter as
 `approvalStatus: "pending"` → Approvals desk (panel role) flips them.
 
-- **Read path**: the (site) layout builds one DB snapshot per render →
-  `ContentProvider` (client) serves the same sync getters the old JSON
-  consts did (`@/data` server ↔ `@/data/client`, identical contracts).
+- **Read path & ISR preservation**: the `(site)` layout
+  (`src/app/(site)/layout.tsx`) builds a slim public-only shell snapshot via
+  `buildPublicSiteShellSnapshot()` (`src/lib/site-content.ts`, zero session or
+  header reads) → `ContentProvider` (client) serves the same sync getters
+  (`@/data` server ↔ `@/data/client`). Because the shell never touches cookies
+  or headers, public `(site)` routes stay on ISR (`revalidate = 60`) with zero
+  risk of leaking Club/Pro fields. Detail routes (`/recipes/[slug]`,
+  `/log/[slug]`, Cook Mode) resolve the viewer per-request (`resolveViewer()`)
+  and fetch access-tiered bundles (`getSiteRecipeBundle`, `getSiteArticle`)
+  keyed by `(slug, accessLevel)`.
 - **Write path**: every publish/approval change calls
-  `revalidateContent()` (`src/lib/revalidate-content.ts`) — a deterministic
-  FULL sweep (home, listings, all dynamic detail routes via
-  `revalidatePath(path, "page")`, writers/partners/tag pages, sitemap).
-- **Caching**: public routes export `revalidate = 60` (ISR);
-  account surfaces are `force-dynamic`. `/api/admin/revalidate` re-exposes
+  `revalidateContent()` (`src/lib/revalidate-content.ts`) — expires
+  `PUBLIC_CONTENT_SNAPSHOT_TAG`, bumps the in-memory + Redis catalog cache
+  version (`bumpRedisCatalogVersion`), and runs a deterministic FULL
+  `revalidatePath(path, "page")` sweep (home, listings, dynamic detail routes,
+  playlists, shop, writers/partners/tag pages, sitemap).
+- **Caching & Redis**: public routes export `revalidate = 60` (ISR);
+  account surfaces are `force-dynamic`. `src/lib/site-content.ts` layers
+  `unstable_cache` + in-process memory cache + optional Redis HTTP REST cache
+  (`withCatalogRedisCache` in `src/lib/redis.ts`, Upstash-compatible with
+  automatic no-op fallback when unset). `/api/admin/revalidate` re-exposes
   the sweep for staff sessions + `REVALIDATE_SECRET` script calls.
-- **Redis trigger criteria** (not needed today): the moment the app runs
-  >1 node or ISR must share caches, `rate-limit.ts` and the sweep semantics
-  need a shared store (Upstash/Redis `revalidateTag`), not a code rewrite —
-  both are single-module seams by design.
 
 ## 4. Bilingual rules
 
@@ -174,11 +195,20 @@ Rules:
 > RetroButton tones. §7 below describes the admin surfaces ONLY; anything
 > visual it references is defined there, never re-specified here.
 
-- **Shell**: `admin-chrome.tsx` — mono window-chrome nav (16 sections),
-  role-filtered deck (§2), pending-count badges, cream/ink/mustard retro
-  tokens (`border-2 border-ink`, `shadow-hard`, mono uppercase labels,
-  pixel hints). Admin views are LTR (`dir="ltr"`) by convention — they are
-  staff tooling, not the public bilingual product.
+- **Bilingual panels**: Admin, Creator, Editor, and Partner panels all carry
+  a live **FA (RTL) / EN (LTR) toggle** (`PanelLangToggle` + `useAdminLang`)
+  rather than fixed LTR-only chrome.
+- **Shell & sections**: `admin-chrome.tsx` — retro window-chrome nav (24 admin
+  sections across WORKSPACE / MODERATION / TOOLS & DATA / OWNERS, including
+  `/admin/analytics`, `/admin/orders`, `/admin/messages`, `/admin/ads`
+  [+ sponsors], `/admin/assistant`, `/admin/tools`, and `/admin/security` MFA),
+  role-filtered decks (`CREATOR_NAV`, `EDITOR_NAV`, `PANEL_PREVIEW_NAV`),
+  pending-count & draft badges, and cream/ink/mustard retro tokens
+  (`border-2 border-ink`, `shadow-hard`).
+- **Standalone role panels**: dedicated `/creator` (`/creator/panel`),
+  `/editor` (`/editor/panel`), and `/partner` (`/partner/panel`,
+  `/partner/(dash)`) workspaces operate alongside `/admin` with role-scoped
+  navigation and guards.
 - **Canonical URLs**: `/admin/recipes/<slug>/edit`,
   `/admin/articles/<slug>/edit`, `/admin/products/<slug>/edit` — list
   → EDIT, never modals for content; the editor tabs (Basics / Variations /
@@ -233,14 +263,14 @@ result — no duplicate baker-percent module was created (single source).
 
 ## 8. Quality gates
 
-`node .\node_modules\typescript\bin\tsc --noEmit` → **must exit 0** (bare
-Use `bunx tsc` so the project-local compiler runs.
+`pnpm exec tsc --noEmit` → **must exit 0** (runs the project-local compiler via `pnpm`).
 
-- `bunx eslint src` → 0 errors (React Compiler lint is on: no setState in
+- `pnpm lint` → 0 errors (React Compiler lint is on: no setState in
   effects, memo-preservation rules — respect them instead of disabling).
-- `bunx next build` → 0 errors; build also regenerates route validator types
-  (run it after route renames before trusting tsc).
-- `bunx vitest run` → all green (**576 tests / 38 files** as of Rail 11);
+- `pnpm build` → 0 errors (release build into `.next-release`); build also
+  regenerates route validator types (run it after route renames before
+  trusting tsc).
+- `pnpm test` → all green (runs Vitest against the isolated `byte_test` DB);
   mostly pure logic (math, schemas, guards' helpers) with two honest
   additions: `renderToString` render-contract tests for client components
   (no jsdom in this repo — markup is asserted server-rendered) and
@@ -319,29 +349,45 @@ next build) and committed separately. They are additive except where noted.
 
 ## 10. Roadmap anchors
 
-**Shipped**: content DB switch (R3-M) · publish-state + ISR engine (R4a) ·
-editors + SEO + media (R4b) · accounts/guards (R5a) · BYTE CLUB plans +
-mock payments (R5b) · C-series UX (profiles, comments moderation,
+**Shipped**: content DB switch (R3-M) · publish-state + ISR engine (R4a) +
+public shell snapshot (`buildPublicSiteShellSnapshot`) keeping `(site)` on ISR
+while detail routes resolve viewer per-request · optional Redis HTTP REST
+adapter (`src/lib/redis.ts`) & SigV4 S3/ArvanCloud/R2 media storage
+(`src/lib/storage/s3.ts`) on Neon PostgreSQL · editors + SEO + media (R4b) ·
+accounts/guards (R5a) + Iran SMS OTP (`/api/auth/sms/`) + Mobile Bearer JWT &
+rotating `MobileRefreshToken` (`/api/v1/auth/`) · BYTE CLUB plans + mock,
+ZarinPal (`src/lib/payments/zarinpal.ts`) & Zibal (`src/lib/payments/zibal.ts`)
+payment gateways (R5b) · **Live Payable Shop Checkout & Commerce** (ZarinPal +
+Zibal gateways, Coupons `src/lib/coupons.ts`, BYTE Club shop perks, shipping
+`src/lib/shop-shipping.ts`, 15-minute inventory reservations
+`src/lib/shop-order.ts`, Partner & Admin First-Party fulfillments on
+`/admin/orders` & `/partner`, plus non-blocking transactional SMS via
+`src/lib/sms/transactional.ts`) · C-series UX (profiles, comments moderation,
 favorites, sessions) · T-series tools + A.1 · H1–H3 · UX1 shared results
-pipeline · UX2 family/variant everywhere · PHASE 3A partners (apply,
-approve, submit, publish-gate) · S1 dough-source resolver · **MEGA P1 cart
-+ guest persistence · P2 role panels + favorites DB + test accounts · P3
-calculator registry + engine**.
+pipeline · UX2 family/variant everywhere · PHASE 3A partners (apply, approve,
+submit, publish-gate) · S1 dough-source resolver · **MEGA P1 cart + guest
+persistence · P2 role panels + favorites DB + test accounts · P3 calculator
+registry + engine** · **COOK MODE** (`src/app/(cook)/recipes/[slug]/{cook,bake,brew,mix}`
+via `src/lib/cook/guided-mode.ts` and `guided-mode-page.tsx`, incl. 9:16 story
+share card) · Bilingual FA/EN toggle across Admin / Creator / Editor / Partner
+panels + standalone `/creator` & `/editor` + `/admin/{orders,messages,ads,analytics,assistant,tools}` ·
+Creators & Verifications (`/creators/[handle]`, `/admin/creator`,
+`/admin/verifications`) · Referrals (`/join`) · Playlists (`/playlists`,
+`/admin/playlists`) · Production Planner Projects (`/tools/production`,
+`/api/me/production-projects`) · Admin MFA & Audit Log (`/admin/security`,
+`src/lib/admin-mfa.ts`, `src/lib/repositories/admin-audit.ts`) · Email
+Verification & Member Profiles (`/verify-email`, `/account/complete-username`,
+`/members/[username]`) · Analytics & Tier scripts (`analytics:aggregate`,
+`tiers:calculate`).
 
 **Next**:
 
-- **3B — ORDERS**: the cart's disabled CHECKOUT and the partner dash's
-  SALES card are the two honest stubs; the order/checkout line items,
-  inventory (`inStock`) flows and partner revenue split land together.
 - **Comments/ratings round 2**: per-variation ratings, rich comment
   threading; the `Comment.status` half already exists.
-- **COOK MODE**: step-by-step full-screen method runner off the bilingual
-  `StepBlock` pipeline (pro-tip gating fields already carry the lock marker).
 - **Sentry**: deferred until a DSN exists — `src/lib/logger.ts`
   + the request-id proxy (P5, below) were made drop-in compatible so wiring
   the error-report hook is one call. `NEXT_PUBLIC_*` stays free of
   third-party network calls until then.
-- **Redis/multi-instance: only when §3's trigger criteria hit.**
 - **Observability (P5, shipped):** `src/proxy.ts` (Next 16's successor of the
   deprecated `middleware` convention) attaches `x-request-id` (UUID, echoed
   on the response, propagated from upstream if present); `src/lib/logger.ts`
@@ -437,8 +483,9 @@ path and one rule set** (`node prisma/seed-registry-p1.mjs [path/to/part.json]`)
 taking the registry 10 → 63 → 120 → 191 → **250** ingredients — the final
 target. Part 4 completes the cooking/health pantries (grains, rices, noodles,
 breads, dairy, produce, proteins); like part 3 it adds no curated waterFactor
-row and carries full nutrition on every record, so the registry's ten
-NULL-nutrition rows remain exactly the pre-REG1a originals. Its 59 slugs have
+row and carries full nutrition on every record, so after REG1e only the ten
+pre-REG1a originals remained NULL (subsequently filled to 250/250 with 0 NULLs
+by ONT3b below). Its 59 slugs have
 zero overlap with parts 1–3, so every record lands NEW (59 created / 0 merged,
 0 pruned, 0 density fixes, 0 skipped tags); a re-run is all-MERGE at a stable
 250.
@@ -861,10 +908,11 @@ GRAINS · DAIRY · FATS · SWEETENERS · FLUIDS · OTHER — flour is a GRAIN
 here, never a dough metric) and three clinical panels:
 - **MACRO MATH** — `rowMacros` (grams × per-100g ÷ 100),
   `nutritionSummary` (sums ONLY covered rows; `covered/total` + `pending`)
-  and `perServingMacros`. HONEST EMPTY STATE is today's live truth: the
-  nutrition columns are 0/10 curated until ONT3, so every row renders
-  `—`, Σ reads `—` (never a 0-lie) and the summary discloses
-  `nutrition pending · ONT3`.
+  and `perServingMacros`. Post-ONT3b all **250/250** registry rows carry a
+  per-100g panel (0 NULLs); the HONEST EMPTY STATE contract remains enforced
+  for any newly created/sandbox ingredient whose nutrition columns are `NULL`
+  (renders `—`, never a 0-lie, and discloses partial coverage via
+  `covered/total` + `pending`).
 - **ALLERGEN ALERTS (EU-14)** — allergen tags carried by the chosen
   ingredients; the EU-14 CLASS IS DECIDED SERVER-SIDE (`allergenTagSlugs`
   in both payload paths — ingredient tags join with `group`), so the
@@ -1045,4 +1093,79 @@ The divide rule is single-sourced: every per-serving number is
 `total ÷ servings` (or the mode-equivalent via `computeBreadTotals`
 per-piece math); a component that needs a per-serving figure computes it
 inside a `lib/*.ts` pure helper, never inline in JSX.
+
+---
+
+## 14. Phase 5 — Scaling, Observability, Ops Readiness & Mobile `/api/v1` Parity
+
+Phase 5 hardens multi-instance runtime behavior, health readiness, automated
+retention ops, deployment preflight checks, and mobile API parity without
+adding third-party runtime dependencies:
+
+- **Distributed L1/L2 Redis cache epoch sync** (`src/lib/redis.ts`,
+  `src/lib/memory-cache.ts`, `src/lib/site-content.ts`):
+  - `getCachedRedisCatalogVersion(ttlMs = 5000)` caches the shared Redis
+    catalog epoch string locally for 5s so hot read paths avoid per-request
+    Redis round-trips; `bumpRedisCatalogVersion()` advances the local epoch
+    immediately when `revalidateContent()` runs.
+  - `syncMemoryCacheExternalEpoch(externalVersion)` compares the Redis epoch
+    against the process-local store's `lastExternalVersion` and automatically
+    calls `bumpMemoryCacheVersion()` on drift, evicting stale L1 entries on
+    peer instances within ≤5s.
+  - `site-content.ts` wraps `getCachedSnapshot` with
+    `withCatalogRedisCache(\`full:\${access}\`, 60, ...)` (so all 5 cached
+    loaders share Redis L2) and gates L1 loaders through
+    `withSyncedMemoryCache(...)`.
+- **DB pool resilience** (`src/lib/db-pool.ts`):
+  - `pooledDatabaseUrl()` bounds `connection_limit` (default `12`,
+    overridable via `BYTE_DB_CONNECTION_LIMIT` or explicit URL param) and
+    applies resilient Postgres/Neon defaults `connect_timeout=15` (cold-start
+    tolerance against `P1001`) and `pool_timeout=20` (burst concurrency
+    buffer) while never overriding explicit query parameters already present
+    in `DATABASE_URL` and never leaking credentials on malformed URLs.
+- **Enhanced `/api/health` DB + Redis readiness probe**
+  (`src/app/api/health/route.ts`, `src/lib/redis.ts`):
+  - Executes `db.$queryRaw\`SELECT 1\`` and `redisPing()` (`"ok" | "degraded"
+    | "unconfigured"`) in parallel with `Cache-Control: no-store, max-age=0`.
+  - Returns `200 { status: "ok", checks: { db: "ok", redis } }` when DB is
+    reachable, or `503 { status: "unavailable", checks: { db: "unavailable",
+    redis } }` when DB fails, never exposing hostnames, secrets, or raw
+    errors. `/api/health/live` remains the dependency-free liveness probe.
+- **Internal subscription expiry reminder cron**
+  (`POST /api/internal/memberships/expiry-reminders`):
+  - Protected by a constant-time SHA-256/`timingSafeEqual` Bearer token guard
+    (`BYTE_MEMBERSHIP_REMINDER_SECRET`, falling back to `BYTE_CRON_SECRET`;
+    fails closed `503` when unset, `401` when unauthorized).
+  - Delegates to `sendExpiringSubscriptionReminders` in
+    `src/lib/sms/transactional.ts`: scans active memberships expiring within
+    the next 3 days (optional `daysBefore`), respects `smsOptOut` and
+    verified SMS identity, deduplicates via `Setting` marker so daily runs
+    never double-notify, and supports `?dryRun=1` / `{ dryRun: true }`
+    returning `{ ok: true, scanned, sent, skipped, eligible, failed, dryRun }`
+    with `Cache-Control: no-store`.
+- **Expanded `/api/v1` mobile surface** (`src/app/api/v1/**`):
+  - Every route runs `force-dynamic`, sets `X-API-Version: v1`, and returns
+    the versioned `{ ok, apiVersion: "v1", data | error }` envelope via
+    `v1Ok` / `v1Error` / `wrapLegacyResponseAsV1`.
+  - Enriched existing endpoints: `GET /api/v1/me` adds `user.smsOptOut` and
+    `counts.cookLogs`; `GET /api/v1/recipes/[slug]` adds anonymous-safe
+    `social: { cookCount, rating: { average, count } }`; `GET
+    /api/v1/shop/products/[slug]` includes active `variants`.
+  - Added versioned wrappers for Phase 3/4 capabilities:
+    `/api/v1/recipes/[slug]/ratings` (`GET`/`POST`), `/api/v1/comments`
+    (`GET`/`POST`), `/api/v1/me/cook-log` (`GET`/`POST`/`PATCH`),
+    `/api/v1/me/sms-preferences` (`GET`/`PATCH`), `/api/v1/follows`
+    (`GET`/`POST`/`DELETE`), and `/api/v1/coupons/validate` (`POST`).
+- **Deployment readiness preflight & production runbook**:
+  - `scripts/deployment-readiness.mjs` (zero dependencies; pure
+    `evaluateDeploymentReadiness({ env, rootDir })` + CLI with `--strict` and
+    `--json`) checks required/recommended env keys from `process.env` only
+    (never reads `.env*` from disk and never prints secret values) plus
+    workspace artifacts (`prisma/migrations/`, `.next-release/`, critical
+    route files).
+  - [docs/DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md) documents the
+    bilingual (FA/EN) pre-deploy gates, Neon migration & pooler checklist,
+    env var inventory (names only), external services, probes, and cron
+    schedules.
+
 

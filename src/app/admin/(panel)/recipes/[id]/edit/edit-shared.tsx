@@ -9,6 +9,7 @@
  */
 import { Plus, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Surface } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { RequiredMark } from "@/components/admin/field-affordances";
@@ -203,7 +204,7 @@ export function RepeaterRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-2 border-line p-3">
+    <Surface variant="flat" className="p-3">
       <div className="mb-2 flex items-center justify-between">
         <span className="font-mono text-[9px] font-bold uppercase tracking-widest text-ink-soft">
           {label}
@@ -212,17 +213,17 @@ export function RepeaterRow({
           <Button
             type="button"
             variant="destructive"
-            size="sm"
+            size="xs"
             onClick={onRemove}
             aria-label={`Remove ${label}`}
-            className="min-h-[24px] border-2 border-brand bg-brand-deep px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-brand-deep"
+            className="gap-1 font-mono text-[10px] uppercase tracking-widest"
           >
             <Trash2 className="h-3 w-3" aria-hidden /> X
           </Button>
         )}
       </div>
       {children}
-    </div>
+    </Surface>
   );
 }
 
@@ -239,11 +240,13 @@ export function AddRowButton({
   return (
     <Button
       type="button"
+      variant="ink"
+      size="sm"
       onClick={onClick}
       disabled={disabled}
-      className="min-h-[32px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft disabled:opacity-50"
+      className="gap-1 font-mono text-[10px] uppercase tracking-widest"
     >
-      <Plus className="mr-1 h-3.5 w-3.5" aria-hidden />
+      <Plus className="h-3.5 w-3.5" aria-hidden />
       {children}
     </Button>
   );

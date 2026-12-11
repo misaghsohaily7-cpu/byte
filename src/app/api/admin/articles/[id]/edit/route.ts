@@ -56,6 +56,7 @@ const editSchema = z.object({
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
   /* T1 — rich content (null clears → Prisma.DbNull in the repo layer) */
   takeawaysJson: z.array(takeawayRow).max(20).nullable(),
   seriesName: z.string().max(160).nullable(),
@@ -126,6 +127,7 @@ export async function PUT(
       cover: d.cover,
       verticalId: d.verticalId,
       tagSlugs: d.tagSlugs,
+      ...(d.relatedToolIds !== undefined ? { relatedToolIds: d.relatedToolIds } : {}),
       publishDate: d.publishDate,
       isPro: d.isPro,
       accessLevel: d.accessLevel,

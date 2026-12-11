@@ -142,6 +142,20 @@ describe("CM1 — cook-timer (concurrent)", () => {
     list = reduceTimers(reduceTimers(list, { type: "reset", id: "a" }), { type: "start", id: "a", at: 20_000 });
     expect(list[0]).toMatchObject({ remaining: 10, running: true, deadlineAt: 30_000 });
   });
+
+  it("adjust adds seconds to both running and completed timers without drift", () => {
+    let list = [createTimer("a", "simmer", 30)];
+    list = reduceTimers(list, { type: "start", id: "a", at: 1_000 });
+    list = reduceTimers(list, { type: "adjust", id: "a", deltaSeconds: 60, at: 11_000 });
+    expect(list[0]).toMatchObject({ remaining: 80, duration: 80, running: true, deadlineAt: 91_000 });
+
+    let done = [createTimer("b", "boil", 10)];
+    done = reduceTimers(done, { type: "start", id: "b", at: 1_000 });
+    done = reduceTimers(done, { type: "tick", id: "b", at: 11_000 });
+    expect(isComplete(done[0])).toBe(true);
+    done = reduceTimers(done, { type: "adjust", id: "b", deltaSeconds: 60, at: 12_000 });
+    expect(done[0]).toMatchObject({ remaining: 60, duration: 60, running: false });
+  });
 });
 
 describe("CM1 — keyboard navigation intent", () => {

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { canAcceptPayments } from "@/lib/payments";
 import { getPaymentByOrderRef } from "@/lib/repositories/payments";
 import { MockCheckoutScreen } from "@/screens/mock-checkout-screen";
 
@@ -15,7 +17,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "درگاه پرداخت آزمایشی — BYTE",
   description: "MOCK PAY GATEWAY — شبیه‌ساز درگاه پرداخت (ابزار توسعه).",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: true },
 };
 
 export default async function MockCheckoutPage({
@@ -23,6 +25,9 @@ export default async function MockCheckoutPage({
 }: {
   searchParams: Promise<{ ref?: string }>;
 }) {
+  if (process.env.NODE_ENV === "production" || !canAcceptPayments()) {
+    notFound();
+  }
   const { ref } = await searchParams;
   const payment = ref ? await getPaymentByOrderRef(ref) : null;
   return <MockCheckoutScreen payment={payment} />;

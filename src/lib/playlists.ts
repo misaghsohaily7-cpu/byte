@@ -1,14 +1,21 @@
 import { z } from "zod";
 
 export const playlistKinds = ["recipe", "article", "product", "mixed"] as const;
-export const playlistSlots = ["home", "index", "vertical"] as const;
+export const playlistSlots = ["home", "index", "vertical", "recipes", "log", "shop"] as const;
 
 const isoDate = z.string().datetime({ offset: true }).nullable().optional();
 
+const itemEditorialFields = {
+  noteFa: z.string().trim().max(400).nullable().optional(),
+  noteEn: z.string().trim().max(400).nullable().optional(),
+  badgeFa: z.string().trim().max(40).nullable().optional(),
+  badgeEn: z.string().trim().max(40).nullable().optional(),
+};
+
 const playlistItemSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("recipe"), contentId: z.string().min(1).max(80) }),
-  z.object({ type: z.literal("article"), contentId: z.string().min(1).max(80) }),
-  z.object({ type: z.literal("product"), contentId: z.string().min(1).max(80) }),
+  z.object({ type: z.literal("recipe"), contentId: z.string().min(1).max(80), ...itemEditorialFields }),
+  z.object({ type: z.literal("article"), contentId: z.string().min(1).max(80), ...itemEditorialFields }),
+  z.object({ type: z.literal("product"), contentId: z.string().min(1).max(80), ...itemEditorialFields }),
 ]);
 
 const placementSchema = z.object({
@@ -58,6 +65,7 @@ export const playlistWriteSchema = z
     metaDescriptionFa: z.string().trim().max(320).nullable().optional(),
     metaDescriptionEn: z.string().trim().max(320).nullable().optional(),
     socialImage: safeImageUrl,
+    relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional().default([]),
     showPageAfterEnd: z.boolean().default(true),
     published: z.boolean(),
     placements: z.array(placementSchema).max(20).default([]),

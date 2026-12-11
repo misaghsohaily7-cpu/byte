@@ -28,6 +28,7 @@ const createSchema = z.object({
   nameFa: z.string().trim().min(2).max(140),
   nameEn: z.string().trim().min(2).max(140),
   slug: z.string().trim().max(80).optional(),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
 });
 
 export async function POST(request: Request) {

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/language-context";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 
@@ -37,9 +37,9 @@ export function ContentNotFound({
     <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center" dir={dir}>
       <PixelCrumb size={120} />
       <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{isFa ? messageFa : messageEn}</h1>
-      <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+      <Button asChild className="mt-8 text-xs">
         <Link href={backHref}>{isFa ? backLabelFa : backLabelEn}</Link>
-      </RetroButton>
+      </Button>
       <Link
         href="/search"
         className="mt-4 inline-flex min-h-11 items-center gap-2 px-3 font-mono text-xs font-bold text-brand-deep underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-deep"

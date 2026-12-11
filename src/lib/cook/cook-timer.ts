@@ -39,6 +39,7 @@ export type TimerAction =
   | { type: "start"; id: string; at?: number }
   | { type: "pause"; id: string; at?: number }
   | { type: "reset"; id: string }
+  | { type: "adjust"; id: string; deltaSeconds: number; at?: number }
   | { type: "tick"; id: string; by?: number; at?: number }
   | { type: "remove"; id: string };
 
@@ -56,6 +57,23 @@ export function reduceTimers(timers: CookTimer[], action: TimerAction): CookTime
       }
       case "reset":
         return { ...t, remaining: t.duration, running: false, deadlineAt: undefined };
+      case "adjust": {
+        const now = action.at ?? Date.now();
+        const baseRemaining =
+          t.running && t.deadlineAt !== undefined
+            ? Math.max(0, Math.ceil((t.deadlineAt - now) / 1000))
+            : t.remaining;
+        const remaining = Math.max(0, baseRemaining + Math.round(action.deltaSeconds));
+        const duration = Math.max(1, Math.max(t.duration, remaining));
+        const deadlineAt = t.running && remaining > 0 ? now + remaining * 1000 : undefined;
+        return {
+          ...t,
+          duration,
+          remaining,
+          running: remaining > 0 ? t.running : false,
+          deadlineAt,
+        };
+      }
       case "tick": {
         const now = action.at ?? Date.now();
         const manualTick = action.at === undefined && action.by !== undefined;

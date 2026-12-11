@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
+import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
 import type { ArticleBlock } from "@/data/types";
 
 /**
@@ -48,6 +49,7 @@ export type AdminArticleFull = {
   verticalId: string;
   tagSlugs: string[];
   relatedRecipeIds: string[];
+  relatedToolIds: string[];
   publishDate: string;
   published: boolean;
   isPro: boolean;
@@ -162,7 +164,19 @@ export async function listAdminArticles(opts: {
       orderBy: { publishDate: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: { vertical: { select: { nameFa: true, nameEn: true } } },
+      select: {
+        id: true,
+        slug: true,
+        titleFa: true,
+        titleEn: true,
+        verticalId: true,
+        statusFa: true,
+        statusEn: true,
+        published: true,
+        publishDate: true,
+        updatedAt: true,
+        vertical: { select: { nameFa: true, nameEn: true } },
+      },
     }),
     db.article.count({ where }),
   ]);
@@ -185,15 +199,14 @@ export async function listAdminArticles(opts: {
   };
 }
 
-export async function getAdminArticle(id: string): Promise<AdminArticleFull | null> {
-  const a = await db.article.findUnique({
-    where: { id },
-    include: {
-      tags: { select: { slug: true } },
-      author: { select: { id: true, name: true, slug: true } },
-    },
-  });
-  if (!a) return null;
+const ADMIN_ARTICLE_INCLUDE = {
+  tags: { select: { slug: true } },
+  author: { select: { id: true, name: true, slug: true } },
+} as const;
+
+function mapAdminArticleFull(
+  a: Prisma.ArticleGetPayload<{ include: typeof ADMIN_ARTICLE_INCLUDE }>,
+): AdminArticleFull {
   return {
     id: a.id,
     slug: a.slug,
@@ -207,6 +220,7 @@ export async function getAdminArticle(id: string): Promise<AdminArticleFull | nu
     verticalId: a.verticalId,
     tagSlugs: (a.tagSlugs as string[] | null) ?? a.tags.map((t) => t.slug),
     relatedRecipeIds: (a.relatedRecipeIds as string[]) ?? [],
+    relatedToolIds: Array.isArray(a.relatedToolIds) ? (a.relatedToolIds as string[]) : [],
     publishDate: a.publishDate.toISOString(),
     published: a.published,
     isPro: a.isPro,
@@ -227,6 +241,14 @@ export async function getAdminArticle(id: string): Promise<AdminArticleFull | nu
   };
 }
 
+export async function getAdminArticle(id: string): Promise<AdminArticleFull | null> {
+  const a = await db.article.findUnique({
+    where: { id },
+    include: ADMIN_ARTICLE_INCLUDE,
+  });
+  return a ? mapAdminArticleFull(a) : null;
+}
+
 export async function isArticleSlugTaken(slug: string, excludeId?: string): Promise<boolean> {
   const row = await db.article.findUnique({ where: { slug }, select: { id: true } });
   return !!row && row.id !== excludeId;
@@ -237,11 +259,11 @@ export async function isArticleSlugTaken(slug: string, excludeId?: string): Prom
  * route (/admin/articles/<slug>/edit) uses this; cuid links keep working.
  */
 export async function getAdminArticleByRef(ref: string): Promise<AdminArticleFull | null> {
-  const row = await db.article.findFirst({
+  const a = await db.article.findFirst({
     where: { OR: [{ id: ref }, { slug: ref }] },
-    select: { id: true },
+    include: ADMIN_ARTICLE_INCLUDE,
   });
-  return row ? getAdminArticle(row.id) : null;
+  return a ? mapAdminArticleFull(a) : null;
 }
 
 export async function suggestArticleSlug(titleEn: string): Promise<string> {
@@ -264,6 +286,7 @@ export async function createAdminArticle(input: {
   titleEn: string;
   verticalId: string;
   slug?: string;
+  relatedToolIds?: string[];
 }): Promise<{ id: string; slug: string }> {
   const slug = input.slug?.trim()
     ? await (async () => {
@@ -292,6 +315,7 @@ export async function createAdminArticle(input: {
       relatedRecipeIds: [],
       relatedArticleIds: [],
       relatedProductIds: [],
+      relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
     },
     select: { id: true, slug: true },
   });
@@ -310,6 +334,7 @@ export type ArticleUpdateData = {
   verticalId?: string;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
+  relatedToolIds?: string[];
   publishDate?: string; // ISO
   // body arrives as BLOCKS from the editor (paragraph | image)
   isPro?: boolean;
@@ -336,6 +361,9 @@ export async function updateAdminArticle(
   data: ArticleUpdateData,
 ): Promise<boolean> {
   const patch: Record<string, unknown> = { ...data };
+  if (data.relatedToolIds !== undefined) {
+    patch.relatedToolIds = sanitizeRelatedToolIds(data.relatedToolIds);
+  }
   // T1 — nullable Json column: null (clear) → Prisma.DbNull; undefined = not sent
   if (patch.takeawaysJson === null) patch.takeawaysJson = Prisma.DbNull;
   else if (patch.takeawaysJson === undefined) delete patch.takeawaysJson;
@@ -352,20 +380,16 @@ export async function updateAdminArticle(
     patch.publishDate = Number.isNaN(d.getTime()) ? new Date() : d;
   }
 
+  if (data.tagSlugs) {
+    // B2: keep the implicit m2m in sync with the tagSlugs JSON cache in the
+    // same UPDATE call — adds new, removes dropped, never deletes Tag rows.
+    patch.tags = { set: data.tagSlugs.map((slug) => ({ slug })) };
+  }
+
   await db.$transaction(
     async (tx) => {
       if (Object.keys(patch).length > 0) {
         await tx.article.update({ where: { id }, data: patch });
-      }
-      if (data.tagSlugs) {
-        // B2: keep the implicit m2m in sync with the tagSlugs JSON cache —
-        // before this, PATCH writes updated ONLY the JSON column and the
-        // relation silently drifted. `set` by unique slug: adds new,
-        // removes dropped, never deletes Tag rows themselves.
-        await tx.article.update({
-          where: { id },
-          data: { tags: { set: data.tagSlugs.map((slug) => ({ slug })) } },
-        });
       }
       if (data.relatedRecipeIds) {
         // BIDIRECTIONAL SYNC — mirror onto the recipes' relatedArticleIds
@@ -387,37 +411,46 @@ async function syncArticleRecipeLinks(tx: TxClient, articleId: string, recipeSlu
   });
   if (!article) return;
 
-  const linkedRecipes = await tx.recipe.findMany({
-    where: { slug: { in: recipeSlugs } },
-    select: { id: true, relatedArticleIds: true },
-  });
+  const [linkedRecipes, backLinks] = await Promise.all([
+    recipeSlugs.length
+      ? tx.recipe.findMany({
+          where: { slug: { in: recipeSlugs } },
+          select: { id: true, relatedArticleIds: true },
+        })
+      : Promise.resolve([] as Array<{ id: string; relatedArticleIds: unknown }>),
+    // recipes currently pointing back at this article
+    tx.recipe.findMany({
+      where: { relatedArticleIds: { array_contains: article.slug } },
+      select: { id: true, relatedArticleIds: true },
+    }),
+  ]);
   const linkedIds = new Set(linkedRecipes.map((r) => r.id));
 
-  // recipes currently pointing back at this article
-  const backLinks = await tx.recipe.findMany({
-    where: { relatedArticleIds: { array_contains: article.slug } },
-    select: { id: true, relatedArticleIds: true },
-  });
-
+  const updates: Promise<unknown>[] = [];
   for (const recipe of backLinks) {
     const has = (recipe.relatedArticleIds as string[] | null) ?? [];
     if (!linkedIds.has(recipe.id)) {
       // link removed on the article side → scrub the recipe's reverse link
-      await tx.recipe.update({
-        where: { id: recipe.id },
-        data: { relatedArticleIds: has.filter((s) => s !== article.slug) },
-      });
+      updates.push(
+        tx.recipe.update({
+          where: { id: recipe.id },
+          data: { relatedArticleIds: has.filter((s) => s !== article.slug) },
+        }),
+      );
     }
   }
   for (const recipe of linkedRecipes) {
     const has = (recipe.relatedArticleIds as string[] | null) ?? [];
     if (!has.includes(article.slug)) {
-      await tx.recipe.update({
-        where: { id: recipe.id },
-        data: { relatedArticleIds: [...has, article.slug] },
-      });
+      updates.push(
+        tx.recipe.update({
+          where: { id: recipe.id },
+          data: { relatedArticleIds: [...has, article.slug] },
+        }),
+      );
     }
   }
+  if (updates.length) await Promise.all(updates);
 }
 
 /* ------------------------------------------------------------------ */
@@ -486,39 +519,47 @@ export async function deleteAdminArticle(id: string, actorId?: string): Promise<
       } });
       await tx.article.delete({ where: { id } });
       // scrub reverse links off recipes («مقالات مرتبط» must not ghost)
-      const backLinks = await tx.recipe.findMany({
-        where: {
-          OR: [
-            { relatedArticleIds: { array_contains: article.slug } },
-            { relatedArticleIds: { array_contains: id } },
-          ],
-        },
-        select: { id: true, relatedArticleIds: true },
-      });
+      const [backLinks, variationBacklinks] = await Promise.all([
+        tx.recipe.findMany({
+          where: {
+            OR: [
+              { relatedArticleIds: { array_contains: article.slug } },
+              { relatedArticleIds: { array_contains: id } },
+            ],
+          },
+          select: { id: true, relatedArticleIds: true },
+        }),
+        tx.recipeVariation.findMany({
+          where: {
+            OR: [
+              { relatedArticleIds: { array_contains: article.slug } },
+              { relatedArticleIds: { array_contains: id } },
+            ],
+          },
+          select: { id: true, relatedArticleIds: true },
+        }),
+      ]);
+      const updates: Promise<unknown>[] = [];
       for (const recipe of backLinks) {
         const has = (recipe.relatedArticleIds as string[] | null) ?? [];
         const next = has.filter((ref) => ref !== article.slug && ref !== id);
-        await tx.recipe.update({
-          where: { id: recipe.id },
-          data: { relatedArticleIds: next },
-        });
+        updates.push(
+          tx.recipe.update({
+            where: { id: recipe.id },
+            data: { relatedArticleIds: next },
+          }),
+        );
       }
-      const variationBacklinks = await tx.recipeVariation.findMany({
-        where: {
-          OR: [
-            { relatedArticleIds: { array_contains: article.slug } },
-            { relatedArticleIds: { array_contains: id } },
-          ],
-        },
-        select: { id: true, relatedArticleIds: true },
-      });
       for (const variation of variationBacklinks) {
         const has = (variation.relatedArticleIds as string[] | null) ?? [];
         const next = has.filter((ref) => ref !== article.slug && ref !== id);
         if (next.length !== has.length) {
-          await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedArticleIds: next } });
+          updates.push(
+            tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedArticleIds: next } }),
+          );
         }
       }
+      if (updates.length) await Promise.all(updates);
     },
     TX_OPTS,
   );

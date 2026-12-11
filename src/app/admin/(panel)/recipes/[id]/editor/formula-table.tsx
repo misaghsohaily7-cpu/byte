@@ -12,8 +12,10 @@
  * mounted (typing must never remount, wipe, or lose focus).
  */
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Surface } from "@/components/ui/surface";
 import {
   Select,
   SelectContent,
@@ -78,18 +80,13 @@ export function GroupBlock({
   const pickedOption = options.find((o) => o.id === pick);
 
   return (
-    <div className="space-y-2 border-2 border-line bg-surface p-3">
+    <Surface variant="raised" className="space-y-2 p-3">
       <div className="flex items-center justify-between">
         <h3 className="font-mono text-[11px] font-bold uppercase tracking-widest">{group.label}</h3>
         {flourPct !== undefined && (
-          <span
-            className={cn(
-              "border-2 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase",
-              flourSumOk ? "border-leaf-deep bg-leaf/10 text-leaf-deep" : "border-brand bg-brand/10 text-brand-deep",
-            )}
-          >
+          <Badge variant={flourSumOk ? "success" : "brand"} size="xs" data-number-locale="latin">
             Σ {flourPct.toFixed(1)}% {flourSumOk ? "= 100 ✓" : "≠ 100"}
-          </span>
+          </Badge>
         )}
       </div>
       {rows.length === 0 && (
@@ -204,13 +201,13 @@ export function GroupBlock({
         )}
         <Button
           variant="outline"
+          size="xs"
           onClick={onAddRow}
-          className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
         >
-          <Plus className="mr-0.5 inline h-3 w-3" /> add
+          <Plus className="h-3 w-3" /> add
         </Button>
       </div>
-    </div>
+    </Surface>
   );
 }
 
@@ -271,31 +268,31 @@ export function FlatFormulaRows({
     measureMode === "ratio" ? formula.reduce((sum, f) => sum + f.bakersPct, 0) : null;
 
   return (
-    <div className="space-y-2 border-2 border-line bg-surface p-3">
+    <Surface variant="raised" className="space-y-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
           {measureMode === "standard" ? "flat rows · amount + unit" : "flat rows · parts"}
         </p>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5" data-number-locale="latin">
           {totalG !== null && (
-            <span className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+            <Badge variant="neutral" size="xs">
               Σ {massSummary?.approximate ? "≈ " : ""}{totalG.toFixed(0)} G
-            </span>
+            </Badge>
           )}
           {totalG !== null && servings != null && servings > 0 && (
-            <span className="border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
+            <Badge variant="muted" size="xs">
               ÷ {servings} serv → {massSummary?.approximate ? "≈ " : ""}{(totalG / servings).toFixed(0)} G
-            </span>
+            </Badge>
           )}
           {totalParts !== null && (
-            <span className="border-2 border-ink bg-cream px-2 py-0.5 font-mono text-[10px] font-bold uppercase">
+            <Badge variant="neutral" size="xs">
               Σ {totalParts % 1 === 0 ? totalParts.toFixed(0) : totalParts.toFixed(1)} PARTS
-            </span>
+            </Badge>
           )}
           {totalParts !== null && ratioLabel?.trim() && (
-            <span dir="ltr" className="border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-ink-soft">
+            <Badge variant="muted" size="xs" dir="ltr">
               {ratioLabel.trim()}
-            </span>
+            </Badge>
           )}
         </div>
       </div>
@@ -407,12 +404,12 @@ export function FlatFormulaRows({
         )}
         <Button
           variant="outline"
+          size="xs"
           onClick={onAdd}
-          className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
         >
-          <Plus className="mr-0.5 inline h-3 w-3" /> add
+          <Plus className="h-3 w-3" /> add
         </Button>
       </div>
-    </div>
+    </Surface>
   );
 }

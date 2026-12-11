@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Eye, Inbox, Link2, Trophy, Users } from "lucide-react";
+import { Eye, Inbox, Link2, Lock, Trophy, Users } from "lucide-react";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
 import { getUserProfile } from "@/lib/repositories/users";
 import { getCreatorAnalytics } from "@/lib/repositories/analytics";
 import { isActivityTier, tierRank, TIER_CONFIG, type ActivityTier } from "@/lib/tiers/tier-types";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { AnalyticsChart } from "@/components/analytics/analytics-chart";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { formatCount } from "@/lib/creator-format";
 
 /**
@@ -35,12 +38,12 @@ function StatCard({
   value: string;
 }) {
   return (
-    <div className="surface-raised p-4">
+    <Surface variant="raised" className="p-4">
       <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
         <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
       </p>
-      <p className="mt-1 font-mono text-4xl font-bold leading-none">{value}</p>
-    </div>
+      <p className="mt-1 font-mono text-4xl font-bold leading-none" data-number-locale="latin">{value}</p>
+    </Surface>
   );
 }
 
@@ -71,30 +74,31 @@ export default async function CreatorAnalyticsPage({
 
   return (
     <div className="space-y-6" dir="ltr">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Analytics</h1>
-          <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-            your content performance — last {days} days · no personal data tracked
-          </p>
-        </div>
-        <nav aria-label="Date range" className="flex gap-1">
-          {RANGES.map((r) => (
-            <Link
-              key={r}
-              href={`/admin/creator/analytics?range=${r}`}
-              aria-current={r === days ? "page" : undefined}
-              className={
-                r === days
-                  ? "flex min-h-[36px] items-center border-2 border-ink bg-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-cream"
-                  : "flex min-h-[36px] items-center border-2 border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-surface-dim"
-              }
-            >
-              {r}d
-            </Link>
-          ))}
-        </nav>
-      </div>
+      <AdminPageHeader
+        kicker="CREATOR.ANALYTICS"
+        title="Analytics"
+        subtitle={`your content performance — last ${days} days · no personal data tracked`}
+        actions={
+          <nav aria-label="Date range" className="flex gap-1.5">
+            {RANGES.map((r) => (
+              <Button
+                key={r}
+                asChild
+                size="sm"
+                variant={r === days ? "ink" : "outline"}
+              >
+                <Link
+                  href={`/admin/creator/analytics?range=${r}`}
+                  aria-current={r === days ? "page" : undefined}
+                  data-number-locale="latin"
+                >
+                  {r}d
+                </Link>
+              </Button>
+            ))}
+          </nav>
+        }
+      />
 
       {/* summary cards */}
       <section aria-label="Summary" className="grid gap-3 sm:grid-cols-2">
@@ -156,9 +160,12 @@ export default async function CreatorAnalyticsPage({
             )}
           </section>
         ) : (
-          <section aria-label="Advanced analytics locked" className="flex items-center border-2 border-dashed border-line bg-surface-dim p-4 shadow-hard">
-            <p className="font-mono text-xs text-ink-soft">
-              🔒 Referrers breakdown unlocks at <strong className="text-ink">{TIER_CONFIG.gold.label}</strong>.
+          <section aria-label="Advanced analytics locked" className="flex items-center rounded-base border-2 border-dashed border-border bg-surface-dim p-4 shadow-hard">
+            <p className="flex items-center gap-2 font-mono text-xs text-ink-soft">
+              <Lock className="size-3.5 shrink-0" aria-hidden />
+              <span>
+                Referrers breakdown unlocks at <strong className="text-ink">{TIER_CONFIG.gold.label}</strong>.
+              </span>
             </p>
           </section>
         )}

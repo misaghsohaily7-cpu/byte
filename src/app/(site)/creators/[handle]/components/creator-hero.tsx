@@ -1,7 +1,9 @@
 "use client";
 
-import { BadgeCheck, Instagram, Utensils } from "lucide-react";
+import { Award, BadgeCheck, Gem, Instagram, Medal, Trophy, Utensils } from "lucide-react";
 import Link from "next/link";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 
 import { useLanguage } from "@/context/language-context";
 import { useContent } from "@/data/client";
@@ -13,6 +15,7 @@ import { TIER_LABEL, type ReferralTier } from "@/lib/referral/referral-tiers";
 import { isActivityTier, TIER_CONFIG } from "@/lib/tiers/tier-types";
 import type { CreatorPublic } from "../creator-types";
 import { memberProfileHref } from "@/lib/username";
+import { FollowButton } from "@/components/social/follow-button";
 
 /**
  * CREATOR HERO (I3) — the page's first impression, tuned for the Instagram
@@ -24,11 +27,14 @@ export function CreatorHero({
   creator,
   recipeCount,
   tier,
+  followerCount = 0,
 }: {
   creator: CreatorPublic;
   recipeCount: number;
   /** I7 — referral tier badge (none = no badge) */
   tier?: ReferralTier;
+  /** Phase 4B — initial on-platform follower count */
+  followerCount?: number;
 }) {
   const { getVertical } = useContent();
   const { isFa } = useLanguage();
@@ -47,26 +53,19 @@ export function CreatorHero({
     : (isActivityTier(creator.activityTier) ? TIER_CONFIG[creator.activityTier].label : "");
 
   return (
-    <section className="border-b-2 border-ink bg-cream">
+    <section className="border-b-2 border-border bg-cream">
       <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 md:py-14">
         
 
         <div className="mt-5 flex flex-col items-center gap-5 text-center sm:flex-row sm:items-end sm:text-start">
           {/* avatar + verified */}
           <div className="relative shrink-0">
-            {creator.avatar ? (
-              <img
-                src={creator.avatar}
-                alt={displayName}
-                width={120}
-                height={120}
-                className="h-20 w-20 rounded-full border-2 border-ink object-cover shadow-hard sm:h-28 sm:w-28"
-              />
-            ) : (
-              <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-ink bg-surface-dim font-mono text-2xl font-bold text-ink-soft shadow-hard sm:h-28 sm:w-28">
+            <Avatar className="size-20 shadow-shadow sm:size-28">
+              {creator.avatar ? <AvatarImage src={creator.avatar} alt={displayName} /> : null}
+              <AvatarFallback className="font-mono text-2xl font-bold text-ink-soft">
                 {displayName.replace(/^@/, "").slice(0, 1).toUpperCase()}
-              </span>
-            )}
+              </AvatarFallback>
+            </Avatar>
             {creator.isVerified && (
               <BadgeCheck
                 aria-hidden="true"
@@ -103,7 +102,7 @@ export function CreatorHero({
               {vertical && (
                 <span
                   {...color.data}
-                  className={`inline-flex items-center gap-1 border-2 border-ink px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
+                  className={`inline-flex items-center gap-1 rounded-base border-2 border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
                 >
                   <span>{isFa ? "حوزهٔ اعلام‌شده:" : "SELF-REPORTED:"}</span>
                   {isFa ? vertical.name_fa : vertical.name_en}
@@ -112,24 +111,35 @@ export function CreatorHero({
             </p>
             {/* An admin review confirms the submitted Instagram profile, not a professional qualification. */}
             {showVerifiedBadge(creator.isVerified) && (
-              <span className="mt-2 inline-flex items-center gap-1 border-2 border-leaf-deep bg-leaf/15 px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-leaf-deep">
+              <span className="mt-2 inline-flex items-center gap-1 rounded-base border-2 border-leaf-deep bg-leaf/15 px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-leaf-deep">
                 <BadgeCheck className="size-3.5" aria-hidden />
                 {isFa ? "حساب اینستاگرام بررسی‌شده توسط بایت" : "Instagram profile reviewed by BYTE"}
               </span>
             )}
             {/* I7 — referral tier badge */}
             {tier && tier !== "none" && (
-              <span className="ms-2 mt-2 inline-flex items-center gap-1 border-2 border-ink bg-mustard px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-on-accent">
-                🏆 {isFa ? `سطح دعوت: ${referralLabel}` : `Invite tier: ${referralLabel}`}
-              </span>
+              <Badge variant="mustard" className="ms-2 mt-2 gap-1 px-2 py-1 text-[10px]">
+                <Trophy className="size-3.5" aria-hidden />
+                {isFa ? `سطح دعوت: ${referralLabel}` : `Invite tier: ${referralLabel}`}
+              </Badge>
             )}
             {/* I8 — activity tier badge (bronze is the default → no badge) */}
             {isActivityTier(creator.activityTier) && creator.activityTier !== "bronze" && (
-              <span
-                className={`ms-2 mt-2 inline-flex items-center gap-1 border-2 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest ${TIER_CONFIG[creator.activityTier].chip}`}
+              <Badge
+                variant="outline"
+                className={`ms-2 mt-2 gap-1 px-2 py-1 text-[10px] ${TIER_CONFIG[creator.activityTier].chip}`}
               >
-                {TIER_CONFIG[creator.activityTier].icon} {isFa ? `نشان فعالیت: ${activityLabel}` : `Activity badge: ${activityLabel}`}
-              </span>
+                {creator.activityTier === "platinum" ? (
+                  <Gem className="size-3.5" aria-hidden />
+                ) : creator.activityTier === "gold" ? (
+                  <Trophy className="size-3.5" aria-hidden />
+                ) : creator.activityTier === "silver" ? (
+                  <Medal className="size-3.5" aria-hidden />
+                ) : (
+                  <Award className="size-3.5" aria-hidden />
+                )}
+                {isFa ? `نشان فعالیت: ${activityLabel}` : `Activity badge: ${activityLabel}`}
+              </Badge>
             )}
           </div>
         </div>
@@ -149,12 +159,17 @@ export function CreatorHero({
         )}
 
         {/* CTAs */}
-        <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <FollowButton
+            targetType="creator"
+            targetId={creator.id}
+            initialCount={followerCount}
+          />
           <a
             href={instagramUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-[48px] items-center justify-center gap-2 border-2 border-ink bg-ink px-5 font-mono text-xs font-bold tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-base border-2 border-border bg-ink px-5 font-mono text-xs font-bold tracking-widest text-cream shadow-hard-sm transition-colors hover:bg-ink-soft"
           >
             <Instagram className="h-4 w-4" aria-hidden /> {isFa ? "دیدن صفحهٔ اینستاگرام" : "View Instagram profile"}
           </a>

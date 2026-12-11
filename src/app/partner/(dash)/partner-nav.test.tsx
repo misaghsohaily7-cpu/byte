@@ -6,6 +6,12 @@ const state = vi.hoisted(() => ({ isFa: true, dir: "rtl" as "rtl" | "ltr" }));
 
 vi.mock("@/context/language-context", () => ({
   useLanguage: () => ({ ...state }),
+  useOptionalLanguage: () => ({
+    ...state,
+    lang: state.isFa ? "fa" : "en",
+    toggle: () => {},
+    setLang: () => {},
+  }),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/partner/products" }));
 vi.mock("next-auth/react", () => ({ signOut: vi.fn() }));
@@ -31,6 +37,7 @@ describe("PartnerNav language and layout", () => {
     expect(html).toContain('dir="rtl"');
     expect(html).toContain("پنل همکار");
     expect(html).toContain("داشبورد");
+    expect(html).toContain("سفارش‌ها");
     expect(html).toContain("محصولات من");
     expect(html).toContain("دستورهای من");
     expect(html).toContain("خروج");
@@ -45,6 +52,7 @@ describe("PartnerNav language and layout", () => {
     expect(html).toContain('dir="ltr"');
     expect(html).toContain("PARTNER.SYS");
     expect(html).toContain("Dashboard");
+    expect(html).toContain("Orders");
     expect(html).toContain("My Products");
     expect(html).toContain("My Recipes");
     expect(html).toContain("Sign out");

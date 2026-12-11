@@ -10,39 +10,42 @@ import { useEffect } from "react";
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 
-export function ConstructionScreen() {
+export function ConstructionScreen({ embedded = false }: { embedded?: boolean }) {
   const { t, isFa } = useLanguage();
   const c = UI.construction as Record<string, string>;
+  const Tag = embedded ? "div" : "main";
   useEffect(() => {
     setLiveTabTitle({ fa: "صفحه پیدا نشد", en: "Page not found" });
     return () => setLiveTabTitle(null);
   }, []);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-6 px-4 py-20 text-center sm:px-6">
+    <Tag className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-6 px-4 py-20 text-center sm:px-6">
       <PixelCrumb size={140} />
-      <span
+      <Badge
+        variant="default"
         aria-hidden
-        className="border-2 border-ink bg-ink px-2 py-1 font-pixel text-[9px] leading-none text-mustard"
+        className="bg-ink px-2 py-1 font-pixel text-[9px] text-mustard"
       >
         {c.badge}
-      </span>
+      </Badge>
       <h1 className="font-display text-3xl font-bold sm:text-5xl">{t(c, "title")}</h1>
       <p className="max-w-[55ch] leading-7 text-ink-soft">{t(c, "text")}</p>
       <div className="flex flex-wrap items-center justify-center gap-4">
-        <RetroButton asChild tone="primary">
+        <Button asChild>
           <Link href="/">{t(c, "back")}</Link>
-        </RetroButton>
-        <RetroButton asChild tone="ghost" className="font-mono text-sm">
+        </Button>
+        <Button asChild variant="ghost" className="text-sm">
           <Link href="/search">{isFa ? "جست‌وجو در بایت" : "Search BYTE"}</Link>
-        </RetroButton>
-        <RetroButton asChild tone="ghost" className="font-mono text-sm">
+        </Button>
+        <Button asChild variant="ghost" className="text-sm">
           <Link href="/recipes">{isFa ? "دیدن دستورها" : "Browse recipes"}</Link>
-        </RetroButton>
+        </Button>
       </div>
-    </main>
+    </Tag>
   );
 }

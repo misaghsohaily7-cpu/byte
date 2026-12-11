@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { Link2, LoaderCircle } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export function GoogleAccountLinkCard() {
@@ -44,7 +45,7 @@ export function GoogleAccountLinkCard() {
   return (
     <form
       onSubmit={(event) => { event.preventDefault(); void startLink(); }}
-      className="space-y-3 border-2 border-ink bg-surface p-4 shadow-hard-sm"
+      className="space-y-3 rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
       aria-label={isFa ? "اتصال حساب گوگل" : "Link Google account"}
     >
       <div className="flex items-center gap-2 font-bold text-ink">
@@ -68,14 +69,15 @@ export function GoogleAccountLinkCard() {
         className="h-11 border-2 border-ink bg-cream"
       />
       {error && <p role="alert" className="text-sm text-brand-deep">{error}</p>}
-      <button
+      <Button
         type="submit"
+        variant="mustard"
         disabled={busy || !password}
-        className="pressable-sm flex min-h-11 w-full items-center justify-center gap-2 border-2 border-ink bg-mustard px-4 font-bold text-ink disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full font-body text-sm font-bold normal-case tracking-normal"
       >
         {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : null}
         {isFa ? "ادامه با گوگل" : "Continue with Google"}
-      </button>
+      </Button>
     </form>
   );
 }

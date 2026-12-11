@@ -5,7 +5,11 @@ export type TransactionalEmail = {
   purpose: "verify-email" | "password-reset" | "security-alert";
 };
 
-export type EmailTransport = "local-sink" | "http";
+export type EmailTransport = "local-sink" | "http" | "resend";
+
+const DEFAULT_EMAIL_FROM = "BYTE <no-reply@byte.food>";
+const RESEND_ENDPOINT = "https://api.resend.com/emails";
+const RESEND_TIMEOUT_MS = 10_000;
 
 type SinkEntry = TransactionalEmail & { createdAt: string };
 type EmailGlobals = typeof globalThis & { __byteEmailSink?: SinkEntry[] };
@@ -17,8 +21,12 @@ function sink(): SinkEntry[] {
 }
 
 export function emailTransport(): EmailTransport | null {
-  if (process.env.BYTE_EMAIL_TRANSPORT === "http") {
-    return process.env.BYTE_EMAIL_ENDPOINT && process.env.BYTE_EMAIL_API_KEY ? "http" : null;
+  const configured = process.env.BYTE_EMAIL_TRANSPORT?.trim();
+  if (configured === "http") {
+    return process.env.BYTE_EMAIL_ENDPOINT?.trim() && process.env.BYTE_EMAIL_API_KEY?.trim() ? "http" : null;
+  }
+  if (configured === "resend") {
+    return process.env.RESEND_API_KEY?.trim() ? "resend" : null;
   }
   return process.env.NODE_ENV === "production" ? null : "local-sink";
 }
@@ -45,7 +53,35 @@ export async function sendTransactionalEmail(message: TransactionalEmail): Promi
     return transport;
   }
 
-  const endpoint = new URL(process.env.BYTE_EMAIL_ENDPOINT!);
+  if (transport === "resend") {
+    const apiKey = process.env.RESEND_API_KEY!.trim();
+    const from = process.env.BYTE_EMAIL_FROM?.trim() || DEFAULT_EMAIL_FROM;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), RESEND_TIMEOUT_MS);
+    try {
+      const response = await fetch(RESEND_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          from,
+          to: [message.to],
+          subject: message.subject,
+          text: message.text,
+          tags: [{ name: "purpose", value: message.purpose }],
+        }),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`Transactional email provider (resend) returned ${response.status}`);
+      return transport;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const endpoint = new URL(process.env.BYTE_EMAIL_ENDPOINT!.trim());
   if (process.env.NODE_ENV === "production" && endpoint.protocol !== "https:") {
     throw new Error("Transactional email endpoint must use HTTPS in production");
   }
@@ -53,7 +89,7 @@ export async function sendTransactionalEmail(message: TransactionalEmail): Promi
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${process.env.BYTE_EMAIL_API_KEY!}`,
+      authorization: `Bearer ${process.env.BYTE_EMAIL_API_KEY!.trim()}`,
     },
     body: JSON.stringify(message),
     signal: AbortSignal.timeout(8_000),

@@ -406,7 +406,7 @@ export function PastryBuilder({
       : formula.filter((f) => groupOf(f.ingredient) === groupFilter);
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4" dir="ltr" data-number-locale="latin">
       <AlertDialog open={addOpen} onOpenChange={setAddOpen}>
         <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
@@ -505,8 +505,8 @@ export function PastryBuilder({
           </Button>
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
-          <div className="space-y-4">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 space-y-4">
             {/* identity + TARGET (yield) */}
             <div className="grid gap-3 surface-raised p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
@@ -640,7 +640,7 @@ export function PastryBuilder({
                                   />
                                 </>
                               ) : (
-                                <span className="ml-1.5 border border-leaf-deep bg-leaf/10 px-1 font-mono text-[8px] font-bold uppercase text-leaf-deep">reg✓</span>
+                                <span className="ml-1.5 rounded-base border border-leaf-deep bg-surface px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase text-leaf-deep">reg✓</span>
                               ))}
                           </td>
                           <td className="px-3 py-2">
@@ -783,7 +783,7 @@ export function PastryBuilder({
 
           {/* ── LIVE SUMMARY: mass/yield/oven + ratios, never hydration ── */}
           <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Live formula summary">
-            <div className="space-y-2 border-2 border-ink bg-ink p-4 text-cream shadow-hard">
+            <div className="space-y-2 rounded-base border-2 border-border bg-ink p-4 text-cream shadow-hard" data-number-locale="latin">
               <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/60">live summary</h3>
               <p dir="rtl" className="font-mono text-[9px] uppercase tracking-wider text-cream/50">
                 RECOMPUTES ON EVERY KEYSTROKE / محاسبه زنده

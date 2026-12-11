@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import { db } from "@/lib/db";
+import { withMemoryCache } from "@/lib/memory-cache";
 import { effectiveServings } from "@/lib/recipe-portions";
 import { PUBLIC_CONTENT_SNAPSHOT_TAG } from "@/lib/cache-tags";
 import type { ContentAccessLevel } from "@/data/types";
@@ -146,19 +147,36 @@ function computeFor(
   });
 }
 
+function variationFacts(
+  variation: NutritionVariation,
+  factsById: ReadonlyMap<string, NutritionFacts>,
+): NutritionFacts[] {
+  const seen = new Set<string>();
+  const subset: NutritionFacts[] = [];
+  for (const item of variation.items) {
+    if (seen.has(item.ingredientId)) continue;
+    seen.add(item.ingredientId);
+    const fact = factsById.get(item.ingredientId);
+    if (fact) subset.push(fact);
+  }
+  return subset;
+}
+
 /** One recipe (detail page) — null when the slug is unpublished/unknown. */
 export const getRecipeNutrition = cache(async (slug: string, variationSlug?: string): Promise<RecipeNutrition | null> => {
   const viewer = await resolveViewer();
-  const recipe = await db.recipe.findFirst({
-    where: { slug, ...PUBLIC_RECIPE_WHERE },
-    select: { servings: true, accessLevel: true, variations: { ...FIRST_VARIATION_WITH_FACTS_SELECT, where: { published: true, ...(variationSlug ? { slug: variationSlug } : {}) } } },
+  return withMemoryCache(`nutrition-var:${viewer.accessLevel}:${slug}:${variationSlug ?? ""}`, 120_000, async () => {
+    const recipe = await db.recipe.findFirst({
+      where: { slug, ...PUBLIC_RECIPE_WHERE },
+      select: { servings: true, accessLevel: true, variations: { ...FIRST_VARIATION_WITH_FACTS_SELECT, where: { published: true, ...(variationSlug ? { slug: variationSlug } : {}) } } },
+    });
+    const variation = recipe?.variations[0];
+    if (!recipe || !variation) return null;
+    if (!canAccess(recipe.accessLevel === "club" || recipe.accessLevel === "pro" ? recipe.accessLevel : "public", viewer.accessLevel)) return null;
+    if (!canAccess(variation.accessLevel === "club" || variation.accessLevel === "pro" ? variation.accessLevel : "public", viewer.accessLevel)) return null;
+    const facts = variation.items.map((item) => mapNutritionFact(item.ingredient));
+    return computeFor(variation, recipe.servings, facts);
   });
-  const variation = recipe?.variations[0];
-  if (!recipe || !variation) return null;
-  if (!canAccess(recipe.accessLevel === "club" || recipe.accessLevel === "pro" ? recipe.accessLevel : "public", viewer.accessLevel)) return null;
-  if (!canAccess(variation.accessLevel === "club" || variation.accessLevel === "pro" ? variation.accessLevel : "public", viewer.accessLevel)) return null;
-  const facts = variation.items.map((item) => mapNutritionFact(item.ingredient));
-  return computeFor(variation, recipe.servings, facts);
 });
 
 function allowedLevels(accessLevel: ContentAccessLevel) {
@@ -168,21 +186,24 @@ function allowedLevels(accessLevel: ContentAccessLevel) {
 /** No paid formula enters a lower-access family's serialized nutrition. */
 export const getRecipeFamilyNutrition = cache(async (slug: string): Promise<RecipeFamilyNutrition | null> => {
   const viewer = await resolveViewer();
-  const allowed = allowedLevels(viewer.accessLevel);
-  const recipe = await db.recipe.findFirst({
-    where: { slug, ...PUBLIC_RECIPE_WHERE, accessLevel: { in: allowed } },
-    select: {
-      servings: true,
-      _count: { select: { variations: { where: { published: true } } } },
-      variations: { ...VARIATIONS_SELECT, where: { published: true, accessLevel: { in: allowed } } },
-    },
+  return withMemoryCache(`nutrition-family:${viewer.accessLevel}:${slug}`, 120_000, async () => {
+    const allowed = allowedLevels(viewer.accessLevel);
+    const recipe = await db.recipe.findFirst({
+      where: { slug, ...PUBLIC_RECIPE_WHERE, accessLevel: { in: allowed } },
+      select: {
+        servings: true,
+        _count: { select: { variations: { where: { published: true } } } },
+        variations: { ...VARIATIONS_SELECT, where: { published: true, accessLevel: { in: allowed } } },
+      },
+    });
+    if (!recipe) return null;
+    const facts = await factsFor(recipe.variations.flatMap((v) => v.items.map((i) => i.ingredientId)));
+    const factsById = new Map(facts.map((f) => [f.id, f]));
+    return summarizeFamilyNutrition(recipe.variations.map((variation) => ({
+      slug: variation.slug,
+      nutrition: computeFor(variation, recipe.servings, variationFacts(variation, factsById)),
+    })), recipe._count.variations);
   });
-  if (!recipe) return null;
-  const facts = await factsFor(recipe.variations.flatMap((v) => v.items.map((i) => i.ingredientId)));
-  return summarizeFamilyNutrition(recipe.variations.map((variation) => ({
-    slug: variation.slug,
-    nutrition: computeFor(variation, recipe.servings, facts),
-  })), recipe._count.variations);
 });
 
 /**
@@ -198,9 +219,10 @@ export async function getRecipePreviewNutrition(slug: string): Promise<RecipeFam
   });
   if (!recipe) return null;
   const facts = await factsFor(recipe.variations.flatMap((v) => v.items.map((i) => i.ingredientId)));
+  const factsById = new Map(facts.map((f) => [f.id, f]));
   return summarizeFamilyNutrition(recipe.variations.map((variation) => ({
     slug: variation.slug,
-    nutrition: computeFor(variation, recipe.servings, facts),
+    nutrition: computeFor(variation, recipe.servings, variationFacts(variation, factsById)),
   })));
 }
 
@@ -233,12 +255,13 @@ async function buildRecipeNutritionIndexForAccess(accessLevel: ContentAccessLeve
     }
   }
   const facts = await factsFor(allIds);
+  const factsById = new Map(facts.map((f) => [f.id, f]));
 
   const index: Record<string, RecipeFamilyCalorieSummary> = {};
   for (const r of recipes) {
     index[r.slug] = summarizeFamilyNutrition(r.variations.map((variation) => ({
       slug: variation.slug,
-      nutrition: computeFor(variation, r.servings, facts),
+      nutrition: computeFor(variation, r.servings, variationFacts(variation, factsById)),
     })), r._count.variations).summary;
   }
   return index;
@@ -254,7 +277,9 @@ const getCachedRecipeNutritionIndex = unstable_cache(
   { revalidate: 60, tags: [PUBLIC_CONTENT_SNAPSHOT_TAG] },
 );
 
-export async function getRecipeNutritionIndex(): Promise<Record<string, RecipeFamilyCalorieSummary>> {
+export const getRecipeNutritionIndex = cache(async (): Promise<Record<string, RecipeFamilyCalorieSummary>> => {
   const viewer = await resolveViewer();
-  return getCachedRecipeNutritionIndex(viewer.accessLevel);
-}
+  return withMemoryCache(`nutrition-index:${viewer.accessLevel}`, 120_000, () =>
+    getCachedRecipeNutritionIndex(viewer.accessLevel),
+  );
+});

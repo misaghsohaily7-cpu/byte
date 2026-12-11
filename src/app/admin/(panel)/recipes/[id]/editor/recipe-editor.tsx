@@ -13,6 +13,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +38,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { defaultMeasureMode } from "@/lib/units";
-import { CALCULATORS } from "@/lib/tools/calculator-registry";
+import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
 import { PickMediaButton } from "@/components/admin/media-picker";
 import { SlugChip, CharMeter, RequiredMark } from "@/components/admin/field-affordances";
 import dynamic from "next/dynamic";
@@ -851,10 +852,10 @@ export function RecipeEditor({
                     {selectedIds.map((rid) => {
                       const item = (registries?.[lightKey] ?? []).find((x) => x.slug === rid || x.id === rid);
                       return (
-                        <span key={rid} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+                        <Badge key={rid} variant="neutral" size="sm" className="gap-1">
                           <span dir="rtl">{item ? titleOf(item as never) : rid}</span>
-                          <button type="button" aria-label={`remove ${key} ${rid}`} onClick={() => setSelected(selectedIds.filter((x) => x !== rid))} className="font-mono text-[10px] text-brand-deep hover:text-brand">✕</button>
-                        </span>
+                          <button type="button" aria-label={`remove ${key} ${rid}`} onClick={() => setSelected(selectedIds.filter((x) => x !== rid))} className="ml-0.5 rounded-sm px-0.5 font-mono text-[10px] text-brand-deep hover:bg-brand/10">✕</button>
+                        </Badge>
                       );
                     })}
                     {selectedIds.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
@@ -884,9 +885,11 @@ export function RecipeEditor({
                 </div>
               );
             })}
-            <RelatedToolsPicker
-              selected={base.relatedToolIds}
+            <RelatedToolsChecklist
+              value={base.relatedToolIds}
               onChange={(relatedToolIds) => setBase((b) => ({ ...b, relatedToolIds }))}
+              verticalId={base.verticalId}
+              compact
             />
           </div>
         </div>
@@ -954,9 +957,10 @@ export function RecipeEditor({
                 <Input id="ed-cat" value={base.category} onChange={(e) => setBase((b) => ({ ...b, category: e.target.value }))} className={cn(inputCls, "font-mono text-xs")} />
               </div>
             </div>
-            <div className="flex gap-6 pt-1">
-              <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
-                <Switch checked={base.featured} onCheckedChange={(c) => setBase((b) => ({ ...b, featured: c }))} /> featured
+            <div className="flex flex-wrap items-center gap-6 pt-1">
+              <label className="flex cursor-pointer items-center gap-2.5 font-mono text-[11px] uppercase tracking-wider">
+                <Switch checked={base.featured} onCheckedChange={(c) => setBase((b) => ({ ...b, featured: c }))} />
+                <span>featured</span>
               </label>
               <label className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
                 <span className="text-sm font-semibold">سطح دسترسی محتوا</span>
@@ -1005,17 +1009,17 @@ export function RecipeEditor({
               {base.tagSlugs.map((slug) => {
                 const t = registries?.tags.find((x) => x.slug === slug);
                 return (
-                  <span key={slug} dir="rtl" className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+                  <Badge key={slug} variant="neutral" size="sm" dir="rtl" className="gap-1">
                     {t?.nameFa ?? slug}
                     <button
                       type="button"
                       aria-label={`remove tag ${slug}`}
                       onClick={() => setBase((b) => ({ ...b, tagSlugs: b.tagSlugs.filter((s) => s !== slug) }))}
-                      className="font-mono text-[10px] text-brand-deep hover:text-brand"
+                      className="ml-0.5 rounded-sm px-0.5 font-mono text-[10px] text-brand-deep hover:bg-brand/10"
                     >
                       ✕
                     </button>
-                  </span>
+                  </Badge>
                 );
               })}
               {base.tagSlugs.length === 0 && <span className="font-mono text-[10px] text-ink-soft">no tags yet</span>}
@@ -1063,7 +1067,7 @@ export function RecipeEditor({
                   {selectedIds.map((rid) => {
                     const item = (registries?.[lightKey] ?? []).find((x) => x.slug === rid || x.id === rid);
                     return (
-                      <span key={rid} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
+                      <Badge key={rid} variant="neutral" size="sm" className="gap-1">
                         <span dir="rtl">{item ? titleOf(item as never) : rid}</span>
                         <button
                           type="button"
@@ -1071,11 +1075,11 @@ export function RecipeEditor({
                           onClick={() =>
                             setBase((b) => ({ ...b, [`related${key[0].toUpperCase()}${key.slice(1)}Ids`]: (b as unknown as Record<string, string[]>)[`related${key[0].toUpperCase()}${key.slice(1)}Ids`].filter((x) => x !== rid) }))
                           }
-                          className="font-mono text-[10px] text-brand-deep hover:text-brand"
+                          className="ml-0.5 rounded-sm px-0.5 font-mono text-[10px] text-brand-deep hover:bg-brand/10"
                         >
                           ✕
                         </button>
-                      </span>
+                      </Badge>
                     );
                   })}
                   {selectedIds.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
@@ -1108,9 +1112,11 @@ export function RecipeEditor({
                 {(relationSearch[`links-${key}`] ?? "").trim() && !(registries?.[lightKey] ?? []).some((x) => x.id !== initialRecipe.id && x.slug !== base.slug && !selectedIds.includes(x.slug) && !selectedIds.includes(x.id) && `${titleOf(x as never)} ${x.slug}`.toLocaleLowerCase().includes((relationSearch[`links-${key}`] ?? "").trim().toLocaleLowerCase())) && <p className="font-mono text-[10px] text-ink-soft">No matches.</p>}
               </div>
             ))}
-            <RelatedToolsPicker
-              selected={base.relatedToolIds}
+            <RelatedToolsChecklist
+              value={base.relatedToolIds}
               onChange={(relatedToolIds) => setBase((b) => ({ ...b, relatedToolIds }))}
+              verticalId={base.verticalId}
+              compact
             />
             <div className="border-t-2 border-line pt-3">
               <Button
@@ -1247,6 +1253,7 @@ export function RecipeEditor({
         <StepsWizard
           variations={variations}
           selectedId={selectedVariationId}
+          verticalId={base.verticalId}
           onSelect={setSelectedVariationId}
           onPatch={patchVariation}
         />
@@ -1360,48 +1367,6 @@ export function RecipeEditor({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
-
-function RelatedToolsPicker({
-  selected,
-  onChange,
-}: {
-  selected: string[];
-  onChange: (slugs: string[]) => void;
-}) {
-  const [query, setQuery] = useState("");
-  const tools = CALCULATORS.filter((tool) => tool.status === "live");
-  const available = tools.filter((tool) =>
-    !selected.includes(tool.slug) && `${tool.nameFa} ${tool.nameEn} ${tool.slug}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
-  );
-  return (
-    <div className="space-y-1.5">
-      <Label className="font-mono text-xs uppercase tracking-wider">Related tools</Label>
-      <div className="flex flex-wrap gap-1.5">
-        {selected.map((slug) => {
-          const tool = tools.find((item) => item.slug === slug);
-          return (
-            <span key={slug} className="flex items-center gap-1 border-2 border-ink bg-cream px-2 py-0.5 text-xs">
-              <span dir="auto">{tool?.nameFa ?? slug}</span>
-              <button type="button" aria-label={`remove related tool ${slug}`} onClick={() => onChange(selected.filter((item) => item !== slug))} className="font-mono text-[10px] text-brand-deep hover:text-brand">✕</button>
-            </span>
-          );
-        })}
-        {selected.length === 0 && <span className="font-mono text-[10px] text-ink-soft">none</span>}
-      </div>
-      <Input value={query} onChange={(event) => setQuery(event.target.value)} aria-label="Search related tools" placeholder="Search active tools…" className="h-9 border-2 border-ink bg-cream font-mono text-xs" />
-      <Select value="" onValueChange={(slug) => { if (slug && !selected.includes(slug)) onChange([...selected, slug]); setQuery(""); }}>
-        <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs"><SelectValue placeholder="+ add live tool…" /></SelectTrigger>
-        <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
-          {available.map((tool) => (
-            <SelectItem key={tool.slug} value={tool.slug}>{tool.nameFa} — {tool.nameEn}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {query.trim() && available.length === 0 && <p className="font-mono text-[10px] text-ink-soft">No matches.</p>}
-      <p className="font-mono text-[10px] leading-5 text-ink-soft">Only active tools can be selected. Selection order is preserved.</p>
     </div>
   );
 }

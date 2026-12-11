@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { requireLiveMe } from "@/lib/me-guard";
 import { changeUserPassword } from "@/lib/repositories/users";
 import { isValidNewPassword } from "@/lib/password-policy";
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (!gate.ok) return gate.res;
   const userId = gate.userId;
 
-  if (!rateLimit(`change-pw:${userId}`, 5, 15 * 60_000)) {
+  if (!(await rateLimitAsync(`change-pw:${userId}`, 5, 15 * 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 

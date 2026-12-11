@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getProvider, MockProvider } from "@/lib/payments";
+import { canAcceptPayments, getProvider, MockProvider } from "@/lib/payments";
 import {
   getPaymentByOrderRef,
   settlePaymentFromPending,
@@ -28,6 +28,10 @@ const settleSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (process.env.NODE_ENV === "production" || !canAcceptPayments()) {
+    return NextResponse.json({ error: "mock_only" }, { status: 404 });
+  }
+
   let form: FormData;
   try {
     form = await request.formData();
@@ -51,6 +55,9 @@ export async function POST(request: Request) {
   const payment = await getPaymentByOrderRef(ref);
   if (!payment) {
     return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
+  if (payment.provider !== "mock") {
+    return NextResponse.json({ error: "mock_only" }, { status: 404 });
   }
   if (payment.status !== "pending") {
     return NextResponse.json({ error: "already_settled" }, { status: 409 });

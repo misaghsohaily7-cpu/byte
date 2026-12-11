@@ -5,22 +5,78 @@ import { z } from "zod";
  * Fail-fast on startup if required env vars are missing or invalid.
  */
 
-const envSchema = z.object({
+const emptyToUndefined = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess(
+    (val) => (typeof val === "string" && val.trim() === "" ? undefined : val),
+    schema,
+  );
+
+const optionalNonEmptyString = emptyToUndefined(z.string().min(1).optional());
+const optionalUrl = (message: string) =>
+  emptyToUndefined(z.string().url(message).optional());
+
+export const envSchema = z.object({
   // Database
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   DIRECT_URL: z.string().optional(),
+  BYTE_DB_CONNECTION_LIMIT: emptyToUndefined(
+    z.coerce.number().int().min(1).max(100).optional(),
+  ),
 
   // NextAuth
   NEXTAUTH_SECRET: z
     .string()
     .min(32, "NEXTAUTH_SECRET must be at least 32 characters"),
   NEXTAUTH_URL: z.string().url("NEXTAUTH_URL must be a valid URL"),
-  ANALYTICS_SALT: z.string().min(32, "ANALYTICS_SALT must be at least 32 characters").optional(),
+  ANALYTICS_SALT: emptyToUndefined(
+    z.string().min(32, "ANALYTICS_SALT must be at least 32 characters").optional(),
+  ),
 
   // Payment
-  PAYMENT_PROVIDER: z.enum(["mock", "zarinpal"]).default("mock"),
+  PAYMENT_PROVIDER: z.enum(["mock", "zarinpal", "zibal"]).default("mock"),
   ZARINPAL_MERCHANT_ID: z.string().optional(),
   ZARINPAL_SANDBOX: z.enum(["true", "false"]).default("true"),
+  ZIBAL_MERCHANT: optionalNonEmptyString,
+  ZIBAL_SANDBOX: emptyToUndefined(z.enum(["true", "false"]).optional()),
+
+  // Transactional Email
+  BYTE_EMAIL_TRANSPORT: emptyToUndefined(
+    z.enum(["console", "http", "resend"]).optional(),
+  ),
+  BYTE_EMAIL_ENDPOINT: optionalUrl("BYTE_EMAIL_ENDPOINT must be a valid URL"),
+  BYTE_EMAIL_API_KEY: optionalNonEmptyString,
+  BYTE_EMAIL_FROM: optionalNonEmptyString,
+  RESEND_API_KEY: optionalNonEmptyString,
+
+  // SMS
+  SMS_API_KEY: optionalNonEmptyString,
+
+  // Redis / Rate Limiting
+  UPSTASH_REDIS_REST_URL: optionalUrl("UPSTASH_REDIS_REST_URL must be a valid URL"),
+  UPSTASH_REDIS_REST_TOKEN: optionalNonEmptyString,
+
+  // Media / Object Storage
+  MEDIA_DRIVER: emptyToUndefined(z.enum(["local", "s3"]).optional()),
+  S3_BUCKET: optionalNonEmptyString,
+  S3_ENDPOINT: optionalUrl("S3_ENDPOINT must be a valid URL"),
+  S3_PUBLIC_URL: optionalUrl("S3_PUBLIC_URL must be a valid URL"),
+  S3_PUBLIC_BASE_URL: optionalUrl("S3_PUBLIC_BASE_URL must be a valid URL"),
+  S3_ACCESS_KEY_ID: optionalNonEmptyString,
+  S3_SECRET_ACCESS_KEY: optionalNonEmptyString,
+  S3_REGION: optionalNonEmptyString,
+
+  // Mobile & AI
+  MOBILE_JWT_SECRET: optionalNonEmptyString,
+  GEMINI_API_KEY: optionalNonEmptyString,
+  OPENAI_API_KEY: optionalNonEmptyString,
+
+  // Internal Jobs, Proxy & Admin Security
+  BYTE_RECONCILE_SECRET: optionalNonEmptyString,
+  BYTE_INVENTORY_SECRET: optionalNonEmptyString,
+  BYTE_TRUSTED_PROXY_HOPS: emptyToUndefined(
+    z.coerce.number().int().min(0).max(8).optional(),
+  ),
+  ADMIN_MFA_RECOVERY_TOKEN: optionalNonEmptyString,
 
   // Optional vars
   ADMIN_EMAILS: z.string().optional(),
@@ -38,8 +94,8 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
-function validateEnv(): Env {
-  const parsed = envSchema.safeParse(process.env);
+export function validateEnv(source: Record<string, string | undefined> = process.env): Env {
+  const parsed = envSchema.safeParse(source);
 
   if (!parsed.success) {
     console.error(
@@ -60,10 +116,34 @@ function validateEnv(): Env {
     }
   }
 
+  // Fail-fast feature-gated checks only when explicitly selected
+  if (parsed.data.MEDIA_DRIVER === "s3") {
+    const missing = (["S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"] as const).filter(
+      (key) => !parsed.data[key],
+    );
+    if (missing.length > 0) {
+      throw new Error(`MEDIA_DRIVER=s3 requires ${missing.join(", ")}`);
+    }
+  }
+
+  if (parsed.data.BYTE_EMAIL_TRANSPORT === "http") {
+    if (!parsed.data.BYTE_EMAIL_ENDPOINT || !parsed.data.BYTE_EMAIL_API_KEY) {
+      throw new Error(
+        "BYTE_EMAIL_TRANSPORT=http requires BYTE_EMAIL_ENDPOINT and BYTE_EMAIL_API_KEY"
+      );
+    }
+  }
+
+  if (parsed.data.BYTE_EMAIL_TRANSPORT === "resend") {
+    if (!parsed.data.RESEND_API_KEY) {
+      throw new Error("BYTE_EMAIL_TRANSPORT=resend requires RESEND_API_KEY");
+    }
+  }
+
   // Analytics salt is runtime-only: it is read by the tracking API, not by static pages.
   // Keep production runtime fail-fast while allowing a release build before the
   // final host injects its runtime secrets.
-  const isNextProductionBuild = process.env.NEXT_PHASE === "phase-production-build";
+  const isNextProductionBuild = source.NEXT_PHASE === "phase-production-build";
   if (parsed.data.NODE_ENV === "production" && !parsed.data.ANALYTICS_SALT && !isNextProductionBuild) {
     throw new Error("ANALYTICS_SALT is required in production");
   }

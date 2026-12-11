@@ -413,7 +413,7 @@ export function HealthBuilder({
     groupFilter === "all" ? rows : rows.filter((f) => groupOf(f.ingredient) === groupFilter);
 
   return (
-    <div className="space-y-4" dir="ltr">
+    <div className="space-y-4" dir="ltr" data-number-locale="latin">
       <AlertDialog open={addOpen} onOpenChange={setAddOpen}>
         <AlertDialogContent className="max-w-sm surface-raised" dir="ltr">
           <AlertDialogHeader>
@@ -591,8 +591,8 @@ export function HealthBuilder({
             )}
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
-            <div className="space-y-4">
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+            <div className="min-w-0 space-y-4">
               {/* identity — name/slug/source (no dough target fields here) */}
               <div className="grid gap-3 surface-raised p-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -694,7 +694,7 @@ export function HealthBuilder({
                                     />
                                   </>
                                 ) : (
-                                  <span className="ml-1.5 border border-leaf-deep bg-leaf/10 px-1 font-mono text-[8px] font-bold uppercase text-leaf-deep">reg✓</span>
+                                  <span className="ml-1.5 rounded-base border border-leaf-deep bg-surface px-1.5 py-0.5 font-mono text-[8px] font-bold uppercase text-leaf-deep">reg✓</span>
                                 ))}
                               {rowAllergens(f).map((s) => (
                                 <span key={s} className="ml-1.5 border border-brand-deep bg-brand/10 px-1 font-mono text-[8px] font-bold uppercase text-brand-deep">{s}</span>
@@ -837,7 +837,7 @@ export function HealthBuilder({
 
             {/* ── LIVE SUMMARY: macros from registry facts, honestly ── */}
             <aside className="space-y-3 xl:sticky xl:top-4 xl:self-start" aria-label="Live protocol summary">
-              <div className="space-y-2 border-2 border-ink bg-ink p-4 text-cream shadow-hard">
+              <div className="space-y-2 rounded-base border-2 border-border bg-ink p-4 text-cream shadow-hard" data-number-locale="latin">
                 <h3 className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-cream/60">live summary</h3>
                 <p dir="rtl" className="font-mono text-[9px] uppercase tracking-wider text-cream/50">
                   RECOMPUTES ON EVERY KEYSTROKE / محاسبه زنده
@@ -851,7 +851,7 @@ export function HealthBuilder({
                     ["fat / serving", numCell(per.fat)],
                     ["servings", servings > 0 ? String(servings) : "—"],
                   ] as const).map(([label, value]) => (
-                    <div key={label} className="border border-cream/25 p-2">
+                    <div key={label} className="rounded-base border border-cream/25 p-2">
                       <p className="font-mono text-[9px] uppercase tracking-wider text-cream/50">{label}</p>
                       <p className="font-mono text-lg font-bold leading-tight">{value}</p>
                     </div>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { truncateMeta } from "@/lib/creator-format";
+import { normalizeMetaDescription } from "@/lib/seo/metadata";
 
 /**
  * creator-seo.ts (I3) — PURE metadata + Person JSON-LD builders for the
@@ -23,9 +24,10 @@ const handleOrName = (c: CreatorSeoInput) => c.name ?? `@${c.instagramHandle}`;
 
 export function buildCreatorMetadata(creator: CreatorSeoInput): Metadata {
   const title = `${handleOrName(creator)} (@${creator.instagramHandle}) | BYTE`;
-  const description =
-    truncateMeta(creator.bioFa || creator.bioEn) ||
-    `Recipes by @${creator.instagramHandle} on BYTE.`;
+  const description = normalizeMetaDescription(
+    truncateMeta(creator.bioFa || creator.bioEn),
+    `${handleOrName(creator)} (@${creator.instagramHandle}) — صفحهٔ رسمی سازنده و دستور پخت‌های منتشرشده در بایت.`,
+  );
 
   return {
     title,
@@ -36,6 +38,9 @@ export function buildCreatorMetadata(creator: CreatorSeoInput): Metadata {
       title: `${handleOrName(creator)} on BYTE`,
       description,
       url: `/creators/${creator.instagramHandle}`,
+      siteName: "BYTE",
+      locale: "fa_IR",
+      alternateLocale: ["en_US"],
       ...(creator.avatar
         ? { images: [{ url: creator.avatar, alt: handleOrName(creator) }] }
         : {}),

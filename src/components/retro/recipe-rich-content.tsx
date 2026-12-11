@@ -18,15 +18,23 @@
 import { TriangleAlert, Youtube } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { SpecBadge } from "@/components/retro/spec-badge";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import type { RecipeFamily } from "@/data/types";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { safeExternalUrl } from "@/lib/safe-external-url";
 
-export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
+export function RecipeRichContent({
+  recipe,
+  videoUrlOverride,
+}: {
+  recipe: RecipeFamily;
+  videoUrlOverride?: string | null;
+}) {
   const { isFa } = useLanguage();
   const why = isFa ? recipe.why_works_fa : recipe.why_works_en;
   const safety = isFa ? recipe.safety_fa : recipe.safety_en;
-  const videoUrl = safeExternalUrl(recipe.video_url);
+  const videoUrl = safeExternalUrl(videoUrlOverride ?? recipe.video_url);
   const hasTimes =
     recipe.rest_min != null || videoUrl != null;
 
@@ -45,15 +53,16 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
             value={formatRecipeDuration(recipe.prep_min + recipe.cook_min + (recipe.rest_min ?? 0), isFa)}
           />
           {videoUrl && (
-            <a
-              href={videoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[38px] items-center gap-2 border-2 border-ink bg-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
-            >
-              <Youtube className="h-4 w-4" aria-hidden />
-              {isFa ? "ویدیوی آموزشی" : "VIDEO TUTORIAL"}
-            </a>
+            <Button asChild size="sm" variant="ink">
+              <a
+                href={videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Youtube className="h-4 w-4" aria-hidden />
+                {isFa ? "ویدیوی آموزشی" : "VIDEO TUTORIAL"}
+              </a>
+            </Button>
           )}
         </div>
       )}
@@ -76,7 +85,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
         <aside
           role="note"
           aria-label="safety note"
-          className="flex gap-3 border-2 border-dashed border-brand bg-brand/5 p-4"
+          className="flex gap-3 rounded-base border-2 border-dashed border-brand bg-brand/5 p-4"
         >
           <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
           <div>
@@ -102,7 +111,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
           )
             .filter(([, , fa, en]) => !!(isFa ? fa : en))
             .map(([label, labelFa, fa, en]) => (
-              <div key={label} className="border-2 border-ink bg-cream p-[var(--sp-4)] shadow-hard-sm">
+              <div key={label} className="rounded-base border-2 border-border bg-cream p-[var(--sp-4)] shadow-hard-sm">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
                   {isFa ? labelFa : label}
                 </p>
@@ -121,12 +130,12 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
           <h3 className="mt-1 font-display text-xl font-bold">
             {isFa ? "زمان‌بندی" : "Schedule"}
           </h3>
-          <ol className="mt-5 space-y-0 border-l-2 border-ink ps-6">
+          <ol className="mt-5 space-y-0 border-s-2 border-border ps-6">
             {recipe.schedule.map((step, i) => (
               <li key={i} className="relative pb-6 last:pb-0">
                 <span
                   aria-hidden
-                  className="absolute -start-[31px] top-0 flex h-5 w-5 items-center justify-center border-2 border-ink bg-mustard font-mono text-[9px] font-bold text-ink-on-accent"
+                  className="absolute -start-[31px] top-0 flex h-5 w-5 items-center justify-center rounded-base border-2 border-border bg-mustard font-mono text-[9px] font-bold text-ink-on-accent"
                 >
                   {i + 1}
                 </span>
@@ -144,35 +153,30 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
         </section>
       )}
 
-      {/* ---- FAQ accordion (details/summary — works without JS) ---- */}
+      {/* ---- FAQ accordion (Neobrutalism Radix Accordion) ---- */}
       {recipe.faq && recipe.faq.length > 0 && (
         <section aria-label="faq">
-          
           <h3 className="mt-1 font-display text-xl font-bold">
             {isFa ? "پرسش‌های پرتکرار" : "FAQ"}
           </h3>
-          <div className="mt-5 space-y-2">
+          <Accordion type="multiple" className="mt-5 space-y-2">
             {recipe.faq.map((row, i) => {
               const q = (isFa ? row.q_fa : row.q_en) || row.q_en || row.q_fa;
               const a = (isFa ? row.a_fa : row.a_en) || row.a_en || row.a_fa;
               return (
-                <details
-                  key={i}
-                  className="group surface-raised-sm open:bg-cream"
-                >
-                  <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider">
-                    <span dir={isFa ? "rtl" : "ltr"} className="min-w-0 flex-1">{q}</span>
-                    <span aria-hidden className="shrink-0 font-mono text-brand transition-transform group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p dir={isFa ? "rtl" : "ltr"} className="measure-body whitespace-pre-line border-t-2 border-dashed border-line px-4 py-3 text-sm leading-7 text-ink-soft">
-                    {a}
-                  </p>
-                </details>
+                <AccordionItem key={i} value={`faq-${i}`}>
+                  <AccordionTrigger className="px-4 py-3 font-mono text-xs font-bold uppercase tracking-wider">
+                    <span dir={isFa ? "rtl" : "ltr"} className="min-w-0 flex-1 text-start">{q}</span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <p dir={isFa ? "rtl" : "ltr"} className="measure-body whitespace-pre-line border-t-2 border-dashed border-line pt-3 text-sm leading-7 text-ink-soft">
+                      {a}
+                    </p>
+                  </AccordionContent>
+                </AccordionItem>
               );
             })}
-          </div>
+          </Accordion>
         </section>
       )}
 
@@ -295,7 +299,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {recipe.brew_params && (
         <section
           aria-label="brew params"
-          className="border-2 border-ink bg-cream p-[var(--sp-5)] shadow-hard break-inside-avoid"
+          className="rounded-base border-2 border-border bg-cream p-[var(--sp-5)] shadow-shadow break-inside-avoid"
         >
           
           <h3 className="mt-1 font-display text-lg font-bold">
@@ -338,7 +342,7 @@ export function RecipeRichContent({ recipe }: { recipe: RecipeFamily }) {
       {recipe.serve_params && (
         <section
           aria-label="serve params"
-          className="border-2 border-ink bg-cream p-[var(--sp-5)] shadow-hard break-inside-avoid"
+          className="rounded-base border-2 border-border bg-cream p-[var(--sp-5)] shadow-shadow break-inside-avoid"
         >
           
           <h3 className="mt-1 font-display text-lg font-bold">

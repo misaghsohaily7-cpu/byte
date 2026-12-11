@@ -10,9 +10,11 @@
  */
 import { useState } from "react";
 import { FlaskConical, Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { Surface } from "@/components/ui/surface";
 import { Textarea } from "@/components/ui/textarea";
 
 import {
@@ -52,37 +54,43 @@ function Section({
 
   if (count === 0 && !expanded) {
     return (
-      <button
+      <Button
         type="button"
+        variant="outline"
+        size="sm"
         data-collapsed-section
         onClick={() => setOpened(true)}
-        className="flex min-h-[36px] items-center gap-2 border-2 border-dashed border-ink bg-surface px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft hover:bg-surface-dim"
+        className="gap-2 border-dashed font-mono text-[10px] uppercase tracking-widest text-ink-soft"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden /> {title}
-      </button>
+      </Button>
     );
   }
 
   return (
-    <section data-section className="surface-raised p-4">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-          {title} ({count})
-        </p>
-        {count === 0 && (
-          <button
-            type="button"
-            aria-label={`collapse ${title}`}
-            onClick={() => setOpened(false)}
-            className="font-mono text-[9px] uppercase tracking-widest text-ink-soft hover:text-ink"
-          >
-            collapse
-          </button>
-        )}
-      </div>
-      {count === 0 && <p className="mb-3 font-mono text-xs text-ink-soft">{empty}</p>}
-      <div className="mb-4 space-y-3">{children}</div>
-    </section>
+    <Surface variant="raised" asChild className="p-4">
+      <section data-section data-number-locale="latin">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            {title} ({count})
+          </p>
+          {count === 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label={`collapse ${title}`}
+              onClick={() => setOpened(false)}
+              className="font-mono text-[9px] uppercase tracking-widest text-ink-soft hover:text-ink"
+            >
+              collapse
+            </Button>
+          )}
+        </div>
+        {count === 0 && <p className="mb-3 font-mono text-xs text-ink-soft">{empty}</p>}
+        <div className="mb-4 space-y-3">{children}</div>
+      </section>
+    </Surface>
   );
 }
 
@@ -159,23 +167,24 @@ export function NutritionSection({
         <Button
           type="button"
           variant="outline"
+          size="sm"
           onClick={onCalculate}
-          className="min-h-[32px] surface-raised-sm font-mono text-[10px] font-bold uppercase tracking-widest"
+          className="gap-1.5 font-mono text-[10px] uppercase tracking-widest"
         >
-          <FlaskConical className="mr-1 h-3.5 w-3.5" aria-hidden />
+          <FlaskConical className="h-3.5 w-3.5" aria-hidden />
           Calculate from Ingredients
         </Button>
       </div>
       {/* PHASE 2 — calc status: last result + stale-formula hint */}
       {lastCalc && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <span className="border-2 border-leaf-deep bg-leaf/10 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-leaf-deep">
+          <Badge variant="success" size="xs" className="font-mono uppercase tracking-widest">
             last calculated: {lastCalc.kcal} kcal/serving
-          </span>
+          </Badge>
           {stale && (
-            <span className="border-2 border-mustard bg-mustard/20 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-crust">
+            <Badge variant="mustard" size="xs" className="font-mono uppercase tracking-widest">
               recalculate?
-            </span>
+            </Badge>
           )}
         </div>
       )}
@@ -257,10 +266,11 @@ export function TipsSection({
               <Textarea value={row.text_en} onChange={(e) => update(i, { text_en: e.target.value })} dir="ltr" rows={2} />
             </Field>
           </div>
-          <label className="mt-2 flex items-center gap-2">
-            <Checkbox
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-2">
+            <Switch
+              size="sm"
               checked={Boolean(row.is_pro_tip)}
-              onCheckedChange={(v) => update(i, { is_pro_tip: v === true })}
+              onCheckedChange={(v) => update(i, { is_pro_tip: v })}
             />
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
               Pro Tip

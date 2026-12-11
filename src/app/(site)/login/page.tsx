@@ -1,25 +1,27 @@
 import type { Metadata } from "next";
 import { UI } from "@/data";
+import { getSmsAuthConfig } from "@/lib/sms/config";
 import { AuthScreen } from "@/screens/auth-screen";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-/**
- * /login — BYTE.ID.SYS sign-in, real server route shell (R2 Batch D).
- * Per-mode metadata is server-rendered; the credentials form hydrates
- * inside as a client component. Registration lives at /register.
- */
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = UI.auth as Record<string, string>;
-  const description = ui.login_sub_fa ?? ui.login_sub_en ?? "";
-  return {
+  return buildPageMetadata({
     title: "ورود",
-    description,
-    alternates: { canonical: "/login" },
-    openGraph: { title: "ورود | BYTE", description, url: "/login" },
-  };
+    description: ui.login_sub_fa ?? ui.login_sub_en,
+    canonical: "/login",
+    noIndex: true,
+    follow: true,
+  });
 }
 
-export default function LoginPage() {
-  return <AuthScreen mode="login" />;
+export default async function LoginPage() {
+  const smsConfig = await getSmsAuthConfig();
+  const googleEnabled =
+    Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim()) ||
+    process.env.NEXT_PUBLIC_GOOGLE_ENABLED === "true";
+
+  return <AuthScreen mode="login" googleEnabled={googleEnabled} smsEnabled={smsConfig.enabled} />;
 }

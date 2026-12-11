@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePartner } from "@/lib/partner-guard";
 import { deletePartnerRecipe, updatePartnerRecipe } from "@/lib/repositories/partners";
+import { isSafeMediaUrl } from "@/lib/safe-media-url";
 
 /**
  * PHASE 3A — partner-owned recipe mutations (owner-checked).
@@ -15,7 +16,13 @@ const updateSchema = z.object({
   verticalId: z.string().trim().min(1).max(50).optional(),
   descriptionFa: z.string().trim().max(2000).optional(),
   descriptionEn: z.string().trim().max(2000).optional(),
-  image: z.string().trim().max(300).optional().nullable(),
+  image: z
+    .string()
+    .trim()
+    .max(300)
+    .refine((v) => !v || isSafeMediaUrl(v), "invalid_media_url")
+    .optional()
+    .nullable(),
   category: z.string().trim().max(80).optional().nullable(),
   difficulty: z.enum(["easy", "medium", "advanced"]).optional(),
   prepMin: z.number().int().min(0).max(6000).optional(),

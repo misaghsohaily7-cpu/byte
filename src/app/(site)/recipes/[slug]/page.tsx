@@ -1,36 +1,37 @@
 import { RecipeContentProvider } from "@/data/client";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRecipeSeoContext, getRecipes } from "@/data";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { getRecipeSeoContext } from "@/data";
+import { getSiteRecipeBundle } from "@/lib/site-content";
 import { getRecipeFamilyNutrition } from "@/lib/repositories/nutrition";
+import { listPublicPlaylistsForRecipe } from "@/lib/repositories/playlists";
+import { getRecipeCookCount } from "@/lib/repositories/cook-log";
+import { getRecipeRatingSummary } from "@/lib/repositories/recipe-ratings";
 import {
   getEntityTotalViews,
   getRecipeAnalyticsContext,
 } from "@/lib/repositories/analytics";
 import { ViewTracker } from "@/components/analytics/view-tracker";
 import { RecipeFamilyScreen } from "@/screens/recipe-family-screen";
-import { buildBreadcrumbJsonLd,
+import {
+  buildBreadcrumbJsonLd,
   buildFaqJsonLd,
   buildRecipeJsonLd,
-  type JsonObject, serializeJsonLd } from "@/lib/seo/jsonld";
+  type JsonObject,
+  serializeJsonLd,
+} from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-/** SEO1b — canonical absolute origin (same constant as sitemap/metadataBase). */
+/** SEO1b — the canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
+
 /**
- * /recipes/:slug — RECIPE FAMILY, real server route (R2 Batch A).
- * This route must render per request because the content snapshot and
- * nutrition/SEO expose different fields by the authenticated viewer's
- * access tier. Public snapshot data remains tier-keyed and cached separately.
- * Metadata and Recipe JSON-LD are rendered server-side; the interactive body
- * stays the client screen (favorites/save, language).
+ * /recipes/:slug — FAMILY page, real server route (R2).
+ * Renders dynamically per request so viewer-tier gating stays exact while the
+ * underlying tier-scoped recipe bundle remains cached independently.
  */
 export const dynamic = "force-dynamic";
 export const revalidate = 60;
-
-export async function generateStaticParams() {
-  return getRecipes().then((recipes) => recipes.map((recipe) => ({ slug: recipe.slug })));
-}
 
 export async function generateMetadata({
   params,
@@ -38,22 +39,20 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const snapshot = await buildSiteSnapshot();
-  const recipe = snapshot.recipes.find((item) => item.slug === slug);
-  if (!recipe) {
-    return { title: "دستور پیدا نشد" };
+  const bundle = await getSiteRecipeBundle(slug);
+  if (!bundle) {
+    notFound();
   }
-  return {
-    title: recipe.title_fa,
-    description: recipe.description_fa,
-    alternates: { canonical: `/recipes/${recipe.slug}` },
-    openGraph: {
-      title: `${recipe.title_fa} | BYTE`,
-      description: recipe.description_fa,
-      url: `/recipes/${recipe.slug}`,
-      images: [{ url: recipe.image, alt: recipe.title_fa }],
-    },
-  };
+  const { recipe } = bundle;
+  return buildPageMetadata({
+    title: recipe.meta_title_fa ?? recipe.title_fa,
+    description: recipe.meta_description_fa ?? recipe.description_fa,
+    fallbackDescription: `${recipe.title_fa} — دستور پخت گام‌به‌گام با اندازه‌گیری دقیق مواد، زمان آماده‌سازی و جدول تغذیه در بایت.`,
+    canonical: `/recipes/${recipe.slug}`,
+    image: recipe.image,
+    imageAlt: recipe.title_fa,
+    ogType: "article",
+  });
 }
 
 export default async function RecipeFamilyPage({
@@ -62,19 +61,29 @@ export default async function RecipeFamilyPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const snapshot = await buildSiteSnapshot();
-  const recipe = snapshot.recipes.find((item) => item.slug === slug);
-  if (!recipe) notFound(); // R4c-1: real 404 status; design lives in not-found.tsx
+  const bundle = await getSiteRecipeBundle(slug);
+  if (!bundle) notFound();
+  const { recipe, ingredients, vertical } = bundle;
+  const minimalSeoSnapshot = {
+    verticals: vertical ? [vertical] : [],
+    ingredients,
+    tags: [],
+    recipes: [],
+    articles: [],
+    products: [],
+    playlists: [],
+  };
 
-  /* I4 — analytics, nutrition and JSON-LD data do not depend on one another;
-     resolve them together instead of waiting through three DB round-trips. */
-  const [analyticsCtx, computedNutrition, seo] = await Promise.all([
+  const [analyticsCtx, computedNutrition, seo, memberPlaylists, cookCount, ratingSummary] = await Promise.all([
     getRecipeAnalyticsContext(slug),
     getRecipeFamilyNutrition(slug),
-    getRecipeSeoContext(slug, undefined, recipe, snapshot),
+    getRecipeSeoContext(slug, undefined, recipe, minimalSeoSnapshot),
+    listPublicPlaylistsForRecipe(slug),
+    getRecipeCookCount(slug),
+    getRecipeRatingSummary(slug),
   ]);
-  const trackable = !!analyticsCtx?.authorIsCreator;
-  const viewCount = trackable ? await getEntityTotalViews("recipe", analyticsCtx!.recipeId) : null;
+  const showCreatorViews = !!analyticsCtx?.authorIsCreator;
+  const viewCount = showCreatorViews ? await getEntityTotalViews("recipe", analyticsCtx!.recipeId) : null;
 
   // A multi-variation family is a collection, not the first variation's recipe.
   const recipeLd: JsonObject | null = recipe.variations.length > 1 ? {
@@ -92,7 +101,16 @@ export default async function RecipeFamilyPage({
       })),
     },
   } : seo
-    ? buildRecipeJsonLd({ family: seo.family, variation: seo.variation, lang: "fa", baseUrl: SITE_URL })
+    ? buildRecipeJsonLd({
+        family: { ...seo.family, pagePath: `/recipes/${recipe.slug}` },
+        variation: seo.variation,
+        lang: "fa",
+        baseUrl: SITE_URL,
+        rating:
+          ratingSummary.count > 0
+            ? { ratingValue: ratingSummary.average, ratingCount: ratingSummary.count }
+            : undefined,
+      })
     : null;
   const breadcrumbLd = seo
     ? buildBreadcrumbJsonLd(
@@ -117,13 +135,16 @@ export default async function RecipeFamilyPage({
       {faqLd && (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqLd) }} />
       )}
-      {trackable && <ViewTracker entityType="recipe" entityId={analyticsCtx!.recipeId} />}
-      <RecipeContentProvider recipe={recipe}><RecipeFamilyScreen
+      {analyticsCtx?.recipeId && <ViewTracker entityType="recipe" entityId={analyticsCtx.recipeId} />}
+      <RecipeContentProvider recipe={recipe} ingredients={ingredients}><RecipeFamilyScreen
         slug={slug}
         computedNutrition={computedNutrition ?? undefined}
         viewCount={viewCount}
+        memberPlaylists={memberPlaylists}
+        initialCookCount={cookCount}
+        initialRatingAverage={ratingSummary.average}
+        initialRatingCount={ratingSummary.count}
       /></RecipeContentProvider>
     </>
   );
 }
-

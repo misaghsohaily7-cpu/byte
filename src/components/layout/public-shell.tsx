@@ -12,6 +12,7 @@
  * the root layout rendered before R4a (same order, same classes).
  */
 import { Suspense } from "react";
+import dynamic from "next/dynamic";
 import { SkipToContent } from "@/components/layout/skip-to-content";
 import { KeyShortcuts } from "@/components/system/key-shortcuts";
 import { TabTitleSync } from "@/components/system/tab-title";
@@ -22,22 +23,57 @@ import { BackToTop } from "@/components/layout/back-to-top";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { VerticalThemeSync } from "@/components/layout/vertical-theme-sync";
 import { MotionRoot } from "@/components/motion/motion-root";
-import { buildWebSiteJsonLd , serializeJsonLd } from "@/lib/seo/jsonld";
+import { AdSlot } from "@/components/ads/ad-slot";
+import { SponsorStrip } from "@/components/ads/sponsor-strip";
+import { SeasonalThemeLayer } from "@/components/layout/seasonal-theme-layer";
+import { TopAnnouncement } from "@/components/layout/top-announcement";
+import type { PublicAssistantConfig } from "@/lib/assistant/config";
+import type { PublicAdBanner } from "@/lib/repositories/ads";
+import type { PublicSponsor } from "@/lib/sponsors";
+import { DEFAULT_SITE_CONFIG, type SiteConfig } from "@/lib/site-config";
+import { buildOrganizationJsonLd, buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+
+const ByteAssistantWidget = dynamic(() =>
+  import("@/components/assistant/byte-assistant-widget").then((m) => m.ByteAssistantWidget),
+);
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
 
-export function PublicShell({ children }: { children: React.ReactNode }) {
+export function PublicShell({
+  children,
+  topAd = null,
+  footerSponsors = [],
+  siteConfig = DEFAULT_SITE_CONFIG,
+  assistantConfig = null,
+}: {
+  children: React.ReactNode;
+  topAd?: PublicAdBanner | null;
+  footerSponsors?: PublicSponsor[];
+  siteConfig?: SiteConfig;
+  assistantConfig?: PublicAssistantConfig | null;
+}) {
+  const seasonalAttr =
+    siteConfig.seasonal?.theme && siteConfig.seasonal.theme !== "none"
+      ? siteConfig.seasonal.theme
+      : undefined;
+
   return (
     <>
-      {/* WebSite JSON-LD — wires the /search console into sitelinks search
-          boxes (public-site-only: the admin surface must not emit it).
-          SEO1c: built by the single source @/lib/seo/jsonld. */}
+      {/* Organization + WebSite JSON-LD — wires Knowledge Graph identity and
+          /search console into sitelinks search boxes (public-site-only). */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildOrganizationJsonLd(SITE_URL)) }}
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebSiteJsonLd(SITE_URL, "fa")) }}
       />
-      <div className="public-shell flex min-h-screen flex-col bg-cream text-ink">
+      <div
+        data-seasonal={seasonalAttr}
+        className="public-shell flex min-h-screen max-w-full flex-col overflow-x-clip bg-cream text-ink transition-colors duration-300"
+      >
         <SkipToContent />
         <KeyShortcuts />
         {/* live tab-title language switch - document.title only,
@@ -49,13 +85,18 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         <Suspense fallback={null}>
           <VerticalThemeSync />
         </Suspense>
+        <SeasonalThemeLayer seasonal={siteConfig.seasonal} />
+        <TopAnnouncement announcement={siteConfig.announcement} />
         <Header />
+        <AdSlot slot="top_leaderboard" ad={topAd} />
         {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
         <AccountSync />
-        <div id="byte-main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        <main id="byte-main" tabIndex={-1} className="flex min-w-0 max-w-full flex-1 flex-col outline-none">
           {children}
-        </div>
-        <Footer />
+        </main>
+        <SponsorStrip sponsors={footerSponsors} variant="footer" />
+        <Footer footerConfig={siteConfig.footer} />
+        {assistantConfig?.enabled && <ByteAssistantWidget initialConfig={assistantConfig} />}
         <BackToTop />
         {/* R6 STEP C — the phone key deck (mobile only, docks on scroll) */}
         <BottomNav />

@@ -1,78 +1,92 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import {
-  getLiveUser,
-  isPanelRole,
-  sessionVersionMatches,
-} from "@/lib/repositories/users";
+import { db } from "@/lib/db";
+import { getHomepagePopularityMaps } from "@/lib/homepage-popularity";
+import { getLiveUser, isAdminRole, isPanelRole, sessionVersionMatches } from "@/lib/repositories/users";
 import { isGatingEnabled } from "@/lib/settings";
-import { ChangePasswordCard } from "@/components/auth/change-password-card";
-import { GatingToggleCard } from "@/components/admin/gating-toggle-card";
+import { getSiteConfig } from "@/lib/site-config";
+import { getSmsAuthConfig } from "@/lib/sms/config";
+import { AdminSettingsClient } from "@/components/admin/admin-settings-client";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin — Settings",
+  title: "تنظیمات و کنترل‌سنتر — Admin Settings",
   robots: { index: false, follow: false },
 };
 
-/**
- * /admin/settings (R5a) — account surface for staff: change password
- * (re-hash + sessionVersion bump) + role display + quick links.
- */
 export default async function AdminSettingsPage() {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
   if (!userId) redirect("/admin/login");
   const live = await getLiveUser(userId);
   if (!isPanelRole(live?.role)) redirect("/admin/login");
-  // stale session-version (password changed elsewhere) → re-sign-in
   if (!sessionVersionMatches(session?.user?.sver, live!)) {
     redirect("/admin/login?expired=1");
   }
 
+  const isAdmin = isAdminRole(live?.role);
+  const [gatingEnabled, siteConfig, smsConfig, popularityMaps, recipeRows, articleRows] = await Promise.all([
+    isGatingEnabled(),
+    isAdmin ? getSiteConfig() : Promise.resolve(null),
+    isAdmin ? getSmsAuthConfig() : Promise.resolve(null),
+    isAdmin ? getHomepagePopularityMaps() : Promise.resolve(null),
+    isAdmin
+      ? db.recipe.findMany({
+          where: { published: true, approvalStatus: "approved" },
+          orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
+          take: 80,
+          select: { slug: true, titleFa: true, titleEn: true, featured: true },
+        })
+      : Promise.resolve([]),
+    isAdmin
+      ? db.article.findMany({
+          where: { published: true },
+          orderBy: [{ updatedAt: "desc" }],
+          take: 60,
+          select: { slug: true, titleFa: true, titleEn: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const heroCandidates = isAdmin
+    ? {
+        recipes: recipeRows
+          .map((r) => ({
+            slug: r.slug,
+            titleFa: r.titleFa,
+            titleEn: r.titleEn,
+            featured: r.featured,
+            views: popularityMaps?.recipeViewsBySlug[r.slug] ?? 0,
+          }))
+          .sort((a, b) => b.views - a.views || Number(b.featured) - Number(a.featured)),
+        articles: articleRows
+          .map((a) => ({
+            slug: a.slug,
+            titleFa: a.titleFa,
+            titleEn: a.titleEn,
+            views: popularityMaps?.articleViewsBySlug[a.slug] ?? 0,
+          }))
+          .sort((a, b) => b.views - a.views),
+      }
+    : undefined;
+
   return (
-    <div className="space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Settings</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          account · security
-        </p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-3">
-          <ChangePasswordCard tone="admin" />
-          {/* BYTE CLUB gating — the owner's runtime switch (R5b Phase 3) */}
-          <GatingToggleCard initialEnabled={await isGatingEnabled()} />
-        </div>
-        <div className="space-y-3 surface-raised p-4">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Account</h2>
-          <dl className="space-y-2 font-mono text-xs">
-            <div className="flex justify-between gap-2">
-              <dt className="uppercase tracking-wider text-ink-soft">email</dt>
-              <dd>{session?.user?.email ?? "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="uppercase tracking-wider text-ink-soft">role</dt>
-              <dd className="uppercase">{live?.role}</dd>
-            </div>
-            <div className="flex justify-between gap-2">
-              <dt className="uppercase tracking-wider text-ink-soft">session version</dt>
-              <dd>{live?.sessionVersion}</dd>
-            </div>
-          </dl>
-          <p className="border-t-2 border-line pt-2 font-mono text-[10px] leading-relaxed text-ink-soft">
-            password change bumps the session version — every existing
-            admin//me session must sign in again with the new password.
-          </p>
-          <Link href="/admin/users" className="inline-block border-2 border-ink bg-cream px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-sm">
-            user management →
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AdminSettingsClient
+      email={session?.user?.email ?? ""}
+      role={live?.role ?? "user"}
+      sessionVersion={live?.sessionVersion ?? 1}
+      gatingEnabled={gatingEnabled}
+      isAdmin={isAdmin}
+      siteConfig={siteConfig}
+      heroCandidates={heroCandidates}
+      smsConfig={smsConfig}
+      smsKeyConfigured={Boolean(process.env.SMS_API_KEY?.trim())}
+      googleConfigured={Boolean(
+        process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim(),
+      )}
+    />
   );
 }

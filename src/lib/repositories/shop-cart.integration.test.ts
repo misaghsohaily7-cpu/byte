@@ -10,7 +10,7 @@ const auth = vi.hoisted(() => ({ userId: "", accessLevel: "public" }));
 vi.mock("@/lib/me-guard", () => ({
   requireLiveMe: vi.fn(async () => ({ ok: true, userId: auth.userId, sver: 0 })),
 }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(() => true) }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: vi.fn(() => true), rateLimitAsync: vi.fn(async () => true) }));
 vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 
 const viewerId = randomUUID();

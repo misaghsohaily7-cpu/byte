@@ -7,23 +7,17 @@ import {
   isAdminRole,
   sessionVersionMatches,
 } from "@/lib/repositories/users";
+import { AdminBilingualHeader } from "@/components/admin/admin-ui";
 import { AdminForbidden } from "@/components/retro/admin-forbidden";
 import { MembersClient } from "@/components/admin/members-client";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Admin — Members",
+  title: "اعضای بایت کلاب — Admin Members",
   robots: { index: false, follow: false },
 };
 
-/**
- * /admin/members (R5b Phase 4) — BYTE CLUB membership administration.
- * ADMIN-ONLY: the (panel) layout admits admin/editor/staff, so this page
- * runs its own role gate — editors get the honest Access-denied card
- * (the page cannot set a 403 status in the App Router; the APIs enforce
- * the REAL 403 via requireAdmin, so an editor can do nothing anywhere).
- */
 export default async function AdminMembersPage() {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
@@ -37,13 +31,14 @@ export default async function AdminMembersPage() {
   }
 
   return (
-    <div className="space-y-4" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">Members</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          byte club · manual grants · revoke / extend
-        </p>
-      </div>
+    <div className="space-y-4">
+      <AdminBilingualHeader
+        kicker="BYTE CLUB · MEMBERS"
+        titleFa="اعضای بایت کلاب"
+        titleEn="Members"
+        subtitleFa="مدیریت اشتراک‌ها · اعطای دستی · تمدید و لغو"
+        subtitleEn="byte club · manual grants · revoke / extend"
+      />
       <MembersClient />
     </div>
   );

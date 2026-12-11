@@ -9,10 +9,22 @@
  * action re-fetches the list so the table always shows server truth.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Crown, Search, ShieldAlert } from "lucide-react";
+import { Crown, Search } from "lucide-react";
 import type { AdminMemberRow, MembershipStats, PlanView } from "@/lib/repositories/members";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
+import { Surface } from "@/components/ui/surface";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -32,6 +44,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { AdminEmptyState, AdminErrorCard, AdminLoadingCard } from "@/components/admin/admin-ui";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
 type PickerUser = { id: string; email: string; name: string | null; role: string };
@@ -51,11 +64,10 @@ const DURATIONS = [
   { value: "lifetime", label: "lifetime" },
 ] as const;
 
-function statusChipClass(status: AdminMemberRow["status"]): string {
-  if (status === "active") return "bg-leaf-deep text-surface";
-  if (status === "expired") return "bg-mustard text-ink-on-accent";
-  return "bg-surface-dim text-ink-soft";
-}
+const STATUS_BADGE_VARIANT: Record<string, BadgeProps["variant"]> = {
+  active: "solidLeaf",
+  expired: "mustard",
+};
 
 function fmtDate(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString("en-US") : "—";
@@ -84,8 +96,8 @@ export function MembersClient() {
   const [revokeTarget, setRevokeTarget] = useState<AdminMemberRow | null>(null);
   const visibleResults = q.trim().length >= 2 && resultsFor === q.trim() ? results : [];
 
-  const fetchMembers = useCallback(async () => {
-    const res = await fetch("/api/admin/members", { cache: "no-store" });
+  const fetchMembers = useCallback(async (signal?: AbortSignal) => {
+    const res = await fetch("/api/admin/members", { cache: "no-store", signal });
     if (!res.ok) throw new Error(String(res.status));
     return await res.json() as MembersPayload;
   }, []);
@@ -105,13 +117,13 @@ export function MembersClient() {
   }, [applyMembers, fetchMembers]);
 
   useEffect(() => {
-    let alive = true;
-    void fetchMembers().then((payload) => {
-      if (alive) applyMembers(payload);
+    const controller = new AbortController();
+    void fetchMembers(controller.signal).then((payload) => {
+      if (!controller.signal.aborted) applyMembers(payload);
     }).catch(() => {
-      if (alive) setLoadFailed(true);
+      if (!controller.signal.aborted) setLoadFailed(true);
     });
-    return () => { alive = false; };
+    return () => { controller.abort(); };
   }, [applyMembers, fetchMembers]);
 
   /* ---- debounced user search (reuses the admin users API) ---- */
@@ -120,14 +132,18 @@ export function MembersClient() {
     if (searchTimer.current) clearTimeout(searchTimer.current);
     const term = q.trim();
     if (term.length < 2) return;
+    let controller: AbortController | null = null;
     searchTimer.current = setTimeout(() => {
+      controller = new AbortController();
       void (async () => {
         try {
           const res = await fetch(`/api/admin/users?q=${encodeURIComponent(term)}`, {
             cache: "no-store",
+            signal: controller.signal,
           });
-          if (!res.ok) return;
+          if (!res.ok || controller.signal.aborted) return;
           const payload = (await res.json()) as { users: PickerUser[] };
+          if (controller.signal.aborted) return;
           setResults(payload.users.slice(0, 6));
           setResultsFor(term);
         } catch {
@@ -137,6 +153,7 @@ export function MembersClient() {
     }, 300);
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current);
+      controller?.abort();
     };
   }, [q]);
 
@@ -206,17 +223,17 @@ export function MembersClient() {
 
   if (loadFailed && !data) {
     return (
-      <div className="flex items-center gap-2 surface-raised p-4 font-mono text-xs font-bold text-brand">
-        <ShieldAlert className="h-4 w-4" aria-hidden /> Members API unreachable — refresh.
-      </div>
+      <AdminErrorCard
+        message="Members API unreachable — refresh."
+        onRetry={() => {
+          setLoadFailed(false);
+          void load();
+        }}
+      />
     );
   }
   if (!data) {
-    return (
-      <div aria-busy="true" className="surface-raised p-4 font-mono text-xs text-ink-soft">
-        <span className="inline-block h-2 w-2 animate-blink bg-brand" aria-hidden /> LOADING…
-      </div>
-    );
+    return <AdminLoadingCard label="Loading memberships…" />;
   }
 
   const expiringSoon = data.rows.filter(
@@ -224,7 +241,7 @@ export function MembersClient() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-number-locale="latin">
       {/* ---------- stat cards ---------- */}
       <div className="grid gap-3 sm:grid-cols-5">
         {(
@@ -236,55 +253,57 @@ export function MembersClient() {
             { label: "TOTAL", value: data.stats.total, cls: "bg-cream" },
           ] as const
         ).map((s) => (
-          <div key={s.label} className="surface-raised-sm p-3">
+          <Surface key={s.label} variant="raised" className="p-3">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
               {s.label}
             </p>
             <p className="mt-1 flex items-center gap-2 font-mono text-2xl font-bold">
-              <span aria-hidden className={cn("h-3 w-3 border border-ink", s.cls)} />
+              <span aria-hidden className={cn("h-3 w-3 rounded-[2px] border border-border", s.cls)} />
               {String(s.value).padStart(2, "0")}
             </p>
-          </div>
+          </Surface>
         ))}
       </div>
 
       {/* ---------- catalog and launch readiness ---------- */}
-      <section className="surface-raised space-y-4 p-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Plan catalog · Toman</h2>
-            <p className="mt-1 font-mono text-[10px] text-ink-soft">Prices are snapshotted into each payment; edits affect only future checkouts.</p>
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+        <section>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Plan catalog · Toman</h2>
+              <p className="mt-1 font-mono text-[10px] text-ink-soft">Prices are snapshotted into each payment; edits affect only future checkouts.</p>
+            </div>
+            <Badge variant="muted" size="xs" className="font-mono uppercase">Pro sale needs 2 dossiers + access gates</Badge>
           </div>
-          <span className="border border-ink bg-surface-dim px-2 py-1 font-mono text-[10px] font-bold uppercase">Pro sale needs 2 dossiers + access gates</span>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          <ReadinessStat label="Club dossiers" value={`${data.readiness.clubDossiers}/6`} ready={data.readiness.clubDossiers >= 6} />
-          <ReadinessStat label="Free samples" value={`${data.readiness.freeSamples}/2`} ready={data.readiness.freeSamples >= 2} />
-          <ReadinessStat label="Pro dossiers" value={`${data.readiness.proDossiers}/2`} ready={data.readiness.proDossiers >= 2} />
-          <ReadinessStat label="Pro tools" value={data.readiness.proToolsReady ? "READY" : "OFF"} ready={data.readiness.proToolsReady} />
-          <ReadinessStat label="Access gates" value={data.readiness.gatingEnabled ? "ON" : "OFF"} ready={data.readiness.gatingEnabled} />
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {data.plans.map((plan) => (
-            <MembershipPlanRow key={`${plan.id}:${plan.currency}:${plan.priceAmount}:${plan.isActive}`} plan={plan} readiness={data.readiness} onSaved={load} />
-          ))}
-        </div>
-        <div className="border-t border-line pt-3">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Checkout funnel · last 30 days</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {data.funnel.map((item) => (
-              <span key={`${item.event}-${item.tier ?? "all"}`} className="border border-line bg-cream px-2 py-1 font-mono text-[10px]">
-                {item.event.replaceAll("_", " ")} {item.tier ? `· ${item.tier}` : ""}: {item.count}
-              </span>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            <ReadinessStat label="Club dossiers" value={`${data.readiness.clubDossiers}/6`} ready={data.readiness.clubDossiers >= 6} />
+            <ReadinessStat label="Free samples" value={`${data.readiness.freeSamples}/2`} ready={data.readiness.freeSamples >= 2} />
+            <ReadinessStat label="Pro dossiers" value={`${data.readiness.proDossiers}/2`} ready={data.readiness.proDossiers >= 2} />
+            <ReadinessStat label="Pro tools" value={data.readiness.proToolsReady ? "READY" : "OFF"} ready={data.readiness.proToolsReady} />
+            <ReadinessStat label="Access gates" value={data.readiness.gatingEnabled ? "ON" : "OFF"} ready={data.readiness.gatingEnabled} />
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {data.plans.map((plan) => (
+              <MembershipPlanRow key={`${plan.id}:${plan.currency}:${plan.priceAmount}:${plan.isActive}`} plan={plan} readiness={data.readiness} onSaved={load} />
             ))}
-            {data.funnel.length === 0 && <span className="font-mono text-[10px] text-ink-soft">No events yet.</span>}
           </div>
-        </div>
-      </section>
+          <div className="border-t border-line pt-3">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">Checkout funnel · last 30 days</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {data.funnel.map((item) => (
+                <Badge key={`${item.event}-${item.tier ?? "all"}`} variant="muted" size="xs" className="font-mono">
+                  {item.event.replaceAll("_", " ")} {item.tier ? `· ${item.tier}` : ""}: {item.count}
+                </Badge>
+              ))}
+              {data.funnel.length === 0 && <span className="font-mono text-[10px] text-ink-soft">No events yet.</span>}
+            </div>
+          </div>
+        </section>
+      </Surface>
 
       {/* ---------- expiring soon ---------- */}
       {expiringSoon.length > 0 && (
-        <div className="border-2 border-ink bg-mustard p-3 shadow-hard-sm">
+        <Surface variant="raised" className="bg-mustard p-3 text-ink-on-accent">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em]">
             EXPIRING WITHIN 7 DAYS
           </p>
@@ -298,16 +317,16 @@ export function MembersClient() {
               </li>
             ))}
           </ul>
-        </div>
+        </Surface>
       )}
 
       {/* ---------- grant form ---------- */}
-      <div className="surface-raised p-4">
+      <Surface variant="raised" className="p-4">
         <h2 className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.2em]">
           <Crown className="h-3.5 w-3.5" aria-hidden /> Grant membership
-          <span className="ml-auto border border-ink px-1.5 py-px font-mono text-[9px] font-normal text-ink-soft">
+          <Badge variant="outline" size="xs" className="ml-auto font-mono font-normal text-ink-soft">
             source: manual
-          </span>
+          </Badge>
         </h2>
         <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_11rem_10rem_auto] md:items-start">
           {/* user picker */}
@@ -316,26 +335,28 @@ export function MembersClient() {
               user
             </label>
             {selected ? (
-              <div className="flex items-center justify-between gap-2 border-2 border-ink bg-cream px-2.5 py-2 font-mono text-xs shadow-hard-sm">
+              <div className="flex items-center justify-between gap-2 rounded-base border-2 border-border bg-cream px-2.5 py-2 font-mono text-xs shadow-hard-sm">
                 <span className="truncate">
                   {selected.email}
                   {selected.name ? ` — ${selected.name}` : ""}
-                  <span className="ml-1.5 border border-ink bg-surface-dim px-1 text-[9px] uppercase">
+                  <Badge variant="muted" size="xs" className="ml-1.5 font-mono uppercase">
                     {selected.role}
-                  </span>
+                  </Badge>
                 </span>
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="xs"
                   onClick={() => setSelected(null)}
-                  className="border border-ink bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold hover:bg-mustard hover:text-ink-on-accent"
+                  className="font-mono text-[10px] uppercase"
                 >
                   change
-                </button>
+                </Button>
               </div>
             ) : (
               <>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-soft" aria-hidden />
+                  <Search className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-soft" aria-hidden />
                   <Input
                     id="member-user"
                     value={q}
@@ -343,41 +364,39 @@ export function MembersClient() {
                     onFocus={() => setPickerFocused(true)}
                     onBlur={() => window.setTimeout(() => setPickerFocused(false), 150)}
                     placeholder="search email or name…"
-                    className="rounded-none border-2 border-ink bg-cream pl-8 font-mono text-xs shadow-hard-sm focus-visible:ring-0 focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-0"
+                    className="bg-cream ps-8 font-mono text-xs"
                     autoComplete="off"
                   />
                 </div>
                 {pickerFocused && visibleResults.length > 0 && (
-                  <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-y-auto surface-raised scrollbar-thin scrollbar-thumb-ink/30">
-                    {visibleResults.map((u) => (
-                      <li key={u.id}>
-                        <button
-                          type="button"
-                          /* onMouseDown + preventDefault — selection fires
-                             BEFORE the input's blur can unmount the list
-                             (the classic dropdown race; keyboard Enter
-                             still works via onClick) */
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            setSelected(u);
-                            setResults([]);
-                            setQ("");
-                          }}
-                          onClick={() => {
-                            setSelected(u);
-                            setResults([]);
-                            setQ("");
-                          }}
-                          className="flex w-full flex-col items-start gap-0.5 border-b border-line px-2.5 py-2 text-start font-mono text-xs hover:bg-mustard/40"
-                        >
-                          <span className="font-bold">{u.email}</span>
-                          <span className="text-[10px] text-ink-soft">
-                            {u.name ?? "no name"} · {u.role}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  <Surface variant="raised" asChild className="scrollbar-thin scrollbar-thumb-ink/30 absolute z-10 mt-1 max-h-56 w-full overflow-y-auto p-0">
+                    <ul>
+                      {visibleResults.map((u) => (
+                        <li key={u.id}>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setSelected(u);
+                              setResults([]);
+                              setQ("");
+                            }}
+                            onClick={() => {
+                              setSelected(u);
+                              setResults([]);
+                              setQ("");
+                            }}
+                            className="flex w-full flex-col items-start gap-0.5 border-b border-line px-2.5 py-2 text-start font-mono text-xs hover:bg-mustard/40"
+                          >
+                            <span className="font-bold">{u.email}</span>
+                            <span className="text-[10px] text-ink-soft">
+                              {u.name ?? "no name"} · {u.role}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </Surface>
                 )}
               </>
             )}
@@ -389,7 +408,7 @@ export function MembersClient() {
               plan
             </label>
             <Select value={planSlug} onValueChange={setPlanSlug}>
-              <SelectTrigger className="rounded-none border-2 border-ink bg-cream font-mono text-xs shadow-hard-sm">
+              <SelectTrigger className="bg-cream font-mono text-xs">
                 <SelectValue placeholder="plan" />
               </SelectTrigger>
               <SelectContent>
@@ -408,7 +427,7 @@ export function MembersClient() {
               duration
             </label>
             <Select value={duration} onValueChange={setDuration}>
-              <SelectTrigger className="rounded-none border-2 border-ink bg-cream font-mono text-xs shadow-hard-sm">
+              <SelectTrigger className="bg-cream font-mono text-xs">
                 <SelectValue placeholder="duration" />
               </SelectTrigger>
               <SelectContent>
@@ -421,134 +440,140 @@ export function MembersClient() {
             </Select>
           </div>
 
-          <div className="flex items-end">
-            <RetroButton
-              tone="primary"
+          <div className="flex items-end md:pt-5">
+            <Button
+              size="sm"
               disabled={!selected || !planSlug || granting}
               onClick={() => void grant()}
-              className="h-9 w-full px-4 font-mono text-[11px] md:w-auto"
+              className="w-full font-mono text-[11px] uppercase md:w-auto"
             >
               {granting ? "GRANTING…" : "GRANT"}
-            </RetroButton>
+            </Button>
           </div>
         </div>
-      </div>
+      </Surface>
 
       {/* ---------- members table ---------- */}
       <AdminListPagination page={safePage} pageSize={pageSize} total={data.rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
-      <ul className="hidden" aria-label="Memberships">
-        {data.rows.length === 0 && <li className="surface-raised p-5 text-center font-mono text-xs text-ink-soft">No memberships yet — grant the first one above.</li>}
+      <ul className="space-y-3 md:hidden" aria-label="Memberships">
+        {data.rows.length === 0 && (
+          <li>
+            <AdminEmptyState message="No memberships yet — grant the first one above." />
+          </li>
+        )}
         {sliceAdminPage(data.rows, safePage, pageSize).map((r) => {
           const extendable = r.status !== "cancelled" && r.expiresAt !== null;
-          return <li key={r.id} className="surface-raised-sm min-w-0 space-y-3 p-3">
-            <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><p className="break-all font-mono text-xs font-bold">{r.userEmail}</p><p className="break-words text-[10px] text-ink-soft">{r.userName ?? "—"} · {r.userRole}</p></div><span className={cn("shrink-0 border border-ink px-1.5 py-0.5 text-[10px] font-bold uppercase", statusChipClass(r.status))}>{r.status}</span></div>
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-line py-2 text-xs"><div><dt className="text-[10px] text-ink-soft">Plan</dt><dd className="break-words">{r.planNameEn}</dd></div><div><dt className="text-[10px] text-ink-soft">Source</dt><dd className="break-words">{r.source}</dd></div><div><dt className="text-[10px] text-ink-soft">Started</dt><dd>{fmtDate(r.startedAt)}</dd></div><div><dt className="text-[10px] text-ink-soft">Expiry</dt><dd>{r.expiresAt ? <>{fmtDate(r.expiresAt)}{r.status === "active" && r.daysLeft !== null && r.daysLeft <= 7 && <span className="ms-1 bg-mustard px-1 py-px text-[9px] font-bold">{r.daysLeft}d</span>}</> : <span className="font-bold uppercase text-brand-deep">lifetime</span>}</dd></div></dl>
-            <div className="flex flex-wrap gap-2">{extendable && <><button type="button" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 30 }, `Extended +30d — ${r.userEmail}`)} className="min-h-9 flex-1 border border-ink bg-cream px-2 text-[10px] font-bold uppercase hover:bg-mustard disabled:opacity-40">+30d</button><button type="button" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 365 }, `Extended +1y — ${r.userEmail}`)} className="min-h-9 flex-1 border border-ink bg-cream px-2 text-[10px] font-bold uppercase hover:bg-mustard disabled:opacity-40">+1y</button></>}{r.status !== "cancelled" && <button type="button" disabled={busyId === r.id} onClick={() => setRevokeTarget(r)} className="min-h-9 flex-1 border border-ink bg-surface-dim px-2 text-[10px] font-bold uppercase text-brand hover:bg-brand-deep hover:text-cream disabled:opacity-40">revoke</button>}</div>
-          </li>;
+          return (
+            <li key={r.id}>
+              <Surface variant="raised" className="min-w-0 space-y-3 p-3">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="break-all font-mono text-xs font-bold">{r.userEmail}</p>
+                    <p className="break-words text-[10px] text-ink-soft">{r.userName ?? "—"} · {r.userRole}</p>
+                  </div>
+                  <Badge variant={STATUS_BADGE_VARIANT[r.status] ?? "muted"} size="xs" className="shrink-0 font-mono uppercase">
+                    {r.status}
+                  </Badge>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-line py-2 text-xs">
+                  <div><dt className="text-[10px] text-ink-soft">Plan</dt><dd className="break-words">{r.planNameEn}</dd></div>
+                  <div><dt className="text-[10px] text-ink-soft">Source</dt><dd className="break-words">{r.source}</dd></div>
+                  <div><dt className="text-[10px] text-ink-soft">Started</dt><dd>{fmtDate(r.startedAt)}</dd></div>
+                  <div><dt className="text-[10px] text-ink-soft">Expiry</dt><dd>{r.expiresAt ? <>{fmtDate(r.expiresAt)}{r.status === "active" && r.daysLeft !== null && r.daysLeft <= 7 && <Badge variant="mustard" size="xs" className="ms-1 font-mono">{r.daysLeft}d</Badge>}</> : <span className="font-bold uppercase text-brand-deep">lifetime</span>}</dd></div>
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  {extendable && (
+                    <>
+                      <Button type="button" variant="outline" size="xs" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 30 }, `Extended +30d — ${r.userEmail}`)} className="flex-1 font-mono uppercase">+30d</Button>
+                      <Button type="button" variant="outline" size="xs" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 365 }, `Extended +1y — ${r.userEmail}`)} className="flex-1 font-mono uppercase">+1y</Button>
+                    </>
+                  )}
+                  {r.status !== "cancelled" && (
+                    <Button type="button" variant="outline" size="xs" disabled={busyId === r.id} onClick={() => setRevokeTarget(r)} className="flex-1 border-brand-deep font-mono uppercase text-brand-deep hover:bg-brand-deep hover:text-surface">revoke</Button>
+                  )}
+                </div>
+              </Surface>
+            </li>
+          );
         })}
       </ul>
-      <div className="min-w-0 surface-raised">
-          <table className="w-full table-fixed border-collapse font-mono text-xs">
-            <colgroup><col className="w-[36%] sm:w-[25%]" /><col className="w-[16%] sm:w-[13%]" /><col className="w-[14%] sm:w-[11%]" /><col className="hidden sm:table-column sm:w-[11%]" /><col className="w-[16%] sm:w-[13%]" /><col className="hidden sm:table-column sm:w-[10%]" /><col className="w-[18%] sm:w-[17%]" /></colgroup>
-            <thead className="bg-ink text-cream">
-              <tr>
-                {["USER", "PLAN", "STATUS", "STARTED", "EXPIRY", "SOURCE", "ACTIONS"].map((h) => (
-                    <th key={h} className={cn("border-b-2 border-ink px-1 py-2 text-left font-bold uppercase tracking-wider sm:px-3", (h === "STARTED" || h === "SOURCE") && "hidden sm:table-cell", h === "ACTIONS" && "text-[8px] sm:text-[10px]")}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {data.rows.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-ink-soft">
-                    No memberships yet — grant the first one above.
-                  </td>
-                </tr>
-              )}
-              {sliceAdminPage(data.rows, safePage, pageSize).map((r) => {
-                const extendable = r.status !== "cancelled" && r.expiresAt !== null;
-                return (
-                  <tr key={r.id} className="border-b border-line last:border-b-0">
-                    <td className="break-words px-1 py-2 sm:px-3">
-                      <div className="break-all font-bold text-[9px] sm:text-xs">{r.userEmail}</div>
-                      <div className="break-words text-[8px] text-ink-soft sm:text-[10px]">
-                        {r.userName ?? "—"} · {r.userRole}
-                      </div>
-                    </td>
-                    <td className="break-words px-1 py-2 text-[9px] sm:px-2 sm:text-xs">{r.planNameEn}</td>
-                    <td className="px-1 py-2 sm:px-2">
-                      <span className={cn("break-all border border-ink px-0.5 py-0.5 text-[8px] font-bold uppercase leading-tight sm:px-1.5 sm:text-[10px]", statusChipClass(r.status))}>
-                        {r.status}
-                      </span>
-                    </td>
-                    <td className="hidden px-2 py-2 text-[11px] sm:table-cell">{fmtDate(r.startedAt)}</td>
-                    <td className="px-1 py-2 text-[9px] sm:px-2 sm:text-[11px]">
-                      {r.expiresAt ? (
-                        <span className="flex flex-wrap items-center gap-1.5">
-                          {fmtDate(r.expiresAt)}
-                          {r.status === "active" && r.daysLeft !== null && r.daysLeft <= 7 && (
-                            <span className="bg-mustard px-1 py-px text-[9px] font-bold">
-                              {r.daysLeft}d
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        <span className="font-bold uppercase text-brand-deep">lifetime</span>
+      <Table variant="admin" containerClassName="hidden md:block" className="table-fixed font-mono text-xs">
+        <colgroup><col className="w-[25%]" /><col className="w-[13%]" /><col className="w-[11%]" /><col className="w-[11%]" /><col className="w-[13%]" /><col className="w-[10%]" /><col className="w-[17%]" /></colgroup>
+        <TableHeader>
+          <TableRow>
+            <TableHead>USER</TableHead>
+            <TableHead>PLAN</TableHead>
+            <TableHead>STATUS</TableHead>
+            <TableHead>STARTED</TableHead>
+            <TableHead>EXPIRY</TableHead>
+            <TableHead>SOURCE</TableHead>
+            <TableHead className="text-right">ACTIONS</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {data.rows.length === 0 && (
+            <TableRow>
+              <TableCell colSpan={7} className="px-3 py-8 text-center text-ink-soft">
+                No memberships yet — grant the first one above.
+              </TableCell>
+            </TableRow>
+          )}
+          {sliceAdminPage(data.rows, safePage, pageSize).map((r) => {
+            const extendable = r.status !== "cancelled" && r.expiresAt !== null;
+            return (
+              <TableRow key={r.id}>
+                <TableCell className="break-words">
+                  <div className="break-all text-xs font-bold">{r.userEmail}</div>
+                  <div className="break-words text-[10px] text-ink-soft">
+                    {r.userName ?? "—"} · {r.userRole}
+                  </div>
+                </TableCell>
+                <TableCell className="break-words text-xs">{r.planNameEn}</TableCell>
+                <TableCell>
+                  <Badge variant={STATUS_BADGE_VARIANT[r.status] ?? "muted"} size="xs" className="font-mono uppercase">
+                    {r.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-[11px]">{fmtDate(r.startedAt)}</TableCell>
+                <TableCell className="text-[11px]">
+                  {r.expiresAt ? (
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {fmtDate(r.expiresAt)}
+                      {r.status === "active" && r.daysLeft !== null && r.daysLeft <= 7 && (
+                        <Badge variant="mustard" size="xs" className="font-mono">{r.daysLeft}d</Badge>
                       )}
-                    </td>
-                    <td className="hidden px-2 py-2 sm:table-cell">
-                      <span className="border border-ink bg-surface-dim px-1.5 py-0.5 text-[9px] font-bold uppercase">
-                        {r.source}
-                      </span>
-                    </td>
-                    <td className="px-1 py-2 sm:px-2">
-                      <div className="grid grid-cols-1 items-start gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
-                        {extendable && (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busyId === r.id}
-                              onClick={() => void patch(r.id, { action: "extend", days: 30 }, `Extended +30d — ${r.userEmail}`)}
-                              className="border border-ink bg-cream px-1.5 py-0.5 text-[10px] font-bold uppercase hover:bg-mustard hover:text-ink-on-accent disabled:opacity-40"
-                            >
-                              +30d
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyId === r.id}
-                              onClick={() => void patch(r.id, { action: "extend", days: 365 }, `Extended +1y — ${r.userEmail}`)}
-                              className="border border-ink bg-cream px-1.5 py-0.5 text-[10px] font-bold uppercase hover:bg-mustard hover:text-ink-on-accent disabled:opacity-40"
-                            >
-                              +1y
-                            </button>
-                          </>
-                        )}
-                        {r.status !== "cancelled" && (
-                          <button
-                            type="button"
-                            disabled={busyId === r.id}
-                            onClick={() => setRevokeTarget(r)}
-                            className="border border-ink bg-surface-dim px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand hover:bg-brand-deep hover:text-cream disabled:opacity-40"
-                          >
-                            revoke
-                          </button>
-                        )}
-                        {r.status === "cancelled" && <span className="text-[10px] text-ink-soft">—</span>}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-      </div>
+                    </span>
+                  ) : (
+                    <span className="font-bold uppercase text-brand-deep">lifetime</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Badge variant="muted" size="xs" className="font-mono uppercase">{r.source}</Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                    {extendable && (
+                      <>
+                        <Button type="button" variant="outline" size="xs" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 30 }, `Extended +30d — ${r.userEmail}`)} className="font-mono uppercase">+30d</Button>
+                        <Button type="button" variant="outline" size="xs" disabled={busyId === r.id} onClick={() => void patch(r.id, { action: "extend", days: 365 }, `Extended +1y — ${r.userEmail}`)} className="font-mono uppercase">+1y</Button>
+                      </>
+                    )}
+                    {r.status !== "cancelled" && (
+                      <Button type="button" variant="outline" size="xs" disabled={busyId === r.id} onClick={() => setRevokeTarget(r)} className="border-brand-deep font-mono uppercase text-brand-deep hover:bg-brand-deep hover:text-surface">revoke</Button>
+                    )}
+                    {r.status === "cancelled" && <span className="text-[10px] text-ink-soft">—</span>}
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
       <AdminListPagination page={safePage} pageSize={pageSize} total={data.rows.length} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
 
       {/* ---------- revoke confirm ---------- */}
       <AlertDialog open={revokeTarget !== null} onOpenChange={(open) => !open && setRevokeTarget(null)}>
-        <AlertDialogContent className="rounded-none surface-raised">
+        <AlertDialogContent className="surface-raised">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-mono uppercase tracking-widest">
               Revoke membership?
@@ -560,11 +585,9 @@ export function MembersClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-none border-2 border-ink bg-cream font-mono text-xs font-bold uppercase">
-              Cancel
-            </AlertDialogCancel>
+            <AlertDialogCancel className="font-mono text-xs uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="rounded-none border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase text-cream hover:brightness-110"
+              className="bg-brand-deep font-mono text-xs uppercase text-cream hover:brightness-110"
               onClick={() => {
                 const target = revokeTarget;
                 setRevokeTarget(null);
@@ -582,9 +605,9 @@ export function MembersClient() {
 
 function ReadinessStat({ label, value, ready }: { label: string; value: string; ready: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-2 border border-line bg-cream px-3 py-2 font-mono text-[10px]">
+    <div className="flex items-center justify-between gap-2 rounded-base border border-line bg-cream px-3 py-2 font-mono text-[10px]">
       <span>{label}</span>
-      <span className={cn("border border-ink px-1.5 py-0.5 font-bold", ready ? "bg-leaf" : "bg-mustard")}>{value}</span>
+      <Badge variant={ready ? "success" : "mustard"} size="xs" className="font-mono">{value}</Badge>
     </div>
   );
 }
@@ -653,21 +676,20 @@ function MembershipPlanRow({
   }
 
   return (
-    <div className="border-2 border-ink bg-surface p-3 shadow-hard-sm">
+    <Surface variant="flat" className="p-3 shadow-hard-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-display text-sm font-bold">{nameEn}</p>
           <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">{plan.accessLevel} · {plan.interval}</p>
         </div>
-        <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase">
-          <input
-            type="checkbox"
+        <label className="flex cursor-pointer items-center gap-2 font-mono text-[10px] font-bold uppercase has-[:disabled]:cursor-not-allowed">
+          <Switch
+            size="sm"
             checked={active}
             disabled={legacy || saving}
-            onChange={(event) => setActive(event.target.checked)}
-            className="h-4 w-4 accent-[var(--brand)]"
+            onCheckedChange={setActive}
           />
-          {active ? "listed" : "off"}
+          <span>{active ? "listed" : "off"}</span>
         </label>
       </div>
       <div className="mt-3 flex items-end gap-2">
@@ -678,40 +700,40 @@ function MembershipPlanRow({
             onChange={(event) => setPrice(event.target.value)}
             disabled={legacy}
             inputMode="numeric"
-            className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-mono text-xs text-ink"
+            className="mt-1 h-9 bg-cream font-mono text-xs"
           />
         </label>
-        <RetroButton tone="secondary" onClick={() => void save()} disabled={legacy || saving} className="h-9 px-3 font-mono text-[10px]">
+        <Button variant="outline" size="sm" onClick={() => void save()} disabled={legacy || saving} className="font-mono text-[10px] uppercase">
           {saving ? "SAVING…" : "SAVE"}
-        </RetroButton>
+        </Button>
       </div>
       <div className="mt-3 grid gap-2 md:grid-cols-2">
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Plan name · فارسی
-          <Input value={nameFa} onChange={(event) => setNameFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={100} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+          <Input value={nameFa} onChange={(event) => setNameFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={100} className="mt-1 h-9 bg-cream font-sans text-sm" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Plan name · English
-          <Input value={nameEn} onChange={(event) => setNameEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={100} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+          <Input value={nameEn} onChange={(event) => setNameEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={100} className="mt-1 h-9 bg-cream font-sans text-sm" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Description · فارسی
-          <textarea value={descriptionFa} onChange={(event) => setDescriptionFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={500} rows={2} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+          <Textarea value={descriptionFa} onChange={(event) => setDescriptionFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={500} rows={2} className="mt-1 bg-cream font-sans text-sm" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Description · English
-          <textarea value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={500} rows={2} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+          <Textarea value={descriptionEn} onChange={(event) => setDescriptionEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={500} rows={2} className="mt-1 bg-cream font-sans text-sm" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Badge · فارسی
-          <Input value={badgeFa} onChange={(event) => setBadgeFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={40} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+          <Input value={badgeFa} onChange={(event) => setBadgeFa(event.target.value)} disabled={legacy} dir="rtl" maxLength={40} className="mt-1 h-9 bg-cream font-sans text-sm" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Badge · English
-          <Input value={badgeEn} onChange={(event) => setBadgeEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={40} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-sans text-sm text-ink" />
+          <Input value={badgeEn} onChange={(event) => setBadgeEn(event.target.value)} disabled={legacy} dir="ltr" maxLength={40} className="mt-1 h-9 bg-cream font-sans text-sm" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Card order
-          <Input type="number" min={0} max={1000} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} disabled={legacy} className="mt-1 h-9 rounded-none border-2 border-ink bg-cream font-mono text-xs text-ink" />
+          <Input type="number" min={0} max={1000} value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} disabled={legacy} className="mt-1 h-9 bg-cream font-mono text-xs" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Included features · فارسی (one per line)
-          <textarea value={featuresFa} onChange={(event) => setFeaturesFa(event.target.value)} disabled={legacy} dir="rtl" rows={4} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+          <Textarea value={featuresFa} onChange={(event) => setFeaturesFa(event.target.value)} disabled={legacy} dir="rtl" rows={4} className="mt-1 bg-cream font-sans text-sm" />
         </label>
         <label className="font-mono text-[9px] font-bold uppercase text-ink-soft">Included features · English (one per line)
-          <textarea value={featuresEn} onChange={(event) => setFeaturesEn(event.target.value)} disabled={legacy} dir="ltr" rows={4} className="mt-1 w-full border-2 border-ink bg-cream p-2 font-sans text-sm text-ink" />
+          <Textarea value={featuresEn} onChange={(event) => setFeaturesEn(event.target.value)} disabled={legacy} dir="ltr" rows={4} className="mt-1 bg-cream font-sans text-sm" />
         </label>
       </div>
       {(legacy || (plan.accessLevel === "pro" && !readiness.proReady) || message) && (
@@ -719,6 +741,6 @@ function MembershipPlanRow({
           {message || (legacy ? "Legacy/lifetime record retained for existing memberships; not for new sales." : "STUDIO can be listed; sale remains blocked until launch checks pass.")}
         </p>
       )}
-    </div>
+    </Surface>
   );
 }

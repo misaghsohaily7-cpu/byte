@@ -25,15 +25,81 @@ import {
   normalizeCartItems,
   type CartIntent,
   type CartSnapshot,
+  type CartVariantSelection,
   type SyncedCartItem,
 } from "@/lib/cart-sync";
 
 export type CartItem = SyncedCartItem;
 
 const GUEST_STORAGE_KEY = "byte-cart-v1";
+const VARIANTS_STORAGE_KEY = "byte-cart-variants-v1";
 const accountStorageKey = (userId: string) => `byte-cart-v1:user:${encodeURIComponent(userId)}`;
 const queueStorageKey = (userId: string) => `byte-cart-v1:pending:${encodeURIComponent(userId)}`;
 const mergeStorageKey = (userId: string) => `byte-cart-v1:merge:${encodeURIComponent(userId)}`;
+
+let memoryVariants: Record<string, CartVariantSelection> = {};
+
+function readVariantSelections(): Record<string, CartVariantSelection> {
+  try {
+    const raw = localStorage.getItem(VARIANTS_STORAGE_KEY);
+    if (!raw) return memoryVariants;
+    const parsed = JSON.parse(raw) as unknown;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return memoryVariants;
+    const clean: Record<string, CartVariantSelection> = {};
+    for (const [slug, val] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof val !== "object" || val === null) continue;
+      const entry = val as Record<string, unknown>;
+      if (typeof entry.variantId !== "string" || !entry.variantId.trim()) continue;
+      clean[slug] = {
+        variantId: entry.variantId.trim(),
+        ...(typeof entry.variantNameFa === "string" && entry.variantNameFa.trim() ? { variantNameFa: entry.variantNameFa.trim() } : {}),
+        ...(typeof entry.variantNameEn === "string" && entry.variantNameEn.trim() ? { variantNameEn: entry.variantNameEn.trim() } : {}),
+        ...(typeof entry.variantPriceToman === "string" && /^[0-9]{1,15}$/.test(entry.variantPriceToman) ? { variantPriceToman: entry.variantPriceToman } : {}),
+      };
+    }
+    memoryVariants = clean;
+    return clean;
+  } catch {
+    return memoryVariants;
+  }
+}
+
+function writeVariantSelections(next: Record<string, CartVariantSelection>) {
+  memoryVariants = next;
+  try {
+    if (Object.keys(next).length > 0) {
+      localStorage.setItem(VARIANTS_STORAGE_KEY, JSON.stringify(next));
+    } else {
+      localStorage.removeItem(VARIANTS_STORAGE_KEY);
+    }
+  } catch {
+    /* storage unavailable — keep in-memory map */
+  }
+}
+
+function hydrateVariantMetadata(items: CartItem[]): CartItem[] {
+  const selections = readVariantSelections();
+  if (Object.keys(selections).length === 0) return items;
+  return items.map((item) => {
+    if (item.variantId) return item;
+    const selected = selections[item.slug];
+    if (!selected) return item;
+    return {
+      ...item,
+      variantId: selected.variantId,
+      ...(selected.variantNameFa ? { variantNameFa: selected.variantNameFa } : {}),
+      ...(selected.variantNameEn ? { variantNameEn: selected.variantNameEn } : {}),
+      ...(selected.variantPriceToman ? { variantPriceToman: selected.variantPriceToman } : {}),
+    };
+  });
+}
+
+function saveVariantSelectionForSlug(slug: string, selection: CartVariantSelection | null) {
+  const current = { ...readVariantSelections() };
+  if (selection) current[slug] = selection;
+  else delete current[slug];
+  writeVariantSelections(current);
+}
 
 type PendingMerge = {
   intent: Extract<CartIntent, { action: "merge" }>;
@@ -68,7 +134,7 @@ function read(key: string): CartItem[] {
 }
 
 function write(key: string, items: CartItem[]) {
-  const normalized = normalizeCartItems(items);
+  const normalized = hydrateVariantMetadata(normalizeCartItems(items));
   cached.set(key, normalized);
   try {
     localStorage.setItem(key, JSON.stringify(normalized));
@@ -190,7 +256,17 @@ class CartRequestError extends Error {
 async function postIntent(intent: CartIntent): Promise<CartSnapshot> {
   const requestBody = intent.action === "add"
     ? { action: intent.action, requestId: intent.requestId, slug: intent.slug, qty: intent.qty }
-    : intent;
+    : intent.action === "merge"
+      ? {
+          action: intent.action,
+          requestId: intent.requestId,
+          items: intent.items.map(({ slug, qty, unitPriceToman }) => ({
+            slug,
+            qty,
+            ...(unitPriceToman !== undefined ? { unitPriceToman } : {}),
+          })),
+        }
+      : intent;
   const init: RequestInit = {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -336,8 +412,9 @@ interface CartValue {
   /** Σ qty — the header badge */
   count: number;
   qtyOf: (slug: string) => number;
-  add: (slug: string, qty?: number, unitPriceToman?: string | null) => void;
-  confirmPrice: (slug: string, currentPriceToman: string) => Promise<{ accepted: boolean; currentPriceToman?: string }>;
+  add: (slug: string, qty?: number, unitPriceToman?: string | null, variant?: CartVariantSelection | null) => void;
+  selectVariant: (slug: string, variant: CartVariantSelection | null) => void;
+  confirmPrice: (slug: string, currentPriceToman: string, variantId?: string | null) => Promise<{ accepted: boolean; currentPriceToman?: string }>;
   remove: (slug: string) => void;
   setQty: (slug: string, qty: number) => void;
   clear: () => void;
@@ -411,12 +488,109 @@ export function CartProvider({ children }: { children: ReactNode }) {
     else write(GUEST_STORAGE_KEY, applyCartIntent(read(GUEST_STORAGE_KEY), intent));
   }, [activeAccountId]);
 
-  const add = useCallback((slug: string, qty = 1, unitPriceToman: string | null = null) => {
-    applyLocal({ action: "add", requestId: newRequestId(), slug, qty: clampQty(qty), unitPriceToman });
-  }, [applyLocal]);
+  const add = useCallback(
+    (slug: string, qty = 1, unitPriceToman: string | null = null, variant: CartVariantSelection | null = null) => {
+      if (variant) {
+        saveVariantSelectionForSlug(slug, {
+          ...variant,
+          variantPriceToman: variant.variantPriceToman ?? unitPriceToman ?? null,
+        });
+      }
+      applyLocal({
+        action: "add",
+        requestId: newRequestId(),
+        slug,
+        qty: clampQty(qty),
+        unitPriceToman,
+        ...(variant
+          ? {
+              variantId: variant.variantId,
+              variantNameFa: variant.variantNameFa ?? null,
+              variantNameEn: variant.variantNameEn ?? null,
+              variantPriceToman: variant.variantPriceToman ?? unitPriceToman ?? null,
+            }
+          : {}),
+      });
+    },
+    [applyLocal],
+  );
 
-  const confirmPrice = useCallback(async (slug: string, currentPriceToman: string): Promise<{ accepted: boolean; currentPriceToman?: string }> => {
+  const selectVariant = useCallback(
+    (slug: string, variant: CartVariantSelection | null) => {
+      saveVariantSelectionForSlug(slug, variant);
+      const current = read(storageKey);
+      const updated = current.map((item) => {
+        if (item.slug !== slug) return item;
+        const base = {
+          slug: item.slug,
+          qty: item.qty,
+          ...(Object.hasOwn(item, "unitPriceToman") ? { unitPriceToman: item.unitPriceToman } : {}),
+        };
+        if (!variant) return base;
+        return {
+          ...base,
+          variantId: variant.variantId,
+          ...(variant.variantNameFa ? { variantNameFa: variant.variantNameFa } : {}),
+          ...(variant.variantNameEn ? { variantNameEn: variant.variantNameEn } : {}),
+          ...(variant.variantPriceToman ? { variantPriceToman: variant.variantPriceToman } : {}),
+        };
+      });
+      write(storageKey, updated);
+    },
+    [storageKey],
+  );
+
+  const confirmPrice = useCallback(async (slug: string, currentPriceToman: string, variantId?: string | null): Promise<{ accepted: boolean; currentPriceToman?: string }> => {
     if (!/^[0-9]{1,15}$/.test(currentPriceToman) || BigInt(currentPriceToman) <= BigInt(0)) return { accepted: false };
+    if (variantId) {
+      let currentVariantPrice: string | undefined;
+      try {
+        const response = await fetch("/api/shop/cart-status", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slugs: [slug] }),
+        });
+        if (!response.ok) return { accepted: false };
+        const payload = (await response.json()) as {
+          items?: Array<{
+            slug?: unknown;
+            available?: unknown;
+            variants?: Array<{ id?: unknown; available?: unknown; priceToman?: unknown; nameFa?: unknown; nameEn?: unknown }>;
+          }>;
+        };
+        const status = payload.items?.find((item) => item.slug === slug);
+        const variantStatus = status?.variants?.find((v) => v.id === variantId);
+        currentVariantPrice =
+          typeof variantStatus?.priceToman === "string" && /^[0-9]{1,15}$/.test(variantStatus.priceToman)
+            ? variantStatus.priceToman
+            : undefined;
+        if (variantStatus?.available !== true || currentVariantPrice !== currentPriceToman) {
+          return { accepted: false, ...(currentVariantPrice ? { currentPriceToman: currentVariantPrice } : {}) };
+        }
+        const existingSelection = readVariantSelections()[slug];
+        saveVariantSelectionForSlug(slug, {
+          variantId,
+          variantNameFa:
+            typeof variantStatus.nameFa === "string" ? variantStatus.nameFa : existingSelection?.variantNameFa,
+          variantNameEn:
+            typeof variantStatus.nameEn === "string" ? variantStatus.nameEn : existingSelection?.variantNameEn,
+          variantPriceToman: currentVariantPrice,
+        });
+        const current = read(storageKey);
+        write(
+          storageKey,
+          current.map((item) =>
+            item.slug === slug
+              ? { ...item, variantId, variantPriceToman: currentVariantPrice! }
+              : item,
+          ),
+        );
+        return { accepted: true };
+      } catch {
+        return { accepted: false };
+      }
+    }
     if (!activeAccountId) {
       // Guest carts have no server-side line to update, but still require a
       // fresh server check before the user confirms a displayed price.
@@ -456,18 +630,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       return { accepted: false, ...(error instanceof CartRequestError && error.currentPriceToman ? { currentPriceToman: error.currentPriceToman } : {}) };
     }
-  }, [activeAccountId]);
+  }, [activeAccountId, storageKey]);
 
   const remove = useCallback((slug: string) => {
+    saveVariantSelectionForSlug(slug, null);
     applyLocal({ action: "remove", requestId: newRequestId(), slug });
   }, [applyLocal]);
 
   const setQty = useCallback((slug: string, qty: number) => {
     const normalized = Number.isFinite(qty) ? Math.round(qty) : 0;
+    if (normalized <= 0) saveVariantSelectionForSlug(slug, null);
     applyLocal({ action: "set", requestId: newRequestId(), slug, qty: Math.min(99, Math.max(0, normalized)) });
   }, [applyLocal]);
 
   const clear = useCallback(() => {
+    writeVariantSelections({});
     applyLocal({ action: "clear", requestId: newRequestId() });
   }, [applyLocal]);
 
@@ -483,8 +660,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const count = useMemo(() => items.reduce((sum, item) => sum + item.qty, 0), [items]);
   const value = useMemo<CartValue>(
-    () => ({ items, count, qtyOf, add, confirmPrice, remove, setQty, clear, prune }),
-    [items, count, qtyOf, add, confirmPrice, remove, setQty, clear, prune],
+    () => ({ items, count, qtyOf, add, selectVariant, confirmPrice, remove, setQty, clear, prune }),
+    [items, count, qtyOf, add, selectVariant, confirmPrice, remove, setQty, clear, prune],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
@@ -494,4 +671,9 @@ export function useCart(): CartValue {
   const context = useContext(CartContext);
   if (!context) throw new Error("useCart must be used inside <CartProvider>");
   return context;
+}
+
+/** Optional variant for components/SSR tests that may render outside CartProvider. */
+export function useOptionalCart(): CartValue | null {
+  return useContext(CartContext);
 }

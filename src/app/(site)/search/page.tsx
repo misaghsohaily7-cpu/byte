@@ -2,27 +2,26 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
 import { SearchScreen } from "@/screens/search-screen";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildSiteCatalogSnapshot } from "@/lib/site-content";
+import { listPublicPlaylists } from "@/lib/repositories/playlists";
 import { createContentReader } from "@/data/content-reader";
 import type { SearchHit } from "@/data/shared";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 /**
- * /search — GREP.BYTE, real server route shell (R2 Batch D).
- * Metadata + canonical are server-rendered; the live console hydrates
- * inside as a client component (query state stays in the URL ?q=).
- * useSearchParams needs the Suspense boundary for static prerendering.
+ * /search — internal search console (`noindex, follow` per SEO best practice).
  */
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = UI.search as Record<string, string>;
-  const description = ui.sub_fa ?? ui.sub_en ?? "";
-  return {
+  return buildPageMetadata({
     title: "جستجو",
-    description,
-    alternates: { canonical: "/search" },
-    openGraph: { title: "جستجو | BYTE", description, url: "/search" },
-  };
+    description: ui.sub_fa ?? ui.sub_en,
+    canonical: "/search",
+    noIndex: true,
+    follow: true,
+  });
 }
 
 export default async function SearchPage({
@@ -34,7 +33,11 @@ export default async function SearchPage({
   const query = Array.isArray(params.q) ? params.q[0] ?? "" : params.q ?? "";
   let hits: SearchHit[] = [];
   if (query.trim()) {
-    hits = createContentReader(await buildSiteSnapshot()).searchByte(query);
+    const [snapshot, publicPlaylists] = await Promise.all([
+      buildSiteCatalogSnapshot(),
+      listPublicPlaylists(),
+    ]);
+    hits = createContentReader({ ...snapshot, publicPlaylists }).searchByte(query);
   }
   return (
     <Suspense

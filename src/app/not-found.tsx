@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PublicShell } from "@/components/layout/public-shell";
 import { ConstructionScreen } from "@/screens/construction-screen";
 import { ContentProvider } from "@/data/client";
-import { buildSiteSnapshot } from "@/lib/site-content";
+import { buildPublicSiteShellSnapshot } from "@/lib/site-content";
 
 /**
- * /404 — root not-found boundary.
+ * /404 — root not-found boundary for unmatched routes outside the (site) group.
  * SAFETY: Wrapped in try/catch to prevent DB errors from crashing the 404 page itself.
- * LAYOUT: Removed <PublicShell> to prevent double headers, as root layout.tsx already provides it.
+ * LAYOUT: Root layout.tsx omits <PublicShell> (only (site)/layout.tsx mounts it),
+ * so this boundary mounts <PublicShell> directly and passes `embedded` to
+ * <ConstructionScreen> to avoid nested <main> landmarks.
  */
 export const revalidate = 60;
 
@@ -19,9 +22,9 @@ export const metadata: Metadata = {
 export default async function NotFound() {
   let content;
   try {
-    content = await buildSiteSnapshot();
+    content = await buildPublicSiteShellSnapshot();
   } catch (error) {
-    console.error("[not-found] buildSiteSnapshot failed, using fallback:", error);
+    console.error("[not-found] buildPublicSiteShellSnapshot failed, using fallback:", error);
     content = null;
   }
 
@@ -44,10 +47,12 @@ export default async function NotFound() {
     );
   }
 
-  // Normal render path (NO PublicShell here to avoid double headers)
+  // Normal render path: root layout.tsx has no public chrome, so mount PublicShell here.
   return (
     <ContentProvider content={content}>
-      <ConstructionScreen />
+      <PublicShell>
+        <ConstructionScreen embedded />
+      </PublicShell>
     </ContentProvider>
   );
 }

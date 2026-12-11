@@ -72,6 +72,10 @@ function subscribe(onChange: () => void) {
 
 function applyTheme(theme: Theme) {
   document.documentElement.setAttribute("data-theme", theme);
+  const color = theme === "dark" ? "#1A1612" : "#F6F0E1";
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    meta.setAttribute("content", color);
+  });
   try {
     localStorage.setItem(STORAGE_KEY, theme);
   } catch {

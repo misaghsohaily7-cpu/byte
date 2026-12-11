@@ -45,6 +45,12 @@
  *   use the same converted amount for request and server verification.
  */
 
+/** Optional metadata passed to createPayment (gateway display copy, etc.). */
+export interface CreatePaymentOptions {
+  /** Human-readable payment description shown on the gateway screen. */
+  description?: string;
+}
+
 /** Result of createPayment — where to send the browser + your handle. */
 export interface CreatePaymentResult {
   /** Browser redirect target (absolute URL, or internal path for mock). */
@@ -76,6 +82,7 @@ export interface PaymentProvider {
     amount: number,
     currency: string,
     callbackUrl: string,
+    options?: CreatePaymentOptions,
   ): Promise<CreatePaymentResult>;
   verifyPayment(paymentRef: string, amount: number, currency: string): Promise<VerifyPaymentResult>;
 }

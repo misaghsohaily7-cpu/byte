@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Utensils } from "lucide-react";
+import { ArrowLeft, ArrowRight, Lock, Utensils } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/language-context";
 import { UI, type RecipeCardSummary, type RecipeFamily, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -11,7 +12,9 @@ import { TagChip } from "@/components/retro/tag-chip";
 import { KcalBadge } from "@/components/recipe/recipe-nutrition";
 import type { RecipeFamilyCalorieSummary } from "@/lib/recipe-nutrition";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { Badge } from "@/components/ui/badge";
 import { Surface } from "@/components/ui/surface";
 import { FavoriteButton } from "@/components/retro/favorite-button";
 
@@ -38,20 +41,23 @@ export function RecipeCard({
   const color = getVerticalColor(vertical?.color ?? "mustard");
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   const variationCount = "variationCount" in recipe ? recipe.variationCount : recipe.variations.length;
+  const accessTier = "access_level" in recipe ? recipe.access_level : undefined;
+  const isLocked = "content_locked" in recipe && Boolean(recipe.content_locked);
+  const showMembershipBadge = accessTier === "pro" || accessTier === "club" || isLocked;
 
   return (
     <Surface
       {...color.data}
       variant="raised"
       interactive
-      className="recipe-card group relative flex h-full min-w-0 flex-col border-s-4 border-s-[var(--vertical-primary)] transition-colors"
+      className="recipe-card group relative flex h-full min-w-0 flex-col overflow-hidden border-s-4 border-s-[var(--vertical-primary)] transition-colors"
     >
       {/* D1 — never a placeholder/"Z" logo on public: a vertical-tinted panel */}
       <Link href={`/recipes/${recipe.slug}`} aria-label={isFa ? recipe.title_fa : recipe.title_en} className="block w-full min-w-0">
         {isPlaceholderImage(recipe.image) ? (
           <div
             {...color.data}
-            className="flex aspect-[16/10] w-full items-center justify-center border-b-2 border-ink bg-[var(--vertical-muted)]"
+            className="flex aspect-[16/10] w-full items-center justify-center border-b-2 border-border bg-[var(--vertical-muted)]"
           >
             <Utensils aria-hidden className="h-12 w-12 text-[var(--vertical-primary)] transition-transform group-hover:scale-110" />
           </div>
@@ -60,9 +66,10 @@ export function RecipeCard({
             src={recipe.image}
             alt={isFa ? recipe.title_fa : recipe.title_en}
             aspect="aspect-[16/10]"
-            className="border-0 border-b-2"
+            className="rounded-none border-0 border-b-2 border-border"
           />
         )}
+        <span className="sr-only">{isFa ? recipe.title_fa : recipe.title_en}</span>
       </Link>
       <FavoriteButton slug={recipe.slug} type="recipe" />
       <div className="flex min-w-0 flex-1 flex-col p-4">
@@ -71,20 +78,41 @@ export function RecipeCard({
           className="flex min-w-0 flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
         >
         {/* world + category rail */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge
+              variant="vertical"
+              size="sm"
+              dir={isFa ? "rtl" : "ltr"}
+              {...color.data}
+              className={cn("gap-1.5 font-bold", color.chip)}
+            >
+              <span aria-hidden className="inline-block h-2 w-2 rounded-base border border-border bg-current opacity-40" />
+              {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
+            </Badge>
+            {showMembershipBadge && (
+              <Badge
+                variant={accessTier === "pro" ? "solidBrand" : "mustard"}
+                size="sm"
+                dir={isFa ? "rtl" : "ltr"}
+                className="gap-1 font-bold"
+              >
+                <Lock className="h-3 w-3" aria-hidden />
+                {t(ui, accessTier === "pro" ? "badge_pro" : "badge_club")}
+              </Badge>
+            )}
+          </div>
           <span
-            {...color.data}
-            className={`inline-flex items-center gap-1.5 border-2 border-ink px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${color.chip}`}
+            className={cn(
+              "text-ink-soft",
+              isFa ? "font-body text-xs font-medium" : "font-mono text-[10px] uppercase tracking-widest",
+            )}
           >
-            <span aria-hidden className="inline-block h-2 w-2 border border-ink bg-current opacity-40" />
-            {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
-          </span>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
             {recipe.category}
           </span>
         </div>
 
-        <h3 className="mt-3 line-clamp-2 min-h-14 font-display text-xl font-bold leading-7">
+        <h3 className="mt-3 line-clamp-2 min-h-12 font-display text-lg font-bold leading-snug sm:text-xl">
           {isFa ? recipe.title_fa : recipe.title_en}
         </h3>
         <p className="body-fa mt-2 line-clamp-2 flex-1 text-ink-soft">
@@ -101,20 +129,25 @@ export function RecipeCard({
           <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
           <SpecBadge
             label={t(ui, "variations_label")}
-            value={String(variationCount).padStart(2, "0")}
+            value={isFa ? toPersianDigits(String(variationCount)) : String(variationCount).padStart(2, "0")}
           />
         </div>
 
         {recipe.partner && (
-          <span className="mt-3 inline-block w-fit border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-ink-on-accent">
+          <Badge variant="mustard" size="sm" dir={isFa ? "rtl" : "ltr"} className="mt-3 w-fit font-bold">
             {isFa ? `اثر ${recipe.partner.name}` : `By ${recipe.partner.name}`}
-          </span>
+          </Badge>
         )}
 
-        <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-widest text-brand-deep">
+        <span
+          className={cn(
+            "mt-4 inline-flex items-center gap-1.5 text-brand-deep",
+            isFa ? "font-body text-xs font-bold" : "font-mono text-xs font-bold uppercase tracking-widest",
+          )}
+        >
           {t(ui, "see_recipe")}
           <Arrow
-            className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5 rtl:group-hover:-translate-x-0.5 rtl:group-hover:translate-y-0.5"
+            className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 motion-reduce:transform-none"
             aria-hidden
           />
         </span>

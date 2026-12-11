@@ -31,6 +31,7 @@
  */
 import { randomBytes } from "node:crypto";
 import type {
+  CreatePaymentOptions,
   CreatePaymentResult,
   PaymentProvider,
   VerifyPaymentResult,
@@ -42,6 +43,7 @@ interface MockGatewayRecord {
   amount: number;
   currency: string;
   callbackUrl: string;
+  description?: string;
   createdAt: number;
   /** null until the user clicks one of the checkout buttons */
   outcome: MockOutcome | null;
@@ -68,6 +70,7 @@ export class MockProvider implements PaymentProvider {
     amount: number,
     currency: string,
     callbackUrl: string,
+    options?: CreatePaymentOptions,
   ): Promise<CreatePaymentResult> {
     const orderRef = new URL(callbackUrl, "http://byte.internal").searchParams.get(
       "ref",
@@ -81,6 +84,7 @@ export class MockProvider implements PaymentProvider {
       amount,
       currency,
       callbackUrl,
+      description: options?.description?.trim() || undefined,
       createdAt: Date.now(),
       outcome: null,
       providerRef: null,

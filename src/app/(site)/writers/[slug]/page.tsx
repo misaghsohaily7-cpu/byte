@@ -1,30 +1,44 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getAuthorProfileBySlug } from "@/data";
-import { serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { WriterProfileScreen } from "@/screens/writer-profile-screen";
 
 /** Public, server-rendered author page. */
 export const revalidate = 60;
 
+const readAuthor = cache(getAuthorProfileBySlug);
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const author = await getAuthorProfileBySlug(slug);
-  if (!author) return { title: "نویسنده پیدا نشد", robots: { index: false, follow: false } };
-  const description = author.bio_fa || author.bio_en || author.editor_profile.headlineFa || author.editor_profile.headlineEn || (author.name + " — BYTE author profile");
-  const title = author.name + (author.title ? " — " + author.title : "") + " | BYTE";
-  return {
-    title,
-    description: description.slice(0, 300),
-    alternates: { canonical: "/writers/" + author.slug },
-    openGraph: { type: "profile", title, description: description.slice(0, 300), url: "/writers/" + author.slug, ...(author.avatar ? { images: [{ url: author.avatar, alt: author.name }] } : {}) },
-    twitter: { card: "summary_large_image", title, description: description.slice(0, 300), ...(author.avatar ? { images: [author.avatar] } : {}) },
-  };
+  const author = await readAuthor(slug);
+  if (!author) notFound();
+  const rawDesc =
+    author.bio_fa?.trim() ||
+    author.bio_en?.trim() ||
+    author.editor_profile.headlineFa?.trim() ||
+    author.editor_profile.headlineEn?.trim() ||
+    "";
+  const description =
+    rawDesc.length >= 50
+      ? rawDesc
+      : `${rawDesc ? `${rawDesc} — ` : ""}${author.name}؛ پروفایل نویسنده، دستورها و یادداشت‌های منتشرشده در بایت.`;
+  const pageTitle = author.name + (author.title ? ` — ${author.title}` : "");
+  return buildPageMetadata({
+    title: pageTitle,
+    description,
+    canonical: `/writers/${author.slug}`,
+    image: author.avatar,
+    imageAlt: author.name,
+    ogType: "profile",
+  });
 }
 
 export default async function WriterPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const author = await getAuthorProfileBySlug(slug);
+  const author = await readAuthor(slug);
   if (!author) notFound();
 
   const base = "https://byte.food";
@@ -41,10 +55,18 @@ export default async function WriterPage({ params }: { params: Promise<{ slug: s
     worksFor: { "@type": "Organization", name: "BYTE — Digital Food Culture", url: base },
   };
   const profilePage = { "@context": "https://schema.org", "@type": "ProfilePage", mainEntity: person };
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: author.name, url: `/writers/${author.slug}` },
+    ],
+    base,
+  );
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(profilePage) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
       <WriterProfileScreen author={{
         name: author.name,
         username: author.username,

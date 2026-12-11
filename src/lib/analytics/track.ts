@@ -11,7 +11,7 @@ import { trustedClientIp } from "@/lib/request-security";
  * reversible to an address.
  */
 
-export const ANALYTICS_ENTITY_TYPES = ["creator", "recipe"] as const;
+export const ANALYTICS_ENTITY_TYPES = ["creator", "recipe", "article", "product"] as const;
 export type AnalyticsEntityType = (typeof ANALYTICS_ENTITY_TYPES)[number];
 
 export function isAnalyticsEntityType(value: string): value is AnalyticsEntityType {

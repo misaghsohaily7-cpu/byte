@@ -28,10 +28,19 @@ function isUniqueConstraintError(error: unknown): boolean {
 
 type CartView = { revision: number; items: Array<SyncedCartItem & { unitPriceToman: string | null }>; ignoredSlugs: string[] };
 
+export type ShopCartVariantStatus = {
+  id: string;
+  nameFa: string;
+  nameEn: string;
+  available: boolean;
+  priceToman: string | null;
+};
+
 export type ShopCartProductStatus = {
   slug: string;
   available: boolean;
   priceToman: string | null;
+  variants?: ShopCartVariantStatus[];
 };
 
 /**
@@ -61,6 +70,23 @@ export async function getCurrentShopCartProductStatuses(
       stockQuantity: true,
       reservedQuantity: true,
       priceAmountToman: true,
+      variants: {
+        where: {
+          published: true,
+          statusFa: "published",
+          statusEn: "published",
+          ...(allowRestricted ? {} : { isPro: false }),
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          nameFa: true,
+          nameEn: true,
+          stockQuantity: true,
+          reservedQuantity: true,
+          priceAmountToman: true,
+        },
+      },
     },
   });
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
@@ -68,12 +94,27 @@ export async function getCurrentShopCartProductStatuses(
   return requested.map((slug) => {
     const row = bySlug.get(slug);
     if (!row) return { slug, available: false, priceToman: null };
+    const variants: ShopCartVariantStatus[] = (row.variants ?? []).map((variant) => ({
+      id: variant.id,
+      nameFa: variant.nameFa ?? variant.nameEn ?? "",
+      nameEn: variant.nameEn ?? variant.nameFa ?? "",
+      available: isProductAvailable(
+        row.inStock,
+        variant.stockQuantity ?? row.stockQuantity,
+        variant.stockQuantity != null ? variant.reservedQuantity : row.reservedQuantity,
+      ),
+      priceToman:
+        variant.priceAmountToman != null && variant.priceAmountToman > BigInt(0)
+          ? variant.priceAmountToman.toString()
+          : null,
+    }));
     return {
       slug,
       available: isProductAvailable(row.inStock, row.stockQuantity, row.reservedQuantity),
       priceToman: row.priceAmountToman != null && row.priceAmountToman > BigInt(0)
         ? row.priceAmountToman.toString()
         : null,
+      ...(variants.length > 0 ? { variants } : {}),
     };
   });
 }
@@ -219,15 +260,15 @@ export async function applyShopCartRequest(userId: string, request: ShopCartRequ
         // A stale/unavailable line must remain removable and reducible. Only
         // an increase requires the product to pass the live availability gate.
         const isReduction = request.qty > 0 && existing !== null && request.qty <= existing.quantity;
-        const product = request.qty === 0 || isReduction
-          ? currentProduct
+        const availableProduct = request.qty === 0 || isReduction
+          ? null
           : await findAvailable(request.slug);
+        const product = request.qty === 0 || isReduction ? currentProduct : availableProduct;
         if (request.qty > 0 && !product) throw new ShopCartError("cart_item_unavailable");
         if (!product) break;
         if (request.qty > (existing?.quantity ?? 0) && existing) {
-          const current = await findAvailable(request.slug);
-          if (!current) throw new ShopCartError("cart_item_unavailable");
-          if (current.priceAmountToman == null || current.priceAmountToman <= BigInt(0) || existing.unitPriceSnapshotToman !== current.priceAmountToman) {
+          if (!availableProduct) throw new ShopCartError("cart_item_unavailable");
+          if (availableProduct.priceAmountToman == null || availableProduct.priceAmountToman <= BigInt(0) || existing.unitPriceSnapshotToman !== availableProduct.priceAmountToman) {
             throw new ShopCartError("price_review_required");
           }
         }
@@ -238,7 +279,6 @@ export async function applyShopCartRequest(userId: string, request: ShopCartRequ
         if (existing) {
           await tx.shopCartItem.update({ where: { id: existing.id }, data: { quantity: request.qty } });
         } else {
-          const availableProduct = await findAvailable(request.slug);
           if (!availableProduct) throw new ShopCartError("cart_item_unavailable");
           await tx.shopCartItem.create({ data: {
             cartId: cart.id,
@@ -315,10 +355,12 @@ export async function applyShopCartRequest(userId: string, request: ShopCartRequ
       }
     }
 
-    await tx.shopCart.update({ where: { id: cart.id }, data: { revision: { increment: 1 } } });
-    await tx.shopCartRequest.create({
-      data: { cartId: cart.id, requestId: request.requestId, payloadHash, ignoredSlugs },
-    });
+    await Promise.all([
+      tx.shopCart.update({ where: { id: cart.id }, data: { revision: { increment: 1 } } }),
+      tx.shopCartRequest.create({
+        data: { cartId: cart.id, requestId: request.requestId, payloadHash, ignoredSlugs },
+      }),
+    ]);
     const cartView = await readCart(tx, cart.id);
     return { ...cartView, ignoredSlugs };
       }, { maxWait: 5_000, timeout: 10_000 });

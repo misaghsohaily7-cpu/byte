@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true }));
+vi.mock("@/lib/rate-limit", () => ({ rateLimit: () => true, rateLimitAsync: async () => true }));
 
 import { db } from "@/lib/db";
 import { getOrCreateInviteCode } from "@/lib/repositories/referrals";

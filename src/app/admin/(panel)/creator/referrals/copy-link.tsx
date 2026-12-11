@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 /** CopyLink (I7) — copy the invite URL to the clipboard. */
 export function CopyLink({ url }: { url: string }) {
@@ -23,25 +24,22 @@ export function CopyLink({ url }: { url: string }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <code className="min-w-0 flex-1 truncate border-2 border-ink bg-cream px-3 py-2 font-mono text-sm">
+      <code className="min-w-0 flex-1 truncate rounded-base border-2 border-border bg-cream px-3 py-2 font-mono text-sm">
         {url}
       </code>
-      <button
-        type="button"
-        onClick={() => void copy()}
-        className="flex min-h-[44px] items-center gap-1.5 border-2 border-ink bg-ink px-4 font-mono text-xs font-bold uppercase tracking-widest text-cream hover:bg-ink-soft"
-      >
+      <Button type="button" variant="ink" onClick={() => void copy()}>
         {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
         {copied ? "Copied" : "Copy link"}
-      </button>
-      <a
-        href={`https://www.instagram.com/`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex min-h-[44px] items-center border-2 border-ink bg-surface px-4 font-mono text-xs font-bold uppercase tracking-widest hover:bg-surface-dim"
-      >
-        Share on Instagram
-      </a>
+      </Button>
+      <Button asChild variant="outline">
+        <a
+          href={`https://www.instagram.com/`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Share on Instagram
+        </a>
+      </Button>
     </div>
   );
 }

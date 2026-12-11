@@ -10,6 +10,7 @@
  */
 
 export const CREATOR_HOME = "/admin/creator";
+export const EDITOR_HOME = "/creator/panel";
 export const CREATOR_NAV_MODE = {
   admin: "admin",
   editor: "editor",
@@ -36,6 +37,7 @@ export function navModeFor(role: string | null | undefined, creatorEnabled = fal
  */
 export function isCreatorAllowedPath(pathname: string): boolean {
   if (pathname === CREATOR_HOME || pathname.startsWith(`${CREATOR_HOME}/`)) return true;
+  if (pathname === "/creator/panel" || pathname.startsWith("/creator/panel/")) return true;
   if (pathname === "/admin/recipes") return true;
   if (pathname === "/admin/recipes/new") return true;
   if (/^\/admin\/recipes\/[^/]+$/.test(pathname)) return true;
@@ -47,7 +49,16 @@ export function isCreatorAllowedPath(pathname: string): boolean {
 /** Editors may also manage their own thematic collections; API/repository
  * checks enforce ownership and only admins can publish them. */
 export function isEditorAllowedPath(pathname: string): boolean {
-  return isCreatorAllowedPath(pathname) || pathname === "/admin/playlists";
+  return (
+    pathname === EDITOR_HOME ||
+    pathname.startsWith(`${EDITOR_HOME}/`) ||
+    pathname === "/editor/panel" ||
+    pathname.startsWith("/editor/panel/") ||
+    pathname === "/admin/editor" ||
+    pathname.startsWith("/admin/editor/") ||
+    isCreatorAllowedPath(pathname) ||
+    pathname === "/admin/playlists"
+  );
 }
 
 /**
@@ -70,7 +81,7 @@ export function creatorOnlyRedirect(
   if (editor && creatorEnabled && (pathname === CREATOR_HOME || pathname.startsWith(`${CREATOR_HOME}/`))) return null;
   if (editor && isEditorAllowedPath(pathname)) return null;
   if (creatorOnly && isCreatorAllowedPath(pathname)) return null;
-  return creatorOnly ? CREATOR_HOME : "/admin/recipes";
+  return creatorOnly ? CREATOR_HOME : EDITOR_HOME;
 }
 
 /**

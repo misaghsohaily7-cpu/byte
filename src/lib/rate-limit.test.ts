@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRateLimiter, rateLimit } from "./rate-limit";
+import { createRateLimiter, rateLimit, rateLimitAsync } from "./rate-limit";
 
 /* Pure in-memory limiter over Date.now() — fake timers make the window
    deterministic. Unique keys per test keep the module-level buckets isolated. */
@@ -57,5 +57,55 @@ describe("rateLimit", () => {
     expect(limited("a", 2, 1000)).toBe(true);
     now += 1001;
     expect(limited("c", 2, 1000)).toBe(true);
+  });
+});
+
+describe("rateLimitAsync", () => {
+  const savedUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const savedToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const savedRestUrl = process.env.REDIS_REST_URL;
+  const savedRestToken = process.env.REDIS_REST_TOKEN;
+
+  beforeEach(() => {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.REDIS_REST_URL;
+    delete process.env.REDIS_REST_TOKEN;
+  });
+
+  afterEach(() => {
+    if (savedUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
+    else process.env.UPSTASH_REDIS_REST_URL = savedUrl;
+    if (savedToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    else process.env.UPSTASH_REDIS_REST_TOKEN = savedToken;
+    if (savedRestUrl === undefined) delete process.env.REDIS_REST_URL;
+    else process.env.REDIS_REST_URL = savedRestUrl;
+    if (savedRestToken === undefined) delete process.env.REDIS_REST_TOKEN;
+    else process.env.REDIS_REST_TOKEN = savedRestToken;
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back to local rateLimit when Redis env vars are unset", async () => {
+    expect(await rateLimitAsync("async:local", 2, 60_000)).toBe(true);
+    expect(await rateLimitAsync("async:local", 2, 60_000)).toBe(true);
+    expect(await rateLimitAsync("async:local", 2, 60_000)).toBe(false);
+  });
+
+  it("uses Redis distributed result when configured and falls back locally on HTTP error", async () => {
+    process.env.UPSTASH_REDIS_REST_URL = "https://redis.example.test";
+    process.env.UPSTASH_REDIS_REST_TOKEN = "token-xyz";
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ result: 1 }, { result: 1 }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ result: 2 }, { result: 1 }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response("err", { status: 500 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    expect(await rateLimitAsync("async:redis", 1, 60_000)).toBe(true);
+    expect(await rateLimitAsync("async:redis", 1, 60_000)).toBe(false);
+    // HTTP 500 degrades cleanly to per-process fallback
+    expect(await rateLimitAsync("async:redis-err", 1, 60_000)).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

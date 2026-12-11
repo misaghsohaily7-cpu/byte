@@ -2,40 +2,53 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
 import { ContactScreen } from "@/screens/contact-screen";
+import { buildBreadcrumbJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
-/**
- * /contact — PING.BYTE, real server route (R2 Batch D).
- * The server shell renders metadata; the client screen (form state,
- * validation, toasts) hydrates inside — the owner-spec "client form
- * component" is the screen body.
- */
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const ui = UI.contact as Record<string, string>;
-  const description = ui.sub_fa ?? ui.sub_en ?? "";
-  return {
+  return buildPageMetadata({
     title: "تماس",
-    description,
-    alternates: { canonical: "/contact" },
-    openGraph: { title: "تماس | BYTE", description, url: "/contact" },
-  };
+    description: ui.sub_fa ?? ui.sub_en,
+    fallbackDescription:
+      "تماس با تحریریه و پشتیبانی بایت برای ارسال پیام، پیشنهاد دستور، پیگیری سفارش و همکاری.",
+    canonical: "/contact",
+  });
 }
 
 export default function ContactPage() {
-  /* ?product= order prefill (R5a item 2) is read via useSearchParams —
-     Suspense boundary for static prerendering (same pattern as /shop). */
+  const ui = UI.contact as Record<string, string>;
+  const pageLd = buildWebPageJsonLd({
+    type: "ContactPage",
+    name: "تماس با بایت | BYTE",
+    description: ui.sub_fa ?? ui.sub_en ?? "",
+    url: "/contact",
+    baseUrl: "https://byte.food",
+  });
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: "تماس", url: "/contact" },
+    ],
+    "https://byte.food",
+  );
   return (
-    <Suspense
-      fallback={
-        <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
-          <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
-            LOADING…
-          </p>
-        </div>
-      }
-    >
-      <ContactScreen />
-    </Suspense>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(pageLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
+      <Suspense
+        fallback={
+          <div role="status" aria-live="polite" className="flex flex-1 items-center justify-center py-24">
+            <p dir="ltr" className="animate-blink font-mono text-xs font-bold uppercase tracking-[0.3em] text-ink-soft">
+              LOADING…
+            </p>
+          </div>
+        }
+      >
+        <ContactScreen />
+      </Suspense>
+    </>
   );
 }

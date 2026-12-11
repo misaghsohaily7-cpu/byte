@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -8,6 +9,7 @@ import {
   type InfluencerProfileInput,
 } from "@/lib/schemas/influencer";
 import { checkInstagramHandle } from "@/lib/instagram/check-handle";
+import { accountCodeFor, membershipCodeFor } from "@/lib/account-identity";
 import { authEmailLink, emailTransport, sendTransactionalEmail } from "@/lib/email/provider";
 
 /**
@@ -85,7 +87,9 @@ export type AdminUserRow = {
   /* I8 — activity tier */
   activityTier: string;
   /* PHASE 3A — partner is an organization relationship, not a User.role. */
-  partner: { businessName: string; status: string } | null;
+  partner: { id: string; businessName: string; status: string } | null;
+  accountCode: string;
+  membership: { tier: "free" | "club" | "pro"; code: string | null; expiresAt: string | null };
 };
 
 const USER_SELECT = {
@@ -94,6 +98,7 @@ const USER_SELECT = {
   username: true,
   name: true,
   role: true,
+  accountCode: true,
   creatorEnabled: true,
   isActive: true,
   createdAt: true,
@@ -103,7 +108,7 @@ const USER_SELECT = {
   verifiedAt: true,
   handleCheckResult: true,
   activityTier: true,
-  partner: { select: { businessName: true, status: true } },
+  partner: { select: { id: true, businessName: true, status: true } },
 } as const;
 
 function serialize(row: {
@@ -121,7 +126,8 @@ function serialize(row: {
   verifiedAt: Date | null;
   handleCheckResult: string | null;
   activityTier: string;
-  partner: { businessName: string; status: string } | null;
+  partner: { id: string; businessName: string; status: string } | null;
+  accountCode?: string | null;
 }): AdminUserRow {
   return {
     id: row.id,
@@ -140,34 +146,73 @@ function serialize(row: {
     referralCount: 0,
     activityTier: row.activityTier,
     partner: row.partner,
+    accountCode: row.accountCode ?? accountCodeFor({
+      userId: row.id,
+      role: row.role,
+      partnerId: row.partner?.id ?? null,
+    }),
+    membership: { tier: "free", code: null, expiresAt: null },
   };
 }
 
 /** Searchable list for the user-management table (q matches email, username or name). */
 export async function listUsers(q?: string): Promise<AdminUserRow[]> {
   const term = q?.trim();
-  const rows = await db.user.findMany({
-    where: term
-      ? {
-          OR: [
-            { email: { contains: term, mode: "insensitive" } },
-            { username: { contains: term, mode: "insensitive" } },
-            { name: { contains: term, mode: "insensitive" } },
-            { partner: { is: { businessName: { contains: term, mode: "insensitive" } } } },
-          ],
-        }
-      : undefined,
-    orderBy: { createdAt: "asc" },
-    select: USER_SELECT,
-  });
-  /* I7 — successful-referral counts in ONE grouped query (no N+1). */
-  const grouped = await db.user.groupBy({
-    by: ["referredBy"],
-    where: { referredBy: { not: null }, firstRecipeApprovedAt: { not: null } },
-    _count: { _all: true },
+  const [rows, grouped] = await Promise.all([
+    db.user.findMany({
+      where: term
+        ? {
+            OR: [
+              { email: { contains: term, mode: "insensitive" } },
+              { username: { contains: term, mode: "insensitive" } },
+              { name: { contains: term, mode: "insensitive" } },
+              { accountCode: { contains: term, mode: "insensitive" } },
+              { partner: { is: { businessName: { contains: term, mode: "insensitive" } } } },
+            ],
+          }
+        : undefined,
+      orderBy: { createdAt: "asc" },
+      select: USER_SELECT,
+    }),
+    /* I7 — successful-referral counts in ONE grouped query (no N+1). */
+    db.user.groupBy({
+      by: ["referredBy"],
+      where: { referredBy: { not: null }, firstRecipeApprovedAt: { not: null } },
+      _count: { _all: true },
+    }),
+  ]);
+  const activeSubs = await db.subscription.findMany({
+    where: {
+      status: "active",
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    },
+    orderBy: [{ expiresAt: "desc" }],
+    select: {
+      id: true,
+      userId: true,
+      expiresAt: true,
+      plan: { select: { accessLevel: true } },
+      membershipCode: true,
+    },
   });
   const countById = new Map(grouped.map((g) => [g.referredBy as string, g._count._all]));
-  return rows.map((r) => ({ ...serialize(r), referralCount: countById.get(r.id) ?? 0 }));
+  const membershipByUserId = new Map<string, AdminUserRow["membership"]>();
+  for (const sub of activeSubs) {
+    const tier: "club" | "pro" = sub.plan.accessLevel === "pro" ? "pro" : "club";
+    const existing = membershipByUserId.get(sub.userId);
+    if (!existing || (existing.tier !== "pro" && tier === "pro")) {
+      membershipByUserId.set(sub.userId, {
+        tier,
+        code: sub.membershipCode ?? membershipCodeFor({ subscriptionId: sub.id, accessLevel: tier }),
+        expiresAt: sub.expiresAt ? sub.expiresAt.toISOString() : null,
+      });
+    }
+  }
+  return rows.map((r) => ({
+    ...serialize(r),
+    referralCount: countById.get(r.id) ?? 0,
+    membership: membershipByUserId.get(r.id) ?? { tier: "free", code: null, expiresAt: null },
+  }));
 }
 
 /** Live role for session gates (JWT role can go stale — DB is the truth). */
@@ -183,12 +228,12 @@ export async function getUserRole(id: string): Promise<string | null> {
  */
 export async function getUserActiveState(
   id: string,
-): Promise<{ role: string; isActive: boolean } | null> {
+): Promise<{ role: string; isActive: boolean; hasPartner: boolean } | null> {
   const row = await db.user.findUnique({
     where: { id },
-    select: { role: true, isActive: true },
+    select: { role: true, isActive: true, partner: { select: { id: true } } },
   });
-  return row ?? null;
+  return row ? { role: row.role, isActive: row.isActive, hasPartner: Boolean(row.partner) } : null;
 }
 
 export type LiveUser = {
@@ -205,14 +250,14 @@ export type LiveUser = {
  * guards, /me, membership viewer) treats a soft-disabled account as if it
  * did not exist — that is what gives the isActive switch its teeth.
  */
-export async function getLiveUser(id: string): Promise<LiveUser | null> {
+export const getLiveUser = cache(async (id: string): Promise<LiveUser | null> => {
   const row = await db.user.findUnique({
     where: { id },
     select: { id: true, role: true, creatorEnabled: true, sessionVersion: true, isActive: true },
   });
   if (!row || !row.isActive) return null;
   return row;
-}
+});
 
 /**
  * Active admins (role admin AND isActive) — the LAST-ADMIN guard counts
@@ -238,15 +283,23 @@ export async function updateUserAdmin(
 ): Promise<{ ok: true; user: AdminUserRow } | { ok: false; code: "not_found" }> {
   try {
     return await db.$transaction(async (tx) => {
-      const current = await tx.user.findUnique({ where: { id }, select: { role: true, creatorEnabled: true, isActive: true } });
+      const current = await tx.user.findUnique({ where: { id }, select: { role: true, creatorEnabled: true, isActive: true, partner: { select: { id: true } } } });
       if (!current) return { ok: false as const, code: "not_found" as const };
       const roleChanged = data.role !== undefined && data.role !== current.role;
       const creatorChanged = data.creatorEnabled !== undefined && data.creatorEnabled !== current.creatorEnabled;
       const activeChanged = data.isActive !== undefined && data.isActive !== current.isActive;
       const deactivate = data.isActive === false && current.isActive;
+      const shouldInvalidateSessions = roleChanged || creatorChanged || deactivate;
       const patch: Record<string, unknown> = { ...data };
-      if (roleChanged || creatorChanged || deactivate) patch.sessionVersion = { increment: 1 };
+      if (roleChanged && data.role && !current.partner) patch.accountCode = accountCodeFor({ userId: id, role: data.role });
+      if (shouldInvalidateSessions) patch.sessionVersion = { increment: 1 };
       const row = await tx.user.update({ where: { id }, data: patch, select: USER_SELECT });
+      if (shouldInvalidateSessions) {
+        await tx.mobileRefreshToken.updateMany({
+          where: { userId: id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+      }
       if (actorId && (roleChanged || creatorChanged || activeChanged)) {
         await tx.adminAuditEvent.create({ data: {
           actorId,
@@ -276,15 +329,22 @@ export async function setUserPassword(
 ): Promise<{ ok: true; user: AdminUserRow } | { ok: false; code: "not_found" }> {
   const passwordHash = await bcrypt.hash(password, 10);
   try {
-    const row = await db.user.update({
-      where: { id },
-      data: {
-        passwordHash,
-        sessionVersion: { increment: 1 },
-        passwordResetJti: null,
-        passwordResetExpires: null,
-      },
-      select: USER_SELECT,
+    const row = await db.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id },
+        data: {
+          passwordHash,
+          sessionVersion: { increment: 1 },
+          passwordResetJti: null,
+          passwordResetExpires: null,
+        },
+        select: USER_SELECT,
+      });
+      await tx.mobileRefreshToken.updateMany({
+        where: { userId: id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      return updated;
     });
     return { ok: true, user: serialize(row) };
   } catch {
@@ -400,7 +460,7 @@ export async function resetPassword(
   let sub: string;
   let jti: string;
   try {
-    const verified = await jwtVerify(token, nextAuthSecret());
+    const verified = await jwtVerify(token, nextAuthSecret(), { algorithms: ["HS256"] });
     if (verified.payload.purpose !== "password-reset" || !verified.payload.sub) {
       return { ok: false, reason: "invalid_or_expired" };
     }
@@ -430,18 +490,27 @@ export async function resetPassword(
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
-  const consumed = await db.user.updateMany({
-    where: {
-      id: user.id,
-      passwordResetJti: hashJti(jti),
-      passwordResetExpires: { gt: new Date() },
-    },
-    data: {
-      passwordHash,
-      passwordResetJti: null,
-      passwordResetExpires: null,
-      sessionVersion: { increment: 1 }, // stale admin//me sessions bounce
-    },
+  const consumed = await db.$transaction(async (tx) => {
+    const updated = await tx.user.updateMany({
+      where: {
+        id: user.id,
+        passwordResetJti: hashJti(jti),
+        passwordResetExpires: { gt: new Date() },
+      },
+      data: {
+        passwordHash,
+        passwordResetJti: null,
+        passwordResetExpires: null,
+        sessionVersion: { increment: 1 }, // stale admin//me sessions bounce
+      },
+    });
+    if (updated.count === 1) {
+      await tx.mobileRefreshToken.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    return updated;
   });
   if (consumed.count !== 1) return { ok: false, reason: "invalid_or_expired" };
   return { ok: true };
@@ -466,14 +535,20 @@ export async function changeUserPassword(
   const ok = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!ok) return { ok: false, reason: "wrong_current" };
   const passwordHash = await bcrypt.hash(newPassword, 10);
-  await db.user.update({
-    where: { id: user.id },
-    data: {
-      passwordHash,
-      sessionVersion: { increment: 1 },
-      passwordResetJti: null,
-      passwordResetExpires: null,
-    },
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        sessionVersion: { increment: 1 },
+        passwordResetJti: null,
+        passwordResetExpires: null,
+      },
+    });
+    await tx.mobileRefreshToken.updateMany({
+      where: { userId: user.id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
   });
   return { ok: true };
 }
@@ -499,13 +574,16 @@ export async function createInitialAdmin(input: {
       SELECT pg_advisory_xact_lock(1112884293, 1096041801)
     ) SELECT 1 AS locked FROM bootstrap_lock`;
     if (await tx.user.count({ where: { role: "admin" } })) return null;
+    const id = randomUUID();
     const row = await tx.user.create({
       data: {
         email: input.email,
         username: input.username,
         name: input.name,
         passwordHash,
+        id,
         role: "admin",
+        accountCode: accountCodeFor({ userId: id, role: "admin" }),
       },
       select: USER_SELECT,
     });
@@ -534,16 +612,20 @@ export async function createUserAdmin(input: {
   password: string;
   role: AssignableRole;
   creatorEnabled?: boolean;
+  verified?: boolean;
 }): Promise<AdminUserRow> {
   const passwordHash = await bcrypt.hash(input.password, 10);
-  const row = await db.user.create({
+  const id = randomUUID(); const row = await db.user.create({
     data: {
       email: input.email,
       username: input.username,
       name: input.name,
       passwordHash,
+      id,
       role: input.role,
+      accountCode: accountCodeFor({ userId: id, role: input.role }),
       creatorEnabled: input.creatorEnabled ?? false,
+      ...(input.verified ? { emailVerifiedAt: new Date() } : {}),
     },
     select: USER_SELECT,
   });
@@ -645,6 +727,7 @@ const PROFILE_SELECT = {
   email: true,
   username: true,
   role: true,
+  accountCode: true,
   name: true,
   bioFa: true,
   bioEn: true,
@@ -746,7 +829,7 @@ export type PublicCreator = {
   activityTier: string;
 };
 
-export async function findUserByInstagramHandle(handle: string): Promise<PublicCreator | null> {
+export const findUserByInstagramHandle = cache(async (handle: string): Promise<PublicCreator | null> => {
   const normalized = handle.trim().toLowerCase();
   if (!normalized) return null;
   const row = await db.user.findFirst({
@@ -767,7 +850,7 @@ export async function findUserByInstagramHandle(handle: string): Promise<PublicC
   });
   if (!row || !row.instagramHandle) return null;
   return { ...row, instagramHandle: row.instagramHandle };
-}
+});
 
 /**
  * I1 — write influencer profile fields. Validates through the shared zod

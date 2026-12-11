@@ -116,22 +116,29 @@ describe("warm line-icon header SSR", () => {
       expect(output).toContain(label);
     }
     expect(output).toContain('aria-current="page"');
-    expect(output).toContain("bg-mustard shadow-none");
+    expect(output).toContain("bg-mustard text-ink-on-accent shadow-none");
     expect(output).toContain('stroke-width="1.8"');
+    expect(output).toContain("lucide-chevron-down");
+    expect(output).toContain("!border-0 !bg-transparent !shadow-none");
+    expect(output).toContain('class="inline-flex min-h-10 items-center ps-3 pe-1 py-1.5 font-body text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:text-[13px]"><span class="whitespace-nowrap">Recipes</span></a>');
     expect(output).toContain('aria-label="US"');
     expect(output).toContain('aria-label="Recipes"');
-    expect(output).toContain("lucide-wheat");
+    expect(output).toContain("lucide-pizza");
     expect(output).toContain("lucide-droplets");
+    expect(output).toContain("lg:flex");
+    expect(output).not.toContain("fixed inset-x-3");
+    expect(output).not.toContain("bg-ink px-4 py-3");
+    expect(output).toContain("font-body text-start shadow-hard");
     for (const href of ["/recipes", "/log", "/shop", "/club", "/tools", "/about", "/contact"]) {
       expect(output).toContain(`href="${href}"`);
     }
     expect(output).toContain('href="/recipes" aria-label="Recipes"');
     expect(output).toContain('href="/log" aria-label="Log"');
-    expect(output).toContain('group-hover/header-dropdown:visible');
-    expect(output).toContain('group-focus-within/header-dropdown:visible');
-    expect(output).toContain('href="/worlds/cooking#recipes"');
-    expect(output).toContain('href="/worlds/cooking#articles"');
-    expect(output).toContain('href="/worlds/cooking#products"');
+    expect(output).toContain('href="/recipes?vertical=cooking"');
+    expect(output).toContain('href="/log?vertical=cooking"');
+    expect(output).toContain('href="/shop?vertical=cooking"');
+    expect(output).toContain('href="/tools/pizza-dough"');
+    expect(output).toContain('href="/tools/coffee-ratio"');
     expect(output).not.toContain('data-slot="dropdown-menu-trigger"');
     expect(output).toContain('dir="ltr"');
     languageState.isFa = true;
@@ -139,14 +146,15 @@ describe("warm line-icon header SSR", () => {
     languageState.isFa = false;
   });
 
-  it("keeps account actions inside the user menu and leaves utilities at the far edge", () => {
+  it("keeps direct cart access next to the account menu and utilities in order", () => {
     const output = html();
     expect(output).toContain('aria-label="Search"');
     expect(output).toContain('id="header-search"');
     expect(output).toContain('class="absolute inset-x-0 top-full border-b-2 border-ink bg-cream px-3 py-3 shadow-hard sm:px-6"');
     expect(output).toContain('aria-controls="header-search"');
+    expect(output).toContain('href="/cart"');
     expect(output).toContain('data-account-menu=""');
-    expect(output).not.toContain('href="/cart"');
+    expect(output).toContain("border-2 border-border bg-secondary-background text-ink shadow-hard-sm");
     expect(output).not.toContain('href="/favorites"');
     expect(output).not.toContain('href="/login"');
     expect(output).not.toContain("MORE");
@@ -157,6 +165,7 @@ describe("warm line-icon header SSR", () => {
       output.indexOf('title="حالت شب و روز / Day and night mode"'),
       output.indexOf('aria-label="Change language"'),
       output.indexOf('aria-label="Search"'),
+      output.indexOf('href="/cart"'),
       output.indexOf('data-account-menu=""'),
     ];
     expect(order.every((index) => index >= 0)).toBe(true);
@@ -171,7 +180,7 @@ describe("warm line-icon header SSR", () => {
     expect(output).not.toContain('name="language"');
     expect(output).toContain('role="switch"');
     expect(output).toContain('aria-checked="false"');
-    expect(output).toContain("!h-9 !w-12");
+    expect(output).toContain("!h-11 !min-h-11 !w-12 md:!h-10 md:!min-h-10");
 
     languageState.isFa = true;
     expect(html()).toContain(">EN</span></button>");

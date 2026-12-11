@@ -222,8 +222,8 @@ export function PartnerProductForm({
         </div>
 
         <div className="flex items-center gap-3">
-          <Switch id="pp-stock" checked={inStock} onCheckedChange={setInStock} className="data-[state=checked]:bg-leaf data-[state=unchecked]:bg-input" />
-          <Label htmlFor="pp-stock" className="font-mono text-xs uppercase tracking-wider">
+          <Switch id="pp-stock" checked={inStock} onCheckedChange={setInStock} />
+          <Label htmlFor="pp-stock" className="cursor-pointer font-mono text-xs uppercase tracking-wider">
             موجود در انبار · in stock
           </Label>
         </div>

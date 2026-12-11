@@ -7,7 +7,17 @@ import { BadgeCheck, Loader2, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { PickMediaButton } from "@/components/admin/media-picker";
 import { normalizeHandleInput } from "@/lib/schemas/influencer";
 
@@ -90,14 +100,14 @@ export function CreatorProfileClient({
 
   return (
     <div className="space-y-6" dir="ltr">
-      <div>
-        <h1 className="font-mono text-xl font-bold uppercase tracking-widest">My profile</h1>
-        <p className="font-mono text-[11px] uppercase tracking-wider text-ink-soft">
-          This is what visitors see on your public creator page.
-        </p>
-      </div>
+      <AdminPageHeader
+        kicker="CREATOR.PROFILE"
+        title="My profile"
+        subtitle="This is what visitors see on your public creator page."
+      />
 
-      <section className="space-y-4 surface-raised p-4">
+      <Surface variant="raised" asChild className="space-y-4 p-4">
+      <section>
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Instagram handle" hint="no @ · letters, numbers, dot, underscore · lowercase, unique">
             <div className="flex items-center gap-1">
@@ -112,7 +122,7 @@ export function CreatorProfileClient({
             </div>
           </Field>
           <Field label="Followers" hint="read-only — BYTE refreshes this for you">
-            <Input value={profile.instagramFollowers ?? "—"} readOnly disabled dir="ltr" className="font-mono" />
+            <Input value={profile.instagramFollowers ?? "—"} readOnly disabled dir="ltr" data-number-locale="latin" className="font-mono" />
           </Field>
         </div>
 
@@ -128,68 +138,64 @@ export function CreatorProfileClient({
         <div className="grid gap-4 md:grid-cols-2">
           <Field label="Profile image" hint="upload or pick from the media library">
             <div className="flex items-center gap-3">
-              {avatar ? (
-                <img src={avatar} alt="" width={48} height={48} className="h-12 w-12 rounded-full border-2 border-ink object-cover" />
-              ) : (
-                <span className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-line bg-surface-dim font-mono text-[9px] text-ink-soft">
-                  none
-                </span>
-              )}
+              <Avatar className="size-12 shrink-0">
+                {avatar ? <AvatarImage src={avatar} alt="" /> : null}
+                <AvatarFallback className="font-mono text-[9px] text-ink-soft">none</AvatarFallback>
+              </Avatar>
               <div className="flex flex-col items-start gap-1">
                 <PickMediaButton label={avatar ? "replace image" : "choose image"} onPick={(url) => setAvatar(url)} />
                 {avatar && (
-                  <button
+                  <Button
                     type="button"
+                    variant="link"
                     onClick={() => setAvatar("")}
-                    className="font-mono text-[9px] uppercase tracking-widest text-brand-deep hover:underline"
+                    className="font-mono text-[9px] uppercase tracking-widest text-brand-deep"
                   >
                     remove image
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
           </Field>
           <Field label="Specialty" hint="your main world">
-            <select
-              value={specialty}
-              onChange={(e) => setSpecialty(e.target.value)}
-              className="h-10 w-full border-2 border-ink bg-cream px-2 font-mono text-xs"
-            >
-              <option value="">— none —</option>
-              {verticals.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.id} · {v.nameEn}
-                </option>
-              ))}
-            </select>
+            <Select value={specialty || "__none__"} onValueChange={(v) => setSpecialty(v === "__none__" ? "" : v)}>
+              <SelectTrigger dir="ltr" className="font-mono text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="font-mono text-xs">
+                <SelectItem value="__none__">— none —</SelectItem>
+                {verticals.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    {v.id} · {v.nameEn}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Field>
         </div>
 
-        <p className="flex items-center gap-2 border-2 border-line bg-surface-dim px-3 py-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-          <BadgeCheck className={profile.isVerified ? "h-4 w-4 text-brand" : "h-4 w-4 text-ink-soft"} aria-hidden />
+        <Surface variant="muted" className="flex items-center gap-2 px-3 py-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+          <BadgeCheck className={profile.isVerified ? "h-4 w-4 text-brand-deep" : "h-4 w-4 text-ink-soft"} aria-hidden />
           {profile.isVerified ? "Verified creator" : "Not verified"} — verification is set by the BYTE team.
-        </p>
+        </Surface>
       </section>
+      </Surface>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
           onClick={onSave}
           disabled={saving}
-          className="min-h-[44px] border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
         >
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden /> : <Save className="mr-2 h-4 w-4" aria-hidden />}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
           {saving ? "Saving…" : "Save profile"}
         </Button>
         {handle && (
-          <a
-            href={`/creators/${handle}`}
-            target="_blank"
-            rel="noreferrer"
-            className="font-mono text-[10px] uppercase tracking-widest text-ink-soft hover:text-ink"
-          >
-            view public page ↗
-          </a>
+          <Button asChild variant="outline" size="sm">
+            <a href={`/creators/${handle}`} target="_blank" rel="noreferrer">
+              view public page ↗
+            </a>
+          </Button>
         )}
       </div>
     </div>

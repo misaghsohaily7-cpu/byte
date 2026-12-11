@@ -15,9 +15,11 @@ import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
 import { useFavorites, type FavType } from "@/context/favorites-context";
 import { UI, type RecipeFamily, useContent } from "@/data/client";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
+import { PageSection } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { ArticleCard } from "@/components/retro/article-card";
@@ -119,29 +121,23 @@ export function FavoritesScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: isFa ? ui.label_fa : ui.label_en }]} />
-
-      {/* ---------------- page header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
-            {ui.kicker}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-4xl font-bold sm:text-5xl">
-              {isFa ? ui.label_fa : ui.label_en}
-            </h1>
+      <PageHero
+        breadcrumbs={[{ label: isFa ? ui.label_fa : ui.label_en }]}
+        kicker={ui.kicker}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-3">
+            <span>{isFa ? ui.label_fa : ui.label_en}</span>
             <span
               aria-hidden
               className={count > 0 ? "h-3 w-3 animate-blink bg-brand" : "h-3 w-3 bg-line"}
             />
-          </div>
-          <p className="mt-4 max-w-[65ch] text-start leading-7 text-ink-soft">{t(ui, "sub")}</p>
-        </div>
-      </section>
+          </span>
+        }
+        description={t(ui, "sub")}
+      />
 
       {/* ---------------- shelf ---------------- */}
-      <section className="bg-surface-dim">
+      <PageSection tone="dim" border="none" containerClassName="py-8 md:py-10">
         {/* Hidden file input — the clearly labeled restore action opens it. */}
         <input
           ref={fileRef}
@@ -152,7 +148,7 @@ export function FavoritesScreen() {
           aria-label={isFa ? ui.import_aria_fa : ui.import_aria_en}
           tabIndex={-1}
         />
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10">
+        <div>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <p className="font-mono text-xs font-bold uppercase tracking-widest text-ink-soft">
               <span dir="ltr" className="text-brand-deep">
@@ -161,48 +157,54 @@ export function FavoritesScreen() {
               {isFa ? ui.count_fa : ui.count_en}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <RetroButton asChild tone="ghost" className="no-print h-11 px-3 font-mono text-[11px]">
+              <Button asChild variant="outline" size="sm" className="no-print text-[11px]">
                 <Link href={accountHref}>
                   {status === "authenticated"
                     ? (isFa ? ui.account_fa : ui.account_en)
                     : (isFa ? ui.login_fa : ui.login_en)}
                 </Link>
-              </RetroButton>
-              <RetroButton
-                tone="ghost"
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => fileRef.current?.click()}
                 aria-label={isFa ? ui.import_aria_fa : ui.import_aria_en}
-                className="no-print h-11 px-3 font-mono text-[11px]"
+                className="no-print text-[11px]"
               >
                 <Upload className="h-3.5 w-3.5" aria-hidden />
                 {isFa ? ui.import_fa : ui.import_en}
-              </RetroButton>
+              </Button>
               {count > 0 && (
                 <>
-                  <RetroButton
-                    tone="ghost"
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={onExport}
                     aria-label={isFa ? ui.export_aria_fa : ui.export_aria_en}
-                    className="no-print h-11 px-3 font-mono text-[11px]"
+                    className="no-print text-[11px]"
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden />
                     {isFa ? ui.export_fa : ui.export_en}
-                  </RetroButton>
-                  <RetroButton
-                    tone="ghost"
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={onClearAll}
-                    className="no-print h-11 px-3 font-mono text-[11px]"
+                    className="no-print text-[11px]"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
                     {isFa ? ui.clear_fa : ui.clear_en}
-                  </RetroButton>
+                  </Button>
                 </>
               )}
             </div>
           </div>
 
           {count > totalResolved && (
-            <p role="status" className="mb-5 border-s-4 border-mustard bg-surface px-4 py-3 text-sm text-ink-soft">
+            <p role="status" className="mb-5 rounded-base border-2 border-border border-s-4 border-s-mustard bg-secondary-background px-4 py-3 text-sm text-ink-soft">
               {isFa ? ui.unavailable_fa : ui.unavailable_en}
             </p>
           )}
@@ -215,15 +217,17 @@ export function FavoritesScreen() {
                 ["article", isFa ? ui.articles_fa : ui.articles_en, saved.article.length],
                 ["product", isFa ? ui.products_fa : ui.products_en, saved.product.length],
               ] as const).map(([key, label, itemCount]) => (
-                <button
+                <Button
                   key={key}
                   type="button"
+                  size="sm"
+                  variant={type === key ? "mustard" : "outline"}
                   aria-pressed={type === key}
                   onClick={() => setType(key)}
-                  className={`min-h-10 border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${type === key ? "bg-mustard text-ink-on-accent" : "bg-surface text-ink hover:bg-surface-dim"}`}
+                  className="text-[10px]"
                 >
                   {label} <span dir="ltr" className="ms-1">{String(itemCount).padStart(2, "0")}</span>
-                </button>
+                </Button>
               ))}
             </div>
           )}
@@ -233,7 +237,7 @@ export function FavoritesScreen() {
               {visibleCards.map(({ key, card }) => <div key={key}>{card}</div>)}
             </div>
           ) : (
-            <div className="flex flex-col items-center border-2 border-dashed border-line bg-surface px-6 py-14 text-center">
+            <Surface variant="dashed" className="flex flex-col items-center px-6 py-14 text-center">
               <PixelCrumb size={100} />
               <p className="mt-5 max-w-[45ch] font-display text-xl font-bold leading-relaxed">
                 {count === 0
@@ -243,21 +247,21 @@ export function FavoritesScreen() {
                     : (isFa ? ui.empty_type_fa : ui.empty_type_en)}
               </p>
               {count > 0 && totalResolved > 0 && type !== "all" && (
-                <button type="button" onClick={() => setType("all")} className="mt-4 min-h-10 font-mono text-xs font-bold text-brand-deep underline underline-offset-4">
+                <Button type="button" variant="link" onClick={() => setType("all")} className="mt-4 min-h-10 font-mono text-xs font-bold text-brand-deep underline underline-offset-4">
                   {isFa ? ui.show_all_fa : ui.show_all_en}
-                </button>
+                </Button>
               )}
               <div className="mt-6 flex flex-wrap justify-center gap-3">
-                <RetroButton asChild tone="primary" className="font-mono text-xs">
+                <Button asChild className="text-xs">
                   <Link href={type === "article" ? "/log" : type === "product" ? "/shop" : "/recipes"}>
                     <Heart className="h-3.5 w-3.5" aria-hidden />
                     {type === "article" ? (isFa ? ui.browse_articles_fa : ui.browse_articles_en)
                       : type === "product" ? (isFa ? ui.browse_products_fa : ui.browse_products_en)
                         : (isFa ? ui.browse_fa : ui.browse_en)}
                   </Link>
-                </RetroButton>
+                </Button>
               </div>
-            </div>
+            </Surface>
           )}
 
           {totalResolved > 0 && (
@@ -269,7 +273,7 @@ export function FavoritesScreen() {
             </p>
           )}
         </div>
-      </section>
+      </PageSection>
     </div>
   );
 }

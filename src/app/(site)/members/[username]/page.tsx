@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getPublicMemberProfile } from "@/lib/repositories/usernames";
+import { getUserCookLogSummaryByUsername } from "@/lib/repositories/cook-log";
 import { memberProfileHref, normalizeUsername, USERNAME_PATTERN } from "@/lib/username";
-import { serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import { MemberProfileScreen } from "@/screens/member-profile-screen";
 
 export const dynamic = "force-dynamic";
@@ -13,23 +15,29 @@ const getMember = cache(getPublicMemberProfile);
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
   const { username: raw } = await params;
   const username = normalizeUsername(raw);
-  if (!USERNAME_PATTERN.test(username)) return { title: "Member not found" };
+  if (!USERNAME_PATTERN.test(username)) notFound();
   const member = await getMember(username);
-  if (!member) return { title: "Member not found" };
-  const title = `${member.name?.trim() || `@${member.username}`} | BYTE`;
-  return {
-    title,
-    description: member.bioEn ?? member.bioFa ?? `Public profile of @${member.username} on BYTE.`,
-    alternates: { canonical: memberProfileHref(member.username) },
-    openGraph: { title, description: member.bioEn ?? member.bioFa ?? "BYTE public member profile", url: memberProfileHref(member.username) },
-  };
+  if (!member) notFound();
+  const displayName = member.name?.trim() || `@${member.username}`;
+  return buildPageMetadata({
+    title: displayName,
+    description: member.bioFa ?? member.bioEn,
+    fallbackDescription: `پروفایل عمومی @${member.username} در بایت — دستورها و یادداشت‌های منتشرشده در جامعهٔ بایت.`,
+    canonical: memberProfileHref(member.username),
+    image: member.avatar,
+    imageAlt: displayName,
+    ogType: "profile",
+  });
 }
 
 export default async function MemberPage({ params }: { params: Promise<{ username: string }> }) {
   const { username: raw } = await params;
   const username = normalizeUsername(raw);
   if (!USERNAME_PATTERN.test(username)) notFound();
-  const member = await getMember(username);
+  const [member, cookSummary] = await Promise.all([
+    getMember(username),
+    getUserCookLogSummaryByUsername(username),
+  ]);
   if (!member) notFound();
 
   const person = {
@@ -41,10 +49,19 @@ export default async function MemberPage({ params }: { params: Promise<{ usernam
     ...(member.avatar ? { image: member.avatar.startsWith("http") ? member.avatar : `https://byte.food${member.avatar}` } : {}),
   };
 
+  const breadcrumbLd = buildBreadcrumbJsonLd(
+    [
+      { name: "خانه", url: "/" },
+      { name: `@${member.username}`, url: memberProfileHref(member.username) },
+    ],
+    "https://byte.food",
+  );
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(person) }} />
-      <MemberProfileScreen member={member} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbLd) }} />
+      <MemberProfileScreen member={member} cookSummary={cookSummary ?? undefined} />
     </>
   );
 }

@@ -46,7 +46,7 @@ export async function verifyEmail(token: string): Promise<boolean> {
   let userId: string;
   let jti: string;
   try {
-    const verified = await jwtVerify(token, nextAuthSecret());
+    const verified = await jwtVerify(token, nextAuthSecret(), { algorithms: ["HS256"] });
     if (verified.payload.purpose !== "email-verification" || !verified.payload.sub) return false;
     userId = verified.payload.sub;
     jti = String(verified.payload.jti ?? "");

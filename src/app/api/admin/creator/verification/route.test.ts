@@ -82,6 +82,19 @@ describe("I6 — creator verification submission", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects unsafe proof URL schemes (javascript:, data:, http:)", async () => {
+    h.userId = withId;
+    for (const proof of [
+      "javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "http://evil.example/proof.jpg",
+      "//evil.example/proof.jpg",
+    ]) {
+      const res = await POST(req({ proof }));
+      expect(res.status, proof).toBe(400);
+    }
+  });
+
   it("403 for a non-influencer", async () => {
     h.isCreator = false;
     expect((await POST(req({ proof: "/uploads/x.jpg" }))).status).toBe(403);

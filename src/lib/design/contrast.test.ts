@@ -46,8 +46,8 @@ describe("BYTE public palettes meet text and control contrast", () => {
       ["#1a1612", "#2e9c5c"], // leaf
       ["#fffdf6", "#2d718f"], // drinks
       ["#fffdf6", "#6f6f38"], // olive
-      ["#1a1612", "#cb6345"], // cooking
-      ["#211a12", "#8bc34a"], // health
+      ["#1a1612", "#e07030"], // cooking (paprika orange)
+      ["#1a1612", "#7ca842"], // health (matcha green)
     ];
     for (const [foreground, background] of pairs) {
       expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
@@ -56,30 +56,31 @@ describe("BYTE public palettes meet text and control contrast", () => {
 
   it("keeps dark semantic text and essential control frames above their thresholds", () => {
     const darkPanel = "#3d342b";
-    for (const foreground of ["#cfc4b4", "#aa9d8b", "#e29a87", "#93bd9d", "#c99a6e", "#b7b56a"]) {
+    for (const foreground of ["#efe6d8", "#b4a694", "#f37d66", "#6ec98e", "#d4a072", "#c2bf72"]) {
       expect(contrastRatio(foreground, darkPanel)).toBeGreaterThanOrEqual(4.5);
     }
     expect(contrastRatio("#92816e", darkPanel)).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps night-mode world badges and their muted panels readable", () => {
-    const nightInk = "#29241f";
-    const nightText = "#cfc4b4";
+    const nightInk = "#1a1612";
+    const nightPaper = "#fffdf6";
+    const nightText = "#efe6d8";
     const worldPairs = [
-      [nightInk, "#d8aa49"], // mustard
-      [nightInk, "#d97964"], // brand
-      [nightInk, "#b18b68"], // crust
-      [nightInk, "#78a985"], // leaf
-      [nightInk, "#75aabd"], // blue
-      [nightInk, "#b1aa70"], // olive
-      [nightInk, "#d28a70"], // cooking
-      [nightInk, "#a6c47d"], // health
+      [nightInk, "#e3ad36"], // mustard
+      [nightPaper, "#c93b26"], // brand / pastry
+      [nightPaper, "#875231"], // crust / coffee
+      [nightPaper, "#247a4b"], // leaf
+      [nightPaper, "#286e8f"], // blue / drinks
+      [nightPaper, "#676930"], // olive
+      [nightInk, "#e47838"], // cooking
+      [nightInk, "#86b548"], // health
     ];
     for (const [foreground, background] of worldPairs) {
       expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
     }
 
-    const mutedPanels = ["#3b3224", "#3c2925", "#382d24", "#27342b", "#26343a", "#343321", "#3a2b25", "#303723"];
+    const mutedPanels = ["#3b3224", "#3c2925", "#382d24", "#27342b", "#26343a", "#343321", "#3d2b20", "#303723"];
     for (const background of mutedPanels) {
       expect(contrastRatio(nightText, background)).toBeGreaterThanOrEqual(4.5);
     }
@@ -88,11 +89,11 @@ describe("BYTE public palettes meet text and control contrast", () => {
   it("keeps focus and breadcrumb indicators visible in both themes", () => {
     const focusPairs = [
       ["#211a12", "#f6f0e1"], // day focus ring on page surface
-      ["#cfc4b4", "#29241f"], // night focus ring on page surface
+      ["#efe6d8", "#29241f"], // night focus ring on page surface
       ["#fffdf6", "#211a12"], // day breadcrumb text
       ["#b8a99a", "#211a12"], // day breadcrumb secondary text
-      ["#cfc4b4", "#29241f"], // night breadcrumb text
-      ["#aa9d8b", "#29241f"], // night breadcrumb secondary text
+      ["#efe6d8", "#29241f"], // night breadcrumb text
+      ["#b4a694", "#29241f"], // night breadcrumb secondary text
     ];
     for (const [foreground, background] of focusPairs) {
       expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(3);

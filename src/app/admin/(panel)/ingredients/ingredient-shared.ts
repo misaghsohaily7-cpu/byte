@@ -166,7 +166,7 @@ export const toggleIn = (arr: string[], v: string): string[] =>
   arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v];
 
 /* shared control styles for the dialog + create form */
-export const inputCls = "h-9 border-2 border-ink bg-cream font-mono text-xs";
+export const inputCls = "h-9 rounded-base border-2 border-border bg-cream font-mono text-xs";
 export const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
 
 /** the create-form draft (POST body built in the shell) */

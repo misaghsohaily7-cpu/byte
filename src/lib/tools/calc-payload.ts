@@ -12,7 +12,7 @@
  *   flat "pasta"   → no payload (PASTA_DOUGHS is a static client import)
  */
 
-import { getIngredient, getRecipeBySlug, getRecipes } from "@/data";
+import { getRecipeBySlug, getRecipes } from "@/data";
 import { db } from "@/lib/db";
 import { resolveViewer } from "@/lib/membership";
 import { effectiveServings } from "@/lib/recipe-portions";
@@ -248,7 +248,9 @@ function nonNegative(value: number | null | undefined): number {
 async function buildScheduleRecipes(): Promise<ScheduleRecipePayload[]> {
   const recipes = await getRecipes();
   return recipes.flatMap((recipe) => {
+    if (recipe.content_locked) return [];
     const variations = recipe.variations.flatMap((variation) => {
+      if (variation.content_locked) return [];
       const hours = variation.fermentation?.time_h;
       if (typeof hours !== "number" || !Number.isFinite(hours) || hours < 0) return [];
       return [{
@@ -273,48 +275,66 @@ async function buildScheduleRecipes(): Promise<ScheduleRecipePayload[]> {
   });
 }
 
+/** Batch-load ingredient names in one query instead of N+1 getIngredient calls. */
+async function loadIngredientNames(
+  ids: Iterable<string>,
+): Promise<Map<string, { nameFa: string; nameEn: string }>> {
+  const uniqueIds = [...new Set(ids)].filter(Boolean);
+  if (uniqueIds.length === 0) return new Map();
+  const rows = await db.ingredient.findMany({
+    where: { id: { in: uniqueIds } },
+    select: { id: true, nameFa: true, nameEn: true },
+  });
+  return new Map(rows.map((row) => [row.id, { nameFa: row.nameFa, nameEn: row.nameEn }]));
+}
+
 /** Pizza: per mapped family, ALL gated baker's-mode variations (DB wins). */
 async function buildFamilies(familyMap: Record<string, string | null>): Promise<ResolvedPizzaFamily[]> {
+  const entries = Object.entries(familyMap).filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const fetched = await Promise.all(
+    entries.map(async ([familyKey, recipeSlug]) => ({
+      familyKey,
+      recipe: await getRecipeBySlug(recipeSlug),
+    })),
+  );
+
+  const ingredientIds = new Set<string>();
+  const resolvedRecipes = fetched.flatMap(({ familyKey, recipe }) => {
+    if (!recipe) return [];
+    const variations = recipe.variations.filter(isScalableBakersVariation);
+    if (variations.length === 0) return [];
+    for (const variation of variations) {
+      for (const item of variation.formula.items) ingredientIds.add(item.ingredient);
+    }
+    return [{ familyKey, recipe, variations }];
+  });
+
+  const ingredientById = await loadIngredientNames(ingredientIds);
   const dbPayload: DoughDbPayload = {};
 
-  for (const [familyKey, recipeSlug] of Object.entries(familyMap)) {
-    if (!recipeSlug) continue;
-    const recipe = await getRecipeBySlug(recipeSlug);
-    if (!recipe) continue;
-
-    const variations: DoughDbVariation[] = [];
-    for (const variation of recipe.variations) {
-      // S1 — shared gate: baker's mode + usable flour row
-      if (!isScalableBakersVariation(variation)) continue;
-
-      const rows = await Promise.all(
-        variation.formula.items.map(async (item) => {
-          const ingredient = await getIngredient(item.ingredient);
-          return {
-            key: item.ingredient,
-            nameFa: ingredient ? ingredient.name_fa : item.ingredient,
-            nameEn: ingredient ? ingredient.name_en : item.ingredient,
-            pct: item.bakers_pct,
-            isFlour: !!item.is_flour,
-            isWater: !!item.is_water,
-          };
-        }),
-      );
-
-      variations.push({
-        variationSlug: variation.slug,
-        nameFa: variation.name_fa,
-        nameEn: variation.name_en,
-        rows,
-      });
-    }
-    if (variations.length === 0) continue;
+  for (const { familyKey, recipe, variations } of resolvedRecipes) {
+    const mappedVariations: DoughDbVariation[] = variations.map((variation) => ({
+      variationSlug: variation.slug,
+      nameFa: variation.name_fa,
+      nameEn: variation.name_en,
+      rows: variation.formula.items.map((item) => {
+        const ingredient = ingredientById.get(item.ingredient);
+        return {
+          key: item.ingredient,
+          nameFa: ingredient ? ingredient.nameFa : item.ingredient,
+          nameEn: ingredient ? ingredient.nameEn : item.ingredient,
+          pct: item.bakers_pct,
+          isFlour: !!item.is_flour,
+          isWater: !!item.is_water,
+        };
+      }),
+    }));
 
     const entry: DoughDbFamily = {
       recipeSlug: recipe.slug,
       recipeTitleFa: recipe.title_fa,
       recipeTitleEn: recipe.title_en,
-      variations,
+      variations: mappedVariations,
     };
     dbPayload[familyKey] = entry;
   }
@@ -325,46 +345,39 @@ async function buildFamilies(familyMap: Record<string, string | null>): Promise<
 /** Bread scaler: every published bakery recipe with ≥1 scalable variation. */
 async function buildScalable(verticalFilter: string): Promise<ScalerRecipePayload[]> {
   const recipes = await getRecipes(verticalFilter);
-  const scalable: ScalerRecipePayload[] = [];
-
-  for (const recipe of recipes) {
-    const variations: ScalerVariationPayload[] = [];
-    for (const variation of recipe.variations) {
-      // S1 — shared resolver gate (same contract as pizza, same payload rules)
-      if (!isScalableBakersVariation(variation)) continue;
-
-      const rows = await Promise.all(
-        variation.formula.items.map(async (item) => {
-          const ingredient = await getIngredient(item.ingredient);
-          return {
-            nameFa: ingredient ? ingredient.name_fa : item.ingredient,
-            nameEn: ingredient ? ingredient.name_en : item.ingredient,
-            pct: item.bakers_pct,
-            isFlour: !!item.is_flour,
-            isWater: !!item.is_water,
-            unit: item.unit ?? "g",
-          };
-        }),
-      );
-
-      variations.push({
-        slug: variation.slug,
-        nameFa: variation.name_fa,
-        nameEn: variation.name_en,
-        rows,
-      });
+  const ingredientIds = new Set<string>();
+  const matched = recipes.flatMap((recipe) => {
+    const variations = recipe.variations.filter(isScalableBakersVariation);
+    if (variations.length === 0) return [];
+    for (const variation of variations) {
+      for (const item of variation.formula.items) ingredientIds.add(item.ingredient);
     }
-    if (variations.length === 0) continue;
+    return [{ recipe, variations }];
+  });
 
-    scalable.push({
-      slug: recipe.slug,
-      titleFa: recipe.title_fa,
-      titleEn: recipe.title_en,
-      variations,
-    });
-  }
+  const ingredientById = await loadIngredientNames(ingredientIds);
 
-  return scalable;
+  return matched.map(({ recipe, variations }) => ({
+    slug: recipe.slug,
+    titleFa: recipe.title_fa,
+    titleEn: recipe.title_en,
+    variations: variations.map((variation) => ({
+      slug: variation.slug,
+      nameFa: variation.name_fa,
+      nameEn: variation.name_en,
+      rows: variation.formula.items.map((item) => {
+        const ingredient = ingredientById.get(item.ingredient);
+        return {
+          nameFa: ingredient ? ingredient.nameFa : item.ingredient,
+          nameEn: ingredient ? ingredient.nameEn : item.ingredient,
+          pct: item.bakers_pct,
+          isFlour: !!item.is_flour,
+          isWater: !!item.is_water,
+          unit: item.unit ?? "g",
+        };
+      }),
+    })),
+  }));
 }
 
 /** Coffee rail: top-3 gated coffee recipes (A.1 contract, unchanged). */

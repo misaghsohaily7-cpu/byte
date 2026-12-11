@@ -4,7 +4,10 @@ const h = vi.hoisted(() => ({
   findMany: vi.fn(), create: vi.fn(), transaction: vi.fn(), resolveViewer: vi.fn(),
   reservationFindMany: vi.fn(), reservationCreate: vi.fn(), executeRaw: vi.fn(),
   productUpdateMany: vi.fn(), productFindUnique: vi.fn(), variantUpdateMany: vi.fn(), variantFindUnique: vi.fn(),
-  cartFindUnique: vi.fn(), queryRaw: vi.fn(),
+  cartFindUnique: vi.fn(), queryRaw: vi.fn(), settingFindMany: vi.fn(),
+  fulfillmentCreate: vi.fn(), orderItemUpdateMany: vi.fn(),
+  findActiveSubscription: vi.fn(), getClubExperience: vi.fn(),
+  validateCouponForCheckout: vi.fn(), tryIncrementCouponRedemption: vi.fn(),
 }));
 vi.mock("@/lib/db", () => ({
   db: {
@@ -13,12 +16,21 @@ vi.mock("@/lib/db", () => ({
     shopOrder: { create: h.create },
     shopInventoryReservation: { findMany: h.reservationFindMany, create: h.reservationCreate },
     shopCart: { findUnique: h.cartFindUnique },
+    setting: { findMany: h.settingFindMany },
+    shopPartnerFulfillment: { create: h.fulfillmentCreate },
+    shopOrderItem: { updateMany: h.orderItemUpdateMany },
     $transaction: h.transaction,
   },
 }));
 vi.mock("@/lib/membership", () => ({ resolveViewer: h.resolveViewer }));
+vi.mock("@/lib/repositories/payments", () => ({ findActiveSubscription: h.findActiveSubscription }));
+vi.mock("@/lib/club-experience", () => ({ getClubExperience: h.getClubExperience }));
+vi.mock("@/lib/repositories/coupons", () => ({
+  validateCouponForCheckout: h.validateCouponForCheckout,
+  tryIncrementCouponRedemption: h.tryIncrementCouponRedemption,
+}));
 
-import { createShopOrderDraft, ShopOrderDraftError } from "./shop-orders";
+import { createPayableShopOrder, createShopOrderDraft, ShopOrderDraftError } from "./shop-orders";
 
 const product = {
   id: "product-1", slug: "scale", nameFa: "ترازوی قهوه", nameEn: "Coffee scale",
@@ -37,12 +49,23 @@ describe("createShopOrderDraft", () => {
     }));
     h.reservationCreate.mockResolvedValue({ id: "reservation-1" });
     h.cartFindUnique.mockResolvedValue(null);
+    h.settingFindMany.mockResolvedValue([]);
+    h.fulfillmentCreate.mockResolvedValue({ id: "fulfill-1" });
+    h.orderItemUpdateMany.mockResolvedValue({ count: 1 });
+    h.findActiveSubscription.mockResolvedValue(null);
+    h.getClubExperience.mockResolvedValue({
+      perks: { shopDiscountPct: 5, clubFreeShippingToman: 1_200_000, monthlyTrialKeys: 1, referralBonusDays: 7 },
+    });
+    h.tryIncrementCouponRedemption.mockResolvedValue(true);
     h.transaction.mockImplementation(async (callback) => callback({
       product: { findMany: h.findMany },
       productVariant: { updateMany: h.variantUpdateMany, findUnique: h.variantFindUnique },
       shopOrder: { create: h.create },
       shopInventoryReservation: { findMany: h.reservationFindMany, create: h.reservationCreate },
       shopCart: { findUnique: h.cartFindUnique },
+      setting: { findMany: h.settingFindMany },
+      shopPartnerFulfillment: { create: h.fulfillmentCreate },
+      shopOrderItem: { updateMany: h.orderItemUpdateMany },
       $queryRaw: h.queryRaw,
       $executeRaw: h.executeRaw,
     }));
@@ -135,5 +158,55 @@ describe("createShopOrderDraft", () => {
     h.executeRaw.mockResolvedValueOnce(0);
     await expect(createShopOrderDraft("user-1", [{ productId: "product-1", quantity: 2 }]))
       .rejects.toMatchObject({ code: "stock_unavailable" });
+  });
+
+  it("applies active Club shopDiscountPct, clubFreeShippingToman, and optional couponCode server-authoritatively", async () => {
+    h.findActiveSubscription.mockResolvedValueOnce({ id: "sub-1", plan: { accessLevel: "club" } });
+    h.getClubExperience.mockResolvedValueOnce({
+      perks: { shopDiscountPct: 10, clubFreeShippingToman: 1_200_000, monthlyTrialKeys: 1, referralBonusDays: 7 },
+    });
+    h.validateCouponForCheckout.mockResolvedValueOnce({
+      valid: true,
+      coupon: { code: "WELCOME50K", maxRedemptions: 100 },
+      discountToman: BigInt(50_000),
+      labelFa: "۵۰ هزار تومان",
+      labelEn: "50k off",
+    });
+    // First findMany resolves catalog slugs/ids; second loads locked products
+    h.findMany
+      .mockResolvedValueOnce([{ id: "product-1", slug: "scale" }])
+      .mockResolvedValueOnce([{ ...product, partnerId: null, partner: null }]);
+
+    const result = await createPayableShopOrder(
+      "user-1",
+      [{ productSlug: "scale", quantity: 3 }], // subtotal = 1,350,000 (>= 1,200,000 Club free shipping, < 2,000,000 normal)
+      {
+        shippingMethod: "pishtaz",
+        countryCode: "IR",
+        recipientName: "علی رضایی",
+        recipientPhone: "09121234567",
+        province: "تهران",
+        city: "تهران",
+        addressLine: "خیابان ولیعصر پلاک ۱۲",
+        postalCode: "1234567890",
+      },
+      { couponCode: "welcome50k" },
+    );
+
+    // 10% Club discount = 135,000 + coupon = 50,000 -> total discount = 185,000 -> payable = 1,165,000, shipping = 0 (Club free threshold!)
+    expect(result.freeShippingApplied).toBe(true);
+    expect(result.shippingAmountToman).toBe(BigInt(0));
+    expect(result.totalAmountToman).toBe(BigInt(1_165_000));
+    expect(result.pricingBreakdown).toMatchObject({
+      isClubMember: true,
+      clubDiscountPct: 10,
+      clubDiscountToman: "135000",
+      couponCode: "WELCOME50K",
+      couponDiscountToman: "50000",
+    });
+    expect(h.tryIncrementCouponRedemption).toHaveBeenCalledWith("WELCOME50K", 100, expect.anything());
+    const createData = h.create.mock.calls[0][0].data;
+    expect(createData.deliveryNote).toContain("[Club -10%: -135000 T]");
+    expect(createData.deliveryNote).toContain("[Coupon WELCOME50K: -50000 T]");
   });
 });

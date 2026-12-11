@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LoaderCircle } from "lucide-react";
+import { BadgeCheck, ImagePlus, LoaderCircle } from "lucide-react";
 
 import { PickMediaButton } from "@/components/admin/media-picker";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
@@ -53,18 +54,20 @@ export function VerifyForm({ currentProof }: { currentProof: string | null }) {
         </p>
         {proof ? (
           <div className="relative">
-            <img src={proof} alt="" className="max-h-72 w-full border-2 border-ink object-contain shadow-hard" />
-            <button
+            <img src={proof} alt="" className="max-h-72 w-full rounded-base border-2 border-border object-contain shadow-shadow" />
+            <Button
               type="button"
+              variant="neutral"
+              size="xs"
               onClick={() => setProof("")}
-              className="absolute end-2 top-2 border-2 border-ink bg-cream px-2 py-1 font-mono text-[10px] font-bold uppercase"
+              className="absolute end-2 top-2"
             >
               remove
-            </button>
+            </Button>
           </div>
         ) : (
-          <div className="flex h-40 flex-col items-center justify-center gap-2 border-2 border-dashed border-ink bg-surface-dim text-center">
-            <span className="text-2xl" aria-hidden>🖼️</span>
+          <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-base border-2 border-dashed border-border bg-surface-dim text-center">
+            <ImagePlus className="size-7 text-ink-soft" aria-hidden />
             <span className="font-mono text-xs text-ink-soft">
               Show your handle + follower count
             </span>
@@ -87,14 +90,15 @@ export function VerifyForm({ currentProof }: { currentProof: string | null }) {
         />
       </label>
 
-      <button
+      <Button
         type="button"
+        variant="default"
         onClick={() => void submit()}
         disabled={busy || !proof}
-        className="flex min-h-[48px] w-full items-center justify-center gap-2 border-2 border-ink bg-brand-deep px-5 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep disabled:opacity-50"
+        className="w-full"
       >
-        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "🔍"} Submit for verification
-      </button>
+        {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <BadgeCheck aria-hidden />} Submit for verification
+      </Button>
     </div>
   );
 }

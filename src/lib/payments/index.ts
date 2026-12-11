@@ -19,32 +19,51 @@
 import type { PaymentProvider } from "./provider";
 import { MockProvider } from "./mock";
 import { isZarinPalConfigured, ZarinPalProvider } from "./zarinpal";
+import { isZibalConfigured, ZibalProvider } from "./zibal";
 
-export type { CreatePaymentResult, PaymentProvider, VerifyPaymentResult } from "./provider";
+export type {
+  CreatePaymentOptions,
+  CreatePaymentResult,
+  PaymentProvider,
+  VerifyPaymentResult,
+} from "./provider";
 export { MockProvider, type MockOutcome } from "./mock";
 export { ZarinPalProvider, isZarinPalConfigured } from "./zarinpal";
+export { ZibalProvider, isZibalConfigured } from "./zibal";
 
 /** Registry — every supported gateway, keyed by its PAYMENT_PROVIDER value. */
 const PROVIDERS: Record<string, () => PaymentProvider> = {
   mock: () => new MockProvider(),
   zarinpal: () => new ZarinPalProvider(),
+  zibal: () => new ZibalProvider(),
 };
 
 const cached = new Map<string, PaymentProvider>();
 
+function assertProviderAllowedInEnv(normalized: string): void {
+  if (process.env.NODE_ENV === "production" && normalized === "mock") {
+    throw new Error(
+      'درگاه پرداخت آزمایشی (mock) در محیط تولید مجاز نیست. متغیر PAYMENT_PROVIDER را به یک درگاه واقعی (مانند "zarinpal") تنظیم کنید.',
+    );
+  }
+}
+
 /**
  * The active provider — PAYMENT_PROVIDER env (default "mock").
- * Cached per process; throws a helpful PERSIAN error on unknown values
- * so a misconfigured deploy fails loudly at first use, not silently.
+ * Cached per process; fails closed for mock in production and throws a
+ * helpful PERSIAN error on unknown values so a misconfigured deploy fails
+ * loudly at first use, not silently.
  */
 export function getProvider(): PaymentProvider {
   const key = (process.env.PAYMENT_PROVIDER ?? "mock").trim().toLowerCase() || "mock";
+  assertProviderAllowedInEnv(key);
   return getProviderByName(key);
 }
 
 /** Resolve the provider recorded on a payment, even if deployment config changed since checkout. */
 export function getProviderByName(key: string): PaymentProvider {
   const normalized = key.trim().toLowerCase();
+  assertProviderAllowedInEnv(normalized);
   const existing = cached.get(normalized);
   if (existing) return existing;
   const factory = PROVIDERS[normalized];
@@ -64,6 +83,7 @@ export function getProviderByName(key: string): PaymentProvider {
 export function canAcceptPayments(): boolean {
   const key = (process.env.PAYMENT_PROVIDER ?? "mock").trim().toLowerCase() || "mock";
   if (key === "zarinpal") return isZarinPalConfigured();
+  if (key === "zibal") return isZibalConfigured();
   return key === "mock" && process.env.NODE_ENV !== "production";
 }
 

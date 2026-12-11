@@ -24,12 +24,13 @@ export function trustedClientIp(headers: Headers, configuredHops = process.env.B
 
   const chain = headers.get("x-forwarded-for")?.split(",").map((part) => part.trim()).filter(Boolean);
   if (!chain?.length || chain.length < hops) return null;
-  // X-Forwarded-For is `client, proxy1, proxy2`. Skip exactly the number of
-  // configured trusted proxies from the right, then use the preceding hop.
-  // Proxies must append their socket peer and must not blindly trust a client
-  // supplied chain; otherwise no header-only algorithm can distinguish a
-  // spoofed prefix from a real address.
-  const address = chain[chain.length - hops - 1];
+  // Standard reverse proxies append their TCP peer address to X-Forwarded-For,
+  // so `hops` trusted proxies append `hops` entries at the right of the chain:
+  //   1 hop  (proxy -> app):            `[spoofed...,] client`         -> chain[length - 1]
+  //   2 hops (edge -> proxy -> app):    `[spoofed...,] client, edge`   -> chain[length - 2]
+  // Picking `chain[chain.length - hops]` selects the peer observed by the
+  // outermost trusted proxy and ignores any attacker-supplied prefix.
+  const address = chain[chain.length - hops];
   return address && isIpAddress(address) ? address : null;
 }
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { resetPassword } from "@/lib/repositories/users";
 import { isValidNewPassword } from "@/lib/password-policy";
 import { createHash } from "node:crypto";
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
   const ip = trustedClientIp(request.headers);
   const tokenKey = createHash("sha256").update(parsed.data.token).digest("hex");
   if (
-    (ip !== null && !rateLimit(`reset-pw:ip:${ip}`, 10, 15 * 60_000)) ||
-    !rateLimit(`reset-pw:token:${tokenKey}`, 10, 15 * 60_000)
+    (ip !== null && !(await rateLimitAsync(`reset-pw:ip:${ip}`, 10, 15 * 60_000))) ||
+    !(await rateLimitAsync(`reset-pw:token:${tokenKey}`, 10, 15 * 60_000))
   ) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }

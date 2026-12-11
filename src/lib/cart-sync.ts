@@ -1,9 +1,34 @@
 import { clampQty } from "@/lib/cart-math";
 
-export type SyncedCartItem = { slug: string; qty: number; unitPriceToman?: string | null };
+export type CartVariantSelection = {
+  variantId: string;
+  variantNameFa?: string | null;
+  variantNameEn?: string | null;
+  variantPriceToman?: string | null;
+};
+
+export type SyncedCartItem = {
+  slug: string;
+  qty: number;
+  unitPriceToman?: string | null;
+  variantId?: string | null;
+  variantNameFa?: string | null;
+  variantNameEn?: string | null;
+  variantPriceToman?: string | null;
+};
 
 export type CartIntent =
-  | { action: "add"; requestId: string; slug: string; qty: number; unitPriceToman?: string | null }
+  | {
+      action: "add";
+      requestId: string;
+      slug: string;
+      qty: number;
+      unitPriceToman?: string | null;
+      variantId?: string | null;
+      variantNameFa?: string | null;
+      variantNameEn?: string | null;
+      variantPriceToman?: string | null;
+    }
   | { action: "set"; requestId: string; slug: string; qty: number }
   | { action: "accept-price"; requestId: string; slug: string; expectedPriceToman: string }
   | { action: "remove"; requestId: string; slug: string }
@@ -25,6 +50,22 @@ export function normalizeCartItems(value: unknown): SyncedCartItem[] {
     const qty = clampQty(typeof row.qty === "number" ? row.qty : 1);
     const hasValidPrice = row.unitPriceToman === null ||
       (typeof row.unitPriceToman === "string" && /^[0-9]{1,15}$/.test(row.unitPriceToman) && BigInt(row.unitPriceToman) > BigInt(0));
+    const variantId = typeof row.variantId === "string" && row.variantId.trim() && row.variantId.trim().length <= 64
+      ? row.variantId.trim()
+      : undefined;
+    const variantNameFa = variantId && typeof row.variantNameFa === "string" && row.variantNameFa.trim()
+      ? row.variantNameFa.trim().slice(0, 120)
+      : undefined;
+    const variantNameEn = variantId && typeof row.variantNameEn === "string" && row.variantNameEn.trim()
+      ? row.variantNameEn.trim().slice(0, 120)
+      : undefined;
+    const variantPriceToman =
+      variantId &&
+      typeof row.variantPriceToman === "string" &&
+      /^[0-9]{1,15}$/.test(row.variantPriceToman) &&
+      BigInt(row.variantPriceToman) > BigInt(0)
+        ? row.variantPriceToman
+        : undefined;
     const previous = normalized.get(slug);
     normalized.set(slug, {
       slug,
@@ -32,6 +73,21 @@ export function normalizeCartItems(value: unknown): SyncedCartItem[] {
       ...(previous && Object.hasOwn(previous, "unitPriceToman")
         ? { unitPriceToman: previous.unitPriceToman }
         : hasValidPrice ? { unitPriceToman: row.unitPriceToman as string | null } : {}),
+      ...(previous?.variantId
+        ? {
+            variantId: previous.variantId,
+            ...(previous.variantNameFa ? { variantNameFa: previous.variantNameFa } : {}),
+            ...(previous.variantNameEn ? { variantNameEn: previous.variantNameEn } : {}),
+            ...(previous.variantPriceToman ? { variantPriceToman: previous.variantPriceToman } : {}),
+          }
+        : variantId
+          ? {
+              variantId,
+              ...(variantNameFa ? { variantNameFa } : {}),
+              ...(variantNameEn ? { variantNameEn } : {}),
+              ...(variantPriceToman ? { variantPriceToman } : {}),
+            }
+          : {}),
     });
   }
   return [...normalized.values()];
@@ -80,9 +136,26 @@ export function applyCartIntent(items: SyncedCartItem[], intent: CartIntent): Sy
   switch (intent.action) {
     case "add": {
       const existing = next.get(intent.slug);
+      const variantFields = intent.variantId
+        ? {
+            variantId: intent.variantId,
+            ...(intent.variantNameFa ? { variantNameFa: intent.variantNameFa } : {}),
+            ...(intent.variantNameEn ? { variantNameEn: intent.variantNameEn } : {}),
+            ...(intent.variantPriceToman ? { variantPriceToman: intent.variantPriceToman } : {}),
+          }
+        : {};
       next.set(intent.slug, existing
-        ? { ...existing, qty: Math.min(99, existing.qty + intent.qty) }
-        : { slug: intent.slug, qty: intent.qty, ...(Object.hasOwn(intent, "unitPriceToman") ? { unitPriceToman: intent.unitPriceToman } : {}) });
+        ? {
+            ...existing,
+            qty: Math.min(99, existing.qty + intent.qty),
+            ...variantFields,
+          }
+        : {
+            slug: intent.slug,
+            qty: intent.qty,
+            ...(Object.hasOwn(intent, "unitPriceToman") ? { unitPriceToman: intent.unitPriceToman } : {}),
+            ...variantFields,
+          });
       break;
     }
     case "set":

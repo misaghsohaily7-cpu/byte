@@ -15,6 +15,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
 import type { IngredientUsageItem } from "@/lib/repositories/taxonomy";
@@ -126,22 +128,24 @@ export function IngredientUsageList({
                 {item.variationCount} variation{item.variationCount === 1 ? "" : "s"}
               </span>
               {!item.isPublished && (
-                <span className="border-2 border-ink bg-cream px-1 py-0.5 font-mono text-[9px] uppercase tracking-widest text-ink-soft">
+                <Badge variant="muted" size="xs" className="font-mono uppercase tracking-widest">
                   draft
-                </span>
+                </Badge>
               )}
             </li>
           );
         })}
       </ul>
       {hidden > 0 && (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
           onClick={() => setExpanded(true)}
           className="mt-1 font-mono text-[9px] uppercase tracking-widest text-ink-soft hover:text-ink"
         >
           show {hidden} more
-        </button>
+        </Button>
       )}
     </>
   );

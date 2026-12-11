@@ -12,7 +12,7 @@ import { Banknote, ShieldAlert } from "lucide-react";
 import { UI, type Bilingual } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
 import type { PaymentView } from "@/lib/repositories/payments";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
 
 const ui = UI.payments as Bilingual & Record<string, string>;
 
@@ -32,9 +32,9 @@ export function MockCheckoutScreen({ payment }: { payment: PaymentView | null })
           <p className="mt-5 font-display text-lg font-bold leading-relaxed">
             {t(ui, "gateway_missing")}
           </p>
-          <RetroButton asChild tone="secondary" className="mt-6">
+          <Button asChild variant="outline" className="mt-6">
             <Link href="/payments/mock/new">{t(ui, "back_console")}</Link>
-          </RetroButton>
+          </Button>
         </div>
       </div>
     );
@@ -47,10 +47,10 @@ export function MockCheckoutScreen({ payment }: { payment: PaymentView | null })
     <div className="flex flex-1 flex-col bg-surface-dim">
       <div className="mx-auto w-full max-w-md px-4 py-12 sm:px-6">
         {/* ============ "external zone" frame ============ */}
-        <div className="border-2 border-dashed border-ink bg-cream p-2 shadow-hard">
-          <div className="border-2 border-ink bg-surface">
+        <div className="rounded-base border-2 border-dashed border-border bg-cream p-2 shadow-hard">
+          <div className="overflow-hidden rounded-base border-2 border-border bg-surface">
             {/* gateway chrome strip */}
-            <div className="flex items-center justify-between border-b-2 border-ink bg-ink px-4 py-2.5" dir="ltr">
+            <div className="flex items-center justify-between border-b-2 border-border bg-ink px-4 py-2.5" dir="ltr">
               <span className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
                 {t(ui, "gateway_kicker")}
               </span>
@@ -64,7 +64,7 @@ export function MockCheckoutScreen({ payment }: { payment: PaymentView | null })
               <p className="mt-2 text-sm leading-6 text-ink-soft">{t(ui, "gateway_sub")}</p>
 
               {/* amount panel */}
-              <dl className="mt-6 border-2 border-ink bg-cream p-4 shadow-hard-sm">
+              <dl className="mt-6 rounded-base border-2 border-border bg-cream p-4 shadow-hard-sm">
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">
                     {t(ui, "gateway_amount")}
@@ -90,11 +90,11 @@ export function MockCheckoutScreen({ payment }: { payment: PaymentView | null })
                   <p className="font-display text-base font-bold leading-relaxed">
                     {t(ui, "gateway_settled")}
                   </p>
-                  <RetroButton asChild tone="secondary" className="mt-5 w-full">
+                  <Button asChild variant="outline" className="mt-5 w-full">
                     <Link href={`/payments/result?ref=${encodeURIComponent(pendingRow.orderRef)}`}>
                       {t(ui, "view_receipt")}
                     </Link>
-                  </RetroButton>
+                  </Button>
                 </div>
               ) : (
                 /* ============ THE TWO ACTIONS — native form POST ============ */
@@ -105,13 +105,13 @@ export function MockCheckoutScreen({ payment }: { payment: PaymentView | null })
                   aria-label={t(ui, "gateway_title")}
                 >
                   <input type="hidden" name="ref" value={pendingRow.orderRef} />
-                  <RetroButton type="submit" tone="success" name="outcome" value="paid" className="col-span-2 h-12 text-base">
+                  <Button type="submit" variant="success" name="outcome" value="paid" className="col-span-2 h-12 text-base">
                     <Banknote className="me-2 h-4 w-4" aria-hidden />
                     {t(ui, "pay_now")}
-                  </RetroButton>
-                  <RetroButton type="submit" tone="ghost" name="outcome" value="cancelled" className="col-span-2 border-2 border-ink">
+                  </Button>
+                  <Button type="submit" variant="ghost" name="outcome" value="cancelled" className="col-span-2 border-2 border-border">
                     {t(ui, "cancel")}
-                  </RetroButton>
+                  </Button>
                 </form>
               )}
             </div>

@@ -1,3 +1,5 @@
+import type { PixelSceneValue } from "@/lib/schemas/content-json";
+
 /**
  * BYTE content model — bilingual by contract.
  * Every displayable text field exists as `xxx_fa` / `xxx_en` pairs.
@@ -91,6 +93,8 @@ export interface StepBlock {
     | "mix" | "ferment" | "shape" | "proof" | "preheat" | "bake" | "cool"
     | "bloom" | "pour" | "steep" | "finish"
     | "build" | "shake" | "stir" | "blend" | "strain" | "garnish";
+  /** Optional explicit animated pixel-art kitchen diorama for Cook Mode. */
+  pixel_scene?: PixelSceneValue;
   /** Preferred precise timer duration; legacy timer_min remains supported. */
   duration_seconds?: number;
   /** Brew-only amount of water added during this step, in grams. */
@@ -110,6 +114,15 @@ export interface StepBlock {
   locked?: boolean;
 }
 
+export interface LockedPreviewSummary {
+  step_count?: number;
+  pro_tip_count?: number;
+  has_pro_notes?: boolean;
+  has_troubleshooting?: boolean;
+  takeaways_count?: number;
+  paragraph_count?: number;
+}
+
 export interface Variation {
   servings?: number;
   /** C1 — author attribution for this written variation, not the family. */
@@ -118,6 +131,7 @@ export interface Variation {
   id: string;
   access_level?: ContentAccessLevel;
   content_locked?: true;
+  locked_summary?: LockedPreviewSummary;
   slug: string;
   name_fa: string;
   name_en: string;
@@ -125,6 +139,7 @@ export interface Variation {
   fermentation: Fermentation;
   steps: StepBlock[];
   source: string;
+  video_url?: string;
   /** Optional per-variation override; absent values inherit the family difficulty. */
   difficulty?: Difficulty;
   /**
@@ -260,6 +275,7 @@ export interface RecipeFamily {
   slug: string;
   access_level?: ContentAccessLevel;
   content_locked?: true;
+  locked_summary?: LockedPreviewSummary;
   title_fa: string;
   title_en: string;
   vertical: VerticalId;
@@ -269,6 +285,10 @@ export interface RecipeFamily {
   cook_min: number;
   description_fa: string;
   description_en: string;
+  meta_title_fa?: string;
+  meta_title_en?: string;
+  meta_description_fa?: string;
+  meta_description_en?: string;
   /** multi-paragraph editorial story */
   story_fa: string[];
   story_en: string[];
@@ -348,12 +368,17 @@ export interface Article {
   id: string;
   access_level?: ContentAccessLevel;
   content_locked?: true;
+  locked_summary?: LockedPreviewSummary;
   is_sample?: boolean;
   slug: string;
   title_fa: string;
   title_en: string;
   excerpt_fa: string;
   excerpt_en: string;
+  meta_title_fa?: string;
+  meta_title_en?: string;
+  meta_description_fa?: string;
+  meta_description_en?: string;
   /** editorial body — BLOCK model (R4c-2): paragraphs + images */
   body_fa: ArticleBlock[];
   body_en: ArticleBlock[];
@@ -367,6 +392,8 @@ export interface Article {
   related_article_ids: string[];
   /** product slugs from the database product collection */
   related_product_ids: string[];
+  /** live calculator slugs from the tools registry */
+  related_tool_ids?: string[];
   /** C1 author — absent when unattributed or author has no public slug */
   author?: PublicAuthor;
   publish_date: string; // ISO
@@ -421,6 +448,18 @@ export interface ContentPlaylist {
   items: ContentPlaylistEntry[];
 }
 
+export interface ProductVariant {
+  id: string;
+  name_fa: string;
+  name_en: string;
+  sku?: string | null;
+  price_fa?: string;
+  price_en?: string;
+  price_toman?: string;
+  in_stock: boolean;
+  stock_quantity?: number | null;
+}
+
 /**
  * PANTRY product — minimal commerce surface (display only; checkout is
  * NOT in scope). Public pages show only docs with published: true.
@@ -433,6 +472,10 @@ export interface Product {
   name_en: string;
   blurb_fa: string;
   blurb_en: string;
+  meta_title_fa?: string;
+  meta_title_en?: string;
+  meta_description_fa?: string;
+  meta_description_en?: string;
   /** display strings — localized prices are editorial, not computed */
   price_fa?: string;
   price_en?: string;
@@ -449,6 +492,8 @@ export interface Product {
   related_recipe_ids: string[];
   related_article_ids: string[];
   related_product_ids: string[];
+  /** live calculator slugs from the tools registry */
+  related_tool_ids?: string[];
   /* ---- /shop/:slug detail surface (R5a item 2) ---- */
   /** editorial "why we chose it" — admin-managed, fa/en */
   why_chose_fa?: string | null;
@@ -459,6 +504,8 @@ export interface Product {
   sku?: string | null;
   /** gallery beyond the primary image (imagesJson) — sanitized string[] */
   images?: string[];
+  /** active purchasable variants (absent when product has no published variants) */
+  variants?: ProductVariant[];
   /** PHASE 3A — partner attribution (absent for BYTE-owned editorial) */
   partner?: PartnerRef;
 }

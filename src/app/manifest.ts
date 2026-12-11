@@ -2,8 +2,7 @@ import type { MetadataRoute } from "next";
 
 /**
  * PWA-lite site manifest — served at /manifest.webmanifest by the file
- * convention. Metadata-only for now (no service worker: the app is a
- * hash-routed SPA shell; offline caching lands only if a SW is added later).
+ * convention. Metadata-only for now (no service worker).
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

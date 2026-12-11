@@ -8,9 +8,10 @@ describe("BYTE badge family", () => {
     const html = renderToStaticMarkup(<Badge>Draft</Badge>);
 
     expect(html).toContain('data-slot="badge"');
+    expect(html).toContain("rounded-base");
     expect(html).toContain("border-2");
     expect(html).toContain("font-mono");
-    expect(html).toContain("bg-surface-dim");
+    expect(html).toContain("bg-secondary-background");
   });
 
   it("keeps accent text readable in both themes", () => {

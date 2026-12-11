@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { accountCodeFor } from "@/lib/account-identity";
 import { requireLiveMe } from "@/lib/me-guard";
+import { resolveViewer } from "@/lib/membership";
 import { db } from "@/lib/db";
 
 /**
@@ -21,11 +23,21 @@ export async function GET() {
   const sessionUserId = gate.userId;
 
   try {
-    const [user, favCount, formulaCount, commentCount, paymentCount] = await Promise.all([
+    const [user, viewer, favCount, formulaCount, commentCount, paymentCount] = await Promise.all([
       db.user.findUnique({
         where: { id: sessionUserId },
-        select: { id: true, email: true, username: true, name: true, role: true, createdAt: true },
+        select: {
+          id: true,
+          email: true,
+          username: true,
+          name: true,
+          role: true,
+          accountCode: true,
+          createdAt: true,
+          partner: { select: { id: true } },
+        },
       }),
+      resolveViewer(),
       db.favorite.count({ where: { userId: sessionUserId } }),
       db.savedFormula.count({ where: { userId: sessionUserId } }),
       db.comment.count({ where: { authorId: sessionUserId } }),
@@ -36,8 +48,26 @@ export async function GET() {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
 
+    const { partner, ...publicUser } = user;
+    const accountCode =
+      (user as { accountCode?: string | null }).accountCode ??
+      accountCodeFor({
+        userId: user.id,
+        role: user.role,
+        partnerId: partner?.id ?? null,
+      });
+
     return NextResponse.json({
-      user,
+      user: {
+        ...publicUser,
+        accountCode,
+      },
+      membership: {
+        accessLevel: viewer.accessLevel,
+        code: viewer.membershipCode ?? null,
+        expiresAt: viewer.expiresAt ?? null,
+        unlocked: viewer.unlocked,
+      },
       counts: { favorites: favCount, formulas: formulaCount, comments: commentCount, payments: paymentCount },
     });
   } catch (error) {

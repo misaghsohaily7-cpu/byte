@@ -1,8 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
+import { accountCodeFor } from "@/lib/account-identity";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { canReferToday, findReferrerByCode } from "@/lib/repositories/referrals";
 import { usernameSchema } from "@/lib/username";
 import { isValidNewPassword } from "@/lib/password-policy";
@@ -38,12 +40,12 @@ const MAX_REGISTRATION_BODY = 16 * 1024;
 export async function POST(request: Request) {
   if (!emailTransport()) return NextResponse.json({ error: "email_unavailable" }, { status: 503 });
   const ip = trustedClientIp(request.headers);
-  if (ip && !rateLimit(`register:ip:${ip}`, 5, 10 * 60_000)) {
+  if (ip && !(await rateLimitAsync(`register:ip:${ip}`, 5, 10 * 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   // This fallback slows automated floods when the host has no declared
   // trusted proxy chain; it intentionally does not derive identity from XFF.
-  if (!rateLimit("register:unattributed", 100, 10 * 60_000)) {
+  if (!(await rateLimitAsync("register:unattributed", 100, 10 * 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
@@ -65,11 +67,14 @@ export async function POST(request: Request) {
   const password = parsed.data.password;
 
   try {
-    const existing = await db.user.findUnique({ where: { email } });
-    if (existing) {
+    const [existingEmail, existingUsername] = await Promise.all([
+      db.user.findUnique({ where: { email }, select: { id: true } }),
+      db.user.findUnique({ where: { username }, select: { id: true } }),
+    ]);
+    if (existingEmail) {
       return NextResponse.json({ error: "email_taken" }, { status: 409 });
     }
-    if (await db.user.findUnique({ where: { username }, select: { id: true } })) {
+    if (existingUsername) {
       return NextResponse.json({ error: "username_taken" }, { status: 409 });
     }
 
@@ -90,8 +95,19 @@ export async function POST(request: Request) {
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
+    const id = randomUUID();
     const user = await db.user.create({
-      data: { email, username, name, passwordHash, role, referredBy, referredAt },
+      data: {
+        id,
+        email,
+        username,
+        name,
+        passwordHash,
+        role,
+        accountCode: accountCodeFor({ userId: id, role }),
+        referredBy,
+        referredAt,
+      },
       select: { id: true, email: true, username: true, name: true, role: true },
     });
     createdUserId = user.id;

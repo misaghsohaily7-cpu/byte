@@ -12,25 +12,22 @@ import { Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
-import { UI, type Product } from "@/data/client";
+import { UI, type Product, type ProductVariant } from "@/data/client";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { pixelBurst } from "@/lib/motion";
 
-/* D1: chip FLOOR 40px (steppers ride the --sp-10 step — never a value
-   between steps). R1/P4: press physics come from the canonical
-   .pressable-sm utility (see globals.css) — never ad-hoc translate. */
-const BTN =
-  "border-2 border-ink font-mono text-[10px] font-bold uppercase tracking-widest";
-
 export function AddToCart({
   product,
+  variant = null,
   nested = false,
   showCartLink = true,
   disableIncrement = false,
   className,
 }: {
   product: Product;
+  variant?: ProductVariant | null;
   nested?: boolean;
   showCartLink?: boolean;
   disableIncrement?: boolean;
@@ -38,16 +35,22 @@ export function AddToCart({
 }) {
   const { isFa } = useLanguage();
   const ui = UI.cart as Record<string, string>;
-  const { items, qtyOf, add, setQty } = useCart();
+  const { items, qtyOf, add, selectVariant, setQty } = useCart();
   const { toast } = useToast();
 
   const qty = qtyOf(product.slug);
   const cartItem = items.find((item) => item.slug === product.slug);
-  const currentPrice = product.price_toman && /^[1-9][0-9]{0,14}$/.test(product.price_toman)
-    ? product.price_toman
+  const effectiveInStock = variant ? variant.in_stock : product.in_stock;
+  const rawPrice = variant ? variant.price_toman : product.price_toman;
+  const currentPrice = rawPrice && /^[1-9][0-9]{0,14}$/.test(rawPrice)
+    ? rawPrice
     : null;
-  const needsPriceReview = qty > 0 && (!currentPrice || cartItem?.unitPriceToman !== currentPrice);
-  const incrementDisabled = qty >= 99 || disableIncrement || needsPriceReview || !product.in_stock;
+  const effectiveSnapshot = cartItem?.variantId
+    ? (cartItem.variantPriceToman ?? cartItem.unitPriceToman)
+    : cartItem?.unitPriceToman;
+  const variantMismatch = Boolean(qty > 0 && variant && cartItem?.variantId !== variant.id);
+  const needsPriceReview = qty > 0 && !variantMismatch && (!currentPrice || effectiveSnapshot !== currentPrice);
+  const incrementDisabled = qty >= 99 || disableIncrement || needsPriceReview || !effectiveInStock;
   const swallow = (e: React.MouseEvent) => {
     if (nested) {
       e.preventDefault();
@@ -55,79 +58,110 @@ export function AddToCart({
     }
   };
 
-  if (qty === 0) {
+  if (qty === 0 || variantMismatch) {
     return (
-      <button
+      <Button
         type="button"
-        disabled={!product.in_stock || !currentPrice}
-        aria-disabled={!product.in_stock || !currentPrice}
+        size="sm"
+        variant={effectiveInStock && currentPrice ? "mustard" : "outline"}
+        disabled={!effectiveInStock || !currentPrice}
+        aria-disabled={!effectiveInStock || !currentPrice}
         onClick={(e) => {
           swallow(e);
-          if (!product.in_stock || !currentPrice) return;
+          if (!effectiveInStock || !currentPrice) return;
           void pixelBurst(e.currentTarget);
-          add(product.slug, 1, currentPrice);
+          const selection = variant
+            ? {
+                variantId: variant.id,
+                variantNameFa: variant.name_fa,
+                variantNameEn: variant.name_en,
+                variantPriceToman: currentPrice,
+              }
+            : null;
+          if (variantMismatch && selection) {
+            selectVariant(product.slug, selection);
+            toast({
+              description: isFa
+                ? `مدل انتخابی به «${variant!.name_fa}» تغییر کرد.`
+                : `Cart variant switched to "${variant!.name_en}".`,
+            });
+            return;
+          }
+          add(product.slug, 1, currentPrice, selection);
+          const label = variant
+            ? `${isFa ? product.name_fa : product.name_en} (${isFa ? variant.name_fa : variant.name_en})`
+            : (isFa ? product.name_fa : product.name_en);
           toast({
             description: isFa
-              ? `${ui.added_fa} ${isFa ? product.name_fa : product.name_en}`
-              : `${ui.added_en} — ${product.name_en}`,
+              ? `${ui.added_fa} ${label}`
+              : `${ui.added_en} — ${label}`,
           });
         }}
-        title={!product.in_stock
+        title={!effectiveInStock
           ? (isFa ? "ناموجود" : "Out of stock")
           : !currentPrice
             ? (isFa ? "قیمت عددی تأییدشده ثبت نشده" : "No verified numeric price")
             : undefined}
         className={cn(
-          BTN,
-          "pressable-sm flex min-h-[var(--sp-10)] items-center justify-center gap-1.5 px-3 py-1.5",
-          product.in_stock && currentPrice ? "bg-mustard text-ink-on-accent" : "cursor-not-allowed bg-surface-dim text-ink-soft",
+          "min-h-11 px-3 text-[10px] sm:min-h-[var(--sp-10)]",
+          !(effectiveInStock && currentPrice) && "bg-surface-dim text-ink-soft",
           className,
         )}
       >
         <ShoppingBag className="h-3.5 w-3.5" aria-hidden />
-        {!product.in_stock ? (isFa ? "ناموجود" : "OUT OF STOCK") : !currentPrice ? (isFa ? "قیمت اعلام نشده" : "PRICE NOT SET") : (isFa ? "افزودن به سبد" : "ADD TO CART")}
-      </button>
+        {!effectiveInStock
+          ? (isFa ? "ناموجود" : "OUT OF STOCK")
+          : !currentPrice
+            ? (isFa ? "قیمت اعلام نشده" : "PRICE NOT SET")
+            : variantMismatch
+              ? (isFa ? "تغییر مدل در سبد" : "SWITCH VARIANT")
+              : (isFa ? "افزودن به سبد" : "ADD TO CART")}
+      </Button>
     );
   }
 
   return (
     <div
-      className={cn("flex min-h-[var(--sp-10)] items-stretch border-2 border-ink bg-cream shadow-hard-sm", className)}
+      className={cn("flex min-h-11 items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm sm:min-h-[var(--sp-10)]", className)}
       onClick={nested ? (e) => e.stopPropagation() : undefined}
     >
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label={isFa ? ui.dec_aria_fa : ui.dec_aria_en}
         onClick={(e) => {
           swallow(e);
           if (qty <= 1) setQty(product.slug, 0); // − at 1 → line out
           else setQty(product.slug, qty - 1);
         }}
-        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface hover:bg-surface-dim")}
+        className="h-auto min-h-[var(--sp-10)] w-[var(--sp-10)] rounded-none border-0 bg-surface shadow-none hover:bg-surface-dim"
       >
         <Minus className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </Button>
       <span
         dir="ltr"
         aria-label={`${isFa ? ui.qty_aria_fa : ui.qty_aria_en}: ${qty}`}
-        className="flex min-w-9 items-center justify-center border-x-2 border-ink bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent"
+        className="flex min-w-9 items-center justify-center border-x-2 border-border bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent"
       >
         {qty}
       </span>
-      <button
+      <Button
         type="button"
+        variant="ghost"
+        size="icon"
         aria-label={isFa ? ui.inc_aria_fa : ui.inc_aria_en}
         disabled={incrementDisabled}
-        title={needsPriceReview ? (isFa ? "ابتدا قیمت را در سبد بررسی و تأیید کنید" : "Review and confirm the price in your cart first") : undefined}
+        title={needsPriceReview ? (isFa ? "ابتدا قیمت را در سبد بررسی و تأید کنید" : "Review and confirm the price in your cart first") : undefined}
         onClick={(e) => {
           swallow(e);
           if (incrementDisabled) return;
           setQty(product.slug, Math.min(99, qty + 1));
         }}
-        className={cn(BTN, "flex w-[var(--sp-10)] items-center justify-center border-none bg-surface hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-40")}
+        className="h-auto min-h-[var(--sp-10)] w-[var(--sp-10)] rounded-none border-0 bg-surface shadow-none hover:bg-surface-dim"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
-      </button>
+      </Button>
       {showCartLink && (
         <Link
           href="/cart"

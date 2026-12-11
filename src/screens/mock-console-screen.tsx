@@ -14,7 +14,7 @@ import { CreditCard, LogIn, TerminalSquare } from "lucide-react";
 import { UI, type Bilingual } from "@/data/client";
 import { useLanguage } from "@/context/language-context";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 const ui = UI.payments as Bilingual & Record<string, string>;
@@ -57,7 +57,7 @@ export function MockConsoleScreen() {
       <Breadcrumbs items={[{ label: isFa ? ui.console_title_fa : ui.console_title_en }]} />
 
       {/* ---------------- page header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
+      <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {t(ui, "console_kicker")}
@@ -83,9 +83,9 @@ export function MockConsoleScreen() {
               <p className="mt-4 font-display text-lg font-bold leading-relaxed">
                 {t(ui, "need_login")}
               </p>
-              <RetroButton asChild className="mt-5 w-full">
+              <Button asChild className="mt-5 w-full">
                 <Link href="/login">{t(ui, "login_btn")}</Link>
-              </RetroButton>
+              </Button>
             </div>
           ) : (
             /* ============ amount form ============ */
@@ -105,14 +105,14 @@ export function MockConsoleScreen() {
                 {t(ui, "amount_label")}
               </label>
               <div className="relative mt-2">
-                <CreditCard className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft ltr:left-3 rtl:right-3" aria-hidden />
+                <CreditCard className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft start-3" aria-hidden />
                 <Input
                   id="mock-amount"
                   inputMode="numeric"
                   dir="ltr"
                   value={amount}
                   onChange={(ev) => setAmount(ev.target.value)}
-                  className="h-11 border-2 border-ink bg-cream pl-9 pr-3 font-mono text-base font-bold"
+                  className="bg-cream ps-9 pe-3 font-mono text-base font-bold"
                   placeholder="290000"
                   required
                   minLength={4}
@@ -120,12 +120,12 @@ export function MockConsoleScreen() {
                 />
               </div>
 
-              <RetroButton type="submit" tone="success" disabled={busy} className="mt-6 w-full">
+              <Button type="submit" variant="success" disabled={busy} className="mt-6 w-full">
                 {busy ? t(ui, "creating") : t(ui, "create_btn")}
-              </RetroButton>
+              </Button>
 
               {error && (
-                <p role="alert" className="mt-4 border-2 border-ink bg-cream p-3 text-sm font-bold leading-6 shadow-hard-sm">
+                <p role="alert" className="mt-4 rounded-base border-2 border-border bg-cream p-3 text-sm font-bold leading-6 shadow-hard-sm">
                   {t(ui, "console_error")}
                 </p>
               )}

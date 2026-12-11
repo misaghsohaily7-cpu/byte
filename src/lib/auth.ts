@@ -4,10 +4,14 @@ import GoogleProvider from "next-auth/providers/google";
 import { compare } from "bcryptjs";
 import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { trustedClientIp } from "@/lib/request-security";
 import { createAdminSessionId } from "@/lib/repositories/admin-security";
 import { getGoogleIdentityUser, resolveGoogleSignIn } from "@/lib/repositories/google-accounts";
+import { resolveSmsSignIn } from "@/lib/repositories/sms-accounts";
+import { getSmsAuthConfig } from "@/lib/sms/config";
+import { verifySmsOtpChallenge } from "@/lib/sms/otp";
+import { normalizeIranMobile } from "@/lib/sms/phone";
 
 /**
  * BYTE.ID — auth config (CHANGE 5 / C5-1).
@@ -60,8 +64,8 @@ export const authOptions: NextAuthOptions = {
         const ip = trustedClientIp(headers);
         const accountKey = createHash("sha256").update(identifier).digest("hex");
         if (
-          (ip !== null && !rateLimit(`login:ip:${ip}`, 30, 10 * 60_000)) ||
-          !rateLimit(`login:account:${accountKey}`, 10, 10 * 60_000)
+          (ip !== null && !(await rateLimitAsync(`login:ip:${ip}`, 30, 10 * 60_000))) ||
+          !(await rateLimitAsync(`login:account:${accountKey}`, 10, 10 * 60_000))
         ) return null;
 
         const user = identifier.includes("@")
@@ -102,6 +106,58 @@ export const authOptions: NextAuthOptions = {
         };
       },
     }),
+    CredentialsProvider({
+      id: "sms-otp",
+      name: "BYTE.SMS",
+      credentials: {
+        phone: { label: "Mobile phone", type: "text" },
+        code: { label: "OTP code", type: "text" },
+        challengeToken: { label: "Challenge token", type: "text" },
+        name: { label: "Name", type: "text" },
+        ref: { label: "Referral", type: "text" },
+      },
+      async authorize(credentials, req) {
+        const config = await getSmsAuthConfig();
+        if (!config.enabled) return null;
+
+        const phone = normalizeIranMobile(credentials?.phone ?? "");
+        const code = credentials?.code ?? "";
+        const challengeToken = credentials?.challengeToken ?? "";
+        if (!phone || !code || !challengeToken) return null;
+
+        const headers = new Headers();
+        const forwarded = req?.headers?.["x-forwarded-for"];
+        const forwardedValue = Array.isArray(forwarded) ? forwarded.join(",") : forwarded;
+        if (forwardedValue) headers.set("x-forwarded-for", forwardedValue);
+        const ip = trustedClientIp(headers);
+        if (
+          (ip !== null && !(await rateLimitAsync(`sms-login:ip:${ip}`, 30, 10 * 60_000))) ||
+          !(await rateLimitAsync(`sms-login:phone:${phone}`, 10, 10 * 60_000))
+        ) {
+          return null;
+        }
+
+        const verified = await verifySmsOtpChallenge({ phone, code, challengeToken });
+        if (!verified.ok) return null;
+
+        const local = await resolveSmsSignIn({
+          phone: verified.phone,
+          name: credentials?.name ?? null,
+          ref: credentials?.ref ?? null,
+        });
+        if (!local || !local.isActive || local.role === "admin") return null;
+
+        return {
+          id: local.id,
+          email: local.email,
+          name: local.name,
+          username: local.username,
+          role: local.role,
+          creatorEnabled: local.creatorEnabled || local.role === "influencer",
+          sessionVersion: local.sessionVersion,
+        };
+      },
+    }),
     ...googleProvider(),
   ],
   callbacks: {
@@ -138,6 +194,15 @@ export const authOptions: NextAuthOptions = {
             });
             token.adminSessionId = row.id;
           }
+        } else if (account?.provider === "sms-otp") {
+          token.id = user.id;
+          token.role = user.role ?? "user";
+          token.creatorEnabled = user.creatorEnabled === true || user.role === "influencer";
+          token.sver = user.sessionVersion ?? 0;
+          token.username = user.username ?? null;
+          token.usernameRequired = false;
+          token.identityProvider = "sms";
+          token.adminSessionId = null;
         } else {
           token.id = user.id;
           token.role = user.role ?? "user";

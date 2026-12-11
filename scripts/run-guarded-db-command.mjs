@@ -35,7 +35,7 @@ switch (commandName) {
     else if (commandName === "seed-taxonomy") args = [path.join(root, "prisma", "seed-taxonomy.mjs")];
     else if (commandName === "seed-tag-groups") args = [path.join(root, "prisma", "seed-tag-groups.mjs")];
     else if (commandName === "seed-cook-demo") args = [path.join(root, "prisma", "seed-cook-demo.mjs")];
-    else if (commandName === "backup") { executable = "bun"; args = [path.join(root, "prisma", "backup-pg.ts")]; }
+    else if (commandName === "backup") args = [path.join(root, "prisma", "backup-pg.ts")];
     else { executable = "bun"; args = [path.join(root, "prisma", "seed-plans.ts")]; }
     break;
   }

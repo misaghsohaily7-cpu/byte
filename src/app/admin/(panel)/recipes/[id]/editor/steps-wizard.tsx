@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Timer, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Sparkles, Timer, Zap } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Surface } from "@/components/ui/surface";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
@@ -20,20 +22,17 @@ import {
 } from "@/components/ui/alert-dialog";
 import { CharMeter } from "@/components/admin/field-affordances";
 import { StepImagePicker } from "@/components/admin/step-image-picker";
+import { StepPixelScenePicker } from "@/components/admin/step-pixel-scene-picker";
 import { cn } from "@/lib/utils";
 import { toNumber } from "@/lib/bread-math";
+import { defaultGuidedMode } from "@/lib/cook/guided-mode";
+import { inferCookPixelScene } from "@/lib/cook/pixel-scene";
+import { enrichStepsForGuidedMode, inferStepModeStage, MODE_STAGE_OPTIONS } from "@/lib/cook/step-inference";
 import { planStepCount, STEP_TEXT_MAX } from "@/lib/editor/step-count";
 import { setStepImage } from "@/lib/editor/step-image";
 import type { AdminRecipeFull } from "@/lib/repositories/recipes";
 
 type Variation = AdminRecipeFull["variations"][number];
-
-const MODE_STAGE_OPTIONS = [
-  ["prep", "Cook · آماده‌سازی"], ["heat", "Cook · حرارت"], ["cook", "Cook · پخت"], ["rest", "Cook · استراحت"], ["serve", "Cook · سرو"],
-  ["mix", "Bake · مخلوط‌کردن"], ["ferment", "Bake · تخمیر"], ["shape", "Bake · شکل‌دهی"], ["proof", "Bake · استراحت نهایی"], ["preheat", "Bake · پیش‌گرم‌کردن"], ["bake", "Bake · پخت"], ["cool", "Bake · خنک‌کردن"],
-  ["bloom", "Brew · بلوم"], ["pour", "Brew · ریزش"], ["steep", "Brew · خیساندن"], ["finish", "Brew · پایان"],
-  ["build", "Mix · ساخت"], ["shake", "Mix · شیک"], ["stir", "Mix · هم‌زدن"], ["blend", "Mix · مخلوط‌کردن"], ["strain", "Mix · صاف‌کردن"], ["garnish", "Mix · تزئین"],
-] as const;
 
 /**
  * STEPS WIZARD (R4b-1) — number-first: «این دستور چند مرحله دارد؟» → N
@@ -49,11 +48,13 @@ const MODE_STAGE_OPTIONS = [
 export function StepsWizard({
   variations,
   selectedId,
+  verticalId = "cooking",
   onSelect,
   onPatch,
 }: {
   variations: Variation[];
   selectedId: string;
+  verticalId?: string;
   onSelect: (id: string) => void;
   onPatch: (vid: string, patch: Partial<Variation>) => void;
 }) {
@@ -115,26 +116,24 @@ export function StepsWizard({
   return (
     <div className="space-y-4" dir="ltr">
       {/* variation selector (shared with builder) */}
-      <div className="flex flex-wrap items-center gap-1.5 surface-raised p-3">
+      <Surface variant="raised" className="flex flex-wrap items-center gap-1.5 p-3">
         <span className="mr-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">variation:</span>
         {variations.map((v) => (
-          <button
+          <Button
             key={v.id}
             type="button"
+            size="xs"
+            variant={v.id === selected.id ? "ink" : "outline"}
             onClick={() => {
               onSelect(v.id);
               setCount(String(v.steps.length));
             }}
             aria-pressed={v.id === selected.id}
-            className={cn(
-              "min-h-[34px] border-2 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider",
-              v.id === selected.id ? "border-ink bg-ink text-cream" : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
-            )}
           >
             {v.nameEn}
-          </button>
+          </Button>
         ))}
-      </div>
+      </Surface>
 
       {/* number-first prompt */}
       <div className="flex flex-wrap items-end gap-3 surface-raised p-4">
@@ -156,12 +155,27 @@ export function StepsWizard({
           className={cn(numCls, "w-24 px-3 text-center text-lg font-bold")}
         />
         <Button
+          type="button"
+          size="sm"
+          variant="ink"
           onClick={() => setStepCount(toNumber(count))}
-          className="min-h-[36px] border-2 border-ink bg-ink font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm"
         >
           set cards
         </Button>
-        <span className="font-mono text-[10px] text-ink-soft">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={selected.steps.length === 0}
+          onClick={() => {
+            const enriched = enrichStepsForGuidedMode(selected.steps, verticalId);
+            onPatch(selected.id, { steps: enriched.steps });
+          }}
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          Auto-fill timers &amp; stages
+        </Button>
+        <span className="font-mono text-[10px] text-ink-soft" data-number-locale="latin">
           {selected.steps.length} card{selected.steps.length === 1 ? "" : "s"} · grows/shrinks safely
         </span>
       </div>
@@ -177,33 +191,35 @@ export function StepsWizard({
             )}
           >
             <div className="mb-2 flex items-center gap-2">
-              <span className="flex h-8 w-10 items-center justify-center border-2 border-ink bg-ink font-mono text-sm font-bold text-cream">
+              <Badge variant="solidBrand" size="sm" className="h-7 w-10 justify-center font-mono text-sm" data-number-locale="latin">
                 {String(i + 1).padStart(2, "0")}
-              </span>
+              </Badge>
               {incomplete(s) && (
-                <span className="border-2 border-mustard bg-mustard/20 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-crust">
+                <Badge variant="mustard" size="xs">
                   incomplete — FA + EN text required
-                </span>
+                </Badge>
               )}
               <div className="ml-auto flex gap-1">
-                <button
+                <Button
                   type="button"
+                  size="icon-xs"
+                  variant="outline"
                   aria-label={`move step ${i + 1} up`}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
-                  className="border-2 border-ink bg-cream p-1.5 disabled:opacity-30"
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  size="icon-xs"
+                  variant="outline"
                   aria-label={`move step ${i + 1} down`}
                   disabled={i === selected.steps.length - 1}
                   onClick={() => move(i, 1)}
-                  className="border-2 border-ink bg-cream p-1.5 disabled:opacity-30"
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </div>
             </div>
             <div className="grid gap-2 lg:grid-cols-2">
@@ -230,18 +246,31 @@ export function StepsWizard({
               </div>
             </div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
-                Guided mode stage
-                <select
-                  aria-label={`guided mode stage for step ${i + 1}`}
-                  value={s.mode_stage ?? ""}
-                  onChange={(e) => patchStep(i, { mode_stage: (e.target.value || undefined) as typeof s.mode_stage })}
-                  className={cn(numCls, "w-full px-2 text-xs")}
+              <div className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
+                <span>Guided mode stage</span>
+                <Select
+                  value={s.mode_stage ?? "__none__"}
+                  onValueChange={(v) => patchStep(i, { mode_stage: (v === "__none__" ? undefined : v) as typeof s.mode_stage })}
                 >
-                  <option value="">No specialized stage</option>
-                  {MODE_STAGE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </label>
+                  <SelectTrigger aria-label={`guided mode stage for step ${i + 1}`} className="h-9 w-full font-mono text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="font-mono text-xs">
+                    <SelectItem value="__none__">No specialized stage</SelectItem>
+                    {MODE_STAGE_OPTIONS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <StepPixelScenePicker
+                value={s.pixel_scene}
+                inferredScene={inferCookPixelScene(
+                  s,
+                  defaultGuidedMode(verticalId),
+                  s.mode_stage ?? inferStepModeStage(s, defaultGuidedMode(verticalId), i, selected.steps.length),
+                )}
+                stepNumber={i + 1}
+                onChange={(pixel_scene) => patchStep(i, { pixel_scene })}
+              />
               <label className="flex flex-col gap-1 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
                 Precise timer (seconds)
                 <Input
@@ -280,9 +309,10 @@ export function StepsWizard({
                     className={cn(numCls, "w-20 px-2 text-right")}
                   />
                 </label>
-                <label className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
-                  <Zap className="h-3.5 w-3.5 text-mustard" aria-hidden /> PRO TIP
-                  <Switch checked={!!s.is_pro_tip} onCheckedChange={(c) => patchStep(i, { is_pro_tip: c })} />
+                <label className="flex cursor-pointer items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-wider">
+                  <Zap className="h-3.5 w-3.5 text-mustard" aria-hidden />
+                  <span>PRO TIP</span>
+                  <Switch size="sm" checked={!!s.is_pro_tip} onCheckedChange={(c) => patchStep(i, { is_pro_tip: c })} />
                 </label>
                 <Select value={s.access_level ?? (s.is_pro_tip ? "club" : "public")} onValueChange={(value: "public" | "club" | "pro") => patchStep(i, { access_level: value, is_pro_tip: value === "club" })}>
                   <SelectTrigger className="h-8 w-36 border-2 border-ink bg-cream text-[10px]" dir="rtl"><SelectValue /></SelectTrigger>

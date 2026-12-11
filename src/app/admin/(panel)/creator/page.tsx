@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheck, CheckCircle2, Clock, Eye, FilePen, Plus } from "lucide-react";
+import { redirect } from "next/navigation";
+import { Award, BadgeCheck, CheckCircle2, Clock, Eye, FilePen, Gem, Medal, Plus, Trophy } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 import { getPanelViewer } from "@/lib/panel-viewer";
 import { getUserProfile } from "@/lib/repositories/users";
@@ -57,7 +61,10 @@ function StatCard({
 export default async function CreatorDashboardPage() {
   const viewer = await getPanelViewer();
   if (!viewer) return null;
-  if (!viewer.creatorEnabled) return <AdminForbidden page="/admin/creator" role={viewer.role} />;
+  if (!viewer.creatorEnabled) {
+    if (viewer.role === "admin") redirect("/creator/panel");
+    return <AdminForbidden page="/admin/creator" role={viewer.role} />;
+  }
 
   const [profile, recipes, totalViews, signals] = await Promise.all([
     getUserProfile(viewer.userId),
@@ -79,19 +86,12 @@ export default async function CreatorDashboardPage() {
       {/* ── welcome banner ── */}
       <section className="surface-raised p-5">
         <div className="flex flex-wrap items-center gap-4">
-          {profile?.avatar ? (
-            <img
-              src={profile.avatar}
-              alt={displayName}
-              width={64}
-              height={64}
-              className="h-16 w-16 shrink-0 rounded-full border-2 border-ink object-cover shadow-hard-sm"
-            />
-          ) : (
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-surface-dim font-mono text-xl font-bold text-ink-soft shadow-hard-sm">
+          <Avatar className="size-16 shrink-0 shadow-hard-sm">
+            {profile?.avatar ? <AvatarImage src={profile.avatar} alt={displayName} /> : null}
+            <AvatarFallback className="font-mono text-xl font-bold text-ink-soft">
               {displayName.slice(0, 1).toUpperCase()}
-            </span>
-          )}
+            </AvatarFallback>
+          </Avatar>
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 font-display text-2xl font-bold">
               Welcome back, {displayName}!
@@ -125,10 +125,13 @@ export default async function CreatorDashboardPage() {
       {/* ── I8 creator tier card ── */}
       <section aria-label="Your creator tier" className="surface-raised p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">🏆 Your creator tier</h2>
-          <span className={`inline-flex items-center gap-1 border-2 px-2 py-1 font-mono text-[11px] font-bold uppercase tracking-widest ${TIER_CONFIG[tier].chip}`}>
-            {TIER_CONFIG[tier].icon} {TIER_CONFIG[tier].label}
-          </span>
+          <h2 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.2em]">
+            <Trophy className="size-4 text-brand-deep" aria-hidden /> Your creator tier
+          </h2>
+          <Badge variant="outline" className={`gap-1 px-2 py-1 text-[11px] ${TIER_CONFIG[tier].chip}`}>
+            {tier === "platinum" ? <Gem className="size-3.5" aria-hidden /> : tier === "gold" ? <Trophy className="size-3.5" aria-hidden /> : tier === "silver" ? <Medal className="size-3.5" aria-hidden /> : <Award className="size-3.5" aria-hidden />}
+            {TIER_CONFIG[tier].label}
+          </Badge>
         </div>
 
         {graceUntil && (
@@ -154,7 +157,7 @@ export default async function CreatorDashboardPage() {
             </ul>
           </div>
         ) : (
-          <p className="mt-3 font-mono text-xs text-brand-deep">💎 You&apos;re at the top tier — thank you!</p>
+          <p className="mt-3 flex items-center gap-1.5 font-mono text-xs text-brand-deep"><Gem className="size-3.5" aria-hidden /> You&apos;re at the top tier — thank you!</p>
         )}
 
         <div className="mt-3 border-t-2 border-line pt-3">
@@ -171,25 +174,18 @@ export default async function CreatorDashboardPage() {
 
       {/* ── quick actions ── */}
       <section className="flex flex-wrap gap-2">
-        <Link
-          href="/admin/creator/recipes/new"
-          className="flex min-h-[44px] items-center gap-2 border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
-        >
-          <Plus className="h-4 w-4" aria-hidden /> New recipe
-        </Link>
-        <Link
-          href="/admin/creator/recipes"
-          className="flex min-h-[44px] items-center gap-2 surface-raised-sm px-4 font-mono text-xs font-bold uppercase tracking-wider hover:bg-surface-dim"
-        >
-          My recipes
-        </Link>
-        {handle && (
-          <Link
-            href={`/creators/${handle}`}
-            className="flex min-h-[44px] items-center gap-2 surface-raised-sm px-4 font-mono text-xs font-bold uppercase tracking-wider hover:bg-surface-dim"
-          >
-            View my public profile
+        <Button asChild variant="default">
+          <Link href="/admin/creator/recipes/new">
+            <Plus className="h-4 w-4" aria-hidden /> New recipe
           </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/admin/creator/recipes">My recipes</Link>
+        </Button>
+        {handle && (
+          <Button asChild variant="outline">
+            <Link href={`/creators/${handle}`}>View my public profile</Link>
+          </Button>
         )}
       </section>
 

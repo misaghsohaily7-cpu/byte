@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
 
 /* Self-hosted, subsetted brand fonts. Keeps builds and page loads independent
    from Google Fonts while preserving the previous next/font typography. */
@@ -163,22 +163,22 @@
 /* ------------------------------------------------------------------ */
 @theme {
   /* palette */
-  --color-cream: #f6f0e1;
-  --color-surface: #fffdf6;
-  --color-surface-dim: #ede4cd;
+  --color-cream: #f8f4ec;
+  --color-surface: #ffffff;
+  --color-surface-dim: #eee7d8;
   --color-ink: #211a12;
-  --color-frame: #211a12;
+  --color-frame: #3b3026;
   /* Fixed dark ink for bright fills such as mustard in both themes. */
   --color-ink-on-accent: #211a12;
-  --color-ink-soft: #5c5344;
-  --color-line: #d9cdb2;
-  --color-brand: #e8432d;
-  --color-brand-deep: #c2321f;
-  --color-mustard: #f2b72e;
-  --color-leaf: #2e9c5c;
-  --color-leaf-deep: #1e7a45;
-  --color-crust: #7a4a2b;
-  --color-olive: #7e7c3f;
+  --color-ink-soft: #5e5347;
+  --color-line: #dfd5c2;
+  --color-brand: #d94a34;
+  --color-brand-deep: #b83724;
+  --color-mustard: #eab032;
+  --color-leaf: #257a4c;
+  --color-leaf-deep: #1b5c39;
+  --color-crust: #7c4d2e;
+  --color-olive: #666832;
   /* D2 — Bronze activity-tier token (was a raw hex in components) */
   --color-bronze: #b06a3b;
   /* D2 — muted text ON DARK surfaces: AA (>=4.5:1) against --color-ink,
@@ -204,24 +204,14 @@
   --color-amber: #e8b04b;
   --color-amber-dim: #8a6a34;
 
-  /* hard offset shadows — NO blur, NO gradients, ever */
-  --shadow-hard-sm: 2px 2px 0 0 var(--color-ink);
-  --shadow-hard: 4px 4px 0 0 var(--color-ink);
-  --shadow-hard-lg: 6px 6px 0 0 var(--color-ink);
-  --shadow-hard-xl: 8px 8px 0 0 var(--color-ink);
-  /* R1/P4 — press physics companions for the SM keys (1px / 3px steps) */
-  --shadow-hard-xs: 1px 1px 0 0 var(--color-ink);
-  --shadow-hard-s3: 3px 3px 0 0 var(--color-ink);
+  /* corner geometry & directional shadow offsets (Neobrutalism + BYTE; values live on :root via --shadow-dir) */
+  --radius-base: 5px;
 
-  /* fast, subtle motion — D1 MOTION TOKENS.
-     PHYSICS RULE: the shadow's drawn bottom edge stays pinned at +4px
-     across rest(4,4,0) → hover(−2,−2,6 → −2+6=4) → active(2,2,2 → 2+2=4).
-     The element moves INSIDE its shadow — never with it. Enforced by
-     .pressable / .hover-lift below, expressed with these durations. */
+  /* fast, subtle motion — push-into-shadow tactile physics + UI keyframes */
   --dur-press: 120ms; /* the snap of a key going down */
   --dur-key: 140ms; /* release / general UI motion */
   --ease-key: ease-out;
-  --dur-lift: 180ms; /* hover raise */
+  --dur-lift: 150ms; /* interactive press/hover */
   --dur-reveal: 200ms; /* receipt-line entrance */
   --stagger: 40ms; /* per-row reveal delay */
   --dur-bounce: 220ms; /* the pixel bounce (theme knob) */
@@ -229,7 +219,12 @@
   --dur-blink: 1.2s; /* footer cursor / status dots — steps(2) */
   --dur-burst: 520ms; /* favorite CRUMB burst — JS mirror in lib/motion.ts (9px max square) */
   --animate-marquee: marquee 8s linear infinite;
+  --animate-nb-marquee: nb-marquee 12s linear infinite;
+  --animate-nb-marquee2: nb-marquee2 12s linear infinite;
   --animate-blink: blink var(--dur-blink) steps(2, start) infinite;
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-caret-blink: caret-blink 1.25s ease-out infinite;
 
   @keyframes marquee {
     from {
@@ -239,68 +234,140 @@
       transform: translateX(-120%);
     }
   }
+  @keyframes nb-marquee {
+    0% {
+      transform: translateX(0%);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes nb-marquee2 {
+    0% {
+      transform: translateX(100%);
+    }
+    100% {
+      transform: translateX(0%);
+    }
+  }
   @keyframes blink {
     50% {
       opacity: 0;
     }
   }
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+  @keyframes caret-blink {
+    0%, 70%, 100% {
+      opacity: 1;
+    }
+    20%, 50% {
+      opacity: 0;
+    }
+  }
 }
 
-/* Direction-aware BYTE depth. Hard shadows sit at the lower reading edge:
-   right in RTL, left in LTR. The shared Tailwind shadow utilities inherit
-   these tokens, so buttons, cards and panels stay consistent together. */
+/* Direction-aware BYTE depth (trailing-edge mirroring):
+   --shadow-dir is -1 (bottom-left) in RTL (opposite right border-s-4 accent)
+   and +1 (bottom-right) in LTR (opposite left border-s-4 accent).
+   Both Tailwind .shadow-hard-* / .shadow-shadow utilities and raw CSS vars
+   switch dynamically with dir. */
 :root {
-  --font-grotesk: "Space Grotesk", "Space Grotesk Fallback", sans-serif;
-  --font-plex-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", monospace;
-  --font-vazir: "Vazirmatn", "Vazirmatn Fallback", sans-serif;
-  --font-pixel-face: "Press Start 2P", "Press Start 2P Fallback", monospace;
-  --byte-lift-x: -2px;
-  --byte-lift-sm-x: -1px;
-  --byte-press-x: 2px;
-  --byte-press-sm-x: 1px;
-  --byte-nav-press-x: 1px;
+  --font-grotesk: "Space Grotesk", "Estedad", ui-sans-serif, system-ui, sans-serif;
+  --font-plex-mono: "IBM Plex Mono", "Estedad", ui-monospace, SFMono-Regular, monospace;
+  --font-vazir: "Estedad", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-pixel-face: "Press Start 2P", "Estedad", ui-monospace, monospace;
+  --shadow-dir: -1;
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 22%, transparent);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --shadow-hard-xs: var(--byte-shadow-hard-xs);
+  --shadow-hard-sm: var(--byte-shadow-hard-sm);
+  --shadow-hard-s3: var(--byte-shadow-hard-s3);
+  --shadow-hard: var(--byte-shadow-hard);
+  --shadow-hard-lg: var(--byte-shadow-hard-lg);
+  --shadow-hard-xl: var(--byte-shadow-hard-xl);
+  --box-shadow-x: calc(var(--shadow-dir) * 3px);
+  --box-shadow-y: 3px;
+  --reverse-box-shadow-x: calc(var(--shadow-dir) * -3px);
+  --reverse-box-shadow-y: -3px;
+  --box-shadow-sm-x: calc(var(--shadow-dir) * 2px);
+  --box-shadow-sm-y: 2px;
+  --byte-lift-x: calc(var(--shadow-dir) * -2px);
+  --byte-lift-sm-x: calc(var(--shadow-dir) * -1px);
+  --byte-press-x: calc(var(--shadow-dir) * 3px);
+  --byte-press-sm-x: calc(var(--shadow-dir) * 2px);
+  --byte-press-sm-y: 2px;
+  --byte-nav-press-x: calc(var(--shadow-dir) * 1px);
 }
 
 html[dir="ltr"] {
-  --shadow-hard-xs: -1px 1px 0 0 var(--color-ink);
-  --shadow-hard-sm: -2px 2px 0 0 var(--color-ink);
-  --shadow-hard-s3: -3px 3px 0 0 var(--color-ink);
-  --shadow-hard: -4px 4px 0 0 var(--color-ink);
-  --shadow-hard-lg: -6px 6px 0 0 var(--color-ink);
-  --shadow-hard-xl: -8px 8px 0 0 var(--color-ink);
-  --byte-lift-x: 2px;
-  --byte-lift-sm-x: 1px;
-  --byte-press-x: -2px;
-  --byte-press-sm-x: -1px;
-  --byte-nav-press-x: -1px;
+  --shadow-dir: 1;
+}
+
+@keyframes byte-checkbox-pop {
+  0% {
+    transform: scale(0.72);
+  }
+  60% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 @keyframes byte-step-check-bounce {
   0% {
-    transform: translateY(0);
+    transform: scale(0.99);
   }
-  38% {
-    transform: translateY(-5px);
-  }
-  68% {
-    transform: translateY(2px);
+  55% {
+    transform: scale(1.01);
   }
   100% {
-    transform: translateY(0);
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .step-row-bounce {
-    animation: byte-step-check-bounce var(--dur-bounce) var(--ease-bounce) both;
+    animation: byte-step-check-bounce var(--dur-key) var(--ease-key) both;
     transform-origin: center;
+  }
+  .checklist-box-pop {
+    animation: byte-checkbox-pop var(--dur-bounce) var(--ease-bounce) both;
+    transform-origin: center;
+  }
+  [data-slot="checkbox"][data-state="checked"] [data-slot="checkbox-indicator"] {
+    animation: byte-checkbox-pop var(--dur-bounce) var(--ease-bounce) both;
   }
 }
 
 /* shadcn/ui bridge — maps the BYTE palette onto existing ui components */
 @theme inline {
   --color-background: var(--background);
+  --color-secondary-background: var(--secondary-background);
   --color-foreground: var(--foreground);
+  --color-main: var(--main);
+  --color-main-foreground: var(--main-foreground);
+  --color-overlay: var(--overlay);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -330,22 +397,35 @@ html[dir="ltr"] {
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 3px);
+  --radius-md: calc(var(--radius) - 1px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 3px);
+  --shadow-shadow: var(--shadow);
+  --shadow-hard-xs: var(--byte-shadow-hard-xs);
+  --shadow-hard-sm: var(--byte-shadow-hard-sm);
+  --shadow-hard-s3: var(--byte-shadow-hard-s3);
+  --shadow-hard: var(--byte-shadow-hard);
+  --shadow-hard-lg: var(--byte-shadow-hard-lg);
+  --shadow-hard-xl: var(--byte-shadow-hard-xl);
+  --spacing-boxShadowX: var(--box-shadow-x);
+  --spacing-boxShadowY: var(--box-shadow-y);
+  --spacing-reverseBoxShadowX: var(--reverse-box-shadow-x);
+  --spacing-reverseBoxShadowY: var(--reverse-box-shadow-y);
+  --font-weight-base: 500;
+  --font-weight-heading: 700;
 
   /* typography — runtime-switched per language (fa / en) */
   --font-sans: var(--app-font-body);
-  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--app-font-mono);
   --font-display: var(--app-font-display);
   --font-body: var(--app-font-body);
-  --font-pixel: var(--font-pixel-face), monospace;
+  --font-pixel: var(--app-font-pixel);
 }
 
 :root {
-  /* square corners only: 0–2px */
-  --radius: 0.125rem;
+  /* neobrutalism unified base radius: 5px */
+  --radius: 5px;
 
   /* D1 TYPE ramp — 11 canonical steps (in :root so they SHIP as the
      documented scale; text utilities map onto these values). */
@@ -374,15 +454,19 @@ html[dir="ltr"] {
   --sp-14: 56px;
   --sp-24: 96px;
 
-  /* D1 shell widths (documented tokens, layout unchanged):
-     page = max-w-6xl chrome · read = editorial column · wide = tool canvases */
-  --shell-page: 1152px;
+  /* D1 shell widths (documented tokens):
+     page = 1280px aligned chrome & bands · read = editorial column · wide = tool canvases */
+  --shell-page: 1280px;
   --shell-read: 880px;
   --shell-wide: 960px;
 
-  /* shadcn vars → BYTE palette */
+  /* shadcn & neobrutalism vars → BYTE warm palette */
   --background: var(--color-cream);
+  --secondary-background: var(--color-surface);
   --foreground: var(--color-ink);
+  --main: var(--color-mustard);
+  --main-foreground: var(--color-ink-on-accent);
+  --overlay: rgba(26, 22, 18, 0.78);
   --card: var(--color-surface);
   --card-foreground: var(--color-ink);
   --popover: var(--color-surface);
@@ -396,9 +480,10 @@ html[dir="ltr"] {
   --accent: var(--color-surface-dim);
   --accent-foreground: var(--color-ink);
   --destructive: var(--color-brand-deep);
-  --border: var(--color-line);
-  --input: var(--color-line);
-  --ring: var(--color-ink);
+  --border: var(--color-frame);
+  --input: var(--color-frame);
+  --ring: var(--color-frame);
+  --shadow: var(--shadow-hard);
   --chart-1: var(--color-brand);
   --chart-2: var(--color-mustard);
   --chart-3: var(--color-leaf);
@@ -406,30 +491,45 @@ html[dir="ltr"] {
   --chart-5: var(--color-olive);
   --sidebar: var(--color-surface);
   --sidebar-foreground: var(--color-ink);
-  --sidebar-primary: var(--color-brand);
-  --sidebar-primary-foreground: var(--color-surface);
+  --sidebar-primary: var(--color-mustard);
+  --sidebar-primary-foreground: var(--color-ink-on-accent);
   --sidebar-accent: var(--color-surface-dim);
   --sidebar-accent-foreground: var(--color-ink);
-  --sidebar-border: var(--color-line);
-  --sidebar-ring: var(--color-ink);
+  --sidebar-border: var(--color-frame);
+  --sidebar-ring: var(--color-frame);
 
   /* theme-switch tracks (light defaults; re-pointed per data-theme) */
-  --switch-track-off: #f6f0e1;
-  --switch-track-on: #f2b72e;
+  --switch-track-off: #f8f4ec;
+  --switch-track-on: #eab032;
 
-  /* EN stack: Space Grotesk everywhere, Estedad/Vazirmatn as FA-glyph fallback */
-  --app-font-display: var(--font-grotesk), "Estedad", var(--font-vazir), ui-sans-serif, system-ui,
-    sans-serif;
-  --app-font-body: var(--font-grotesk), "Estedad", var(--font-vazir), ui-sans-serif, system-ui,
-    sans-serif;
+  /* functional <Switch> tokens (light defaults; re-pointed per data-theme) */
+  --ui-switch-track-off: var(--color-surface-dim);
+  --ui-switch-track-on: var(--color-leaf-deep);
+  --ui-switch-thumb: var(--color-surface);
+  --ui-switch-thumb-border: var(--color-frame);
+  --ui-switch-indicator-off: var(--color-ink-soft);
+  --ui-switch-indicator-on: var(--color-surface);
+
+  /* EN stack: Space Grotesk / mono / pixel with Estedad as FA-glyph fallback */
+  --app-font-display: "Space Grotesk", "Estedad", ui-sans-serif, system-ui, sans-serif;
+  --app-font-body: "Space Grotesk", "Estedad", ui-sans-serif, system-ui, sans-serif;
+  --app-font-mono: "IBM Plex Mono", "Estedad", ui-monospace, SFMono-Regular, monospace;
+  --app-font-pixel: "Press Start 2P", "Estedad", ui-monospace, monospace;
 }
 
-/* FA stack: Estedad for display, Vazirmatn for body */
+/* FA stack: unified Estedad across headings, body, controls, mono chips, breadcrumbs, and metadata */
 html[lang="fa"] {
-  --app-font-display: "Estedad", var(--font-vazir), var(--font-grotesk), ui-sans-serif, system-ui,
-    sans-serif;
-  --app-font-body: var(--font-vazir), "Estedad", var(--font-grotesk), ui-sans-serif, system-ui,
-    sans-serif;
+  --app-font-display: "Estedad", ui-sans-serif, system-ui, sans-serif;
+  --app-font-body: "Estedad", ui-sans-serif, system-ui, sans-serif;
+  --app-font-mono: "Estedad", ui-sans-serif, system-ui, sans-serif;
+  --app-font-pixel: "Estedad", ui-sans-serif, system-ui, sans-serif;
+  --font-plex-mono: "Estedad", ui-sans-serif, system-ui, sans-serif;
+}
+
+html[lang="fa"] .font-mono:not([dir="ltr"]),
+html[lang="fa"] .font-pixel:not([dir="ltr"]) {
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -441,48 +541,95 @@ html[lang="fa"] {
 /* and toned-down accents. The contrast stays readable without a stark   */
 /* white-on-black feel.                                                 */
 [data-theme="dark"] {
-  --color-cream: #29241f;
-  --color-surface: #332c25;
-  --color-surface-dim: #3d342b;
-  --color-ink: #cfc4b4;
+  --color-cream: #1d1915;
+  --color-surface: #28231e;
+  --color-surface-dim: #221d18;
+  --color-ink: #efe6d8;
   /* Essential outlines must remain visible against the warm cocoa panels. */
-  --color-frame: #92816e;
-  --color-ink-soft: #aa9d8b;
+  --color-frame: #7c6d5d;
+  --color-ink-soft: #b4a694;
   --color-line: #51463b;
-  --color-brand: #e29a87;
-  --color-brand-deep: #e29a87;
-  --color-mustard: #d8aa49;
-  --color-leaf: #93bd9d;
-  --color-leaf-deep: #93bd9d;
-  --color-crust: #c99a6e;
-  --color-olive: #b7b56a;
+  --color-brand: #f37d66;
+  --color-brand-deep: #f37d66;
+  --color-mustard: #e3ad36;
+  --color-leaf: #6ec98e;
+  --color-leaf-deep: #6ec98e;
+  --color-crust: #d4a072;
+  --color-olive: #c2bf72;
 
   /* warm night accent — the amber that replaced phosphor */
-  --color-amber: #d5aa5a;
+  --color-amber: #e8b44c;
   --color-amber-dim: #8c7042;
   --color-panel-dark: #332c25;
-  --color-panel-text: #cfc4b4;
-  --color-panel-muted: #aa9d8b;
+  --color-panel-text: #efe6d8;
+  --color-panel-muted: #b4a694;
   --color-breadcrumb-bg: #29241f;
-  --color-breadcrumb-text: #cfc4b4;
-  --color-breadcrumb-muted: #aa9d8b;
-  --color-vertical-muted-text: #cfc4b4;
+  --color-breadcrumb-text: #efe6d8;
+  --color-breadcrumb-muted: #b4a694;
+  --color-vertical-muted-text: #efe6d8;
 
   /* the warm near-black, constant under the token flip — used by the
      contrast repairs below (dark text on bright warm fills) */
-  --ink-on-fill: #29241f;
+  --ink-on-fill: #1a1612;
 
-  /* Hard shadows remain pixel-crisp, but sit back into the cocoa canvas. */
-  --shadow-hard-xs: 1px 1px 0 #1d1915;
-  --shadow-hard-sm: 2px 2px 0 #1d1915;
-  --shadow-hard-s3: 3px 3px 0 #1d1915;
-  --shadow-hard: 4px 4px 0 #1d1915;
-  --shadow-hard-lg: 6px 6px 0 #1d1915;
-  --shadow-hard-xl: 8px 8px 0 #1d1915;
+  /* Neobrutalism semantic variables re-derived for dark mode */
+  --background: var(--color-cream);
+  --secondary-background: var(--color-surface);
+  --foreground: var(--color-ink);
+  --main: var(--color-mustard);
+  --main-foreground: #1a1612;
+  --overlay: rgba(18, 14, 11, 0.82);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-brand);
+  --primary-foreground: #1a1612;
+  --secondary: var(--color-surface-dim);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-surface-dim);
+  --muted-foreground: var(--color-ink-soft);
+  --accent: var(--color-surface-dim);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-brand-deep);
+  --border: var(--color-frame);
+  --input: var(--color-frame);
+  --ring: var(--color-frame);
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-mustard);
+  --sidebar-primary-foreground: #1a1612;
+  --sidebar-accent: var(--color-surface-dim);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-frame);
+  --sidebar-ring: var(--color-frame);
+
+  /* Hard shadows remain pixel-crisp, pushed into dark espresso for clean card separation. */
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 #120e0b;
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 #120e0b;
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 #120e0b;
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 #120e0b;
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 #120e0b;
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 #120e0b;
+  --shadow-hard-xs: var(--byte-shadow-hard-xs);
+  --shadow-hard-sm: var(--byte-shadow-hard-sm);
+  --shadow-hard-s3: var(--byte-shadow-hard-s3);
+  --shadow-hard: var(--byte-shadow-hard);
+  --shadow-hard-lg: var(--byte-shadow-hard-lg);
+  --shadow-hard-xl: var(--byte-shadow-hard-xl);
+  --shadow: var(--byte-shadow-hard);
 
   /* switch tracks: warm night — off quiet brown · on soft amber */
   --switch-track-off: #393128;
   --switch-track-on: #806b45;
+
+  /* functional <Switch> tokens: warm night — cocoa off · deep leaf on · warm paper knob */
+  --ui-switch-track-off: #2b241e;
+  --ui-switch-track-on: #2f8552;
+  --ui-switch-thumb: #f3eadb;
+  --ui-switch-thumb-border: #211a12;
+  --ui-switch-indicator-off: #aa9d8b;
+  --ui-switch-indicator-on: #f3eadb;
 }
 
 /* Ink becomes a deep cocoa panel at night, never a bright slab. */
@@ -498,6 +645,11 @@ html[data-theme="dark"] .public-shell .text-cream\/70,
 html[data-theme="dark"] .public-shell .text-cream\/75,
 html[data-theme="dark"] .public-shell .text-cream\/80 {
   color: var(--color-ink-soft);
+}
+html[data-theme="dark"] .public-shell .text-cream\/85,
+html[data-theme="dark"] .public-shell .text-cream\/90,
+html[data-theme="dark"] .public-shell .text-cream\/95 {
+  color: var(--color-ink);
 }
 html[data-theme="dark"] .public-shell .bg-ink {
   background-color: #332c25;
@@ -534,7 +686,7 @@ html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
 html[data-theme="dark"] .public-shell .byte-page-loading-cursor,
 html[data-theme="dark"] .public-shell .coffee-ratio-slider::-webkit-slider-thumb,
 html[data-theme="dark"] .public-shell .coffee-ratio-slider::-moz-range-thumb {
-  box-shadow: 2px 2px 0 #1d1915;
+  box-shadow: var(--shadow-hard-sm);
 }
 
 /* Breadcrumbs use a deliberately dark rail in both themes. Links, separators,
@@ -613,6 +765,12 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
 [data-theme="dark"] .bg-crust .text-surface {
   color: var(--ink-on-fill); /* bright red and lifted crust pair with dark ink */
 }
+/* Primary brick-red CTA buttons & filled danger badges keep BYTE's rich signature
+   red with warm-white contrast instead of fading to pastel pink at night. */
+[data-theme="dark"] .bg-brand-deep:is([data-slot="button"], [data-slot="badge"]) {
+  background-color: #c93b26;
+  color: #fffdf6;
+}
 [data-theme="dark"] .sticker {
   color: var(--ink-on-fill); /* @apply'd text-ink — no .bg-mustard class to key on */
 }
@@ -647,74 +805,74 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
 }
 
 [data-vertical="mustard"] {
-  --vertical-primary: #f2b72e;
+  --vertical-primary: #eab032;
   --vertical-text: #211a12;
-  --vertical-accent: #f9d371;
-  --vertical-muted: #fdf3d8;
+  --vertical-accent: #f5cf70;
+  --vertical-muted: #fcf3dc;
 }
 [data-vertical="brand"] {
-  --vertical-primary: #e8432d;
-  --vertical-text: #1a1612;
-  --vertical-accent: #ff7a5c;
-  --vertical-muted: #fde4de;
+  --vertical-primary: #c93b26;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #e4715d;
+  --vertical-muted: #fbedea;
 }
 [data-vertical="crust"] {
-  --vertical-primary: #7a4a2b;
+  --vertical-primary: #7c4d2e;
   --vertical-text: #fffdf6;
-  --vertical-accent: #9a6a44;
-  --vertical-muted: #f3ead9;
+  --vertical-accent: #a67450;
+  --vertical-muted: #f5ede1;
 }
 [data-vertical="leaf"] {
-  --vertical-primary: #2e9c5c;
-  --vertical-text: #1a1612;
-  --vertical-accent: #5cc284;
-  --vertical-muted: #e3f6ec;
+  --vertical-primary: #257a4c;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #52ad7a;
+  --vertical-muted: #e5f5ec;
 }
 [data-vertical="blue"] {
-  --vertical-primary: #2d718f;
+  --vertical-primary: #296885;
   --vertical-text: #fffdf6;
-  --vertical-accent: #74bdd7;
-  --vertical-muted: #e5f2f7;
+  --vertical-accent: #6cb4cf;
+  --vertical-muted: #e6f2f6;
 }
 [data-vertical="olive"] {
-  --vertical-primary: #6f6f38;
+  --vertical-primary: #666832;
   --vertical-text: #fffdf6;
-  --vertical-accent: #a3a15b;
-  --vertical-muted: #f3f2e2;
+  --vertical-accent: #9a9c57;
+  --vertical-muted: #f2f2e4;
 }
 [data-vertical="cooking"] {
-  --vertical-primary: #cb6345; /* terracotta tuned for dark text contrast */
+  --vertical-primary: #e07030; /* spiced paprika orange — cleanly separated from brand/pastry red */
   --vertical-text: #1a1612;
-  --vertical-accent: #e08a6b;
-  --vertical-muted: #fae9e2;
+  --vertical-accent: #f0955e;
+  --vertical-muted: #fceee3;
 }
 [data-vertical="health"] {
-  --vertical-primary: #8bc34a; /* Phase 1.2 fresh green */
-  --vertical-text: #211a12;
-  --vertical-accent: #b5d984;
-  --vertical-muted: #eef7dd;
+  --vertical-primary: #7ca842; /* matcha herb green tuned for AA dark text contrast */
+  --vertical-text: #1a1612;
+  --vertical-accent: #a6cb73;
+  --vertical-muted: #eef6e2;
 }
 
 /* Muted world panels stay soft; their labels use a separately paired ink. */
 :root { --color-vertical-muted-text: var(--color-ink); }
 
 /* D5 — TEXT-ON-DARK variant: a light-enough accent to pass WCAG AA on the
-   dark ink bar (header active/hover). crust is lightened (its base accent
-   #9a6a44 only reaches ~3.5:1 on ink). */
+   dark ink bar and night cocoa surfaces. */
 :root {
-  --vertical-on-dark: #f9d371;
+  --vertical-on-dark: #f2c052;
 }
-[data-vertical="mustard"] { --vertical-on-dark: #f9d371; }
-[data-vertical="brand"]   { --vertical-on-dark: #ff7a5c; }
-[data-vertical="crust"]   { --vertical-on-dark: #c99a6e; }
-[data-vertical="leaf"]    { --vertical-on-dark: #5cc284; }
-[data-vertical="blue"]    { --vertical-on-dark: #74bdd7; }
-[data-vertical="olive"]   { --vertical-on-dark: #b7b56a; }
-[data-vertical="cooking"] { --vertical-on-dark: #e08a6b; }
-[data-vertical="health"]  { --vertical-on-dark: #b5d984; }
+[data-vertical="mustard"] { --vertical-on-dark: #f2c052; }
+[data-vertical="brand"]   { --vertical-on-dark: #f37d66; }
+[data-vertical="crust"]   { --vertical-on-dark: #d4a072; }
+[data-vertical="leaf"]    { --vertical-on-dark: #6ec98e; }
+[data-vertical="blue"]    { --vertical-on-dark: #6ec1de; }
+[data-vertical="olive"]   { --vertical-on-dark: #c2bf72; }
+[data-vertical="cooking"] { --vertical-on-dark: #f2935c; }
+[data-vertical="health"]  { --vertical-on-dark: #a7d46c; }
 
-/* dark scope: keep readable foregrounds on bright world fills and shade
-   muted surfaces to suit the warm night palette. */
+/* dark scope: preserve each world's real brand hue instead of washing them
+   out into pastels — bright fills use dark espresso ink (#1a1612), rich deep
+   fills use crisp warm white (#fffdf6), and muted panels stay cocoa-tinted. */
 [data-theme="dark"] [data-vertical="mustard"],
 [data-theme="dark"] [data-vertical="cooking"],
 [data-theme="dark"] [data-vertical="health"] {
@@ -722,78 +880,67 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
 }
 html[data-theme="dark"][data-vertical="mustard"],
 [data-theme="dark"] [data-vertical="mustard"] {
-  --vertical-muted: #332a17;
-}
-[data-theme="dark"] [data-vertical="blue"] {
-  --vertical-primary: #74bdd7;
+  --vertical-primary: #e3ad36;
   --vertical-text: #1a1612;
-  --vertical-accent: #9ad9ed;
-  --vertical-muted: #20313a;
-  --vertical-on-dark: #74bdd7;
-}
-html[data-theme="dark"][data-vertical="mustard"],
-[data-theme="dark"] [data-vertical="mustard"] {
-  --vertical-primary: #d8aa49;
-  --vertical-text: #29241f;
-  --vertical-accent: #e0bd78;
+  --vertical-accent: #f2c052;
   --vertical-muted: #3b3224;
-  --vertical-on-dark: #d8aa49;
+  --vertical-on-dark: #f2c052;
 }
 html[data-theme="dark"][data-vertical="brand"],
 [data-theme="dark"] [data-vertical="brand"] {
-  --vertical-primary: #d97964;
-  --vertical-text: #29241f;
-  --vertical-accent: #e29a87;
+  --vertical-primary: #c93b26;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #f37d66;
   --vertical-muted: #3c2925;
-  --vertical-on-dark: #df8a77;
+  --vertical-on-dark: #f37d66;
 }
 html[data-theme="dark"][data-vertical="crust"],
 [data-theme="dark"] [data-vertical="crust"] {
-  --vertical-primary: #b18b68;
-  --vertical-text: #29241f;
-  --vertical-accent: #c8a581;
+  --vertical-primary: #875231;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #d4a072;
   --vertical-muted: #382d24;
-  --vertical-on-dark: #c8a581;
+  --vertical-on-dark: #d4a072;
 }
 html[data-theme="dark"][data-vertical="leaf"],
 [data-theme="dark"] [data-vertical="leaf"] {
-  --vertical-primary: #78a985;
-  --vertical-text: #29241f;
-  --vertical-accent: #93bd9d;
+  --vertical-primary: #247a4b;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #6ec98e;
   --vertical-muted: #27342b;
-  --vertical-on-dark: #86b493;
+  --vertical-on-dark: #6ec98e;
 }
 html[data-theme="dark"][data-vertical="blue"],
 [data-theme="dark"] [data-vertical="blue"] {
-  --vertical-primary: #75aabd;
-  --vertical-text: #29241f;
-  --vertical-accent: #94c2d0;
+  --vertical-primary: #286e8f;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #6ec1de;
   --vertical-muted: #26343a;
-  --vertical-on-dark: #82b8c9;
+  --vertical-on-dark: #6ec1de;
 }
 html[data-theme="dark"][data-vertical="olive"],
 [data-theme="dark"] [data-vertical="olive"] {
-  --vertical-primary: #b1aa70;
-  --vertical-text: #29241f;
-  --vertical-accent: #c4bd83;
+  --vertical-primary: #676930;
+  --vertical-text: #fffdf6;
+  --vertical-accent: #c2bf72;
   --vertical-muted: #343321;
-  --vertical-on-dark: #bdb67a;
+  --vertical-on-dark: #c2bf72;
 }
 html[data-theme="dark"][data-vertical="cooking"],
 [data-theme="dark"] [data-vertical="cooking"] {
-  --vertical-primary: #d28a70;
-  --vertical-text: #29241f;
-  --vertical-accent: #dfa18c;
-  --vertical-muted: #3a2b25;
-  --vertical-on-dark: #df9a82;
+  --vertical-primary: #e47838;
+  --vertical-text: #1a1612;
+  --vertical-accent: #f2935c;
+  --vertical-muted: #3d2b20;
+  --vertical-on-dark: #f2935c;
 }
 html[data-theme="dark"][data-vertical="health"],
 [data-theme="dark"] [data-vertical="health"] {
-  --vertical-primary: #a6c47d;
-  --vertical-text: #29241f;
-  --vertical-accent: #bad596;
+  --vertical-primary: #86b548;
+  --vertical-text: #1a1612;
+  --vertical-accent: #a7d46c;
   --vertical-muted: #303723;
-  --vertical-on-dark: #b5d28d;
+  --vertical-on-dark: #a7d46c;
 }
 
 /* Neutral ink is intentionally used instead of the world fill: it keeps a
@@ -846,6 +993,14 @@ html[data-theme="dark"][data-vertical="health"],
 [data-vertical]:not([data-vertical="none"]) .animate-spin {
   color: var(--vertical-primary);
 }
+[data-theme="dark"] [data-vertical]:not([data-vertical="none"]) a {
+  text-decoration-color: var(--vertical-on-dark);
+}
+[data-theme="dark"] [data-vertical]:not([data-vertical="none"]) .footer-link:hover,
+[data-theme="dark"] [data-vertical]:not([data-vertical="none"]) .footer-world-dot,
+[data-theme="dark"] [data-vertical]:not([data-vertical="none"]) .animate-spin {
+  color: var(--vertical-on-dark);
+}
 
 /* Route transitions use BYTE's six-color pixel mark as a temporary pointer. */
 html[data-byte-page-loading="true"],
@@ -873,7 +1028,7 @@ html[data-byte-page-loading="true"] *::after {
   border: 2px solid var(--color-frame);
   background: var(--color-surface);
   padding: 3px;
-  box-shadow: 3px 3px 0 var(--color-frame);
+  box-shadow: var(--shadow-hard);
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
@@ -998,6 +1153,30 @@ html[data-byte-page-loading="true"] *::after {
   }
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+  overflow-x: clip;
+}
+
+.public-shell {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.public-shell .max-w-6xl {
+  max-width: var(--shell-page);
+}
+
+:where(a, button, [role="button"], summary, label, input, select, textarea) {
+  touch-action: manipulation;
+}
+
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
+
 /* iOS auto-zoom guard: focus on any field smaller than 16px zooms the
    viewport. shadcn Input/Textarea already go text-base on mobile, but
    raw inputs (comment composer, search, selects, admin) need the net. */
@@ -1044,36 +1223,58 @@ html[data-byte-page-loading="true"] *::after {
    shadcn bridge vars must be RE-DECLARED here: custom properties inherit
    as computed values, so re-pointing --color-* alone in a nested scope
    would not re-derive them. Keep in sync with :root above. */
-[data-theme="light"] {
-  --color-cream: #f6f0e1;
-  --color-surface: #fffdf6;
-  --color-surface-dim: #ede4cd;
+[data-theme="light"],
+body:has([data-admin-light]) [data-slot="dialog-content"],
+body:has([data-admin-light]) [data-slot="alert-dialog-content"],
+body:has([data-admin-light]) [data-slot="sheet-content"],
+body:has([data-admin-light]) [data-slot="select-content"],
+body:has([data-admin-light]) [data-slot="dropdown-menu-content"],
+body:has([data-admin-light]) [data-slot="popover-content"] {
+  --color-cream: #f8f4ec;
+  --color-surface: #ffffff;
+  --color-surface-dim: #eee7d8;
   --color-ink: #211a12;
-  --color-frame: #211a12;
-  --color-ink-soft: #5c5344;
-  --color-line: #d9cdb2;
-  --color-brand: #e8432d;
-  --color-brand-deep: #c2321f;
-  --color-mustard: #f2b72e;
-  --color-leaf: #2e9c5c;
-  --color-leaf-deep: #1e7a45;
-  --color-crust: #7a4a2b;
-  --color-olive: #7e7c3f;
+  --color-frame: #3b3026;
+  --color-ink-soft: #5e5347;
+  --color-line: #dfd5c2;
+  --color-brand: #d94a34;
+  --color-brand-deep: #b83724;
+  --color-mustard: #eab032;
+  --color-leaf: #257a4c;
+  --color-leaf-deep: #1b5c39;
+  --color-crust: #7c4d2e;
+  --color-olive: #666832;
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --shadow-hard-xs: 1px 1px 0 var(--color-ink);
-  --shadow-hard-sm: 2px 2px 0 var(--color-ink);
-  --shadow-hard-s3: 3px 3px 0 var(--color-ink);
-  --shadow-hard: 4px 4px 0 var(--color-ink);
-  --shadow-hard-lg: 6px 6px 0 var(--color-ink);
-  --shadow-hard-xl: 8px 8px 0 var(--color-ink);
-  --switch-track-off: #f6f0e1;
-  --switch-track-on: #f2b72e;
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 22%, transparent);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --shadow-hard-xs: var(--byte-shadow-hard-xs);
+  --shadow-hard-sm: var(--byte-shadow-hard-sm);
+  --shadow-hard-s3: var(--byte-shadow-hard-s3);
+  --shadow-hard: var(--byte-shadow-hard);
+  --shadow-hard-lg: var(--byte-shadow-hard-lg);
+  --shadow-hard-xl: var(--byte-shadow-hard-xl);
+  --switch-track-off: #f8f4ec;
+  --switch-track-on: #eab032;
+  --ui-switch-track-off: var(--color-surface-dim);
+  --ui-switch-track-on: var(--color-leaf-deep);
+  --ui-switch-thumb: var(--color-surface);
+  --ui-switch-thumb-border: var(--color-frame);
+  --ui-switch-indicator-off: var(--color-ink-soft);
+  --ui-switch-indicator-on: var(--color-surface);
 
-  /* shadcn bridge re-derived for this scope */
+  /* shadcn & neobrutalism bridge re-derived for this scope */
   --background: var(--color-cream);
+  --secondary-background: var(--color-surface);
   --foreground: var(--color-ink);
+  --main: var(--color-mustard);
+  --main-foreground: var(--color-ink-on-accent);
+  --overlay: rgba(26, 22, 18, 0.78);
   --card: var(--color-surface);
   --card-foreground: var(--color-ink);
   --popover: var(--color-surface);
@@ -1087,9 +1288,18 @@ html[data-byte-page-loading="true"] *::after {
   --accent: var(--color-surface-dim);
   --accent-foreground: var(--color-ink);
   --destructive: var(--color-brand-deep);
-  --border: var(--color-line);
-  --input: var(--color-line);
-  --ring: var(--color-ink);
+  --border: var(--color-frame);
+  --input: var(--color-frame);
+  --ring: var(--color-frame);
+  --shadow: var(--byte-shadow-hard);
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-mustard);
+  --sidebar-primary-foreground: var(--color-ink-on-accent);
+  --sidebar-accent: var(--color-surface-dim);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-frame);
+  --sidebar-ring: var(--color-frame);
 
   /* re-anchor the INHERITED properties too: <body> resolved its
      `text-ink` OUTSIDE this scope (computed values inherit, not var
@@ -1099,16 +1309,45 @@ html[data-byte-page-loading="true"] *::after {
   background-color: var(--color-cream);
 }
 
+/* Re-anchor solid semantic fill contrast inside force-light scopes (e.g. admin)
+   even when the document root holds [data-theme="dark"]. */
+[data-theme="light"] .bg-leaf-deep,
+[data-theme="light"] .bg-leaf-deep .text-surface,
+[data-theme="light"] .bg-brand-deep,
+[data-theme="light"] .bg-brand-deep .text-surface,
+[data-theme="light"] .bg-crust,
+[data-theme="light"] .bg-crust .text-surface {
+  color: var(--color-surface);
+}
+[data-theme="light"] .bg-brand-deep:is([data-slot="button"], [data-slot="badge"]) {
+  background-color: var(--color-brand-deep);
+  color: var(--color-surface);
+}
+[data-theme="light"] .bg-leaf-deep:is([data-slot="button"], [data-slot="badge"]) {
+  background-color: var(--color-leaf-deep);
+  color: var(--color-surface);
+}
+[data-theme="light"] .bg-mustard,
+[data-theme="light"] .bg-mustard .text-ink,
+[data-theme="light"] .bg-mustard .text-surface,
+[data-theme="light"] .bg-brand,
+[data-theme="light"] .bg-brand .text-surface,
+[data-theme="light"] .bg-leaf,
+[data-theme="light"] .bg-leaf .text-surface,
+[data-theme="light"] .hover\:bg-mustard:hover {
+  color: var(--color-ink-on-accent);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   /* Native controls share BYTE's frame by default. Component variants and
      Tailwind utilities can opt into a different size or semantic color. */
-  :where(button) {
+  :where(button:not([role="checkbox"]):not([role="switch"]):not([data-slot="checkbox"]):not([data-slot="switch"])) {
     min-height: 38px;
     border: 2px solid var(--color-frame);
-    border-radius: 0;
+    border-radius: var(--radius-base);
     background-color: var(--color-surface);
     color: var(--color-ink);
     box-shadow: var(--shadow-hard-sm);
@@ -1119,20 +1358,40 @@ html[data-byte-page-loading="true"] *::after {
       border-color var(--dur-key) var(--ease-key),
       color var(--dur-key) var(--ease-key);
   }
-  :where(button:hover:not(:disabled)) {
+  :where(button:not([role="checkbox"]):not([role="switch"]):not([data-slot="checkbox"]):not([data-slot="switch"]):hover:not(:disabled)) {
     background-color: var(--color-surface-dim);
   }
-  :where(button:disabled) {
+  :where(button:not([role="checkbox"]):not([role="switch"]):not([data-slot="checkbox"]):not([data-slot="switch"]):disabled) {
     cursor: not-allowed;
   }
   :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
-    border-radius: 0;
+    border-radius: var(--radius-base);
     border-color: var(--color-frame);
-    background-color: var(--color-cream);
+    background-color: var(--color-surface);
     color: var(--color-ink);
   }
   body {
     @apply bg-cream text-ink font-body;
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, p, li, td, th, dd, dt {
+    overflow-wrap: break-word;
+  }
+
+  /* Zero-specificity prose justification across public pages: multi-line body
+     copy justifies cleanly while explicit text-center/text-end/mono chips win. */
+  .public-shell main :where(
+    p:not(.font-mono):not(.font-pixel):not([dir="ltr"]),
+    blockquote,
+    figcaption:not(.font-mono),
+    .measure-body,
+    .measure-lead,
+    aside li
+  ) {
+    text-align: justify;
+    text-justify: inter-word;
+    text-align-last: start;
   }
 
   /* thin retro scrollbar */
@@ -1263,7 +1522,7 @@ html[data-byte-page-loading="true"] *::after {
   /* The sticky catalog controls stay aligned to their column while the band
      continues to the viewport edge away from the filters. */
   .catalog-pagination-bleed {
-    --catalog-pagination-bleed: max(1rem, calc((100vw - 72rem) / 2 + 1.5rem));
+    --catalog-pagination-bleed: max(1rem, calc((100vw - var(--shell-page)) / 2 + 1.5rem));
     /* Keep non-sticky pagination bands as the positioning context for their
        edge fills; otherwise the far-edge pseudo-element can escape the page. */
     position: relative;
@@ -1299,53 +1558,62 @@ html[data-byte-page-loading="true"] *::after {
   }
   @media (min-width: 40rem) {
     .catalog-pagination-bleed {
-      --catalog-pagination-bleed: max(1.5rem, calc((100vw - 72rem) / 2 + 1.5rem));
-    }
-  }
-  @media (min-width: 96rem) {
-    .catalog-pagination-bleed {
-      --catalog-pagination-bleed: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
+      --catalog-pagination-bleed: max(1.5rem, calc((100vw - var(--shell-page)) / 2 + 1.5rem));
     }
   }
 
-  /* Canonical BYTE surface family. Repeated cards, panels and boxes use
-     these semantic classes so border, fill and hard-shadow rules evolve in
-     one place; spacing and layout remain local to each composition. */
+  /* Canonical BYTE surface family + Neobrutalism base geometry (rounded-base + 2px frame + hard shadow). */
   .surface-raised {
     border: 2px solid var(--color-frame);
+    border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard);
   }
   .surface-raised-sm {
     border: 2px solid var(--color-frame);
+    border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-sm);
   }
   .surface-raised-lg {
     border: 2px solid var(--color-frame);
+    border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-lg);
   }
   .surface-raised-xl {
     border: 2px solid var(--color-frame);
+    border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-xl);
   }
   .surface-flat {
     border: 2px solid var(--color-frame);
+    border-radius: var(--radius-base);
     background-color: var(--color-surface);
   }
   .surface-inset {
     border: 2px solid var(--color-frame);
+    border-radius: var(--radius-base);
     background-color: var(--color-cream);
   }
   .surface-muted {
     border: 2px solid var(--color-frame);
+    border-radius: var(--radius-base);
     background-color: var(--color-surface-dim);
   }
   .surface-dashed {
     border: 2px dashed var(--color-line);
+    border-radius: var(--radius-base);
     background-color: var(--color-surface);
+  }
+
+  /* subtle architectural grid background for placeholder recipe/product posters */
+  .nb-spec-grid {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--vertical-primary) 16%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--vertical-primary) 16%, transparent) 1px, transparent 1px);
+    background-size: 20px 20px;
   }
 
   /* keep pixel art crisp */
@@ -1355,7 +1623,7 @@ html[data-byte-page-loading="true"] *::after {
 
   /* monospace label sticker used on framed images */
   .sticker {
-    @apply inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink;
+    @apply inline-block rounded-base border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-ink;
   }
 
   /* THE SWITCH — BYTE identity theme toggle (CRUMB asleep/awake knob).
@@ -1363,22 +1631,42 @@ html[data-byte-page-loading="true"] *::after {
      paints the right state BEFORE hydration (zero flash). JS only flips
      the attribute + persists it; role/aria live on the button. */
   .theme-switch {
+    border-radius: var(--radius-base);
     background: var(--switch-track-off);
   }
   [data-theme="dark"] .theme-switch {
     background: var(--switch-track-on);
   }
+  .theme-switch::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 1px;
+    background: var(--color-border);
+    opacity: 0.35;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  [data-theme="dark"] .theme-switch::after {
+    right: auto;
+    left: 8px;
+    background: var(--color-cream);
+    opacity: 0.5;
+  }
   .theme-switch .theme-knob {
     position: absolute;
     top: 50%;
-    left: 2px;
+    left: 3px;
     width: 20px;
     height: 20px;
     transform: translate(0, -50%);
     transition: transform var(--dur-bounce) var(--ease-bounce); /* pixel bounce */
   }
   [data-theme="dark"] .theme-switch .theme-knob {
-    transform: translate(18px, -50%); /* compact 48px track and 20px pixel knob */
+    transform: translate(19px, -50%); /* symmetric 3px inset inside 48px track */
   }
   .theme-switch .theme-sprite-asleep {
     display: block;
@@ -1392,6 +1680,105 @@ html[data-byte-page-loading="true"] *::after {
   }
   [data-theme="dark"] .theme-switch .theme-sprite-asleep {
     display: none;
+  }
+
+  /* Functional <Switch> (Radix SwitchPrimitive) — logical inline positioning
+     so the thumb stays strictly inside the track in dir="ltr", dir="rtl", and
+     nested LTR-in-RTL scopes (e.g. .admin-shell inside <html dir="rtl">). */
+  [data-slot="switch"] {
+    --switch-thumb-size: 16px;
+    --switch-thumb-inset: 2px;
+    position: relative;
+    min-height: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background-color: var(--ui-switch-track-off);
+    box-shadow: var(--shadow-hard-xs);
+    transition:
+      background-color var(--dur-key) var(--ease-key),
+      border-color var(--dur-key) var(--ease-key),
+      box-shadow var(--dur-key) var(--ease-key),
+      opacity var(--dur-key) var(--ease-key);
+  }
+  [data-slot="switch"][data-size="sm"] {
+    --switch-thumb-size: 12px;
+    --switch-thumb-inset: 2px;
+  }
+  [data-slot="switch"][data-state="checked"] {
+    background-color: var(--ui-switch-track-on);
+  }
+  [data-slot="switch"][data-state="unchecked"] {
+    background-color: var(--ui-switch-track-off);
+  }
+  [data-slot="switch"]:hover:not(:disabled) {
+    box-shadow: var(--shadow-hard-sm);
+  }
+  [data-slot="switch"]:active:not(:disabled) {
+    box-shadow: none;
+  }
+  [data-slot="switch"]:disabled {
+    box-shadow: none;
+  }
+  /* Crisp hardware I / O state pip inside the track (mirrors via logical inset). */
+  [data-slot="switch"]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
+    pointer-events: none;
+    z-index: 0;
+    transition: opacity var(--dur-key) var(--ease-key);
+  }
+  [data-slot="switch"][data-state="checked"]::before {
+    inset-inline-start: 9px;
+    width: 2px;
+    height: 7px;
+    border-radius: 1px;
+    background-color: var(--ui-switch-indicator-on);
+    opacity: 0.9;
+  }
+  [data-slot="switch"][data-size="sm"][data-state="checked"]::before {
+    inset-inline-start: 7px;
+    width: 2px;
+    height: 6px;
+  }
+  [data-slot="switch"][data-state="unchecked"]::before {
+    inset-inline-end: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    border: 1.5px solid var(--ui-switch-indicator-off);
+    opacity: 0.65;
+  }
+  [data-slot="switch"][data-size="sm"][data-state="unchecked"]::before {
+    inset-inline-end: 5px;
+    width: 5px;
+    height: 5px;
+    border-width: 1.5px;
+  }
+  [data-slot="switch"] [data-slot="switch-thumb"] {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    margin-block: auto;
+    inset-inline-start: var(--switch-thumb-inset);
+    width: var(--switch-thumb-size);
+    height: var(--switch-thumb-size);
+    border-color: var(--ui-switch-thumb-border);
+    background-color: var(--ui-switch-thumb);
+    transition:
+      inset-inline-start 200ms cubic-bezier(0.34, 1.3, 0.64, 1),
+      background-color var(--dur-key) var(--ease-key),
+      border-color var(--dur-key) var(--ease-key),
+      transform var(--dur-press) var(--ease-key);
+  }
+  [data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
+    inset-inline-start: calc(100% - var(--switch-thumb-size) - var(--switch-thumb-inset));
+  }
+  [data-slot="switch"]:active:not(:disabled) [data-slot="switch-thumb"] {
+    transform: scale(0.92);
   }
 
   /* RECEIPT.SYS — perforated tear edges via clip-path zigzag (no gradients) */
@@ -1428,62 +1815,42 @@ html[data-byte-page-loading="true"] *::after {
 }
 
 /* ------------------------------------------------------------------ */
-/* CARD PHYSICS — UNLAYERED ON PURPOSE. DO NOT MOVE INTO @layer.        */
-/* (Tailwind v4 cascade: utilities layer always beats @layer components,
-   so a card's `shadow-hard` utility would kill any layered hover/press
-   box-shadow. Unlayered declarations beat every layer — that is why
-   this block lives here. This is the fix for the shadow-follow bug;   */
-/* moving it back inside a layer reverts the whole site to static.)     */
+/* CARD & BUTTON PHYSICS — UNLAYERED ON PURPOSE (neobrutalism.dev).    */
+/* Rest: 4px offset shadow (or 2px for -sm); Hover/Active: pushes      */
+/* into the shadow slot (translate by boxShadowX/Y, shadow-none),      */
+/* while reverse lifts outward into the shadow. Direction-aware RTL.   */
 /* ------------------------------------------------------------------ */
-/* hard-shadow card physics — cards lift on hover and press on active link.
-   Horizontal motion and shadow reverse with writing direction; vertical
-   motion stays fixed. */
 .hover-lift {
   transition:
-    transform var(--dur-lift) ease,
-    box-shadow var(--dur-lift) ease;
+    transform var(--dur-lift) var(--ease-key),
+    box-shadow var(--dur-lift) var(--ease-key),
+    border-color var(--dur-lift) var(--ease-key),
+    background-color var(--dur-lift) var(--ease-key);
 }
-.hover-lift:hover {
-  transform: translate(var(--byte-lift-x), -2px);
-  box-shadow: var(--shadow-hard-lg);
-}
+.hover-lift:hover,
 .hover-lift:active,
 .hover-lift:has(a:active),
-.hover-lift-lg:active,
-.hover-lift-lg:has(a:active),
-a:active > .hover-lift,
-a:active > .hover-lift-lg {
-  transform: translate(var(--byte-press-x), 2px);
-  box-shadow: var(--shadow-hard-sm);
-  transition-duration: var(--dur-press);
+a:active > .hover-lift {
+  transform: translate(var(--box-shadow-x), var(--box-shadow-y));
+  box-shadow: none;
 }
 
-/* same anchored physics for 6px-rest frames (hero images / covers):
-   rest 6px → hover (−2,−2)+8px — lift only, no press */
 .hover-lift-lg {
   transition:
-    transform var(--dur-lift) ease,
-    box-shadow var(--dur-lift) ease;
+    transform var(--dur-lift) var(--ease-key),
+    box-shadow var(--dur-lift) var(--ease-key),
+    border-color var(--dur-lift) var(--ease-key);
 }
-.hover-lift-lg:hover {
-  transform: translate(var(--byte-lift-x), -2px);
-  box-shadow: var(--shadow-hard-xl);
+.hover-lift-lg:hover,
+.hover-lift-lg:active,
+.hover-lift-lg:has(a:active),
+a:active > .hover-lift-lg {
+  transform: translate(var(--box-shadow-x), var(--box-shadow-y));
+  box-shadow: none;
 }
 
-/* ------------------------------------------------------------------ */
-/* GLOBAL GRAMMAR — THE PRESS MODEL (R1/P4):                            */
-/*   KEYS PRESS · LINKS UNDERLINE · LINKED CARDS LIFT + PRESS            */
-/* Interactive KEYS (buttons, chips, toggles, menu rows) press:          */
-/*   rest ±4,4 → hover opposite x,−2 + ±6,6 → active x,2 + ±2,2        */
-/*   small keys use the same direction-aware physics at half scale.      */
-/* The drawn shadow edge stays PINNED at the rest offset in all three   */
-/* states (the card-slides-inside-its-shadow physics from D1), shadow   */
-/* color rides --color-ink so it is theme-aware, release = --dur-key    */
-/* (140ms), press-in = --dur-press (120ms). Text links never move —     */
-/* hover is color/underline ONLY. Unlayered on purpose (see the CARD   */
-/* PHYSICS note above: utilities layer would beat a layered press).     */
-/* ------------------------------------------------------------------ */
 .pressable {
+  border-radius: var(--radius-base);
   box-shadow: var(--shadow-hard);
   transition:
     transform var(--dur-key) var(--ease-key),
@@ -1501,20 +1868,41 @@ a:active > .hover-lift-lg {
     color var(--dur-key) var(--ease-key),
     opacity 180ms ease;
 }
-.pressable:hover:not(:disabled) {
-  transform: translate(var(--byte-lift-x), -2px);
-  box-shadow: var(--shadow-hard-lg);
-}
-.pressable:active:not(:disabled) {
-  transform: translate(var(--byte-press-x), 2px);
-  box-shadow: var(--shadow-hard-sm);
+.pressable:hover:not(:disabled),
+.pressable:active:not(:disabled),
+.pressable[data-state="open"]:not(:disabled),
+.pressable[aria-expanded="true"]:not(:disabled),
+.pressable[aria-current="page"]:not(:disabled) {
+  transform: translate(var(--box-shadow-x), var(--box-shadow-y));
+  box-shadow: none;
   transition-duration: var(--dur-press);
 }
 .pressable:disabled {
   box-shadow: var(--shadow-hard-sm);
 }
 
+.pressable-reverse {
+  border-radius: var(--radius-base);
+  box-shadow: none;
+  transition:
+    transform var(--dur-key) var(--ease-key),
+    box-shadow var(--dur-key) var(--ease-key),
+    background-color var(--dur-key) var(--ease-key),
+    border-color var(--dur-key) var(--ease-key),
+    color var(--dur-key) var(--ease-key);
+}
+.pressable-reverse:hover:not(:disabled) {
+  transform: translate(var(--reverse-box-shadow-x), var(--reverse-box-shadow-y));
+  box-shadow: var(--shadow-hard);
+}
+.pressable-reverse:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  transition-duration: var(--dur-press);
+}
+
 .pressable-sm {
+  border-radius: var(--radius-base);
   box-shadow: var(--shadow-hard-sm);
   transition:
     transform var(--dur-key) var(--ease-key),
@@ -1523,19 +1911,20 @@ a:active > .hover-lift-lg {
     border-color var(--dur-key) var(--ease-key),
     color var(--dur-key) var(--ease-key);
 }
-.pressable-sm:hover:not(:disabled) {
-  transform: translate(var(--byte-lift-sm-x), -1px);
-  box-shadow: var(--shadow-hard-s3);
-}
-.pressable-sm:active:not(:disabled) {
-  transform: translate(var(--byte-press-sm-x), 1px);
-  box-shadow: var(--shadow-hard-xs);
+.pressable-sm:hover:not(:disabled),
+.pressable-sm:active:not(:disabled),
+.pressable-sm[data-state="open"]:not(:disabled),
+.pressable-sm[aria-expanded="true"]:not(:disabled),
+.pressable-sm[aria-current="page"]:not(:disabled) {
+  transform: translate(var(--box-shadow-sm-x), var(--box-shadow-sm-y));
+  box-shadow: none;
   transition-duration: var(--dur-press);
 }
 .pressable-sm:disabled {
   box-shadow: var(--shadow-hard-xs);
 }
 .admin-sidebar-key {
+  border-radius: var(--radius-base);
   box-shadow: 2px 2px 0 0 var(--color-muted-on-dark);
   transition:
     transform var(--dur-key) var(--ease-key),
@@ -1545,7 +1934,7 @@ a:active > .hover-lift-lg {
     color var(--dur-key) var(--ease-key);
 }
 .admin-nav-link:hover:not([aria-disabled="true"]) {
-  box-shadow: 3px 3px 0 0 var(--color-muted-on-dark);
+  box-shadow: none;
 }
 .admin-list-pagination [data-slot="button"]:disabled {
   opacity: 1;
@@ -1557,15 +1946,12 @@ a:active > .hover-lift-lg {
 }
 .admin-shell .admin-nav-link[aria-current="page"],
 .admin-shell .admin-nav-link[aria-current="page"]:hover {
-  box-shadow: 1px 1px 0 0 var(--color-muted-on-dark);
+  box-shadow: none;
 }
-.admin-sidebar-key:hover {
-  transform: translate(var(--byte-lift-sm-x), -1px);
-  box-shadow: 3px 3px 0 0 var(--color-muted-on-dark);
-}
+.admin-sidebar-key:hover,
 .admin-sidebar-key:active {
-  transform: translate(var(--byte-press-sm-x), 1px);
-  box-shadow: 1px 1px 0 0 var(--color-muted-on-dark);
+  transform: translate(var(--box-shadow-sm-x), var(--box-shadow-sm-y));
+  box-shadow: none;
   transition-duration: var(--dur-press);
 }
 .admin-sidebar-key:focus-visible,
@@ -1629,6 +2015,17 @@ samp {
   font-variant-numeric: tabular-nums;
 }
 
+/* Badge overflow standard — prevent Persian ligature splits and tight vertical clipping inside borders. */
+[data-slot="badge"] {
+  min-width: 0;
+}
+:is(html[lang="fa"], [dir="rtl"]) [data-slot="badge"]:not([dir="ltr"]),
+[data-slot="badge"][dir="rtl"] {
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.5;
+}
+
 /* READING MEASURE — editorial columns cap line length (ch units ride
    the current font): lead 60ch, body 68ch (article + recipe screens). */
 .measure-lead {
@@ -1664,8 +2061,16 @@ samp {
      shadow still swaps state but the element never moves (R1/P4) */
   .pressable:hover:not(:disabled),
   .pressable:active:not(:disabled),
+  .pressable[data-state="open"]:not(:disabled),
+  .pressable[aria-expanded="true"]:not(:disabled),
+  .pressable[aria-current="page"]:not(:disabled),
+  .pressable-reverse:hover:not(:disabled),
+  .pressable-reverse:active:not(:disabled),
   .pressable-sm:hover:not(:disabled),
   .pressable-sm:active:not(:disabled),
+  .pressable-sm[data-state="open"]:not(:disabled),
+  .pressable-sm[aria-expanded="true"]:not(:disabled),
+  .pressable-sm[aria-current="page"]:not(:disabled),
   .admin-sidebar-key:hover,
   .admin-sidebar-key:active,
   .admin-mobile-key:hover,
@@ -1678,7 +2083,8 @@ samp {
   .hover-lift-lg:hover,
   .hover-lift-lg:active,
   .hover-lift-lg:has(a:active),
-  a:active > .hover-lift-lg {
+  a:active > .hover-lift-lg,
+  [data-slot="switch"]:active:not(:disabled) [data-slot="switch-thumb"] {
     transform: none;
   }
 }
@@ -1687,11 +2093,29 @@ samp {
 /* PRINT — variation pages print as clean paper recipes                */
 /* (chrome hidden, ink on white, shadows/hover gone)                   */
 /* ------------------------------------------------------------------ */
+.print-only {
+  display: none;
+}
+
 @media print {
+  @page {
+    margin: 12mm;
+  }
+
   header,
   footer,
   .no-print {
     display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-flow {
+    position: static !important;
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   html,
@@ -1789,7 +2213,7 @@ samp {
   margin-top: -6px;
   border: 2px solid var(--color-frame);
   background: var(--color-mustard);
-  box-shadow: 2px 2px 0 var(--color-frame);
+  box-shadow: var(--shadow-hard-sm);
 }
 .coffee-ratio-slider::-moz-range-thumb {
   width: 16px;
@@ -1797,7 +2221,7 @@ samp {
   border: 2px solid var(--color-frame);
   border-radius: 0;
   background: var(--color-mustard);
-  box-shadow: 2px 2px 0 var(--color-frame);
+  box-shadow: var(--shadow-hard-sm);
 }
 
 @media (min-width: 768px) {
@@ -1811,11 +2235,16 @@ p:empty {
   display: none;
 }
 
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* BYTE DROPDOWN SYSTEM — shared controls, native selects and popup panels. */
 .byte-dropdown-trigger,
 select {
   border: 2px solid var(--color-frame);
-  border-radius: 0;
+  border-radius: var(--radius-base);
   background-color: var(--color-surface);
   color: var(--color-ink);
   box-shadow: var(--shadow-hard-sm);
@@ -1837,21 +2266,8 @@ select:hover:not(:disabled),
   border-color: var(--color-frame);
   background-color: var(--color-mustard);
   color: var(--color-ink-on-accent);
-  box-shadow: var(--shadow-hard);
-}
-
-.byte-dropdown-trigger:hover:not(:disabled),
-select:hover:not(:disabled),
-[data-dropdown-root]:hover > .byte-dropdown-trigger,
-[data-dropdown-root]:focus-within > .byte-dropdown-trigger {
-  transform: translate(var(--byte-lift-x), -2px);
-}
-
-.byte-dropdown-trigger[data-state="open"],
-.byte-dropdown-trigger[aria-expanded="true"],
-.byte-dropdown-trigger[aria-current="page"] {
   box-shadow: none;
-  transform: translate(var(--byte-press-x), 2px);
+  transform: translate(var(--box-shadow-sm-x), var(--box-shadow-sm-y));
 }
 
 .byte-dropdown-trigger:focus-visible,
@@ -1883,10 +2299,10 @@ select[aria-invalid="true"]:focus-visible {
 
 .byte-dropdown-panel {
   border: 2px solid var(--color-frame);
-  border-radius: 0;
+  border-radius: var(--radius-base);
   background-color: var(--color-surface);
   color: var(--color-ink);
-  box-shadow: var(--shadow-hard-lg);
+  box-shadow: var(--shadow-hard);
 }
 
 .byte-dropdown-option {
@@ -1956,4 +2372,507 @@ select:disabled {
 @keyframes crumb-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) {
   svg, svg * { animation: none !important; transition: none !important; }
+  .byte-seasonal-particle { animation: none !important; }
 }
+
+/* ------------------------------------------------------------------ */
+/* SEASONAL OUTFIT THEMES — 1-click holiday/seasonal skin for BYTE    */
+/* ------------------------------------------------------------------ */
+@keyframes byte-seasonal-fall-a {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(-8deg) scale(0.92);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(26px, 50vh, 0) rotate(14deg) scale(1.04);
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-18px, 112vh, 0) rotate(-14deg) scale(0.95);
+    opacity: 0;
+  }
+}
+
+@keyframes byte-seasonal-fall-b {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(10deg) scale(0.94);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(-26px, 50vh, 0) rotate(-14deg) scale(1.05);
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(18px, 112vh, 0) rotate(18deg) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.byte-seasonal-particle {
+  animation-name: byte-seasonal-fall-a;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  filter: drop-shadow(0 2px 3px rgba(33, 26, 18, 0.18));
+  will-change: transform, opacity;
+}
+
+.byte-seasonal-particle[data-sway="b"] {
+  animation-name: byte-seasonal-fall-b;
+}
+
+/* Seasonal mouse loading cursor badge & theme micro-animations */
+.byte-page-loading-cursor[data-seasonal] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border-radius: 9999px;
+  background: var(--color-cream);
+  box-shadow: var(--shadow-hard);
+}
+
+@keyframes byte-cursor-heartbeat {
+  0%, 100% { transform: scale(1); }
+  22% { transform: scale(1.24); }
+  42% { transform: scale(0.95); }
+  62% { transform: scale(1.16); }
+}
+
+@keyframes byte-cursor-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes byte-cursor-bloom {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(18deg) scale(1.12); }
+}
+
+@keyframes byte-cursor-pulse {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.15) translateY(-1px); }
+}
+
+@keyframes byte-cursor-sway {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+
+.byte-page-loading-cursor[data-seasonal="valentine"] .byte-seasonal-cursor-svg {
+  animation: byte-cursor-heartbeat 850ms ease-in-out infinite;
+}
+.byte-page-loading-cursor[data-seasonal="christmas"] .byte-seasonal-cursor-svg {
+  animation: byte-cursor-spin 2.4s linear infinite;
+}
+.byte-page-loading-cursor[data-seasonal="nowruz"] .byte-seasonal-cursor-svg {
+  animation: byte-cursor-bloom 1.2s ease-in-out infinite;
+}
+.byte-page-loading-cursor[data-seasonal="yalda"] .byte-seasonal-cursor-svg {
+  animation: byte-cursor-pulse 950ms ease-in-out infinite;
+}
+.byte-page-loading-cursor[data-seasonal="ramadan"] .byte-seasonal-cursor-svg {
+  animation: byte-cursor-sway 1.4s ease-in-out infinite;
+}
+
+/* Festive shell accents: selection tint, soft corner glow & header hairline */
+.public-shell[data-seasonal] ::selection {
+  background-color: var(--seasonal-banner-bg, var(--color-mustard));
+  color: var(--seasonal-banner-fg, var(--color-ink-on-accent));
+}
+
+.public-shell[data-seasonal] header {
+  box-shadow: 0 3px 0 0 var(--color-mustard);
+}
+
+.public-shell[data-seasonal="nowruz"] {
+  --color-cream: #f3f8f4;
+  --color-brand: #14805e;
+  --color-brand-deep: #0f6248;
+  --color-mustard: #f2b72e;
+  --seasonal-banner-bg: #14805e;
+  --seasonal-banner-fg: #f8fcf9;
+  --seasonal-stripe: repeating-linear-gradient(135deg, #14805e 0 14px, #f2b72e 14px 28px, #f9a8c9 28px 42px);
+  background-image:
+    radial-gradient(620px 260px at 8% 0%, rgba(20, 128, 94, 0.08), transparent 70%),
+    radial-gradient(520px 240px at 92% 0%, rgba(242, 183, 46, 0.1), transparent 70%);
+}
+
+.public-shell[data-seasonal="yalda"] {
+  --color-cream: #fbf2ef;
+  --color-brand: #b8293d;
+  --color-brand-deep: #8f1d2e;
+  --color-mustard: #f0a92d;
+  --seasonal-banner-bg: #8f1d2e;
+  --seasonal-banner-fg: #fff7f4;
+  --seasonal-stripe: repeating-linear-gradient(135deg, #b8293d 0 14px, #1b6b46 14px 28px, #f0a92d 28px 42px);
+  background-image:
+    radial-gradient(620px 260px at 8% 0%, rgba(184, 41, 61, 0.09), transparent 70%),
+    radial-gradient(520px 240px at 92% 0%, rgba(240, 169, 45, 0.11), transparent 70%);
+}
+
+.public-shell[data-seasonal="valentine"] {
+  --color-cream: #fdf2f5;
+  --color-brand: #c92a54;
+  --color-brand-deep: #9c1d3f;
+  --color-mustard: #e87ea1;
+  --seasonal-banner-bg: #c92a54;
+  --seasonal-banner-fg: #fff6f8;
+  --seasonal-stripe: repeating-linear-gradient(135deg, #c92a54 0 14px, #f47299 14px 28px, #fff0f4 28px 42px);
+  background-image:
+    radial-gradient(620px 260px at 8% 0%, rgba(201, 42, 84, 0.09), transparent 70%),
+    radial-gradient(520px 240px at 92% 0%, rgba(244, 114, 153, 0.12), transparent 70%);
+}
+
+.public-shell[data-seasonal="christmas"] {
+  --color-cream: #f4f7f3;
+  --color-brand: #1b6b46;
+  --color-brand-deep: #134d32;
+  --color-mustard: #c6372c;
+  --seasonal-banner-bg: #1b6b46;
+  --seasonal-banner-fg: #f7faf6;
+  --seasonal-stripe: repeating-linear-gradient(135deg, #c6372c 0 14px, #f8faf7 14px 28px, #1b6b46 28px 42px);
+  background-image:
+    radial-gradient(620px 260px at 8% 0%, rgba(27, 107, 70, 0.09), transparent 70%),
+    radial-gradient(520px 240px at 92% 0%, rgba(198, 55, 44, 0.08), transparent 70%);
+}
+
+.public-shell[data-seasonal="ramadan"] {
+  --color-cream: #f5f4ee;
+  --color-brand: #1f5c7a;
+  --color-brand-deep: #154258;
+  --color-mustard: #dfa62a;
+  --seasonal-banner-bg: #154258;
+  --seasonal-banner-fg: #fcfaf2;
+  --seasonal-stripe: repeating-linear-gradient(135deg, #154258 0 14px, #dfa62a 14px 28px, #2d718f 28px 42px);
+  background-image:
+    radial-gradient(620px 260px at 8% 0%, rgba(31, 92, 122, 0.09), transparent 70%),
+    radial-gradient(520px 240px at 92% 0%, rgba(223, 166, 42, 0.11), transparent 70%);
+}
+
+[data-theme="dark"] .public-shell[data-seasonal] {
+  --color-cream: #1d1915;
+}
+
+[data-theme="dark"] .public-shell[data-seasonal="nowruz"] {
+  --color-brand: #2fb888;
+  --color-brand-deep: #249b71;
+  --seasonal-banner-bg: #135e45;
+  --seasonal-banner-fg: #effaf4;
+}
+
+[data-theme="dark"] .public-shell[data-seasonal="yalda"] {
+  --color-brand: #e14d62;
+  --color-brand-deep: #c4374b;
+  --seasonal-banner-bg: #6b1523;
+  --seasonal-banner-fg: #fff1f3;
+}
+
+[data-theme="dark"] .public-shell[data-seasonal="valentine"] {
+  --color-brand: #e9537b;
+  --color-brand-deep: #c9375e;
+  --seasonal-banner-bg: #7a1935;
+  --seasonal-banner-fg: #fff0f4;
+}
+
+[data-theme="dark"] .public-shell[data-seasonal="christmas"] {
+  --color-brand: #329d6a;
+  --color-brand-deep: #267c53;
+  --seasonal-banner-bg: #144d33;
+  --seasonal-banner-fg: #f1faf4;
+}
+
+[data-theme="dark"] .public-shell[data-seasonal="ramadan"] {
+  --color-brand: #4897be;
+  --color-brand-deep: #34779a;
+  --seasonal-banner-bg: #13394d;
+  --seasonal-banner-fg: #f5f9fc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .byte-seasonal-particle,
+  .byte-seasonal-cursor-svg {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* COOK MODE PIXEL ACTION SPRITES — retro stepped pixel diorama cues  */
+/* ------------------------------------------------------------------ */
+:root {
+  --px-outline: #211a12;
+  --px-wall: #f4efe3;
+  --px-wall-tile: #e6dcc8;
+  --px-counter-top: #d9ccb4;
+  --px-counter: #c7b497;
+  --px-metal: #9ca3af;
+  --px-metal-hi: #e5e7eb;
+  --px-metal-lo: #4b5563;
+  --px-ceramic: #fffdf6;
+  --px-ceramic-lo: #ddd4c3;
+  --px-wood: #a16236;
+  --px-wood-hi: #c98650;
+  --px-wood-lo: #6b3f20;
+  --px-flame-1: #e8432d;
+  --px-flame-2: #f59e0b;
+  --px-flame-3: #fde047;
+  --px-brand: #d94a34;
+  --px-brand-lo: #992a1a;
+  --px-dough: #f4d28b;
+  --px-dough-hi: #fff3c4;
+  --px-dough-lo: #c99a4d;
+  --px-coffee: #5c341d;
+  --px-coffee-hi: #9c5b34;
+  --px-water: #38bdf8;
+  --px-water-hi: #bae6fd;
+  --px-herb: #257a4c;
+  --px-herb-hi: #6ee7b7;
+  --px-steam: #ffffff;
+}
+
+[data-theme="dark"] {
+  --px-outline: #120d08;
+  --px-wall: #241d15;
+  --px-wall-tile: #2f261c;
+  --px-counter-top: #443728;
+  --px-counter: #32281d;
+  --px-metal: #94a3b8;
+  --px-metal-hi: #e2e8f0;
+  --px-metal-lo: #475569;
+  --px-ceramic: #efe7d6;
+  --px-ceramic-lo: #b8aa93;
+  --px-steam: #f1f5f9;
+}
+
+.cook-pixel-stage svg {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.cook-pixel-stage[data-paused="true"] svg,
+.cook-pixel-stage[data-paused="true"] svg * {
+  animation-play-state: paused !important;
+}
+
+.cook-ing-icon {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.cook-pixel-stage[data-heat="low"] .px-anim-flame-a {
+  animation-duration: 1.7s;
+  opacity: 0.78;
+}
+.cook-pixel-stage[data-heat="low"] .px-anim-flame-b {
+  animation-duration: 2s;
+  opacity: 0.72;
+}
+.cook-pixel-stage[data-heat="high"] .px-anim-flame-a {
+  animation-duration: 0.78s;
+  filter: drop-shadow(0 -1px 2px rgba(232, 67, 45, 0.45));
+}
+.cook-pixel-stage[data-heat="high"] .px-anim-flame-b {
+  animation-duration: 0.92s;
+  filter: drop-shadow(0 -1px 2px rgba(245, 158, 11, 0.4));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .group:hover .cook-ing-icon {
+    transform: translateY(-1px) scale(1.06);
+    transition: transform 160ms ease-out;
+  }
+}
+
+@keyframes px-chop {
+  0%, 100% { transform: translate(0, -1px) rotate(8deg); }
+  28% { transform: translate(0, -3px) rotate(13deg); }
+  46% { transform: translate(0, 2px) rotate(-2deg); }
+  62% { transform: translate(0, 1.5px) rotate(-1deg); }
+  82% { transform: translate(0, -1.5px) rotate(6deg); }
+}
+@keyframes px-pop {
+  0%, 44%, 100% { transform: translate(0, 0); }
+  56% { transform: translate(0.8px, -1.8px); }
+  74% { transform: translate(1.2px, -0.4px); }
+}
+@keyframes px-whisk {
+  0%, 100% { transform: translate(-1.5px, 0) rotate(-6deg); }
+  50% { transform: translate(1.5px, 0) rotate(6deg); }
+}
+@keyframes px-stir {
+  0%, 100% { transform: translate(-2px, 0) rotate(-5deg); }
+  50% { transform: translate(2px, -0.5px) rotate(5deg); }
+}
+@keyframes px-ripple {
+  0%, 100% { transform: translateX(-0.8px); opacity: 0.92; }
+  50% { transform: translateX(1.2px); opacity: 0.65; }
+}
+@keyframes px-knead {
+  0%, 100% { transform: scale(1, 1); }
+  25% { transform: scale(0.96, 1.04); }
+  55% { transform: scale(1.12, 0.85); }
+  78% { transform: scale(1.03, 0.96); }
+}
+@keyframes px-puff-l {
+  0%, 48% { opacity: 0; transform: translate(0, 0); }
+  65% { opacity: 0.85; transform: translate(-1.5px, -1px); }
+  100% { opacity: 0; transform: translate(-3px, -2.5px); }
+}
+@keyframes px-puff-r {
+  0%, 48% { opacity: 0; transform: translate(0, 0); }
+  65% { opacity: 0.85; transform: translate(1.5px, -1px); }
+  100% { opacity: 0; transform: translate(3px, -2.5px); }
+}
+@keyframes px-roll {
+  0%, 100% { transform: translateX(-2.2px); }
+  50% { transform: translateX(2.2px); }
+}
+@keyframes px-rise {
+  0%, 100% { transform: scaleY(0.92); }
+  50% { transform: scaleY(1.08); }
+}
+@keyframes px-oven-glow {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+@keyframes px-heat-bar {
+  0%, 100% { transform: translateY(0.8px); }
+  50% { transform: translateY(-0.8px); }
+}
+@keyframes px-flame-a {
+  0%, 100% { transform: scaleY(0.88); }
+  50% { transform: scaleY(1.08); }
+}
+@keyframes px-flame-b {
+  0%, 100% { transform: scaleY(1.06); }
+  50% { transform: scaleY(0.84); }
+}
+@keyframes px-lid-simmer {
+  0%, 58%, 100% { transform: translateY(0) rotate(0deg); }
+  68% { transform: translateY(-0.9px) rotate(-2deg); }
+  78% { transform: translateY(-0.3px) rotate(1.2deg); }
+  88% { transform: translateY(-0.6px) rotate(-0.8deg); }
+}
+@keyframes px-blender-hum {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(0.3px, -0.25px); }
+  75% { transform: translate(-0.3px, 0); }
+}
+@keyframes px-rattle {
+  0%, 60%, 100% { transform: translateY(0); }
+  75% { transform: translateY(-0.8px); }
+}
+@keyframes px-bubble-1 {
+  0% { opacity: 0; transform: translateY(1px); }
+  35% { opacity: 0.9; transform: translateY(-0.5px); }
+  100% { opacity: 0; transform: translateY(-2.8px); }
+}
+@keyframes px-bubble-2 {
+  0%, 20% { opacity: 0; transform: translateY(1px); }
+  55% { opacity: 0.85; transform: translateY(-1px); }
+  100% { opacity: 0; transform: translateY(-3.2px); }
+}
+@keyframes px-steam {
+  0% { opacity: 0; transform: translate(0, 1.5px); }
+  35% { opacity: 0.82; transform: translate(-0.6px, 0); }
+  75% { opacity: 0.48; transform: translate(0.7px, -1.8px); }
+  100% { opacity: 0; transform: translate(0.2px, -3.2px); }
+}
+@keyframes px-sizzle-a {
+  0%, 62%, 100% { transform: translateY(0); }
+  78% { transform: translateY(-1.2px); }
+}
+@keyframes px-sizzle-b {
+  0%, 28%, 85%, 100% { transform: translateY(0); }
+  52% { transform: translateY(-1px); }
+}
+@keyframes px-shake-soft {
+  0%, 100% { transform: rotate(-6deg); }
+  45% { transform: rotate(8deg) translateY(0.8px); }
+  70% { transform: rotate(5deg); }
+}
+@keyframes px-drop {
+  0% { opacity: 0; transform: translateY(-1.5px); }
+  25% { opacity: 0.95; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(3.2px); }
+}
+@keyframes px-led {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+@keyframes px-pour-flow {
+  0% { opacity: 0.95; transform: translateY(0); }
+  50% { opacity: 0.72; transform: translateY(0.8px); }
+  100% { opacity: 0.95; transform: translateY(1.4px); }
+}
+@keyframes px-bloom {
+  0%, 100% { transform: scale(1, 0.94); }
+  50% { transform: scale(1.06, 1.12); }
+}
+@keyframes px-shake {
+  0%, 100% { transform: rotate(-7deg) translate(0, 0); }
+  50% { transform: rotate(7deg) translate(0, -1.2px); }
+}
+@keyframes px-vortex {
+  0%, 100% { transform: translateX(-0.6px); }
+  50% { transform: translateX(0.6px); }
+}
+@keyframes px-chill-bob-a {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-0.9px); }
+}
+@keyframes px-chill-bob-b {
+  0%, 100% { transform: translateY(-0.6px); }
+  50% { transform: translateY(0.4px); }
+}
+@keyframes px-sparkle {
+  0%, 100% { opacity: 0.3; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+.px-anim-chop { animation: px-chop 1.25s ease-in-out infinite; }
+.px-anim-pop { animation: px-pop 1.25s ease-out infinite; }
+.px-anim-whisk { animation: px-whisk 0.95s ease-in-out infinite; }
+.px-anim-stir { animation: px-stir 1.5s ease-in-out infinite; }
+.px-anim-ripple { animation: px-ripple 1.5s ease-in-out infinite; }
+.px-anim-knead { animation: px-knead 1.8s ease-in-out infinite; }
+.px-anim-puff-l { animation: px-puff-l 1.8s ease-out infinite; }
+.px-anim-puff-r { animation: px-puff-r 1.8s ease-out infinite; }
+.px-anim-roll { animation: px-roll 2s ease-in-out infinite; }
+.px-anim-rise { animation: px-rise 3.2s ease-in-out infinite; }
+.px-anim-oven-glow { animation: px-oven-glow 2.6s ease-in-out infinite; }
+.px-anim-heat-bar { animation: px-heat-bar 2.4s ease-in-out infinite; }
+.px-anim-flame-a { animation: px-flame-a 1.1s ease-in-out infinite; }
+.px-anim-flame-b { animation: px-flame-b 1.35s ease-in-out infinite; }
+.px-anim-lid-simmer { animation: px-lid-simmer 2.2s ease-in-out infinite; }
+.px-anim-blender-hum { animation: px-blender-hum 0.38s linear infinite; }
+.px-anim-rattle { animation: px-rattle 1.9s ease-in-out infinite; }
+.px-anim-bubble-1 { animation: px-bubble-1 1.7s ease-out infinite; }
+.px-anim-bubble-2 { animation: px-bubble-2 2.05s ease-out infinite; }
+.px-anim-steam-1 { animation: px-steam 2.6s ease-out infinite; }
+.px-anim-steam-2 { animation: px-steam 2.6s ease-out 0.85s infinite; }
+.px-anim-steam-3 { animation: px-steam 2.6s ease-out 1.7s infinite; }
+.px-anim-sizzle-a { animation: px-sizzle-a 1.35s ease-in-out infinite; }
+.px-anim-sizzle-b { animation: px-sizzle-b 1.55s ease-in-out infinite; }
+.px-anim-shake-soft { animation: px-shake-soft 1.4s ease-in-out infinite; }
+.px-anim-drop-1 { animation: px-drop 1.35s cubic-bezier(0.4, 0, 0.9, 0.6) infinite; }
+.px-anim-drop-2 { animation: px-drop 1.35s cubic-bezier(0.4, 0, 0.9, 0.6) 0.42s infinite; }
+.px-anim-drop-3 { animation: px-drop 1.35s cubic-bezier(0.4, 0, 0.9, 0.6) 0.84s infinite; }
+.px-anim-led { animation: px-led 1.5s ease-in-out infinite; }
+.px-anim-pour-flow { animation: px-pour-flow 0.95s linear infinite; }
+.px-anim-bloom { animation: px-bloom 2.6s ease-in-out infinite; }
+.px-anim-shake { animation: px-shake 1.05s ease-in-out infinite; }
+.px-anim-vortex { animation: px-vortex 0.55s ease-in-out infinite; }
+.px-anim-chill-bob-a { animation: px-chill-bob-a 2.4s ease-in-out infinite; }
+.px-anim-chill-bob-b { animation: px-chill-bob-b 2.8s ease-in-out infinite; }
+.px-anim-sparkle-1 { animation: px-sparkle 2s ease-in-out infinite; }
+.px-anim-sparkle-2 { animation: px-sparkle 2s ease-in-out 1s infinite; }

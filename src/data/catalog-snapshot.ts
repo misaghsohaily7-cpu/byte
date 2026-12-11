@@ -73,7 +73,14 @@ export function catalogSnapshot(content: ContentSnapshot): ContentSnapshot {
     ...content,
     recipes: content.recipes.map(catalogRecipe),
     articles: content.articles.map(article => {
-      const { takeaways: _takeaways, ...catalogArticle } = article;
+      const {
+        takeaways: _takeaways,
+        meta_title_fa: _metaTitleFa,
+        meta_title_en: _metaTitleEn,
+        meta_description_fa: _metaDescriptionFa,
+        meta_description_en: _metaDescriptionEn,
+        ...catalogArticle
+      } = article;
       return { ...catalogArticle, body_fa: [], body_en: [] };
     }),
     products: content.products.map(product => {
@@ -81,6 +88,10 @@ export function catalogSnapshot(content: ContentSnapshot): ContentSnapshot {
         images: _images,
         why_chose_fa: _whyChoseFa,
         why_chose_en: _whyChoseEn,
+        meta_title_fa: _metaTitleFa,
+        meta_title_en: _metaTitleEn,
+        meta_description_fa: _metaDescriptionFa,
+        meta_description_en: _metaDescriptionEn,
         ...catalogProduct
       } = product;
       return catalogProduct;

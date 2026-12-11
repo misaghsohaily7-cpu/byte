@@ -7,12 +7,14 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { normalizeFa, UI, useContent } from "@/data/client";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
 import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
 import { TagChip } from "@/components/retro/tag-chip";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Surface } from "@/components/ui/surface";
 
 export function TagsIndexScreen() {
@@ -73,41 +75,37 @@ export function TagsIndexScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs items={[{ label: t(header, "tags") }]} />
-
-      <header className="border-b-2 border-ink bg-cream px-4 py-10 sm:px-6">
-        <div className="mx-auto max-w-6xl">
-          <p dir="ltr" className="font-pixel text-[9px] tracking-widest text-ink-soft">{ui.kicker}</p>
-          <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">{t(header, "tags")}</h1>
-          <p className="mt-3 max-w-[52ch] font-mono text-xs leading-6 text-ink-soft">
-            {isFa ? "هر برچسب یک پرونده است — یکی را باز کن." : "EVERY TAG IS A FILE — OPEN ONE."}
-          </p>
-          <p className="mt-4 inline-block border border-ink bg-surface px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-            {tags.length.toLocaleString(isFa ? "fa-IR" : "en-US")} {isFa ? "برچسب ثبت‌شده" : "TAGS ON FILE"}
-          </p>
-        </div>
-      </header>
+      <PageHero
+        breadcrumbs={[{ label: t(header, "tags") }]}
+        kicker={ui.kicker}
+        title={t(header, "tags")}
+        description={isFa ? "هر برچسب یک پرونده است — یکی را باز کن." : "EVERY TAG IS A FILE — OPEN ONE."}
+      >
+        <Badge variant="outline" className="mt-4 text-[10px]">
+          {tags.length.toLocaleString(isFa ? "fa-IR" : "en-US")} {isFa ? "برچسب ثبت‌شده" : "TAGS ON FILE"}
+        </Badge>
+      </PageHero>
 
       <section id="catalog-results" aria-label={t(header, "tags")} className="mx-auto w-full max-w-6xl flex-1 scroll-mt-24 px-4 py-6 sm:px-6 md:py-8">
         <form role="search" onSubmit={submitSearch} className="flex min-w-0 flex-col gap-2 sm:flex-row">
           <label htmlFor="tag-registry-search" className="sr-only">{t(ui, "search_label")}</label>
-          <input
+          <Input
             id="tag-registry-search"
             type="search"
             value={draft}
             onChange={(event) => setDraftState({ source: queryParam, value: event.target.value })}
             placeholder={t(ui, "search_placeholder")}
             autoComplete="off"
-            className="h-12 min-w-0 flex-1 border-2 border-ink bg-surface px-3 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="h-12 min-w-0 flex-1 px-3"
           />
           <div className="flex gap-2">
-            <RetroButton type="submit" tone="primary" className="min-h-12 flex-1 gap-2 px-4 sm:flex-none">
+            <Button type="submit" className="min-h-12 flex-1 gap-2 px-4 sm:flex-none">
               <Search className="size-4" aria-hidden />{t(ui, "search_label")}
-            </RetroButton>
+            </Button>
             {queryParam && (
-              <RetroButton type="button" tone="secondary" aria-label={t(ui, "clear_search")} onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="min-h-12 min-w-12 px-3">
+              <Button type="button" variant="outline" aria-label={t(ui, "clear_search")} onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="min-h-12 min-w-12 px-3">
                 <X className="size-4" aria-hidden />
-              </RetroButton>
+              </Button>
             )}
           </div>
         </form>
@@ -115,9 +113,9 @@ export function TagsIndexScreen() {
         {queryParam && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? "جست‌وجوی فعال" : "ACTIVE SEARCH"}</span>
-            <button type="button" onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="inline-flex min-h-9 max-w-full items-center gap-2 border-2 border-brand-deep bg-brand/10 px-2 text-xs font-bold text-ink hover:bg-brand/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <Button type="button" variant="outline" size="xs" onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="max-w-full border-brand-deep bg-brand/10 text-xs font-bold hover:bg-brand/20">
               <span className="max-w-[55vw] truncate" dir="auto">{queryParam}</span><X className="size-3.5 shrink-0" aria-hidden />
-            </button>
+            </Button>
           </div>
         )}
 
@@ -128,9 +126,9 @@ export function TagsIndexScreen() {
               {pagination.items.map((tag) => (
                 <li key={tag.slug} className="flex min-w-0 items-center gap-1.5">
                   <TagChip slug={tag.slug} className="!text-xs" />
-                  <span dir="ltr" className="shrink-0 border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold leading-5 text-ink-soft">
+                  <Badge variant="outline" size="xs" dir="ltr" className="shrink-0 font-bold text-ink-soft">
                     ×{String(usageCounts.get(tag.slug) ?? 0).padStart(2, "0")}
-                  </span>
+                  </Badge>
                 </li>
               ))}
             </ul>
@@ -143,13 +141,13 @@ export function TagsIndexScreen() {
               {tags.length === 0 && !queryParam ? t(ui, "empty") : t(ui, "empty_search")}
             </h2>
             {queryParam ? (
-              <RetroButton tone="primary" onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="mt-5 gap-2">
+              <Button type="button" onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="mt-5 gap-2">
                 <X className="size-4" aria-hidden />{t(ui, "clear_search")}
-              </RetroButton>
+              </Button>
             ) : (
-              <RetroButton asChild tone="secondary" className="mt-5">
+              <Button asChild variant="outline" className="mt-5">
                 <Link href="/search">{isFa ? "رفتن به جست‌وجوی بایت" : "Search BYTE"}</Link>
-              </RetroButton>
+              </Button>
             )}
           </Surface>
         )}

@@ -34,18 +34,15 @@ export function RecipeJump({ slug, href, titleFa, titleEn, image, note, classNam
       href={href ?? `/recipes/${slug}`}
       aria-label={isFa ? `رفتن به دستور ${titleFa}` : `Open recipe: ${titleEn}`}
       className={cn(
-        "no-print group flex w-full items-center gap-3 border-2 border-ink bg-mustard px-4 py-3 text-ink-on-accent shadow-hard",
-        /* D1 — full card PHYSICS (rest 4 · hover −2,−2,6 · press 2,2,2,
-           edge pinned) via the shared .hover-lift, token durations;
-           focus = the unified brand ring. Text on mustard stays ink. */
+        "no-print group flex w-full items-center gap-3 rounded-base border-2 border-border bg-mustard px-4 py-3 text-ink-on-accent shadow-shadow",
         "hover-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-cream",
         className,
       )}
     >
       {image ? (
-        <img src={image} alt="" className="h-12 w-12 shrink-0 border-2 border-ink object-cover" />
+        <img src={image} alt="" width={48} height={48} loading="lazy" decoding="async" className="h-12 w-12 shrink-0 rounded-base border-2 border-border object-cover" />
       ) : (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-ink bg-cream">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-base border-2 border-border bg-cream">
           <ChefHat className="h-6 w-6" aria-hidden />
         </span>
       )}

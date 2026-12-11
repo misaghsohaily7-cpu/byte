@@ -1,11 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => {
-  const state: { payment: Record<string, any> | null; subscriptions: Record<string, any>[]; planLevels: Record<string, string>; events: Record<string, any>[] } = {
+  const state: {
+    payment: Record<string, any> | null;
+    subscriptions: Record<string, any>[];
+    planLevels: Record<string, string>;
+    events: Record<string, any>[];
+    reservation: Record<string, any> | null;
+    shopOrder: Record<string, any> | null;
+    products: Record<string, { id: string; stockQuantity: number | null; reservedQuantity: number; inStock: boolean }>;
+    variants: Record<string, { id: string; stockQuantity: number | null; reservedQuantity: number }>;
+    fulfillments: Array<{ id: string; orderId: string; status: string }>;
+  } = {
     payment: null,
     subscriptions: [],
     planLevels: {},
     events: [],
+    reservation: null,
+    shopOrder: null,
+    products: {},
+    variants: {},
+    fulfillments: [],
   };
   const tx = {
     payment: {
@@ -22,6 +37,89 @@ const h = vi.hoisted(() => {
       }),
     },
     $queryRaw: vi.fn(async () => []),
+    shopInventoryReservation: {
+      findFirst: vi.fn(async () => state.reservation),
+      updateMany: vi.fn(async () => ({ count: state.reservation ? 1 : 0 })),
+    },
+    shopOrder: {
+      findUnique: vi.fn(async () => {
+        if (!state.shopOrder) return null;
+        return {
+          ...state.shopOrder,
+          items: (state.shopOrder.items as Array<Record<string, any>>).map((item) => ({
+            ...item,
+            product: item.productId ? state.products[item.productId] ?? null : null,
+            variant: item.variantId ? state.variants[item.variantId] ?? null : null,
+          })),
+        };
+      }),
+      update: vi.fn(async ({ data }: { where: { id: string }; data: Record<string, unknown> }) => {
+        if (state.shopOrder) Object.assign(state.shopOrder, data);
+        return state.shopOrder;
+      }),
+    },
+    shopOrderItem: {
+      findMany: vi.fn(async () =>
+        (state.shopOrder?.items as Array<{ productId: string | null }> | undefined)?.filter((i) => i.productId != null) ?? [],
+      ),
+    },
+    shopCartItem: {
+      deleteMany: vi.fn(async () => ({ count: 1 })),
+    },
+    shopPartnerFulfillment: {
+      updateMany: vi.fn(async ({ where, data }: { where: { orderId: string; status: string }; data: { status: string } }) => {
+        let count = 0;
+        for (const f of state.fulfillments) {
+          if (f.orderId === where.orderId && f.status === where.status) {
+            f.status = data.status;
+            count += 1;
+          }
+        }
+        return { count };
+      }),
+    },
+    product: {
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        where.id.in.map((id) => state.products[id]).filter(Boolean),
+      ),
+      updateMany: vi.fn(async ({ where, data }: { where: Record<string, any>; data: Record<string, any> }) => {
+        const row = state.products[where.id];
+        if (!row) return { count: 0 };
+        if (where.stockQuantity?.gte !== undefined && (row.stockQuantity == null || row.stockQuantity < where.stockQuantity.gte)) {
+          return { count: 0 };
+        }
+        if (where.stockQuantity?.lte !== undefined && (row.stockQuantity == null || row.stockQuantity > where.stockQuantity.lte)) {
+          return { count: 0 };
+        }
+        if (where.reservedQuantity?.gte !== undefined && row.reservedQuantity < where.reservedQuantity.gte) {
+          return { count: 0 };
+        }
+        if (data.stockQuantity?.decrement && row.stockQuantity != null) row.stockQuantity -= data.stockQuantity.decrement;
+        if (data.stockQuantity?.increment && row.stockQuantity != null) row.stockQuantity += data.stockQuantity.increment;
+        if (data.reservedQuantity?.decrement) row.reservedQuantity -= data.reservedQuantity.decrement;
+        if (data.inStock !== undefined) row.inStock = data.inStock;
+        return { count: 1 };
+      }),
+    },
+    productVariant: {
+      findMany: vi.fn(async ({ where }: { where: { id: { in: string[] } } }) =>
+        where.id.in.map((id) => state.variants[id]).filter(Boolean),
+      ),
+      updateMany: vi.fn(async ({ where, data }: { where: Record<string, any>; data: Record<string, any> }) => {
+        const row = state.variants[where.id];
+        if (!row) return { count: 0 };
+        if (where.stockQuantity?.gte !== undefined && (row.stockQuantity == null || row.stockQuantity < where.stockQuantity.gte)) {
+          return { count: 0 };
+        }
+        if (where.reservedQuantity?.gte !== undefined && row.reservedQuantity < where.reservedQuantity.gte) {
+          return { count: 0 };
+        }
+        if (data.stockQuantity?.decrement && row.stockQuantity != null) row.stockQuantity -= data.stockQuantity.decrement;
+        if (data.stockQuantity?.increment && row.stockQuantity != null) row.stockQuantity += data.stockQuantity.increment;
+        if (data.reservedQuantity?.decrement) row.reservedQuantity -= data.reservedQuantity.decrement;
+        return { count: 1 };
+      }),
+    },
     subscription: {
       findFirst: vi.fn(async ({ where }: { where: { userId: string; status: string } }) => {
         const rows = state.subscriptions.filter((row) => row.userId === where.userId && row.status === where.status);
@@ -56,12 +154,16 @@ const h = vi.hoisted(() => {
     $transaction: vi.fn(async (callback: (value: typeof tx) => Promise<unknown>, _options?: unknown) => callback(tx)),
     payment: { findUnique: vi.fn(async () => state.payment) },
   };
-  return { state, tx, db };
+  const notifyOrderPaidSms = vi.fn(async () => ({ ok: true as const, mode: "dev_simulated", phone: "+989123456789" }));
+  return { state, tx, db, notifyOrderPaidSms };
 });
 
 vi.mock("@/lib/db", () => ({ db: h.db }));
+vi.mock("@/lib/sms/transactional", () => ({
+  notifyOrderPaidSms: h.notifyOrderPaidSms,
+}));
 
-import { settlePaymentFromPending } from "./payments";
+import { newOrderRef, settlePaymentFromPending } from "./payments";
 
 function payment(status = "pending", accessLevel = "club") {
   return {
@@ -105,6 +207,11 @@ describe("settlePaymentFromPending", () => {
     h.state.subscriptions = [];
     h.state.planLevels = { "club-monthly": "club", "pro-monthly": "pro" };
     h.state.events = [];
+    h.state.reservation = null;
+    h.state.shopOrder = null;
+    h.state.products = {};
+    h.state.variants = {};
+    h.state.fulfillments = [];
   });
 
   it("activates a successful purchase after locking the user in a read-committed transaction", async () => {
@@ -114,7 +221,11 @@ describe("settlePaymentFromPending", () => {
     expect(h.state.subscriptions[0].status).toBe("active");
     expect((h.state.subscriptions[0].expiresAt as Date).getTime() - (h.state.subscriptions[0].startedAt as Date).getTime()).toBe(30 * 86_400_000);
     expect(h.state.payment?.subscriptionId).toBe("subscription-1");
-    expect(h.db.$transaction.mock.calls[0]?.[1]).toMatchObject({ isolationLevel: "ReadCommitted" });
+    expect(h.db.$transaction.mock.calls[0]?.[1]).toMatchObject({
+      isolationLevel: "ReadCommitted",
+      timeout: 15_000,
+      maxWait: 10_000,
+    });
     expect(h.tx.$queryRaw).toHaveBeenCalledTimes(1);
     expect(h.tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
       h.tx.subscription.findFirst.mock.invocationCallOrder[0],
@@ -200,5 +311,161 @@ describe("settlePaymentFromPending", () => {
     expect(h.state.subscriptions[0].expiresAt).toBeNull();
     expect(h.state.subscriptions[1].status).toBe("active");
     expect(h.state.subscriptions[1].planId).toBe("pro-monthly");
+  });
+
+  it("atomically decrements stock and confirms a late shop payment after reservation expiry when stock is available", async () => {
+    h.state.payment = {
+      ...payment("pending"),
+      orderRef: "BYTE-SHOP-LATE-OK",
+      planId: null,
+      periodDays: null,
+      shopOrderId: "shop-order-1",
+    };
+    h.state.products = {
+      "prod-1": { id: "prod-1", stockQuantity: 2, reservedQuantity: 0, inStock: true },
+      "prod-2": { id: "prod-2", stockQuantity: 10, reservedQuantity: 0, inStock: true },
+    };
+    h.state.variants = {
+      "var-1": { id: "var-1", stockQuantity: 4, reservedQuantity: 1 },
+    };
+    h.state.shopOrder = {
+      id: "shop-order-1",
+      orderRef: "BYTE-SHOP-1",
+      recipientPhone: "09123456789",
+      totalAmountToman: BigInt(450_000),
+      status: "AWAITING_PAYMENT",
+      paymentStatus: "PENDING",
+      deliveryNote: "زنگ طبقه دوم",
+      items: [
+        { productId: "prod-1", variantId: null, quantity: 2 },
+        { productId: "prod-2", variantId: "var-1", quantity: 3 },
+      ],
+    };
+    h.state.fulfillments = [{ id: "ful-1", orderId: "shop-order-1", status: "PENDING_PAYMENT" }];
+
+    const result = await settlePaymentFromPending("BYTE-SHOP-LATE-OK", { paid: true, providerRef: "zp-ref-1" });
+
+    expect(result?.status).toBe("paid");
+    expect(h.state.products["prod-1"].stockQuantity).toBe(0);
+    expect(h.state.products["prod-1"].inStock).toBe(false);
+    expect(h.state.variants["var-1"].stockQuantity).toBe(1);
+    expect(h.state.shopOrder.status).toBe("CONFIRMED");
+    expect(h.state.shopOrder.paymentStatus).toBe("PAID");
+    expect(h.state.fulfillments[0].status).toBe("PAID");
+    expect(h.tx.shopCartItem.deleteMany).toHaveBeenCalledTimes(1);
+    expect(h.notifyOrderPaidSms).toHaveBeenCalledTimes(1);
+    expect(h.notifyOrderPaidSms).toHaveBeenCalledWith({
+      recipientPhone: "09123456789",
+      orderRef: "BYTE-SHOP-1",
+      totalToman: "450000",
+    });
+
+    // Idempotent duplicate callback must NOT re-send buyer SMS
+    h.notifyOrderPaidSms.mockClear();
+    await settlePaymentFromPending("BYTE-SHOP-LATE-OK", { paid: true, providerRef: "zp-ref-1" });
+    expect(h.notifyOrderPaidSms).not.toHaveBeenCalled();
+  });
+
+  it("flags a late shop payment for ops review without overselling or confirming when stock is insufficient", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.state.payment = {
+      ...payment("pending"),
+      orderRef: "BYTE-SHOP-LATE-OOS",
+      planId: null,
+      periodDays: null,
+      shopOrderId: "shop-order-2",
+    };
+    h.state.products = {
+      "prod-1": { id: "prod-1", stockQuantity: 5, reservedQuantity: 0, inStock: true },
+      // stock=3 with reserved=2 leaves only 1 available, less than quantity 2
+      "prod-2": { id: "prod-2", stockQuantity: 3, reservedQuantity: 2, inStock: true },
+    };
+    h.state.shopOrder = {
+      id: "shop-order-2",
+      status: "AWAITING_PAYMENT",
+      paymentStatus: "PENDING",
+      deliveryNote: "تماس قبل از ارسال",
+      items: [
+        { productId: "prod-1", variantId: null, quantity: 2 },
+        { productId: "prod-2", variantId: null, quantity: 2 },
+      ],
+    };
+    h.state.fulfillments = [{ id: "ful-2", orderId: "shop-order-2", status: "PENDING_PAYMENT" }];
+
+    const result = await settlePaymentFromPending("BYTE-SHOP-LATE-OOS", { paid: true, providerRef: "zp-ref-2" });
+
+    expect(result?.status).toBe("paid");
+    expect(h.state.products["prod-1"].stockQuantity).toBe(5);
+    expect(h.state.products["prod-2"].stockQuantity).toBe(3);
+    expect(h.state.shopOrder.status).toBe("AWAITING_PAYMENT");
+    expect(h.state.shopOrder.paymentStatus).toBe("PAID");
+    expect(h.state.shopOrder.deliveryNote).toContain("تماس قبل از ارسال");
+    expect(h.state.shopOrder.deliveryNote).toContain("[OPS_REVIEW:late_settlement_stock_insufficient]");
+    expect(h.state.payment?.reconciliationError).toBe("late_settlement_stock_insufficient");
+    expect(h.state.fulfillments[0].status).toBe("PENDING_PAYMENT");
+    expect(h.tx.shopCartItem.deleteMany).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it("compensates earlier decrements if a later tracked item fails conditional updateMany on late settlement", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    h.state.payment = {
+      ...payment("pending"),
+      orderRef: "BYTE-SHOP-LATE-RACE",
+      planId: null,
+      periodDays: null,
+      shopOrderId: "shop-order-3",
+    };
+    h.state.products = {
+      "prod-a": { id: "prod-a", stockQuantity: 4, reservedQuantity: 0, inStock: true },
+      "prod-b": { id: "prod-b", stockQuantity: 2, reservedQuantity: 0, inStock: true },
+    };
+    h.state.shopOrder = {
+      id: "shop-order-3",
+      status: "AWAITING_PAYMENT",
+      paymentStatus: "PENDING",
+      deliveryNote: null,
+      items: [
+        { productId: "prod-a", variantId: null, quantity: 2 },
+        { productId: "prod-b", variantId: null, quantity: 2 },
+      ],
+    };
+    h.state.fulfillments = [{ id: "ful-3", orderId: "shop-order-3", status: "PENDING_PAYMENT" }];
+    // Simulate concurrent depletion of prod-b right at updateMany time
+    const origUpdateMany = h.tx.product.updateMany.getMockImplementation()!;
+    let prodCalls = 0;
+    h.tx.product.updateMany.mockImplementation(async (args) => {
+      prodCalls += 1;
+      if (prodCalls === 2) return { count: 0 };
+      return origUpdateMany(args);
+    });
+
+    await settlePaymentFromPending("BYTE-SHOP-LATE-RACE", { paid: true, providerRef: "zp-ref-3" });
+
+    expect(h.state.products["prod-a"].stockQuantity).toBe(4);
+    expect(h.state.products["prod-b"].stockQuantity).toBe(2);
+    expect(h.state.shopOrder.status).toBe("AWAITING_PAYMENT");
+    expect(h.state.shopOrder.paymentStatus).toBe("PAID");
+    expect(h.state.shopOrder.deliveryNote).toBe("[OPS_REVIEW:late_settlement_stock_insufficient]");
+    expect(h.state.payment?.reconciliationError).toBe("late_settlement_stock_insufficient");
+    expect(h.state.fulfillments[0].status).toBe("PENDING_PAYMENT");
+    h.tx.product.updateMany.mockImplementation(origUpdateMany);
+    warnSpy.mockRestore();
+  });
+});
+
+describe("newOrderRef", () => {
+  it("generates cryptographically random uppercase order references without Math.random()", () => {
+    const mathRandomSpy = vi.spyOn(Math, "random");
+    const refs = new Set<string>();
+    for (let i = 0; i < 100; i += 1) {
+      const ref = newOrderRef();
+      expect(ref).toMatch(/^BYTE-[0-9A-Z]+-[0-9A-F]{24}$/);
+      expect(ref.length).toBeLessThanOrEqual(64);
+      refs.add(ref);
+    }
+    expect(refs.size).toBe(100);
+    expect(mathRandomSpy).not.toHaveBeenCalled();
+    mathRandomSpy.mockRestore();
   });
 });

@@ -22,17 +22,22 @@ export async function reconcilePayment(
     return { payment: await getPaymentByOrderRef(orderRef), error: "authority_missing" as const };
   }
 
-  // Browser callbacks are untrusted. ZarinPal returns its authority on both
-  // successful and cancelled checkouts; require it before acting on either
-  // status so a guessed order reference cannot cancel a pending payment.
-  if (payment.provider === "zarinpal" && callback && !callback.authority) {
+  // Browser callbacks are untrusted. ZarinPal and Zibal return their gateway
+  // token (Authority / trackId) on both successful and cancelled checkouts;
+  // require it before acting on either status so a guessed order reference
+  // cannot cancel a pending payment.
+  const isRemoteIranianGateway = payment.provider === "zarinpal" || payment.provider === "zibal";
+  if (isRemoteIranianGateway && callback && !callback.authority) {
     return { payment: await getPaymentByOrderRef(orderRef), error: "authority_missing" as const };
   }
-  if (payment.provider === "zarinpal" && callback?.authority !== undefined && callback.authority !== payment.gatewayRef) {
+  if (isRemoteIranianGateway && callback?.authority !== undefined && callback.authority !== payment.gatewayRef) {
     return { payment: await getPaymentByOrderRef(orderRef), error: "authority_mismatch" as const };
   }
   const status = callback?.status?.toUpperCase();
   if (payment.provider === "zarinpal" && callback?.status && status !== "OK" && status !== "NOK") {
+    return { payment: await getPaymentByOrderRef(orderRef), error: null };
+  }
+  if (payment.provider === "zibal" && callback?.status && status !== "1" && status !== "0") {
     return { payment: await getPaymentByOrderRef(orderRef), error: null };
   }
 
@@ -53,11 +58,16 @@ export async function reconcilePayment(
     await settlePaymentFromPending(orderRef, {
       paid: result.paid,
       providerRef: result.providerRef,
-      // Even a browser's NOK callback must be confirmed server-to-server. If
-      // verification says unpaid, preserve the useful cancelled state.
-      rawOutcome: !result.paid && payment.provider === "zarinpal" && status === "NOK"
-        ? "cancelled"
-        : typeof result.raw?.outcome === "string" ? result.raw.outcome : undefined,
+      // Even a browser's NOK/cancelled callback must be confirmed server-to-server.
+      // If verification says unpaid, preserve the useful cancelled state.
+      rawOutcome:
+        !result.paid &&
+        ((payment.provider === "zarinpal" && status === "NOK") ||
+          (payment.provider === "zibal" && status === "0"))
+          ? "cancelled"
+          : typeof result.raw?.outcome === "string"
+            ? result.raw.outcome
+            : undefined,
     });
     await finishPaymentReconciliation(orderRef, claim.token, { now: claim.now });
     return { payment: await getPaymentByOrderRef(orderRef), error: null };

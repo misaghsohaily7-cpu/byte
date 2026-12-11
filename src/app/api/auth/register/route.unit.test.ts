@@ -14,7 +14,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/db", () => ({ db: { user: { findUnique: mocks.findUnique, create: mocks.create, deleteMany: mocks.deleteMany } } }));
-vi.mock("@/lib/rate-limit", () => ({ rateLimit: mocks.rateLimit }));
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: mocks.rateLimit,
+  rateLimitAsync: (...args: unknown[]) => Promise.resolve((mocks.rateLimit as (...a: unknown[]) => boolean)(...args)),
+}));
 vi.mock("@/lib/repositories/referrals", () => ({ canReferToday: vi.fn(), findReferrerByCode: vi.fn() }));
 vi.mock("@/lib/repositories/email-verification", () => ({ requestEmailVerification: mocks.requestEmailVerification }));
 vi.mock("@/lib/email/provider", () => ({ emailTransport: mocks.emailTransport }));

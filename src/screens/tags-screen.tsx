@@ -16,16 +16,17 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
-import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { PageHero } from "@/components/layout/page-hero";
+import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { RetroButton } from "@/components/retro/retro-button";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { DEFAULT_CATALOG_PAGE_SIZE, paginateCatalog } from "@/lib/catalog-pagination";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
-import { cn } from "@/lib/utils";
 
 export function TagsScreen({ slug }: { slug: string }) {
   const { getTagBySlug, getTaggables } = useContent();
@@ -36,7 +37,7 @@ export function TagsScreen({ slug }: { slug: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchKey = searchParams.toString();
-  const sharedPageSize = searchParams.get("pageSize");
+  const sharedPageSize = searchParams.get("page-size") ?? searchParams.get("pageSize");
 
   const tag = getTagBySlug(slug);
   const taggables = tag
@@ -44,31 +45,51 @@ export function TagsScreen({ slug }: { slug: string }) {
     : { recipes: [], articles: [], products: [] };
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : (slug ?? "");
 
-  function sectionPagination<T>(items: readonly T[], pageParam: string, anchor: string) {
-    const page = paginateCatalog(items, searchParams.get(pageParam), sharedPageSize);
+  function sectionPagination<T>(
+    items: readonly T[],
+    pageParam: string,
+    legacyPageParam: string,
+    anchor: string,
+  ) {
+    const page = paginateCatalog(
+      items,
+      searchParams.get(pageParam) ?? searchParams.get(legacyPageParam),
+      sharedPageSize,
+    );
     const pageHref = (nextPage: number, nextPageSize = page.pageSize) => {
       const next = new URLSearchParams(searchKey);
+      next.delete(legacyPageParam);
+      next.delete("pageSize");
       if (nextPage > 1) next.set(pageParam, String(nextPage));
       else next.delete(pageParam);
-      if (nextPageSize !== DEFAULT_CATALOG_PAGE_SIZE) next.set("pageSize", String(nextPageSize));
-      else next.delete("pageSize");
+      if (nextPageSize !== DEFAULT_CATALOG_PAGE_SIZE) next.set("page-size", String(nextPageSize));
+      else next.delete("page-size");
       const query = next.toString();
       return `${pathname}${query ? `?${query}` : ""}#${anchor}`;
     };
     const setPageSize = (size: number) => {
       const next = new URLSearchParams(searchKey);
-      ["recipePage", "articlePage", "productPage"].forEach((key) => next.delete(key));
-      if (size !== DEFAULT_CATALOG_PAGE_SIZE) next.set("pageSize", String(size));
-      else next.delete("pageSize");
+      [
+        "recipe-page",
+        "article-page",
+        "product-page",
+        "page-size",
+        "recipePage",
+        "articlePage",
+        "productPage",
+        "pageSize",
+      ].forEach((key) => next.delete(key));
+      if (size !== DEFAULT_CATALOG_PAGE_SIZE) next.set("page-size", String(size));
+      else next.delete("page-size");
       const query = next.toString();
       router.push(`${pathname}${query ? `?${query}` : ""}#${anchor}`);
     };
     return { ...page, pageHref, setPageSize };
   }
 
-  const recipePagination = sectionPagination(taggables.recipes, "recipePage", "tag-recipes");
-  const articlePagination = sectionPagination(taggables.articles, "articlePage", "tag-articles");
-  const productPagination = sectionPagination(taggables.products, "productPage", "tag-products");
+  const recipePagination = sectionPagination(taggables.recipes, "recipe-page", "recipePage", "tag-recipes");
+  const articlePagination = sectionPagination(taggables.articles, "article-page", "articlePage", "tag-articles");
+  const productPagination = sectionPagination(taggables.products, "product-page", "productPage", "tag-products");
 
   /* live tab title — flips with the language toggle (server metadata stays FA) */
   useEffect(() => {
@@ -87,9 +108,9 @@ export function TagsScreen({ slug }: { slug: string }) {
           {t(ui, "not_found")}
         </h1>
         <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_TAG</p>
-        <RetroButton asChild tone="primary" className="mt-8 font-mono text-xs">
+        <Button asChild className="mt-8 text-xs">
           <Link href="/tags">{t(ui, "browse")}</Link>
-        </RetroButton>
+        </Button>
       </div>
     );
   }
@@ -104,92 +125,70 @@ export function TagsScreen({ slug }: { slug: string }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <Breadcrumbs
-        items={[{ label: t(ui, "title") }, { label: `#${label}` }]}
-      />
-
-      {/* ---------------- hero ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]" dir="ltr">
-            {ui.kicker}
-          </p>
-
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-4xl font-bold leading-tight sm:text-5xl">
-              #{label}
-            </h1>
-            <span
-              className="border-2 border-ink bg-surface px-2 py-0.5 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft"
-              dir="ltr"
-            >
+      <PageHero
+        breadcrumbs={[{ label: t(ui, "title"), to: "/tags" }, { label: `#${label}` }]}
+        kicker={ui.kicker}
+        title={
+          <span className="inline-flex flex-wrap items-center gap-3">
+            <span>#{label}</span>
+            <Badge variant="outline" className="text-[11px] font-bold tracking-widest text-ink-soft" dir="ltr">
               {tag.slug}
+            </Badge>
+          </span>
+        }
+        description={t(ui, "sub")}
+      >
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft">
+          {groups.map((g) => (
+            <span key={g.key} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className="inline-block h-2 w-2 bg-brand" />
+              <span dir="ltr">{pad2(g.count)}</span>
+              {g.title}
             </span>
-          </div>
-
-          <p className="mt-4 max-w-[60ch] text-start leading-7 text-ink-soft">
-            {t(ui, "sub")}
-          </p>
-
-          {/* live usage counters — mono, latin digits in both languages */}
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft">
-            {groups.map((g) => (
-              <span key={g.key} className="inline-flex items-center gap-1.5">
-                <span aria-hidden className="inline-block h-2 w-2 bg-brand" />
-                <span dir="ltr">{pad2(g.count)}</span>
-                {g.title}
-              </span>
-            ))}
-          </div>
-
-          {taggables.articles.length > 0 && (
-            <RetroButton asChild tone="ghost" className="mt-6 font-mono text-xs">
-              <Link href={`/log?tag=${encodeURIComponent(tag.slug)}`}>
-                {t(ui, "in_log")}
-                <Arrow className="h-4 w-4" aria-hidden />
-              </Link>
-            </RetroButton>
-          )}
+          ))}
         </div>
-      </section>
+
+        {taggables.articles.length > 0 && (
+          <Button asChild variant="outline" size="sm" className="mt-6 text-xs">
+            <Link href={`/log?tag=${encodeURIComponent(tag.slug)}`}>
+              {t(ui, "in_log")}
+              <Arrow className="h-4 w-4" aria-hidden />
+            </Link>
+          </Button>
+        )}
+      </PageHero>
 
       {/* ---------------- content groups ---------------- */}
       {visibleGroups.length > 0 ? visibleGroups.map((g, gi) => {
         const pagination = g.key === "recipes" ? recipePagination : g.key === "notes" ? articlePagination : productPagination;
         return (
-          <section
+          <PageSection
             key={g.key}
             id={g.key === "recipes" ? "tag-recipes" : g.key === "notes" ? "tag-articles" : "tag-products"}
-            aria-label={g.title}
-            className={cn("border-b-2 border-ink", gi % 2 === 0 ? "bg-surface" : "bg-cream")}
+            tone={gi % 2 === 0 ? "surface" : "cream"}
+            ariaLabel={g.title}
+            className="scroll-mt-24"
           >
-            <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]" dir="ltr">
-                {`${g.key.toUpperCase()}.SYS`}
-              </p>
-              <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{g.title}</h2>
-              <CatalogPagination pagination={pagination} showPageSize={gi === 0} sticky={false} />
-              <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {g.key === "recipes" && recipePagination.items.map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}
-                {g.key === "notes" && articlePagination.items.map((article) => <ArticleCard key={article.slug} article={article} />)}
-                {g.key === "pantry" && productPagination.items.map((product) => <ProductCard key={product.slug} product={product} />)}
-              </div>
-              <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
+            <SectionHeader kicker={`${g.key.toUpperCase()}.SYS`} title={g.title} className="mb-4" />
+            <CatalogPagination pagination={pagination} showPageSize={gi === 0} sticky={false} />
+            <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {g.key === "recipes" && recipePagination.items.map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}
+              {g.key === "notes" && articlePagination.items.map((article) => <ArticleCard key={article.slug} article={article} />)}
+              {g.key === "pantry" && productPagination.items.map((product) => <ProductCard key={product.slug} product={product} />)}
             </div>
-          </section>
+            <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
+          </PageSection>
         );
       }) : (
-        <section className="bg-cream px-4 py-8 sm:px-6" aria-label={t(ui, "title")}>
-          <div className="mx-auto max-w-6xl">
-            <Surface variant="dashed" className="flex min-h-64 flex-col items-center justify-center p-6 text-center sm:p-10">
-              <PixelCrumb size={88} />
-              <h2 className="mt-4 max-w-[45ch] font-display text-xl font-bold leading-relaxed">{t(ui, "no_content")}</h2>
-              <RetroButton asChild tone="secondary" className="mt-5">
-                <Link href="/tags">{t(ui, "browse")}</Link>
-              </RetroButton>
-            </Surface>
-          </div>
-        </section>
+        <PageSection tone="cream" border="none" ariaLabel={t(ui, "title")}>
+          <Surface variant="dashed" className="flex min-h-64 flex-col items-center justify-center p-6 text-center sm:p-10">
+            <PixelCrumb size={88} />
+            <h2 className="mt-4 max-w-[45ch] font-display text-xl font-bold leading-relaxed">{t(ui, "no_content")}</h2>
+            <Button asChild variant="outline" className="mt-5">
+              <Link href="/tags">{t(ui, "browse")}</Link>
+            </Button>
+          </Surface>
+        </PageSection>
       )}
     </div>
   );

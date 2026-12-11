@@ -94,6 +94,7 @@ const editSchema = z.object({
   secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
   category: z.string().max(200).nullable(),
   tagSlugs: z.array(z.string().min(1).max(80)).max(30),
+  relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
   /* PHASE 1.2 — extended fields. Arrays validated per-row; null clears. */
   servings: z.number().int().min(1).max(9999).default(4),
   showFormulaCalculator: z.boolean().optional(),
@@ -235,6 +236,7 @@ export async function PUT(
         secondaryVerticalIds: d.secondaryVerticalIds,
         category: d.category,
         tagSlugs: d.tagSlugs,
+        ...(d.relatedToolIds !== undefined ? { relatedToolIds: d.relatedToolIds } : {}),
         servings: d.servings,
         ...(d.showFormulaCalculator === undefined ? {} : { showFormulaCalculator: d.showFormulaCalculator }),
         nutritionJson: d.nutritionJson,

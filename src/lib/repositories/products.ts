@@ -1,7 +1,9 @@
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
 import { formatProductPrice, parseTomanPrice } from "@/lib/product-pricing";
+import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
 
 /**
  * Admin repository — PRODUCTS (R4b-2).
@@ -30,48 +32,59 @@ async function syncProductRecipeLinks(
   recipeSlugs: string[],
   oldSlug?: string,
 ) {
-  const linkedRecipes = await tx.recipe.findMany({
-    where: { slug: { in: recipeSlugs } },
-    select: { id: true, relatedProductIds: true },
-  });
+  const [linkedRecipes, backLinks, variations] = await Promise.all([
+    recipeSlugs.length
+      ? tx.recipe.findMany({
+          where: { slug: { in: recipeSlugs } },
+          select: { id: true, relatedProductIds: true },
+        })
+      : Promise.resolve([] as Array<{ id: string; relatedProductIds: unknown }>),
+    // recipes currently pointing back at this product (any slug variant)
+    tx.recipe.findMany({
+      where: { relatedProductIds: { array_contains: newSlug } },
+      select: { id: true, relatedProductIds: true },
+    }),
+    oldSlug && oldSlug !== newSlug
+      ? tx.recipeVariation.findMany({
+          where: { relatedProductIds: { array_contains: oldSlug } },
+          select: { id: true, relatedProductIds: true },
+        })
+      : Promise.resolve([] as Array<{ id: string; relatedProductIds: unknown }>),
+  ]);
   const linkedIds = new Set(linkedRecipes.map((r) => r.id));
 
-  // recipes currently pointing back at this product (any slug variant)
-  const backLinks = await tx.recipe.findMany({
-    where: { relatedProductIds: { array_contains: newSlug } },
-    select: { id: true, relatedProductIds: true },
-  });
-
+  const updates: Promise<unknown>[] = [];
   for (const recipe of backLinks) {
     const has = (recipe.relatedProductIds as string[] | null) ?? [];
     if (!linkedIds.has(recipe.id)) {
       // link removed on the product side → scrub the recipe's reverse link
-      await tx.recipe.update({
-        where: { id: recipe.id },
-        data: { relatedProductIds: has.filter((s) => s !== newSlug) },
-      });
+      updates.push(
+        tx.recipe.update({
+          where: { id: recipe.id },
+          data: { relatedProductIds: has.filter((s) => s !== newSlug) },
+        }),
+      );
     }
   }
   for (const recipe of linkedRecipes) {
     const has = (recipe.relatedProductIds as string[] | null) ?? [];
     if (!has.includes(newSlug)) {
-      await tx.recipe.update({
-        where: { id: recipe.id },
-        data: { relatedProductIds: [...has, newSlug] },
-      });
+      updates.push(
+        tx.recipe.update({
+          where: { id: recipe.id },
+          data: { relatedProductIds: [...has, newSlug] },
+        }),
+      );
     }
   }
   if (oldSlug && oldSlug !== newSlug) {
-    const variations = await tx.recipeVariation.findMany({
-      where: { relatedProductIds: { array_contains: oldSlug } },
-      select: { id: true, relatedProductIds: true },
-    });
     for (const variation of variations) {
       const current = (variation.relatedProductIds as string[] | null) ?? [];
       const next = [...new Set(current.map((slug) => slug === oldSlug ? newSlug : slug))];
-      await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } });
+      updates.push(tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } }));
     }
   }
+  if (updates.length) await Promise.all(updates);
 }
 
 /**
@@ -79,30 +92,36 @@ async function syncProductRecipeLinks(
  * reverse link from the old slug to the new one, in place.
  */
 async function renameProductBacklinks(tx: TxClient, oldSlug: string, newSlug: string) {
-  const backLinks = await tx.recipe.findMany({
-    where: { relatedProductIds: { array_contains: oldSlug } },
-    select: { id: true, relatedProductIds: true },
-  });
+  const [backLinks, variationBacklinks] = await Promise.all([
+    tx.recipe.findMany({
+      where: { relatedProductIds: { array_contains: oldSlug } },
+      select: { id: true, relatedProductIds: true },
+    }),
+    tx.recipeVariation.findMany({
+      where: { relatedProductIds: { array_contains: oldSlug } },
+      select: { id: true, relatedProductIds: true },
+    }),
+  ]);
+  const updates: Promise<unknown>[] = [];
   for (const recipe of backLinks) {
     const has = (recipe.relatedProductIds as string[] | null) ?? [];
     if (has.includes(oldSlug)) {
-      await tx.recipe.update({
-        where: { id: recipe.id },
-        data: {
-          relatedProductIds: has.map((s) => (s === oldSlug ? newSlug : s)),
-        },
-      });
+      updates.push(
+        tx.recipe.update({
+          where: { id: recipe.id },
+          data: {
+            relatedProductIds: has.map((s) => (s === oldSlug ? newSlug : s)),
+          },
+        }),
+      );
     }
   }
-  const variationBacklinks = await tx.recipeVariation.findMany({
-    where: { relatedProductIds: { array_contains: oldSlug } },
-    select: { id: true, relatedProductIds: true },
-  });
   for (const variation of variationBacklinks) {
     const current = (variation.relatedProductIds as string[] | null) ?? [];
     const next = [...new Set(current.map((slug) => slug === oldSlug ? newSlug : slug))];
-    await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } });
+    updates.push(tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } }));
   }
+  if (updates.length) await Promise.all(updates);
 }
 
 /**
@@ -158,6 +177,7 @@ export type AdminProductFull = {
   sku: string | null;
   tagSlugs: string[];
   relatedRecipeIds: string[];
+  relatedToolIds: string[];
   published: boolean;
   isPro: boolean;
   statusFa: string;
@@ -194,7 +214,23 @@ export async function listAdminProducts(opts: {
       orderBy: { updatedAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: { vertical: { select: { nameFa: true, nameEn: true } } },
+      select: {
+        id: true,
+        slug: true,
+        nameFa: true,
+        nameEn: true,
+        verticalId: true,
+        statusFa: true,
+        statusEn: true,
+        published: true,
+        inStock: true,
+        stockQuantity: true,
+        priceFa: true,
+        priceEn: true,
+        priceAmountToman: true,
+        updatedAt: true,
+        vertical: { select: { nameFa: true, nameEn: true } },
+      },
     }),
     db.product.count({ where }),
   ]);
@@ -221,12 +257,13 @@ export async function listAdminProducts(opts: {
   };
 }
 
-export async function getAdminProduct(id: string): Promise<AdminProductFull | null> {
-  const p = await db.product.findUnique({
-    where: { id },
-    include: { tags: { select: { slug: true } } },
-  });
-  if (!p) return null;
+const ADMIN_PRODUCT_INCLUDE = {
+  tags: { select: { slug: true } },
+} as const;
+
+function mapAdminProductFull(
+  p: Prisma.ProductGetPayload<{ include: typeof ADMIN_PRODUCT_INCLUDE }>,
+): AdminProductFull {
   return {
     id: p.id,
     slug: p.slug,
@@ -249,6 +286,7 @@ export async function getAdminProduct(id: string): Promise<AdminProductFull | nu
     sku: p.sku,
     tagSlugs: (p.tagSlugs as string[] | null) ?? p.tags.map((t) => t.slug),
     relatedRecipeIds: (p.relatedRecipeIds as string[]) ?? [],
+    relatedToolIds: Array.isArray(p.relatedToolIds) ? (p.relatedToolIds as string[]) : [],
     published: p.published,
     isPro: p.isPro,
     statusFa: p.statusFa,
@@ -262,6 +300,14 @@ export async function getAdminProduct(id: string): Promise<AdminProductFull | nu
   };
 }
 
+export async function getAdminProduct(id: string): Promise<AdminProductFull | null> {
+  const p = await db.product.findUnique({
+    where: { id },
+    include: ADMIN_PRODUCT_INCLUDE,
+  });
+  return p ? mapAdminProductFull(p) : null;
+}
+
 export async function isProductSlugTaken(slug: string, excludeId?: string): Promise<boolean> {
   const row = await db.product.findUnique({ where: { slug }, select: { id: true } });
   return !!row && row.id !== excludeId;
@@ -272,11 +318,11 @@ export async function isProductSlugTaken(slug: string, excludeId?: string): Prom
  * (/admin/products/<slug>/edit) uses this; cuid links keep working.
  */
 export async function getAdminProductByRef(ref: string): Promise<AdminProductFull | null> {
-  const row = await db.product.findFirst({
+  const p = await db.product.findFirst({
     where: { OR: [{ id: ref }, { slug: ref }] },
-    select: { id: true },
+    include: ADMIN_PRODUCT_INCLUDE,
   });
-  return row ? getAdminProduct(row.id) : null;
+  return p ? mapAdminProductFull(p) : null;
 }
 
 /**
@@ -304,6 +350,7 @@ export async function createAdminProduct(input: {
   nameFa: string;
   nameEn: string;
   slug?: string;
+  relatedToolIds?: string[];
 }): Promise<{ id: string; slug: string }> {
   const slug = input.slug?.trim()
     ? await (async () => {
@@ -328,6 +375,7 @@ export async function createAdminProduct(input: {
       relatedRecipeIds: [],
       relatedArticleIds: [],
       relatedProductIds: [],
+      relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
     },
     select: { id: true, slug: true },
   });
@@ -353,6 +401,7 @@ export type ProductUpdateData = {
   sku?: string | null;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
+  relatedToolIds?: string[];
   isPro?: boolean;
   /// B4 editor: master visibility flag ONLY (mirrors the B1/B2/B3 toggle
   /// scope — per-locale statuses stay owned by the R4b publish engine).
@@ -370,6 +419,9 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData, ac
     ...rest,
     // client shape (images) → DB column (imagesJson)
     ...(images !== undefined ? { imagesJson: images } : {}),
+    ...(data.relatedToolIds !== undefined
+      ? { relatedToolIds: sanitizeRelatedToolIds(data.relatedToolIds) }
+      : {}),
   };
   const current = await db.product.findUnique({
     where: { id },
@@ -399,6 +451,11 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData, ac
       patch.priceFa = formatProductPrice(parsedToman, true);
       patch.priceEn = formatProductPrice(parsedToman, false);
     }
+  }
+  if (data.tagSlugs) {
+    // B4: keep the implicit m2m in sync with the tagSlugs JSON cache in the
+    // same UPDATE call — adds new, removes dropped, never deletes Tag rows.
+    patch.tags = { set: data.tagSlugs.map((slug) => ({ slug })) };
   }
   if (Object.keys(patch).length === 0 && !data.relatedRecipeIds && stockQuantity === undefined) return true;
   try {
@@ -437,15 +494,6 @@ export async function updateAdminProduct(id: string, data: ProductUpdateData, ac
                 : before.priceAmountToman?.toString() ?? null,
             },
           } });
-        }
-        if (data.tagSlugs) {
-          // B4: keep the implicit m2m in sync with the tagSlugs JSON cache —
-          // same drift fix as the B2/B3 editors. `set` by unique slug:
-          // adds new, removes dropped, never deletes Tag rows themselves.
-          await tx.product.update({
-            where: { id },
-            data: { tags: { set: data.tagSlugs.map((slug) => ({ slug })) } },
-          });
         }
         if (data.relatedRecipeIds) {
           // BIDIRECTIONAL SYNC — mirror onto the recipes' relatedProductIds
@@ -519,41 +567,49 @@ export async function deleteAdminProduct(id: string, actorId?: string): Promise<
       } });
       await tx.product.delete({ where: { id } }); // variants cascade
       // scrub the reverse links — no orphan «related product» chips
-      const backLinks = await tx.recipe.findMany({
-        where: {
-          OR: [
-            { relatedProductIds: { array_contains: product.slug } },
-            { relatedProductIds: { array_contains: id } },
-          ],
-        },
-        select: { id: true, relatedProductIds: true },
-      });
+      const [backLinks, variationBacklinks] = await Promise.all([
+        tx.recipe.findMany({
+          where: {
+            OR: [
+              { relatedProductIds: { array_contains: product.slug } },
+              { relatedProductIds: { array_contains: id } },
+            ],
+          },
+          select: { id: true, relatedProductIds: true },
+        }),
+        tx.recipeVariation.findMany({
+          where: {
+            OR: [
+              { relatedProductIds: { array_contains: product.slug } },
+              { relatedProductIds: { array_contains: id } },
+            ],
+          },
+          select: { id: true, relatedProductIds: true },
+        }),
+      ]);
+      const updates: Promise<unknown>[] = [];
       for (const recipe of backLinks) {
         const has = (recipe.relatedProductIds as string[] | null) ?? [];
         const next = has.filter((ref) => ref !== product.slug && ref !== id);
         if (next.length !== has.length) {
-          await tx.recipe.update({
-            where: { id: recipe.id },
-            data: { relatedProductIds: next },
-          });
+          updates.push(
+            tx.recipe.update({
+              where: { id: recipe.id },
+              data: { relatedProductIds: next },
+            }),
+          );
         }
       }
-      const variationBacklinks = await tx.recipeVariation.findMany({
-        where: {
-          OR: [
-            { relatedProductIds: { array_contains: product.slug } },
-            { relatedProductIds: { array_contains: id } },
-          ],
-        },
-        select: { id: true, relatedProductIds: true },
-      });
       for (const variation of variationBacklinks) {
         const has = (variation.relatedProductIds as string[] | null) ?? [];
         const next = has.filter((ref) => ref !== product.slug && ref !== id);
         if (next.length !== has.length) {
-          await tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } });
+          updates.push(
+            tx.recipeVariation.update({ where: { id: variation.id }, data: { relatedProductIds: next } }),
+          );
         }
       }
+      if (updates.length) await Promise.all(updates);
     },
     TX_OPTS,
   );

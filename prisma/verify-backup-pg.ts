@@ -5,7 +5,7 @@
  * extension, media, or provider disaster-recovery drill.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { assertTestDatabaseReady } from "./test-db-safety.mjs";
 
@@ -22,7 +22,7 @@ async function main() {
   const arg = process.argv[2];
   const sqlPath = arg ? resolve(arg) : join(BACKUP_DIR, (readdirSync(BACKUP_DIR)
     .filter((file) => /^byte-pg-.+\.sql$/.test(file)).sort().reverse()[0] ?? ""));
-  if (!sqlPath || !sqlPath.startsWith(BACKUP_DIR + "\\") || !existsSync(sqlPath)) {
+  if (!sqlPath || !sqlPath.startsWith(BACKUP_DIR + sep) || !existsSync(sqlPath)) {
     throw new Error("No matching logical SQL backup found under backups/pg; run pnpm db:backup first.");
   }
   const jsonPath = sqlPath.replace(/\.sql$/i, ".json");
@@ -45,6 +45,16 @@ async function main() {
   `).map((row) => row.name);
   const missing = backupTables.filter((name) => !liveTables.includes(name));
   if (missing.length) throw new Error(`Test schema is missing migrated tables: ${missing.join(", ")}`);
+
+  // A restore drill must use an empty application database. Prisma history
+  // may exist because migrations provision the table definitions.
+  for (const table of liveTables) {
+    if (table === "_prisma_migrations") continue;
+    const [result] = await db.$queryRawUnsafe<{ hasRows: boolean }[]>(
+      `SELECT EXISTS (SELECT 1 FROM ${q("public")}.${q(table)}) AS "hasRows"`,
+    );
+    if (result?.hasRows) throw new Error(`Restore requires an empty test database; ${table} contains data.`);
+  }
 
   const scratch = `byte_restore_${process.pid}_${Date.now()}`;
   const scratchQ = q(scratch);

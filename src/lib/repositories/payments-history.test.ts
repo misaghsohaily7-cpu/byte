@@ -46,6 +46,7 @@ describe("account payment history", () => {
         createdAt: true,
         planNameFa: true,
         planNameEn: true,
+        shopOrder: { select: { orderRef: true } },
         membershipPeriod: { select: { startedAt: true, expiresAt: true } },
       },
     });

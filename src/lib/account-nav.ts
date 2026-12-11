@@ -63,23 +63,23 @@ export function accountDestinations(account: AccountView): AccountDestinations {
   /* quick chip (desktop, one click, no menu): staff→PANEL, APPROVED
      partner→PARTNER, everyone else signed-in→ME (pending/suspended
      partners land on /me — their application status is one menu tap). */
-  const quickChip: AccountDestinations["quickChip"] = isPanel(role)
+  const quickChip: AccountDestinations["quickChip"] = role === "admin"
     ? { href: "/admin", label: "PANEL" }
-    : account.isCreator
-      ? { href: "/admin/creator", label: "PANEL" }
+    : isPanel(role) || account.isCreator
+      ? { href: "/creator/panel", label: "PANEL" }
     : approvedPartner
-      ? { href: "/partner", label: "PARTNER" }
+      ? { href: "/partner/panel", label: "PARTNER" }
       : { href: "/me", label: "ME" };
 
   const items: AccountMenuItem[] = [];
   if (role === "admin") items.push({ key: "admin_panel", href: "/admin" });
-  else if (isPanel(role)) items.push({ key: "editor_panel", href: "/admin" }); // staff ≡ editor
-  if (account.isCreator) items.push({ key: "creator_studio", href: "/admin/creator" });
+  else if (isPanel(role)) items.push({ key: "editor_panel", href: "/creator/panel" }); // staff ≡ editor
+  if (account.isCreator) items.push({ key: "creator_studio", href: "/creator/panel" });
   if (isPartner) {
     items.push(
       approvedPartner
-        ? { key: "partner_dash", href: "/partner" }
-        : { key: "app_status", href: "/partner" },
+        ? { key: "partner_dash", href: "/partner/panel" }
+        : { key: "app_status", href: "/partner/panel" },
     );
   }
   items.push({ key: "my_dash", href: "/me" }, { key: "favorites", href: "/favorites" });

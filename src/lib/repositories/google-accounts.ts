@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
+import { accountCodeFor } from "@/lib/account-identity";
 import { db } from "@/lib/db";
 
 const GOOGLE_USER_SELECT = {
@@ -131,8 +132,17 @@ export async function resolveGoogleSignIn(input: {
 
   try {
     return await db.$transaction(async (tx) => {
+      const id = randomUUID();
       const created = await tx.user.create({
-        data: { id: randomUUID(), email, name: input.name?.trim() || null, avatar: input.avatar, role: "user", emailVerifiedAt: new Date() },
+        data: {
+          id,
+          email,
+          name: input.name?.trim() || null,
+          avatar: input.avatar,
+          role: "user",
+          accountCode: accountCodeFor({ userId: id, role: "user" }),
+          emailVerifiedAt: new Date(),
+        },
         select: GOOGLE_USER_SELECT,
       });
       await tx.userIdentity.create({ data: { userId: created.id, provider: "google", providerAccountId } });

@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "کارگاه تولید بایت حرفه‌ای — BYTE Pro",
   description: "مقایسهٔ سناریوهای تولید، محاسبهٔ هزینهٔ مواد و تهیهٔ برگهٔ تولید.",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/tools/production" },
+  robots: { index: false, follow: true },
 };
 
 export default async function ProductionToolsPage() {

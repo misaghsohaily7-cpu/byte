@@ -53,6 +53,8 @@ describe("email verification on isolated PostgreSQL", () => {
     await expect(verifyEmail("invalid-token-value".repeat(3))).resolves.toBe(false);
     const resetPurpose = await new SignJWT({ purpose: "password-reset", jti: expiredJti }).setProtectedHeader({ alg: "HS256" }).setSubject(userId).setIssuedAt().setExpirationTime("5m").sign(nextAuthSecret());
     await expect(verifyEmail(resetPurpose)).resolves.toBe(false);
+    const wrongAlg = await new SignJWT({ purpose: "email-verification", jti: expiredJti }).setProtectedHeader({ alg: "HS384" }).setSubject(userId).setIssuedAt().setExpirationTime("5m").sign(nextAuthSecret());
+    await expect(verifyEmail(wrongAlg)).resolves.toBe(false);
   });
 
   it("clears a pending verification token if link generation fails", async () => {

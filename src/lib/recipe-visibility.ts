@@ -23,12 +23,22 @@ function lockStep(required: ContentAccessLevel): Variation["steps"][number] {
 
 /** Hides all formula and method data while retaining safe variation metadata. */
 export function lockVariationForAccess(variation: Variation, accessLevel: ContentAccessLevel): Variation {
+  const proTipCount = variation.steps.filter(
+    (s) => s.is_pro_tip || (s.access_level && s.access_level !== "public"),
+  ).length;
   const out: Variation = {
     ...variation,
     access_level: accessLevel,
     content_locked: true,
+    locked_summary: {
+      step_count: variation.steps.length,
+      pro_tip_count: proTipCount,
+      has_pro_notes: Boolean(variation.pro_notes || variation.pro_notes_locked),
+    },
     formula: { target: { pieces: 0, weight_per_piece_g: 0 }, items: [] },
+    fermentation: { time_h: 0, temp_c: 0, type: "" },
     steps: [],
+    source: "",
     related_article_ids: [],
     related_product_ids: [],
     related_tool_ids: [],
@@ -36,6 +46,8 @@ export function lockVariationForAccess(variation: Variation, accessLevel: Conten
   delete out.pro_notes;
   delete out.baking_profile;
   delete out.pro_notes_locked;
+  delete out.video_url;
+  delete out.ratio_label;
   return out;
 }
 
@@ -95,6 +107,11 @@ export function projectRecipeForAccess(recipe: RecipeFamily, accessLevel: Conten
       related_product_ids: [],
       related_tool_ids: [],
       content_locked: true,
+      locked_summary: {
+        step_count: recipe.variations.reduce((sum, v) => sum + v.steps.length, 0),
+        has_pro_notes: recipe.variations.some((v) => Boolean(v.pro_notes || v.pro_notes_locked)),
+        has_troubleshooting: Boolean(recipe.troubleshooting?.length),
+      },
       variations,
     };
   }
@@ -104,7 +121,18 @@ export function projectRecipeForAccess(recipe: RecipeFamily, accessLevel: Conten
 /** Public preview for locked article dossiers; body and takeaways never leave the server. */
 export function projectArticleForAccess(article: Article, accessLevel: ContentAccessLevel): Article {
   if (canAccess(article.access_level, accessLevel)) return article;
-  return { ...article, content_locked: true, body_fa: [], body_en: [], takeaways: [] };
+  return {
+    ...article,
+    content_locked: true,
+    locked_summary: {
+      paragraph_count: article.body_fa.filter((block) => block.type === "paragraph").length,
+      takeaways_count: article.takeaways?.length ?? 0,
+    },
+    body_fa: [],
+    body_en: [],
+    takeaways: [],
+    related_tool_ids: [],
+  };
 }
 
 /** Legacy callers that only know unlocked/member state. */

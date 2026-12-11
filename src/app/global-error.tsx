@@ -2,9 +2,22 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { extractClientError, reportClientError } from "@/lib/client-error-report";
 
 /** Standalone fallback for failures above the public route-group boundary. */
-export default function GlobalError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+export default function GlobalError({
+  error,
+  retry,
+}: {
+  error: unknown;
+  retry: () => void;
+}) {
+  const { digest } = extractClientError(error);
+
+  useEffect(() => {
+    reportClientError(error, { surface: "global" });
+  }, [error]);
+
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("byte-theme");
@@ -28,11 +41,16 @@ export default function GlobalError({ retry }: { error: Error & { digest?: strin
       </head>
       <body style={{ margin: 0, minHeight: "100vh", background: "var(--error-page)", color: "var(--error-ink)", fontFamily: "system-ui, sans-serif" }}>
         <main style={{ minHeight: "70vh", display: "grid", placeItems: "center", padding: 24 }}>
-          <section role="alert" style={{ width: "min(100%, 640px)", boxSizing: "border-box", border: "2px solid var(--error-ink)", borderInlineEnd: "6px solid var(--error-red)", background: "var(--error-surface)", padding: "clamp(24px, 5vw, 40px)", boxShadow: "6px 6px 0 var(--error-ink)" }}>
+          <section role="alert" aria-live="assertive" style={{ width: "min(100%, 640px)", boxSizing: "border-box", border: "2px solid var(--error-ink)", borderInlineEnd: "6px solid var(--error-red)", background: "var(--error-surface)", padding: "clamp(24px, 5vw, 40px)", boxShadow: "6px 6px 0 var(--error-ink)" }}>
             <p dir="ltr" style={{ margin: 0, color: "var(--error-red)", fontFamily: "monospace", fontWeight: 700, letterSpacing: ".16em" }}>BYTE · ERROR</p>
             <h1 style={{ margin: "14px 0 0", fontSize: "clamp(24px, 5vw, 34px)" }}>صفحه موقتاً در دسترس نیست</h1>
             <p style={{ color: "var(--error-muted)", lineHeight: 1.8 }}>یک خطای پیش‌بینی‌نشده رخ داد. دوباره تلاش کنید یا مسیر دیگری را ادامه دهید.</p>
             <p dir="ltr" style={{ marginTop: 18, color: "var(--error-muted)", fontSize: 14 }}>This page is temporarily unavailable. Try again or continue elsewhere.</p>
+            {digest && (
+              <p dir="ltr" style={{ marginTop: 12, color: "var(--error-muted)", fontFamily: "monospace", fontSize: 12 }}>
+                REF · {digest}
+              </p>
+            )}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 24 }}>
               <button type="button" onClick={retry} style={{ ...button, background: "var(--error-mustard)" }}>تلاش دوباره · Retry</button>
               <Link href="/search" style={{ ...button, background: "var(--error-surface)" }}>جست‌وجو · Search</Link>

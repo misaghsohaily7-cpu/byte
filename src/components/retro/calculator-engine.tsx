@@ -16,11 +16,13 @@
  * /tools/dough contract; /tools/dough now 307s here with its query).
  */
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Printer } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { setLiveTabTitle } from "@/components/system/tab-title";
 import { UI } from "@/data/client";
 import { ingredientLabel, PASTA_DOUGHS } from "@/lib/tools/dough-presets";
 import {
@@ -34,6 +36,7 @@ import {
 import type { CoffeeInputType } from "@/lib/tools/coffee-math";
 import { buildRecipeHref, type ResolvedPizzaFamily } from "@/lib/tools/dough-source";
 import { formatWeightIn, gramsToOz, ozToGrams } from "@/lib/tools/dough-math";
+import { logToolUse } from "@/lib/kitchen-activity";
 import { runEngine, type EngineOutcome } from "@/lib/tools/engine-math";
 import { STARTER_FEED_RATIOS } from "@/lib/tools/starter-feed-math";
 import { PAN_SIZES, type PanShape, type PanSize } from "@/lib/tools/pan-size-math";
@@ -46,9 +49,18 @@ import type { CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { CalcResultGrid } from "@/components/retro/calc-result-grid";
 import { RecipeJump } from "@/components/retro/recipe-jump";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
-import { SpecializedToolCalculator } from "@/components/retro/specialized-tool-calculator";
-import { AdvancedToolCalculator } from "@/components/retro/advanced-tool-calculator";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
+
+const SpecializedToolCalculator = dynamic(
+  () => import("@/components/retro/specialized-tool-calculator").then((m) => m.SpecializedToolCalculator),
+);
+const AdvancedToolCalculator = dynamic(
+  () => import("@/components/retro/advanced-tool-calculator").then((m) => m.AdvancedToolCalculator),
+);
+import { Switch } from "@/components/ui/switch";
+import { FieldSelect } from "@/components/ui/field-select";
+import { Input } from "@/components/ui/input";
+import { SegmentedTabs } from "@/components/ui/tabs";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { CalculatorCollectionNav } from "@/components/retro/calculator-collection-nav";
 import { cn } from "@/lib/utils";
@@ -65,18 +77,21 @@ import type { IceWaterUnit } from "@/lib/tools/ice-water-math";
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
 const INPUT_CLS =
-  "h-12 w-full border-2 border-ink bg-surface px-3 font-mono text-sm font-bold text-ink shadow-hard-sm focus:bg-cream";
-
-const CHIP_BTN =
-  "pressable-sm min-h-[38px] border-2 border-ink px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-widest";
+  "h-12 w-full rounded-base border-2 border-border bg-secondary-background px-3 font-mono text-sm font-bold text-foreground shadow-hard-sm focus:bg-cream";
 
 const TOTAL_G_FALLBACK = 250;
 
+const FA_SCHEDULE_DT = new Intl.DateTimeFormat("fa-IR", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+const EN_SCHEDULE_DT = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
 function formatScheduleDateTime(timestamp: number, isFa: boolean): string {
-  return new Intl.DateTimeFormat(isFa ? "fa-IR" : "en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(timestamp));
+  return (isFa ? FA_SCHEDULE_DT : EN_SCHEDULE_DT).format(new Date(timestamp));
 }
 
 function scheduleStageLabel(kind: ScheduleStageKind, isFa: boolean, fermentationType = ""): string {
@@ -108,6 +123,13 @@ export function CalculatorEngine(props: {
   payload: CalcPayload;
 }) {
   const { def } = props;
+  useEffect(() => {
+    setLiveTabTitle({
+      fa: `${def.nameFa} | ${def.metaEn}`,
+      en: `${def.nameEn} | ${def.metaEn}`,
+    });
+    return () => setLiveTabTitle(null);
+  }, [def.nameEn, def.nameFa, def.metaEn]);
   if (
     def.mathKind === "unit-converter" ||
     def.mathKind === "ingredient-yield" ||
@@ -141,6 +163,10 @@ function GeneralCalculatorEngine({
   const ui = UI.tools as Record<string, string>;
   const searchParams = useSearchParams();
 
+  useEffect(() => {
+    logToolUse(def.slug);
+  }, [def.slug]);
+
   /* ---------------- resolve the selection ---------------- */
   const families = payload.shape === "families" ? payload.families : [];
   const scalerRecipes = payload.shape === "scalable" ? payload.recipes : [];
@@ -153,9 +179,12 @@ function GeneralCalculatorEngine({
      ignores init values after mount; the tiny scan per render is fine),
      so no effect-driven setState cascade. */
   const preselect = (() => {
+    const recipeParam = searchParams?.get("recipe")?.trim() ?? "";
+    const variationParam = searchParams?.get("variation")?.trim() ?? "";
     const v = searchParams?.get("v") ?? null;
-    if (!v) return null;
-    const [recipeSlug, variationSlug] = v.split("/");
+    const [fallbackRecipe = "", fallbackVariation = ""] = v ? v.split("/") : [];
+    const recipeSlug = recipeParam || fallbackRecipe;
+    const variationSlug = variationParam || fallbackVariation;
     if (!recipeSlug || !variationSlug) return null;
     if (def.selection.shape === "family-variant") {
       const f = families.find((x) => x.recipeSlug === recipeSlug);
@@ -564,7 +593,7 @@ function GeneralCalculatorEngine({
       <ToolPrintStyle />
 
       {/* ---------------- header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
+      <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
           <CalculatorCollectionNav def={def} isFa={isFa} />
           <h1 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
@@ -583,129 +612,117 @@ function GeneralCalculatorEngine({
 
             {/* family / recipe select */}
             {def.selection.shape === "family-variant" && (
-              <label className="block">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {isFa ? "خانواده‌ی خمیر" : "Dough family"}
                 </span>
-                <select
+                <FieldSelect
+                  dir={isFa ? "rtl" : "ltr"}
+                  ariaLabel={isFa ? "خانواده‌ی خمیر" : "Dough family"}
                   value={familyKey}
-                  onChange={(e) => {
-                    setFamilyKey(e.target.value);
+                  onValueChange={(next) => {
+                    setFamilyKey(next);
                     setVariantKey(""); // new family → auto-pick its first variant
                   }}
-                  className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                >
-                  <option value="">{isFa ? "— انتخاب کنید —" : "— SELECT —"}</option>
-                  {families.map((f) => (
-                    <option key={f.key} value={f.key}>
-                      {isFa ? f.name.fa : f.name.en}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={[
+                    { value: "", label: isFa ? "— انتخاب کنید —" : "— SELECT —" },
+                    ...families.map((f) => ({ value: f.key, label: isFa ? f.name.fa : f.name.en })),
+                  ]}
+                />
+              </div>
             )}
             {def.selection.shape === "db-families" && (
-              <label className="block">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {isFa ? "دستور نان" : "Bread recipe"}
                 </span>
-                <select
+                <FieldSelect
+                  dir={isFa ? "rtl" : "ltr"}
+                  ariaLabel={isFa ? "دستور نان" : "Bread recipe"}
                   value={presetKey}
-                  onChange={(e) => {
-                    setPresetKey(e.target.value);
+                  onValueChange={(next) => {
+                    setPresetKey(next);
                     setVariantKey(""); // new recipe → auto-pick its first variation
                   }}
-                  className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                >
-                  <option value="">{isFa ? "— انتخاب کنید —" : "— SELECT —"}</option>
-                  {scalerRecipes.map((r) => (
-                    <option key={r.slug} value={r.slug}>
-                      {isFa ? r.titleFa : r.titleEn}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={[
+                    { value: "", label: isFa ? "— انتخاب کنید —" : "— SELECT —" },
+                    ...scalerRecipes.map((r) => ({ value: r.slug, label: isFa ? r.titleFa : r.titleEn })),
+                  ]}
+                />
+              </div>
             )}
             {def.selection.shape === "flat" && brewMethod && (
-              <label className="block">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {isFa ? "روش دم‌آوری" : "Brew method"}
                 </span>
-                <select
+                <FieldSelect
+                  dir={isFa ? "rtl" : "ltr"}
+                  ariaLabel={isFa ? "روش دم‌آوری" : "Brew method"}
                   value={presetKey}
-                  onChange={(e) => {
-                    setPresetKey(e.target.value);
-                    const next = BREW_METHODS.find((m) => m.key === e.target.value);
+                  onValueChange={(nextKey) => {
+                    setPresetKey(nextKey);
+                    const next = BREW_METHODS.find((m) => m.key === nextKey);
                     if (next) setRatioRaw(defaultRatio(next));
                   }}
-                  className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                >
-                  {BREW_METHODS.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {isFa ? m.name.fa : m.name.en}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={BREW_METHODS.map((m) => ({ value: m.key, label: isFa ? m.name.fa : m.name.en }))}
+                />
+              </div>
             )}
             {def.selection.shape === "flat" && !brewMethod && (
-              <label className="block">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              <div className="space-y-1.5">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {isFa ? "نوع خمیر" : "Dough type"}
                 </span>
-                <select
+                <FieldSelect
+                  dir={isFa ? "rtl" : "ltr"}
+                  ariaLabel={isFa ? "نوع خمیر" : "Dough type"}
                   value={presetKey}
-                  onChange={(e) => setPresetKey(e.target.value)}
-                  className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                >
-                  <option value="">{isFa ? "— انتخاب کنید —" : "— SELECT —"}</option>
-                  {PASTA_DOUGHS.map((p) => (
-                    <option key={p.key} value={p.key}>
-                      {isFa ? p.name.fa : p.name.en}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onValueChange={setPresetKey}
+                  options={[
+                    { value: "", label: isFa ? "— انتخاب کنید —" : "— SELECT —" },
+                    ...PASTA_DOUGHS.map((p) => ({ value: p.key, label: isFa ? p.name.fa : p.name.en })),
+                  ]}
+                />
+              </div>
             )}
 
             {def.selection.shape === "schedule-recipes" && (
               <div className="space-y-4">
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <div className="space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "رسپی" : "RECIPE"}
                   </span>
-                  <select
+                  <FieldSelect
+                    dir={isFa ? "rtl" : "ltr"}
+                    ariaLabel={isFa ? "رسپی" : "RECIPE"}
+                    disabled={scheduleRecipes.length === 0}
                     value={scheduleRecipeSlug}
-                    onChange={(event) => {
-                      const nextRecipe = scheduleRecipes.find((item) => item.slug === event.target.value);
-                      setScheduleRecipeSlug(event.target.value);
+                    onValueChange={(nextSlug) => {
+                      const nextRecipe = scheduleRecipes.find((item) => item.slug === nextSlug);
+                      setScheduleRecipeSlug(nextSlug);
                       setScheduleVariationSlug(nextRecipe?.variations[0]?.slug ?? "");
                     }}
-                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                    disabled={scheduleRecipes.length === 0}
-                  >
-                    {scheduleRecipes.length === 0 ? (
-                      <option value="">{isFa ? "رسپی منتشرشده‌ای نیست" : "No published recipes"}</option>
-                    ) : scheduleRecipes.map((item) => (
-                      <option key={item.slug} value={item.slug}>{isFa ? item.titleFa : item.titleEn}</option>
-                    ))}
-                  </select>
-                </label>
+                    options={
+                      scheduleRecipes.length === 0
+                        ? [{ value: "", label: isFa ? "رسپی منتشرشده‌ای نیست" : "No published recipes" }]
+                        : scheduleRecipes.map((item) => ({ value: item.slug, label: isFa ? item.titleFa : item.titleEn }))
+                    }
+                  />
+                </div>
                 {scheduleRecipe && scheduleRecipe.variations.length > 1 && (
-                  <label className="block">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  <div className="space-y-1.5">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? "روایت" : "VARIATION"}
                     </span>
-                    <select
+                    <FieldSelect
+                      dir={isFa ? "rtl" : "ltr"}
+                      ariaLabel={isFa ? "روایت" : "VARIATION"}
                       value={scheduleVariation?.slug ?? ""}
-                      onChange={(event) => setScheduleVariationSlug(event.target.value)}
-                      className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                    >
-                      {scheduleRecipe.variations.map((item) => (
-                        <option key={item.slug} value={item.slug}>{isFa ? item.nameFa : item.nameEn}</option>
-                      ))}
-                    </select>
-                  </label>
+                      onValueChange={setScheduleVariationSlug}
+                      options={scheduleRecipe.variations.map((item) => ({ value: item.slug, label: isFa ? item.nameFa : item.nameEn }))}
+                    />
+                  </div>
                 )}
                 <label className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
@@ -720,36 +737,37 @@ function GeneralCalculatorEngine({
                     aria-label={isFa ? "زمان سرو غذا" : "Meal serving time"}
                   />
                 </label>
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <div className="space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "حاشیهٔ اطمینان" : "TIME BUFFER"}
                   </span>
-                  <select
-                    value={scheduleBufferMin}
-                    onChange={(event) => setScheduleBufferMin(Number(event.target.value))}
-                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                  >
-                    {[0, 10, 15, 30, 60].map((minutes) => (
-                      <option key={minutes} value={minutes}>
-                        {isFa ? `${localizeDigits(String(minutes), "fa")} دقیقه` : `${minutes} min`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <FieldSelect
+                    dir={isFa ? "rtl" : "ltr"}
+                    ariaLabel={isFa ? "حاشیهٔ اطمینان" : "TIME BUFFER"}
+                    value={String(scheduleBufferMin)}
+                    onValueChange={(next) => setScheduleBufferMin(Number(next))}
+                    options={[0, 10, 15, 30, 60].map((minutes) => ({
+                      value: String(minutes),
+                      label: isFa ? `${localizeDigits(String(minutes), "fa")} دقیقه` : `${minutes} min`,
+                    }))}
+                  />
+                </div>
                 {scheduleRecipe && scheduleRecipe.restMin > 0 && (
-                  <label className="block">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  <div className="space-y-1.5">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? "جای استراحت در برنامه" : "REST POSITION"}
                     </span>
-                    <select
+                    <FieldSelect
+                      dir={isFa ? "rtl" : "ltr"}
+                      ariaLabel={isFa ? "جای استراحت در برنامه" : "REST POSITION"}
                       value={scheduleRestPlacement}
-                      onChange={(event) => setScheduleRestPlacement(event.target.value as "before-cook" | "after-cook")}
-                      className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                    >
-                      <option value="before-cook">{isFa ? "پیش از پخت" : "Before cooking"}</option>
-                      <option value="after-cook">{isFa ? "پس از پخت" : "After cooking"}</option>
-                    </select>
-                  </label>
+                      onValueChange={(next) => setScheduleRestPlacement(next as "before-cook" | "after-cook")}
+                      options={[
+                        { value: "before-cook", label: isFa ? "پیش از پخت" : "Before cooking" },
+                        { value: "after-cook", label: isFa ? "پس از پخت" : "After cooking" },
+                      ]}
+                    />
+                  </div>
                 )}
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
@@ -761,20 +779,22 @@ function GeneralCalculatorEngine({
 
             {def.mathKind === "brine-percent" && (
               <div className="space-y-4">
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <div className="space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مبنای درصد نمک" : "SALT PERCENTAGE BASIS"}
                   </span>
-                  <select
+                  <FieldSelect
+                    dir={isFa ? "rtl" : "ltr"}
+                    ariaLabel={isFa ? "مبنای درصد نمک" : "SALT PERCENTAGE BASIS"}
                     value={brineBasis}
-                    onChange={(event) => setBrineBasis(event.target.value as BrineBasis)}
-                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                  >
-                    <option value="water">{isFa ? "وزن آب" : "Water weight"}</option>
-                    <option value="produce">{isFa ? "وزن سبزی یا میوه" : "Produce weight"}</option>
-                    <option value="produce-water">{isFa ? "مجموع وزن آب و سبزی یا میوه" : "Combined water and produce weight"}</option>
-                  </select>
-                </label>
+                    onValueChange={(next) => setBrineBasis(next as BrineBasis)}
+                    options={[
+                      { value: "water", label: isFa ? "وزن آب" : "Water weight" },
+                      { value: "produce", label: isFa ? "وزن سبزی یا میوه" : "Produce weight" },
+                      { value: "produce-water", label: isFa ? "مجموع وزن آب و سبزی یا میوه" : "Combined water and produce weight" },
+                    ]}
+                  />
+                </div>
                 {(brineBasis === "water" || brineBasis === "produce-water") && (
                   <label className="block">
                     <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
@@ -867,47 +887,57 @@ function GeneralCalculatorEngine({
                     dir="ltr"
                   />
                 </label>
-                <label className="block">
+                <div className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "از نوع" : "FROM"}
                   </span>
-                  <select
-                    value={yeastFrom}
-                    onChange={(event) => setYeastFrom(event.target.value as YeastType)}
-                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                  >
-                    {(["fresh", "active-dry", "instant"] as YeastType[]).map((type) => (
-                      <option key={type} value={type}>{yeastTypeLabel(type, isFa)}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block">
+                  <div className="mt-1.5">
+                    <FieldSelect
+                      dir={isFa ? "rtl" : "ltr"}
+                      ariaLabel={isFa ? "از نوع" : "FROM"}
+                      value={yeastFrom}
+                      onValueChange={(value) => setYeastFrom(value as YeastType)}
+                      options={(["fresh", "active-dry", "instant"] as YeastType[]).map((type) => ({
+                        value: type,
+                        label: yeastTypeLabel(type, isFa),
+                      }))}
+                    />
+                  </div>
+                </div>
+                <div className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "به نوع" : "TO"}
                   </span>
-                  <select
-                    value={yeastTo}
-                    onChange={(event) => setYeastTo(event.target.value as YeastType)}
-                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                  >
-                    {(["fresh", "active-dry", "instant"] as YeastType[]).map((type) => (
-                      <option key={type} value={type}>{yeastTypeLabel(type, isFa)}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block">
+                  <div className="mt-1.5">
+                    <FieldSelect
+                      dir={isFa ? "rtl" : "ltr"}
+                      ariaLabel={isFa ? "به نوع" : "TO"}
+                      value={yeastTo}
+                      onValueChange={(value) => setYeastTo(value as YeastType)}
+                      options={(["fresh", "active-dry", "instant"] as YeastType[]).map((type) => ({
+                        value: type,
+                        label: yeastTypeLabel(type, isFa),
+                      }))}
+                    />
+                  </div>
+                </div>
+                <div className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مرجع تبدیل" : "CONVERSION REFERENCE"}
                   </span>
-                  <select
-                    value={yeastConvention}
-                    onChange={(event) => setYeastConvention(event.target.value as YeastConversionConvention)}
-                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                  >
-                    <option value="home">{isFa ? "پخت خانگی" : "Home baking"}</option>
-                    <option value="professional">{isFa ? "مرجع حرفه‌ای" : "Professional reference"}</option>
-                  </select>
-                </label>
+                  <div className="mt-1.5">
+                    <FieldSelect
+                      dir={isFa ? "rtl" : "ltr"}
+                      ariaLabel={isFa ? "مرجع تبدیل" : "CONVERSION REFERENCE"}
+                      value={yeastConvention}
+                      onValueChange={(value) => setYeastConvention(value as YeastConversionConvention)}
+                      options={[
+                        { value: "home", label: isFa ? "پخت خانگی" : "Home baking" },
+                        { value: "professional", label: isFa ? "مرجع حرفه‌ای" : "Professional reference" },
+                      ]}
+                    />
+                  </div>
+                </div>
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
                     ? "نسبت میان منابع و برندها کمی فرق می‌کند. مرجع حرفه‌ای برای مخمر خشک فعال با مخمر فوری تفاوت دارد؛ برای دستور خودت، راهنمای سازندهٔ همان مخمر اولویت دارد."
@@ -983,32 +1013,27 @@ function GeneralCalculatorEngine({
                   <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "واحد دمای ورودی" : "INPUT UNIT"}
                   </legend>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    {(["c", "f"] as OvenTemperatureUnit[]).map((nextUnit) => (
-                      <button
-                        key={nextUnit}
-                        type="button"
-                        aria-pressed={ovenTemperatureUnit === nextUnit}
-                        onClick={() => {
-                          if (ovenTemperatureUnit !== nextUnit) {
-                            const current = Number(ovenTemperatureDraft.replace(",", "."));
-                            if (Number.isFinite(current)) {
-                              const converted = nextUnit === "f" ? (current * 9) / 5 + 32 : ((current - 32) * 5) / 9;
-                              setOvenTemperatureDraft(String(Math.round(converted * 10) / 10));
-                            }
-                            setOvenTemperatureUnit(nextUnit);
-                          }
-                        }}
-                        className={cn(
-                          CHIP_BTN,
-                          "min-h-11 text-sm tracking-normal",
-                          ovenTemperatureUnit === nextUnit ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
-                        )}
-                      >
-                        °{nextUnit.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedTabs
+                    dir={isFa ? "rtl" : "ltr"}
+                    value={ovenTemperatureUnit}
+                    onValueChange={(val) => {
+                      const nextUnit = val as OvenTemperatureUnit;
+                      if (ovenTemperatureUnit !== nextUnit) {
+                        const current = Number(ovenTemperatureDraft.replace(",", "."));
+                        if (Number.isFinite(current)) {
+                          const converted = nextUnit === "f" ? (current * 9) / 5 + 32 : ((current - 32) * 5) / 9;
+                          setOvenTemperatureDraft(String(Math.round(converted * 10) / 10));
+                        }
+                        setOvenTemperatureUnit(nextUnit);
+                      }
+                    }}
+                    className="mt-1.5"
+                    triggerClassName="min-h-11 text-sm tracking-normal"
+                    options={(["c", "f"] as OvenTemperatureUnit[]).map((nextUnit) => ({
+                      value: nextUnit,
+                      label: `°${nextUnit.toUpperCase()}`,
+                    }))}
+                  />
                 </fieldset>
                 <label className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
@@ -1040,45 +1065,40 @@ function GeneralCalculatorEngine({
                   <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "واحد دما" : "TEMPERATURE UNIT"}
                   </legend>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    {(["c", "f"] as DoughTemperatureUnit[]).map((nextUnit) => (
-                      <button
-                        key={nextUnit}
-                        type="button"
-                        aria-pressed={doughTempUnit === nextUnit}
-                        onClick={() => {
-                          if (doughTempUnit === nextUnit) return;
-                          const absolute = (raw: string) => {
-                            const value = Number(raw.replace(",", "."));
-                            if (!Number.isFinite(value)) return raw;
-                            const converted = nextUnit === "f" ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
-                            return String(Math.round(converted * 10) / 10);
-                          };
-                          const difference = (raw: string) => {
-                            const value = Number(raw.replace(",", "."));
-                            if (!Number.isFinite(value)) return raw;
-                            const converted = nextUnit === "f" ? value * 9 / 5 : value * 5 / 9;
-                            return String(Math.round(converted * 10) / 10);
-                          };
-                          setDoughTempDraft((current) => ({
-                            target: absolute(current.target),
-                            room: absolute(current.room),
-                            flour: absolute(current.flour),
-                            friction: difference(current.friction),
-                            preferment: absolute(current.preferment),
-                          }));
-                          setDoughTempUnit(nextUnit);
-                        }}
-                        className={cn(
-                          CHIP_BTN,
-                          "min-h-11 text-sm tracking-normal",
-                          doughTempUnit === nextUnit ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
-                        )}
-                      >
-                        °{nextUnit.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedTabs
+                    dir={isFa ? "rtl" : "ltr"}
+                    value={doughTempUnit}
+                    onValueChange={(val) => {
+                      const nextUnit = val as DoughTemperatureUnit;
+                      if (doughTempUnit === nextUnit) return;
+                      const absolute = (raw: string) => {
+                        const value = Number(raw.replace(",", "."));
+                        if (!Number.isFinite(value)) return raw;
+                        const converted = nextUnit === "f" ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
+                        return String(Math.round(converted * 10) / 10);
+                      };
+                      const difference = (raw: string) => {
+                        const value = Number(raw.replace(",", "."));
+                        if (!Number.isFinite(value)) return raw;
+                        const converted = nextUnit === "f" ? value * 9 / 5 : value * 5 / 9;
+                        return String(Math.round(converted * 10) / 10);
+                      };
+                      setDoughTempDraft((current) => ({
+                        target: absolute(current.target),
+                        room: absolute(current.room),
+                        flour: absolute(current.flour),
+                        friction: difference(current.friction),
+                        preferment: absolute(current.preferment),
+                      }));
+                      setDoughTempUnit(nextUnit);
+                    }}
+                    className="mt-1.5"
+                    triggerClassName="min-h-11 text-sm tracking-normal"
+                    options={(["c", "f"] as DoughTemperatureUnit[]).map((nextUnit) => ({
+                      value: nextUnit,
+                      label: `°${nextUnit.toUpperCase()}`,
+                    }))}
+                  />
                 </fieldset>
                 {([
                   { key: "target", fa: "دمای هدف خمیر", en: "TARGET DOUGH TEMP" },
@@ -1103,14 +1123,12 @@ function GeneralCalculatorEngine({
                     />
                   </label>
                 ))}
-                <label className="flex cursor-pointer items-start gap-3 border-2 border-ink bg-surface p-3 text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={includePrefermentTemp}
-                    onChange={(event) => setIncludePrefermentTemp(event.target.checked)}
-                    className="mt-1 size-4 accent-[var(--vertical-primary)]"
-                  />
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-base border-2 border-border bg-surface p-3 text-sm font-semibold shadow-hard-xs transition-colors hover:bg-cream">
                   <span>{isFa ? "پیش‌خمیر یا استارتر در فرمول دارم" : "This dough includes a preferment or starter"}</span>
+                  <Switch
+                    checked={includePrefermentTemp}
+                    onCheckedChange={setIncludePrefermentTemp}
+                  />
                 </label>
                 {includePrefermentTemp && (
                   <label className="block">
@@ -1144,37 +1162,32 @@ function GeneralCalculatorEngine({
                   <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "واحد دما" : "TEMPERATURE UNIT"}
                   </legend>
-                  <div className="mt-1.5 grid grid-cols-2 gap-2">
-                    {(["c", "f"] as IceWaterUnit[]).map((nextUnit) => (
-                      <button
-                        key={nextUnit}
-                        type="button"
-                        aria-pressed={iceWaterUnit === nextUnit}
-                        onClick={() => {
-                          if (iceWaterUnit === nextUnit) return;
-                          const toNextUnit = (raw: string) => {
-                            const value = Number(raw.replace(",", "."));
-                            if (!Number.isFinite(value)) return raw;
-                            const converted = nextUnit === "f" ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
-                            return String(Math.round(converted * 10) / 10);
-                          };
-                          setIceWaterDraft((current) => ({
-                            ...current,
-                            tap: toNextUnit(current.tap),
-                            target: toNextUnit(current.target),
-                          }));
-                          setIceWaterUnit(nextUnit);
-                        }}
-                        className={cn(
-                          CHIP_BTN,
-                          "min-h-11 text-sm tracking-normal",
-                          iceWaterUnit === nextUnit ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
-                        )}
-                      >
-                        °{nextUnit.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedTabs
+                    dir={isFa ? "rtl" : "ltr"}
+                    value={iceWaterUnit}
+                    onValueChange={(val) => {
+                      const nextUnit = val as IceWaterUnit;
+                      if (iceWaterUnit === nextUnit) return;
+                      const toNextUnit = (raw: string) => {
+                        const value = Number(raw.replace(",", "."));
+                        if (!Number.isFinite(value)) return raw;
+                        const converted = nextUnit === "f" ? value * 9 / 5 + 32 : (value - 32) * 5 / 9;
+                        return String(Math.round(converted * 10) / 10);
+                      };
+                      setIceWaterDraft((current) => ({
+                        ...current,
+                        tap: toNextUnit(current.tap),
+                        target: toNextUnit(current.target),
+                      }));
+                      setIceWaterUnit(nextUnit);
+                    }}
+                    className="mt-1.5"
+                    triggerClassName="min-h-11 text-sm tracking-normal"
+                    options={(["c", "f"] as IceWaterUnit[]).map((nextUnit) => ({
+                      value: nextUnit,
+                      label: `°${nextUnit.toUpperCase()}`,
+                    }))}
+                  />
                 </fieldset>
                 <label className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
@@ -1226,23 +1239,16 @@ function GeneralCalculatorEngine({
                 <legend className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {isFa ? "نسبت وزنی استارتر : آرد : آب" : "WEIGHT RATIO · STARTER : FLOUR : WATER"}
                 </legend>
-                <div className="grid grid-cols-3 gap-2">
-                  {STARTER_FEED_RATIOS.map((ratio) => (
-                    <button
-                      key={ratio.key}
-                      type="button"
-                      onClick={() => setStarterRatioKey(ratio.key)}
-                      aria-pressed={starterRatioKey === ratio.key}
-                      className={cn(
-                        CHIP_BTN,
-                        "min-h-[44px] w-full px-2 tracking-normal",
-                        starterRatioKey === ratio.key ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink",
-                      )}
-                    >
-                      <bdi dir="ltr">{localizeDigits(ratio.key, isFa ? "fa" : "en")}</bdi>
-                    </button>
-                  ))}
-                </div>
+                <SegmentedTabs
+                  dir={isFa ? "rtl" : "ltr"}
+                  value={starterRatioKey}
+                  onValueChange={(next) => setStarterRatioKey(next as typeof starterRatioKey)}
+                  triggerClassName="min-h-11 tracking-normal"
+                  options={STARTER_FEED_RATIOS.map((ratio) => ({
+                    value: ratio.key,
+                    label: <bdi dir="ltr">{localizeDigits(ratio.key, isFa ? "fa" : "en")}</bdi>,
+                  }))}
+                />
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
                     ? "نسبت‌ها بر پایهٔ وزن‌اند؛ مثلاً ۱:۲:۲ یعنی به ازای هر گرم استارتر، ۲ گرم آرد و ۲ گرم آب."
@@ -1253,25 +1259,29 @@ function GeneralCalculatorEngine({
 
             {def.mathKind === "pan-size" && (
               <div className="space-y-4">
-                <label className="block">
+                <div className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "شکل قالب" : "PAN SHAPE"}
                   </span>
-                  <select
-                    value={panShape}
-                    onChange={(event) => {
-                      const next = event.target.value as PanShape;
-                      setPanShape(next);
-                      setPanFromKey(next === "round" ? "23" : next === "square" ? "20" : "23x33");
-                      setPanToKey(next === "round" ? "25" : next === "square" ? "23" : "25x38");
-                    }}
-                    className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                  >
-                    <option value="round">{isFa ? "گرد" : "Round"}</option>
-                    <option value="square">{isFa ? "مربع" : "Square"}</option>
-                    <option value="rectangular">{isFa ? "مستطیل" : "Rectangular"}</option>
-                  </select>
-                </label>
+                  <div className="mt-1.5">
+                    <FieldSelect
+                      dir={isFa ? "rtl" : "ltr"}
+                      ariaLabel={isFa ? "شکل قالب" : "PAN SHAPE"}
+                      value={panShape}
+                      onValueChange={(val) => {
+                        const next = val as PanShape;
+                        setPanShape(next);
+                        setPanFromKey(next === "round" ? "23" : next === "square" ? "20" : "23x33");
+                        setPanToKey(next === "round" ? "25" : next === "square" ? "23" : "25x38");
+                      }}
+                      options={[
+                        { value: "round", label: isFa ? "گرد" : "Round" },
+                        { value: "square", label: isFa ? "مربع" : "Square" },
+                        { value: "rectangular", label: isFa ? "مستطیل" : "Rectangular" },
+                      ]}
+                    />
+                  </div>
+                </div>
                 <PanSelect
                   label={isFa ? "قالب دستور" : "Recipe pan"}
                   value={panFrom.key}
@@ -1291,66 +1301,64 @@ function GeneralCalculatorEngine({
 
             {/* variant select (family-variant / db-families; hidden when single) */}
             {def.selection.shape === "family-variant" && family && family.variants.length > 1 && (
-              <label className="block">
+              <div className="block">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {isFa ? "وریشن" : "Variation"}
                 </span>
-                <select
-                  value={variant?.key ?? ""}
-                  onChange={(e) => setVariantKey(e.target.value)}
-                  className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                >
-                  {family.variants.map((v) => (
-                    <option key={v.key} value={v.key}>
-                      {isFa ? v.name.fa : v.name.en}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="mt-1.5">
+                  <FieldSelect
+                    dir={isFa ? "rtl" : "ltr"}
+                    ariaLabel={isFa ? "وریشن" : "Variation"}
+                    value={variant?.key ?? ""}
+                    onValueChange={setVariantKey}
+                    options={family.variants.map((v) => ({
+                      value: v.key,
+                      label: isFa ? v.name.fa : v.name.en,
+                    }))}
+                  />
+                </div>
+              </div>
             )}
             {def.selection.shape === "db-families" && recipe && recipe.variations.length > 1 && (
-              <label className="block">
+              <div className="block">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {isFa ? "وریشن" : "Variation"}
                 </span>
-                <select
-                  value={scalerVariation?.slug ?? ""}
-                  onChange={(e) => setVariantKey(e.target.value)}
-                  className={cn(INPUT_CLS, "mt-1.5 appearance-none")}
-                >
-                  {recipe.variations.map((v) => (
-                    <option key={v.slug} value={v.slug}>
-                      {isFa ? v.nameFa : v.nameEn}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <div className="mt-1.5">
+                  <FieldSelect
+                    dir={isFa ? "rtl" : "ltr"}
+                    ariaLabel={isFa ? "وریشن" : "Variation"}
+                    value={scalerVariation?.slug ?? ""}
+                    onValueChange={setVariantKey}
+                    options={recipe.variations.map((v) => ({
+                      value: v.slug,
+                      label: isFa ? v.nameFa : v.nameEn,
+                    }))}
+                  />
+                </div>
+              </div>
             )}
 
             {/* direction toggle (brew) */}
             {def.directionToggle && (
-              <div className="no-print grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ["coffee", brewMethod?.key === "espresso" ? (isFa ? "دوز قهوه → نوشیدنی" : "Dose → beverage") : (isFa ? "قهوه ← آب" : "Coffee → Water")],
-                    ["water", brewMethod?.key === "espresso" ? (isFa ? "نوشیدنی → دوز قهوه" : "Beverage → dose") : (isFa ? "آب ← قهوه" : "Water → Coffee")],
-                  ] as Array<[CoffeeInputType, string]>
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setDirection(key)}
-                    aria-pressed={direction === key}
-                    className={cn(
-                      CHIP_BTN,
-                      "min-h-[44px] w-full font-mono text-[10px] font-bold uppercase tracking-wider",
-                      direction === key ? "bg-ink text-cream" : "bg-cream text-ink",
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedTabs
+                dir={isFa ? "rtl" : "ltr"}
+                tone="ink"
+                className="no-print"
+                value={direction}
+                onValueChange={(next) => setDirection(next as CoffeeInputType)}
+                triggerClassName="min-h-11 text-[10px]"
+                options={[
+                  {
+                    value: "coffee",
+                    label: brewMethod?.key === "espresso" ? (isFa ? "دوز قهوه → نوشیدنی" : "Dose → beverage") : (isFa ? "قهوه ← آب" : "Coffee → Water"),
+                  },
+                  {
+                    value: "water",
+                    label: brewMethod?.key === "espresso" ? (isFa ? "نوشیدنی → دوز قهوه" : "Beverage → dose") : (isFa ? "آب ← قهوه" : "Water → Coffee"),
+                  },
+                ]}
+              />
             )}
 
             {/* numeric inputs from the registry */}
@@ -1359,7 +1367,7 @@ function GeneralCalculatorEngine({
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {`${isFa ? countDef.labelFa : countDef.labelEn} (${countDef.min}–${countDef.max})`}
                 </span>
-                <input
+                <Input
                   type="number"
                   inputMode="numeric"
                   dir="ltr"
@@ -1379,7 +1387,7 @@ function GeneralCalculatorEngine({
                   ? `${isFa ? weightDef.labelFa : weightDef.labelEn} — ${unit === "g" ? `${weightDef.min}–${weightDef.max} g` : "oz"}`
                   : `${isFa ? weightDef?.labelFa ?? "" : weightDef?.labelEn ?? ""} (${unit === "g" ? "g" : "oz"})`}
               </span>
-              <input
+              <Input
                 type="number"
                 inputMode="decimal"
                 dir="ltr"
@@ -1399,7 +1407,7 @@ function GeneralCalculatorEngine({
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "نسبت" : "Ratio"}
                   </span>
-                  <span dir="ltr" className="border-2 border-ink bg-mustard px-2 py-1 font-mono text-sm font-bold text-ink-on-accent shadow-hard-xs">
+                  <span dir="ltr" className="rounded-base border-2 border-border bg-mustard px-2 py-1 font-mono text-sm font-bold text-ink-on-accent shadow-hard-xs">
                     {ratioLabel(ratio)}
                   </span>
                 </div>
@@ -1414,13 +1422,13 @@ function GeneralCalculatorEngine({
                   aria-label={isFa ? "نسبت قهوه به آب" : "Coffee to water ratio"}
                   aria-valuetext={`${ratioLabel(ratio)}${ratio >= recommendedMin && ratio <= recommendedMax ? `, ${isFa ? "در بازه پیشنهادی" : "recommended range"}` : ""}`}
                   aria-describedby="coffee-ratio-range-hint"
-                  className="coffee-ratio-slider mt-4 h-3 w-full border-2 border-ink"
+                  className="coffee-ratio-slider mt-4 h-3 w-full rounded-base border-2 border-border"
                   style={ratioTrackStyle}
                 />
                 <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] font-bold text-ink-soft" dir="ltr">
                   <span>{ratioLabel(ratioControl.min)}</span>
                   <span className="flex items-center gap-1.5 text-ink" dir={isFa ? "rtl" : "ltr"}>
-                    <span aria-hidden className="h-2.5 w-2.5 border border-ink bg-mustard" />
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-[2px] border border-border bg-mustard" />
                     <span>{isFa ? "بازه پیشنهادی:" : "Recommended:"}</span>
                     <bdi dir="ltr">{ratioLabel(recommendedMin)}–{ratioLabel(recommendedMax)}</bdi>
                   </span>
@@ -1437,7 +1445,7 @@ function GeneralCalculatorEngine({
                     value={ratio}
                     onChange={(e) => setRatioRaw(clamp(Number(e.target.value) || ratioControl.min, ratioControl.min, ratioControl.max))}
                     onBlur={() => setRatioRaw(clamp(snapRatioToStep(ratio, ratioControl.step), ratioControl.min, ratioControl.max))}
-                    className="h-10 w-24 border-2 border-ink bg-cream px-2 font-mono text-sm font-bold shadow-hard-sm"
+                    className="h-11 w-24 rounded-base border-2 border-border bg-cream px-2 font-mono text-sm font-bold shadow-hard-sm sm:h-10"
                     aria-label={isFa ? "وارد کردن نسبت قهوه به آب" : "Enter coffee-to-water ratio"}
                   />
                   <span id="coffee-ratio-range-hint" className="font-mono text-[10px] leading-relaxed text-ink-soft">
@@ -1452,48 +1460,56 @@ function GeneralCalculatorEngine({
             {/* toggles */}
             <div className="no-print flex flex-wrap items-center gap-2">
               {def.unitsToggle && (
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  className="min-h-11 sm:min-h-[38px]"
+                  variant={unit === "oz" ? "mustard" : "outline"}
                   onClick={toggleUnit}
                   aria-pressed={unit === "oz"}
-                  className={cn(CHIP_BTN, unit === "oz" ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink")}
                 >
                   {unit === "g" ? "g → oz" : "oz → g"}
-                </button>
+                </Button>
               )}
               {def.mathKind === "bakers" && def.selection.shape === "family-variant" && (
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  className="min-h-11 sm:min-h-[38px]"
+                  variant={showPct ? "mustard" : "outline"}
                   onClick={() => setShowPct((v) => !v)}
                   aria-pressed={showPct}
-                  className={cn(CHIP_BTN, showPct ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink")}
                 >
                   {isFa ? "درصد نانوا" : "BAKER'S %"}
-                </button>
+                </Button>
               )}
               {def.mathKind === "flour-ratio" && (
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  className="min-h-11 sm:min-h-[38px]"
+                  variant={showPct ? "mustard" : "outline"}
                   onClick={() => setShowPct((v) => !v)}
                   aria-pressed={showPct}
-                  className={cn(CHIP_BTN, showPct ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink")}
                 >
                   {isFa ? "نسبت" : "RATIO"}
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="button"
+                size="icon"
+                variant="outline"
                 onClick={() => window.print()}
                 aria-label={isFa ? "چاپ" : "Print"}
-                className="ms-auto flex h-[38px] w-[38px] items-center justify-center border-2 border-ink bg-cream shadow-hard-sm"
+                className="ms-auto size-11 min-h-11 bg-cream sm:size-[38px] sm:min-h-[38px]"
               >
                 <Printer className="h-4 w-4" aria-hidden />
-              </button>
+              </Button>
             </div>
 
             {/* FORMULA.SYS — bakers/flour-ratio selections */}
             {def.mathKind === "bakers" && family && variant && (
-              <div className="border-2 border-dashed border-line bg-cream p-3">
+              <div className="rounded-base border-2 border-dashed border-line bg-cream p-3">
                 <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
                 <ul className="mt-2 space-y-1">
                   {variant.rows.map((r) => (
@@ -1510,7 +1526,7 @@ function GeneralCalculatorEngine({
               </div>
             )}
             {def.mathKind === "flour-ratio" && pastaPreset && (
-              <div className="border-2 border-dashed border-line bg-cream p-3">
+              <div className="rounded-base border-2 border-dashed border-line bg-cream p-3">
                 <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
                 <ul className="mt-2 space-y-1">
                   {([["flour", 1], ...Object.entries(pastaPreset.ratios)] as Array<[string, number]>).map(
@@ -1529,9 +1545,9 @@ function GeneralCalculatorEngine({
 
             <Link
               href="/tools"
-              className="no-print inline-flex min-h-[38px] items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep hover:underline"
+              className="no-print inline-flex min-h-11 sm:min-h-[38px] items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep hover:underline"
             >
-              <span aria-hidden>←</span>{" "}
+              {isFa ? <ArrowRight className="h-3.5 w-3.5" aria-hidden /> : <ArrowLeft className="h-3.5 w-3.5" aria-hidden />}
               {isFa ? (ui.back_tools_fa ?? "همه‌ی ابزارها") : (ui.back_tools_en ?? "ALL TOOLS")}
             </Link>
           </div>
@@ -1539,19 +1555,19 @@ function GeneralCalculatorEngine({
           {/* results */}
           <div className="min-w-0">
             {!outcome ? (
-              <div className="flex min-h-[280px] flex-col items-center justify-center border-2 border-dashed border-line bg-cream p-8 text-center">
+              <div className="flex min-h-[280px] flex-col items-center justify-center rounded-base border-2 border-dashed border-line bg-cream p-8 text-center">
                 <p className="font-pixel text-[10px] leading-relaxed text-ink-soft">{emptyPixel}</p>
                 <p className="mt-2 font-mono text-xs uppercase tracking-widest text-ink-soft">{emptyText}</p>
               </div>
             ) : outcome.type === "ice-water" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "ترکیب آب و یخ" : "ICE-WATER MIX"}
                   </p>
                   {outcome.status === "ready" ? (
                     <>
-                      <div className="mt-3 border-2 border-ink bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                      <div className="mt-3 rounded-base border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
                         <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                           {isFa ? "یخ خردشده" : "CRUSHED ICE"}
                         </p>
@@ -1560,7 +1576,7 @@ function GeneralCalculatorEngine({
                         </p>
                       </div>
                       <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                        <div className="border-2 border-ink bg-surface p-3">
+                        <div className="rounded-base border-2 border-border bg-surface p-3">
                           <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                             {isFa ? "آب شیر" : "TAP WATER"}
                           </dt>
@@ -1568,7 +1584,7 @@ function GeneralCalculatorEngine({
                             {localizeDigits(`${outcome.tapWaterG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                           </dd>
                         </div>
-                        <div className="border-2 border-ink bg-surface p-3">
+                        <div className="rounded-base border-2 border-border bg-surface p-3">
                           <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                             {isFa ? "دمای نهایی هدف" : "TARGET MIX TEMPERATURE"}
                           </dt>
@@ -1582,7 +1598,7 @@ function GeneralCalculatorEngine({
                           ? `از ${localizeDigits(outcome.totalWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آبِ دستور، ${localizeDigits(outcome.tapWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آب شیر و ${localizeDigits(outcome.iceG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم یخِ خردشده وزن کن.`
                           : `From ${outcome.totalWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g formula water, weigh ${outcome.tapWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g tap water and ${outcome.iceG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g crushed ice.`}
                       </p>
-                      <p className="mt-4 border-2 border-ink bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
+                      <p className="mt-4 rounded-base border-2 border-border bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
                         {localizeDigits(
                           isFa
                             ? `یخ = آب کل × (دمای شیر − دمای هدف) ÷ (دمای شیر + ${outcome.unit === "c" ? "۸۰" : "۱۱۲"})`
@@ -1592,7 +1608,7 @@ function GeneralCalculatorEngine({
                       </p>
                     </>
                   ) : (
-                    <div role="status" className="mt-4 border-2 border-ink bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
+                    <div role="status" className="mt-4 rounded-base border-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
                       {outcome.status === "below-freezing"
                         ? isFa
                           ? "با آب و یخ معمولی نمی‌شود به دمای زیر صفر درجهٔ سانتی‌گراد (یا زیر ۳۲°F) رسید؛ مخلوط در نقطهٔ انجماد می‌ماند. دمای هدف را بالاتر بگذار."
@@ -1621,11 +1637,11 @@ function GeneralCalculatorEngine({
               </div>
             ) : outcome.type === "dough-temperature" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "دمای پیشنهادی آب" : "CALCULATED WATER TEMPERATURE"}
                   </p>
-                  <div className="mt-3 border-2 border-ink bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                  <div className="mt-3 rounded-base border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                       {isFa ? "دمای آب برای اختلاط" : "WATER TEMP FOR MIXING"}
                     </p>
@@ -1634,7 +1650,7 @@ function GeneralCalculatorEngine({
                     </p>
                   </div>
                   <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="border-2 border-ink bg-surface p-3">
+                    <div className="rounded-base border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "دمای هدف خمیر" : "TARGET DOUGH TEMP"}
                       </dt>
@@ -1642,7 +1658,7 @@ function GeneralCalculatorEngine({
                         {localizeDigits(`${outcome.targetDoughTemp.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.unit.toUpperCase()}`, isFa ? "fa" : "en")}
                       </dd>
                     </div>
-                    <div className="border-2 border-ink bg-surface p-3">
+                    <div className="rounded-base border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "تعداد عامل‌های دما" : "TEMPERATURE FACTORS"}
                       </dt>
@@ -1653,12 +1669,12 @@ function GeneralCalculatorEngine({
                   </dl>
                   {outcome.waterStatus === "usable-range" && <a
                     href={`/tools/ice-water?targetTemperature=${encodeURIComponent(String(outcome.waterTemp))}&unit=${outcome.unit}`}
-                    className="pressable-sm mt-4 inline-flex min-h-11 items-center gap-2 border-2 border-ink bg-[var(--vertical-primary)] px-4 py-2 text-sm font-bold text-[var(--vertical-text)] shadow-hard-sm hover:bg-mustard"
+                    className="pressable-sm mt-4 inline-flex min-h-11 items-center gap-2 rounded-base border-2 border-border bg-[var(--vertical-primary)] px-4 py-2 text-sm font-bold text-[var(--vertical-text)] shadow-hard-sm hover:bg-mustard"
                   >
                     {isFa ? "انتقال دمای آب به محاسبهٔ آب و یخ" : "Use this target in the ice-water calculator"}
                     {isFa ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
                   </a>}
-                  <p className="mt-4 border-2 border-ink bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
+                  <p className="mt-4 rounded-base border-2 border-border bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
                     {localizeDigits(
                       isFa
                         ? `آب = (هدف × ${outcome.factorCount}) − محیط − آرد − اصطکاک${outcome.factorCount === 4 ? " − پیش‌خمیر" : ""}`
@@ -1668,7 +1684,7 @@ function GeneralCalculatorEngine({
                   </p>
                 </div>
                 {outcome.waterStatus !== "usable-range" && (
-                  <div role="status" className="border-2 border-ink bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
+                  <div role="status" className="rounded-base border-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
                     {outcome.waterStatus === "below-freezing"
                       ? isFa
                         ? "دمای محاسبه‌شده زیر نقطهٔ انجماد آب است؛ آبِ مایع به‌تنهایی به این دما نمی‌رسد. مقدار اصطکاک و دماهای ورودی را بازبینی کن یا روش خنک‌کردن با یخ را جداگانه حساب کن."
@@ -1696,12 +1712,12 @@ function GeneralCalculatorEngine({
               </div>
             ) : outcome.type === "oven-temperature" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "دمای معادل فر" : "EQUIVALENT OVEN TEMPERATURE"}
                   </p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
-                    <div className="border-2 border-ink bg-surface p-4">
+                    <div className="rounded-base border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "دمای واردشده" : "INPUT TEMPERATURE"}
                       </p>
@@ -1712,7 +1728,7 @@ function GeneralCalculatorEngine({
                     <div className="flex items-center justify-center font-mono text-2xl font-bold text-brand-deep" aria-hidden>
                       {isFa ? "←" : "→"}
                     </div>
-                    <div className="border-2 border-ink bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                    <div className="rounded-base border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                         {isFa ? "معادل دقیق" : "EXACT EQUIVALENT"}
                       </p>
@@ -1721,7 +1737,7 @@ function GeneralCalculatorEngine({
                       </p>
                     </div>
                   </div>
-                  <p className="mt-4 border-2 border-ink bg-surface p-3 font-mono text-sm font-bold text-ink" dir="ltr">
+                  <p className="mt-4 rounded-base border-2 border-border bg-surface p-3 font-mono text-sm font-bold text-ink" dir="ltr">
                     {outcome.from === "c" ? "°F = (°C × 9 ÷ 5) + 32" : "°C = (°F − 32) × 5 ÷ 9"}
                   </p>
                 </div>
@@ -1733,12 +1749,12 @@ function GeneralCalculatorEngine({
               </div>
             ) : outcome.type === "hydration-adjuster" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "تنظیم مایع خمیر" : "DOUGH LIQUID ADJUSTMENT"}
                   </p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="border-2 border-ink bg-surface p-4">
+                    <div className="rounded-base border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "هیدراتاسیون فعلی" : "CURRENT HYDRATION"}
                       </p>
@@ -1746,7 +1762,7 @@ function GeneralCalculatorEngine({
                         {localizeDigits(`${outcome.currentHydrationPct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}%`, isFa ? "fa" : "en")}
                       </p>
                     </div>
-                    <div className="border-2 border-ink bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                    <div className="rounded-base border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                         {isFa ? "هیدراتاسیون هدف" : "TARGET HYDRATION"}
                       </p>
@@ -1754,7 +1770,7 @@ function GeneralCalculatorEngine({
                         {localizeDigits(`${outcome.targetHydrationPct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}%`, isFa ? "fa" : "en")}
                       </p>
                     </div>
-                    <div className="border-2 border-ink bg-surface p-4">
+                    <div className="rounded-base border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "مجموع مایع در هدف" : "TOTAL LIQUID AT TARGET"}
                       </p>
@@ -1762,7 +1778,7 @@ function GeneralCalculatorEngine({
                         {localizeDigits(`${outcome.targetLiquidG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                       </p>
                     </div>
-                    <div className="border-2 border-ink bg-surface p-4">
+                    <div className="rounded-base border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "تغییر لازم" : "LIQUID CHANGE"}
                       </p>
@@ -1797,12 +1813,12 @@ function GeneralCalculatorEngine({
               </div>
             ) : outcome.type === "yeast-conversion" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مقدار معادل مخمر" : "YEAST EQUIVALENT"}
                   </p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
-                    <div className="border-2 border-ink bg-surface p-4">
+                    <div className="rounded-base border-2 border-border bg-surface p-4">
                       <p className="text-sm font-semibold text-ink-soft">{yeastTypeLabel(outcome.from, isFa)}</p>
                       <p className="mt-2 font-mono text-2xl font-bold text-ink" dir="ltr">
                         {localizeDigits(`${outcome.amountG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
@@ -1811,14 +1827,14 @@ function GeneralCalculatorEngine({
                     <div className="flex items-center justify-center font-mono text-2xl font-bold text-brand-deep" aria-hidden>
                       {isFa ? "←" : "→"}
                     </div>
-                    <div className="border-2 border-ink bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                    <div className="rounded-base border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
                       <p className="text-sm font-semibold">{yeastTypeLabel(outcome.to, isFa)}</p>
                       <p className="mt-2 font-mono text-3xl font-bold" dir="ltr">
                         {localizeDigits(`${outcome.targetG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                       </p>
                     </div>
                   </div>
-                  <p className="mt-4 inline-flex border-2 border-ink bg-surface px-3 py-2 font-mono text-sm font-bold text-ink shadow-hard-sm" dir="ltr">
+                  <p className="mt-4 inline-flex rounded-base border-2 border-border bg-surface px-3 py-2 font-mono text-sm font-bold text-ink shadow-hard-sm" dir="ltr">
                     {localizeDigits(`×${outcome.factor.toLocaleString("en-US", { maximumFractionDigits: 3 })}`, isFa ? "fa" : "en")}
                   </p>
                   <p className="mt-4 text-sm leading-7 text-ink-soft">
@@ -1845,11 +1861,11 @@ function GeneralCalculatorEngine({
               </div>
             ) : outcome.type === "brine" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مقدار نمک" : "SALT AMOUNT"}
                   </p>
-                  <div className="mt-3 border-2 border-ink bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                  <div className="mt-3 rounded-base border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                       {isFa ? "نمک لازم" : "SALT REQUIRED"}
                     </p>
@@ -1858,7 +1874,7 @@ function GeneralCalculatorEngine({
                     </p>
                   </div>
                   <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="border-2 border-ink bg-surface p-3">
+                    <div className="rounded-base border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "درصد واردشده" : "ENTERED PERCENT"}
                       </dt>
@@ -1866,7 +1882,7 @@ function GeneralCalculatorEngine({
                         {localizeDigits(`${outcome.percent.toFixed(1).replace(/\.0$/, "")}%`, isFa ? "fa" : "en")}
                       </dd>
                     </div>
-                    <div className="border-2 border-ink bg-surface p-3">
+                    <div className="rounded-base border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "وزن مبنای درصد" : "PERCENTAGE BASE WEIGHT"}
                       </dt>
@@ -1874,7 +1890,7 @@ function GeneralCalculatorEngine({
                         {localizeDigits(formatWeightIn(outcome.baseMassG, "g"), isFa ? "fa" : "en")}
                       </dd>
                     </div>
-                    <div className="border-2 border-ink bg-surface p-3">
+                    <div className="rounded-base border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "مبنای انتخاب‌شده" : "SELECTED BASIS"}
                       </dt>
@@ -1895,7 +1911,7 @@ function GeneralCalculatorEngine({
               </div>
             ) : outcome.type === "schedule" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "برنامهٔ آماده‌سازی" : "PREPARATION PLAN"}
                   </p>
@@ -1906,7 +1922,7 @@ function GeneralCalculatorEngine({
                     <p className="mt-1 text-sm text-ink-soft">{isFa ? scheduleVariation.nameFa : scheduleVariation.nameEn}</p>
                   )}
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="border-2 border-ink bg-surface p-3">
+                    <div className="rounded-base border-2 border-border bg-surface p-3">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "شروع پیشنهادی" : "SUGGESTED START"}
                       </p>
@@ -1914,7 +1930,7 @@ function GeneralCalculatorEngine({
                         {formatScheduleDateTime(outcome.plan.startAtMs, isFa)}
                       </p>
                     </div>
-                    <div className="border-2 border-ink bg-mustard p-3 text-ink-on-accent">
+                    <div className="rounded-base border-2 border-border bg-mustard p-3 text-ink-on-accent">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                         {isFa ? "زمان سرو" : "SERVE TIME"}
                       </p>
@@ -1930,10 +1946,10 @@ function GeneralCalculatorEngine({
 
                 <ol className="space-y-3" aria-label={isFa ? "مراحل برنامه‌ریزی زمانی" : "Schedule timeline"}>
                   {outcome.plan.stages.map((stage, index) => (
-                    <li key={stage.kind} className="tool-card relative border-2 border-ink bg-cream p-4 shadow-hard-sm">
+                    <li key={stage.kind} className="tool-card relative rounded-base border-2 border-border bg-cream p-4 shadow-hard-sm">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
-                          <span className="flex h-8 min-w-8 items-center justify-center border-2 border-ink bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent">
+                          <span className="flex h-8 min-w-8 items-center justify-center rounded-base border-2 border-border bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent">
                             {localizeDigits(String(index + 1).padStart(2, "0"), isFa ? "fa" : "en")}
                           </span>
                           <div>
@@ -1965,7 +1981,7 @@ function GeneralCalculatorEngine({
               </div>
             ) : outcome.type === "pan-size" ? (
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مقایسهٔ سطح کف قالب" : "PAN BASE AREA COMPARISON"}
                   </p>
@@ -1983,7 +1999,7 @@ function GeneralCalculatorEngine({
                       isFa={isFa}
                     />
                   </div>
-                  <div className="mt-4 border-2 border-ink bg-mustard p-4 text-center text-ink-on-accent shadow-hard-sm">
+                  <div className="mt-4 rounded-base border-2 border-border bg-mustard p-4 text-center text-ink-on-accent shadow-hard-sm">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                       {isFa ? "ضریب تغییر مقدار مواد" : "INGREDIENT SCALING FACTOR"}
                     </p>
@@ -2017,7 +2033,7 @@ function GeneralCalculatorEngine({
             ) : outcome.type === "brew" ? (
               /* ---------------- brew read-out (coffee layout) ---------------- */
               <div className="space-y-5">
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "نتیجه" : "RESULT"}
                   </p>
@@ -2039,7 +2055,7 @@ function GeneralCalculatorEngine({
                       </p>
                     </div>
                   </div>
-                  <p dir="ltr" className="mt-3 inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
+                  <p dir="ltr" className="mt-3 inline-block rounded-base border-2 border-border bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
                     {ratioLabel(outcome.ratio)}
                   </p>
                 </div>
@@ -2057,7 +2073,7 @@ function GeneralCalculatorEngine({
                       {isFa ? brewMethod.name.fa : brewMethod.name.en}
                     </h2>
                     <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                      <div className="border-2 border-ink bg-cream p-3">
+                      <div className="rounded-base border-2 border-border bg-cream p-3">
                         <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                           {isFa ? "دما" : "TEMP"}
                         </p>
@@ -2065,7 +2081,7 @@ function GeneralCalculatorEngine({
                           {brewMethod.temp}°C
                         </p>
                       </div>
-                      <div className="border-2 border-ink bg-cream p-3">
+                      <div className="rounded-base border-2 border-border bg-cream p-3">
                         <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                           {isFa ? "زمان" : "TIME"}
                         </p>
@@ -2073,7 +2089,7 @@ function GeneralCalculatorEngine({
                           {brewMethod.timeRange}
                         </p>
                       </div>
-                      <div className="border-2 border-ink bg-cream p-3">
+                      <div className="rounded-base border-2 border-border bg-cream p-3">
                         <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                           {isFa ? "پنجره‌ی نسبت" : "RATIO WINDOW"}
                         </p>
@@ -2098,7 +2114,7 @@ function GeneralCalculatorEngine({
                     {isFa ? "دستورهای مرتبط" : "RELATED RECIPES"}
                   </p>
                   {related.length === 0 ? (
-                    <p className="mt-2 border-2 border-dashed border-line bg-cream p-4 text-center font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+                    <p className="mt-2 rounded-base border-2 border-dashed border-line bg-cream p-4 text-center font-mono text-[11px] uppercase tracking-widest text-ink-soft">
                       {isFa ? "هنوز دستوری نیست" : "NO RECIPES YET"}
                     </p>
                   ) : (
@@ -2107,7 +2123,7 @@ function GeneralCalculatorEngine({
                         <Link
                           key={r.slug}
                           href={`/recipes/${r.slug}`}
-                          className="block border-2 border-ink bg-cream p-3 shadow-hard-sm hover:bg-surface-dim"
+                          className="block rounded-base border-2 border-border bg-cream p-3 shadow-hard-sm hover:bg-surface-dim"
                         >
                           <p className="font-display text-base font-bold leading-snug">
                             {isFa ? r.title_fa : r.title_en}
@@ -2125,18 +2141,18 @@ function GeneralCalculatorEngine({
                   )}
                 </div>
 
-                <RetroButton asChild tone="secondary" className="no-print font-mono text-xs">
+                <Button asChild variant="outline" className="no-print font-mono text-xs">
                   <Link href={`/recipes?vertical=${def.vertical}`}>
                     {isFa ? "همه‌ی دستورهای مرتبط" : "All related recipes"}
                     <Arrow className="h-4 w-4" aria-hidden />
                   </Link>
-                </RetroButton>
+                </Button>
               </div>
             ) : (
               /* ---------------- dough grid (UX1 fixed order) ---------------- */
               <div className="space-y-5">
                 {/* 1) total weight read-out */}
-                <div className="tool-card border-2 border-ink bg-cream p-5 shadow-hard">
+                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {def.mathKind === "starter-feed"
                       ? isFa ? "وزن کل مخلوط پس از تغذیه" : "TOTAL MIX AFTER FEEDING"
@@ -2147,7 +2163,7 @@ function GeneralCalculatorEngine({
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     {outcome.hydration !== undefined && (
-                      <span dir="ltr" className="inline-block border-2 border-ink bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
+                      <span dir="ltr" className="inline-block rounded-base border-2 border-border bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
                         {isFa ? "هیدراتاسیون" : "HYDRATION"} {outcome.hydration}%
                       </span>
                     )}
@@ -2227,19 +2243,24 @@ function PanSelect({
   isFa: boolean;
 }) {
   return (
-    <label className="block">
+    <div className="block">
       <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={cn(INPUT_CLS, "mt-1.5 appearance-none")}>
-        {sizes.map((size) => {
-          const dimensions = size.key.replace("x", " × ");
-          return (
-            <option key={size.key} value={size.key}>
-              {localizeDigits(dimensions, isFa ? "fa" : "en")} {isFa ? "سانتی‌متر" : "cm"}
-            </option>
-          );
-        })}
-      </select>
-    </label>
+      <div className="mt-1.5">
+        <FieldSelect
+          dir={isFa ? "rtl" : "ltr"}
+          ariaLabel={label}
+          value={value}
+          onValueChange={onChange}
+          options={sizes.map((size) => {
+            const dimensions = size.key.replace("x", " × ");
+            return {
+              value: size.key,
+              label: `${localizeDigits(dimensions, isFa ? "fa" : "en")} ${isFa ? "سانتی‌متر" : "cm"}`,
+            };
+          })}
+        />
+      </div>
+    </div>
   );
 }
 
@@ -2257,7 +2278,7 @@ function PanSummary({
   const dimensions = localizeDigits(size.key.replace("x", " × "), isFa ? "fa" : "en");
   const formattedArea = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 0 }).format(area);
   return (
-    <div className="border-2 border-ink bg-surface p-4">
+    <div className="rounded-base border-2 border-border bg-secondary-background p-4 shadow-hard-sm">
       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</p>
       <p dir="ltr" className="mt-2 font-display text-xl font-bold text-ink">
         {dimensions} {isFa ? "سانتی‌متر" : "cm"}

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { verifyEmail } from "@/lib/repositories/email-verification";
 import { readJsonBodyBounded } from "@/lib/request-security";
 
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const body = bounded.value;
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "invalid_input" }, { status: 400 });
-  if (!rateLimit(`verify-email:${parsed.data.token.slice(0, 40)}`, 5, 15 * 60_000)) {
+  if (!(await rateLimitAsync(`verify-email:${parsed.data.token.slice(0, 40)}`, 5, 15 * 60_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
   try {

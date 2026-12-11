@@ -22,7 +22,7 @@ import { reconcilePayment } from "@/lib/payments/reconcile";
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const ref = url.searchParams.get("ref") ?? "";
+  const ref = url.searchParams.get("ref") ?? url.searchParams.get("orderId") ?? "";
   const resultUrl = (extra: string) =>
     NextResponse.redirect(new URL(`/payments/result?ref=${encodeURIComponent(ref)}${extra}`, url), 303);
 
@@ -32,9 +32,17 @@ export async function GET(request: Request) {
 
   if (payment.status === "pending") {
     try {
+      const authority =
+        payment.provider === "zibal"
+          ? (url.searchParams.get("trackId") ?? url.searchParams.get("Authority"))
+          : (url.searchParams.get("Authority") ?? url.searchParams.get("trackId"));
+      const status =
+        payment.provider === "zibal"
+          ? (url.searchParams.get("success") ?? url.searchParams.get("Status"))
+          : (url.searchParams.get("Status") ?? url.searchParams.get("success"));
       await reconcilePayment(ref, {
-        authority: url.searchParams.get("Authority"),
-        status: url.searchParams.get("Status"),
+        authority,
+        status,
       });
     } catch (err) {
       console.error("[payments] callback verify failed:", err);

@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
-import { GuidedModePage } from "../guided-mode-page";
+import { buildGuidedModeMetadata, GuidedModePage } from "../guided-mode-page";
 
 export const revalidate = 60;
-export const metadata: Metadata = { title: "Bake Mode | BYTE", robots: { index: false, follow: true } };
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  return buildGuidedModeMetadata(slug, "bake");
+}
 
 export default async function BakePage({ params, searchParams }: {
   params: Promise<{ slug: string }>;

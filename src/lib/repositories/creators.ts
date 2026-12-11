@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { utcDateKey } from "@/lib/analytics/track";
+import { withMemoryCache } from "@/lib/memory-cache";
 
 /**
  * creators.ts (I8) — public creator listings. `getFeaturedCreators` returns
@@ -27,18 +28,21 @@ export function rotateByDay<T>(list: readonly T[], dayKey: string, limit: number
 }
 
 export async function getFeaturedCreators(limit = 6, now: Date = new Date()): Promise<FeaturedCreator[]> {
-  const rows = await db.user.findMany({
-    where: { creatorEnabled: true, activityTier: "platinum", isActive: true, instagramHandle: { not: null } },
-    orderBy: [{ instagramFollowers: "desc" }, { createdAt: "asc" }],
-    select: {
-      id: true,
-      name: true,
-      instagramHandle: true,
-      avatar: true,
-      specialty: true,
-      instagramFollowers: true,
-    },
+  const dayKey = utcDateKey(now);
+  return withMemoryCache(`featured-creators:${limit}:${dayKey}`, 120_000, async () => {
+    const rows = await db.user.findMany({
+      where: { creatorEnabled: true, activityTier: "platinum", isActive: true, instagramHandle: { not: null } },
+      orderBy: [{ instagramFollowers: "desc" }, { createdAt: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        instagramHandle: true,
+        avatar: true,
+        specialty: true,
+        instagramFollowers: true,
+      },
+    });
+    const creators = rows.map((r) => ({ ...r, instagramHandle: r.instagramHandle as string }));
+    return rotateByDay(creators, dayKey, limit);
   });
-  const creators = rows.map((r) => ({ ...r, instagramHandle: r.instagramHandle as string }));
-  return rotateByDay(creators, utcDateKey(now), limit);
 }

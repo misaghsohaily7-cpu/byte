@@ -7,6 +7,7 @@ import { INGREDIENT_GROUP_VOCAB } from "@/lib/admin/vertical-builders";
 import { isRecipePublished, recipePublishBlockers } from "@/lib/recipe-publish-gate";
 import { sanitizeGuidedSteps } from "@/lib/schemas/content-json";
 import { registryPickerScope } from "@/lib/registry-picker-scope";
+import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
 
 /**
  * Admin repository — RECIPES (R4b-1). The ONLY module touching Recipe /
@@ -90,6 +91,7 @@ export type AdminStepBlock = {
     | "mix" | "ferment" | "shape" | "proof" | "preheat" | "bake" | "cool"
     | "bloom" | "pour" | "steep" | "finish"
     | "build" | "shake" | "stir" | "blend" | "strain" | "garnish";
+  pixel_scene?: import("@/lib/schemas/content-json").PixelSceneValue;
   duration_seconds?: number;
   water_add_g?: number;
   is_pro_tip?: boolean;
@@ -105,6 +107,7 @@ export type AdminVariation = {
   nameEn: string;
   difficulty?: "easy" | "medium" | "advanced" | "professional" | null;
   source: string;
+  videoUrl?: string | null;
   targetPieces: number;
   targetWeightPerPieceG: number;
   fermentType: string;
@@ -224,26 +227,29 @@ async function syncRecipeProductLinks(
   newRecipeSlug: string,
   productRefs: string[],
 ) {
-  const products = productRefs.length
-    ? await tx.product.findMany({
-        where: { OR: [{ slug: { in: productRefs } }, { id: { in: productRefs } }] },
-        select: { id: true, slug: true, relatedRecipeIds: true },
-      })
-    : [];
+  const [products, existingBacklinks] = await Promise.all([
+    productRefs.length
+      ? tx.product.findMany({
+          where: { OR: [{ slug: { in: productRefs } }, { id: { in: productRefs } }] },
+          select: { id: true, slug: true, relatedRecipeIds: true },
+        })
+      : Promise.resolve([] as Array<{ id: string; slug: string; relatedRecipeIds: unknown }>),
+    tx.product.findMany({
+      where: {
+        OR: [
+          { relatedRecipeIds: { array_contains: oldRecipeSlug } },
+          ...(newRecipeSlug !== oldRecipeSlug
+            ? [{ relatedRecipeIds: { array_contains: newRecipeSlug } }]
+            : []),
+        ],
+      },
+      select: { id: true, slug: true, relatedRecipeIds: true },
+    }),
+  ]);
   const selectedIds = new Set(products.map((product) => product.id));
-  const existingBacklinks = await tx.product.findMany({
-    where: {
-      OR: [
-        { relatedRecipeIds: { array_contains: oldRecipeSlug } },
-        ...(newRecipeSlug !== oldRecipeSlug
-          ? [{ relatedRecipeIds: { array_contains: newRecipeSlug } }]
-          : []),
-      ],
-    },
-    select: { id: true, slug: true, relatedRecipeIds: true },
-  });
   const affected = new Map([...existingBacklinks, ...products].map((product) => [product.id, product]));
 
+  const updates: Promise<unknown>[] = [];
   for (const product of affected.values()) {
     const current = (product.relatedRecipeIds as string[] | null) ?? [];
     let next = [...new Set(current.map((slug) => slug === oldRecipeSlug ? newRecipeSlug : slug))];
@@ -253,9 +259,10 @@ async function syncRecipeProductLinks(
       next = next.filter((slug) => slug !== oldRecipeSlug && slug !== newRecipeSlug);
     }
     if (next.length !== current.length || next.some((slug, index) => slug !== current[index])) {
-      await tx.product.update({ where: { id: product.id }, data: { relatedRecipeIds: next } });
+      updates.push(tx.product.update({ where: { id: product.id }, data: { relatedRecipeIds: next } }));
     }
   }
+  if (updates.length) await Promise.all(updates);
 }
 
 async function getRecipePublishBlockersWith(
@@ -341,16 +348,15 @@ async function syncHydrationTag(
 
   const variation = await tx.recipeVariation.findUnique({
     where: { id: variationId },
-    select: { recipeId: true },
+    select: {
+      recipeId: true,
+      recipe: { select: { verticalId: true, tagSlugs: true } },
+    },
   });
   if (!variation) return;
-  /* R1 — vertical gate: only bakery/pastry families carry hydration bands.
-     Fetched once and reused below for the tagSlugs sync. */
-  const family = await tx.recipe.findUnique({
-    where: { id: variation.recipeId },
-    select: { verticalId: true, tagSlugs: true },
-  });
-  if (family?.verticalId !== "bakery" && family?.verticalId !== "pastry") return;
+  /* R1 — vertical gate: only bakery/pastry families carry hydration bands. */
+  const family = variation.recipe;
+  if (family.verticalId !== "bakery" && family.verticalId !== "pastry") return;
   const hydTags = await tx.tag.findMany({
     where: { group: HYD_GROUP },
     select: { id: true, slug: true },
@@ -359,6 +365,10 @@ async function syncHydrationTag(
   if (!target) return; // seed missing → skip silently, formula still saves
 
   const hydIds = hydTags.map((t) => t.id);
+  // keep the ORDERED tagSlugs chip list in sync in the same UPDATE call
+  const oldSlugs = Array.isArray(family.tagSlugs) ? (family.tagSlugs as unknown[]) : [];
+  const hydSlugSet = new Set(hydTags.map((t) => t.slug));
+  const kept = oldSlugs.filter((s): s is string => typeof s === "string" && !hydSlugSet.has(s));
   await tx.recipe.update({
     where: { id: variation.recipeId },
     data: {
@@ -366,16 +376,8 @@ async function syncHydrationTag(
         disconnect: hydIds.filter((id) => id !== target.id).map((id) => ({ id })),
         connect: { id: target.id },
       },
+      tagSlugs: kept.includes(targetSlug) ? kept : [...kept, targetSlug],
     },
-  });
-  // keep the ORDERED tagSlugs chip list in sync (drop other hydration slugs,
-  // append the new one at the end)
-  const oldSlugs = Array.isArray(family?.tagSlugs) ? (family?.tagSlugs as unknown[]) : [];
-  const hydSlugSet = new Set(hydTags.map((t) => t.slug));
-  const kept = oldSlugs.filter((s): s is string => typeof s === "string" && !hydSlugSet.has(s));
-  await tx.recipe.update({
-    where: { id: variation.recipeId },
-    data: { tagSlugs: kept.includes(targetSlug) ? kept : [...kept, targetSlug] },
   });
 }
 
@@ -447,7 +449,18 @@ export async function listAdminRecipes(opts: {
       orderBy: { updatedAt: "desc" },
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: {
+      select: {
+        id: true,
+        slug: true,
+        titleFa: true,
+        titleEn: true,
+        verticalId: true,
+        statusFa: true,
+        statusEn: true,
+        published: true,
+        featured: true,
+        updatedAt: true,
+        nutritionJson: true,
         vertical: { select: { nameFa: true, nameEn: true } },
         _count: { select: { variations: true } },
       },
@@ -575,53 +588,132 @@ function readSteps(raw: unknown): AdminStepBlock[] {
   return sanitizeGuidedSteps(raw) as AdminStepBlock[];
 }
 
-export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null> {
-  const r = await db.recipe.findUnique({
-    where: { id },
+const ADMIN_VARIATION_INCLUDE = {
+  items: {
+    orderBy: { order: "asc" as const },
     include: {
-      secondaryVerticals: { select: { id: true } },
-      variations: {
-        orderBy: { createdAt: "asc" },
-        include: {
-          items: {
-            orderBy: { order: "asc" },
-            include: {
-              ingredient: {
-                select: {
-                  id: true,
-                  nameFa: true,
-                  nameEn: true,
-                  type: true,
-                  waterFactor: true,
-                  // R2b-2 — the pastry builder's GROUP chip + ratio readouts
-                  // resolve from the curated per-vertical defaults
-                  defaultGroupJson: true,
-                  // R2b-3 — the kitchen Σ-WEIGHT rule reads this density
-                  densityGperMl: true,
-                  cupWeightG: true,
-                  pieceWeightG: true,
-                  // R2b-4 — clinical macro math + EU-14 allergen alerts
-                  caloriesPer100g: true,
-                  proteinPer100g: true,
-                  carbsPer100g: true,
-                  fatPer100g: true,
-                  // group rides so the EU-14 class is decided server-side
-                  tags: { select: { slug: true, group: true } },
-                  // R2b-6 — sandbox derivation: an uncurated ingredient
-                  // belongs to no world (needs mapping, ONT3b promotes)
-                  verticals: { select: { id: true } },
-                },
-              },
-            },
-          },
+      ingredient: {
+        select: {
+          id: true,
+          nameFa: true,
+          nameEn: true,
+          type: true,
+          waterFactor: true,
+          // R2b-2 — the pastry builder's GROUP chip + ratio readouts
+          // resolve from the curated per-vertical defaults
+          defaultGroupJson: true,
+          // R2b-3 — the kitchen Σ-WEIGHT rule reads this density
+          densityGperMl: true,
+          cupWeightG: true,
+          pieceWeightG: true,
+          // R2b-4 — clinical macro math + EU-14 allergen alerts
+          caloriesPer100g: true,
+          proteinPer100g: true,
+          carbsPer100g: true,
+          fatPer100g: true,
+          // group rides so the EU-14 class is decided server-side
+          tags: { select: { slug: true, group: true } },
+          // R2b-6 — sandbox derivation: an uncurated ingredient
+          // belongs to no world (needs mapping, ONT3b promotes)
+          verticals: { select: { id: true } },
         },
       },
-      tags: { select: { slug: true } },
-      author: { select: { id: true, name: true, slug: true } },
     },
-  });
-  if (!r) return null;
+  },
+} satisfies Prisma.RecipeVariationInclude;
 
+const ADMIN_RECIPE_INCLUDE = {
+  secondaryVerticals: { select: { id: true } },
+  variations: {
+    orderBy: { createdAt: "asc" as const },
+    include: ADMIN_VARIATION_INCLUDE,
+  },
+  tags: { select: { slug: true } },
+  author: { select: { id: true, name: true, slug: true } },
+} satisfies Prisma.RecipeInclude;
+
+function mapAdminVariation(
+  v: Prisma.RecipeVariationGetPayload<{ include: typeof ADMIN_VARIATION_INCLUDE }>,
+): AdminVariation {
+  return {
+    authorId: v.authorId,
+    id: v.id,
+    slug: v.slug,
+    nameFa: v.nameFa,
+    nameEn: v.nameEn,
+    difficulty: ["easy", "medium", "advanced", "professional"].includes(v.difficulty ?? "")
+      ? v.difficulty as AdminVariation["difficulty"]
+      : null,
+    servings: v.servings,
+    source: v.source,
+    videoUrl: v.videoUrl ?? null,
+    targetPieces: v.targetPieces,
+    targetWeightPerPieceG: v.targetWeightPerPieceG,
+    fermentType: v.fermentType,
+    fermentHours: v.fermentHours,
+    fermentTempC: v.fermentTempC,
+    steps: readSteps(v.steps),
+    published: v.published,
+    isPro: v.isPro,
+    accessLevel: v.accessLevel === "club" || v.accessLevel === "pro" ? v.accessLevel : "public",
+    statusFa: v.statusFa,
+    statusEn: v.statusEn,
+    proNotesFa: v.proNotesFa,
+    proNotesEn: v.proNotesEn,
+    prefermentType: v.prefermentType,
+    prefermentFlourPct: v.prefermentFlourPct,
+    prefermentHydrationPct: v.prefermentHydrationPct,
+    prefermentYeastPct: v.prefermentYeastPct,
+    starterHydrationPct: v.starterHydrationPct,
+    topping: v.toppingJson ?? null,
+    bakingProfile: v.bakingProfileJson ?? null,
+    relatedArticleIds: (v.relatedArticleIds as string[] | null) ?? [],
+    relatedProductIds: (v.relatedProductIds as string[] | null) ?? [],
+    relatedToolIds: (v.relatedToolIds as string[] | null) ?? [],
+    // UNIFIED QUANTITY MODEL — legacy rows predate the columns → defaults;
+    // unknown values normalize back to "bakers"
+    measureMode: (["bakers", "standard", "ratio"].includes(v.measureMode)
+      ? v.measureMode
+      : "bakers") as AdminVariation["measureMode"],
+    ratioLabel: v.ratioLabel ?? null,
+    formula: v.items.map((it) => ({
+      ingredientId: it.ingredientId,
+      bakersPct: it.bakersPct,
+      isFlour: it.isFlour,
+      isWater: it.isWater,
+      unit: it.unit,
+      ingredient: {
+        id: it.ingredient.id,
+        nameFa: it.ingredient.nameFa,
+        nameEn: it.ingredient.nameEn,
+        type: it.ingredient.type,
+        waterFactor: it.ingredient.waterFactor,
+        densityGperMl: it.ingredient.densityGperMl,
+        cupWeightG: it.ingredient.cupWeightG,
+        pieceWeightG: it.ingredient.pieceWeightG,
+        caloriesPer100g: it.ingredient.caloriesPer100g,
+        proteinPer100g: it.ingredient.proteinPer100g,
+        carbsPer100g: it.ingredient.carbsPer100g,
+        fatPer100g: it.ingredient.fatPer100g,
+        tagSlugs: it.ingredient.tags.map((t) => t.slug),
+        allergenTagSlugs: it.ingredient.tags
+          .filter((t) => t.group === "allergen")
+          .map((t) => t.slug),
+        // R2b-6 — sandbox badge derives from world membership (pure)
+        verticalIds: it.ingredient.verticals.map((v) => v.id).sort(),
+        defaultGroups: pruneDefaultGroups(
+          it.ingredient.defaultGroupJson ?? {},
+          INGREDIENT_GROUP_VOCAB,
+        ),
+      },
+    })),
+    updatedAt: v.updatedAt.toISOString(),
+  };
+}
+
+function mapAdminRecipeFull(
+  r: Prisma.RecipeGetPayload<{ include: typeof ADMIN_RECIPE_INCLUDE }>,
+): AdminRecipeFull {
   return {
     id: r.id,
     slug: r.slug,
@@ -673,82 +765,18 @@ export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null
     metaDescriptionFa: r.metaDescriptionFa,
     metaDescriptionEn: r.metaDescriptionEn,
     authorId: r.authorId,
-    variations: r.variations.map((v) => ({
-      authorId: v.authorId,
-      id: v.id,
-      slug: v.slug,
-      nameFa: v.nameFa,
-      nameEn: v.nameEn,
-      difficulty: ["easy", "medium", "advanced", "professional"].includes(v.difficulty ?? "")
-        ? v.difficulty as AdminVariation["difficulty"]
-        : null,
-      servings: v.servings,
-      source: v.source,
-      targetPieces: v.targetPieces,
-      targetWeightPerPieceG: v.targetWeightPerPieceG,
-      fermentType: v.fermentType,
-      fermentHours: v.fermentHours,
-      fermentTempC: v.fermentTempC,
-      steps: readSteps(v.steps),
-      published: v.published,
-      isPro: v.isPro,
-      accessLevel: v.accessLevel === "club" || v.accessLevel === "pro" ? v.accessLevel : "public",
-      statusFa: v.statusFa,
-      statusEn: v.statusEn,
-      proNotesFa: v.proNotesFa,
-      proNotesEn: v.proNotesEn,
-      prefermentType: v.prefermentType,
-      prefermentFlourPct: v.prefermentFlourPct,
-      prefermentHydrationPct: v.prefermentHydrationPct,
-      prefermentYeastPct: v.prefermentYeastPct,
-      starterHydrationPct: v.starterHydrationPct,
-      topping: v.toppingJson ?? null,
-      bakingProfile: v.bakingProfileJson ?? null,
-      relatedArticleIds: (v.relatedArticleIds as string[] | null) ?? [],
-      relatedProductIds: (v.relatedProductIds as string[] | null) ?? [],
-      relatedToolIds: (v.relatedToolIds as string[] | null) ?? [],
-      // UNIFIED QUANTITY MODEL — legacy rows predate the columns → defaults;
-      // unknown values normalize back to "bakers"
-      measureMode: (["bakers", "standard", "ratio"].includes(v.measureMode)
-        ? v.measureMode
-        : "bakers") as AdminVariation["measureMode"],
-      ratioLabel: v.ratioLabel ?? null,
-      formula: v.items.map((it) => ({
-        ingredientId: it.ingredientId,
-        bakersPct: it.bakersPct,
-        isFlour: it.isFlour,
-        isWater: it.isWater,
-        unit: it.unit,
-        ingredient: {
-          id: it.ingredient.id,
-          nameFa: it.ingredient.nameFa,
-          nameEn: it.ingredient.nameEn,
-          type: it.ingredient.type,
-          waterFactor: it.ingredient.waterFactor,
-          densityGperMl: it.ingredient.densityGperMl,
-          cupWeightG: it.ingredient.cupWeightG,
-          pieceWeightG: it.ingredient.pieceWeightG,
-          caloriesPer100g: it.ingredient.caloriesPer100g,
-          proteinPer100g: it.ingredient.proteinPer100g,
-          carbsPer100g: it.ingredient.carbsPer100g,
-          fatPer100g: it.ingredient.fatPer100g,
-          tagSlugs: it.ingredient.tags.map((t) => t.slug),
-          allergenTagSlugs: it.ingredient.tags
-            .filter((t) => t.group === "allergen")
-            .map((t) => t.slug),
-          // R2b-6 — sandbox badge derives from world membership (pure)
-          verticalIds: it.ingredient.verticals.map((v) => v.id).sort(),
-          defaultGroups: pruneDefaultGroups(
-            it.ingredient.defaultGroupJson ?? {},
-            INGREDIENT_GROUP_VOCAB,
-          ),
-        },
-      })),
-      updatedAt: v.updatedAt.toISOString(),
-    })),
+    variations: r.variations.map(mapAdminVariation),
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   };
+}
+
+export async function getAdminRecipe(id: string): Promise<AdminRecipeFull | null> {
+  const r = await db.recipe.findUnique({
+    where: { id },
+    include: ADMIN_RECIPE_INCLUDE,
+  });
+  return r ? mapAdminRecipeFull(r) : null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -763,6 +791,7 @@ export async function createAdminRecipe(input: {
   titleEn: string;
   verticalId: string;
   slug?: string;
+  relatedToolIds?: string[];
   /** I2 — the author; influencers are forced to their own id by the route. */
   authorId?: string | null;
 }): Promise<{ id: string; slug: string }> {
@@ -800,6 +829,7 @@ export async function createAdminRecipe(input: {
       relatedRecipeIds: [],
       relatedArticleIds: [],
       relatedProductIds: [],
+      relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
     },
     select: { id: true, slug: true },
   });
@@ -823,6 +853,7 @@ export type CreatorRecipeInput = {
   descriptionEn?: string;
   image?: string;
   approvalStatus?: string;
+  relatedToolIds?: string[];
   ingredients: { ingredientId: string; amount: number; unit: string }[];
   steps: { text_fa: string; text_en: string; image?: string }[];
 };
@@ -880,6 +911,7 @@ export async function createCreatorRecipe(input: CreatorRecipeInput): Promise<{ 
         relatedRecipeIds: [],
         relatedArticleIds: [],
         relatedProductIds: [],
+        relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
       },
       select: { id: true, slug: true },
     });
@@ -1031,6 +1063,9 @@ export async function updateAdminRecipe(
   if (data.base) {
     Object.assign(patch, data.base);
     delete patch.secondaryVerticalIds;
+    if (data.base.relatedToolIds !== undefined) {
+      patch.relatedToolIds = sanitizeRelatedToolIds(data.base.relatedToolIds);
+    }
     // PHASE 1.2 — nullable Json columns: route sends arrays or null
     // (null = "clear the field"). Plain null is NOT a valid update value
     // for Json? — map to the DbNull sentinel; undefined = not sent.
@@ -1063,58 +1098,75 @@ export async function updateAdminRecipe(
 
   await db.$transaction(
     async (tx) => {
-      const currentRecipe = data.base && (
-        data.base.relatedProductIds !== undefined || typeof patch.slug === "string"
-      )
-        ? await tx.recipe.findUniqueOrThrow({
-            where: { id },
-            select: { slug: true, relatedProductIds: true },
-          })
-        : null;
-      if (data.base?.secondaryVerticalIds !== undefined || data.base?.verticalId !== undefined) {
-        const current = await tx.recipe.findUniqueOrThrow({ where: { id }, select: { verticalId: true, secondaryVerticals: { select: { id: true } } } });
-        const primary = data.base.verticalId ?? current.verticalId;
-        const ids = [...new Set(data.base.secondaryVerticalIds ?? current.secondaryVerticals.map((vertical) => vertical.id))].filter((value) => value !== primary);
-        const valid = await tx.vertical.count({ where: { id: { in: ids } } });
-        if (valid !== ids.length) throw new Error("invalid_vertical");
-        await tx.recipe.update({ where: { id }, data: { secondaryVerticals: { set: ids.map((value) => ({ id: value })) } } });
-      }
+      const needsRecipeLinks = Boolean(
+        data.base && (data.base.relatedProductIds !== undefined || typeof patch.slug === "string"),
+      );
+      const needsSecondaryVerticals =
+        data.base?.secondaryVerticalIds !== undefined || data.base?.verticalId !== undefined;
       const variationIds = [...new Set((data.variations ?? []).map((v) => v.id))];
-      if (variationIds.length > 0) {
-        const owned = await tx.recipeVariation.findMany({
-          where: { id: { in: variationIds }, recipeId: id },
-          select: { id: true },
-        });
-        if (owned.length !== variationIds.length) throw new Error("foreign_variation");
+
+      const [currentRecipe, ownedVariations] = await Promise.all([
+        needsRecipeLinks || needsSecondaryVerticals
+          ? tx.recipe.findUniqueOrThrow({
+              where: { id },
+              select: {
+                slug: true,
+                relatedProductIds: true,
+                verticalId: true,
+                secondaryVerticals: { select: { id: true } },
+              },
+            })
+          : Promise.resolve(null),
+        variationIds.length > 0
+          ? tx.recipeVariation.findMany({
+              where: { id: { in: variationIds }, recipeId: id },
+              select: { id: true },
+            })
+          : Promise.resolve([] as Array<{ id: string }>),
+      ]);
+
+      if (variationIds.length > 0 && ownedVariations.length !== variationIds.length) {
+        throw new Error("foreign_variation");
       }
 
-      if (Object.keys(patch).length > 0) {
-        await tx.recipe.update({ where: { id }, data: patch });
+      const recipeUpdateData: Record<string, unknown> = { ...patch };
+      if (needsSecondaryVerticals && currentRecipe) {
+        const primary = data.base?.verticalId ?? currentRecipe.verticalId;
+        const ids = [
+          ...new Set(data.base?.secondaryVerticalIds ?? currentRecipe.secondaryVerticals.map((vertical) => vertical.id)),
+        ].filter((value) => value !== primary);
+        const valid = ids.length ? await tx.vertical.count({ where: { id: { in: ids } } }) : 0;
+        if (valid !== ids.length) throw new Error("invalid_vertical");
+        recipeUpdateData.secondaryVerticals = { set: ids.map((value) => ({ id: value })) };
       }
-      if (currentRecipe) {
+      if (data.base?.tagSlugs) {
+        // B3: keep the implicit m2m in sync with the tagSlugs JSON cache in the
+        // same UPDATE call — adds new, removes dropped, never deletes Tag rows.
+        recipeUpdateData.tags = { set: data.base.tagSlugs.map((slug) => ({ slug })) };
+      }
+
+      if (Object.keys(recipeUpdateData).length > 0) {
+        await tx.recipe.update({ where: { id }, data: recipeUpdateData });
+      }
+      if (needsRecipeLinks && currentRecipe) {
         const nextSlug = typeof patch.slug === "string" ? patch.slug : currentRecipe.slug;
         const productRefs = data.base?.relatedProductIds ?? (currentRecipe.relatedProductIds as string[] | null) ?? [];
         await syncRecipeProductLinks(tx, currentRecipe.slug, nextSlug, productRefs);
       }
-      if (data.base?.tagSlugs) {
-        // B3: keep the implicit m2m in sync with the tagSlugs JSON cache —
-        // same drift fix as the B2 article editor. `set` by unique slug:
-        // adds new, removes dropped, never deletes Tag rows themselves.
-        await tx.recipe.update({
-          where: { id },
-          data: { tags: { set: data.base.tagSlugs.map((slug) => ({ slug })) } },
-        });
-      }
-      for (const v of data.variations ?? []) {
-        const { id: vid, steps, topping, bakingProfile, ...meta } = v;
-        const vPatch: Record<string, unknown> = {
-          ...meta,
-          // client shape (topping/bakingProfile) → DB columns (…Json)
-          ...(topping !== undefined ? { toppingJson: topping ?? null } : {}),
-          ...(bakingProfile !== undefined ? { bakingProfileJson: bakingProfile ?? null } : {}),
-        };
-        if (steps) vPatch.steps = steps;
-        await tx.recipeVariation.update({ where: { id: vid }, data: vPatch });
+      if (data.variations?.length) {
+        await Promise.all(
+          data.variations.map((v) => {
+            const { id: vid, steps, topping, bakingProfile, ...meta } = v;
+            const vPatch: Record<string, unknown> = {
+              ...meta,
+              // client shape (topping/bakingProfile) → DB columns (…Json)
+              ...(topping !== undefined ? { toppingJson: topping ?? null } : {}),
+              ...(bakingProfile !== undefined ? { bakingProfileJson: bakingProfile ?? null } : {}),
+            };
+            if (steps) vPatch.steps = steps;
+            return tx.recipeVariation.update({ where: { id: vid }, data: vPatch });
+          }),
+        );
       }
       if (data.reapproveOnEdit) await reapproveCreatorEdit(tx, id);
       else if (
@@ -1197,29 +1249,40 @@ export async function replaceFormula(
 /* (cuid ids resolve too).                                             */
 /* ------------------------------------------------------------------ */
 
-/** Resolve a recipe by cuid id OR slug, then reuse the full read. */
+/** Resolve a recipe by cuid id OR slug in one query. */
 export async function getAdminRecipeByRef(ref: string): Promise<AdminRecipeFull | null> {
-  const row = await db.recipe.findFirst({
+  const r = await db.recipe.findFirst({
     where: { OR: [{ id: ref }, { slug: ref }] },
-    select: { id: true },
+    include: ADMIN_RECIPE_INCLUDE,
   });
-  return row ? getAdminRecipe(row.id) : null;
+  return r ? mapAdminRecipeFull(r) : null;
 }
 
-/** Variation for the B3 variation editor — parent resolved by slug/id ref. */
+/** Variation for the B3 variation editor — single narrow query for just the target variation. */
 export async function getAdminVariationForEdit(
   recipeRef: string,
   variationSlug: string,
-): Promise<{ recipe: { id: string; slug: string }; variation: AdminVariation } | null> {
-  const recipe = await getAdminRecipeByRef(recipeRef);
+): Promise<{ recipe: { id: string; slug: string; verticalId: string }; variation: AdminVariation } | null> {
+  const recipe = await db.recipe.findFirst({
+    where: { OR: [{ id: recipeRef }, { slug: recipeRef }] },
+    select: {
+      id: true,
+      slug: true,
+      verticalId: true,
+      variations: {
+        where: { OR: [{ slug: variationSlug }, { id: variationSlug }] },
+        include: ADMIN_VARIATION_INCLUDE,
+      },
+    },
+  });
   if (!recipe) return null;
-  const variation =
+  const variationRow =
     recipe.variations.find((v) => v.slug === variationSlug) ??
     recipe.variations.find((v) => v.id === variationSlug);
-  if (!variation) return null;
+  if (!variationRow) return null;
   return {
-    recipe: { id: recipe.id, slug: recipe.slug },
-    variation,
+    recipe: { id: recipe.id, slug: recipe.slug, verticalId: recipe.verticalId },
+    variation: mapAdminVariation(variationRow),
   };
 }
 
@@ -1230,6 +1293,7 @@ export type VariationFullUpdate = {
   nameEn: string;
   difficulty?: "easy" | "medium" | "advanced" | "professional" | null;
   source: string;
+  videoUrl?: string | null;
   targetPieces: number;
   targetWeightPerPieceG: number;
   fermentType: string;
@@ -1284,7 +1348,13 @@ export async function updateAdminVariationFull(
       const { steps, formula, reapproveOnEdit, ...meta } = data;
       await tx.recipeVariation.update({
         where: { id: variationId },
-        data: { ...meta, steps },
+        data: {
+          ...meta,
+          ...(meta.relatedToolIds !== undefined
+            ? { relatedToolIds: sanitizeRelatedToolIds(meta.relatedToolIds) }
+            : {}),
+          steps,
+        },
       });
       await tx.formulaItem.deleteMany({ where: { variationId } });
       const seen = new Set<string>();
@@ -1306,17 +1376,8 @@ export async function updateAdminVariationFull(
           })),
         });
       }
-      // UNIFIED QUANTITY MODEL — written only when provided (B3 legacy safe)
-      if (data.measureMode !== undefined || data.ratioLabel !== undefined) {
-        await tx.recipeVariation.update({
-          where: { id: variationId },
-          data: {
-            ...(data.measureMode !== undefined ? { measureMode: data.measureMode } : {}),
-            ...(data.ratioLabel !== undefined ? { ratioLabel: data.ratioLabel } : {}),
-          },
-        });
-      }
       // T1 — auto hydration tag on bakers-mode saves (family-level m2m)
+      // (measureMode and ratioLabel are already written in the meta update above.)
       await syncHydrationTag(tx, variationId, unique, data.measureMode);
       if (reapproveOnEdit) await reapproveCreatorEdit(tx, parent.recipeId);
       else if (meta.published) await assertRecipePublishable(tx, parent.recipeId);
@@ -1550,32 +1611,38 @@ export async function deleteAdminRecipe(id: string, actorId?: string): Promise<b
       afterJson: { deleted: true },
     } });
     await tx.recipe.delete({ where: { id } }); // variations+items cascade
-    for (const article of await tx.article.findMany({
-      where: { OR: [
-        { relatedRecipeIds: { array_contains: recipe.slug } },
-        { relatedRecipeIds: { array_contains: id } },
-      ] },
-      select: { id: true, relatedRecipeIds: true },
-    })) {
+    const [articleBacklinks, productBacklinks] = await Promise.all([
+      tx.article.findMany({
+        where: { OR: [
+          { relatedRecipeIds: { array_contains: recipe.slug } },
+          { relatedRecipeIds: { array_contains: id } },
+        ] },
+        select: { id: true, relatedRecipeIds: true },
+      }),
+      tx.product.findMany({
+        where: { OR: [
+          { relatedRecipeIds: { array_contains: recipe.slug } },
+          { relatedRecipeIds: { array_contains: id } },
+        ] },
+        select: { id: true, relatedRecipeIds: true },
+      }),
+    ]);
+    const updates: Promise<unknown>[] = [];
+    for (const article of articleBacklinks) {
       const refs = (article.relatedRecipeIds as string[] | null) ?? [];
       const next = refs.filter((ref) => ref !== recipe.slug && ref !== id);
       if (next.length !== refs.length) {
-        await tx.article.update({ where: { id: article.id }, data: { relatedRecipeIds: next } });
+        updates.push(tx.article.update({ where: { id: article.id }, data: { relatedRecipeIds: next } }));
       }
     }
-    for (const product of await tx.product.findMany({
-      where: { OR: [
-        { relatedRecipeIds: { array_contains: recipe.slug } },
-        { relatedRecipeIds: { array_contains: id } },
-      ] },
-      select: { id: true, relatedRecipeIds: true },
-    })) {
+    for (const product of productBacklinks) {
       const refs = (product.relatedRecipeIds as string[] | null) ?? [];
       const next = refs.filter((ref) => ref !== recipe.slug && ref !== id);
       if (next.length !== refs.length) {
-        await tx.product.update({ where: { id: product.id }, data: { relatedRecipeIds: next } });
+        updates.push(tx.product.update({ where: { id: product.id }, data: { relatedRecipeIds: next } }));
       }
     }
+    if (updates.length) await Promise.all(updates);
   }, TX_OPTS);
   revalidateContent({ tags: (recipe.tagSlugs as string[] | null) ?? [] });
   return true;

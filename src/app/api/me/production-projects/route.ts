@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logError } from "@/lib/logger";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { readBoundedJson } from "@/lib/bounded-json";
 import { ProductionProjectSchema } from "@/lib/production-project";
 import { requireProductionProjectAccess } from "@/lib/production-project-access";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
   const gate = await requireProductionProjectAccess(true);
   if (!gate.ok) return gate.res;
 
-  if (!rateLimit(`production-projects:${gate.userId}`, 20, 60_000)) {
+  if (!(await rateLimitAsync(`production-projects:${gate.userId}`, 20, 60_000))) {
     return privateJson({ error: "rate_limited" }, 429);
   }
   const body = await readBoundedJson(request, 96_000);

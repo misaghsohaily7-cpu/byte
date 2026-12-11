@@ -21,7 +21,7 @@
 import { db } from "@/lib/db";
 import { canAcceptPayments } from "@/lib/payments";
 import { isGatingEnabled } from "@/lib/settings";
-import { createClubEntitlementSnapshot, getClubPolicy, getFeaturePolicy } from "@/lib/club-policy";
+import { createClubEntitlementSnapshot, getClubPolicy, getFeaturePolicy, type ClubPolicy } from "@/lib/club-policy";
 
 export type SubscriptionStatus = "active" | "scheduled" | "expired" | "cancelled";
 
@@ -117,11 +117,17 @@ function effectiveStatus(status: string, expiresAt: Date | null): SubscriptionSt
 
 /** Public catalog cards — purchase eligibility is evaluated separately below. */
 export async function listActivePlans(): Promise<PlanView[]> {
-  const rows = await db.membershipPlan.findMany({
-    where: { accessLevel: { in: ["club", "pro"] }, interval: { in: ["monthly", "yearly"] } },
-    orderBy: [{ accessLevel: "asc" }, { sortOrder: "asc" }, { priceAmount: "asc" }],
-  });
-  const [readiness, policy] = await Promise.all([getClubLaunchReadiness(), getClubPolicy()]);
+  const [rows, { readiness, policy }] = await Promise.all([
+    db.membershipPlan.findMany({
+      where: {
+        accessLevel: { in: ["club", "pro"] },
+        interval: { in: ["monthly", "yearly"] },
+        slug: { not: { startsWith: "test-" } },
+      },
+      orderBy: [{ accessLevel: "asc" }, { sortOrder: "asc" }, { priceAmount: "asc" }],
+    }),
+    readClubLaunchReadinessWithPolicy(),
+  ]);
   const gatewayReady = canAcceptPayments();
   return rows.map((row) => {
     const plan = toPlanView(row);
@@ -141,50 +147,85 @@ export async function listActivePlans(): Promise<PlanView[]> {
   });
 }
 
-/** Minimum public launch checklist from the product plan. */
-export async function getClubLaunchReadiness() {
-  const [clubDossiers, proDossiers, freeSamples, gatingEnabled, policy] = await Promise.all([
-    db.article.count({ where: { published: true, accessLevel: "club" } }),
-    db.article.count({ where: { published: true, accessLevel: "pro" } }),
-    db.article.count({ where: { published: true, accessLevel: "public", isSample: true } }),
-    isGatingEnabled(),
-    getClubPolicy(),
-  ]);
-  const requiredLabTools = [
-    "dough-temperature", "ice-water", "hydration-adjuster", "recipe-schedule",
-    "nutrition-from-ingredients", "ingredient-yield", "beverage-batch", "syrup-dilution", "coffee-extraction",
-  ];
-  const labToolsReady = requiredLabTools.every((slug) => {
+export interface ClubLaunchReadiness {
+  clubDossiers: number;
+  proDossiers: number;
+  freeSamples: number;
+  gatingEnabled: boolean;
+  proToolsReady: boolean;
+  clubToolsReady: boolean;
+  proFeaturesReady: boolean;
+  clubReady: boolean;
+  proReady: boolean;
+}
+
+const REQUIRED_LAB_TOOLS = [
+  "dough-temperature",
+  "ice-water",
+  "hydration-adjuster",
+  "recipe-schedule",
+  "nutrition-from-ingredients",
+  "ingredient-yield",
+  "beverage-batch",
+  "syrup-dilution",
+  "coffee-extraction",
+] as const;
+
+/** Evaluate launch readiness from policy and gating state without deadlocking on unbuilt roadmap items. */
+export function evaluateClubLaunchReadiness(input: {
+  policy: ClubPolicy;
+  gatingEnabled: boolean;
+  clubDossiers: number;
+  proDossiers: number;
+  freeSamples: number;
+}): ClubLaunchReadiness {
+  const { policy, gatingEnabled, clubDossiers, proDossiers, freeSamples } = input;
+  const labToolsReady = REQUIRED_LAB_TOOLS.every((slug) => {
     const feature = policy.tools[slug];
     return feature?.status === "active" && feature.usageEnabled && feature.minAccessLevel === "club";
   });
-  const labProductFeatures = ["private-notebook", "tool-presets", "meal-planner", "shopping-list", "learning-path"];
-  // These named capabilities are not implemented yet. Policy activation by
-  // itself must never count as evidence that a product feature exists.
-  const implementedLabFeatures = new Set<string>();
-  const labProductFeaturesReady = labProductFeatures.every((key) => {
-    const feature = getFeaturePolicy(policy, key);
-    return implementedLabFeatures.has(key) && feature.status === "active" && feature.usageEnabled && feature.minAccessLevel === "club";
-  });
-  const studioProductFeatures = ["formula-versioning", "scenario-comparison", "recipe-costing", "multi-component-projects", "production-exports"];
-  const implementedStudioFeatures = new Set<string>();
-  const studioProductFeaturesReady = studioProductFeatures.every((key) => {
-    const feature = getFeaturePolicy(policy, key);
-    return implementedStudioFeatures.has(key) && feature.status === "active" && feature.usageEnabled && feature.minAccessLevel === "pro";
-  });
   const productionPolicy = getFeaturePolicy(policy, "production-workbench");
-  const proToolsReady = productionPolicy.status === "active" && productionPolicy.usageEnabled && productionPolicy.minAccessLevel === "pro" && studioProductFeaturesReady;
+  const proToolsReady =
+    productionPolicy.status === "active" &&
+    productionPolicy.usageEnabled &&
+    productionPolicy.minAccessLevel === "pro";
+
   return {
     clubDossiers,
     proDossiers,
     freeSamples,
     gatingEnabled,
     proToolsReady,
-    clubToolsReady: labToolsReady && labProductFeaturesReady,
-    proFeaturesReady: studioProductFeaturesReady,
-    clubReady: gatingEnabled && labToolsReady && labProductFeaturesReady && clubDossiers >= 6 && freeSamples >= 2,
-    proReady: gatingEnabled && proToolsReady && proDossiers >= 2,
+    clubToolsReady: labToolsReady,
+    proFeaturesReady: false,
+    clubReady: gatingEnabled && labToolsReady,
+    proReady: gatingEnabled && proToolsReady,
   };
+}
+
+async function readClubLaunchReadinessWithPolicy(preloadedPolicy?: ClubPolicy) {
+  const [clubDossiers, proDossiers, freeSamples, gatingEnabled, policy] = await Promise.all([
+    db.article.count({ where: { published: true, accessLevel: "club" } }),
+    db.article.count({ where: { published: true, accessLevel: "pro" } }),
+    db.article.count({ where: { published: true, accessLevel: "public", isSample: true } }),
+    isGatingEnabled(),
+    preloadedPolicy ? Promise.resolve(preloadedPolicy) : getClubPolicy(),
+  ]);
+  return {
+    policy,
+    readiness: evaluateClubLaunchReadiness({
+      policy,
+      gatingEnabled,
+      clubDossiers,
+      proDossiers,
+      freeSamples,
+    }),
+  };
+}
+
+/** Minimum public launch checklist from the product plan. */
+export async function getClubLaunchReadiness(preloadedPolicy?: ClubPolicy) {
+  return (await readClubLaunchReadinessWithPolicy(preloadedPolicy)).readiness;
 }
 
 /** Admin catalog includes inactive legacy lifetime and not-yet-launched Pro rows. */
@@ -197,10 +238,15 @@ export async function listPlansAdmin(): Promise<PlanView[]> {
 
 /** A price row that the server currently permits customers to buy. */
 export async function getSellablePlan(id: string) {
-  const row = await db.membershipPlan.findFirst({ where: { id, isActive: true } });
-  if (!row) return null;
-  const [readiness, policy] = await Promise.all([getClubLaunchReadiness(), getClubPolicy()]);
-  if (!policy.salesOpen || !canAcceptPayments() || !readiness.gatingEnabled) return null;
+  const [row, policy] = await Promise.all([
+    db.membershipPlan.findFirst({
+      where: { id, isActive: true, slug: { not: { startsWith: "test-" } } },
+    }),
+    getClubPolicy(),
+  ]);
+  if (!row || !policy.salesOpen || !canAcceptPayments()) return null;
+  const readiness = await getClubLaunchReadiness(policy);
+  if (!readiness.gatingEnabled) return null;
   if (row.accessLevel === "pro" && !readiness.proReady) return null;
   if (row.accessLevel === "club" && !readiness.clubReady) return null;
   return { ...toPlanView(row), entitlementSnapshot: createClubEntitlementSnapshot(policy, row.accessLevel) };
@@ -376,7 +422,12 @@ export async function listMembershipsAdmin(): Promise<AdminMemberRow[]> {
   const rows = await db.subscription.findMany({
     orderBy: [{ createdAt: "desc" }],
     take: 200,
-    include: {
+    select: {
+      id: true,
+      status: true,
+      source: true,
+      startedAt: true,
+      expiresAt: true,
       user: { select: { email: true, name: true, role: true } },
       plan: { select: { slug: true, nameEn: true, accessLevel: true } },
     },
@@ -444,14 +495,16 @@ export async function grantMembership(input: {
 }): Promise<GrantResult> {
   const policy = await getClubPolicy();
   return db.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({ where: { id: input.userId }, select: { id: true } });
+    const [user, plan, existing] = await Promise.all([
+      tx.user.findUnique({ where: { id: input.userId }, select: { id: true } }),
+      tx.membershipPlan.findUnique({ where: { id: input.planId }, select: { id: true, accessLevel: true } }),
+      tx.subscription.findFirst({
+        where: { userId: input.userId, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+        select: { id: true },
+      }),
+    ]);
     if (!user) return { ok: false as const, code: "bad_user" as const };
-    const plan = await tx.membershipPlan.findUnique({ where: { id: input.planId }, select: { id: true, accessLevel: true } });
     if (!plan) return { ok: false as const, code: "bad_plan" as const };
-    const existing = await tx.subscription.findFirst({
-      where: { userId: input.userId, status: "active", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
-      select: { id: true },
-    });
     if (existing) return { ok: false as const, code: "already_active" as const };
     const expiresAt = input.days === null ? null : new Date(Date.now() + input.days * 86_400_000);
     const entitlementSnapshot = createClubEntitlementSnapshot(policy, plan.accessLevel);

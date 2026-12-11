@@ -7,7 +7,7 @@
 import type { Vertical } from "@/data/types";
 import { CALCULATORS, CALCULATOR_CATEGORIES, getCalculatorCategoryKey } from "@/lib/tools/calculator-registry";
 import type { CalculatorDefinition } from "@/lib/tools/calculator-registry";
-import { orderVerticals, verticalPageHref } from "@/lib/vertical-routes";
+import { orderVerticals } from "@/lib/vertical-routes";
 
 export type PrimaryNavKey = "recipes" | "products" | "articles" | "club" | "tools";
 
@@ -22,6 +22,46 @@ export interface HeaderSubmenuItem {
   kind?: "item" | "heading";
 }
 
+const FEATURED_TOOL_SLUGS = [
+  "pizza-dough",
+  "bread-scaler",
+  "coffee-ratio",
+  "coffee-brew-timer",
+  "ingredients-per-serving",
+  "ingredient-unit-converter",
+  "nutrition-from-ingredients",
+] as const;
+
+const VERTICAL_BASE_ROUTE: Record<"recipes" | "articles" | "products", string> = {
+  recipes: "/recipes",
+  articles: "/log",
+  products: "/shop",
+};
+
+/** Compact set of featured live tools for the desktop header popover. */
+export function getFeaturedHeaderTools(isFa: boolean): HeaderSubmenuItem[] {
+  const bySlug = new Map(CALCULATORS.map((tool) => [tool.slug, tool]));
+  const items: HeaderSubmenuItem[] = [];
+  for (const slug of FEATURED_TOOL_SLUGS) {
+    const tool = bySlug.get(slug);
+    if (!tool || tool.status !== "live") continue;
+    items.push({
+      key: tool.slug,
+      href: `/tools/${tool.slug}`,
+      label: isFa ? tool.nameFa : tool.nameEn,
+      calculatorIcon: tool.icon,
+    });
+  }
+  items.push({
+    key: "production-workshop",
+    href: "/tools/production",
+    label: isFa ? "کارگاه هزینه و تولید" : "Production workshop",
+    icon: "tools",
+    status: "PRO",
+  });
+  return items;
+}
+
 /** The same complete, bilingual menu data feeds desktop and mobile navigation. */
 export function getHeaderSubmenuItems(
   key: PrimaryNavKey,
@@ -31,7 +71,7 @@ export function getHeaderSubmenuItems(
   const verticalItems = (currentSection: "recipes" | "articles" | "products"): HeaderSubmenuItem[] =>
     orderVerticals(verticals).map((vertical) => ({
       key: vertical.id,
-      href: `${verticalPageHref(vertical.id)}#${currentSection}`,
+      href: `${VERTICAL_BASE_ROUTE[currentSection]}?vertical=${vertical.id}`,
       label: isFa ? vertical.name_fa : vertical.name_en,
       verticalColor: vertical.color,
     }));

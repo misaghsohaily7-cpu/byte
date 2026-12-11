@@ -1,23 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 /**
  * Thin brand-red reading progress bar, pinned under the sticky header.
  * Grows from the START side (right in RTL, left in LTR).
- * rAF-throttled scroll listener — no layout thrash, lint-clean.
+ * rAF-throttled scroll listener — updates DOM width via ref with zero React re-renders.
  */
 export function ReadingProgress() {
-  const [pct, setPct] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let raf = 0;
+    let lastPct = -1;
 
     const update = () => {
       raf = 0;
       const doc = document.documentElement;
       const max = doc.scrollHeight - window.innerHeight;
-      setPct(max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0);
+      const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+      const rounded = Math.round(pct * 10) / 10;
+      if (rounded === lastPct) return;
+      lastPct = rounded;
+      if (barRef.current) barRef.current.style.width = `${rounded}%`;
     };
 
     // defer first measurement off the effect body (also covers restored scroll)
@@ -39,11 +44,12 @@ export function ReadingProgress() {
   return (
     <div
       aria-hidden
-      className="no-print pointer-events-none fixed inset-x-0 top-16 z-40 h-1"
+      className="no-print pointer-events-none fixed inset-x-0 top-16 z-40 h-1.5 border-b border-border/30 bg-cream/60"
     >
       <div
+        ref={barRef}
         className="absolute inset-y-0 start-0 bg-brand transition-[width] duration-[var(--dur-key)] ease-linear"
-        style={{ width: `${pct}%` }}
+        style={{ width: "0%" }}
       />
     </div>
   );

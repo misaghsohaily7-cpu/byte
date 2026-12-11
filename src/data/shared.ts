@@ -29,6 +29,7 @@ export type {
   FormulaTarget,
   Ingredient,
   Product,
+  ProductVariant,
   RecipeCardSummary,
   RecipeFamily,
   StepBlock,
@@ -102,10 +103,15 @@ export function normalizeFa(input: string): string {
   return input
     .replace(/[يى]/g, "ی")
     .replace(/ك/g, "ک")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ی")
     .replace(/\u200c/g, "")
     .replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String(AR_DIGITS.indexOf(d)))
     .toLowerCase()
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -184,7 +190,7 @@ export function flourFromTotal(formula: Formula, totalG: number): number {
 /* ------------------------------------------------------------------ */
 
 export interface SearchHit {
-  type: "recipe" | "variation" | "article";
+  type: "recipe" | "variation" | "article" | "tool" | "playlist" | "product";
   slug: string;
   /** recipe slug for variation hits (deep link target) */
   recipeSlug?: string;
@@ -192,4 +198,10 @@ export interface SearchHit {
   titleEn: string;
   excerptFa: string;
   excerptEn: string;
+  image?: string | null;
+  vertical?: string | null;
+  metaFa?: string | null;
+  metaEn?: string | null;
+  toolIcon?: string | null;
+  score?: number;
 }

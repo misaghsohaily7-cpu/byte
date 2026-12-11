@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { canAcceptPayments } from "@/lib/payments";
 import { MockConsoleScreen } from "@/screens/mock-console-screen";
 
 /**
@@ -12,9 +14,12 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "کنسول پرداخت آزمایشی — BYTE",
   description: "MOCK.SYS — ساخت پرداخت آزمایشی بدون پول واقعی (ابزار توسعه).",
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: true },
 };
 
 export default function MockPaymentNewPage() {
+  if (process.env.NODE_ENV === "production" || !canAcceptPayments()) {
+    notFound();
+  }
   return <MockConsoleScreen />;
 }

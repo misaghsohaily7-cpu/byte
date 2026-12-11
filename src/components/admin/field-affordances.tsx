@@ -19,6 +19,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 export function CharMeter({ value, max }: { value: string; max: number }) {
@@ -28,9 +29,10 @@ export function CharMeter({ value, max }: { value: string; max: number }) {
   return (
     <span
       dir="ltr"
+      data-number-locale="latin"
       aria-live="polite"
       className={cn(
-        "block font-mono text-[9px] font-bold tracking-wider",
+        "block font-mono text-[9px] font-bold tabular-nums tracking-wider",
         over ? "text-brand" : hot ? "text-crust" : "text-ink-soft",
       )}
     >
@@ -51,8 +53,11 @@ export const CHAR_OVERFLOW_HINT =
 
 export function RequiredMark() {
   return (
-    <span dir="rtl" className="ms-1 font-mono text-[9px] font-bold tracking-normal text-brand">
-      · REQUIRED / الزامی
+    <span
+      dir="ltr"
+      className="ms-2 inline-flex items-center rounded-base border border-brand-deep/40 bg-brand/10 px-1.5 py-0.5 align-middle font-mono text-[9px] font-bold tracking-normal text-brand-deep"
+    >
+      REQUIRED / الزامی
     </span>
   );
 }
@@ -87,41 +92,42 @@ export function SlugChip({
 
   useEffect(() => {
     if (!value) return;
-    let alive = true;
+    let controller: AbortController | null = null;
     const t = window.setTimeout(async () => {
+      controller = new AbortController();
       try {
         const q = new URLSearchParams({ slug: value });
         if (excludeId) q.set("excludeId", excludeId);
-        const res = await fetch(`${SLUG_ENDPOINT[kind]}?${q.toString()}`, { cache: "no-store" });
+        const res = await fetch(`${SLUG_ENDPOINT[kind]}?${q.toString()}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as { taken?: boolean };
-        if (alive) setResult({ key, state: data.taken ? "taken" : "available" });
+        if (!controller.signal.aborted) setResult({ key, state: data.taken ? "taken" : "available" });
       } catch {
-        if (alive) setResult({ key, state: "idle" }); // checker is best-effort, never alarmist
+        if (!controller?.signal.aborted) setResult({ key, state: "idle" }); // checker is best-effort, never alarmist
       }
     }, 400);
     return () => {
-      alive = false;
       window.clearTimeout(t);
+      controller?.abort();
     };
   }, [kind, value, excludeId, key]);
 
   if (state === "idle") return null;
   return (
-    <span
+    <Badge
       dir="ltr"
+      data-number-locale="latin"
       aria-live="polite"
-      className={cn(
-        "inline-flex items-center border-2 border-ink px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest",
-        state === "available" && "bg-leaf/15 text-leaf-deep",
-        state === "taken" && "bg-brand/15 text-brand",
-        state === "checking" && "text-ink-soft",
-        className,
-      )}
+      size="xs"
+      variant={state === "available" ? "success" : state === "taken" ? "brand" : "muted"}
+      className={className}
     >
       {state === "checking" && "CHECKING…"}
       {state === "available" && "SLUG AVAILABLE ✓"}
       {state === "taken" && "TAKEN ✗"}
-    </span>
+    </Badge>
   );
 }

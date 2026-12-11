@@ -79,26 +79,28 @@ export default function Image() {
         </div>
 
         {/* world chips */}
-        <div style={{ display: "flex", gap: 20 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
           {[
             { label: "BAKERY", bg: "#f2b72e", fg: "#211a12" },
             { label: "PASTRY", bg: "#e8432d", fg: "#fffdf6" },
             { label: "COFFEE", bg: "#7a4a2b", fg: "#fffdf6" },
             { label: "DRINKS", bg: "#2d718f", fg: "#fffdf6" },
+            { label: "COOKING", bg: "#e07030", fg: "#211a12" },
+            { label: "HEALTH", bg: "#7ca842", fg: "#211a12" },
           ].map((c) => (
             <div
               key={c.label}
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 12,
+                gap: 10,
                 border: "4px solid #211a12",
                 backgroundColor: c.bg,
                 color: c.fg,
-                fontSize: 24,
+                fontSize: 20,
                 fontWeight: 800,
-                padding: "10px 20px",
-                letterSpacing: 3,
+                padding: "10px 16px",
+                letterSpacing: 2,
               }}
             >
               {c.label}

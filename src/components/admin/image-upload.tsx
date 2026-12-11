@@ -15,6 +15,7 @@
 import { useRef, useState } from "react";
 import { Loader2, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 const ACCEPTED = ["image/jpeg", "image/png", "image/webp"];
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -91,14 +92,16 @@ export function ImageUpload({
           {label}
         </span>
         {value && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="xs"
             onClick={() => onChange("")}
             aria-label="Remove image"
-            className="flex items-center gap-1 border border-line px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-widest text-brand hover:border-brand"
+            className="gap-1 border-brand-deep font-mono text-[9px] uppercase tracking-widest text-brand-deep hover:bg-brand-deep hover:text-surface"
           >
             <X className="h-3 w-3" aria-hidden /> Remove
-          </button>
+          </Button>
         )}
       </div>
 
@@ -107,18 +110,20 @@ export function ImageUpload({
           <img
             src={value}
             alt={`${label} preview`}
-            className="h-40 max-w-[160px] border-2 border-ink bg-cream object-cover shadow-hard-sm"
+            decoding="async"
+            className="h-40 max-w-[160px] rounded-base border-2 border-border bg-cream object-cover shadow-hard-sm"
           />
-          <code dir="ltr" className="min-w-0 flex-1 truncate border-2 border-dashed border-ink bg-cream px-2 py-1 font-mono text-[10px] text-ink-soft">
+          <code dir="ltr" className="min-w-0 flex-1 truncate rounded-base border-2 border-dashed border-border bg-cream px-2 py-1 font-mono text-[10px] text-ink-soft">
             {value}
           </code>
         </div>
       ) : (
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex min-h-[40px] w-full items-center justify-center gap-2 surface-raised-sm border-dashed px-3 py-2 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-soft transition-colors hover:bg-surface-dim disabled:opacity-60"
+          className="w-full gap-2 border-dashed font-mono text-[11px] uppercase tracking-widest text-ink-soft"
         >
           {uploading ? (
             <>
@@ -129,7 +134,7 @@ export function ImageUpload({
               <Upload className="h-4 w-4" aria-hidden /> Choose image
             </>
           )}
-        </button>
+        </Button>
       )}
 
       <input

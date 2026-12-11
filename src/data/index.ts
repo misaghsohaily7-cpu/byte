@@ -63,7 +63,9 @@ import type {
   Ingredient,
   NutritionRow,
   Product,
+  ProductVariant,
   PublicAuthor,
+  RecipeCardSummary,
   RecipeFamily,
   ScheduleRow,
   ServeParams,
@@ -131,9 +133,27 @@ const PUBLIC_APPROVAL = {
 
 const PUBLIC_RECIPE_HAS_VARIATION = { variations: { some: { published: true } } };
 
-/** Full product include (ordered tags + partner projection) — one shape. */
+/** Full product include (ordered tags + active public variants + partner projection) — one shape. */
 const FULL_PRODUCT_INCLUDE = {
   tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+  variants: {
+    where: {
+      published: true,
+      isPro: false,
+      statusFa: "published",
+      statusEn: "published",
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      nameFa: true,
+      nameEn: true,
+      sku: true,
+      priceAmountToman: true,
+      stockQuantity: true,
+      reservedQuantity: true,
+    },
+  },
   ...PARTNER_PUBLIC_INCLUDE,
 } satisfies Prisma.ProductInclude;
 
@@ -267,6 +287,7 @@ function mapVariation(v: FullVariation, includeProNotes = false): Variation {
     },
     steps: sanitizeGuidedSteps(v.steps),
     source: v.source,
+    ...(v.videoUrl ? { video_url: v.videoUrl } : {}),
     related_article_ids: (v.relatedArticleIds as string[] | null) ?? [],
     related_product_ids: (v.relatedProductIds as string[] | null) ?? [],
     related_tool_ids: (v.relatedToolIds as string[] | null) ?? [],
@@ -486,6 +507,10 @@ function mapRecipe(row: FullRecipe, includeProNotes = false): RecipeFamily {
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
     related_tool_ids: (row.relatedToolIds as string[] | null) ?? [],
+    ...(optStr(row.metaTitleFa) ? { meta_title_fa: optStr(row.metaTitleFa) } : {}),
+    ...(optStr(row.metaTitleEn) ? { meta_title_en: optStr(row.metaTitleEn) } : {}),
+    ...(optStr(row.metaDescriptionFa) ? { meta_description_fa: optStr(row.metaDescriptionFa) } : {}),
+    ...(optStr(row.metaDescriptionEn) ? { meta_description_en: optStr(row.metaDescriptionEn) } : {}),
     // PHASE 3A — partner attribution (absent for BYTE-owned editorial)
     ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
   };
@@ -528,9 +553,9 @@ function readingMinutesForBlocks(blocks: ArticleBlock[], lang: "fa" | "en"): num
   return Math.max(1, Math.ceil(words / 200));
 }
 
-function mapArticle(row: FullArticle): Article {
-  const bodyFa = normalizeBodyBlocks(row.bodyFa);
-  const bodyEn = normalizeBodyBlocks(row.bodyEn);
+function mapArticle(row: FullArticle | CatalogArticleRow): Article {
+  const bodyFa = "bodyFa" in row ? normalizeBodyBlocks(row.bodyFa) : [];
+  const bodyEn = "bodyEn" in row ? normalizeBodyBlocks(row.bodyEn) : [];
   return {
     id: row.id,
     access_level: row.accessLevel === "club" || row.accessLevel === "pro" ? row.accessLevel : "public",
@@ -548,6 +573,7 @@ function mapArticle(row: FullArticle): Article {
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
+    related_tool_ids: (row.relatedToolIds as string[] | null) ?? [],
     author: mapAuthor(row.author),
     publish_date: ISO_DAY(row.publishDate),
     updated_at: row.updatedAt.toISOString(),
@@ -557,6 +583,10 @@ function mapArticle(row: FullArticle): Article {
     takeaways: sanitizeTakeaways(row.takeawaysJson),
     ...(optStr(row.seriesName) ? { series_name: optStr(row.seriesName) } : {}),
     ...(row.seriesPosition != null ? { series_position: row.seriesPosition } : {}),
+    ...(optStr(row.metaTitleFa) ? { meta_title_fa: optStr(row.metaTitleFa) } : {}),
+    ...(optStr(row.metaTitleEn) ? { meta_title_en: optStr(row.metaTitleEn) } : {}),
+    ...(optStr(row.metaDescriptionFa) ? { meta_description_fa: optStr(row.metaDescriptionFa) } : {}),
+    ...(optStr(row.metaDescriptionEn) ? { meta_description_en: optStr(row.metaDescriptionEn) } : {}),
   };
 }
 
@@ -577,6 +607,24 @@ function sanitizeImageList(raw: unknown): string[] {
 }
 
 function mapProduct(row: FullProduct): Product {
+  const mappedVariants: ProductVariant[] = (row.variants ?? [])
+    .filter((variant) => variant.priceAmountToman != null && variant.priceAmountToman > BigInt(0))
+    .map((variant) => ({
+      id: variant.id,
+      name_fa: variant.nameFa ?? variant.nameEn ?? "",
+      name_en: variant.nameEn ?? variant.nameFa ?? "",
+      sku: variant.sku ?? null,
+      price_fa: formatProductPrice(variant.priceAmountToman, true),
+      price_en: formatProductPrice(variant.priceAmountToman, false),
+      price_toman: variant.priceAmountToman?.toString() ?? undefined,
+      in_stock: isProductAvailable(
+        row.inStock,
+        variant.stockQuantity ?? row.stockQuantity,
+        variant.stockQuantity != null ? variant.reservedQuantity : row.reservedQuantity,
+      ),
+      stock_quantity: variant.stockQuantity ?? null,
+    }));
+
   return {
     id: row.id,
     slug: row.slug,
@@ -595,12 +643,18 @@ function mapProduct(row: FullProduct): Product {
     related_recipe_ids: row.relatedRecipeIds as unknown as string[],
     related_article_ids: row.relatedArticleIds as unknown as string[],
     related_product_ids: row.relatedProductIds as unknown as string[],
+    related_tool_ids: (row.relatedToolIds as string[] | null) ?? [],
     /* /shop/:slug detail surface (R5a item 2) */
     why_chose_fa: row.whyChoseFa,
     why_chose_en: row.whyChoseEn,
     in_stock: isProductAvailable(row.inStock, row.stockQuantity, row.reservedQuantity),
     sku: row.sku,
     images: sanitizeImageList(row.imagesJson),
+    ...(mappedVariants.length > 0 ? { variants: mappedVariants } : {}),
+    ...(optStr(row.metaTitleFa) ? { meta_title_fa: optStr(row.metaTitleFa) } : {}),
+    ...(optStr(row.metaTitleEn) ? { meta_title_en: optStr(row.metaTitleEn) } : {}),
+    ...(optStr(row.metaDescriptionFa) ? { meta_description_fa: optStr(row.metaDescriptionFa) } : {}),
+    ...(optStr(row.metaDescriptionEn) ? { meta_description_en: optStr(row.metaDescriptionEn) } : {}),
     // PHASE 3A — partner attribution (absent for BYTE-owned editorial)
     ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
   };
@@ -805,11 +859,43 @@ export async function getTaggables(slug: string): Promise<{
   articles: Article[];
   products: Product[];
 }> {
-  const [recipes, articles, products] = await Promise.all([
-    getRecipes(),
-    getArticles(),
-    getProducts(),
+  const [viewer, recipeRows, articleRows, productRows] = await Promise.all([
+    resolveViewer(),
+    db.recipe.findMany({
+      where: {
+        published: true,
+        ...PUBLIC_APPROVAL,
+        ...PUBLIC_RECIPE_HAS_VARIATION,
+        tags: { some: { slug } },
+      },
+      include: FULL_RECIPE_INCLUDE,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+    db.article.findMany({
+      where: {
+        published: true,
+        OR: [{ tagSlugs: { array_contains: slug } }, { tags: { some: { slug } } }],
+      },
+      include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
+    db.product.findMany({
+      where: {
+        published: true,
+        ...PUBLIC_APPROVAL,
+        AND: [{ OR: [{ tagSlugs: { array_contains: slug } }, { tags: { some: { slug } } }] }],
+      },
+      include: FULL_PRODUCT_INCLUDE,
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    }),
   ]);
+  const [recipes, articles, products] = [
+    await mapPublicRecipeRows(recipeRows, viewer.accessLevel),
+    articleRows
+      .map((row) => projectArticleForAccess(mapArticle(row), viewer.accessLevel))
+      .sort((a, b) => b.publish_date.localeCompare(a.publish_date)),
+    productRows.map(mapProduct),
+  ];
   return {
     recipes: recipes.filter((r) => r.tags.includes(slug)),
     articles: articles.filter((a) => a.tags.includes(slug)),
@@ -1400,5 +1486,645 @@ export async function getArticleSeoContext(slug: string): Promise<ArticleLd | nu
       ? { name: article.author.name, title: article.author.title, slug: article.author.slug, username: article.author.username }
       : null,
     tags: tagRows.map((tg) => ({ name_fa: tg.nameFa, name_en: tg.nameEn })),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* PHASE 3.1 — Lightweight Catalog Snapshot, Single-Entity & Paginated */
+/* ------------------------------------------------------------------ */
+
+const AUTHOR_PUBLIC_SELECT = {
+  select: { name: true, username: true, title: true, avatar: true, slug: true },
+};
+
+const BASE_CATALOG_VARIATION_SELECT = {
+  id: true,
+  slug: true,
+  nameFa: true,
+  nameEn: true,
+  accessLevel: true,
+  difficulty: true,
+  servings: true,
+  source: true,
+  fermentType: true,
+  fermentHours: true,
+  fermentTempC: true,
+  targetPieces: true,
+  targetWeightPerPieceG: true,
+  measureMode: true,
+  ratioLabel: true,
+  relatedArticleIds: true,
+  relatedProductIds: true,
+  relatedToolIds: true,
+  updatedAt: true,
+  author: AUTHOR_PUBLIC_SELECT,
+} satisfies Prisma.RecipeVariationSelect;
+
+const CATALOG_RECIPE_BASE_FIELDS = {
+  id: true,
+  slug: true,
+  verticalId: true,
+  category: true,
+  titleFa: true,
+  titleEn: true,
+  descriptionFa: true,
+  descriptionEn: true,
+  image: true,
+  difficulty: true,
+  prepMin: true,
+  cookMin: true,
+  restMin: true,
+  servings: true,
+  showFormulaCalculator: true,
+  featured: true,
+  accessLevel: true,
+  relatedRecipeIds: true,
+  relatedArticleIds: true,
+  relatedProductIds: true,
+  relatedToolIds: true,
+  updatedAt: true,
+  secondaryVerticals: { select: { id: true } },
+  tags: { orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }], select: { slug: true } },
+  ...PARTNER_PUBLIC_INCLUDE,
+};
+
+const CATALOG_RECIPE_SELECT = {
+  ...CATALOG_RECIPE_BASE_FIELDS,
+  variations: {
+    where: { published: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      ...BASE_CATALOG_VARIATION_SELECT,
+      items: {
+        orderBy: { order: "asc" },
+        select: {
+          ingredientId: true,
+          bakersPct: true,
+          isFlour: true,
+          isWater: true,
+          unit: true,
+        },
+      },
+    },
+  },
+} satisfies Prisma.RecipeSelect;
+
+const SHELL_RECIPE_SELECT = {
+  ...CATALOG_RECIPE_BASE_FIELDS,
+  variations: {
+    where: { published: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: BASE_CATALOG_VARIATION_SELECT,
+  },
+} satisfies Prisma.RecipeSelect;
+
+type CatalogRecipeRow = Prisma.RecipeGetPayload<{ select: typeof CATALOG_RECIPE_SELECT }>;
+type ShellRecipeRow = Prisma.RecipeGetPayload<{ select: typeof SHELL_RECIPE_SELECT }>;
+
+const CATALOG_ARTICLE_SELECT = {
+  id: true,
+  accessLevel: true,
+  isSample: true,
+  slug: true,
+  titleFa: true,
+  titleEn: true,
+  excerptFa: true,
+  excerptEn: true,
+  cover: true,
+  verticalId: true,
+  tagSlugs: true,
+  tags: { orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }], select: { slug: true } },
+  relatedRecipeIds: true,
+  relatedArticleIds: true,
+  relatedProductIds: true,
+  relatedToolIds: true,
+  publishDate: true,
+  updatedAt: true,
+  takeawaysJson: true,
+  seriesName: true,
+  seriesPosition: true,
+  metaTitleFa: true,
+  metaTitleEn: true,
+  metaDescriptionFa: true,
+  metaDescriptionEn: true,
+  ...AUTHOR_INCLUDE,
+} satisfies Prisma.ArticleSelect;
+
+type CatalogArticleRow = Prisma.ArticleGetPayload<{ select: typeof CATALOG_ARTICLE_SELECT }>;
+
+function mapCatalogRecipeRow(row: CatalogRecipeRow | ShellRecipeRow, accessLevel: ContentAccessLevel): RecipeFamily {
+  const lastUpdated = Math.max(
+    row.updatedAt.getTime(),
+    ...row.variations.map((variation) => variation.updatedAt.getTime()),
+  );
+  const mapped: RecipeFamily = {
+    id: row.id,
+    slug: row.slug,
+    access_level: row.accessLevel === "club" || row.accessLevel === "pro" ? row.accessLevel : "public",
+    updated_at: new Date(lastUpdated).toISOString(),
+    title_fa: row.titleFa,
+    title_en: row.titleEn,
+    vertical: row.verticalId,
+    secondary_verticals: row.secondaryVerticals.map((vertical) => vertical.id),
+    category: row.category ?? "",
+    difficulty: row.difficulty as Difficulty,
+    prep_min: row.prepMin,
+    cook_min: row.cookMin,
+    description_fa: row.descriptionFa,
+    description_en: row.descriptionEn,
+    story_fa: [],
+    story_en: [],
+    image: row.image,
+    tags: row.tags.map((tag) => tag.slug),
+    show_formula_calculator: row.showFormulaCalculator,
+    ...(row.featured ? { featured: true } : {}),
+    servings: row.servings > 0 ? row.servings : 4,
+    ...(row.restMin != null ? { rest_min: row.restMin } : {}),
+    variations: row.variations.map((v) => {
+      const author = mapAuthor(v.author);
+      const measureMode =
+        v.measureMode === "standard" || v.measureMode === "ratio" ? v.measureMode : "bakers";
+      const variationItems = "items" in v ? v.items : [];
+      return {
+        id: v.id,
+        access_level: v.accessLevel === "club" || v.accessLevel === "pro" ? v.accessLevel : "public",
+        slug: v.slug,
+        name_fa: v.nameFa,
+        name_en: v.nameEn,
+        formula: {
+          target: {
+            pieces: v.targetPieces,
+            weight_per_piece_g: v.targetWeightPerPieceG,
+          },
+          items: variationItems.map((it) =>
+            measureMode === "bakers"
+              ? mapItem(it)
+              : { ingredient: it.ingredientId, bakers_pct: 0 },
+          ),
+        },
+        fermentation: {
+          time_h: v.fermentHours,
+          temp_c: v.fermentTempC,
+          type: v.fermentType,
+        },
+        steps: [],
+        source: v.source,
+        related_article_ids: (v.relatedArticleIds as string[] | null) ?? [],
+        related_product_ids: (v.relatedProductIds as string[] | null) ?? [],
+        related_tool_ids: (v.relatedToolIds as string[] | null) ?? [],
+        ...(author ? { author } : {}),
+        ...(v.servings != null ? { servings: v.servings } : {}),
+        ...( ["easy", "medium", "advanced", "professional"].includes(v.difficulty ?? "")
+          ? { difficulty: v.difficulty as Difficulty }
+          : {} ),
+        measure_mode: measureMode,
+        ...(measureMode === "ratio" ? { ratio_label: v.ratioLabel ?? null } : {}),
+      };
+    }),
+    related_recipe_ids: row.relatedRecipeIds as unknown as string[],
+    related_article_ids: row.relatedArticleIds as unknown as string[],
+    related_product_ids: row.relatedProductIds as unknown as string[],
+    related_tool_ids: (row.relatedToolIds as string[] | null) ?? [],
+    ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
+  };
+
+  return projectRecipeForAccess(mapped, accessLevel);
+}
+
+function projectCatalogArticle(
+  row: FullArticle | CatalogArticleRow,
+  accessLevel: ContentAccessLevel,
+): Article {
+  const projected = projectArticleForAccess(mapArticle(row), accessLevel);
+  const {
+    takeaways: _takeaways,
+    meta_title_fa: _metaTitleFa,
+    meta_title_en: _metaTitleEn,
+    meta_description_fa: _metaDescriptionFa,
+    meta_description_en: _metaDescriptionEn,
+    ...rest
+  } = projected;
+  return { ...rest, body_fa: [], body_en: [] };
+}
+
+function projectCatalogProduct(row: FullProduct): Product {
+  const mapped = mapProduct(row);
+  const {
+    images: _images,
+    why_chose_fa: _whyChoseFa,
+    why_chose_en: _whyChoseEn,
+    meta_title_fa: _metaTitleFa,
+    meta_title_en: _metaTitleEn,
+    meta_description_fa: _metaDescriptionFa,
+    meta_description_en: _metaDescriptionEn,
+    ...rest
+  } = mapped;
+  return rest;
+}
+
+/**
+ * Lightweight DB-projected content catalog for `/recipes` & `/search`.
+ * Omits recipe steps, editorial stories, rich JSON blobs, and unused ingredients,
+ * and replaces the nested 4-table `EXISTS` ingredient scan with one flat ID lookup.
+ */
+export async function buildCatalogContentSnapshot(
+  viewer?: { accessLevel: ContentAccessLevel } | null,
+): Promise<ContentSnapshot> {
+  const accessLevel = viewer?.accessLevel ?? "public";
+  const [verticalRows, tagRows, recipeRows, articleRows, productRows] =
+    await Promise.all([
+      db.vertical.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+      db.tag.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+      db.recipe.findMany({
+        where: { published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
+        select: CATALOG_RECIPE_SELECT,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+      db.article.findMany({
+        where: { published: true },
+        select: CATALOG_ARTICLE_SELECT,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+      db.product.findMany({
+        where: { published: true, ...PUBLIC_APPROVAL },
+        include: FULL_PRODUCT_INCLUDE,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+    ]);
+
+  const usedIngredientIds = new Set<string>();
+  for (const recipe of recipeRows) {
+    for (const variation of recipe.variations) {
+      for (const item of variation.items) {
+        usedIngredientIds.add(item.ingredientId);
+      }
+    }
+  }
+
+  const ingredientRows = usedIngredientIds.size
+    ? await db.ingredient.findMany({
+        where: { id: { in: [...usedIngredientIds] } },
+        select: { id: true, nameFa: true, nameEn: true, type: true },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      })
+    : [];
+
+  return {
+    verticals: verticalRows.map(mapVertical),
+    ingredients: ingredientRows.map(mapIngredient),
+    tags: tagRows.map(mapTag),
+    recipes: recipeRows.map((row) => mapCatalogRecipeRow(row, accessLevel)),
+    articles: articleRows.map((row) => projectCatalogArticle(row, accessLevel)),
+    products: productRows.map(projectCatalogProduct),
+    playlists: [],
+  };
+}
+
+/**
+ * Slim shell snapshot for `(site)/layout.tsx` and `/` — omits `FormulaItem`
+ * rows and skips `Ingredient` table scans completely for fast SSR & navigation.
+ */
+export async function buildSiteShellContentSnapshot(
+  viewer?: { accessLevel: ContentAccessLevel } | null,
+): Promise<ContentSnapshot> {
+  const accessLevel = viewer?.accessLevel ?? "public";
+  const [verticalRows, tagRows, recipeRows, articleRows, productRows] =
+    await Promise.all([
+      db.vertical.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+      db.tag.findMany({ orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
+      db.recipe.findMany({
+        where: { published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
+        select: SHELL_RECIPE_SELECT,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+      db.article.findMany({
+        where: { published: true },
+        select: CATALOG_ARTICLE_SELECT,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+      db.product.findMany({
+        where: { published: true, ...PUBLIC_APPROVAL },
+        include: FULL_PRODUCT_INCLUDE,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }),
+    ]);
+
+  return {
+    verticals: verticalRows.map(mapVertical),
+    ingredients: [],
+    tags: tagRows.map(mapTag),
+    recipes: recipeRows.map((row) => mapCatalogRecipeRow(row, accessLevel)),
+    articles: articleRows.map((row) => projectCatalogArticle(row, accessLevel)),
+    products: productRows.map(projectCatalogProduct),
+    playlists: [],
+  };
+}
+
+/** Narrow per-slug recipe detail loader with only the referenced full Ingredient rows. */
+export async function getPublicRecipeWithIngredients(
+  slug: string,
+  accessLevel: ContentAccessLevel = "public",
+): Promise<{ recipe: RecipeFamily; ingredients: Ingredient[]; vertical: Vertical | null } | null> {
+  const row = await db.recipe.findFirst({
+    where: { slug, published: true, ...PUBLIC_APPROVAL, ...PUBLIC_RECIPE_HAS_VARIATION },
+    include: FULL_RECIPE_INCLUDE,
+  });
+  if (!row) return null;
+
+  const recipe = projectRecipeForAccess(mapRecipe(row, accessLevel !== "public"), accessLevel);
+  const ingredientIds = [
+    ...new Set(
+      recipe.variations.flatMap((variation) => variation.formula.items.map((item) => item.ingredient)),
+    ),
+  ];
+
+  const [ingredientRows, verticalRow] = await Promise.all([
+    ingredientIds.length
+      ? db.ingredient.findMany({
+          where: { id: { in: ingredientIds } },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        })
+      : Promise.resolve([]),
+    db.vertical.findUnique({ where: { id: row.verticalId } }),
+  ]);
+
+  return {
+    recipe,
+    ingredients: ingredientRows.map(mapIngredient),
+    vertical: verticalRow ? mapVertical(verticalRow) : null,
+  };
+}
+
+/** Narrow per-slug article detail loader projected for the viewer's tier. */
+export async function getPublicArticleForAccess(
+  slug: string,
+  accessLevel: ContentAccessLevel = "public",
+): Promise<Article | null> {
+  const row = await db.article.findFirst({
+    where: { slug, published: true },
+    include: { tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] }, ...AUTHOR_INCLUDE },
+  });
+  if (!row) return null;
+  return projectCatalogArticleOrDetail(row, accessLevel);
+}
+
+function projectCatalogArticleOrDetail(row: FullArticle, accessLevel: ContentAccessLevel): Article {
+  return projectArticleForAccess(mapArticle(row), accessLevel);
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+function clampPageParams(page?: number, pageSize?: number, fallbackSize = 24) {
+  const safePage = Number.isFinite(page) && (page ?? 0) >= 1 ? Math.floor(page!) : 1;
+  const safeSize =
+    Number.isFinite(pageSize) && (pageSize ?? 0) >= 1
+      ? Math.min(60, Math.floor(pageSize!))
+      : fallbackSize;
+  return { page: safePage, pageSize: safeSize, skip: (safePage - 1) * safeSize };
+}
+
+function allowedLevels(accessLevel: ContentAccessLevel): ContentAccessLevel[] {
+  return accessLevel === "pro"
+    ? ["public", "club", "pro"]
+    : accessLevel === "club"
+      ? ["public", "club"]
+      : ["public"];
+}
+
+/** SQL-paginated recipe cards query for web pagination and `/api/v1/recipes`. */
+export async function queryPublicRecipesPage(params?: {
+  page?: number;
+  pageSize?: number;
+  vertical?: string;
+  category?: string;
+  difficulty?: string;
+  tag?: string;
+  ingredient?: string;
+  q?: string;
+  sort?: "newest" | "az" | "quickest" | "featured";
+  accessLevel?: ContentAccessLevel;
+}): Promise<PaginatedResult<RecipeCardSummary>> {
+  const { page, pageSize, skip } = clampPageParams(params?.page, params?.pageSize, 24);
+  const filters: Prisma.RecipeWhereInput[] = [];
+
+  if (params?.vertical?.trim()) {
+    const v = params.vertical.trim();
+    filters.push({ OR: [{ verticalId: v }, { secondaryVerticals: { some: { id: v } } }] });
+  }
+  if (params?.category?.trim()) {
+    filters.push({ category: params.category.trim() });
+  }
+  if (params?.difficulty?.trim()) {
+    filters.push({ difficulty: params.difficulty.trim() });
+  }
+  if (params?.tag?.trim()) {
+    filters.push({ tags: { some: { slug: params.tag.trim() } } });
+  }
+  if (params?.ingredient?.trim()) {
+    // Scope ingredient matching to recipes & variations the viewer is allowed to read
+    // so paid Club/Pro recipe formulas cannot be probed via ingredient filters.
+    const allowed = allowedLevels(params.accessLevel ?? "public");
+    filters.push({
+      accessLevel: { in: allowed },
+      variations: {
+        some: {
+          published: true,
+          accessLevel: { in: allowed },
+          items: { some: { ingredientId: params.ingredient.trim() } },
+        },
+      },
+    });
+  }
+  if (params?.q?.trim()) {
+    const q = params.q.trim();
+    filters.push({
+      OR: [
+        { slug: { contains: q, mode: "insensitive" } },
+        { titleFa: { contains: q, mode: "insensitive" } },
+        { titleEn: { contains: q, mode: "insensitive" } },
+        { descriptionFa: { contains: q, mode: "insensitive" } },
+        { descriptionEn: { contains: q, mode: "insensitive" } },
+      ],
+    });
+  }
+
+  const where: Prisma.RecipeWhereInput = {
+    published: true,
+    ...PUBLIC_APPROVAL,
+    ...PUBLIC_RECIPE_HAS_VARIATION,
+    ...(filters.length > 0 ? { AND: filters } : {}),
+  };
+
+  const orderBy: Prisma.RecipeOrderByWithRelationInput[] =
+    params?.sort === "featured"
+      ? [{ featured: "desc" }, { createdAt: "desc" }, { id: "desc" }]
+      : params?.sort === "quickest"
+        ? [{ prepMin: "asc" }, { cookMin: "asc" }, { id: "asc" }]
+        : params?.sort === "az"
+          ? [{ titleEn: "asc" }, { id: "asc" }]
+          : [{ createdAt: "desc" }, { id: "desc" }];
+
+  const [rows, total] = await Promise.all([
+    db.recipe.findMany({
+      where,
+      orderBy,
+      skip,
+      take: pageSize,
+      select: {
+        slug: true,
+        titleFa: true,
+        titleEn: true,
+        verticalId: true,
+        category: true,
+        difficulty: true,
+        prepMin: true,
+        cookMin: true,
+        descriptionFa: true,
+        descriptionEn: true,
+        image: true,
+        tags: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { slug: true } },
+        ...PARTNER_PUBLIC_INCLUDE,
+        variations: { where: { published: true }, select: { id: true } },
+      },
+    }),
+    db.recipe.count({ where }),
+  ]);
+
+  const items: RecipeCardSummary[] = rows.map((row) => ({
+    slug: row.slug,
+    title_fa: row.titleFa,
+    title_en: row.titleEn,
+    vertical: row.verticalId,
+    category: row.category ?? "",
+    difficulty: row.difficulty as Difficulty,
+    prep_min: row.prepMin,
+    cook_min: row.cookMin,
+    description_fa: row.descriptionFa,
+    description_en: row.descriptionEn,
+    image: row.image,
+    tags: row.tags.map((t) => t.slug),
+    ...(row.partner ? { partner: { name: row.partner.businessName, slug: row.partner.slug } } : {}),
+    variationCount: row.variations.length,
+  }));
+
+  return {
+    items,
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  };
+}
+
+/** SQL-paginated articles query (catalog projection without body blocks). */
+export async function queryPublicArticlesPage(params?: {
+  page?: number;
+  pageSize?: number;
+  vertical?: string;
+  tag?: string;
+  q?: string;
+  accessLevel?: ContentAccessLevel;
+}): Promise<PaginatedResult<Article>> {
+  const { page, pageSize, skip } = clampPageParams(params?.page, params?.pageSize, 24);
+  const filters: Prisma.ArticleWhereInput[] = [];
+
+  if (params?.vertical?.trim()) filters.push({ verticalId: params.vertical.trim() });
+  if (params?.tag?.trim()) filters.push({ tags: { some: { slug: params.tag.trim() } } });
+  if (params?.q?.trim()) {
+    const q = params.q.trim();
+    filters.push({
+      OR: [
+        { slug: { contains: q, mode: "insensitive" } },
+        { titleFa: { contains: q, mode: "insensitive" } },
+        { titleEn: { contains: q, mode: "insensitive" } },
+        { excerptFa: { contains: q, mode: "insensitive" } },
+        { excerptEn: { contains: q, mode: "insensitive" } },
+      ],
+    });
+  }
+
+  const where: Prisma.ArticleWhereInput = {
+    published: true,
+    ...(filters.length > 0 ? { AND: filters } : {}),
+  };
+
+  const [rows, total] = await Promise.all([
+    db.article.findMany({
+      where,
+      orderBy: [{ publishDate: "desc" }, { id: "desc" }],
+      skip,
+      take: pageSize,
+      select: CATALOG_ARTICLE_SELECT,
+    }),
+    db.article.count({ where }),
+  ]);
+
+  const accessLevel = params?.accessLevel ?? "public";
+  return {
+    items: rows.map((row) => projectCatalogArticle(row, accessLevel)),
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  };
+}
+
+/** SQL-paginated products query (catalog projection). */
+export async function queryPublicProductsPage(params?: {
+  page?: number;
+  pageSize?: number;
+  vertical?: string;
+  tag?: string;
+  inStockOnly?: boolean;
+  q?: string;
+}): Promise<PaginatedResult<Product>> {
+  const { page, pageSize, skip } = clampPageParams(params?.page, params?.pageSize, 24);
+  const filters: Prisma.ProductWhereInput[] = [];
+
+  if (params?.vertical?.trim()) filters.push({ verticalId: params.vertical.trim() });
+  if (params?.tag?.trim()) filters.push({ tags: { some: { slug: params.tag.trim() } } });
+  if (params?.inStockOnly) filters.push({ inStock: true });
+  if (params?.q?.trim()) {
+    const q = params.q.trim();
+    filters.push({
+      OR: [
+        { slug: { contains: q, mode: "insensitive" } },
+        { nameFa: { contains: q, mode: "insensitive" } },
+        { nameEn: { contains: q, mode: "insensitive" } },
+        { blurbFa: { contains: q, mode: "insensitive" } },
+        { blurbEn: { contains: q, mode: "insensitive" } },
+      ],
+    });
+  }
+
+  const where: Prisma.ProductWhereInput = {
+    published: true,
+    ...PUBLIC_APPROVAL,
+    ...(filters.length > 0 ? { AND: filters } : {}),
+  };
+
+  const [rows, total] = await Promise.all([
+    db.product.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip,
+      take: pageSize,
+      include: FULL_PRODUCT_INCLUDE,
+    }),
+    db.product.count({ where }),
+  ]);
+
+  return {
+    items: rows.map(projectCatalogProduct),
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
   };
 }

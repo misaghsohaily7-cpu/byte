@@ -7,7 +7,7 @@ export async function requireProductionProjectAccess(write = false, allowDelete 
   const account = await requireLiveMe();
   if (!account.ok) return { ok: false as const, res: account.res };
 
-  const viewer = await resolveViewer();
+  const [viewer, policy] = await Promise.all([resolveViewer(), getClubPolicy()]);
   if (viewer.userId !== account.userId) {
     return {
       ok: false as const,
@@ -15,7 +15,6 @@ export async function requireProductionProjectAccess(write = false, allowDelete 
     };
   }
 
-  const policy = await getClubPolicy();
   const feature = getFeaturePolicy(policy, "production-workbench");
   const canEdit = canUseClubFeature(feature, viewer.accessLevel, viewer.entitlementSnapshot, { type: "feature", key: "production-workbench" });
   if (write && !canEdit && !allowDelete) {

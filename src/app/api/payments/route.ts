@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireLiveMe } from "@/lib/me-guard";
-import { rateLimit } from "@/lib/rate-limit";
+import { rateLimitAsync } from "@/lib/rate-limit";
 import { canAcceptPayments, getProvider } from "@/lib/payments";
+import { applySafeDiscountsToman } from "@/lib/coupons";
+import { tryIncrementCouponRedemption, validateCouponForCheckout } from "@/lib/repositories/coupons";
 import {
   createPendingPayment,
   getPaymentByOrderRef,
@@ -26,7 +28,10 @@ import { getSellablePlan, recordClubEvent } from "@/lib/repositories/members";
  *   not_found | forbidden | provider_error | payment_status_unknown | server_error
  */
 
-const createSchema = z.object({ planId: z.string().min(1).max(64) });
+const createSchema = z.object({
+  planId: z.string().min(1).max(64),
+  couponCode: z.string().trim().max(40).optional(),
+});
 
 const querySchema = z.object({ ref: z.string().min(6).max(64) });
 
@@ -37,7 +42,7 @@ export async function POST(request: Request) {
 
   // 10 payment attempts per hour per user — generous for testing,
   // tight enough to stop ledger spam
-  if (!rateLimit(`pay-create:${me.userId}`, 5, 3_600_000)) {
+  if (!(await rateLimitAsync(`pay-create:${me.userId}`, 5, 3_600_000))) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429 });
   }
 
@@ -62,11 +67,53 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "plan_unavailable" }, { status: 409 });
   }
 
+  let payableAmount = plan.priceAmount;
+  let appliedCoupon: { code: string; discountToman: bigint } | null = null;
+  const rawCouponCode = parsed.data.couponCode?.trim() || "";
+  if (rawCouponCode) {
+    const planToman =
+      plan.currency === "IRR" ? BigInt(Math.floor(plan.priceAmount / 10)) : BigInt(plan.priceAmount);
+    const couponCheck = await validateCouponForCheckout({
+      code: rawCouponCode,
+      scope: "club",
+      subtotalToman: planToman,
+    });
+    if (!couponCheck.valid || !couponCheck.coupon) {
+      return NextResponse.json(
+        { error: "invalid_coupon", reason: couponCheck.reason ?? "not_found" },
+        { status: 400 },
+      );
+    }
+    const { appliedCouponDiscountToman, discountedSubtotalToman } = applySafeDiscountsToman(
+      planToman,
+      BigInt(0),
+      couponCheck.discountToman,
+    );
+    const incremented = await tryIncrementCouponRedemption(
+      couponCheck.coupon.code,
+      couponCheck.coupon.maxRedemptions,
+    );
+    if (!incremented) {
+      return NextResponse.json(
+        { error: "invalid_coupon", reason: "redemption_limit_reached" },
+        { status: 409 },
+      );
+    }
+    payableAmount =
+      plan.currency === "IRR"
+        ? Number(discountedSubtotalToman * BigInt(10))
+        : Number(discountedSubtotalToman);
+    appliedCoupon = {
+      code: couponCheck.coupon.code,
+      discountToman: appliedCouponDiscountToman,
+    };
+  }
+
   try {
     const provider = getProvider();
     const payment = await createPendingPayment({
       userId: me.userId,
-      amount: plan.priceAmount,
+      amount: payableAmount,
       currency: plan.currency,
       provider: provider.name,
       plan: {
@@ -100,6 +147,12 @@ export async function POST(request: Request) {
       orderRef: payment.orderRef,
       redirectUrl: checkout.redirectUrl,
       status: payment.status,
+      ...(appliedCoupon
+        ? {
+            couponCode: appliedCoupon.code,
+            discountToman: appliedCoupon.discountToman.toString(),
+          }
+        : {}),
     });
   } catch (err) {
     console.error("[payments] create failed:", err);

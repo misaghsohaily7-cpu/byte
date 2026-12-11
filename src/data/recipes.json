@@ -1,10 +1,10 @@
 [
   {
     "slug": "napoletana-pizza",
-    "title_fa": "پیتزای ناپولیتانا",
-    "title_en": "Napoletana Pizza",
+    "title_fa": "خمیر پیتزای ناپولیتانا",
+    "title_en": "Napoletana Pizza Dough",
     "vertical": "bakery",
-    "category": "pizza",
+    "category": "dough",
     "difficulty": "medium",
     "prep_min": 45,
     "cook_min": 2,

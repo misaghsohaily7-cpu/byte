@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth";
@@ -10,7 +11,7 @@ import { getLiveUser } from "@/lib/repositories/users";
  */
 export type PanelViewer = { userId: string; role: string; creatorEnabled: boolean; creatorOnly: boolean; recipeOnly: boolean };
 
-export async function getPanelViewer(): Promise<PanelViewer | null> {
+async function getPanelViewerUncached(): Promise<PanelViewer | null> {
   const session = await getServerSession(authOptions).catch(() => null);
   const userId = session?.user?.id;
   if (!userId) return null;
@@ -21,3 +22,5 @@ export async function getPanelViewer(): Promise<PanelViewer | null> {
   const recipeOnly = live.role !== "admin";
   return { userId, role: live.role, creatorEnabled, creatorOnly, recipeOnly };
 }
+
+export const getPanelViewer = cache(getPanelViewerUncached);

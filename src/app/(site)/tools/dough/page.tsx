@@ -11,8 +11,18 @@ export const dynamic = "force-dynamic";
 export default async function OldDoughPage({
   searchParams,
 }: {
-  searchParams: Promise<{ v?: string }>;
+  searchParams: Promise<{ v?: string; recipe?: string; variation?: string }>;
 }) {
-  const { v } = await searchParams;
-  redirect(v ? `/tools/bread-scaler?v=${encodeURIComponent(v)}` : "/tools/bread-scaler");
+  const { v, recipe, variation } = await searchParams;
+  if (recipe && variation) {
+    redirect(`/tools/bread-scaler?recipe=${encodeURIComponent(recipe)}&variation=${encodeURIComponent(variation)}`);
+  }
+  if (v) {
+    const [recipeSlug, variationSlug] = v.split("/");
+    if (recipeSlug && variationSlug) {
+      redirect(`/tools/bread-scaler?recipe=${encodeURIComponent(recipeSlug)}&variation=${encodeURIComponent(variationSlug)}`);
+    }
+    redirect(`/tools/bread-scaler?v=${encodeURIComponent(v)}`);
+  }
+  redirect("/tools/bread-scaler");
 }

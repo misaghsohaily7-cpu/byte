@@ -38,7 +38,7 @@ declare module "next-auth/jwt" {
     sver?: number;
     username?: string | null;
     usernameRequired?: boolean;
-    identityProvider?: "credentials" | "google";
+    identityProvider?: "credentials" | "google" | "sms";
     adminSessionId?: string | null;
   }
 }

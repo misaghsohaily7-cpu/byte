@@ -3,6 +3,7 @@ import { getToken } from "next-auth/jwt";
 import { isPreviewPath } from "@/lib/editor/preview-access";
 import { creatorOnlyRedirect } from "@/lib/influencer-access";
 import { isCrossOriginMutation } from "@/lib/request-security";
+import { getSecurityHeaders } from "@/lib/security-headers";
 
 /**
  * BYTE — REQUEST-ID PROXY (MEGA P5; the Next 16 successor of the deprecated
@@ -37,10 +38,9 @@ function newId(): string {
 }
 
 function applySecurityHeaders(response: NextResponse, request: NextRequest): NextResponse {
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  for (const header of getSecurityHeaders()) {
+    response.headers.set(header.key, header.value);
+  }
   // Do not let a caller manufacture HSTS by spoofing X-Forwarded-Proto. A
   // TLS-terminating edge should add HSTS itself when its origin is HTTP.
   if (process.env.NODE_ENV === "production" && request.nextUrl.protocol === "https:") {

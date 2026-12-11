@@ -16,11 +16,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(projectRoot, "src"),
+      "server-only": path.resolve(projectRoot, "scripts/vitest-server-only-stub.mjs"),
     },
   },
-  // R2b: .tsx component tests render via react-dom/server (node env) —
-  // the tsconfig keeps "jsx": "preserve" for Next, so pin the transform here.
-  esbuild: { jsx: "automatic" },
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],

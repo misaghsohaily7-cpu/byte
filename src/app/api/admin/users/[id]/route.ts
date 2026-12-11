@@ -74,6 +74,15 @@ export async function PUT(
     return NextResponse.json({ error: "admin_role_reserved" }, { status: 403 });
   }
 
+  // Strict Partner != Editor isolation: a B2B Partner account cannot also
+  // hold staff/editor/creator panel capabilities so panels never mix.
+  if (
+    target.hasPartner &&
+    (role === "editor" || role === "admin" || creatorEnabled === true)
+  ) {
+    return NextResponse.json({ error: "partner_role_conflict" }, { status: 409 });
+  }
+
   // self guards — the session admin cannot alter their own role or
   // deactivate themselves (accidental lockout protection)
   if (id === guard.userId && role !== undefined) {

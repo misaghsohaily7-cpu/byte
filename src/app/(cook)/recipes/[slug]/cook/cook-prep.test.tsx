@@ -9,7 +9,7 @@ vi.mock("@/data/client", () => ({
   useContent: () => ({ getIngredient: (id: string) => ({ id, name_fa: "آرد", name_en: "Flour" }) }),
 }));
 
-import { PrepPanel } from "./cook-screen";
+import { effectiveStepTiming, PrepPanel } from "./cook-screen";
 import type { ScaledRow } from "@/lib/cook/scaler";
 
 const clean = (h: string) => h.replace(/<!-- -->/g, "");
@@ -125,5 +125,30 @@ describe("CM1 — prep scaler is mode-aware", () => {
     expect(html).toContain("Ice");
     expect(html).toContain("Cold");
     expect(html).toContain("Start mixing");
+  });
+
+  it("renders sibling variation selector and prep/cook duration pills in PrepPanel", () => {
+    const secondVariation = { ...guideVariation, id: "v2", slug: "iced", name_fa: "سرد", name_en: "Iced" };
+    const recipe = { ...guideRecipe, prep_min: 10, cook_min: 15, variations: [guideVariation, secondVariation] };
+    const html = render({ recipe, variation: guideVariation, guidedMode: "cook" });
+    expect(html).toContain("VARIATIONS");
+    expect(html).toContain("Iced");
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("Prep:");
+    expect(html).toContain("Cook:");
+  });
+
+  it("effectiveStepTiming prefers explicit timer_min/duration_seconds and falls back to text inference", () => {
+    expect(effectiveStepTiming({ text_fa: "", text_en: "Simmer 12 minutes", duration_seconds: 90 })).toEqual({
+      seconds: 90,
+      inferred: false,
+    });
+    expect(effectiveStepTiming({ text_fa: "۵ دقیقه تفت دهید", text_en: "" })).toEqual({
+      seconds: 300,
+      inferred: true,
+    });
+    expect(effectiveStepTiming({ text_fa: "مواد را مخلوط کنید", text_en: "Mix gently" })).toEqual({
+      inferred: false,
+    });
   });
 });

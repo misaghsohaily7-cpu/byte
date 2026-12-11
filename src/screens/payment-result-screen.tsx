@@ -6,13 +6,15 @@
  * gateway receipt id for BOTH outcomes (audit-trail rule) + orderRef +
  * provider + fa-IR date. Honest on every path, including unknown ref.
  */
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { BadgeCheck, Ban, FileQuestion, Home, ReceiptText, RefreshCcw } from "lucide-react";
 import { UI, type Bilingual } from "@/data/client";
+import { useCart } from "@/context/cart-context";
 import { useLanguage } from "@/context/language-context";
 import type { PaymentView } from "@/lib/repositories/payments";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
-import { RetroButton } from "@/components/retro/retro-button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const ui = UI.payments as Bilingual & Record<string, string>;
@@ -37,6 +39,20 @@ function fmtAmount(amount: number, isFa: boolean): string {
 
 export function PaymentResultScreen({ payment }: { payment: PaymentView | null }) {
   const { t, isFa } = useLanguage();
+  const { clear } = useCart();
+  const clearedOrderRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (
+      payment &&
+      payment.status === "paid" &&
+      payment.shopOrderRef &&
+      clearedOrderRef.current !== payment.orderRef
+    ) {
+      clearedOrderRef.current = payment.orderRef;
+      clear();
+    }
+  }, [payment, clear]);
 
   const statusLabel = (status: string) =>
     t(ui, `status_${status}`) || status.toUpperCase();
@@ -46,7 +62,7 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
       <Breadcrumbs items={[{ label: isFa ? ui.result_title_fa : ui.result_title_en }]} />
 
       {/* ---------------- page header ---------------- */}
-      <section className="border-b-2 border-ink bg-cream">
+      <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
           <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
             {t(ui, "result_kicker")}
@@ -68,16 +84,16 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                 {t(ui, "missing")}
               </p>
               <p className="mt-3 text-sm leading-6 text-ink-soft">{t(ui, "missing_next")}</p>
-              <RetroButton asChild tone="secondary" className="mt-6">
+              <Button asChild variant="outline" className="mt-6">
                 <Link href="/me?tab=payments">{t(ui, "history")}</Link>
-              </RetroButton>
+              </Button>
             </div>
           ) : (
-            <div className="surface-raised">
+            <div className="surface-raised overflow-hidden">
               {/* status strip */}
               <div
                 className={cn(
-                  "flex items-center justify-between border-b-2 border-ink px-5 py-3",
+                  "flex items-center justify-between border-b-2 border-border px-5 py-3",
                   STATUS_TONE[payment.status] ?? STATUS_TONE.failed,
                 )}
               >
@@ -115,6 +131,17 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                   </div>
                 )}
 
+                {payment.shopOrderRef && (
+                  <div className="mt-4 border-2 border-line bg-cream px-4 py-3 text-center">
+                    <p className="font-display text-sm font-bold">
+                      {isFa ? "سفارش فروشگاه ثبت و تأیید شد" : "Shop order recorded"}
+                    </p>
+                    <p dir="ltr" className="mt-1 font-mono text-xs font-bold text-ink-soft">
+                      {payment.shopOrderRef}
+                    </p>
+                  </div>
+                )}
+
                 <dl className="mt-5 divide-y divide-dashed divide-line border-t border-dashed border-line">
                   {(
                     [
@@ -143,18 +170,18 @@ export function PaymentResultScreen({ payment }: { payment: PaymentView | null }
                 </dl>
 
                 <div className="mt-6 grid gap-3">
-                  <RetroButton asChild tone="primary">
+                  <Button asChild>
                     <Link href="/">
                       <Home className="me-2 h-4 w-4" aria-hidden />
                       {t(ui, "back_home")}
                     </Link>
-                  </RetroButton>
-                  <RetroButton asChild tone="secondary">
+                  </Button>
+                  <Button asChild variant="outline">
                     <Link href="/me?tab=payments">
                       <ReceiptText className="me-2 h-4 w-4" aria-hidden />
                       {t(ui, "history")}
                     </Link>
-                  </RetroButton>
+                  </Button>
                 </div>
               </div>
             </div>
