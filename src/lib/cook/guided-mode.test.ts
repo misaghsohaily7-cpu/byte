@@ -3,10 +3,14 @@ import type { RecipeFamily, Variation } from "@/data/types";
 import {
   availableGuidedModes,
   defaultGuidedMode,
+  guidedModeFinishLabel,
   guidedModeHref,
+  guidedModeQuickTimerPresets,
   guidedScaleFactor,
+  hasBakingSignals,
   isGuidedContentLocked,
   isGuidedModeCompatible,
+  resolveRecipeGuidedMode,
   scaledWaterAdd,
   shouldRedirectLegacyCook,
   stepDurationSeconds,
@@ -35,22 +39,49 @@ describe("guided mode selection", () => {
       .toEqual(["cook", "cook", "bake", "bake", "brew", "mix", "cook"]);
   });
 
-  it("always allows Cook and a recipe's default, but gates other guides on their own data", () => {
+  it("keeps Coffee, Drinks, and Baker's-percentage Bakery distinct without Cook clutter", () => {
     const plain = variation();
-    const cooking = recipe("cooking", plain);
-    expect(availableGuidedModes(cooking, plain)).toEqual(["cook"]);
+    expect(availableGuidedModes(recipe("coffee", plain), plain)).toEqual(["brew"]);
+    expect(availableGuidedModes(recipe("drinks", plain), plain)).toEqual(["mix"]);
 
-    const bakery = recipe("bakery", plain);
-    expect(availableGuidedModes(bakery, plain)).toEqual(["cook", "bake"]);
+    const bakersDough = variation({ measure_mode: "bakers" });
+    expect(availableGuidedModes(recipe("bakery", bakersDough), bakersDough)).toEqual(["bake"]);
+
+    const nonBakersBakery = variation({ measure_mode: "standard" });
+    expect(availableGuidedModes(recipe("bakery", nonBakersBakery), nonBakersBakery)).toEqual(["cook", "bake"]);
+  });
+
+  it("routes no-bake pastry desserts & stovetop pastries to Cook while keeping baked pastries in Bake", () => {
+    const tiramisu = variation({ steps: [{ text_fa: "ماسکارپونه را هم بزنید", text_en: "Whisk mascarpone and chill" }] });
+    expect(hasBakingSignals(tiramisu)).toBe(false);
+    expect(resolveRecipeGuidedMode(recipe("pastry", tiramisu), tiramisu)).toBe("cook");
+    expect(availableGuidedModes(recipe("pastry", tiramisu), tiramisu)).toEqual(["cook"]);
+
+    const tart = variation({ steps: [{ text_fa: "۳۰ دقیقه در فر بپزید", text_en: "Bake in preheated oven for 30 min" }] });
+    expect(hasBakingSignals(tart)).toBe(true);
+    expect(resolveRecipeGuidedMode(recipe("pastry", tart), tart)).toBe("bake");
+    expect(availableGuidedModes(recipe("pastry", tart), tart)).toEqual(["bake"]);
+  });
+
+  it("allows secondary Brew/Mix/Bake modes on cooking recipes only when step & metadata signals exist", () => {
+    const plain = variation();
+    expect(availableGuidedModes(recipe("cooking", plain), plain)).toEqual(["cook"]);
 
     const brewVariation = variation({ steps: [{ text_fa: "ریزش", text_en: "Pour", mode_stage: "pour" }] });
-    const coffee = recipe("cooking", brewVariation, { brew_params: { temp_c: 92 } });
-    expect(isGuidedModeCompatible(coffee, brewVariation, "brew")).toBe(true);
-    expect(availableGuidedModes(coffee, brewVariation)).toEqual(["cook", "brew"]);
+    const coffeeStyle = recipe("cooking", brewVariation, { brew_params: { temp_c: 92 } });
+    expect(isGuidedModeCompatible(coffeeStyle, brewVariation, "brew")).toBe(true);
+    expect(availableGuidedModes(coffeeStyle, brewVariation)).toEqual(["cook", "brew"]);
     expect(isGuidedModeCompatible(recipe("cooking", plain), plain, "brew")).toBe(false);
 
     const mixVariation = variation({ steps: [{ text_fa: "هم بزن", text_en: "Stir", mode_stage: "stir" }] });
     expect(isGuidedModeCompatible(recipe("cooking", mixVariation, { serve_params: { ice: true } }), mixVariation, "mix")).toBe(true);
+  });
+
+  it("provides mode-specific finish labels and timer presets", () => {
+    expect(guidedModeFinishLabel("brew", false)).toBe("Finish brewing");
+    expect(guidedModeFinishLabel("bake", true)).toBe("پایان پخت");
+    expect(guidedModeQuickTimerPresets("brew").map((p) => p.seconds)).toEqual([30, 45, 60, 120]);
+    expect(guidedModeQuickTimerPresets("bake").map((p) => p.seconds)).toEqual([300, 900, 1800, 3600]);
   });
 
   it("recognizes tier-locked family and variation content before showing cook mode", () => {

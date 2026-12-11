@@ -11,7 +11,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Clock3, CookingPot, ExternalLink, Eye, Heart, ListVideo, Utensils, Wrench, Youtube } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, Coffee, CookingPot, ExternalLink, Eye, GlassWater, Heart, ListVideo, Utensils, Wheat, Wrench, Youtube } from "lucide-react";
 import { safeExternalUrl } from "@/lib/safe-external-url";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { logContentRead } from "@/lib/kitchen-activity";
@@ -48,7 +48,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { toPersianDigits } from "@/lib/design/numbers";
 import { AccessPaywall } from "@/components/club/access-paywall";
-import { defaultGuidedMode, guidedModeHref, guidedModeLabel } from "@/lib/cook/guided-mode";
+import { guidedModeHref, guidedModeLabel, resolveRecipeGuidedMode, type GuidedMode } from "@/lib/cook/guided-mode";
 import { FamilyNutritionCard, VariationCalorieBadge } from "@/components/recipe/recipe-nutrition";
 import type { RecipeFamilyNutrition } from "@/lib/recipe-nutrition";
 import { averageRecipeDurationLabel, formatRecipeDifficultyRange } from "@/lib/recipe-family-summary";
@@ -56,6 +56,13 @@ import { localizeDigits } from "@/lib/design/numbers";
 import { effectiveServings } from "@/lib/recipe-portions";
 import { formulaWeightGrams } from "@/lib/recipe-measures";
 import { pixelBurst } from "@/lib/motion";
+
+function GuidedModeIcon({ mode }: { mode: GuidedMode }) {
+  if (mode === "bake") return <Wheat className="h-4 w-4" aria-hidden />;
+  if (mode === "brew") return <Coffee className="h-4 w-4" aria-hidden />;
+  if (mode === "mix") return <GlassWater className="h-4 w-4" aria-hidden />;
+  return <CookingPot className="h-4 w-4" aria-hidden />;
+}
 
 /** one mono row of the variation formula card */
 function SpecRow({ label, value, valueDir = "ltr" }: { label: string; value: string; valueDir?: "rtl" | "ltr" }) {
@@ -260,14 +267,17 @@ export function RecipeFamilyScreen({
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
-              {!recipe.content_locked && primaryVariation && !primaryVariation.content_locked && (
-                <Button asChild className="text-xs">
-                  <Link href={guidedModeHref(recipe.slug, primaryVariation.slug, defaultGuidedMode(recipe.vertical))}>
-                    <CookingPot className="h-4 w-4" aria-hidden />
-                    {guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)}
-                  </Link>
-                </Button>
-              )}
+              {!recipe.content_locked && primaryVariation && !primaryVariation.content_locked && (() => {
+                const primaryMode = resolveRecipeGuidedMode(recipe, primaryVariation);
+                return (
+                  <Button asChild className="text-xs">
+                    <Link href={guidedModeHref(recipe.slug, primaryVariation.slug, primaryMode)}>
+                      <GuidedModeIcon mode={primaryMode} />
+                      {guidedModeLabel(primaryMode, isFa)}
+                    </Link>
+                  </Button>
+                );
+              })()}
               {recipe.variations.length > 0 && primaryVariation && (
                 <Button asChild variant="outline" className="text-xs">
                   <Link href={recipe.variations.length === 1 ? `/recipes/${recipe.slug}/${primaryVariation.slug}` : "#variations"}>
@@ -482,12 +492,17 @@ export function RecipeFamilyScreen({
                         <Arrow className="h-3.5 w-3.5" aria-hidden />
                       </Link>
                     </Button>
-                    {!variation.content_locked && <Button asChild variant="outline" size="sm" className="text-[10px]">
-                      <Link href={guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))}>
-                        <CookingPot className="h-4 w-4" aria-hidden />
-                        {guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)}
-                      </Link>
-                    </Button>}
+                    {!variation.content_locked && (() => {
+                      const cardMode = resolveRecipeGuidedMode(recipe, variation);
+                      return (
+                        <Button asChild variant="outline" size="sm" className="text-[10px]">
+                          <Link href={guidedModeHref(recipe.slug, variation.slug, cardMode)}>
+                            <GuidedModeIcon mode={cardMode} />
+                            {guidedModeLabel(cardMode, isFa)}
+                          </Link>
+                        </Button>
+                      );
+                    })()}
                     <span
                       dir="ltr"
                       data-number-locale="latin"

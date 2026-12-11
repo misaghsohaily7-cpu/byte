@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Calculator, CheckCheck, ChevronDown, ClipboardList, CookingPot, Copy, Heart, ListVideo, Printer, RotateCcw, Share2, Youtube } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calculator, CheckCheck, ChevronDown, ClipboardList, Coffee, CookingPot, Copy, GlassWater, Heart, ListVideo, Printer, RotateCcw, Share2, Wheat, Youtube } from "lucide-react";
 import { formatShoppingListText } from "@/lib/recipe-shopping-list";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 import { safeExternalUrl } from "@/lib/safe-external-url";
@@ -51,7 +51,7 @@ const RecipeRelatedSections = dynamic(() =>
 import { ByteWordmark } from "@/components/brand/byte-wordmark";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
 import { useIngredientProgress, useStepProgress } from "@/hooks/use-step-progress";
-import { defaultGuidedMode, guidedModeHref, guidedModeLabel } from "@/lib/cook/guided-mode";
+import { guidedModeHref, guidedModeLabel, resolveRecipeGuidedMode } from "@/lib/cook/guided-mode";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { localizeDigits } from "@/lib/design/numbers";
@@ -329,8 +329,10 @@ export function VariationScreen({
         (recipe.faq && recipe.faq.length > 0)),
   );
   const hasDetailsSection = Boolean(hasRichContent || variation.pro_notes || variation.pro_notes_locked);
-  const guideHref = guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical));
-  const guideLabel = guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa);
+  const guideMode = resolveRecipeGuidedMode(recipe, variation);
+  const guideHref = guidedModeHref(recipe.slug, variation.slug, guideMode);
+  const guideLabel = guidedModeLabel(guideMode, isFa);
+  const GuideModeIcon = guideMode === "bake" ? Wheat : guideMode === "brew" ? Coffee : guideMode === "mix" ? GlassWater : CookingPot;
 
   const hasFermentationDetails =
     variation.fermentation.type !== "none" &&
@@ -583,7 +585,7 @@ export function VariationScreen({
             <div className="no-print mt-6 flex flex-wrap items-center gap-2.5">
               <Button asChild className={cn("text-xs", isFa && "font-body font-bold")}>
                 <Link href={guideHref}>
-                  <CookingPot className="h-4 w-4" aria-hidden />
+                  <GuideModeIcon className="h-4 w-4" aria-hidden />
                   {guideLabel}
                 </Link>
               </Button>

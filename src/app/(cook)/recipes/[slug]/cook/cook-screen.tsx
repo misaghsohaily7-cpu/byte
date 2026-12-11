@@ -64,14 +64,19 @@ import { inferStepModeStage, inferStepTiming } from "@/lib/cook/step-inference";
 import { extractStepCues, resolveCookPixelScene } from "@/lib/cook/pixel-scene";
 import { matchStepIngredients, resolveIngredientPixel } from "@/lib/cook/ingredient-pixel";
 import { CookPixelStage, type StepIngredientChip } from "@/components/cook/cook-pixel-stage";
+import { BrewLineStage } from "@/components/cook/brew-line-stage";
+import { buildBrewStageModel, computeTotalBrewWaterG } from "@/lib/cook/brew-stage";
 import { CookStoryCardButton } from "@/components/cook/cook-story-card-button";
 import { IngredientPixelIcon } from "@/components/cook/ingredient-pixel-icon";
 import { convertQuantity, formatConvertedAmount, isUnitKey, UNITS } from "@/lib/units";
 import { MeasureUnitPicker, type MeasureDisplayUnit } from "@/components/recipe/measure-unit-picker";
 import { useIngredientProgress, useStepProgress } from "@/hooks/use-step-progress";
 import {
+  guidedModeDoneHeadline,
+  guidedModeFinishLabel,
   guidedModeHref,
   guidedModeLabel,
+  guidedModeQuickTimerPresets,
   guidedModeStartLabel,
   guidedScaleFactor,
   modeStageLabel,
@@ -225,6 +230,11 @@ export function GuidedModeScreen({
     return anyPour ? Math.round(total * 10) / 10 : undefined;
   }, [guidedMode, safeStepIndex, scaleFactor, steps]);
 
+  const totalBrewWaterG = useMemo(() => {
+    if (guidedMode !== "brew") return undefined;
+    return computeTotalBrewWaterG(steps, scaleFactor);
+  }, [guidedMode, scaleFactor, steps]);
+
   const [timers, setTimers] = useState<CookTimer[]>([]);
   const running = timers.some((timer) => timer.running);
   const visibleTimers = timers;
@@ -369,12 +379,11 @@ export function GuidedModeScreen({
     setTimerShelfOpen(true);
   };
 
-  const addCustomTimer = (minutes: number) => {
-    const id = `custom-${minutes}-${Date.now()}`;
-    const label = isFa
-      ? `زمان‌سنج ${numberText(minutes, true)} دقیقه‌ای`
-      : `${minutes}m timer`;
-    const fresh = createTimer(id, label, minutes * 60);
+  const addCustomTimer = (seconds: number, labelFa: string, labelEn: string) => {
+    const cleanSeconds = Math.max(5, Math.floor(seconds));
+    const id = `custom-${cleanSeconds}-${Date.now()}`;
+    const label = isFa ? labelFa : labelEn;
+    const fresh = createTimer(id, label, cleanSeconds);
     setTimers((current) => reduceTimers([...current, fresh], { type: "start", id }));
     setTimerShelfOpen(true);
     setQuickTimerMenuOpen(false);
@@ -521,11 +530,14 @@ export function GuidedModeScreen({
 
       {phase === "cook" && step && (
         <CookStep
+          recipe={recipe}
+          variation={variation}
           step={step}
           nextStep={nextStep}
           guidedMode={guidedMode}
           scaleFactor={scaleFactor}
           cumulativeWaterG={cumulativeWaterG}
+          totalBrewWaterG={totalBrewWaterG}
           index={safeStepIndex}
           total={steps.length}
           stepDoneState={stepProgress.state}
@@ -570,7 +582,11 @@ export function GuidedModeScreen({
           <div className="surface-raised flex w-full max-w-lg flex-col items-center gap-4 bg-surface p-6 text-center sm:p-8">
             <CookPixelStage sceneId="serve" isFa={isFa} variant="compact" className="max-w-xs" />
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-ink-soft">BYTE / DONE</p>
-            <h2 className="font-display text-3xl font-bold sm:text-4xl">{isFa ? "نوش جان!" : "Enjoy your meal!"}</h2>
+            <h2 className="font-display text-3xl font-bold sm:text-4xl">
+              {guidedMode === "cook"
+                ? (isFa ? "نوش جان!" : "Enjoy your meal!")
+                : guidedModeDoneHeadline(guidedMode, isFa)}
+            </h2>
             <p className="font-body text-lg font-bold text-ink">{isFa ? recipe.title_fa : recipe.title_en}</p>
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-ink-soft">
               <span>{isFa ? variation.name_fa : variation.name_en}</span>
@@ -620,6 +636,7 @@ export function GuidedModeScreen({
           index={safeStepIndex}
           total={steps.length}
           isFa={isFa}
+          guidedMode={guidedMode}
           onPrevious={() => setStepIndex((index) => Math.max(0, index - 1))}
           onNext={goNext}
         />
@@ -917,7 +934,14 @@ export function PrepPanel({
                   )}
                   {recipe.cook_min > 0 && (
                     <span className="inline-flex items-center gap-1 rounded-base border border-line bg-cream px-2 py-0.5">
-                      {isFa ? "پخت:" : "Cook:"} {formatRecipeDuration(recipe.cook_min, isFa)}
+                      {guidedMode === "bake"
+                        ? (isFa ? "پخت در فر:" : "Bake:")
+                        : guidedMode === "brew"
+                          ? (isFa ? "دم‌آوری:" : "Brew:")
+                          : guidedMode === "mix"
+                            ? (isFa ? "ترکیب:" : "Mix:")
+                            : (isFa ? "پخت:" : "Cook:")}{" "}
+                      {formatRecipeDuration(recipe.cook_min, isFa)}
                     </span>
                   )}
                   {(recipe.rest_min ?? 0) > 0 && (
@@ -1166,7 +1190,7 @@ function GuidedModeDetails({
           ))}
         </dl>
       ) : null}
-      {(details.length === 0 || (guidedMode === "bake" && typeof variation.baking_profile?.tempC !== "number" && typeof variation.baking_profile?.timeMin !== "number")) && (
+      {details.length === 0 && (
         <p className="border-s-4 border-[var(--vertical-primary)] bg-surface-dim p-3 font-body text-xs leading-relaxed text-ink-soft">{missingMessage}</p>
       )}
       {guidedMode === "brew" && !variation.steps.some((step) => typeof step.water_add_g === "number") && (
@@ -1228,6 +1252,8 @@ function IngredientsReferenceList({
 }
 
 function CookStep({
+  recipe,
+  variation,
   step,
   nextStep,
   guidedMode,
@@ -1252,9 +1278,12 @@ function CookStep({
   onAddQuickTimer,
   scaleFactor,
   cumulativeWaterG,
+  totalBrewWaterG,
   timer,
   onTimer,
 }: {
+  recipe: RecipeFamily;
+  variation: Variation;
   step: Variation["steps"][number];
   nextStep?: Variation["steps"][number];
   guidedMode: GuidedMode;
@@ -1276,9 +1305,10 @@ function CookStep({
   onToggleDesktopIngredients: () => void;
   quickTimerMenuOpen: boolean;
   onToggleQuickTimerMenu: () => void;
-  onAddQuickTimer: (minutes: number) => void;
+  onAddQuickTimer: (seconds: number, labelFa: string, labelEn: string) => void;
   scaleFactor: number;
   cumulativeWaterG?: number;
+  totalBrewWaterG?: number;
   timer?: CookTimer;
   onTimer: (durationSeconds: number) => void;
 }) {
@@ -1329,6 +1359,25 @@ function CookStep({
   );
   const durationSeconds = timing.seconds;
   const waterAdded = guidedMode === "brew" ? scaledWaterAdd(step, scaleFactor) : undefined;
+  const quickTimers = guidedModeQuickTimerPresets(guidedMode);
+  const timerProgress = timer && timer.duration > 0 ? 1 - timer.remaining / timer.duration : 0;
+  const brewStageModel = useMemo(
+    () =>
+      guidedMode === "brew"
+        ? buildBrewStageModel({
+            recipe,
+            variation,
+            step,
+            resolvedStage,
+            waterAdded,
+            cumulativeWaterG,
+            totalWaterG: totalBrewWaterG,
+            timerRunning: Boolean(timer?.running),
+            timerProgress,
+          })
+        : null,
+    [cumulativeWaterG, guidedMode, recipe, resolvedStage, step, timer?.running, timerProgress, totalBrewWaterG, variation, waterAdded],
+  );
   const timerLabel = !timer
     ? (isFa ? "شروع زمان‌سنج" : "Start timer")
     : isComplete(timer)
@@ -1423,14 +1472,20 @@ function CookStep({
               <span className="font-body text-[11px] font-semibold text-ink-soft">
                 {isFa ? "زمان‌سنج سریع:" : "Quick timer:"}
               </span>
-              {[3, 5, 10, 15].map((mins) => (
+              {quickTimers.map((preset) => (
                 <button
-                  key={mins}
+                  key={preset.seconds}
                   type="button"
-                  onClick={() => onAddQuickTimer(mins)}
+                  onClick={() =>
+                    onAddQuickTimer(
+                      preset.seconds,
+                      `زمان‌سنج ${preset.labelFa.replace("+", "")}`,
+                      `${preset.labelEn.replace("+", "")} timer`,
+                    )
+                  }
                   className="inline-flex !min-h-7 h-7 items-center rounded-base border border-border/70 bg-surface px-2.5 font-mono text-[11px] font-bold text-ink !shadow-none hover:bg-mustard hover:text-ink-on-accent"
                 >
-                  +{numberText(mins, isFa)} {isFa ? "د" : "m"}
+                  {isFa ? preset.labelFa : preset.labelEn}
                 </button>
               ))}
             </div>
@@ -1522,16 +1577,25 @@ function CookStep({
                 )}
               </div>
 
-              <CookPixelStage
-                scene={pixelScene}
-                isFa={isFa}
-                variant={step.image ? "compact" : "stage"}
-                timerRunning={Boolean(timer?.running)}
-                waterAdded={waterAdded}
-                cues={stepCues}
-                stepIngredients={stepIngredients}
-                onToggleIngredient={onToggleIngredient}
-              />
+              {brewStageModel ? (
+                <BrewLineStage
+                  model={brewStageModel}
+                  isFa={isFa}
+                  stepIngredients={stepIngredients}
+                  onToggleIngredient={onToggleIngredient}
+                />
+              ) : (
+                <CookPixelStage
+                  scene={pixelScene}
+                  isFa={isFa}
+                  variant={step.image ? "compact" : "stage"}
+                  timerRunning={Boolean(timer?.running)}
+                  waterAdded={waterAdded}
+                  cues={stepCues}
+                  stepIngredients={stepIngredients}
+                  onToggleIngredient={onToggleIngredient}
+                />
+              )}
 
               <p dir="auto" className="cook-text max-w-[68ch] font-body text-ink">
                 {text || (isFa ? "برای این مرحله توضیحی ثبت نشده است." : "No instructions are available for this step.")}
@@ -1614,12 +1678,14 @@ function StepNavigation({
   index,
   total,
   isFa,
+  guidedMode,
   onPrevious,
   onNext,
 }: {
   index: number;
   total: number;
   isFa: boolean;
+  guidedMode: GuidedMode;
   onPrevious: () => void;
   onNext: () => void;
 }) {
@@ -1647,7 +1713,7 @@ function StepNavigation({
               : "border-s-4 border-s-[var(--vertical-primary)] bg-ink text-cream hover:bg-ink/90",
           )}
         >
-          {last ? (isFa ? "پایان و نوش جان" : "Finish cooking") : (isFa ? "مرحلهٔ بعد" : "Next step")}
+          {last ? guidedModeFinishLabel(guidedMode, isFa) : (isFa ? "مرحلهٔ بعد" : "Next step")}
           {isFa ? <ChevronLeft size={19} aria-hidden /> : <ChevronRight size={19} aria-hidden />}
         </button>
       </div>

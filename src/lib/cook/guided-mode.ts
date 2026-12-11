@@ -12,6 +12,9 @@ const STAGES_BY_MODE: Record<GuidedMode, ReadonlySet<string>> = {
   mix: new Set(["build", "shake", "stir", "blend", "strain", "garnish"]),
 };
 
+const STRICT_BAKE_STAGES = new Set(["ferment", "shape", "proof", "preheat", "bake"]);
+const OVEN_BAKE_TEXT_RE = /\b(?:bake|baking|oven|preheat)\b|در فر|دمای فر|پیش[\u200c ]?گرم/i;
+
 export function isGuidedMode(value: string): value is GuidedMode {
   return GUIDED_MODES.includes(value as GuidedMode);
 }
@@ -30,6 +33,35 @@ export function defaultGuidedMode(vertical: string): GuidedMode {
     default:
       return "cook";
   }
+}
+
+export function hasBakingSignals(variation: Variation): boolean {
+  if (variation.baking_profile || variation.measure_mode === "bakers") {
+    return true;
+  }
+  return variation.steps.some((step) => {
+    if (step.locked) return false;
+    if (step.mode_stage && STRICT_BAKE_STAGES.has(step.mode_stage)) {
+      return true;
+    }
+    return OVEN_BAKE_TEXT_RE.test(`${step.text_en ?? ""} ${step.text_fa ?? ""}`);
+  });
+}
+
+/** Resolve the single best primary guided mode for a recipe + variation. */
+export function resolveRecipeGuidedMode(
+  recipe: Pick<RecipeFamily, "vertical">,
+  variation?: Variation,
+): GuidedMode {
+  const vertical = recipe.vertical.trim().toLowerCase();
+  if (vertical === "coffee") return "brew";
+  if (vertical === "drinks") return "mix";
+  if (vertical === "bakery") return "bake";
+  if (vertical === "pastry") {
+    if (variation && !hasBakingSignals(variation)) return "cook";
+    return "bake";
+  }
+  return "cook";
 }
 
 export function shouldRedirectLegacyCook(vertical: string, explicitMode: string | undefined): boolean {
@@ -56,6 +88,65 @@ export function guidedModeStartLabel(mode: GuidedMode, isFa: boolean): string {
   return labels[mode][isFa ? 0 : 1];
 }
 
+export function guidedModeFinishLabel(mode: GuidedMode, isFa: boolean): string {
+  const labels: Record<GuidedMode, [string, string]> = {
+    cook: ["پایان و نوش جان", "Finish cooking"],
+    bake: ["پایان پخت", "Finish baking"],
+    brew: ["پایان دم‌آوری", "Finish brewing"],
+    mix: ["پایان ترکیب", "Finish mixing"],
+  };
+  return labels[mode][isFa ? 0 : 1];
+}
+
+export function guidedModeDoneHeadline(mode: GuidedMode, isFa: boolean): string {
+  const labels: Record<GuidedMode, [string, string]> = {
+    cook: ["نوش جان!", "Enjoy your meal!"],
+    bake: ["نوش جان! پخت عالی بود", "Fresh out of the oven!"],
+    brew: ["نوش جان! دم‌آوری کامل شد", "Brew complete — enjoy!"],
+    mix: ["نوش جان! نوشیدنی آماده است", "Drink is ready — enjoy!"],
+  };
+  return labels[mode][isFa ? 0 : 1];
+}
+
+export interface GuidedQuickTimerPreset {
+  seconds: number;
+  labelFa: string;
+  labelEn: string;
+}
+
+export function guidedModeQuickTimerPresets(mode: GuidedMode): GuidedQuickTimerPreset[] {
+  if (mode === "brew") {
+    return [
+      { seconds: 30, labelFa: "+۳۰ ث", labelEn: "+30s" },
+      { seconds: 45, labelFa: "+۴۵ ث", labelEn: "+45s" },
+      { seconds: 60, labelFa: "+۱ د", labelEn: "+1m" },
+      { seconds: 120, labelFa: "+۲ د", labelEn: "+2m" },
+    ];
+  }
+  if (mode === "bake") {
+    return [
+      { seconds: 300, labelFa: "+۵ د", labelEn: "+5m" },
+      { seconds: 900, labelFa: "+۱۵ د", labelEn: "+15m" },
+      { seconds: 1800, labelFa: "+۳۰ د", labelEn: "+30m" },
+      { seconds: 3600, labelFa: "+۶۰ د", labelEn: "+60m" },
+    ];
+  }
+  if (mode === "mix") {
+    return [
+      { seconds: 30, labelFa: "+۳۰ ث", labelEn: "+30s" },
+      { seconds: 60, labelFa: "+۱ د", labelEn: "+1m" },
+      { seconds: 120, labelFa: "+۲ د", labelEn: "+2m" },
+      { seconds: 300, labelFa: "+۵ د", labelEn: "+5m" },
+    ];
+  }
+  return [
+    { seconds: 180, labelFa: "+۳ د", labelEn: "+3m" },
+    { seconds: 300, labelFa: "+۵ د", labelEn: "+5m" },
+    { seconds: 600, labelFa: "+۱۰ د", labelEn: "+10m" },
+    { seconds: 900, labelFa: "+۱۵ د", labelEn: "+15m" },
+  ];
+}
+
 export function guidedModeHref(recipeSlug: string, variationSlug: string, mode: GuidedMode): string {
   // `mode=cook` distinguishes a deliberate Cook selection from pre-multi-mode
   // links to `/cook`, which are redirected to the recipe's vertical default.
@@ -78,12 +169,27 @@ function hasStage(variation: Variation, mode: GuidedMode): boolean {
 }
 
 export function isGuidedModeCompatible(recipe: RecipeFamily, variation: Variation, mode: GuidedMode): boolean {
-  if (mode === "cook" || mode === defaultGuidedMode(recipe.vertical)) return true;
-  if (mode === "bake") {
-    return !!variation.baking_profile || (variation.measure_mode === "bakers" && variation.formula.items.length > 0) || hasStage(variation, "bake");
+  const vertical = recipe.vertical.trim().toLowerCase();
+  const primary = resolveRecipeGuidedMode(recipe, variation);
+  if (mode === primary) return true;
+
+  // Keep specialized verticals distinct without cluttering irrelevant modes
+  if (vertical === "coffee" || vertical === "drinks") {
+    return false;
   }
-  if (mode === "brew") return !!recipe.brew_params && hasStage(variation, "brew");
-  return !!recipe.serve_params && hasStage(variation, "mix");
+  if (vertical === "bakery" && variation.measure_mode === "bakers") {
+    return false;
+  }
+  if (vertical === "pastry") {
+    return false;
+  }
+
+  if (mode === "cook") return true;
+  if (mode === "bake") {
+    return Boolean(variation.baking_profile) || (variation.measure_mode === "bakers" && variation.formula.items.length > 0) || hasStage(variation, "bake");
+  }
+  if (mode === "brew") return Boolean(recipe.brew_params) && hasStage(variation, "brew");
+  return Boolean(recipe.serve_params) && hasStage(variation, "mix");
 }
 
 export function availableGuidedModes(recipe: RecipeFamily, variation: Variation): GuidedMode[] {

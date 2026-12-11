@@ -57,10 +57,12 @@ describe("CM1 — route + theming + utility + seed", () => {
   it("has a visible Cook Mode link on recipe and variation cards", () => {
     const family = read("src/screens/recipe-family-screen.tsx");
     const variation = read("src/screens/variation-screen.tsx");
-    expect(family).toContain("guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))");
-    expect(variation).toContain("guidedModeHref(recipe.slug, variation.slug, defaultGuidedMode(recipe.vertical))");
-    expect(family).toContain("guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)");
-    expect(variation).toContain("guidedModeLabel(defaultGuidedMode(recipe.vertical), isFa)");
+    expect(family).toContain("resolveRecipeGuidedMode(recipe, variation)");
+    expect(variation).toContain("resolveRecipeGuidedMode(recipe, variation)");
+    expect(family).toContain("guidedModeHref(recipe.slug, variation.slug,");
+    expect(variation).toContain("guidedModeHref(recipe.slug, variation.slug,");
+    expect(family).toContain("guidedModeLabel(");
+    expect(variation).toContain("guidedModeLabel(");
   });
   it("the .cook-text utility exists in globals.css", () => {
     const css = read("src/app/globals.css");

@@ -5,10 +5,10 @@ import { getSiteRecipeBundle } from "@/lib/site-content";
 import { dataVertical } from "@/lib/vertical-colors";
 import {
   availableGuidedModes,
-  defaultGuidedMode,
   guidedModeHref,
   guidedModeLabel,
   isGuidedContentLocked,
+  resolveRecipeGuidedMode,
   type GuidedMode,
   shouldRedirectLegacyCook,
 } from "@/lib/cook/guided-mode";
@@ -52,12 +52,12 @@ export async function GuidedModePage({
   if (isGuidedContentLocked(recipe, variation)) {
     redirect(`/recipes/${encodeURIComponent(recipe.slug)}/${encodeURIComponent(variation.slug)}`);
   }
-  const defaultMode = defaultGuidedMode(recipe.vertical);
+  const defaultMode = resolveRecipeGuidedMode(recipe, variation);
 
   // A URL written before BYTE introduced four modes used `/cook` for every
   // vertical. Keep those links useful by routing them to the correct guide.
   const explicitMode = Array.isArray(searchParams.mode) ? searchParams.mode[0] : searchParams.mode;
-  if (requestedMode === "cook" && shouldRedirectLegacyCook(recipe.vertical, explicitMode)) {
+  if (requestedMode === "cook" && defaultMode !== "cook" && shouldRedirectLegacyCook(recipe.vertical, explicitMode)) {
     redirect(guidedModeHref(recipe.slug, variation.slug, defaultMode));
   }
 

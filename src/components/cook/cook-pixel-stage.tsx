@@ -255,7 +255,7 @@ export function CookPixelStage({
   );
 }
 
-function StepIngredientsStrip({
+export function StepIngredientsStrip({
   items,
   isFa,
   onToggle,
