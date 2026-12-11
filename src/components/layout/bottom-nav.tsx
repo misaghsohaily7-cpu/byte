@@ -296,11 +296,11 @@ export function BottomNav() {
       <nav
         aria-label={t(footerUi, "menu")}
         className={cn(
-          "no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface shadow-[0_-4px_16px_rgba(24,24,27,0.08)] transition-transform duration-200 motion-reduce:transition-none md:hidden",
+          "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-surface shadow-[0_-3px_0_0_var(--color-frame)] transition-transform duration-200 motion-reduce:transition-none md:hidden",
           keyboardOpen ? "translate-y-full" : "translate-y-0",
         )}
       >
-        <div className="mx-auto flex w-full max-w-6xl gap-1 px-1.5 pt-1.5 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex w-full max-w-6xl gap-1.5 px-2 pt-2 pb-[max(0.45rem,env(safe-area-inset-bottom))]">
           {PRIMARY_ITEMS.map((item) => {
             const active =
               !hubOpen &&
@@ -315,10 +315,10 @@ export function BottomNav() {
                 size="sm"
                 variant="ghost"
                 className={cn(
-                  "nav-item-active relative flex min-h-14 flex-1 flex-col justify-center gap-1 rounded-base border-transparent px-1 text-[10px] font-bold tracking-wide shadow-none",
+                  "nav-item-active relative flex min-h-13 flex-1 flex-col justify-center gap-1 rounded-base border-2 px-1 text-[10px] font-bold tracking-wide shadow-none",
                   active
-                    ? "bg-brand/10 text-brand-deep hover:bg-brand/15 hover:text-brand-deep"
-                    : "text-ink-soft hover:bg-surface-dim hover:text-ink",
+                    ? "border-border bg-brand-deep text-surface hover:bg-brand hover:text-surface"
+                    : "border-transparent bg-transparent text-ink-soft hover:border-border/40 hover:bg-cream hover:text-ink",
                 )}
               >
                 <Link
@@ -327,18 +327,12 @@ export function BottomNav() {
                   aria-label={showCartBadge ? `${label} (${cartCount})` : undefined}
                   onClick={() => setHubOpen(false)}
                 >
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand"
-                    />
-                  )}
                   <span className="relative inline-flex items-center justify-center">
                     <ByteIcon name={item.icon} className="h-5 w-5" />
                     {showCartBadge && (
                       <span
                         aria-hidden="true"
-                        className="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[9px] font-bold leading-none text-surface"
+                        className="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-base border border-border bg-mustard px-1 font-mono text-[9px] font-bold leading-none text-ink-on-accent"
                       >
                         {badgeText}
                       </span>
@@ -358,18 +352,12 @@ export function BottomNav() {
             aria-controls="mobile-quick-hub"
             onClick={() => setHubOpen((prev) => !prev)}
             className={cn(
-              "relative flex min-h-14 flex-1 flex-col justify-center gap-1 rounded-base border-transparent px-1 text-[10px] font-bold tracking-wide shadow-none",
+              "relative flex min-h-13 flex-1 flex-col justify-center gap-1 rounded-base border-2 px-1 text-[10px] font-bold tracking-wide shadow-none",
               moreActive
-                ? "bg-brand/10 text-brand-deep hover:bg-brand/15 hover:text-brand-deep"
-                : "text-ink-soft hover:bg-surface-dim hover:text-ink",
+                ? "border-border bg-mustard text-ink-on-accent hover:bg-amber hover:text-ink-on-accent"
+                : "border-transparent bg-transparent text-ink-soft hover:border-border/40 hover:bg-cream hover:text-ink",
             )}
           >
-            {moreActive && (
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand"
-              />
-            )}
             <span className="relative inline-flex items-center justify-center">
               <Grid2x2 className="h-5 w-5" strokeWidth={1.8} aria-hidden />
               {favCount > 0 && !hubOpen && (

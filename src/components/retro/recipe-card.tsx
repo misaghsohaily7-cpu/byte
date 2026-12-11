@@ -46,13 +46,13 @@ export function RecipeCard({
       {...color.data}
       variant="raised"
       interactive
-      className="recipe-card group relative flex h-full min-w-0 flex-col overflow-hidden border border-line bg-surface shadow-hard-sm transition-all duration-200 hover:shadow-hard"
+      className="recipe-card group relative flex h-full min-w-0 flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard"
     >
       <Link href={`/recipes/${recipe.slug}`} aria-label={isFa ? recipe.title_fa : recipe.title_en} className="relative block w-full min-w-0 overflow-hidden">
         {isPlaceholderImage(recipe.image) ? (
           <div
             {...color.data}
-            className="flex aspect-[16/10] w-full items-center justify-center border-b border-line bg-[var(--vertical-muted)]"
+            className="flex aspect-[16/10] w-full items-center justify-center border-b-2 border-border bg-[var(--vertical-muted)]"
           >
             <Utensils aria-hidden className="h-12 w-12 text-[var(--vertical-primary)] transition-transform duration-300 group-hover:scale-110" />
           </div>
@@ -61,7 +61,7 @@ export function RecipeCard({
             src={recipe.image}
             alt={isFa ? recipe.title_fa : recipe.title_en}
             aspect="aspect-[16/10]"
-            className="rounded-none border-0 border-b border-line [&_img]:transition-transform [&_img]:duration-300 group-hover:[&_img]:scale-[1.04]"
+            className="rounded-none border-0 border-b-2 border-border [&_img]:transition-transform [&_img]:duration-300 group-hover:[&_img]:scale-[1.04]"
           />
         )}
         <div className="pointer-events-none absolute top-2.5 start-2.5 z-10 flex flex-wrap items-center gap-1.5">
@@ -139,7 +139,7 @@ export function RecipeCard({
 
           <span
             className={cn(
-              "mt-4 inline-flex items-center gap-1.5 border-t border-line/70 pt-3 text-brand-deep",
+              "mt-4 inline-flex items-center gap-1.5 border-t-2 border-line pt-3 text-brand-deep",
               isFa ? "font-body text-xs font-bold" : "font-mono text-xs font-bold uppercase tracking-widest",
             )}
           >

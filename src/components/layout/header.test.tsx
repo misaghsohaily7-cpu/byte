@@ -103,7 +103,7 @@ describe("vivid white two-tier header SSR", () => {
     const output = html();
     expect(output).toContain("sticky top-0 z-50");
     expect(output).toContain("bg-cream");
-    expect(output).toContain("border-b border-line");
+    expect(output).toContain("border-b-2 border-ink");
     expect(output).toContain("h-16");
     expect(output).toContain("max-w-6xl");
     expect(output).toContain("2xl:max-w-[1280px]");
@@ -114,7 +114,7 @@ describe("vivid white two-tier header SSR", () => {
     const output = html();
     expect(output).toContain('id="header-search"');
     expect(output).toContain('placeholder="Find a recipe or ingredient…"');
-    expect(output).toContain("bg-brand text-surface");
+    expect(output).toContain("bg-brand-deep text-surface");
     for (const label of ["Recipes", "Shop", "Log", "BYTE CLUB", "Tools"]) {
       expect(output).toContain(label);
     }

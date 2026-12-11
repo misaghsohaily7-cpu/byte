@@ -37,7 +37,7 @@ export function ProductCard({ product }: { product: Product }) {
       {...color.data}
       variant="raised"
       interactive
-      className="product-card group relative flex h-full flex-col overflow-hidden border border-line bg-surface shadow-hard-sm transition-all duration-200 hover:shadow-hard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="product-card group relative flex h-full flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <Link href={`/shop/${product.slug}`} aria-label={isFa ? product.name_fa : product.name_en} className="relative block overflow-hidden">
         {coverImage ? (
@@ -45,12 +45,12 @@ export function ProductCard({ product }: { product: Product }) {
             src={coverImage}
             alt={isFa ? product.name_fa : product.name_en}
             aspect="aspect-[16/10]"
-            className="rounded-none border-0 border-b border-line [&_img]:transition-transform [&_img]:duration-300 group-hover:[&_img]:scale-[1.04]"
+            className="rounded-none border-0 border-b-2 border-border [&_img]:transition-transform [&_img]:duration-300 group-hover:[&_img]:scale-[1.04]"
           />
         ) : (
           <div
             {...color.data}
-            className="flex aspect-[16/10] items-center justify-center border-b border-line bg-[var(--vertical-muted)]"
+            className="flex aspect-[16/10] items-center justify-center border-b-2 border-border bg-[var(--vertical-muted)]"
           >
             <Package
               aria-hidden
@@ -124,7 +124,7 @@ export function ProductCard({ product }: { product: Product }) {
           href={`/shop/${product.slug}`}
           className="mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <div className="flex items-baseline justify-between gap-2 border-t border-line pt-3">
+          <div className="flex items-baseline justify-between gap-2 border-t-2 border-line pt-3">
             <span
               className={cn(
                 "text-ink-soft",

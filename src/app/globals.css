@@ -162,23 +162,23 @@
 /* BYTE DESIGN TOKENS — retro digital soul, modern food culture        */
 /* ------------------------------------------------------------------ */
 @theme {
-  /* palette — vivid white food editorial system (Allrecipes / NYT Cooking / Serious Eats inspired) */
+  /* palette — Neobrutalism on pure white canvas, warm cream components & vivid food accents */
   --color-cream: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-dim: #f5f6f8;
-  --color-ink: #18181b;
-  --color-frame: #d4d8df;
+  --color-surface: #faf5eb;
+  --color-surface-dim: #f1e9d8;
+  --color-ink: #1e1812;
+  --color-frame: #2b221a;
   /* Fixed dark ink for bright fills such as mustard in both themes. */
   --color-ink-on-accent: #18181b;
-  --color-ink-soft: #52525b;
-  --color-line: #e5e7eb;
-  --color-brand: #ea4c1f;
-  --color-brand-deep: #c7370f;
-  --color-mustard: #f59e0b;
-  --color-leaf: #16a34a;
-  --color-leaf-deep: #15803d;
-  --color-crust: #8b4513;
-  --color-olive: #65a30d;
+  --color-ink-soft: #554b40;
+  --color-line: #dfd4c0;
+  --color-brand: #e74c1b;
+  --color-brand-deep: #c4360c;
+  --color-mustard: #f5b31a;
+  --color-leaf: #1b8a4b;
+  --color-leaf-deep: #146c3a;
+  --color-crust: #8c4518;
+  --color-olive: #687d1a;
   /* D2 — Bronze activity-tier token (was a raw hex in components) */
   --color-bronze: #b06a3b;
   /* D2 — muted text ON DARK surfaces: AA (>=4.5:1) against --color-ink,
@@ -201,11 +201,11 @@
      retired CRT phosphor). NOTE: the name is NOT shadcn's --accent
      (that bridge slot is taken); BYTE calls the owner's "accent"
      amber. Unused by the light identity. */
-  --color-amber: #f59e0b;
+  --color-amber: #f5b31a;
   --color-amber-dim: #92400e;
 
-  /* corner geometry & elevation offsets (vivid clean white food culture) */
-  --radius-base: 10px;
+  /* corner geometry & Neobrutalist elevation offsets */
+  --radius-base: 6px;
 
   /* fast, subtle motion — push-into-shadow tactile physics + UI keyframes */
   --dur-press: 120ms; /* the snap of a key going down */
@@ -292,12 +292,12 @@
   --font-vazir: "Estedad", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --font-pixel-face: "Press Start 2P", "Estedad", ui-monospace, monospace;
   --shadow-dir: -1;
-  --byte-shadow-hard-xs: 0 1px 2px rgba(24, 24, 27, 0.06);
-  --byte-shadow-hard-sm: 0 2px 6px rgba(24, 24, 27, 0.07), 0 1px 2px rgba(24, 24, 27, 0.04);
-  --byte-shadow-hard-s3: 0 3px 10px rgba(24, 24, 27, 0.08), 0 1px 3px rgba(24, 24, 27, 0.04);
-  --byte-shadow-hard: 0 4px 14px rgba(24, 24, 27, 0.08), 0 1px 3px rgba(24, 24, 27, 0.05);
-  --byte-shadow-hard-lg: 0 10px 26px rgba(24, 24, 27, 0.10), 0 2px 6px rgba(24, 24, 27, 0.05);
-  --byte-shadow-hard-xl: 0 18px 40px rgba(24, 24, 27, 0.12), 0 4px 10px rgba(24, 24, 27, 0.06);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 2px) 2px 0 0 var(--color-frame);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 4px) 4px 0 0 var(--color-frame);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 6px) 6px 0 0 var(--color-frame);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 8px) 8px 0 0 var(--color-frame);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -424,8 +424,8 @@ html[dir="ltr"] {
 }
 
 :root {
-  /* vivid food editorial base radius: 10px */
-  --radius: 10px;
+  /* Neobrutalist crisp base radius: 6px */
+  --radius: 6px;
 
   /* D1 TYPE ramp — 11 canonical steps (in :root so they SHIP as the
      documented scale; text utilities map onto these values). */
@@ -499,8 +499,8 @@ html[dir="ltr"] {
   --sidebar-ring: var(--color-frame);
 
   /* theme-switch tracks (light defaults; re-pointed per data-theme) */
-  --switch-track-off: #f5f6f8;
-  --switch-track-on: #f59e0b;
+  --switch-track-off: #faf5eb;
+  --switch-track-on: #f5b31a;
 
   /* functional <Switch> tokens (light defaults; re-pointed per data-theme) */
   --ui-switch-track-off: var(--color-surface-dim);
@@ -805,16 +805,16 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
 }
 
 [data-vertical="mustard"] {
-  --vertical-primary: #f59e0b;
+  --vertical-primary: #f5b31a;
   --vertical-text: #18181b;
   --vertical-accent: #fbbf24;
-  --vertical-muted: #fffbeb;
+  --vertical-muted: #fff7df;
 }
 [data-vertical="brand"] {
   --vertical-primary: #e11d48;
   --vertical-text: #ffffff;
   --vertical-accent: #fb7185;
-  --vertical-muted: #fff1f2;
+  --vertical-muted: #fff0f3;
 }
 [data-vertical="crust"] {
   --vertical-primary: #7c3f1d;
@@ -823,10 +823,10 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
   --vertical-muted: #fdf6ee;
 }
 [data-vertical="leaf"] {
-  --vertical-primary: #16a34a;
+  --vertical-primary: #1b8a4b;
   --vertical-text: #ffffff;
-  --vertical-accent: #4ade80;
-  --vertical-muted: #f0fdf4;
+  --vertical-accent: #34d399;
+  --vertical-muted: #ecfdf3;
 }
 [data-vertical="blue"] {
   --vertical-primary: #0284c7;
@@ -835,10 +835,10 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
   --vertical-muted: #f0f9ff;
 }
 [data-vertical="olive"] {
-  --vertical-primary: #65a30d;
+  --vertical-primary: #687d1a;
   --vertical-text: #ffffff;
   --vertical-accent: #a3e635;
-  --vertical-muted: #f7fee7;
+  --vertical-muted: #f5fae6;
 }
 [data-vertical="cooking"] {
   --vertical-primary: #ea580c;
@@ -975,7 +975,7 @@ html[data-theme="dark"][data-vertical="health"],
 .product-card[data-vertical].card-hover:hover,
 .product-card[data-vertical].card-hover:focus-within {
   border-color: var(--vertical-primary);
-  background-color: color-mix(in srgb, var(--vertical-primary) 3%, var(--color-surface));
+  background-color: color-mix(in srgb, var(--vertical-primary) 5%, var(--color-surface));
   box-shadow: var(--shadow-hard-lg);
 }
 .tag-chip-link:hover,
@@ -1248,12 +1248,12 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --byte-shadow-hard-xs: 0 1px 2px rgba(24, 24, 27, 0.06);
-  --byte-shadow-hard-sm: 0 2px 6px rgba(24, 24, 27, 0.07), 0 1px 2px rgba(24, 24, 27, 0.04);
-  --byte-shadow-hard-s3: 0 3px 10px rgba(24, 24, 27, 0.08), 0 1px 3px rgba(24, 24, 27, 0.04);
-  --byte-shadow-hard: 0 4px 14px rgba(24, 24, 27, 0.08), 0 1px 3px rgba(24, 24, 27, 0.05);
-  --byte-shadow-hard-lg: 0 10px 26px rgba(24, 24, 27, 0.10), 0 2px 6px rgba(24, 24, 27, 0.05);
-  --byte-shadow-hard-xl: 0 18px 40px rgba(24, 24, 27, 0.12), 0 4px 10px rgba(24, 24, 27, 0.06);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 2px) 2px 0 0 var(--color-frame);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 4px) 4px 0 0 var(--color-frame);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 6px) 6px 0 0 var(--color-frame);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 8px) 8px 0 0 var(--color-frame);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -1563,43 +1563,43 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
     }
   }
 
-  /* Canonical BYTE surface family — crisp 1px borders + clean elevation. */
+  /* Canonical BYTE Neobrutalist surface family — crisp 2px espresso borders + hard offset shadows. */
   .surface-raised {
-    border: 1px solid var(--color-frame);
+    border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard);
   }
   .surface-raised-sm {
-    border: 1px solid var(--color-frame);
+    border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-sm);
   }
   .surface-raised-lg {
-    border: 1px solid var(--color-frame);
+    border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-lg);
   }
   .surface-raised-xl {
-    border: 1px solid var(--color-frame);
+    border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
     background-color: var(--color-surface);
     box-shadow: var(--shadow-hard-xl);
   }
   .surface-flat {
-    border: 1px solid var(--color-frame);
+    border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
     background-color: var(--color-surface);
   }
   .surface-inset {
-    border: 1px solid var(--color-frame);
+    border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
     background-color: var(--color-surface-dim);
   }
   .surface-muted {
-    border: 1px solid var(--color-frame);
+    border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
     background-color: var(--color-surface-dim);
   }
@@ -1829,14 +1829,14 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
     background-color var(--dur-lift) var(--ease-key);
 }
 .hover-lift:hover {
-  transform: translateY(-2px);
+  transform: translate(calc(var(--shadow-dir) * -1px), -2px);
   box-shadow: var(--shadow-hard-lg);
 }
 .hover-lift:active,
 .hover-lift:has(a:active),
 a:active > .hover-lift {
-  transform: translateY(0);
-  box-shadow: var(--shadow-hard-sm);
+  transform: translate(var(--box-shadow-x), var(--box-shadow-y));
+  box-shadow: none;
 }
 
 .hover-lift-lg {
@@ -1846,14 +1846,14 @@ a:active > .hover-lift {
     border-color var(--dur-lift) var(--ease-key);
 }
 .hover-lift-lg:hover {
-  transform: translateY(-3px);
+  transform: translate(calc(var(--shadow-dir) * -1px), -2px);
   box-shadow: var(--shadow-hard-xl);
 }
 .hover-lift-lg:active,
 .hover-lift-lg:has(a:active),
 a:active > .hover-lift-lg {
-  transform: translateY(0);
-  box-shadow: var(--shadow-hard);
+  transform: translate(var(--box-shadow-x), var(--box-shadow-y));
+  box-shadow: none;
 }
 
 .pressable {

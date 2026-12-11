@@ -31,14 +31,14 @@ export function ArticleCard({ article }: { article: Article }) {
   const localizedDate = new Date(article.publish_date).toLocaleDateString(isFa ? "fa-IR" : "en-US");
 
   return (
-    <Surface {...color.data} variant="raised" interactive className="article-card group relative flex h-full min-w-0 flex-col overflow-hidden border border-line bg-surface shadow-hard-sm transition-all duration-200 hover:shadow-hard">
+    <Surface {...color.data} variant="raised" interactive className="article-card group relative flex h-full min-w-0 flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard">
       <Link href={`/log/${article.slug}`} aria-label={isFa ? article.title_fa : article.title_en} className="relative block w-full min-w-0 overflow-hidden">
         <ImageFrame
           src={article.cover}
           alt={isFa ? article.title_fa : article.title_en}
           label={`${article.slug.toUpperCase()}.SVG`}
           aspect="aspect-[16/10]"
-          className="rounded-none border-0 border-b border-line [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.03]"
+          className="rounded-none border-0 border-b-2 border-border [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.03]"
         />
         <span className="sr-only">{isFa ? article.title_fa : article.title_en}</span>
       </Link>
@@ -53,7 +53,7 @@ export function ArticleCard({ article }: { article: Article }) {
             )}
           >
             {/* Rail F5 — the vertical's LOCALIZED bilingual name, never the raw slug */}
-            <span className="inline-flex items-center gap-1.5 rounded-base border border-line bg-surface-dim px-2 py-0.5 font-bold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-base border border-border/50 bg-surface-dim px-2 py-0.5 font-bold text-ink">
               <span className="size-1.5 rounded-full bg-[var(--vertical-primary)]" aria-hidden />
               <span>{getVerticalDisplayName(article.vertical, lang as "fa" | "en")}</span>
             </span>
@@ -77,7 +77,7 @@ export function ArticleCard({ article }: { article: Article }) {
         <Link
           href={`/log/${article.slug}`}
           className={cn(
-            "mt-auto inline-flex min-h-10 items-center gap-1.5 border-t border-line/70 pt-3 text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+            "mt-auto inline-flex min-h-10 items-center gap-1.5 border-t-2 border-line pt-3 text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
             isFa ? "font-body text-xs font-bold tracking-normal" : "font-mono text-xs font-bold uppercase tracking-widest",
           )}
         >

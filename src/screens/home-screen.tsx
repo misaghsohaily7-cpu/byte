@@ -98,13 +98,13 @@ export function HomeScreen({
   return (
     <div className="flex flex-1 flex-col">
       {/* ---------------- hero portal command bar + bento mosaic ---------------- */}
-      <section className="border-b border-line bg-cream">
-        <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-9">
+      <section className="border-b-2 border-border bg-cream">
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-9 space-y-6">
           <div
             data-hero="copy"
-            className="relative grid gap-5 overflow-hidden rounded-base border border-line bg-surface p-5 ps-6 shadow-hard sm:p-7 sm:ps-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center"
+            className="relative grid gap-5 overflow-hidden rounded-base border-2 border-border bg-surface p-5 ps-6 shadow-hard-lg sm:p-7 sm:ps-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center"
           >
-            <span aria-hidden className="absolute inset-y-0 start-0 w-1.5 bg-brand" />
+            <span aria-hidden className="absolute inset-y-0 start-0 w-2 border-e-2 border-border bg-brand" />
             <div>
               <p
                 data-hero="kicker"
@@ -134,7 +134,7 @@ export function HomeScreen({
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={t(ui, "hero_search_ph")}
                     aria-label={t(ui, "hero_search_ph")}
-                    className="h-12 border border-border bg-surface-dim/60 ps-10 pe-3 font-body text-sm text-ink placeholder:text-ink-soft/75 focus-visible:bg-surface"
+                    className="h-12 border-2 border-border bg-cream ps-10 pe-3 font-body text-sm text-ink shadow-hard-xs placeholder:text-ink-soft/75 focus-visible:bg-cream"
                   />
                 </div>
                 <Button type="submit" variant="default" className="h-12 shrink-0 px-5 font-body text-sm font-bold">
@@ -148,7 +148,7 @@ export function HomeScreen({
                     <Link
                       key={chip}
                       href={`/search?q=${encodeURIComponent(chip)}`}
-                      className="rounded-full border border-line bg-surface-dim px-3 py-1 font-body text-xs font-semibold text-ink-soft transition-colors hover:border-brand/40 hover:bg-brand/10 hover:text-brand-deep"
+                      className="rounded-base border-2 border-border bg-cream px-3 py-1 font-body text-xs font-bold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent"
                     >
                       {chip}
                     </Link>
@@ -190,7 +190,7 @@ export function HomeScreen({
                 aria-label={`${t(ui, "see_recipe")}: ${isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}`}
                 {...featuredColor.data}
                 className={cn(
-                  "group/spotlight relative grid min-w-0 overflow-hidden rounded-base border border-line bg-surface text-ink shadow-hard hover-lift-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand sm:grid-cols-2 motion-reduce:transform-none",
+                  "group/spotlight relative grid min-w-0 overflow-hidden rounded-base border-2 border-border bg-surface text-ink shadow-hard-lg hover-lift-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand sm:grid-cols-2 motion-reduce:transform-none",
                   showMosaic ? "lg:col-span-6" : "lg:col-span-12",
                 )}
               >
@@ -235,8 +235,8 @@ export function HomeScreen({
                     {t(ui, "featured_title")}
                   </Badge>
                 </div>
-                <div className="relative flex min-w-0 flex-col justify-between gap-5 bg-surface p-5 ps-6 sm:p-6 sm:ps-7">
-                  <span aria-hidden className={`absolute inset-y-0 start-0 w-1.5 ${featuredColor.bg}`} />
+                <div className="relative flex min-w-0 flex-col justify-between gap-5 border-t-2 border-border bg-surface p-5 ps-6 sm:border-s-2 sm:border-t-0 sm:p-6 sm:ps-7">
+                  <span aria-hidden className={`absolute inset-y-0 start-0 w-2 border-e-2 border-border ${featuredColor.bg}`} />
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <Badge
@@ -266,7 +266,7 @@ export function HomeScreen({
                       {isFa ? featuredRecipe.description_fa : featuredRecipe.description_en}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-line pt-4">
                     <span
                       className={cn(
                         "font-semibold text-ink-soft",
@@ -277,7 +277,7 @@ export function HomeScreen({
                     </span>
                     <span
                       className={cn(
-                        "inline-flex min-h-10 items-center gap-2 rounded-base bg-brand px-4 py-2 font-bold text-surface shadow-hard-xs transition-colors duration-150 group-hover/spotlight:bg-brand-deep",
+                        "inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-brand-deep px-4 py-2 font-bold text-surface shadow-hard-xs transition-colors duration-150 group-hover/spotlight:bg-brand",
                         isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-wider",
                       )}
                     >
@@ -362,7 +362,7 @@ export function HomeScreen({
       <ContinueStrip />
 
       {/* ---------------- BYTE vertical portals ---------------- */}
-      <section data-reveal aria-label={t(ui, "worlds_title")} className="border-b border-line bg-surface-dim/55">
+      <section data-reveal aria-label={t(ui, "worlds_title")} className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="font-display text-2xl font-bold sm:text-3xl">{t(ui, "worlds_title")}</h2>
@@ -396,14 +396,14 @@ export function HomeScreen({
                   key={v.id}
                   href={verticalPageHref(v.id)}
                   {...c.data}
-                  className="group isolate relative flex min-h-24 flex-col justify-between overflow-hidden rounded-base border border-line bg-surface p-3.5 ps-4 text-ink shadow-hard-sm transition-colors duration-300 ease-out hover:border-[var(--vertical-primary)] hover:text-[var(--vertical-text)] focus-visible:text-[var(--vertical-text)] hover-lift"
+                  className="group isolate relative flex min-h-24 flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-surface p-3.5 ps-4 text-ink shadow-hard transition-colors duration-300 ease-out hover:text-[var(--vertical-text)] focus-visible:text-[var(--vertical-text)] hover-lift"
                 >
                   <span
                     aria-hidden
                     style={{ transformOrigin: isFa ? "right center" : "left center" }}
                     className="pointer-events-none absolute inset-0 z-0 scale-x-0 bg-[var(--vertical-primary)] transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
                   />
-                  <span aria-hidden className={`absolute inset-y-0 start-0 z-10 w-1.5 border-e border-border ${c.bg}`} />
+                  <span aria-hidden className={`absolute inset-y-0 start-0 z-10 w-2 border-e-2 border-border ${c.bg}`} />
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <span className="font-display text-base font-bold sm:text-lg">
                       {isFa ? v.name_fa : v.name_en}

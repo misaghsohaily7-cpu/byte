@@ -11,8 +11,8 @@ function Card({
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-6 rounded-base border border-line bg-surface py-6 text-foreground shadow-hard-sm transition-all duration-200",
-        interactive && "hover-lift card-hover hover:border-border cursor-pointer",
+        "flex flex-col gap-6 rounded-base border-2 border-border bg-secondary-background py-6 text-foreground shadow-shadow transition-[transform,box-shadow,border-color,background-color] duration-150",
+        interactive && "hover-lift card-hover cursor-pointer",
         className
       )}
       {...props}

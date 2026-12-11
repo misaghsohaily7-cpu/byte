@@ -37,9 +37,9 @@ import type { AccountView } from "@/lib/account-nav";
 const HEADER_NAV_TRIGGER =
   "relative inline-flex h-10 shrink-0 items-center border-b-2 border-transparent text-ink transition-colors hover:text-brand-deep focus-within:outline-none";
 const HEADER_KEY =
-  "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border border-border bg-surface px-2.5 text-ink shadow-hard-xs transition-colors hover:border-ink/30 hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "pressable relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-border bg-surface px-2.5 text-ink shadow-hard-sm transition-colors hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HEADER_DROPDOWN =
-  "byte-dropdown-panel rounded-base border border-border bg-surface p-2 font-body text-start shadow-hard-lg";
+  "byte-dropdown-panel rounded-base border-2 border-border bg-surface p-2 font-body text-start shadow-hard-lg";
 
 const OPEN_INTENT_MS = 120;
 const CLOSE_INTENT_MS = 180;
@@ -573,7 +573,7 @@ export function Header() {
       <header
         data-header-hidden={hideHeader ? "true" : undefined}
         className={cn(
-          "sticky top-0 z-50 border-b border-line bg-cream text-ink shadow-hard-sm transition-transform duration-200 will-change-transform motion-reduce:transition-none",
+          "sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-hard-sm transition-transform duration-200 will-change-transform motion-reduce:transition-none",
           hideHeader ? "-translate-y-full" : "translate-y-0",
         )}
       >
@@ -595,7 +595,7 @@ export function Header() {
               onSubmit={submitSearch}
               role="search"
               dir={isFa ? "rtl" : "ltr"}
-              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border border-border bg-surface shadow-hard-xs transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20"
+              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-sm transition-colors focus-within:border-brand"
             >
               <Input
                 ref={searchRef}
@@ -614,7 +614,7 @@ export function Header() {
                 type="submit"
                 aria-label={t(ui, "search")}
                 title={t(ui, "search")}
-                className="inline-flex w-11 shrink-0 cursor-pointer items-center justify-center bg-brand text-surface transition-colors hover:bg-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
+                className="inline-flex w-11 shrink-0 cursor-pointer items-center justify-center border-s-2 border-border bg-brand-deep text-surface transition-colors hover:bg-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
               >
                 <ByteIcon name="search" className="size-4" />
               </button>
@@ -638,25 +638,25 @@ export function Header() {
                 aria-label={favCount > 0 ? `${favLabel} (${favCount})` : favLabel}
                 title={favLabel}
                 className={cn(
-                  "hidden h-10 items-center gap-1.5 rounded-base border border-transparent px-2.5 font-body text-xs font-bold text-ink transition-colors hover:bg-surface-dim hover:text-brand-deep lg:inline-flex",
-                  pathname === "/favorites" && "border-line bg-surface-dim text-brand-deep",
+                  "pressable hidden h-10 items-center gap-1.5 rounded-base border-2 border-border bg-surface px-2.5 font-body text-xs font-bold text-ink shadow-hard-sm transition-colors hover:bg-surface-dim hover:text-brand-deep lg:inline-flex",
+                  pathname === "/favorites" && "bg-mustard text-ink-on-accent hover:text-ink-on-accent",
                 )}
               >
-                <Heart className={cn("size-4 shrink-0 text-brand", favCount > 0 && "fill-brand")} aria-hidden />
+                <Heart className={cn("size-4 shrink-0 text-brand-deep", favCount > 0 && "fill-brand-deep")} aria-hidden />
                 <span className="whitespace-nowrap">{favLabel}</span>
                 {favCount > 0 && (
-                  <span className="rounded-full bg-brand/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand-deep">
+                  <span className="rounded-base border border-border bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink">
                     {favBadgeText}
                   </span>
                 )}
               </Link>
 
-              <CartLink className="hidden !h-10 !min-h-10 !w-10 border border-border bg-surface text-ink shadow-hard-xs hover:border-brand/50 hover:bg-brand/10 hover:text-brand-deep hover:[&>svg]:text-brand-deep lg:inline-flex" />
+              <CartLink className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-surface text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent lg:inline-flex" />
 
               <AccountMenu
                 account={effective}
                 iconOnly
-                className="hidden !h-10 !min-h-10 !w-10 border border-border bg-surface px-0 text-ink shadow-hard-xs hover:border-brand/50 hover:bg-brand/10 hover:text-brand-deep lg:flex"
+                className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-surface px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent lg:flex"
               />
 
               <ThemeSwitch className="!h-10 !min-h-10 !w-11" />
@@ -697,7 +697,7 @@ export function Header() {
         <nav
           ref={navRef}
           aria-label={t(ui, "menu_open")}
-          className="hidden border-t border-line/80 bg-cream lg:block"
+          className="hidden border-t-2 border-line bg-cream lg:block"
         >
           <div className="mx-auto flex h-11 w-full max-w-6xl items-center justify-between gap-2 px-6 2xl:max-w-[1280px]">
             <div className="flex min-w-0 items-center gap-3 xl:gap-5">
@@ -766,10 +766,10 @@ export function Header() {
               aria-current={clubActive ? "page" : undefined}
               onClick={closeMenuImmediate}
               className={cn(
-                "inline-flex h-8 shrink-0 items-center rounded-base px-3 font-body text-xs font-bold transition-colors whitespace-nowrap",
+                "pressable inline-flex h-8 shrink-0 items-center rounded-base border-2 border-border px-3 font-body text-xs font-bold whitespace-nowrap transition-colors",
                 clubActive
-                  ? "bg-brand text-surface"
-                  : "bg-brand/10 text-brand-deep hover:bg-brand hover:text-surface",
+                  ? "bg-brand-deep text-surface"
+                  : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
               )}
             >
               {navLabel.club}
@@ -778,13 +778,13 @@ export function Header() {
         </nav>
 
         {/* Row 2 (Mobile <md): 1-Tap Search + Horizontally Scrollable Category Strip */}
-        <div className="space-y-2 border-t border-line/80 bg-cream px-3 py-2 md:hidden">
+        <div className="space-y-2 border-t-2 border-line bg-cream px-3 py-2 md:hidden">
           <form
             action="/search"
             method="get"
             role="search"
             dir={isFa ? "rtl" : "ltr"}
-            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border border-border bg-surface focus-within:border-brand"
+            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-xs focus-within:border-brand"
           >
             <input
               type="search"
@@ -796,7 +796,7 @@ export function Header() {
             <button
               type="submit"
               aria-label={t(ui, "search")}
-              className="inline-flex w-10 shrink-0 items-center justify-center bg-brand text-surface"
+              className="inline-flex w-10 shrink-0 items-center justify-center border-s-2 border-border bg-brand-deep text-surface hover:bg-brand"
             >
               <ByteIcon name="search" className="size-4" />
             </button>
@@ -813,10 +813,10 @@ export function Header() {
                   key={pill.href}
                   href={pill.href}
                   className={cn(
-                    "inline-flex h-8 shrink-0 items-center rounded-full border px-3 font-body text-xs font-semibold whitespace-nowrap transition-colors",
+                    "inline-flex h-8 shrink-0 items-center rounded-base border-2 px-3 font-body text-xs font-bold whitespace-nowrap transition-colors",
                     pillActive
-                      ? "border-brand bg-brand text-surface"
-                      : "border-line bg-surface-dim text-ink hover:border-brand/40 hover:text-brand-deep",
+                      ? "border-border bg-brand-deep text-surface"
+                      : "border-border bg-surface text-ink shadow-hard-xs hover:bg-mustard hover:text-ink-on-accent",
                   )}
                 >
                   {isFa ? pill.fa : pill.en}
