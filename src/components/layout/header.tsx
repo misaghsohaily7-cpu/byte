@@ -1,13 +1,14 @@
 "use client";
 
-/** Warm BYTE navigation shared by the desktop header and compact menu. */
+/** Crisp white two-tier food editorial navigation (Allrecipes / NYT Cooking inspired). */
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ListVideo } from "lucide-react";
+import { Heart, ListVideo } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
+import { useFavorites } from "@/context/favorites-context";
 import { UI, useContent } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { AccountMenu } from "@/components/layout/account-menu";
@@ -34,14 +35,35 @@ import {
 import type { AccountView } from "@/lib/account-nav";
 
 const HEADER_NAV_TRIGGER =
-  "relative inline-flex min-h-10 shrink-0 items-center rounded-base border-2 border-transparent text-ink transition-colors hover:bg-mustard/25 hover:text-ink focus-within:outline-none";
+  "relative inline-flex h-10 shrink-0 items-center border-b-2 border-transparent text-ink transition-colors hover:text-brand-deep focus-within:outline-none";
 const HEADER_KEY =
-  "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-border bg-secondary-background px-2 text-ink shadow-hard-sm pressable-sm transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border border-border bg-surface px-2.5 text-ink shadow-hard-xs transition-colors hover:border-ink/30 hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HEADER_DROPDOWN =
-  "byte-dropdown-panel rounded-base border-2 border-border bg-cream p-2 font-body text-start shadow-hard";
+  "byte-dropdown-panel rounded-base border border-border bg-surface p-2 font-body text-start shadow-hard-lg";
 
 const OPEN_INTENT_MS = 120;
 const CLOSE_INTENT_MS = 180;
+
+const QUICK_WORLD_LINKS = [
+  { slug: "cooking", fa: "آشپزی", en: "Cooking" },
+  { slug: "bakery", fa: "نان", en: "Bakery" },
+  { slug: "pastry", fa: "شیرینی", en: "Pastry" },
+  { slug: "coffee", fa: "قهوه", en: "Coffee" },
+] as const;
+
+const MOBILE_PILL_LINKS = [
+  { href: "/recipes", fa: "دستورها", en: "Recipes" },
+  { href: "/worlds/cooking", fa: "آشپزی", en: "Cooking" },
+  { href: "/worlds/bakery", fa: "نان", en: "Bakery" },
+  { href: "/worlds/pastry", fa: "شیرینی", en: "Pastry" },
+  { href: "/worlds/coffee", fa: "قهوه", en: "Coffee" },
+  { href: "/worlds/drinks", fa: "نوشیدنی", en: "Drinks" },
+  { href: "/worlds/health", fa: "سلامت", en: "Health" },
+  { href: "/tools", fa: "ابزارها", en: "Tools" },
+  { href: "/shop", fa: "فروشگاه", en: "Shop" },
+  { href: "/log", fa: "لاگ", en: "Log" },
+  { href: "/club", fa: "کلاب", en: "Club" },
+] as const;
 
 const NAV_ITEM_ICONS: Record<NonNullable<HeaderSubmenuItem["icon"]>, ByteIconName> = {
   recipes: "recipes",
@@ -61,7 +83,7 @@ function renderSubmenuItemVisual(item: HeaderSubmenuItem) {
         <span
           aria-hidden
           data-vertical={item.verticalColor}
-          className="size-2.5 shrink-0 rounded-[2px] border border-border bg-[var(--vertical-primary)]"
+          className="size-2.5 shrink-0 rounded-full border border-border bg-[var(--vertical-primary)]"
         />
       ) : ToolIcon ? (
         <ToolIcon aria-hidden className="size-4 shrink-0" />
@@ -159,7 +181,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
       <div
         className={cn(
           HEADER_NAV_TRIGGER,
-          (active || isOpen) && "border-border bg-mustard text-ink-on-accent shadow-none hover:bg-mustard hover:text-ink-on-accent",
+          (active || isOpen) && "border-brand text-brand-deep font-bold",
         )}
       >
         <Link
@@ -169,7 +191,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
           aria-current={active ? "page" : undefined}
           title={label}
           onClick={onCloseImmediate}
-          className="inline-flex min-h-10 items-center ps-3 pe-1 py-1.5 font-body text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:text-[13px]"
+          className="inline-flex h-10 items-center ps-2 pe-0.5 font-body text-[13px] font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="whitespace-nowrap">{label}</span>
         </Link>
@@ -180,7 +202,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
           aria-controls={panelId}
           aria-label={isFa ? `باز کردن زیرمنوی ${label}` : `Toggle ${label} submenu`}
           onClick={() => onToggle(menuKey)}
-          className="inline-flex !min-h-0 h-8 w-6 items-center justify-center !border-0 !bg-transparent !shadow-none p-0 text-current opacity-75 transition-opacity hover:!bg-transparent hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex !min-h-0 h-8 w-5 items-center justify-center !border-0 !bg-transparent !shadow-none p-0 text-current opacity-70 transition-opacity hover:!bg-transparent hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ByteIcon
             name="down"
@@ -197,7 +219,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
         data-state={isOpen ? "open" : "closed"}
         onPointerEnter={onCancelClose}
         className={cn(
-          "absolute top-full z-[60] pt-2 transition-opacity duration-150",
+          "absolute top-full z-[60] pt-1.5 transition-opacity duration-150",
           align === "end" ? "end-0" : "start-0",
           isOpen ? "pointer-events-auto visible opacity-100" : "pointer-events-none invisible opacity-0",
         )}
@@ -222,7 +244,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
                       aria-current={pathname === item.href ? "page" : undefined}
                       className={cn(
                         "byte-dropdown-option flex min-h-10 min-w-0 items-center gap-2 rounded-base px-2.5 py-2 text-start text-xs font-semibold text-foreground",
-                        pathname === item.href && "bg-mustard text-ink-on-accent",
+                        pathname === item.href && "bg-brand/10 text-brand-deep",
                       )}
                     >
                       {renderSubmenuItemVisual(item)}
@@ -230,18 +252,18 @@ const HeaderDropdown = memo(function HeaderDropdown({
                   ) : null,
                 )}
               </div>
-              <div className="mt-2 border-t-2 border-line pt-2">
+              <div className="mt-2 border-t border-line pt-2">
                 <Link
                   href="/tools"
                   onClick={onCloseImmediate}
                   aria-current={pathname === "/tools" ? "page" : undefined}
                   className={cn(
                     "byte-dropdown-option flex min-h-10 items-center justify-between rounded-base px-3 py-2 text-xs font-bold text-ink",
-                    pathname === "/tools" && "bg-mustard text-ink-on-accent",
+                    pathname === "/tools" && "bg-brand/10 text-brand-deep",
                   )}
                 >
                   <span className="inline-flex items-center gap-2">
-                    <ByteIcon name="tools" className="size-4 shrink-0" />
+                    <ByteIcon name="tools" className="size-4 shrink-0 text-brand-deep" />
                     <span>{totalToolsLabel}</span>
                   </span>
                   <span aria-hidden>{isFa ? "←" : "→"}</span>
@@ -250,7 +272,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
             </div>
           ) : isVerticalMenu ? (
             <div>
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {verticalItems.map((item) =>
                   item.href ? (
                     <Link
@@ -265,14 +287,14 @@ const HeaderDropdown = memo(function HeaderDropdown({
                 )}
               </div>
               {allItem?.href && (
-                <div className="mt-1.5 space-y-1 border-t-2 border-line pt-1.5">
+                <div className="mt-1.5 space-y-0.5 border-t border-line pt-1.5">
                   <Link
                     href={allItem.href}
                     onClick={onCloseImmediate}
                     aria-current={pathname === allItem.href ? "page" : undefined}
                     className={cn(
                       "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-bold text-ink",
-                      pathname === allItem.href && "bg-mustard text-ink-on-accent",
+                      pathname === allItem.href && "bg-brand/10 text-brand-deep",
                     )}
                   >
                     {renderSubmenuItemVisual(allItem)}
@@ -284,7 +306,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
                       aria-current={pathname === "/playlists" ? "page" : undefined}
                       className={cn(
                         "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-semibold text-foreground",
-                        pathname === "/playlists" && "bg-mustard text-ink-on-accent",
+                        pathname === "/playlists" && "bg-brand/10 text-brand-deep",
                       )}
                     >
                       <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
@@ -295,7 +317,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
               )}
             </div>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               {plainItems.map((item) =>
                 item.href ? (
                   <Link
@@ -305,7 +327,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
                     aria-current={pathname === item.href ? "page" : undefined}
                     className={cn(
                       "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-semibold text-foreground",
-                      pathname === item.href && "bg-mustard text-ink-on-accent",
+                      pathname === item.href && "bg-brand/10 text-brand-deep",
                     )}
                   >
                     {renderSubmenuItemVisual(item)}
@@ -323,10 +345,12 @@ const HeaderDropdown = memo(function HeaderDropdown({
 export function Header() {
   const { t, isFa, toggle } = useLanguage();
   const { getVerticals } = useContent();
+  const { count: favCount } = useFavorites();
   const verticals = getVerticals();
   const ui = UI.header as Record<string, string>;
   const clubUi = UI.club as Record<string, string>;
   const searchUi = UI.search as Record<string, string>;
+  const favUi = UI.favorites as Record<string, string>;
   const pathname = usePathname();
   const router = useRouter();
   const { status, data: session } = useSession();
@@ -335,7 +359,7 @@ export function Header() {
     account: AccountView;
   } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
   const [headerHidden, setHeaderHidden] = useState(false);
@@ -343,15 +367,14 @@ export function Header() {
 
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
-  const searchTriggerRef = useRef<HTMLButtonElement>(null);
-  const searchFormRef = useRef<HTMLFormElement>(null);
+  const desktopSearchBoxRef = useRef<HTMLDivElement>(null);
   const lastScrollYRef = useRef(0);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
 
   if (previousPathname !== pathname) {
     setPreviousPathname(pathname);
-    setSearchOpen(false);
+    setSearchFocused(false);
     setSearchQuery("");
     setOpenMenuKey(null);
     setHeaderHidden(false);
@@ -429,7 +452,7 @@ export function Header() {
   const toggleMenu = useCallback(
     (key: string) => {
       cancelMenuTimers();
-      setSearchOpen(false);
+      setSearchFocused(false);
       setOpenMenuKey((prev) => (prev === key ? null : key));
     },
     [cancelMenuTimers],
@@ -439,7 +462,7 @@ export function Header() {
     (key: string) => {
       cancelMenuTimers();
       openTimerRef.current = window.setTimeout(() => {
-        setSearchOpen(false);
+        setSearchFocused(false);
         setOpenMenuKey(key);
       }, OPEN_INTENT_MS);
     },
@@ -454,20 +477,13 @@ export function Header() {
   }, [cancelMenuTimers]);
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
-  const openSearch = useCallback(() => {
+  const focusSearch = useCallback(() => {
     cancelMenuTimers();
     setOpenMenuKey(null);
     setDrawerOpen(false);
-    setSearchOpen(true);
+    setSearchFocused(true);
+    searchRef.current?.focus();
   }, [cancelMenuTimers]);
-  const closeSearch = useCallback(() => {
-    setSearchOpen(false);
-    setSearchQuery("");
-  }, []);
-
-  useEffect(() => {
-    if (searchOpen) searchRef.current?.focus();
-  }, [searchOpen]);
 
   useEffect(() => {
     if (!openMenuKey) return;
@@ -482,30 +498,24 @@ export function Header() {
   }, [openMenuKey, cancelMenuTimers]);
 
   useEffect(() => {
-    if (!searchOpen) return;
-
+    if (!searchFocused) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
-      if (
-        target instanceof Node &&
-        (searchFormRef.current?.contains(target) || searchTriggerRef.current?.contains(target))
-      ) {
+      if (target instanceof Node && desktopSearchBoxRef.current?.contains(target)) {
         return;
       }
-      setSearchOpen(false);
-      setSearchQuery("");
+      setSearchFocused(false);
     };
-
     document.addEventListener("pointerdown", onPointerDown, true);
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [searchOpen]);
+  }, [searchFocused]);
 
   useEffect(() => {
     lastScrollYRef.current = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
       const dy = y - lastScrollYRef.current;
-      if (y < 64) {
+      if (y < 72) {
         setHeaderHidden(false);
       } else if (dy > 8) {
         setHeaderHidden(true);
@@ -526,24 +536,24 @@ export function Header() {
         target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        openSearch();
+        focusSearch();
       } else if (event.key === "/" && !typing) {
         event.preventDefault();
-        openSearch();
+        focusSearch();
       } else if (event.key === "Escape") {
-        if (searchOpen) closeSearch();
+        if (searchFocused) setSearchFocused(false);
         if (openMenuKey) closeMenuImmediate();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, openMenuKey, openSearch, closeSearch, closeMenuImmediate]);
+  }, [searchFocused, openMenuKey, focusSearch, closeMenuImmediate]);
 
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = searchQuery.trim();
     router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
-    closeSearch();
+    setSearchFocused(false);
   }
 
   const clubActive = isNavActive("club", pathname);
@@ -552,96 +562,104 @@ export function Header() {
     pathname.startsWith("/about/") ||
     pathname === "/contact" ||
     pathname.startsWith("/contact/");
-  const hideHeader = headerHidden && !searchOpen && !drawerOpen && !openMenuKey;
+  const favLabel = favUi.label ?? (isFa ? favUi.label_fa : favUi.label_en) ?? (isFa ? "علاقه‌مندی‌ها" : "Saved");
+  const favBadgeText = isFa ? toPersianDigits(String(favCount)) : String(favCount);
+  const hideHeader = headerHidden && !searchFocused && !drawerOpen && !openMenuKey;
+
+  const desktopDropdownKeys = ["recipes", "tools", "products", "articles"] as const;
 
   return (
     <>
       <header
         data-header-hidden={hideHeader ? "true" : undefined}
         className={cn(
-          "sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-[0_3px_0_0_var(--color-ink)] transition-transform duration-200 will-change-transform motion-reduce:transition-none",
+          "sticky top-0 z-50 border-b border-line bg-cream text-ink shadow-hard-sm transition-transform duration-200 will-change-transform motion-reduce:transition-none",
           hideHeader ? "-translate-y-full" : "translate-y-0",
         )}
       >
-        <div className="mx-auto flex h-16 w-full min-w-0 max-w-6xl items-center gap-1 px-2.5 sm:gap-3 sm:px-6 2xl:max-w-[1280px]">
-          {/* brand anchor */}
+        {/* Row 1: Brand · Always-visible prominent Search Bar · Saved / Cart / Account / Theme & Lang */}
+        <div className="mx-auto flex h-16 w-full min-w-0 max-w-6xl items-center gap-2.5 px-3 sm:gap-4 sm:px-6 2xl:max-w-[1280px]">
           <Link
             href="/"
             aria-label={isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}
-            className="byte-logo-trigger flex h-14 min-w-0 shrink items-center gap-2 overflow-hidden border-2 border-transparent px-0.5 text-ink sm:px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="byte-logo-trigger flex h-12 min-w-0 shrink-0 items-center gap-2 px-0.5 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <ByteBrandLogo animated className="text-xl sm:text-2xl xl:text-3xl" />
+            <ByteBrandLogo animated className="text-xl sm:text-2xl xl:text-[26px]" />
             <span className="sr-only">{isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}</span>
           </Link>
 
-          {/* center nav */}
-          <nav
-            ref={navRef}
-            aria-label={t(ui, "menu_open")}
-            className="mx-auto hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1.5"
-          >
-            {PRIMARY_NAV.map((item) => {
-              const active = isNavActive(item.key, pathname);
-              if (item.key === "club") {
-                return (
-                  <Link
-                    key={item.key}
-                    href={item.to}
-                    aria-label={navLabel.club}
-                    aria-current={clubActive ? "page" : undefined}
-                    onClick={closeMenuImmediate}
-                    className={cn(
-                      HEADER_NAV_TRIGGER,
-                      "px-3 py-1.5 font-body text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:text-[13px]",
-                      clubActive && "border-border bg-mustard text-ink-on-accent shadow-none hover:bg-mustard hover:text-ink-on-accent",
-                    )}
-                  >
-                    <span className="whitespace-nowrap">{navLabel.club}</span>
-                  </Link>
-                );
-              }
-              return (
-                <HeaderDropdown
-                  key={item.key}
-                  menuKey={item.key}
-                  label={navLabel[item.key]}
-                  href={item.to}
-                  active={active}
-                  items={submenuByKey[item.key]}
+          {/* Desktop/Tablet Always-Visible Search Bar (Allrecipes-inspired centerpiece) */}
+          <div ref={desktopSearchBoxRef} className="relative hidden min-w-0 flex-1 max-w-lg md:block">
+            <form
+              id="header-search"
+              onSubmit={submitSearch}
+              role="search"
+              dir={isFa ? "rtl" : "ltr"}
+              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border border-border bg-surface shadow-hard-xs transition-colors focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/20"
+            >
+              <Input
+                ref={searchRef}
+                type="search"
+                value={searchQuery}
+                onFocus={() => setSearchFocused(true)}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setSearchFocused(true);
+                }}
+                placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
+                aria-label={t(searchUi, "input_aria")}
+                className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3.5 text-sm text-ink shadow-none placeholder:text-ink-soft/75 focus-visible:ring-0"
+              />
+              <button
+                type="submit"
+                aria-label={t(ui, "search")}
+                title={t(ui, "search")}
+                className="inline-flex w-11 shrink-0 cursor-pointer items-center justify-center bg-brand text-surface transition-colors hover:bg-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
+              >
+                <ByteIcon name="search" className="size-4" />
+              </button>
+            </form>
+            {searchFocused && searchQuery.trim().length >= 2 && (
+              <div className="absolute inset-x-0 top-full z-[60]">
+                <SearchSuggestions
+                  query={searchQuery}
                   isFa={isFa}
-                  pathname={pathname}
-                  align={item.key === "tools" ? "end" : "start"}
-                  isOpen={openMenuKey === item.key}
-                  onToggle={toggleMenu}
-                  onScheduleOpen={scheduleOpenMenu}
-                  onScheduleClose={scheduleCloseMenu}
-                  onCancelClose={cancelMenuTimers}
-                  onCloseImmediate={closeMenuImmediate}
+                  onSelect={() => setSearchFocused(false)}
                 />
-              );
-            })}
-            <HeaderDropdown
-              menuKey="us"
-              label={t(ui, "us")}
-              href="/about"
-              active={usActive}
-              items={usItems}
-              isFa={isFa}
-              pathname={pathname}
-              align="end"
-              isOpen={openMenuKey === "us"}
-              onToggle={toggleMenu}
-              onScheduleOpen={scheduleOpenMenu}
-              onScheduleClose={scheduleCloseMenu}
-              onCancelClose={cancelMenuTimers}
-              onCloseImmediate={closeMenuImmediate}
-            />
-          </nav>
+              </div>
+            )}
+          </div>
 
-          {/* action rail */}
+          {/* Action Rail */}
           <div className="ms-auto min-w-0 shrink-0">
-            <div dir="ltr" className="flex items-center gap-1 sm:gap-2">
-              <ThemeSwitch className="!h-11 !min-h-11 !w-12 md:!h-10 md:!min-h-10" />
+            <div dir={isFa ? "rtl" : "ltr"} className="flex items-center gap-1.5 sm:gap-2">
+              <Link
+                href="/favorites"
+                aria-label={favCount > 0 ? `${favLabel} (${favCount})` : favLabel}
+                title={favLabel}
+                className={cn(
+                  "hidden h-10 items-center gap-1.5 rounded-base border border-transparent px-2.5 font-body text-xs font-bold text-ink transition-colors hover:bg-surface-dim hover:text-brand-deep lg:inline-flex",
+                  pathname === "/favorites" && "border-line bg-surface-dim text-brand-deep",
+                )}
+              >
+                <Heart className={cn("size-4 shrink-0 text-brand", favCount > 0 && "fill-brand")} aria-hidden />
+                <span className="whitespace-nowrap">{favLabel}</span>
+                {favCount > 0 && (
+                  <span className="rounded-full bg-brand/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-brand-deep">
+                    {favBadgeText}
+                  </span>
+                )}
+              </Link>
+
+              <CartLink className="hidden !h-10 !min-h-10 !w-10 border border-border bg-surface text-ink shadow-hard-xs hover:border-brand/50 hover:bg-brand/10 hover:text-brand-deep hover:[&>svg]:text-brand-deep lg:inline-flex" />
+
+              <AccountMenu
+                account={effective}
+                iconOnly
+                className="hidden !h-10 !min-h-10 !w-10 border border-border bg-surface px-0 text-ink shadow-hard-xs hover:border-brand/50 hover:bg-brand/10 hover:text-brand-deep lg:flex"
+              />
+
+              <ThemeSwitch className="!h-10 !min-h-10 !w-11" />
 
               <Button
                 type="button"
@@ -650,7 +668,7 @@ export function Header() {
                 onClick={toggle}
                 aria-label={t(ui, "switch_lang")}
                 title={t(ui, "switch_lang")}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-11 md:!h-10 md:!min-h-10 md:!w-11")}
+                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0")}
               >
                 <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-wider">
                   {isFa ? "EN" : "FA"}
@@ -660,81 +678,11 @@ export function Header() {
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
-                ref={searchTriggerRef}
-                onClick={() => (searchOpen ? closeSearch() : openSearch())}
-                aria-label={t(ui, "search")}
-                aria-expanded={searchOpen}
-                aria-controls="header-search"
-                title={t(ui, "search")}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-11 md:!h-10 md:!min-h-10 md:!w-11")}
-              >
-                <ByteIcon name="search" className="h-5 w-5" />
-              </Button>
-
-              <form
-                id="header-search"
-                ref={searchFormRef}
-                onSubmit={submitSearch}
-                role="search"
-                hidden={!searchOpen}
-                dir={isFa ? "rtl" : "ltr"}
-                className="absolute inset-x-0 top-full border-b-2 border-ink bg-cream px-3 py-3 shadow-hard sm:px-6"
-              >
-                <div className="mx-auto flex w-full max-w-6xl items-center gap-2 2xl:max-w-[1280px]">
-                  <Input
-                    ref={searchRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
-                    aria-label={t(searchUi, "input_aria")}
-                    className="h-12 min-w-0 flex-1 bg-surface px-4 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft/70"
-                  />
-                  <Button
-                    type="submit"
-                    variant="mustard"
-                    size="icon"
-                    aria-label={t(searchUi, "input_aria")}
-                    className="h-12 w-12 shrink-0"
-                  >
-                    <ByteIcon name="search" className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={closeSearch}
-                    aria-label={t(searchUi, "clear")}
-                    className="h-12 w-12 shrink-0 text-brand-deep hover:bg-mustard hover:text-ink-on-accent"
-                  >
-                    <ByteIcon name="close" className="h-5 w-5" />
-                  </Button>
-                </div>
-                <SearchSuggestions
-                  query={searchQuery}
-                  isFa={isFa}
-                  onSelect={closeSearch}
-                  className="mx-auto max-w-6xl"
-                />
-              </form>
-
-              <CartLink className="hidden !h-10 !min-h-10 !w-11 border-2 border-border bg-secondary-background text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent lg:inline-flex" />
-
-              <AccountMenu
-                account={effective}
-                iconOnly
-                className="hidden !h-10 !min-h-10 !w-11 border-2 border-border bg-secondary-background px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent lg:flex"
-              />
-
-              <Button
-                type="button"
-                variant="outline"
                 onClick={() => setDrawerOpen(true)}
                 aria-label={t(ui, "menu_open")}
                 title={t(ui, "menu_open")}
                 aria-expanded={drawerOpen}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-auto sm:!px-3 md:!h-10 md:!min-h-10 lg:hidden")}
+                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!w-auto sm:!px-3 lg:hidden")}
               >
                 <ByteIcon name="menu" className="h-5 w-5" />
                 <span className="hidden text-[11px] font-semibold sm:inline">
@@ -743,6 +691,139 @@ export function Header() {
               </Button>
             </div>
           </div>
+        </div>
+
+        {/* Row 2 (Desktop lg+): Complete Horizontal Category Rail */}
+        <nav
+          ref={navRef}
+          aria-label={t(ui, "menu_open")}
+          className="hidden border-t border-line/80 bg-cream lg:block"
+        >
+          <div className="mx-auto flex h-11 w-full max-w-6xl items-center justify-between gap-2 px-6 2xl:max-w-[1280px]">
+            <div className="flex min-w-0 items-center gap-3 xl:gap-5">
+              {desktopDropdownKeys.map((key) => (
+                <HeaderDropdown
+                  key={key}
+                  menuKey={key}
+                  label={navLabel[key]}
+                  href={PRIMARY_NAV.find((n) => n.key === key)?.to ?? `/${key}`}
+                  active={isNavActive(key, pathname)}
+                  items={submenuByKey[key]}
+                  isFa={isFa}
+                  pathname={pathname}
+                  align={key === "articles" ? "end" : "start"}
+                  isOpen={openMenuKey === key}
+                  onToggle={toggleMenu}
+                  onScheduleOpen={scheduleOpenMenu}
+                  onScheduleClose={scheduleCloseMenu}
+                  onCancelClose={cancelMenuTimers}
+                  onCloseImmediate={closeMenuImmediate}
+                />
+              ))}
+
+              <span aria-hidden className="h-4 w-px bg-line" />
+
+              {QUICK_WORLD_LINKS.map((world) => {
+                const worldHref = `/worlds/${world.slug}`;
+                const worldActive = pathname === worldHref || pathname.startsWith(`${worldHref}/`);
+                return (
+                  <Link
+                    key={world.slug}
+                    href={worldHref}
+                    onClick={closeMenuImmediate}
+                    aria-current={worldActive ? "page" : undefined}
+                    className={cn(
+                      "inline-flex h-10 shrink-0 items-center border-b-2 border-transparent px-1 font-body text-[13px] font-semibold text-ink-soft transition-colors hover:text-brand-deep whitespace-nowrap",
+                      worldActive && "border-brand font-bold text-brand-deep",
+                    )}
+                  >
+                    {isFa ? world.fa : world.en}
+                  </Link>
+                );
+              })}
+
+              <HeaderDropdown
+                menuKey="us"
+                label={t(ui, "us")}
+                href="/about"
+                active={usActive}
+                items={usItems}
+                isFa={isFa}
+                pathname={pathname}
+                align="end"
+                isOpen={openMenuKey === "us"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+            </div>
+
+            <Link
+              href="/club"
+              aria-label={navLabel.club}
+              aria-current={clubActive ? "page" : undefined}
+              onClick={closeMenuImmediate}
+              className={cn(
+                "inline-flex h-8 shrink-0 items-center rounded-base px-3 font-body text-xs font-bold transition-colors whitespace-nowrap",
+                clubActive
+                  ? "bg-brand text-surface"
+                  : "bg-brand/10 text-brand-deep hover:bg-brand hover:text-surface",
+              )}
+            >
+              {navLabel.club}
+            </Link>
+          </div>
+        </nav>
+
+        {/* Row 2 (Mobile <md): 1-Tap Search + Horizontally Scrollable Category Strip */}
+        <div className="space-y-2 border-t border-line/80 bg-cream px-3 py-2 md:hidden">
+          <form
+            action="/search"
+            method="get"
+            role="search"
+            dir={isFa ? "rtl" : "ltr"}
+            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border border-border bg-surface focus-within:border-brand"
+          >
+            <input
+              type="search"
+              name="q"
+              placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
+              aria-label={t(searchUi, "input_aria")}
+              className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-ink placeholder:text-ink-soft/75 focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label={t(ui, "search")}
+              className="inline-flex w-10 shrink-0 items-center justify-center bg-brand text-surface"
+            >
+              <ByteIcon name="search" className="size-4" />
+            </button>
+          </form>
+
+          <nav
+            aria-label={isFa ? "دسترسی سریع دسته‌ها" : "Quick categories"}
+            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+          >
+            {MOBILE_PILL_LINKS.map((pill) => {
+              const pillActive = pathname === pill.href || pathname.startsWith(`${pill.href}/`);
+              return (
+                <Link
+                  key={pill.href}
+                  href={pill.href}
+                  className={cn(
+                    "inline-flex h-8 shrink-0 items-center rounded-full border px-3 font-body text-xs font-semibold whitespace-nowrap transition-colors",
+                    pillActive
+                      ? "border-brand bg-brand text-surface"
+                      : "border-line bg-surface-dim text-ink hover:border-brand/40 hover:text-brand-deep",
+                  )}
+                >
+                  {isFa ? pill.fa : pill.en}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </header>
 

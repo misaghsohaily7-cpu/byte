@@ -296,7 +296,7 @@ export function BottomNav() {
       <nav
         aria-label={t(footerUi, "menu")}
         className={cn(
-          "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-cream shadow-[0_-3px_0_0_rgba(33,26,18,0.12)] transition-transform duration-200 motion-reduce:transition-none md:hidden",
+          "no-print fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface shadow-[0_-4px_16px_rgba(24,24,27,0.08)] transition-transform duration-200 motion-reduce:transition-none md:hidden",
           keyboardOpen ? "translate-y-full" : "translate-y-0",
         )}
       >
@@ -313,10 +313,12 @@ export function BottomNav() {
                 key={item.key}
                 asChild
                 size="sm"
-                variant={active ? "default" : "outline"}
+                variant="ghost"
                 className={cn(
-                  "nav-item-active relative flex min-h-14 flex-1 flex-col justify-center gap-1 px-1 text-[10px] tracking-wide",
-                  active && "bg-ink text-cream",
+                  "nav-item-active relative flex min-h-14 flex-1 flex-col justify-center gap-1 rounded-base border-transparent px-1 text-[10px] font-bold tracking-wide shadow-none",
+                  active
+                    ? "bg-brand/10 text-brand-deep hover:bg-brand/15 hover:text-brand-deep"
+                    : "text-ink-soft hover:bg-surface-dim hover:text-ink",
                 )}
               >
                 <Link
@@ -328,7 +330,7 @@ export function BottomNav() {
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute inset-x-3 top-0.5 h-0.5 rounded-full bg-mustard"
+                      className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand"
                     />
                   )}
                   <span className="relative inline-flex items-center justify-center">
@@ -336,7 +338,7 @@ export function BottomNav() {
                     {showCartBadge && (
                       <span
                         aria-hidden="true"
-                        className="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-base border border-border bg-brand-deep px-1 font-mono text-[9px] font-bold leading-none text-surface"
+                        className="absolute -end-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 font-mono text-[9px] font-bold leading-none text-surface"
                       >
                         {badgeText}
                       </span>
@@ -351,19 +353,21 @@ export function BottomNav() {
           <Button
             type="button"
             size="sm"
-            variant={moreActive ? "default" : "outline"}
+            variant="ghost"
             aria-expanded={hubOpen}
             aria-controls="mobile-quick-hub"
             onClick={() => setHubOpen((prev) => !prev)}
             className={cn(
-              "relative flex min-h-14 flex-1 flex-col justify-center gap-1 px-1 text-[10px] tracking-wide",
-              moreActive && "bg-ink text-cream",
+              "relative flex min-h-14 flex-1 flex-col justify-center gap-1 rounded-base border-transparent px-1 text-[10px] font-bold tracking-wide shadow-none",
+              moreActive
+                ? "bg-brand/10 text-brand-deep hover:bg-brand/15 hover:text-brand-deep"
+                : "text-ink-soft hover:bg-surface-dim hover:text-ink",
             )}
           >
             {moreActive && (
               <span
                 aria-hidden="true"
-                className="absolute inset-x-3 top-0.5 h-0.5 rounded-full bg-mustard"
+                className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand"
               />
             )}
             <span className="relative inline-flex items-center justify-center">
@@ -371,7 +375,7 @@ export function BottomNav() {
               {favCount > 0 && !hubOpen && (
                 <span
                   aria-hidden="true"
-                  className="absolute -end-1.5 -top-1 size-2 rounded-full border border-border bg-mustard"
+                  className="absolute -end-1.5 -top-1 size-2 rounded-full bg-brand"
                 />
               )}
             </span>

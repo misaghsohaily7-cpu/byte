@@ -5,34 +5,34 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-normal break-words leading-snug rounded-base border-2 border-border px-4 py-2 font-mono text-xs font-heading uppercase tracking-widest text-center outline-none transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-55 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+  "inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-normal break-words leading-snug rounded-base border px-4 py-2 font-mono text-xs font-heading uppercase tracking-widest text-center outline-none transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-55 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "pressable bg-brand-deep text-surface hover:bg-brand-deep",
+          "pressable border-brand bg-brand text-surface hover:border-brand-deep hover:bg-brand-deep",
         main:
-          "pressable bg-main text-main-foreground hover:bg-main",
+          "pressable border-mustard bg-main text-main-foreground hover:bg-amber",
         noShadow:
-          "bg-main text-main-foreground shadow-none hover:bg-amber",
+          "border-mustard bg-main text-main-foreground shadow-none hover:bg-amber",
         neutral:
-          "pressable bg-secondary-background text-foreground hover:bg-surface-dim data-[state=open]:bg-mustard data-[state=open]:text-ink-on-accent",
+          "pressable border-border bg-surface text-foreground hover:bg-surface-dim data-[state=open]:bg-mustard data-[state=open]:text-ink-on-accent",
         reverse:
-          "pressable-reverse bg-main text-main-foreground hover:bg-main",
+          "pressable-reverse border-border bg-main text-main-foreground hover:bg-main",
         success:
-          "pressable bg-leaf-deep text-surface hover:bg-leaf-deep",
+          "pressable border-leaf-deep bg-leaf-deep text-surface hover:bg-leaf",
         mustard:
-          "pressable bg-mustard text-ink-on-accent hover:bg-amber hover:text-ink-on-accent",
+          "pressable border-mustard bg-mustard text-ink-on-accent hover:bg-amber hover:text-ink-on-accent",
         ink:
-          "pressable bg-ink text-cream hover:bg-ink/90 hover:text-cream",
+          "pressable border-ink bg-ink text-cream hover:bg-ink/90 hover:text-cream",
         destructive:
-          "pressable bg-secondary-background text-brand-deep hover:bg-brand-deep hover:text-surface",
+          "pressable border-border bg-surface text-brand-deep hover:border-brand-deep hover:bg-brand-deep hover:text-surface",
         outline:
-          "pressable bg-secondary-background text-foreground hover:bg-surface-dim data-[state=open]:bg-mustard data-[state=open]:text-ink-on-accent",
+          "pressable border-border bg-surface text-foreground hover:border-ink/30 hover:bg-surface-dim data-[state=open]:bg-mustard data-[state=open]:text-ink-on-accent",
         secondary:
-          "pressable bg-secondary-background text-foreground hover:bg-surface-dim data-[state=open]:bg-mustard data-[state=open]:text-ink-on-accent",
+          "pressable border-line bg-surface-dim text-foreground hover:border-border hover:bg-surface data-[state=open]:bg-mustard data-[state=open]:text-ink-on-accent",
         ghost:
-          "pressable bg-transparent text-foreground hover:bg-surface-dim",
+          "pressable border-transparent bg-transparent shadow-none text-foreground hover:bg-surface-dim",
         link: "min-h-0 border-transparent bg-transparent px-0 py-0 text-foreground shadow-none transition-colors hover:text-brand-deep hover:underline hover:shadow-none",
       },
       size: {
