@@ -16,12 +16,10 @@
  */
 
 import {
-  PASTA_DOUGHS,
   PIZZA_FAMILIES,
   ingredientLabel,
   pizzaPresetRows,
   type BilingualName,
-  type PastaPreset,
   type PizzaFamilyPreset,
   type PizzaVariantPreset,
 } from "./dough-presets";
@@ -241,11 +239,6 @@ export function buildRecipeHref(
 ): string | null {
   if (variant.source !== "db" || !family.recipeSlug || !variant.variationSlug) return null;
   return `/recipes/${family.recipeSlug}/${variant.variationSlug}`;
-}
-
-/** Pasta has no DB formulas yet — static, but exported from the same module so every dough tool has ONE entry point. */
-export function resolvePastaDoughs(): PastaPreset[] {
-  return PASTA_DOUGHS;
 }
 
 /* ------------------------------------------------------------------ */

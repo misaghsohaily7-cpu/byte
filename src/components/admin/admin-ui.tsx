@@ -3,7 +3,7 @@
 import * as React from "react";
 import { LoaderCircle, RotateCw } from "lucide-react";
 
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { useAdminLang } from "@/lib/admin/use-admin-lang";
@@ -128,26 +128,6 @@ export function AdminLocaleBadge({
       data-number-locale="latin"
     >
       {label} {published ? "●" : "○"}
-    </Badge>
-  );
-}
-
-export function AdminStatusBadge({
-  variant = "neutral",
-  size = "xs",
-  children,
-  className,
-  ...props
-}: BadgeProps) {
-  return (
-    <Badge
-      variant={variant}
-      size={size}
-      data-number-locale="latin"
-      className={className}
-      {...props}
-    >
-      {children}
     </Badge>
   );
 }

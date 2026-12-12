@@ -9,12 +9,12 @@ export const BYTE_LOGO_PATHS = [
 ] as const;
 
 export const BYTE_LOGO_PIXELS = [
-  { id: "cooking", color: "#c65d3e", x: 2390, y: 259.5, sourceX: 2209.5, sourceY: 78.5 },
-  { id: "health", color: "#8bc34a", x: 2467.5, y: 259.5, sourceX: 2183.5, sourceY: 265 },
-  { id: "bakery", color: "#f2b72e", x: 2545, y: 259.5, sourceX: 2183.5, sourceY: 330.5 },
-  { id: "pastry", color: "#e8432d", x: 2390, y: 337, sourceX: 2118, sourceY: 330.5 },
-  { id: "coffee", color: "#7a4a2b", x: 2467.5, y: 337, sourceX: 2144, sourceY: 519 },
-  { id: "drinks", color: "#2d718f", x: 2545, y: 337, sourceX: 2209.5, sourceY: 519 },
+  { id: "cooking", color: "#f47a38", x: 2390, y: 259.5, sourceX: 2209.5, sourceY: 78.5 },
+  { id: "health", color: "#43a86b", x: 2467.5, y: 259.5, sourceX: 2183.5, sourceY: 265 },
+  { id: "bakery", color: "#f6bd38", x: 2545, y: 259.5, sourceX: 2183.5, sourceY: 330.5 },
+  { id: "pastry", color: "#e85d75", x: 2390, y: 337, sourceX: 2118, sourceY: 330.5 },
+  { id: "coffee", color: "#9c633b", x: 2467.5, y: 337, sourceX: 2144, sourceY: 519 },
+  { id: "drinks", color: "#2ba69b", x: 2545, y: 337, sourceX: 2209.5, sourceY: 519 },
 ] as const;
 
 export function byteLogoPixelMotion(pixel: (typeof BYTE_LOGO_PIXELS)[number], index: number) {

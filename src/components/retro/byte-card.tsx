@@ -105,13 +105,13 @@ export function ByteCard({
   const showFooter = Boolean(footerLeft || footerCta);
 
   const mediaNode = hasMedia ? (
-    <div className="relative aspect-[6/5] w-full overflow-hidden border-b-2 border-border bg-[var(--vertical-muted)]">
+    <div className="relative aspect-[11/10] w-full overflow-hidden border-b-2 border-border bg-[var(--vertical-muted)]">
       {photoSrc ? (
         <>
           <ImageFrame
             src={photoSrc}
             alt={photoAlt}
-            aspect="aspect-[6/5]"
+            aspect="aspect-[11/10]"
             className="rounded-none border-0 [&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-out group-hover:[&_img]:scale-[1.05]"
           />
           <div
@@ -168,19 +168,19 @@ export function ByteCard({
 
       <h3
         dir={titleDir}
-        className="line-clamp-2 min-h-[2.35rem] font-display text-sm font-bold leading-snug text-ink transition-colors group-hover:text-brand-deep sm:text-[15px]"
+        className="line-clamp-2 font-display text-sm font-extrabold leading-snug text-ink transition-colors group-hover:text-brand-deep sm:text-[15px]"
       >
         {title}
       </h3>
 
       {description && (
-        <p className="body-fa mt-1 line-clamp-2 flex-1 text-[11px] leading-[1.6] text-ink-soft sm:text-xs sm:leading-5">
+        <p className="body-fa mt-1 line-clamp-1 text-[11px] leading-5 text-ink-soft sm:text-xs">
           {description}
         </p>
       )}
 
       {meta && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-ink-soft">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-ink-soft">
           {meta}
         </div>
       )}
@@ -188,7 +188,7 @@ export function ByteCard({
       {bodyExtra}
 
       {showFooter && (
-        <div className="mt-2.5 flex items-center justify-between gap-2 border-t-2 border-line pt-2 text-[11px]">
+        <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-1.5 text-[11px]">
           <div className="min-w-0 truncate text-ink-soft">{footerLeft}</div>
           {footerCta && (
             <span
@@ -236,7 +236,7 @@ export function ByteCard({
             {mediaNode}
             {iconHeaderNode}
           </div>
-          <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">{bodyTextNode}</div>
+          <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">{bodyTextNode}</div>
         </Link>
       </Surface>
     );
@@ -268,7 +268,7 @@ export function ByteCard({
 
       {topEndAction}
 
-      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-3.5">
+      <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">
         {href ? (
           <Link
             href={href}

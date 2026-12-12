@@ -84,22 +84,17 @@ export function RecipeCard({
         </ByteCardPhotoPill>
       }
       topEndAction={<FavoriteButton slug={recipe.slug} type="recipe" />}
-      eyebrow={
-        recipe.category ? (
-          <span
-            className={cn(
-              "text-brand-deep",
-              isFa ? "font-body text-[11px] font-bold" : "font-mono text-[10px] font-bold uppercase tracking-widest",
-            )}
-          >
-            {recipe.category}
-          </span>
-        ) : undefined
-      }
       title={title}
       description={descriptionText ? <span className="body-fa">{descriptionText}</span> : undefined}
-      meta={
-        <>
+      bodyExtra={
+        recipe.partner ? (
+          <Badge variant="mustard" size="sm" dir={isFa ? "rtl" : "ltr"} className="mt-1.5 w-fit font-bold">
+            {isFa ? `اثر ${recipe.partner.name}` : `By ${recipe.partner.name}`}
+          </Badge>
+        ) : undefined
+      }
+      footerLeft={
+        <div className="flex flex-wrap items-center gap-1.5 font-medium text-ink-soft">
           <span>{t(difficulty, recipe.difficulty)}</span>
           <span aria-hidden className="text-line">·</span>
           <span className="inline-flex items-center gap-1">
@@ -112,14 +107,7 @@ export function RecipeCard({
           {nutrition && nutrition.coverage.covered > 0 && (
             <KcalBadge summary={nutrition} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} />
           )}
-        </>
-      }
-      bodyExtra={
-        recipe.partner ? (
-          <Badge variant="mustard" size="sm" dir={isFa ? "rtl" : "ltr"} className="mt-2.5 w-fit font-bold">
-            {isFa ? `اثر ${recipe.partner.name}` : `By ${recipe.partner.name}`}
-          </Badge>
-        ) : undefined
+        </div>
       }
       footerCta={t(ui, "see_recipe")}
       afterBody={

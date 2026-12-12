@@ -9,34 +9,31 @@
 import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, BookOpenText, ChefHat, Clock3, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { HomeCardRail } from "@/components/retro/home-card-rail";
-import { ByteCard, ByteCardPhotoPill, ToolCard } from "@/components/retro/byte-card";
-import { ArticleTypeBadge } from "@/components/retro/article-type-badge";
-import { TagChip } from "@/components/retro/tag-chip";
-import { resolvePrimaryArticleType } from "@/lib/article-types";
+import { ToolCard } from "@/components/retro/byte-card";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { AdSlot } from "@/components/ads/ad-slot";
-import { OCCASION_FALLBACK_IMAGES, resolveFoodImage } from "@/lib/fallback-food-image";
+import { OCCASION_FALLBACK_IMAGES } from "@/lib/fallback-food-image";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { toPersianDigits } from "@/lib/design/numbers";
 import type { HomePortalItem } from "@/lib/homepage-portal";
 import type { PublicAdBanner } from "@/lib/repositories/ads";
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
-import type { RecipeCardSummary, Vertical } from "@/data/types";
+import type { Article, RecipeCardSummary, Vertical } from "@/data/types";
 
 export type ExploreGroup = {
   vertical: Vertical;
@@ -111,20 +108,9 @@ const HOME_OCCASIONS = [
   },
 ] as const;
 
-type FeedEntry = {
-  kind: "recipe" | "article" | "video";
-  slug: string;
-  href: string;
-  titleFa: string;
-  titleEn: string;
-  excerptFa: string;
-  excerptEn: string;
-  image: string;
-  verticalId: string;
-  tags: string[];
-  metaFa: string;
-  metaEn: string;
-};
+type FeedEntry =
+  | { kind: "recipe"; slug: string; recipe: RecipeCardSummary }
+  | { kind: "article" | "video"; slug: string; article: Article };
 
 function SectionHeading({ title }: { title: string }) {
   return (
@@ -154,7 +140,7 @@ export function HomeDynamicSections({
 }) {
   const { t, isFa } = useLanguage();
   const content = useContent();
-  const { getLatestArticles, getProducts, getVertical } = content;
+  const { getLatestArticles, getProducts } = content;
   const ui = UI.home as Record<string, string>;
   const shopUi = UI.shop as Record<string, string>;
   const toolsUi = UI.tools as Record<string, string>;
@@ -171,50 +157,20 @@ export function HomeDynamicSections({
   );
 
   const feedItems = useMemo<FeedEntry[]>(() => {
-    const recipeEntries: FeedEntry[] = recentRecipes.map((recipe) => {
-      const mins = (recipe.prep_min ?? 0) + (recipe.cook_min ?? 0);
-      return {
-        kind: "recipe",
-        slug: recipe.slug,
-        href: `/recipes/${recipe.slug}`,
-        titleFa: recipe.title_fa ?? recipe.slug,
-        titleEn: recipe.title_en ?? recipe.slug,
-        excerptFa: recipe.description_fa ?? "",
-        excerptEn: recipe.description_en ?? "",
-        image: recipe.image ?? "",
-        verticalId: recipe.vertical ?? "cooking",
-        tags: recipe.tags ?? [],
-        metaFa: mins > 0 ? formatRecipeDuration(mins, true) : "دستور پخت",
-        metaEn: mins > 0 ? formatRecipeDuration(mins, false) : "Recipe",
-      };
-    });
-    const mapArticleEntry = (article: (typeof sourceArticles)[number], kind: "article" | "video"): FeedEntry => {
-      const minFa = article.reading_minutes_fa ?? 4;
-      const minEn = article.reading_minutes_en ?? 4;
-      return {
-        kind,
-        slug: article.slug,
-        href: `/log/${article.slug}`,
-        titleFa: article.title_fa ?? article.slug,
-        titleEn: article.title_en ?? article.slug,
-        excerptFa: article.excerpt_fa ?? "",
-        excerptEn: article.excerpt_en ?? "",
-        image: article.cover ?? "",
-        verticalId: article.vertical ?? "cooking",
-        tags: article.tags ?? [],
-        metaFa: kind === "video" ? "ویدیوی بایت" : `${toPersianDigits(minFa)} دقیقه مطالعه`,
-        metaEn: kind === "video" ? "Video" : `${minEn} min read`,
-      };
-    };
+    const recipeEntries: FeedEntry[] = recentRecipes.map((recipe) => ({
+      kind: "recipe",
+      slug: recipe.slug,
+      recipe,
+    }));
     const sortedArticles = [...sourceArticles].sort(
       (a, b) => new Date(b.publish_date ?? 0).getTime() - new Date(a.publish_date ?? 0).getTime(),
     );
-    const videoEntries = sortedArticles
+    const videoEntries: FeedEntry[] = sortedArticles
       .filter((article) => (article.tags ?? []).includes("video"))
-      .map((article) => mapArticleEntry(article, "video"));
-    const articleEntries = sortedArticles
+      .map((article) => ({ kind: "video", slug: article.slug, article }));
+    const articleEntries: FeedEntry[] = sortedArticles
       .filter((article) => !(article.tags ?? []).includes("video"))
-      .map((article) => mapArticleEntry(article, "article"));
+      .map((article) => ({ kind: "article", slug: article.slug, article }));
 
     if (feedFilter === "recipe") return recipeEntries.slice(0, 6);
     if (feedFilter === "video") return videoEntries.slice(0, 6);
@@ -394,90 +350,21 @@ export function HomeDynamicSections({
 
                 {feedItems.length > 0 ? (
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    {feedItems.map((item, idx) => {
-                      const vertical = getVertical(item.verticalId);
-                      const title = isFa ? item.titleFa : item.titleEn;
-                      const excerpt = isFa ? item.excerptFa : item.excerptEn;
-                      const meta = isFa ? item.metaFa : item.metaEn;
-                      const verticalName = vertical
-                        ? isFa
-                          ? vertical.name_fa
-                          : vertical.name_en
-                        : item.verticalId;
-                      const articleType =
-                        item.kind !== "recipe" ? resolvePrimaryArticleType(item.tags) : undefined;
-                      const KindIcon =
-                        item.kind === "recipe"
-                          ? ChefHat
-                          : item.kind === "video"
-                            ? Play
-                            : BookOpenText;
-                      const coverSrc = resolveFoodImage(item.image, {
-                        verticalId: item.verticalId,
-                        kind: item.kind === "video" ? "article" : item.kind,
-                        slug: item.slug,
-                      });
+                    {feedItems.map((item, idx) => (
+                      <Fragment key={`${item.kind}:${item.slug}`}>
+                        {item.kind === "recipe" ? (
+                          <RecipeCard recipe={item.recipe} />
+                        ) : (
+                          <ArticleCard article={item.article} />
+                        )}
 
-                      return (
-                        <Fragment key={`${item.kind}:${item.slug}`}>
-                          <ByteCard
-                            className="feed-card"
-                            href={item.href}
-                            ariaLabel={title}
-                            verticalColor={vertical?.color ?? "mustard"}
-                            isFa={isFa}
-                            photoSrc={coverSrc}
-                            photoAlt={title}
-                            topStartBadges={
-                              <>
-                                <Badge variant="vertical" className="px-2 py-0.5 text-[10px] font-bold shadow-hard-xs">
-                                  {verticalName}
-                                </Badge>
-                                {articleType ? (
-                                  <ArticleTypeBadge meta={articleType} isFa={isFa} className="shadow-hard-xs" />
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-base border border-border bg-surface/95 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink shadow-hard-xs">
-                                    <KindIcon className="size-3 text-brand-deep" aria-hidden />
-                                    {item.kind === "recipe"
-                                      ? isFa
-                                        ? "دستور"
-                                        : "Recipe"
-                                      : isFa
-                                        ? "مقاله"
-                                        : "Article"}
-                                  </span>
-                                )}
-                              </>
-                            }
-                            bottomStartPill={
-                              <ByteCardPhotoPill>
-                                <Clock3 className="size-3 text-mustard" aria-hidden />
-                                <span>{meta}</span>
-                              </ByteCardPhotoPill>
-                            }
-                            title={title}
-                            titleDir="auto"
-                            description={excerpt || undefined}
-                            footerCta={isFa ? "مشاهده" : "Read"}
-                            afterBody={
-                              item.tags.length > 0 ? (
-                                <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap justify-start gap-1.5">
-                                  {item.tags.slice(0, 3).map((tag) => (
-                                    <TagChip key={tag} slug={tag} />
-                                  ))}
-                                </div>
-                              ) : undefined
-                            }
-                          />
-
-                          {idx === 1 && infeedAd && (
-                            <div className="sm:col-span-2">
-                              <AdSlot slot="home_infeed" ad={infeedAd} />
-                            </div>
-                          )}
-                        </Fragment>
-                      );
-                    })}
+                        {idx === 1 && infeedAd && (
+                          <div className="sm:col-span-2">
+                            <AdSlot slot="home_infeed" ad={infeedAd} />
+                          </div>
+                        )}
+                      </Fragment>
+                    ))}
                   </div>
                 ) : (
                   <p className="rounded-base border-2 border-line bg-surface px-4 py-6 text-sm text-ink-soft">
@@ -750,7 +637,7 @@ export function HomeDynamicSections({
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
               <div className="flex items-start gap-4">
                 <span aria-hidden className="hidden size-14 shrink-0 items-center justify-center rounded-base border-2 border-border bg-ink sm:inline-flex">
-                  <PixelCrumb size={42} className="home-about-crumb-mascot" />
+                  <PixelCrumb size={42} />
                 </span>
                 <div>
                   <h2 className="font-display text-xl font-bold sm:text-2xl">{t(aboutUi, "title")}</h2>

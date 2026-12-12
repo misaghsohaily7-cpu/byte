@@ -15,3 +15,8 @@ export function isPlaceholderImage(src: string | null | undefined): boolean {
   if (PLACEHOLDER_SRCS.has(s)) return true;
   return /placeholder/i.test(s);
 }
+
+/** True for local raster photos under `/` that Next `<Image>` can optimize. */
+export function isLocalRaster(src: string): boolean {
+  return src.startsWith("/") && !src.startsWith("//") && /\.(?:avif|jpe?g|png|webp)(?:[?#]|$)/i.test(src);
+}

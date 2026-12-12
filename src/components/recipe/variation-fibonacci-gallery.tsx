@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import type { RecipeFamily } from "@/data/types";
 import { buildFibonacciVariationLayout, resolveVariationImage } from "@/lib/variation-fibonacci";

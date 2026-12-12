@@ -631,7 +631,7 @@ export function Header() {
               onSubmit={submitSearch}
               role="search"
               dir={isFa ? "rtl" : "ltr"}
-              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm transition-colors focus-within:border-brand"
+              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
             >
               <Input
                 ref={searchRef}
@@ -958,7 +958,7 @@ export function Header() {
             method="get"
             role="search"
             dir={isFa ? "rtl" : "ltr"}
-            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm transition-colors focus-within:border-brand"
+            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
           >
             <input
               type="search"

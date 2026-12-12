@@ -39,7 +39,7 @@ describe("protected API route guard inventory", () => {
 
   it("guards every admin endpoint, including bootstrap and variation-specific routes", () => {
     const adminRoutes = files.filter((file) => relativeRoute(file).startsWith("admin/"));
-    expect(adminRoutes).toHaveLength(75);
+    expect(adminRoutes).toHaveLength(77);
     const unguarded = adminRoutes.filter((file) => {
       const route = relativeRoute(file);
       const source = content(file);

@@ -28,6 +28,7 @@ import { localizeDigits } from "@/lib/design/numbers";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
 import { resolveFoodImage } from "@/lib/fallback-food-image";
 import { resolvePrimaryArticleType } from "@/lib/article-types";
+import { ArticleTypeBadge } from "@/components/retro/article-type-badge";
 import { ByteCard } from "@/components/retro/byte-card";
 import { TagChip } from "@/components/retro/tag-chip";
 import { Badge } from "@/components/ui/badge";
@@ -99,21 +100,16 @@ function SearchResultCard({ hit }: { hit: SearchHit }) {
 
   const articleCategory =
     hit.type === "article" ? resolvePrimaryArticleType(hit.tags ?? []) : undefined;
-  const badgeChipClass =
-    articleCategory?.badgeVariant === "solidBrand"
-      ? "bg-brand-deep text-surface"
-      : articleCategory?.badgeVariant === "mustard"
-        ? "bg-mustard text-ink-on-accent"
-        : articleCategory?.badgeVariant === "ink"
-          ? "bg-ink text-cream"
-          : meta.chipClass;
-  const badgeLabel = articleCategory
-    ? isFa
-      ? articleCategory.shortFa
-      : articleCategory.shortEn
-    : isFa
-      ? meta.labelFa
-      : meta.labelEn;
+  const badgeVariant =
+    hit.type === "recipe"
+      ? "mustard"
+      : hit.type === "tool" || hit.type === "variation"
+        ? "solidBrand"
+        : hit.type === "article"
+          ? "solidLeaf"
+          : hit.type === "playlist"
+            ? "default"
+            : "outline";
 
   return (
     <ByteCard
@@ -130,22 +126,27 @@ function SearchResultCard({ hit }: { hit: SearchHit }) {
         </div>
       }
       topStartBadges={
-        <span
-          className={cn(
-            "rounded-sm border-2 border-border px-2 py-0.5 text-[11px] font-bold shadow-hard-xs",
-            badgeChipClass,
+        <>
+          {verticalName && (
+            <Badge variant="vertical" size="sm" className="font-bold shadow-hard-xs">
+              {verticalName}
+            </Badge>
           )}
-        >
-          {badgeLabel}
-        </span>
-      }
-      topEndBadge={
-        verticalName ? (
-          <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface/95 px-2 py-0.5 text-[10px] font-bold text-ink shadow-hard-xs">
-            <span className="size-1.5 rounded-full bg-[var(--vertical-primary)]" aria-hidden />
-            {verticalName}
-          </span>
-        ) : undefined
+          {articleCategory ? (
+            <ArticleTypeBadge meta={articleCategory} isFa={isFa} className="shadow-hard-xs" />
+          ) : (
+            <Badge
+              variant={badgeVariant}
+              size="sm"
+              className={cn(
+                "font-bold shadow-hard-xs",
+                badgeVariant === "outline" && "bg-surface/95 text-ink",
+              )}
+            >
+              {isFa ? meta.labelFa : meta.labelEn}
+            </Badge>
+          )}
+        </>
       }
       title={title}
       description={excerpt || undefined}
@@ -153,7 +154,7 @@ function SearchResultCard({ hit }: { hit: SearchHit }) {
       footerCta={t(ui, "open_item")}
       afterBody={
         tags.length > 0 ? (
-          <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap justify-start gap-1.5">
+          <div dir={isFa ? "rtl" : "ltr"} className="mt-2 flex flex-wrap justify-start gap-1.5">
             {tags.map((tag) => (
               <TagChip key={tag} slug={tag} />
             ))}

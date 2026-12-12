@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * PHASE 2 — live nutrition calculator (client-side ONLY, no DB writes).
  * It converts through the shared ingredient-aware unit function. Unknown
@@ -15,7 +13,6 @@
  * unit / dailyValue as strings) and the public NutritionRow projection.
  */
 
-import { useCallback } from "react";
 import { convertQuantity } from "@/lib/units";
 
 export type CalculatorFormulaItem = {
@@ -121,22 +118,4 @@ export function calculateNutrition(
   ];
 
   return { rows, missing };
-}
-
-/**
- * Hook wrapper — memoizes the pure calculator over the live editor inputs
- * so the NUTRITION.SYS button always computes against current state.
- * Pure client-side: no fetch, no DB, no router involvement.
- */
-export function useNutritionCalculator(input: {
-  formulaItems: CalculatorFormulaItem[];
-  servings: number;
-  ingredients: CalculatorIngredient[];
-}) {
-  const { formulaItems, servings, ingredients } = input;
-  const calculate = useCallback(
-    () => calculateNutrition(formulaItems, ingredients, servings),
-    [formulaItems, ingredients, servings],
-  );
-  return { calculate };
 }

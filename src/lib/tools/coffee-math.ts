@@ -39,5 +39,3 @@ export function calcCoffee(
   }
   return { coffeeG: amount / r, waterG: amount, beverageG: null, ratio: r };
 }
-
-export { formatWeight, formatWeightIn, G_TO_OZ, OZ_TO_G, gramsToOz, ozToGrams } from "./dough-math";

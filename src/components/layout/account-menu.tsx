@@ -245,26 +245,3 @@ function AccountSignOutRow() {
     </span>
   );
 }
-
-/** Desktop one-click shortcut next to the cart: PANEL / PARTNER / ME. */
-export function AccountQuickChip({ account }: { account: AccountView }) {
-  const dest = accountDestinations(account);
-  if (!dest.quickChip) return null;
-  return (
-    <Button
-      asChild
-      variant="mustard"
-      size="sm"
-      className="hidden h-12 px-3 md:flex"
-    >
-      <Link
-        href={dest.quickChip.href}
-        aria-label={`${dest.quickChip.label} → ${dest.quickChip.href}`}
-      >
-        <span dir="ltr" className="font-mono text-xs font-bold tracking-widest">
-          {dest.quickChip.label}
-        </span>
-      </Link>
-    </Button>
-  );
-}

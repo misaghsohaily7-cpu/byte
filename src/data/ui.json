@@ -367,24 +367,6 @@
     "filter_trigger_fa": "جستجو و فیلتر",
     "filter_trigger_en": "SEARCH & FILTER"
   },
-  "news": {
-    "kicker_fa": "بایت · تازه‌های دنیای غذا و آشپزی",
-    "kicker_en": "BYTE · FOOD & KITCHEN NEWS",
-    "title_fa": "اخبار و تازه‌ها",
-    "title_en": "Food & Kitchen News",
-    "sub_fa": "تازه‌ترین خبرهای دنیای آشپزی، نانوایی، قهوه، رویدادها و گزارش‌های کوتاه بایت.",
-    "sub_en": "Latest news from the world of cooking, baking, specialty coffee, and BYTE dispatches.",
-    "featured_fa": "خبر برگزیده",
-    "featured_en": "TOP STORY",
-    "empty_fa": "هنوز خبری منتشر نشده است — می‌توانید یادداشت‌ها و گزارش‌های تحلیلی را در لاگ بایت بخوانید.",
-    "empty_en": "No news stories have been published yet — explore full editorial notes in The BYTE Log.",
-    "all_log_fa": "مشاهدهٔ همهٔ مقاله‌های لاگ",
-    "all_log_en": "Browse all Log articles",
-    "search_ph_fa": "جست‌وجو در اخبار...",
-    "search_ph_en": "Search news...",
-    "all_worlds_fa": "همهٔ دنیاها",
-    "all_worlds_en": "All worlds"
-  },
   "videos": {
     "kicker_fa": "بایت · ویدیوها و آموزش‌های تصویری",
     "kicker_en": "BYTE · VIDEOS & REELS",

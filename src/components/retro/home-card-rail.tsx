@@ -1,5 +1,3 @@
-"use client";
-
 import { Children, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";

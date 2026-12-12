@@ -8,7 +8,7 @@ export function ByteBrandLogo({
 }: Pick<ByteWordmarkProps, "className" | "animated">) {
   return (
     <ByteWordmark
-      className={cn("font-display text-2xl font-black tracking-[-0.075em] text-ink xl:text-3xl", className)}
+      className={cn("font-display text-2xl font-black tracking-[-0.075em] text-logo-ink xl:text-3xl", className)}
       animated={animated}
     />
   );

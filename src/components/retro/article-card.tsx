@@ -73,17 +73,17 @@ export function ArticleCard({ article }: { article: Article }) {
         </ByteCardPhotoPill>
       }
       topEndAction={<FavoriteButton slug={article.slug} type="article" />}
-      eyebrow={
-        <span dir="ltr" className="font-mono text-[11px] font-semibold text-ink-soft">
+      title={title}
+      description={isFa ? article.excerpt_fa : article.excerpt_en}
+      footerLeft={
+        <span dir="ltr" className="font-mono text-[11px] font-medium text-ink-soft">
           {localizedDate}
         </span>
       }
-      title={title}
-      description={isFa ? article.excerpt_fa : article.excerpt_en}
       footerCta={t(ui, "read")}
       afterBody={
         visibleTags.length > 0 ? (
-          <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap content-start justify-start gap-1.5">
+          <div dir={isFa ? "rtl" : "ltr"} className="mt-2 flex flex-wrap content-start justify-start gap-1.5">
             {visibleTags.map((tag) => (
               <TagChip key={tag} slug={tag} className="article-card-tag" />
             ))}

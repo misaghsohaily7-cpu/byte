@@ -579,7 +579,7 @@ export function VideosScreen({
                           visibleTags.length > 0 ? (
                             <div
                               dir={isFa ? "rtl" : "ltr"}
-                              className="mt-3 flex flex-wrap content-start justify-start gap-1.5"
+                              className="mt-2 flex flex-wrap content-start justify-start gap-1.5"
                             >
                               {visibleTags.map((tag) => (
                                 <TagChip key={tag} slug={tag} />

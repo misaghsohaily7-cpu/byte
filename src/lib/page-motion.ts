@@ -44,11 +44,11 @@ export function startPageMotion(root: Document = document): () => void {
   if (root.querySelector("[data-hero='crumb']")) {
     const hero = [
       ["crumb", 14, 0], ["kicker", 12, 140], ["title", 14, 260],
-      ["sub", 10, 360], ["ctas", 10, 460], ["marquee", 0, 680],
+      ["sub", 10, 360], ["ctas", 10, 460],
     ] as const;
     for (const [name, offset, delay] of hero) {
       root.querySelectorAll<HTMLElement>(`[data-hero='${name}']`).forEach((el) => {
-        track(el, offset, name === "marquee" ? 250 : 300, delay);
+        track(el, offset, 300, delay);
       });
     }
   }

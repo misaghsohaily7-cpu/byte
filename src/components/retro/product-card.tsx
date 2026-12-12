@@ -93,7 +93,7 @@ export function ProductCard({ product }: { product: Product }) {
       afterBody={
         <>
           {product.tags.length > 0 && (
-            <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap justify-start gap-1.5">
+            <div dir={isFa ? "rtl" : "ltr"} className="mt-2 flex flex-wrap justify-start gap-1.5">
               {product.tags.slice(0, 3).map((tag) => (
                 <TagChip key={tag} slug={tag} />
               ))}

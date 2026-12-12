@@ -62,5 +62,3 @@ export function calcScaled(
     hydration: rows.filter((r) => r.isWater).reduce((sum, r) => sum + r.pct, 0),
   };
 }
-
-export { formatWeight, formatWeightIn, G_TO_OZ, OZ_TO_G, gramsToOz, ozToGrams } from "./dough-math";

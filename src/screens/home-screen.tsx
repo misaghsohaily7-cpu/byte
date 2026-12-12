@@ -32,15 +32,12 @@ import type { HomePortalItem } from "@/lib/homepage-portal";
 import type { PublicAdBanner } from "@/lib/repositories/ads";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from "@/lib/site-config";
+import { isLocalRaster } from "@/lib/placeholder-image";
 
 const QUICK_SEARCH_CHIPS = {
   fa: ["نان", "پیتزا", "اسپرسو", "مرغ"],
   en: ["Bread", "Pizza", "Espresso", "Chicken"],
 } as const;
-
-function isLocalRaster(src: string): boolean {
-  return src.startsWith("/") && !src.startsWith("//") && /\.(?:avif|jpe?g|png|webp)(?:[?#]|$)/i.test(src);
-}
 
 function formatCount(value: number, isFa: boolean): string {
   return isFa ? toPersianDigits(value.toLocaleString("en-US")) : value.toLocaleString("en-US");
@@ -411,7 +408,7 @@ export function HomeScreen({
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={t(ui, "hero_search_ph")}
                     aria-label={t(ui, "hero_search_ph")}
-                    className="h-12 border-2 border-border bg-cream ps-10 pe-3 font-body text-sm text-ink shadow-hard-xs placeholder:text-ink-soft/75 focus-visible:bg-cream"
+                    className="h-12 border-2 border-border bg-surface-dim ps-10 pe-3 font-body text-sm text-ink shadow-hard-xs placeholder:text-ink-soft/75 focus-visible:bg-surface"
                   />
                 </div>
                 <Button type="submit" variant="default" className="h-12 shrink-0 px-5 font-body text-sm font-bold">

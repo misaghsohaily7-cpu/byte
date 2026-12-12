@@ -1,9 +1,7 @@
-"use client";
-
 import { Package } from "lucide-react";
 import Image from "next/image";
 
-import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { isLocalRaster, isPlaceholderImage } from "@/lib/placeholder-image";
 import { cn } from "@/lib/utils";
 
 interface ImageFrameProps {
@@ -40,11 +38,6 @@ function resolveAspectDimensions(aspect: string): { width: number; height: numbe
   return { width: 800, height: 600 };
 }
 
-function isOptimizableLocalRaster(src: string): boolean {
-  if (!src.startsWith("/") || src.startsWith("//")) return false;
-  return /\.(?:avif|jpe?g|png|webp)(?:[?#]|$)/i.test(src);
-}
-
 /**
  * BYTE image treatment: 2px ink border + optional monospace label sticker.
  * Used for recipe heroes, article covers and gallery placeholders.
@@ -67,7 +60,7 @@ export function ImageFrame({
           <div className="flex h-full w-full items-center justify-center bg-surface-dim">
             <Package aria-hidden className="h-10 w-10 text-ink-soft/40" />
           </div>
-        ) : isOptimizableLocalRaster(src) ? (
+        ) : isLocalRaster(src) ? (
           <Image
             src={src}
             alt={alt}

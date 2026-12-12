@@ -8,7 +8,6 @@
  * Pure + serializable; unit-testable without React or a browser.
  */
 
-import type { CalculatorMathKind } from "./calculator-registry";
 import type { PizzaFormulaRow } from "./dough-presets";
 import type { PastaPreset } from "./dough-presets";
 import { calcPizza, calcPasta } from "./dough-math";
@@ -301,9 +300,4 @@ export function runEngine(args: EngineArgs): EngineOutcome | null {
       return result ? { type: "ice-water", ...result } : null;
     }
   }
-}
-
-/** Math-kind guard used by the engine to pick its result layout. */
-export function engineIsBrew(kind: CalculatorMathKind): boolean {
-  return kind === "brew-ratio";
 }
