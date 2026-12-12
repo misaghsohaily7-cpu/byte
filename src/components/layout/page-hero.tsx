@@ -7,9 +7,9 @@ import { cn } from "@/lib/utils";
 type HeroTone = "cream" | "surface" | "dim";
 
 const HERO_TONES: Record<HeroTone, string> = {
-  cream: "bg-[color-mix(in_srgb,var(--vertical-primary)_6%,var(--color-cream))]",
-  surface: "bg-secondary-background",
-  dim: "bg-surface-dim",
+  cream: "bg-cream",
+  surface: "bg-surface",
+  dim: "bg-surface-dim/70",
 };
 
 export interface PageHeroProps {

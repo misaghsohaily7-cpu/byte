@@ -4,10 +4,11 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ListVideo } from "lucide-react";
+import { Heart, ListVideo } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
+import { useFavorites } from "@/context/favorites-context";
 import { UI, useContent } from "@/data/client";
 import { MobileDrawer } from "@/components/layout/mobile-drawer";
 import { AccountMenu } from "@/components/layout/account-menu";
@@ -323,6 +324,8 @@ const HeaderDropdown = memo(function HeaderDropdown({
 export function Header() {
   const { t, isFa, toggle } = useLanguage();
   const { getVerticals } = useContent();
+  const { count: favCount } = useFavorites();
+  const favUi = UI.favorites as Record<string, string>;
   const verticals = getVerticals();
   const ui = UI.header as Record<string, string>;
   const clubUi = UI.club as Record<string, string>;
@@ -526,6 +529,9 @@ export function Header() {
   }
 
   const clubActive = isNavActive("club", pathname);
+  const favLabel = favUi.label ?? (isFa ? favUi.label_fa : favUi.label_en) ?? (isFa ? "علاقه‌مندی‌ها" : "Saved");
+  const favBadgeText = isFa ? toPersianDigits(String(favCount)) : String(favCount);
+
   const usActive =
     pathname === "/about" ||
     pathname.startsWith("/about/") ||
@@ -594,6 +600,24 @@ export function Header() {
               >
                 <ByteIcon name="search" className="h-5 w-5" />
               </Button>
+
+              <Link
+                href="/favorites"
+                aria-label={favCount > 0 ? `${favLabel} (${favCount})` : favLabel}
+                title={favLabel}
+                className={cn(
+                  "pressable site-header-account h-10 items-center gap-1.5 rounded-base border-2 border-border bg-surface px-2.5 font-body text-xs font-bold text-ink shadow-hard-sm transition-colors hover:bg-surface-dim hover:text-brand-deep",
+                  pathname === "/favorites" && "bg-mustard text-ink-on-accent hover:text-ink-on-accent",
+                )}
+              >
+                <Heart className={cn("size-4 shrink-0 text-brand-deep", favCount > 0 && "fill-brand-deep")} aria-hidden />
+                <span className="hidden whitespace-nowrap lg:inline">{favLabel}</span>
+                {favCount > 0 && (
+                  <span className="hidden rounded-base border border-border bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink lg:inline">
+                    {favBadgeText}
+                  </span>
+                )}
+              </Link>
 
               <CartLink className="site-header-account !h-10 !min-h-10 !w-11 border-2 border-border bg-secondary-background text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent" />
 

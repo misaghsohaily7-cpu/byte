@@ -152,7 +152,7 @@ describe("warm line-icon header SSR", () => {
     expect(output).toContain('href="/cart"');
     expect(output).toContain('data-account-menu=""');
     expect(output).toContain("border-2 border-border bg-secondary-background text-ink shadow-hard-sm");
-    expect(output).not.toContain('href="/favorites"');
+    expect(output).toContain('href="/favorites"');
     expect(output).not.toContain('href="/login"');
     expect(output).not.toContain("MORE");
     expect(output).not.toContain("Search</span></button>");

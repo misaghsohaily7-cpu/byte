@@ -163,23 +163,23 @@
 /* BYTE DESIGN TOKENS — retro digital soul, modern food culture        */
 /* ------------------------------------------------------------------ */
 @theme {
-  /* palette */
-  --color-cream: #f8f4ec;
-  --color-surface: #ffffff;
-  --color-surface-dim: #eee7d8;
-  --color-ink: #211a12;
-  --color-frame: #3b3026;
+  /* palette — Neobrutalism on pure white canvas, warm cream components & vivid food accents */
+  --color-cream: #ffffff;
+  --color-surface: #faf5eb;
+  --color-surface-dim: #f1e9d8;
+  --color-ink: #1e1812;
+  --color-frame: #2b221a;
   /* Fixed dark ink for bright fills such as mustard in both themes. */
-  --color-ink-on-accent: #211a12;
-  --color-ink-soft: #5e5347;
-  --color-line: #dfd5c2;
-  --color-brand: #d94a34;
-  --color-brand-deep: #b83724;
-  --color-mustard: #eab032;
-  --color-leaf: #257a4c;
-  --color-leaf-deep: #1b5c39;
-  --color-crust: #7c4d2e;
-  --color-olive: #666832;
+  --color-ink-on-accent: #18181b;
+  --color-ink-soft: #554b40;
+  --color-line: #dfd4c0;
+  --color-brand: #e74c1b;
+  --color-brand-deep: #c4360c;
+  --color-mustard: #f5b31a;
+  --color-leaf: #1b8a4b;
+  --color-leaf-deep: #146c3a;
+  --color-crust: #8c4518;
+  --color-olive: #687d1a;
   /* D2 — Bronze activity-tier token (was a raw hex in components) */
   --color-bronze: #b06a3b;
   /* D2 — muted text ON DARK surfaces: AA (>=4.5:1) against --color-ink,
@@ -190,9 +190,9 @@
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --color-breadcrumb-bg: #211a12;
-  --color-breadcrumb-text: #fffdf6;
-  --color-breadcrumb-muted: #b8a99a;
+  --color-breadcrumb-bg: #18181b;
+  --color-breadcrumb-text: #ffffff;
+  --color-breadcrumb-muted: #d4d4d8;
   /* CRUMB art (D1 six-color palette): ink · crust · bread · mustard ·
      leaf · brand. "bread" is the sprite interior — fixed bright, named
      for the art so PixelCrumb documents all six. */
@@ -202,11 +202,11 @@
      retired CRT phosphor). NOTE: the name is NOT shadcn's --accent
      (that bridge slot is taken); BYTE calls the owner's "accent"
      amber. Unused by the light identity. */
-  --color-amber: #e8b04b;
-  --color-amber-dim: #8a6a34;
+  --color-amber: #f5b31a;
+  --color-amber-dim: #92400e;
 
-  /* corner geometry & directional shadow offsets (Neobrutalism + BYTE; values live on :root via --shadow-dir) */
-  --radius-base: 5px;
+  /* corner geometry & Neobrutalist elevation offsets */
+  --radius-base: 6px;
 
   /* fast, subtle motion — push-into-shadow tactile physics + UI keyframes */
   --dur-press: 120ms; /* the snap of a key going down */
@@ -293,12 +293,12 @@
   --font-vazir: "Estedad", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --font-pixel-face: "Press Start 2P", "Estedad", ui-monospace, monospace;
   --shadow-dir: -1;
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 22%, transparent);
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
-  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 2px) 2px 0 0 var(--color-frame);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 4px) 4px 0 0 var(--color-frame);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 6px) 6px 0 0 var(--color-frame);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 8px) 8px 0 0 var(--color-frame);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -425,8 +425,8 @@ html[dir="ltr"] {
 }
 
 :root {
-  /* neobrutalism unified base radius: 5px */
-  --radius: 5px;
+  /* Neobrutalist crisp base radius: 6px */
+  --radius: 6px;
 
   /* D1 TYPE ramp — 11 canonical steps (in :root so they SHIP as the
      documented scale; text utilities map onto these values). */
@@ -500,8 +500,8 @@ html[dir="ltr"] {
   --sidebar-ring: var(--color-frame);
 
   /* theme-switch tracks (light defaults; re-pointed per data-theme) */
-  --switch-track-off: #f8f4ec;
-  --switch-track-on: #eab032;
+  --switch-track-off: #faf5eb;
+  --switch-track-on: #f5b31a;
 
   /* functional <Switch> tokens (light defaults; re-pointed per data-theme) */
   --ui-switch-track-off: var(--color-surface-dim);
@@ -806,52 +806,52 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
 }
 
 [data-vertical="mustard"] {
-  --vertical-primary: #eab032;
-  --vertical-text: #211a12;
-  --vertical-accent: #f5cf70;
-  --vertical-muted: #fcf3dc;
+  --vertical-primary: #f5b31a;
+  --vertical-text: #18181b;
+  --vertical-accent: #fbbf24;
+  --vertical-muted: #fff7df;
 }
 [data-vertical="brand"] {
-  --vertical-primary: #c93b26;
-  --vertical-text: #fffdf6;
-  --vertical-accent: #e4715d;
-  --vertical-muted: #fbedea;
+  --vertical-primary: #e11d48;
+  --vertical-text: #ffffff;
+  --vertical-accent: #fb7185;
+  --vertical-muted: #fff0f3;
 }
 [data-vertical="crust"] {
-  --vertical-primary: #7c4d2e;
-  --vertical-text: #fffdf6;
-  --vertical-accent: #a67450;
-  --vertical-muted: #f5ede1;
+  --vertical-primary: #7c3f1d;
+  --vertical-text: #ffffff;
+  --vertical-accent: #b4693d;
+  --vertical-muted: #fdf6ee;
 }
 [data-vertical="leaf"] {
-  --vertical-primary: #257a4c;
-  --vertical-text: #fffdf6;
-  --vertical-accent: #52ad7a;
-  --vertical-muted: #e5f5ec;
+  --vertical-primary: #1b8a4b;
+  --vertical-text: #ffffff;
+  --vertical-accent: #34d399;
+  --vertical-muted: #ecfdf3;
 }
 [data-vertical="blue"] {
-  --vertical-primary: #296885;
-  --vertical-text: #fffdf6;
-  --vertical-accent: #6cb4cf;
-  --vertical-muted: #e6f2f6;
+  --vertical-primary: #0284c7;
+  --vertical-text: #ffffff;
+  --vertical-accent: #38bdf8;
+  --vertical-muted: #f0f9ff;
 }
 [data-vertical="olive"] {
-  --vertical-primary: #666832;
-  --vertical-text: #fffdf6;
-  --vertical-accent: #9a9c57;
-  --vertical-muted: #f2f2e4;
+  --vertical-primary: #687d1a;
+  --vertical-text: #ffffff;
+  --vertical-accent: #a3e635;
+  --vertical-muted: #f5fae6;
 }
 [data-vertical="cooking"] {
-  --vertical-primary: #e07030; /* spiced paprika orange — cleanly separated from brand/pastry red */
-  --vertical-text: #1a1612;
-  --vertical-accent: #f0955e;
-  --vertical-muted: #fceee3;
+  --vertical-primary: #ea580c;
+  --vertical-text: #ffffff;
+  --vertical-accent: #fb923c;
+  --vertical-muted: #fff7ed;
 }
 [data-vertical="health"] {
-  --vertical-primary: #7ca842; /* matcha herb green tuned for AA dark text contrast */
-  --vertical-text: #1a1612;
-  --vertical-accent: #a6cb73;
-  --vertical-muted: #eef6e2;
+  --vertical-primary: #15803d;
+  --vertical-text: #ffffff;
+  --vertical-accent: #4ade80;
+  --vertical-muted: #f0fdf4;
 }
 
 /* Muted world panels stay soft; their labels use a separately paired ink. */
@@ -976,7 +976,8 @@ html[data-theme="dark"][data-vertical="health"],
 .product-card[data-vertical].card-hover:hover,
 .product-card[data-vertical].card-hover:focus-within {
   border-color: var(--vertical-primary);
-  background-color: color-mix(in srgb, var(--vertical-primary) 12%, var(--color-surface));
+  background-color: color-mix(in srgb, var(--vertical-primary) 5%, var(--color-surface));
+  box-shadow: var(--shadow-hard-lg);
 }
 .tag-chip-link:hover,
 .tag-chip-link:focus-visible {
@@ -1248,12 +1249,12 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 22%, transparent);
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
-  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 2px) 2px 0 0 var(--color-frame);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 4px) 4px 0 0 var(--color-frame);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 6px) 6px 0 0 var(--color-frame);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 8px) 8px 0 0 var(--color-frame);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -1563,7 +1564,7 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
     }
   }
 
-  /* Canonical BYTE surface family + Neobrutalism base geometry (rounded-base + 2px frame + hard shadow). */
+  /* Canonical BYTE Neobrutalist surface family — crisp 2px espresso borders + hard offset shadows. */
   .surface-raised {
     border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
@@ -1596,7 +1597,7 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
   .surface-inset {
     border: 2px solid var(--color-frame);
     border-radius: var(--radius-base);
-    background-color: var(--color-cream);
+    background-color: var(--color-surface-dim);
   }
   .surface-muted {
     border: 2px solid var(--color-frame);
@@ -1828,7 +1829,10 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
     border-color var(--dur-lift) var(--ease-key),
     background-color var(--dur-lift) var(--ease-key);
 }
-.hover-lift:hover,
+.hover-lift:hover {
+  transform: translate(calc(var(--shadow-dir) * -1px), -2px);
+  box-shadow: var(--shadow-hard-lg);
+}
 .hover-lift:active,
 .hover-lift:has(a:active),
 a:active > .hover-lift {
@@ -1842,7 +1846,10 @@ a:active > .hover-lift {
     box-shadow var(--dur-lift) var(--ease-key),
     border-color var(--dur-lift) var(--ease-key);
 }
-.hover-lift-lg:hover,
+.hover-lift-lg:hover {
+  transform: translate(calc(var(--shadow-dir) * -1px), -2px);
+  box-shadow: var(--shadow-hard-xl);
+}
 .hover-lift-lg:active,
 .hover-lift-lg:has(a:active),
 a:active > .hover-lift-lg {

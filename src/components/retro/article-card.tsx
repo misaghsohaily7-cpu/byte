@@ -31,8 +31,8 @@ export function ArticleCard({ article }: { article: Article }) {
   const localizedDate = new Date(article.publish_date).toLocaleDateString(isFa ? "fa-IR" : "en-US");
 
   return (
-    <Surface {...color.data} variant="raised" interactive className="article-card group relative flex h-full min-w-0 flex-col overflow-hidden border-s-4 border-s-[var(--vertical-primary)] transition-colors">
-      <Link href={`/log/${article.slug}`} aria-label={isFa ? article.title_fa : article.title_en} className="block w-full min-w-0 overflow-hidden">
+    <Surface {...color.data} variant="raised" interactive className="article-card group relative flex h-full min-w-0 flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard">
+      <Link href={`/log/${article.slug}`} aria-label={isFa ? article.title_fa : article.title_en} className="relative block w-full min-w-0 overflow-hidden">
         <ImageFrame
           src={article.cover}
           alt={isFa ? article.title_fa : article.title_en}
@@ -53,7 +53,7 @@ export function ArticleCard({ article }: { article: Article }) {
             )}
           >
             {/* Rail F5 — the vertical's LOCALIZED bilingual name, never the raw slug */}
-            <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface-dim px-2 py-0.5 font-bold text-ink">
+            <span className="inline-flex items-center gap-1.5 rounded-base border border-border/50 bg-surface-dim px-2 py-0.5 font-bold text-ink">
               <span className="size-1.5 rounded-full bg-[var(--vertical-primary)]" aria-hidden />
               <span>{getVerticalDisplayName(article.vertical, lang as "fa" | "en")}</span>
             </span>
@@ -64,20 +64,20 @@ export function ArticleCard({ article }: { article: Article }) {
               {formatRecipeDuration(getReadingMinutes(article, lang), isFa)} {isFa ? "مطالعه" : "read"}
             </span>
           </div>
-          <h3 className="mt-2.5 line-clamp-2 min-h-14 font-display text-lg font-bold leading-7 transition-colors group-hover:text-brand-deep">
+          <h3 className="mt-2.5 line-clamp-2 min-h-[3rem] font-display text-base font-bold leading-snug text-ink transition-colors group-hover:text-brand-deep sm:text-lg">
             {isFa ? article.title_fa : article.title_en}
           </h3>
-          <p className="body-fa mt-2 line-clamp-3 min-h-[5.25rem] text-sm text-ink-soft leading-7">
+          <p className="body-fa mt-2 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-ink-soft">
             {isFa ? article.excerpt_fa : article.excerpt_en}
           </p>
         </Link>
-        <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex min-h-10 flex-wrap content-start justify-start gap-1.5">
+        <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex min-h-9 flex-wrap content-start justify-start gap-1.5">
           {visibleTags.map((tag) => <TagChip key={tag} slug={tag} className="article-card-tag" />)}
         </div>
         <Link
           href={`/log/${article.slug}`}
           className={cn(
-            "mt-auto inline-flex min-h-10 items-center gap-1.5 pt-3 text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+            "mt-auto inline-flex min-h-10 items-center gap-1.5 border-t-2 border-line pt-3 text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
             isFa ? "font-body text-xs font-bold tracking-normal" : "font-mono text-xs font-bold uppercase tracking-widest",
           )}
         >

@@ -37,15 +37,15 @@ export function ProductCard({ product }: { product: Product }) {
       {...color.data}
       variant="raised"
       interactive
-      className="product-card group relative flex h-full flex-col overflow-hidden border-s-4 border-s-[var(--vertical-primary)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      className="product-card group relative flex h-full flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
-      <Link href={`/shop/${product.slug}`} aria-label={isFa ? product.name_fa : product.name_en}>
+      <Link href={`/shop/${product.slug}`} aria-label={isFa ? product.name_fa : product.name_en} className="relative block overflow-hidden">
         {coverImage ? (
           <ImageFrame
             src={coverImage}
             alt={isFa ? product.name_fa : product.name_en}
             aspect="aspect-[16/10]"
-            className="rounded-none border-0 border-b-2 border-border"
+            className="rounded-none border-0 border-b-2 border-border [&_img]:transition-transform [&_img]:duration-300 group-hover:[&_img]:scale-[1.04]"
           />
         ) : (
           <div
@@ -67,26 +67,27 @@ export function ProductCard({ product }: { product: Product }) {
             </span>
           </div>
         )}
+        <div className="pointer-events-none absolute top-2.5 start-2.5 z-10 flex items-center gap-1.5">
+          <Badge
+            variant="vertical"
+            size="sm"
+            dir={isFa ? "rtl" : "ltr"}
+            {...color.data}
+            className={cn("shadow-hard-xs font-bold", color.chip)}
+          >
+            {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : product.vertical}
+          </Badge>
+        </div>
         <span className="sr-only">{isFa ? product.name_fa : product.name_en}</span>
       </Link>
       <FavoriteButton slug={product.slug} type="product" />
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <Link
           href={`/shop/${product.slug}`}
           className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
         >
           <div className="flex items-center justify-between gap-2">
-            <Badge
-              variant="vertical"
-              size="sm"
-              dir={isFa ? "rtl" : "ltr"}
-              {...color.data}
-              className={cn("gap-1.5 font-bold", color.chip)}
-            >
-              <span aria-hidden className="inline-block h-2 w-2 rounded-base border border-border bg-current opacity-40" />
-              {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : product.vertical}
-            </Badge>
             {inStock ? (
               <span
                 className={cn(
@@ -103,10 +104,10 @@ export function ProductCard({ product }: { product: Product }) {
             )}
           </div>
 
-          <h3 className="mt-3 font-display text-lg font-bold leading-snug">
+          <h3 className="mt-2 font-display text-base font-bold leading-snug text-ink transition-colors group-hover:text-brand-deep sm:text-lg">
             {isFa ? product.name_fa : product.name_en}
           </h3>
-          <p className="body-fa mt-2 flex-1 text-ink-soft">
+          <p className="body-fa mt-1.5 flex-1 text-sm leading-6 text-ink-soft">
             {isFa ? product.blurb_fa : product.blurb_en}
           </p>
         </Link>
@@ -123,7 +124,7 @@ export function ProductCard({ product }: { product: Product }) {
           href={`/shop/${product.slug}`}
           className="mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <div className="flex items-baseline justify-between gap-2 border-t-2 border-dashed border-line pt-3">
+          <div className="flex items-baseline justify-between gap-2 border-t-2 border-line pt-3">
             <span
               className={cn(
                 "text-ink-soft",
