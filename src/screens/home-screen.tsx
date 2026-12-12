@@ -10,7 +10,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock3, Dices, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Clock3, Dices, Search } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -39,6 +39,24 @@ const QUICK_SEARCH_CHIPS = {
   en: ["Bread", "Pizza", "Espresso", "Chicken"],
 } as const;
 
+type HeroSlide = {
+  key: string;
+  href: string;
+  title: string;
+  description: string;
+  image: string;
+  verticalId: string;
+  verticalColor: string;
+  verticalLabel: string;
+  badgeLabel: string;
+  metricLabel: string;
+  subLabel: string;
+  ctaLabel: string;
+  kind: "recipe" | "article" | "playlist";
+  slug: string;
+  isFeatured: boolean;
+};
+
 function formatCount(value: number, isFa: boolean): string {
   return isFa ? toPersianDigits(value.toLocaleString("en-US")) : value.toLocaleString("en-US");
 }
@@ -62,6 +80,7 @@ export function HomeScreen({
   const about = UI.about as Record<string, string>;
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeHeroIdx, setActiveHeroIdx] = useState(0);
 
   const verticals = orderVerticals(getVerticals());
   const liveTools = CALCULATORS.filter((calculator) => calculator.status === "live");
@@ -73,7 +92,6 @@ export function HomeScreen({
       })
     : undefined;
   const featuredVertical = featuredRecipe ? getVertical(featuredRecipe.vertical) : undefined;
-  const featuredColor = getVerticalColor(featuredVertical?.color ?? "mustard");
   const stats = getDataStats();
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   const customChips = isFa ? siteConfig.hero.quickChipsFa : siteConfig.hero.quickChipsEn;
@@ -123,6 +141,224 @@ export function HomeScreen({
       : []),
   ].slice(0, 3);
   const hasSideVisuals = sideShowcaseItems.length > 0;
+  const PrevIcon = isFa ? ChevronRight : ChevronLeft;
+  const NextIcon = isFa ? ChevronLeft : ChevronRight;
+
+  const heroSlides: HeroSlide[] = [
+    ...(featuredRecipe && featuredImage
+      ? [
+          {
+            key: `featured:${featuredRecipe.slug}`,
+            href: `/recipes/${featuredRecipe.slug}`,
+            title: isFa ? featuredRecipe.title_fa : featuredRecipe.title_en,
+            description: isFa ? featuredRecipe.description_fa : featuredRecipe.description_en,
+            image: featuredImage,
+            verticalId: featuredRecipe.vertical,
+            verticalColor: featuredVertical?.color ?? "mustard",
+            verticalLabel: featuredVertical
+              ? isFa
+                ? featuredVertical.name_fa
+                : featuredVertical.name_en
+              : featuredRecipe.category,
+            badgeLabel: heroSpotlightBadge,
+            metricLabel: formatRecipeDuration(featuredRecipe.prep_min + featuredRecipe.cook_min, isFa),
+            subLabel: `${formatCount(featuredRecipe.variationCount, isFa)} ${t(ui, "variations_label")}`,
+            ctaLabel: t(ui, "see_recipe"),
+            kind: "recipe" as const,
+            slug: featuredRecipe.slug,
+            isFeatured: true,
+          },
+        ]
+      : []),
+    ...sideShowcaseItems.map((item) => {
+      const v = getVertical(item.verticalId);
+      return {
+        key: item.key,
+        href: item.href,
+        title: item.title,
+        description: heroSub,
+        image: resolveFoodImage(item.image, {
+          verticalId: item.verticalId,
+          kind: item.kind,
+          slug: item.slug,
+        }),
+        verticalId: item.verticalId,
+        verticalColor: v?.color ?? "mustard",
+        verticalLabel: item.badgeLabel,
+        badgeLabel: item.kindLabel,
+        metricLabel: item.meta,
+        subLabel: item.meta,
+        ctaLabel: isFa ? "مشاهده" : "Explore",
+        kind: item.kind,
+        slug: item.slug,
+        isFeatured: false,
+      };
+    }),
+  ];
+
+  const safeHeroIdx = heroSlides.length > 0 ? activeHeroIdx % heroSlides.length : 0;
+  const primaryHeroSlide = heroSlides[0];
+  const mobileActiveSlide = heroSlides[safeHeroIdx] ?? primaryHeroSlide;
+
+  function stepHero(delta: number) {
+    if (heroSlides.length <= 1) return;
+    setActiveHeroIdx((prev) => (prev + delta + heroSlides.length) % heroSlides.length);
+  }
+
+  function renderHeroStage(slide: HeroSlide, className?: string, eager = true) {
+    const color = getVerticalColor(slide.verticalColor);
+    return (
+      <div
+        data-pixel-click
+        {...color.data}
+        className={cn(
+          "group/spotlight relative flex min-h-[25rem] w-full min-w-0 flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-ink text-cream shadow-hard-lg hover-lift-lg sm:min-h-[27rem] lg:min-h-[30rem] motion-reduce:transform-none",
+          className,
+        )}
+      >
+        <Link
+          href={slide.href}
+          aria-label={`${slide.ctaLabel}: ${slide.title}`}
+          className="absolute inset-0 z-10 rounded-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand"
+        />
+
+        {isLocalRaster(slide.image) ? (
+          <Image
+            src={slide.image}
+            alt={slide.title}
+            width={1280}
+            height={720}
+            sizes="(max-width: 1024px) 100vw, 740px"
+            fetchPriority={eager ? "high" : "auto"}
+            loading={eager ? "eager" : "lazy"}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/spotlight:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
+          />
+        ) : (
+          <img
+            src={slide.image}
+            alt={slide.title}
+            width={1280}
+            height={720}
+            fetchPriority={eager ? "high" : "auto"}
+            loading={eager ? "eager" : "lazy"}
+            decoding={eager ? "sync" : "async"}
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/spotlight:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
+          />
+        )}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/55 to-ink/20"
+        />
+
+        <div className="pointer-events-none relative z-20 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="mustard"
+              className={cn(
+                "px-3 py-1 shadow-hard-sm",
+                isFa ? "font-body text-xs font-bold" : "text-[10px] tracking-[0.18em]",
+              )}
+            >
+              {slide.badgeLabel}
+            </Badge>
+            <Badge
+              variant="vertical"
+              className={cn(
+                "px-2.5 py-1 shadow-hard-xs",
+                isFa ? "font-body text-[11px] font-bold" : "text-[9px] tracking-[0.16em]",
+              )}
+            >
+              {slide.verticalLabel}
+            </Badge>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {slide.metricLabel && (
+              <span
+                dir={isFa ? "rtl" : "ltr"}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-base border border-cream/25 bg-ink/80 px-2.5 py-1 font-semibold text-cream",
+                  isFa ? "font-body text-xs" : "font-mono text-[10px]",
+                )}
+              >
+                <Clock3 className="h-3.5 w-3.5 text-mustard" aria-hidden />
+                {slide.metricLabel}
+              </span>
+            )}
+            {heroSlides.length > 1 && (
+              <div className="pointer-events-auto flex items-center gap-1 lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => stepHero(-1)}
+                  aria-label={isFa ? "اسلاید قبلی" : "Previous slide"}
+                  className="inline-flex !min-h-0 size-8 cursor-pointer items-center justify-center rounded-base border border-cream/30 bg-ink/80 text-cream transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                >
+                  <PrevIcon className="size-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepHero(1)}
+                  aria-label={isFa ? "اسلاید بعدی" : "Next slide"}
+                  className="inline-flex !min-h-0 size-8 cursor-pointer items-center justify-center rounded-base border border-cream/30 bg-ink/80 text-cream transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                >
+                  <NextIcon className="size-4" aria-hidden />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="pointer-events-none relative z-20 mt-auto space-y-2.5 p-4 sm:space-y-3 sm:p-6">
+          <p className="font-body text-[11px] font-bold text-mustard lg:hidden">
+            {heroKicker}
+          </p>
+          <h2
+            dir="auto"
+            className="max-w-[26ch] font-display text-2xl font-bold leading-tight text-cream transition-colors group-hover/spotlight:text-mustard sm:text-3xl lg:text-4xl"
+          >
+            {slide.title}
+          </h2>
+          <p className="body-fa line-clamp-2 max-w-[60ch] text-sm leading-6 text-cream/90 sm:text-base">
+            {slide.description}
+          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <span
+              className={cn(
+                "font-semibold text-cream/85",
+                isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-widest",
+              )}
+            >
+              {slide.subLabel}
+            </span>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onRandom}
+                className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-base border-2 border-border bg-mustard px-3.5 py-2 font-body text-xs font-bold text-ink-on-accent shadow-hard-sm transition-colors hover:bg-amber lg:hidden"
+              >
+                <Dices className="size-4" aria-hidden />
+                <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
+              </button>
+              <Link
+                href={slide.href}
+                className={cn(
+                  "pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-base border-2 border-border bg-brand-deep px-5 py-2.5 font-bold text-surface shadow-hard-sm transition-colors duration-150 hover:bg-brand group-hover/spotlight:bg-brand",
+                  isFa ? "font-body text-xs sm:text-sm" : "font-mono text-xs uppercase tracking-wider",
+                )}
+              >
+                <span>{slide.ctaLabel}</span>
+                <Arrow
+                  className="h-4 w-4 transition-transform duration-300 ease-out group-hover/spotlight:translate-x-1.5 rtl:group-hover/spotlight:-translate-x-1.5 motion-reduce:transform-none motion-reduce:transition-none"
+                  aria-hidden
+                />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   function onRandom() {
     const pick = getRandomVariation();
@@ -138,107 +374,27 @@ export function HomeScreen({
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* ---------------- hero visual mosaic (featured recipe + 2-3 visual cards) ---------------- */}
+      {/* ---------------- hero visual mosaic (desktop bento + full above-the-fold mobile stage) ---------------- */}
       <section className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-7">
-          <div className="grid gap-4 lg:grid-cols-12">
-            {featuredRecipe ? (
-              <Link
-                href={`/recipes/${featuredRecipe.slug}`}
-                data-pixel-click
-                aria-label={`${t(ui, "see_recipe")}: ${isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}`}
-                {...featuredColor.data}
-                className={cn(
-                  "group/spotlight relative flex min-h-[22rem] w-full min-w-0 flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-ink text-cream shadow-hard-lg hover-lift-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand sm:min-h-[26rem] lg:min-h-[30rem] motion-reduce:transform-none",
+        <div className="mx-auto w-full max-w-6xl space-y-3.5 px-3 py-3 sm:space-y-5 sm:px-6 sm:py-6">
+          <div className="grid gap-3.5 sm:gap-4 lg:grid-cols-12">
+            {primaryHeroSlide ? (
+              safeHeroIdx === 0 || !mobileActiveSlide ? (
+                renderHeroStage(
+                  primaryHeroSlide,
                   hasSideVisuals ? "lg:col-span-7" : "lg:col-span-12",
-                )}
-              >
-                {featuredImage && isLocalRaster(featuredImage) ? (
-                  <Image
-                    src={featuredImage}
-                    alt={isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
-                    width={1280}
-                    height={720}
-                    sizes="(max-width: 1024px) 100vw, 740px"
-                    fetchPriority="high"
-                    loading="eager"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/spotlight:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
-                  />
-                ) : (
-                  <img
-                    src={featuredImage ?? ""}
-                    alt={isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
-                    width={1280}
-                    height={720}
-                    fetchPriority="high"
-                    loading="eager"
-                    decoding="sync"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/spotlight:scale-[1.035] motion-reduce:transform-none motion-reduce:transition-none"
-                  />
-                )}
-                <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/50 to-ink/15" />
-
-                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge
-                      variant="mustard"
-                      className={cn(
-                        "px-3 py-1 shadow-hard-sm",
-                        isFa ? "font-body text-xs font-bold" : "text-[10px] tracking-[0.18em]",
-                      )}
-                    >
-                      {heroSpotlightBadge}
-                    </Badge>
-                    <Badge
-                      variant="vertical"
-                      className={cn(
-                        "px-2.5 py-1 shadow-hard-xs",
-                        isFa ? "font-body text-[11px] font-bold" : "text-[9px] tracking-[0.16em]",
-                      )}
-                    >
-                      {featuredVertical ? (isFa ? featuredVertical.name_fa : featuredVertical.name_en) : featuredRecipe.category}
-                    </Badge>
-                  </div>
-                  <span
-                    dir={isFa ? "rtl" : "ltr"}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-base border border-cream/25 bg-ink/80 px-2.5 py-1 font-semibold text-cream",
-                      isFa ? "font-body text-xs" : "font-mono text-[10px]",
-                    )}
-                  >
-                    <Clock3 className="h-3.5 w-3.5 text-mustard" aria-hidden />
-                    {formatRecipeDuration(featuredRecipe.prep_min + featuredRecipe.cook_min, isFa)}
-                  </span>
-                </div>
-
-                <div className="relative z-10 mt-auto space-y-3 p-4 sm:p-6">
-                  <h2 dir="auto" className="max-w-[26ch] font-display text-2xl font-bold leading-tight text-cream transition-colors group-hover/spotlight:text-mustard sm:text-3xl lg:text-4xl">
-                    {isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
-                  </h2>
-                  <p className="body-fa line-clamp-2 max-w-[60ch] text-sm leading-6 text-cream/90 sm:text-base">
-                    {isFa ? featuredRecipe.description_fa : featuredRecipe.description_en}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <span
-                      className={cn(
-                        "font-semibold text-cream/85",
-                        isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-widest",
-                      )}
-                    >
-                      {formatCount(featuredRecipe.variationCount, isFa)} {t(ui, "variations_label")}
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex min-h-11 items-center gap-2 rounded-base border-2 border-border bg-brand-deep px-5 py-2.5 font-bold text-surface shadow-hard-sm transition-colors duration-150 group-hover/spotlight:bg-brand",
-                        isFa ? "font-body text-xs sm:text-sm" : "font-mono text-xs uppercase tracking-wider",
-                      )}
-                    >
-                      <span>{t(ui, "see_recipe")}</span>
-                      <Arrow className="h-4 w-4 transition-transform duration-300 ease-out group-hover/spotlight:translate-x-1.5 rtl:group-hover/spotlight:-translate-x-1.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
-                    </span>
-                  </div>
-                </div>
-              </Link>
+                  true,
+                )
+              ) : (
+                <>
+                  {renderHeroStage(mobileActiveSlide, "lg:hidden", true)}
+                  {renderHeroStage(
+                    primaryHeroSlide,
+                    cn("hidden lg:flex", hasSideVisuals ? "lg:col-span-7" : "lg:col-span-12"),
+                    true,
+                  )}
+                </>
+              )
             ) : (
               <div data-hero="crumb" className="lg:col-span-7 flex flex-col items-center justify-center rounded-base border-2 border-border bg-surface p-6 shadow-hard">
                 <PixelCrumb size={140} />
@@ -246,8 +402,88 @@ export function HomeScreen({
               </div>
             )}
 
+            {/* Mobile/Tablet above-the-fold slide switcher + 1-tap world navigation */}
+            <div className="space-y-2.5 lg:hidden">
+              {heroSlides.length > 1 && (
+                <div
+                  role="tablist"
+                  aria-label={isFa ? "پیشنهادهای هیرو" : "Featured highlights"}
+                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+                >
+                  {heroSlides.map((slide, idx) => {
+                    const selected = idx === safeHeroIdx;
+                    const sc = getVerticalColor(slide.verticalColor);
+                    return (
+                      <button
+                        key={slide.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => setActiveHeroIdx(idx)}
+                        {...sc.data}
+                        className={cn(
+                          "flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-base border-2 p-1.5 text-start transition-colors",
+                          selected
+                            ? "border-brand bg-surface text-ink shadow-hard-sm"
+                            : "border-border/70 bg-surface-dim text-ink-soft hover:border-border hover:bg-surface hover:text-ink",
+                        )}
+                      >
+                        <img
+                          src={slide.image}
+                          alt=""
+                          width={40}
+                          height={40}
+                          loading="lazy"
+                          className="size-10 shrink-0 rounded-base border border-border object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <span className="flex items-center gap-1 text-[10px] font-bold text-brand-deep">
+                            <span
+                              aria-hidden
+                              className="size-2 shrink-0 rounded-full bg-[var(--vertical-primary)]"
+                            />
+                            <span className="truncate">{slide.verticalLabel}</span>
+                          </span>
+                          <p className="line-clamp-1 font-display text-xs font-bold text-ink">
+                            {slide.title}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <nav
+                aria-label={t(ui, "worlds_title")}
+                className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5"
+              >
+                {verticals.map((v) => {
+                  const vc = getVerticalColor(v.color);
+                  return (
+                    <Link
+                      key={v.id}
+                      href={verticalPageHref(v.id)}
+                      {...vc.data}
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-base border-2 border-border bg-[var(--vertical-primary)] px-3 font-body text-xs font-bold text-[var(--vertical-text)] shadow-hard-xs whitespace-nowrap transition-transform hover:-translate-y-0.5"
+                    >
+                      <span>{isFa ? v.name_fa : v.name_en}</span>
+                      <Arrow className="size-3.5 shrink-0" aria-hidden />
+                    </Link>
+                  );
+                })}
+                <Link
+                  href="/recipes"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-base border-2 border-border bg-surface px-3 font-body text-xs font-bold text-ink shadow-hard-xs whitespace-nowrap hover:bg-mustard hover:text-ink-on-accent"
+                >
+                  <span>{isFa ? "همه دستورها" : "All recipes"}</span>
+                  <Arrow className="size-3.5 shrink-0" aria-hidden />
+                </Link>
+              </nav>
+            </div>
+
             {hasSideVisuals && (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
+              <div className="hidden gap-3 sm:gap-4 lg:col-span-5 lg:grid lg:grid-cols-2">
                 {sideShowcaseItems.map((item, idx) => {
                   const v = getVertical(item.verticalId);
                   const vc = getVerticalColor(v?.color ?? "mustard");

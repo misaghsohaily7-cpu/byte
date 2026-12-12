@@ -121,7 +121,7 @@ describe("vivid white two-tier header SSR", () => {
     expect(output).toContain('placeholder="Find a recipe or ingredient…"');
     expect(output).toContain("rounded-none border-y-0 border-e-0 border-s-2");
     expect(output).toContain("bg-brand-deep text-surface");
-    for (const label of ["Surprise Me", "Recipes", "Ingredients", "Occasions", "Cuisines", "In the Kitchen", "Videos", "Shop", "Log", "Community", "BYTE CLUB", "Tools"]) {
+    for (const label of ["Surprise Me", "Recipes", "Ingredients", "Occasions", "Cuisines", "In the Kitchen", "Videos", "Shop", "Log", "Community", "BYTE CLUB"]) {
       expect(output).toContain(label);
     }
     expect(output).toContain('aria-current="page"');
@@ -142,10 +142,10 @@ describe("vivid white two-tier header SSR", () => {
       "/partners",
       "/about",
       "/contact",
-      "/worlds/cooking",
-      "/worlds/bakery",
-      "/worlds/pastry",
-      "/worlds/coffee",
+      "/recipes?vertical=cooking",
+      "/recipes?vertical=bakery",
+      "/recipes?vertical=pastry",
+      "/recipes?vertical=coffee",
     ]) {
       expect(output).toContain(`href="${href}"`);
     }
@@ -170,12 +170,15 @@ describe("vivid white two-tier header SSR", () => {
     languageState.isFa = false;
   });
 
-  it("keeps the compact mobile menu trigger and horizontal mobile pills", () => {
+  it("keeps the compact mobile menu trigger and desktop-matched horizontal mobile rail", () => {
     const output = html();
     expect(output).toContain('aria-label="Open menu"');
     expect(output).toContain('aria-expanded="false"');
     expect(output).toContain("MENU</span></button>");
     expect(output).toContain("overflow-x-auto");
+    expect(output).toContain('href="/recipes?tagGroup=occasion"');
+    expect(output).toContain('href="/recipes?tagGroup=heritage"');
+    expect(output).not.toContain(">Tools<");
   });
 
   it("does not use glassmorphism or disallowed heavy rounded-2xl/rounded-lg classes", () => {

@@ -47,21 +47,6 @@ const HEADER_DROPDOWN =
 const OPEN_INTENT_MS = 120;
 const CLOSE_INTENT_MS = 180;
 
-const MOBILE_PILL_LINKS = [
-  { href: "/recipes", fa: "دستورها", en: "Recipes" },
-  { href: "/videos", fa: "ویدیوها", en: "Videos" },
-  { href: "/worlds/cooking", fa: "آشپزی", en: "Cooking" },
-  { href: "/worlds/bakery", fa: "نان", en: "Bakery" },
-  { href: "/worlds/pastry", fa: "شیرینی", en: "Pastry" },
-  { href: "/worlds/coffee", fa: "قهوه", en: "Coffee" },
-  { href: "/worlds/drinks", fa: "نوشیدنی", en: "Drinks" },
-  { href: "/worlds/health", fa: "سلامت", en: "Health" },
-  { href: "/tools", fa: "Tools", en: "Tools" },
-  { href: "/shop", fa: "فروشگاه", en: "Shop" },
-  { href: "/log", fa: "لاگ", en: "Log" },
-  { href: "/club", fa: "کلاب", en: "Club" },
-] as const;
-
 const NAV_ITEM_ICONS: Record<NonNullable<HeaderSubmenuItem["icon"]>, ByteIconName> = {
   recipes: "recipes",
   products: "shop",
@@ -364,6 +349,7 @@ export function Header() {
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const desktopSearchBoxRef = useRef<HTMLDivElement>(null);
+  const mobileSearchBoxRef = useRef<HTMLDivElement>(null);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const lastScrollYRef = useRef(0);
@@ -491,17 +477,21 @@ export function Header() {
   }, [openMenuKey, cancelMenuTimers]);
 
   useEffect(() => {
-    if (!searchFocused) return;
+    if (!searchFocused && !mobileSearchFocused) return;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
-      if (target instanceof Node && desktopSearchBoxRef.current?.contains(target)) {
+      if (
+        target instanceof Node &&
+        (desktopSearchBoxRef.current?.contains(target) || mobileSearchBoxRef.current?.contains(target))
+      ) {
         return;
       }
       setSearchFocused(false);
+      setMobileSearchFocused(false);
     };
     document.addEventListener("pointerdown", onPointerDown, true);
     return () => document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [searchFocused]);
+  }, [searchFocused, mobileSearchFocused]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -575,6 +565,7 @@ export function Header() {
   function handleRandomRecipe() {
     closeMenuImmediate();
     setSearchFocused(false);
+    setMobileSearchFocused(false);
     const pick = getRandomVariation();
     if (pick) {
       router.push(`/recipes/${pick.recipeSlug}/${pick.variationSlug}`);
@@ -588,6 +579,7 @@ export function Header() {
     const query = searchQuery.trim();
     router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
     setSearchFocused(false);
+    setMobileSearchFocused(false);
   }
 
   const clubActive = isNavActive("club", pathname);
@@ -601,6 +593,20 @@ export function Header() {
     pathname.startsWith("/partners/") ||
     pathname === "/playlists" ||
     pathname.startsWith("/playlists/");
+  const ingredientsActive = pathname.startsWith("/ingredients") || pathname.startsWith("/tags");
+  const videosLabel = t(ui, "videos") !== "videos" ? t(ui, "videos") : isFa ? "ویدیوها" : "Videos";
+  const mobileCategoryLinks = [
+    { key: "recipes", href: "/recipes", label: navLabel.recipes, active: isNavActive("recipes", pathname) },
+    { key: "ingredients", href: "/ingredients", label: isFa ? "مواد اولیه" : "Ingredients", active: ingredientsActive },
+    { key: "occasions", href: "/recipes?tagGroup=occasion", label: isFa ? "مناسبت‌ها" : "Occasions", active: false },
+    { key: "cuisines", href: "/recipes?tagGroup=heritage", label: isFa ? "ملل" : "Cuisines", active: false },
+    { key: "kitchen", href: "/tools", label: isFa ? "در آشپزخانه" : "In the Kitchen", active: isNavActive("tools", pathname) },
+    { key: "videos", href: "/videos", label: videosLabel, active: videosActive },
+    { key: "articles", href: "/log", label: navLabel.articles, active: isNavActive("articles", pathname) },
+    { key: "products", href: "/shop", label: navLabel.products, active: isNavActive("products", pathname) },
+    { key: "community", href: "/partners", label: isFa ? "جامعه و ما" : "Community", active: communityActive },
+  ] as const;
+
   const favLabel = favUi.label ?? (isFa ? favUi.label_fa : favUi.label_en) ?? (isFa ? "علاقه‌مندی‌ها" : "Saved");
   const favBadgeText = isFa ? toPersianDigits(String(favCount)) : String(favCount);
 
@@ -668,7 +674,7 @@ export function Header() {
 
           {/* Action Rail */}
           <div className="ms-auto min-w-0 shrink-0">
-            <div dir={isFa ? "rtl" : "ltr"} className="flex items-center gap-1.5 sm:gap-2">
+            <div dir={isFa ? "rtl" : "ltr"} className="flex items-center gap-1 sm:gap-2">
               <Link
                 href="/favorites"
                 aria-label={favCount > 0 ? `${favLabel} (${favCount})` : favLabel}
@@ -687,15 +693,15 @@ export function Header() {
                 )}
               </Link>
 
-              <CartLink className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-cream text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent lg:inline-flex" />
+              <CartLink className="!h-9 !min-h-9 !w-9 border-2 border-border bg-cream text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent sm:!h-10 sm:!min-h-10 sm:!w-10" />
 
               <AccountMenu
                 account={effective}
                 iconOnly
-                className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-cream px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent lg:flex"
+                className="!h-9 !min-h-9 !w-9 border-2 border-border bg-cream px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent sm:!h-10 sm:!min-h-10 sm:!w-10"
               />
 
-              <ThemeSwitch className="!h-10 !min-h-10 !w-11" />
+              <ThemeSwitch className="!h-9 !min-h-9 !w-10 sm:!h-10 sm:!min-h-10 sm:!w-11" />
 
               <Button
                 type="button"
@@ -704,7 +710,7 @@ export function Header() {
                 onClick={toggle}
                 aria-label={t(ui, "switch_lang")}
                 title={t(ui, "switch_lang")}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0")}
+                className={cn(HEADER_KEY, "!h-9 !min-h-9 !w-9 !px-0 sm:!h-10 sm:!min-h-10 sm:!w-10")}
               >
                 <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-wider">
                   {isFa ? "EN" : "FA"}
@@ -718,7 +724,7 @@ export function Header() {
                 aria-label={t(ui, "menu_open")}
                 title={t(ui, "menu_open")}
                 aria-expanded={drawerOpen}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!w-auto sm:!px-3 lg:hidden")}
+                className={cn(HEADER_KEY, "!h-9 !min-h-9 !w-9 !px-0 sm:!h-10 sm:!min-h-10 sm:!w-auto sm:!px-3 lg:hidden")}
               >
                 <ByteIcon name="menu" className="h-5 w-5" />
                 <span className="hidden text-[11px] font-semibold sm:inline">
@@ -776,7 +782,7 @@ export function Header() {
                 menuKey="ingredients"
                 label={isFa ? "مواد اولیه" : "Ingredients"}
                 href="/ingredients"
-                active={pathname.startsWith("/ingredients") || pathname.startsWith("/tags")}
+                active={ingredientsActive}
                 items={submenuByKey.ingredients}
                 footerCta={{
                   href: "/ingredients",
@@ -951,63 +957,91 @@ export function Header() {
           </div>
         </nav>
 
-        {/* Row 2 (Mobile <md): 1-Tap Search + Horizontally Scrollable Category Strip */}
-        <div className="space-y-1.5 border-t border-line/80 bg-surface px-3 py-1.5 md:hidden">
-          <form
-            action="/search"
-            method="get"
-            role="search"
-            dir={isFa ? "rtl" : "ltr"}
-            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
-          >
-            <input
-              type="search"
-              name="q"
-              onFocus={() => setMobileSearchFocused(true)}
-              onBlur={() => setMobileSearchFocused(false)}
-              placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
-              aria-label={t(searchUi, "input_aria")}
-              className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-sm text-ink shadow-none placeholder:text-ink-soft/75 focus:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label={t(ui, "search")}
-              className="inline-flex h-full min-h-0 w-11 shrink-0 cursor-pointer items-center justify-center rounded-none border-y-0 border-e-0 border-s-2 border-border bg-brand-deep text-surface shadow-none transition-colors hover:bg-brand active:bg-brand-deep/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
+        {/* Row 2 (Mobile & Tablet <lg): Unified Search (below md) + Exact Desktop Category Rail */}
+        <div className="border-t border-line/80 bg-surface lg:hidden">
+          <div ref={mobileSearchBoxRef} className="relative px-3 pt-1.5 pb-1 md:hidden">
+            <form
+              onSubmit={submitSearch}
+              role="search"
+              dir={isFa ? "rtl" : "ltr"}
+              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
             >
-              <ByteIcon name="search" className="size-4" />
-            </button>
-          </form>
+              <Input
+                type="search"
+                value={searchQuery}
+                onFocus={() => setMobileSearchFocused(true)}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  setMobileSearchFocused(true);
+                }}
+                placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
+                aria-label={t(searchUi, "input_aria")}
+                className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-sm text-ink shadow-none placeholder:text-ink-soft/75 focus-visible:ring-0"
+              />
+              <button
+                type="submit"
+                aria-label={t(ui, "search")}
+                title={t(ui, "search")}
+                className="inline-flex h-full min-h-0 w-11 shrink-0 cursor-pointer items-center justify-center rounded-none border-y-0 border-e-0 border-s-2 border-border bg-brand-deep text-surface shadow-none transition-colors hover:bg-brand active:bg-brand-deep/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
+              >
+                <ByteIcon name="search" className="size-4" />
+              </button>
+            </form>
+            {mobileSearchFocused && searchQuery.trim().length >= 2 && (
+              <div className="absolute inset-x-3 top-full z-[60]">
+                <SearchSuggestions
+                  query={searchQuery}
+                  isFa={isFa}
+                  onSelect={() => setMobileSearchFocused(false)}
+                />
+              </div>
+            )}
+          </div>
 
           <nav
-            aria-label={isFa ? "دسترسی سریع دسته‌ها" : "Quick categories"}
-            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+            aria-label={t(ui, "menu_open")}
+            dir={isFa ? "rtl" : "ltr"}
+            className="no-scrollbar flex h-10 items-center gap-3 overflow-x-auto px-3 sm:px-6"
           >
             <button
               type="button"
               onClick={handleRandomRecipe}
               aria-label={isFa ? "پیشنهاد تصادفی دستور پخت" : "Random recipe"}
-              className="inline-flex !min-h-0 h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 border-border bg-mustard px-2.5 font-body text-xs font-bold text-ink-on-accent shadow-hard-xs whitespace-nowrap transition-colors hover:bg-amber"
+              className="group inline-flex !min-h-0 h-10 shrink-0 cursor-pointer items-center gap-1.5 !rounded-none !border-0 border-b-2 border-transparent !bg-transparent px-1 font-body text-xs font-bold text-ink !shadow-none whitespace-nowrap transition-colors hover:!bg-transparent hover:text-brand-deep"
             >
-              <Dices className="size-3.5 shrink-0" aria-hidden />
+              <Dices className="size-3.5 shrink-0 text-brand-deep" aria-hidden />
               <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
             </button>
-            {MOBILE_PILL_LINKS.map((pill) => {
-              const pillActive = pathname === pill.href || pathname.startsWith(`${pill.href}/`);
-              return (
-                <Link
-                  key={pill.href}
-                  href={pill.href}
-                  className={cn(
-                    "inline-flex h-7 shrink-0 items-center rounded-base border-2 px-2.5 font-body text-xs font-bold whitespace-nowrap transition-colors",
-                    pillActive
-                      ? "border-border bg-brand-deep text-surface"
-                      : "border-border bg-cream text-ink shadow-hard-xs hover:bg-mustard hover:text-ink-on-accent",
-                  )}
-                >
-                  {isFa ? pill.fa : pill.en}
-                </Link>
-              );
-            })}
+
+            {mobileCategoryLinks.map((item) => (
+              <Link
+                key={item.key}
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-10 shrink-0 items-center border-b-2 px-1 font-body text-xs font-bold whitespace-nowrap transition-colors",
+                  item.active
+                    ? "border-brand text-brand-deep"
+                    : "border-transparent text-ink hover:text-brand-deep",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+
+            <Link
+              href="/club"
+              aria-label={navLabel.club}
+              aria-current={clubActive ? "page" : undefined}
+              className={cn(
+                "pressable ms-1 inline-flex h-7 shrink-0 items-center rounded-base border-2 border-border px-2.5 font-body text-xs font-bold whitespace-nowrap transition-colors",
+                clubActive
+                  ? "bg-brand-deep text-surface"
+                  : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
+              )}
+            >
+              {navLabel.club}
+            </Link>
           </nav>
         </div>
       </header>
