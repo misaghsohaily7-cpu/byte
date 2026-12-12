@@ -14,6 +14,7 @@
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { SkipToContent } from "@/components/layout/skip-to-content";
+import { SitePreloader } from "@/components/system/site-preloader";
 import { KeyShortcuts } from "@/components/system/key-shortcuts";
 import { TabTitleSync } from "@/components/system/tab-title";
 import { Header } from "@/components/layout/header";
@@ -75,6 +76,7 @@ export function PublicShell({
         className="public-shell flex min-h-screen max-w-full flex-col overflow-x-clip bg-cream text-ink transition-colors duration-300"
       >
         <SkipToContent />
+        <SitePreloader />
         <KeyShortcuts />
         {/* live tab-title language switch - document.title only,
             server metadata (FA) stays untouched for crawlers */}

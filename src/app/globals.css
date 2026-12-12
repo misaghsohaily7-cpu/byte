@@ -3008,3 +3008,40 @@ select:disabled {
 .px-anim-chill-bob-b { animation: px-chill-bob-b 2.8s ease-in-out infinite; }
 .px-anim-sparkle-1 { animation: px-sparkle 2s ease-in-out infinite; }
 .px-anim-sparkle-2 { animation: px-sparkle 2s ease-in-out 1s infinite; }
+
+@keyframes byte-crumb-spin {
+  0% { transform: rotate(0deg) translateY(0px) scale(1); }
+  50% { transform: rotate(180deg) translateY(-6px) scale(1.04); }
+  100% { transform: rotate(360deg) translateY(0px) scale(1); }
+}
+
+@keyframes byte-orbit-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(-360deg); }
+}
+
+@keyframes byte-loader-sweep {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(65%); }
+  100% { transform: translateX(220%); }
+}
+
+.byte-crumb-spin-el {
+  animation: byte-crumb-spin 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.byte-orbit-spin-el {
+  animation: byte-orbit-spin 6s linear infinite;
+}
+
+.byte-loader-sweep-el {
+  animation: byte-loader-sweep 1.45s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .byte-crumb-spin-el,
+  .byte-orbit-spin-el,
+  .byte-loader-sweep-el {
+    animation: none;
+  }
+}

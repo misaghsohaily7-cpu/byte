@@ -10,171 +10,91 @@ export interface SegmentLoadingViewProps {
   className?: string;
 }
 
-const MOTION_SAFE = "motion-reduce:animate-none";
+const VARIANT_COPY: Record<
+  SegmentLoadingVariant,
+  { badge: string; titleFa: string; subFa: string; wrapperClass: string }
+> = {
+  site: {
+    badge: "BYTE · LOADING",
+    titleFa: "در حال آماده‌سازی صفحه…",
+    subFa: "دستورها و تصاویر بایت تا لحظه‌ای دیگر آماده می‌شوند",
+    wrapperClass: "flex min-h-[60vh] w-full flex-1 items-center justify-center bg-cream px-4 py-12 sm:px-6",
+  },
+  cook: {
+    badge: "BYTE · COOK MODE",
+    titleFa: "در حال آماده‌سازی حالت اجرا…",
+    subFa: "مراحل پخت، تایمرها و مقیاس مواد در حال بارگذاری است",
+    wrapperClass: "flex min-h-screen w-full items-center justify-center bg-cream px-4 py-10 sm:px-6",
+  },
+  panel: {
+    badge: "BYTE · WORKSPACE",
+    titleFa: "در حال بارگذاری پنل…",
+    subFa: "اطلاعات و ابزارهای مدیریت تا لحظه‌ای دیگر نمایش داده می‌شوند",
+    wrapperClass: "flex min-h-[60vh] w-full items-center justify-center px-4 py-10 md:px-6",
+  },
+};
 
 /**
- * Lightweight Server Component loading skeleton for Next.js App Router
- * `loading.tsx` files across public, guided cook, and staff/partner panels.
- *
- * Language-neutral, RTL-safe (logical properties only), zero-JS overhead,
- * reserved heights to prevent layout shift, and obeys `prefers-reduced-motion`.
+ * Branded Server Component loading screen for Next.js App Router `loading.tsx`
+ * files across public, guided cook, and staff/partner panels.
+ * Replaces multi-box gray skeletons with a clean spinning-Crumb status card.
  */
 export function SegmentLoadingView({
   variant = "site",
   fullScreen = false,
   className,
 }: SegmentLoadingViewProps) {
-  if (variant === "cook") {
-    return (
-      <div
-        data-slot="segment-loading-view"
-        data-variant="cook"
-        role="status"
-        aria-busy="true"
-        aria-live="polite"
-        className={cn("min-h-screen w-full bg-cream px-4 py-6 sm:px-6", className)}
-      >
-        <span className="sr-only">در حال بارگذاری حالت اجرا… / Loading cook mode…</span>
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-          {/* Top toolbar placeholder */}
-          <div className="flex items-center justify-between gap-3 border-b-2 border-border pb-4">
-            <Skeleton className={cn("h-10 w-28 bg-surface", MOTION_SAFE)} />
-            <div className="flex items-center gap-2">
-              <Skeleton className={cn("h-10 w-20 bg-surface", MOTION_SAFE)} />
-              <Skeleton className={cn("size-10 bg-surface", MOTION_SAFE)} />
-            </div>
-          </div>
-
-          {/* Step progress strip */}
-          <div className="grid grid-cols-4 gap-2">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <Skeleton key={idx} className={cn("h-2.5 w-full bg-surface-dim", MOTION_SAFE)} />
-            ))}
-          </div>
-
-          {/* Main guided step card */}
-          <div className="rounded-base border-2 border-border bg-secondary-background p-6 shadow-shadow sm:p-8">
-            <Skeleton className={cn("h-4 w-24 bg-surface-dim", MOTION_SAFE)} />
-            <Skeleton className={cn("mt-4 h-8 w-3/4 bg-surface-dim", MOTION_SAFE)} />
-            <div className="mt-5 space-y-3">
-              <Skeleton className={cn("h-4 w-full bg-surface-dim", MOTION_SAFE)} />
-              <Skeleton className={cn("h-4 w-11/12 bg-surface-dim", MOTION_SAFE)} />
-              <Skeleton className={cn("h-4 w-4/5 bg-surface-dim", MOTION_SAFE)} />
-            </div>
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {Array.from({ length: 3 }).map((_, idx) => (
-                <Skeleton key={idx} className={cn("h-14 w-full bg-surface-dim", MOTION_SAFE)} />
-              ))}
-            </div>
-          </div>
-
-          {/* Bottom step controls */}
-          <div className="flex items-center justify-between gap-3">
-            <Skeleton className={cn("h-11 w-28 bg-surface", MOTION_SAFE)} />
-            <Skeleton className={cn("h-11 w-36 bg-surface", MOTION_SAFE)} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (variant === "panel") {
-    return (
-      <div
-        data-slot="segment-loading-view"
-        data-variant="panel"
-        data-theme="light"
-        role="status"
-        aria-busy="true"
-        aria-live="polite"
-        className={cn(
-          "w-full",
-          fullScreen ? "min-h-screen bg-cream px-4 py-8 md:px-6" : "min-h-[60vh] p-4 md:p-6",
-          className,
-        )}
-      >
-        <span className="sr-only">در حال بارگذاری پنل… / Loading panel…</span>
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-          {/* Header row */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-border pb-4">
-            <div className="space-y-2">
-              <Skeleton className={cn("h-3.5 w-28 bg-surface-dim", MOTION_SAFE)} />
-              <Skeleton className={cn("h-7 w-56 bg-surface-dim", MOTION_SAFE)} />
-            </div>
-            <div className="flex items-center gap-2">
-              <Skeleton className={cn("h-10 w-28 bg-surface", MOTION_SAFE)} />
-              <Skeleton className={cn("h-10 w-28 bg-surface", MOTION_SAFE)} />
-            </div>
-          </div>
-
-          {/* Metric cards strip */}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
-              >
-                <Skeleton className={cn("h-3.5 w-20 bg-surface-dim", MOTION_SAFE)} />
-                <Skeleton className={cn("mt-3 h-7 w-24 bg-surface-dim", MOTION_SAFE)} />
-              </div>
-            ))}
-          </div>
-
-          {/* Table / list frame */}
-          <div className="rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <Skeleton className={cn("h-5 w-40 bg-surface-dim", MOTION_SAFE)} />
-              <Skeleton className={cn("h-9 w-44 bg-surface-dim", MOTION_SAFE)} />
-            </div>
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between gap-4 border-t border-border/30 pt-3"
-                >
-                  <Skeleton className={cn("h-4 w-2/5 bg-surface-dim", MOTION_SAFE)} />
-                  <Skeleton className={cn("h-4 w-1/5 bg-surface-dim", MOTION_SAFE)} />
-                  <Skeleton className={cn("h-7 w-20 bg-surface-dim", MOTION_SAFE)} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const copy = VARIANT_COPY[variant];
+  const isPanel = variant === "panel";
 
   return (
     <div
       data-slot="segment-loading-view"
-      data-variant="site"
+      data-variant={variant}
+      data-theme={isPanel ? "light" : undefined}
       role="status"
       aria-busy="true"
       aria-live="polite"
-      className={cn("min-h-[60vh] w-full flex-1 bg-cream px-4 py-8 sm:px-6 sm:py-10", className)}
+      className={cn(
+        copy.wrapperClass,
+        isPanel && fullScreen && "min-h-screen bg-cream",
+        className,
+      )}
     >
-      <span className="sr-only">در حال بارگذاری صفحه… / Loading page…</span>
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
-        {/* Page header block */}
-        <div className="space-y-3 border-b-2 border-border pb-6">
-          <Skeleton className={cn("h-3.5 w-32 bg-surface-dim", MOTION_SAFE)} />
-          <Skeleton className={cn("h-9 w-2/3 max-w-md bg-surface-dim", MOTION_SAFE)} />
-          <Skeleton className={cn("h-4 w-full max-w-xl bg-surface-dim", MOTION_SAFE)} />
+      <div className="w-full max-w-md rounded-base border-2 border-border border-s-4 border-s-brand bg-surface p-7 text-center shadow-hard-lg sm:p-9">
+        <div className="relative mx-auto flex size-24 items-center justify-center rounded-full border-2 border-border bg-cream shadow-hard-sm">
+          <span
+            aria-hidden
+            className="byte-orbit-spin-el pointer-events-none absolute -inset-1.5 rounded-full border-2 border-dashed border-mustard motion-reduce:animate-none"
+          />
+          <img
+            src="/img/crumb-mascot-og.png"
+            alt=""
+            width={64}
+            height={64}
+            className="byte-crumb-spin-el size-16 object-contain motion-reduce:animate-none"
+          />
         </div>
 
-        {/* Content cards grid */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="flex flex-col gap-3 rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow"
-            >
-              <Skeleton className={cn("aspect-[16/10] w-full bg-surface-dim", MOTION_SAFE)} />
-              <Skeleton className={cn("h-3.5 w-24 bg-surface-dim", MOTION_SAFE)} />
-              <Skeleton className={cn("h-6 w-4/5 bg-surface-dim", MOTION_SAFE)} />
-              <Skeleton className={cn("h-4 w-full bg-surface-dim", MOTION_SAFE)} />
-            </div>
-          ))}
+        <span
+          dir="ltr"
+          className="mt-5 inline-flex min-h-6 items-center rounded-base border-2 border-border bg-mustard px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-on-accent"
+        >
+          {copy.badge}
+        </span>
+
+        <h2 className="mt-3 font-display text-lg font-extrabold text-ink sm:text-xl">
+          {copy.titleFa}
+        </h2>
+
+        <p className="mx-auto mt-1.5 max-w-[38ch] font-body text-xs leading-6 text-ink-soft sm:text-sm">
+          {copy.subFa}
+        </p>
+
+        <div className="mx-auto mt-5 w-48 space-y-2">
+          <div className="h-2 w-full overflow-hidden rounded-full border border-border bg-surface-dim">
+            <Skeleton className="byte-loader-sweep-el h-full w-2/5 rounded-full bg-brand motion-reduce:animate-none" />
+          </div>
         </div>
       </div>
     </div>

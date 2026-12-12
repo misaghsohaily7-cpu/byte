@@ -11,7 +11,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Clock3, Coffee, CookingPot, ExternalLink, Eye, GlassWater, Heart, ListVideo, Wheat, Wrench, Youtube } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Clock3, Coffee, CookingPot, ExternalLink, Eye, GlassWater, Heart, ListVideo, Wheat, Wrench, Youtube } from "lucide-react";
 import { safeExternalUrl } from "@/lib/safe-external-url";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { logContentRead } from "@/lib/kitchen-activity";
@@ -28,7 +28,6 @@ import { resolveFoodImage } from "@/lib/fallback-food-image";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
@@ -185,7 +184,8 @@ export function RecipeFamilyScreen({
 
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_5%,var(--color-cream))]">
-        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-10 md:py-11">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-11">
+          <div className="grid items-start gap-8 md:grid-cols-2 md:gap-10">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={cn("gap-1.5", color.chip)}>
@@ -340,6 +340,28 @@ export function RecipeFamilyScreen({
               />
             )}
           </div>
+          </div>
+
+          {!recipe.content_locked && storyParagraphs.length > 0 && (
+            <article
+              aria-label={t(ui, "story_title")}
+              className="mt-8 rounded-base border-2 border-border border-s-4 border-s-brand bg-surface p-5 shadow-hard sm:p-7"
+            >
+              <div className="flex items-center gap-2 border-b border-line pb-3">
+                <BookOpen className="size-4 shrink-0 text-brand-deep" aria-hidden />
+                <h2 className="font-display text-lg font-extrabold text-ink sm:text-xl">
+                  {t(ui, "story_title")}
+                </h2>
+              </div>
+              <div dir={isFa ? "rtl" : "ltr"} className="mt-4 max-w-[78ch] space-y-3">
+                {storyParagraphs.map((paragraph, i) => (
+                  <p key={i} className={cn("body-fa leading-8 text-ink-soft", i === 0 && "body-fa-lg font-medium text-ink")}>
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </article>
+          )}
         </div>
       </section>
 
@@ -375,6 +397,17 @@ export function RecipeFamilyScreen({
                 (s) => (s.duration_seconds ?? 0) > 0 || (s.timer_min ?? 0) > 0,
               ).length;
               const hasVideo = Boolean(safeExternalUrl(variation.video_url));
+              const variationProStory =
+                isFa
+                  ? variation.pro_notes?.fa?.trim() || variation.pro_notes?.en?.trim()
+                  : variation.pro_notes?.en?.trim() || variation.pro_notes?.fa?.trim();
+              const variationLeadStory =
+                variationProStory ||
+                storyParagraphs[index] ||
+                storyParagraphs[0] ||
+                (isFa
+                  ? `روایت «${variation.name_fa}» برگرفته از ${variation.source || "بایت"} با تمرکز بر دقت فرمول و بافت استاندارد.`
+                  : `${variation.name_en}, curated from ${variation.source || "BYTE"} for reliable texture and repeatable results.`);
               return (
                 <article
                   key={variation.slug}
@@ -396,6 +429,16 @@ export function RecipeFamilyScreen({
                   <h3 className="mt-3 font-display text-xl font-bold leading-snug">
                     {isFa ? variation.name_fa : variation.name_en}
                   </h3>
+                  {!variation.content_locked && variationLeadStory && (
+                    <div className="mt-3 rounded-base border border-line border-s-2 border-s-[var(--vertical-primary)] bg-cream/70 px-3 py-2.5">
+                      <p className="font-body text-[11px] font-bold text-brand-deep">
+                        {isFa ? "قصهٔ این روایت" : "Variation story"}
+                      </p>
+                      <p className="body-fa mt-1 line-clamp-3 text-xs leading-6 text-ink-soft">
+                        {variationLeadStory}
+                      </p>
+                    </div>
+                  )}
 
                   {/* formula card — mono because numbers must be precise.
                       UQM: mode-aware — bakers keeps the % summary, standard
@@ -517,31 +560,6 @@ export function RecipeFamilyScreen({
             })}
           </div>
       </PageSection>
-
-      {/* The concise description remains in the hero; the long editorial story
-          is optional and visually secondary to the variation cards. */}
-      {!recipe.content_locked && storyParagraphs.length > 0 && (
-        <section aria-label={t(ui, "story_title")} className="border-b-2 border-border bg-surface">
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 md:py-8">
-            <Accordion type="single" collapsible variant="surface">
-              <AccordionItem value="story">
-                <AccordionTrigger className="bg-cream font-display text-lg font-bold hover:bg-surface-dim sm:text-xl">
-                  <span>{t(ui, "story_title")}</span>
-                </AccordionTrigger>
-                <AccordionContent className="bg-cream p-0">
-                  <div dir={isFa ? "rtl" : "ltr"} className="max-w-[75ch] space-y-4 border-t-2 border-line px-4 py-4 sm:px-5">
-                    {storyParagraphs.map((paragraph, i) => (
-                      <p key={i} className={cn("body-fa text-ink-soft", i === 0 && "body-fa-lg text-ink")}>
-                        {paragraph}
-                      </p>
-                    ))}
-                  </div>
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-          </div>
-        </section>
-      )}
 
       {/* Supporting family material follows the variations so the page gets
           to its actionable choices first. */}

@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Calculator, CheckCheck, ChevronDown, ClipboardList, Coffee, CookingPot, Copy, GlassWater, Heart, ListVideo, Printer, RotateCcw, Share2, Wheat, Youtube } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Calculator, CheckCheck, ChevronDown, ClipboardList, Coffee, CookingPot, Copy, GlassWater, Heart, ListVideo, Printer, RotateCcw, Share2, Wheat, Youtube } from "lucide-react";
 import { formatShoppingListText } from "@/lib/recipe-shopping-list";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 import { safeExternalUrl } from "@/lib/safe-external-url";
@@ -349,7 +349,6 @@ export function VariationScreen({
     .filter(Boolean) ?? [];
   const heroDescription = (isFa ? recipe.description_fa : recipe.description_en)?.trim() ?? "";
   const heroStoryBody = heroStoryParagraphs[0] ?? "";
-  const showSeparateDescription = Boolean(heroDescription && heroStoryBody && heroDescription !== heroStoryBody);
   const heroPrimaryStory = heroStoryBody || heroDescription;
 
   /* prev/next — wrap-around (retro game style); hidden for single-variation families */
@@ -515,7 +514,8 @@ export function VariationScreen({
 
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_5%,var(--color-cream))]">
-        <div className="mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-8 sm:px-6 md:grid-cols-2 md:gap-10 md:py-11">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-11">
+          <div className="grid items-start gap-8 md:grid-cols-2 md:gap-10">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={cn("gap-1.5", color.chip)}>
@@ -557,15 +557,12 @@ export function VariationScreen({
             </div>
 
             {heroPrimaryStory && (
-              <div className="mt-4 max-w-[58ch] space-y-2 border-s-2 border-[var(--vertical-primary)]/45 ps-3.5">
-                {showSeparateDescription && (
+              <div className="mt-4 max-w-[58ch] border-s-2 border-[var(--vertical-primary)]/45 ps-3.5">
+                {heroDescription && (
                   <p className="body-fa text-sm font-medium leading-7 text-ink/90">
                     {heroDescription}
                   </p>
                 )}
-                <p className="body-fa text-sm leading-7 text-ink-soft">
-                  {heroPrimaryStory}
-                </p>
               </div>
             )}
 
@@ -682,6 +679,39 @@ export function VariationScreen({
               />
             )}
           </div>
+          </div>
+
+          {heroPrimaryStory && (
+            <article
+              aria-label={isFa ? "قصهٔ این روایت" : "Variation story"}
+              className="mt-8 rounded-base border-2 border-border border-s-4 border-s-brand bg-surface p-5 shadow-hard sm:p-7"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="size-4 shrink-0 text-brand-deep" aria-hidden />
+                  <h2 className="font-display text-lg font-extrabold text-ink sm:text-xl">
+                    {isFa ? "قصهٔ این روایت" : "Story of this variation"}
+                  </h2>
+                </div>
+                {variation.source && (
+                  <span dir="ltr" className="font-mono text-[11px] font-semibold text-ink-soft">
+                    {variation.source}
+                  </span>
+                )}
+              </div>
+              <div dir={isFa ? "rtl" : "ltr"} className="mt-4 max-w-[78ch] space-y-3">
+                {heroStoryParagraphs.length > 0 ? (
+                  heroStoryParagraphs.map((paragraph, i) => (
+                    <p key={i} className={cn("body-fa leading-8 text-ink-soft", i === 0 && "font-medium text-ink")}>
+                      {paragraph}
+                    </p>
+                  ))
+                ) : (
+                  <p className="body-fa leading-8 text-ink-soft">{heroPrimaryStory}</p>
+                )}
+              </div>
+            </article>
+          )}
         </div>
       </section>
 

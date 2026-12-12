@@ -1001,7 +1001,7 @@ export function Header() {
           <nav
             aria-label={t(ui, "menu_open")}
             dir={isFa ? "rtl" : "ltr"}
-            className="no-scrollbar flex h-10 items-center gap-3 overflow-x-auto px-3 sm:px-6"
+            className="no-scrollbar flex h-10 w-full min-w-0 max-w-full items-center gap-3 overflow-x-auto px-3 sm:px-6"
           >
             <button
               type="button"

@@ -377,8 +377,8 @@ export const MobileDrawer = memo(function MobileDrawer({
         className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 rounded-base border-2 border-ink bg-cream p-0 text-ink shadow-hard-lg"
       >
         {/* brand + account summary */}
-        <SheetHeader className="border-b-2 border-border bg-surface p-4 pe-16 text-start">
-          <SheetTitle className="flex items-center gap-2 text-ink">
+        <SheetHeader className="border-b-2 border-border bg-surface p-4 text-start">
+          <SheetTitle className="flex items-center gap-2 pe-12 text-ink">
             <Link
               href="/"
               onClick={onClose}

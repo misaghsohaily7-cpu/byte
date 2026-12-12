@@ -308,13 +308,10 @@ export function HomeScreen({
           </div>
         </div>
 
-        <div className="pointer-events-none relative z-20 mt-auto space-y-2.5 p-4 sm:space-y-3 sm:p-6">
-          <p className="font-body text-[11px] font-bold text-mustard lg:hidden">
-            {heroKicker}
-          </p>
+        <div className="pointer-events-none relative z-20 mt-auto min-w-0 max-w-full space-y-2.5 p-4 sm:space-y-3 sm:p-6">
           <h2
             dir="auto"
-            className="max-w-[26ch] font-display text-2xl font-bold leading-tight text-cream transition-colors group-hover/spotlight:text-mustard sm:text-3xl lg:text-4xl"
+            className="max-w-[26ch] break-words font-display text-2xl font-bold leading-tight text-cream transition-colors group-hover/spotlight:text-mustard sm:text-3xl lg:text-4xl"
           >
             {slide.title}
           </h2>
@@ -373,11 +370,97 @@ export function HomeScreen({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      {/* ---------------- hero visual mosaic (desktop bento + full above-the-fold mobile stage) ---------------- */}
-      <section className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl space-y-3.5 px-3 py-3 sm:space-y-5 sm:px-6 sm:py-6">
-          <div className="grid gap-3.5 sm:gap-4 lg:grid-cols-12">
+    <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
+      {/* ---------------- 1. Clear site introduction FIRST (above the fold on mobile & desktop) ---------------- */}
+      <section className="overflow-x-clip border-b border-line/70 bg-cream">
+        <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
+          <div
+            data-hero="copy"
+            className="relative grid min-w-0 max-w-full gap-4 overflow-hidden rounded-base border-2 border-border bg-surface p-4 ps-5 shadow-hard sm:gap-5 sm:p-6 sm:ps-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center"
+          >
+            <span aria-hidden className="absolute inset-y-0 start-0 w-2 border-e-2 border-border bg-brand" />
+            <div className="min-w-0">
+              <p
+                data-hero="kicker"
+                className={cn(
+                  "mb-1.5 font-bold text-brand-deep sm:mb-2",
+                  isFa ? "font-body text-xs" : "font-mono text-xs uppercase tracking-[0.22em]",
+                )}
+              >
+                {heroKicker}
+              </p>
+              <h1 data-hero="title" className="font-display text-2xl font-extrabold leading-[1.24] text-ink sm:text-3xl sm:leading-[1.18]">
+                {heroTitle}
+              </h1>
+              <p data-hero="sub" className="body-fa mt-2 max-w-[58ch] text-sm leading-6 text-ink-soft sm:text-base sm:leading-7">
+                {heroSub}
+              </p>
+            </div>
+
+            <div className="min-w-0 space-y-3">
+              <form onSubmit={onHeroSearch} role="search" className="flex min-w-0 items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+                  <Input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder={t(ui, "hero_search_ph")}
+                    aria-label={t(ui, "hero_search_ph")}
+                    className="h-11 min-w-0 border-2 border-border bg-surface-dim ps-10 pe-3 font-body text-sm text-ink shadow-hard-xs placeholder:text-ink-soft/75 focus-visible:bg-surface sm:h-12"
+                  />
+                </div>
+                <Button type="submit" variant="default" className="h-11 shrink-0 px-4 font-body text-xs font-bold sm:h-12 sm:px-5 sm:text-sm">
+                  {t(ui, "hero_search_btn")}
+                </Button>
+              </form>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {quickChips.map((chip) => (
+                    <Link
+                      key={chip}
+                      href={`/search?q=${encodeURIComponent(chip)}`}
+                      className="rounded-base border-2 border-border bg-cream px-2.5 py-1 font-body text-xs font-bold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                    >
+                      {chip}
+                    </Link>
+                  ))}
+                </div>
+
+                <div data-hero="ctas" className="flex flex-wrap items-center gap-2">
+                  <Button asChild size="sm">
+                    <Link href="/recipes" className="group/hero-cta font-body text-xs font-bold">
+                      {t(ui, "cta_recipes")}
+                      <Arrow className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover/hero-cta:translate-x-1 rtl:group-hover/hero-cta:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
+                    </Link>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={onRandom}
+                    aria-label={t(ui, "random_aria")}
+                    title={t(ui, "random_aria")}
+                    className="group font-body text-xs font-medium text-ink-soft hover:text-ink"
+                  >
+                    <Dices
+                      className="h-4 w-4 transition-transform duration-300 group-hover:rotate-180"
+                      aria-hidden
+                    />
+                    <span>{t(ui, "random")}</span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- 2. Featured recipe spotlight mosaic ---------------- */}
+      <section className="overflow-x-clip bg-cream">
+        <div className="mx-auto w-full max-w-6xl space-y-3.5 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+          <div className="grid min-w-0 max-w-full grid-cols-1 gap-3.5 sm:gap-4 lg:grid-cols-12">
             {primaryHeroSlide ? (
               safeHeroIdx === 0 || !mobileActiveSlide ? (
                 renderHeroStage(
@@ -396,94 +479,65 @@ export function HomeScreen({
                 </>
               )
             ) : (
-              <div data-hero="crumb" className="lg:col-span-7 flex flex-col items-center justify-center rounded-base border-2 border-border bg-surface p-6 shadow-hard">
+              <div data-hero="crumb" className="lg:col-span-7 flex min-w-0 flex-col items-center justify-center rounded-base border-2 border-border bg-surface p-6 shadow-hard">
                 <PixelCrumb size={140} />
                 <p className="mt-3 text-center font-pixel text-[9px] text-ink-soft">CRUMB SAYS HI</p>
               </div>
             )}
 
-            {/* Mobile/Tablet above-the-fold slide switcher + 1-tap world navigation */}
-            <div className="space-y-2.5 lg:hidden">
-              {heroSlides.length > 1 && (
-                <div
-                  role="tablist"
-                  aria-label={isFa ? "پیشنهادهای هیرو" : "Featured highlights"}
-                  className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                >
-                  {heroSlides.map((slide, idx) => {
-                    const selected = idx === safeHeroIdx;
-                    const sc = getVerticalColor(slide.verticalColor);
-                    return (
-                      <button
-                        key={slide.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        onClick={() => setActiveHeroIdx(idx)}
-                        {...sc.data}
-                        className={cn(
-                          "flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-base border-2 p-1.5 text-start transition-colors",
-                          selected
-                            ? "border-brand bg-surface text-ink shadow-hard-sm"
-                            : "border-border/70 bg-surface-dim text-ink-soft hover:border-border hover:bg-surface hover:text-ink",
-                        )}
-                      >
-                        <img
-                          src={slide.image}
-                          alt=""
-                          width={40}
-                          height={40}
-                          loading="lazy"
-                          className="size-10 shrink-0 rounded-base border border-border object-cover"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1 text-[10px] font-bold text-brand-deep">
-                            <span
-                              aria-hidden
-                              className="size-2 shrink-0 rounded-full bg-[var(--vertical-primary)]"
-                            />
-                            <span className="truncate">{slide.verticalLabel}</span>
-                          </span>
-                          <p className="line-clamp-1 font-display text-xs font-bold text-ink">
-                            {slide.title}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <nav
-                aria-label={t(ui, "worlds_title")}
-                className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5"
+            {/* Mobile/Tablet compact 4-pick switcher (strictly contained inside margins) */}
+            {heroSlides.length > 1 && (
+              <div
+                role="tablist"
+                aria-label={isFa ? "پیشنهادهای هیرو" : "Featured highlights"}
+                className="grid min-w-0 max-w-full grid-cols-2 gap-2 sm:grid-cols-4 lg:hidden"
               >
-                {verticals.map((v) => {
-                  const vc = getVerticalColor(v.color);
+                {heroSlides.map((slide, idx) => {
+                  const selected = idx === safeHeroIdx;
+                  const sc = getVerticalColor(slide.verticalColor);
                   return (
-                    <Link
-                      key={v.id}
-                      href={verticalPageHref(v.id)}
-                      {...vc.data}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-base border-2 border-border bg-[var(--vertical-primary)] px-3 font-body text-xs font-bold text-[var(--vertical-text)] shadow-hard-xs whitespace-nowrap transition-transform hover:-translate-y-0.5"
+                    <button
+                      key={slide.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveHeroIdx(idx)}
+                      {...sc.data}
+                      className={cn(
+                        "flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-base border-2 p-1.5 text-start transition-colors",
+                        selected
+                          ? "border-brand bg-surface text-ink shadow-hard-sm"
+                          : "border-border/70 bg-surface-dim text-ink-soft hover:border-border hover:bg-surface hover:text-ink",
+                      )}
                     >
-                      <span>{isFa ? v.name_fa : v.name_en}</span>
-                      <Arrow className="size-3.5 shrink-0" aria-hidden />
-                    </Link>
+                      <img
+                        src={slide.image}
+                        alt=""
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        className="size-10 shrink-0 rounded-base border border-border object-cover"
+                      />
+                      <div className="min-w-0 flex-1 overflow-hidden">
+                        <span className="flex items-center gap-1 text-[10px] font-bold text-brand-deep">
+                          <span
+                            aria-hidden
+                            className="size-2 shrink-0 rounded-full bg-[var(--vertical-primary)]"
+                          />
+                          <span className="truncate">{slide.verticalLabel}</span>
+                        </span>
+                        <p className="line-clamp-1 font-display text-xs font-bold text-ink">
+                          {slide.title}
+                        </p>
+                      </div>
+                    </button>
                   );
                 })}
-                <Link
-                  href="/recipes"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-base border-2 border-border bg-surface px-3 font-body text-xs font-bold text-ink shadow-hard-xs whitespace-nowrap hover:bg-mustard hover:text-ink-on-accent"
-                >
-                  <span>{isFa ? "همه دستورها" : "All recipes"}</span>
-                  <Arrow className="size-3.5 shrink-0" aria-hidden />
-                </Link>
-              </nav>
-            </div>
+              </div>
+            )}
 
             {hasSideVisuals && (
-              <div className="hidden gap-3 sm:gap-4 lg:col-span-5 lg:grid lg:grid-cols-2">
+              <div className="hidden min-w-0 gap-3 sm:gap-4 lg:col-span-5 lg:grid lg:grid-cols-2">
                 {sideShowcaseItems.map((item, idx) => {
                   const v = getVertical(item.verticalId);
                   const vc = getVerticalColor(v?.color ?? "mustard");
@@ -552,8 +606,8 @@ export function HomeScreen({
       </section>
 
       {/* ---------------- BYTE vertical portals ---------------- */}
-      <section data-reveal aria-label={t(ui, "worlds_title")} className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-9">
+      <section data-reveal aria-label={t(ui, "worlds_title")} className="bg-cream cv-auto">
+        <div className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3 sm:mb-5">
             <h2 className="flex items-center gap-2.5 font-display text-xl font-bold sm:text-3xl">
               <span aria-hidden className="inline-block h-6 w-1.5 shrink-0 rounded-full bg-brand" />
@@ -603,93 +657,6 @@ export function HomeScreen({
                 </Link>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------- search & welcome command strip ---------------- */}
-      <section className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 sm:py-6">
-          <div
-            data-hero="copy"
-            className="relative grid gap-4 overflow-hidden rounded-base border-2 border-border bg-surface p-4 ps-5 shadow-hard sm:gap-5 sm:p-6 sm:ps-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center"
-          >
-            <span aria-hidden className="absolute inset-y-0 start-0 w-2 border-e-2 border-border bg-brand" />
-            <div>
-              <p
-                data-hero="kicker"
-                className={cn(
-                  "mb-1.5 font-semibold text-brand-deep sm:mb-2",
-                  isFa ? "font-body text-xs" : "font-mono text-xs uppercase tracking-[0.22em]",
-                )}
-              >
-                {heroKicker}
-              </p>
-              <h1 data-hero="title" className="font-display text-2xl font-bold leading-[1.2] sm:text-3xl sm:leading-[1.16]">
-                {heroTitle}
-              </h1>
-              <p data-hero="sub" className="body-fa mt-2 max-w-[58ch] text-sm leading-6 text-ink-soft sm:text-base sm:leading-7">
-                {heroSub}
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {/* immediate recipe search */}
-              <form onSubmit={onHeroSearch} role="search" className="flex items-center gap-2">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-                  <Input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder={t(ui, "hero_search_ph")}
-                    aria-label={t(ui, "hero_search_ph")}
-                    className="h-12 border-2 border-border bg-surface-dim ps-10 pe-3 font-body text-sm text-ink shadow-hard-xs placeholder:text-ink-soft/75 focus-visible:bg-surface"
-                  />
-                </div>
-                <Button type="submit" variant="default" className="h-12 shrink-0 px-5 font-body text-sm font-bold">
-                  {t(ui, "hero_search_btn")}
-                </Button>
-              </form>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {quickChips.map((chip) => (
-                    <Link
-                      key={chip}
-                      href={`/search?q=${encodeURIComponent(chip)}`}
-                      className="rounded-base border-2 border-border bg-cream px-3 py-1 font-body text-xs font-bold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent"
-                    >
-                      {chip}
-                    </Link>
-                  ))}
-                </div>
-
-                <div data-hero="ctas" className="flex flex-wrap items-center gap-2">
-                  <Button asChild size="sm">
-                    <Link href="/recipes" className="group/hero-cta font-body text-xs font-bold">
-                      {t(ui, "cta_recipes")}
-                      <Arrow className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover/hero-cta:translate-x-1 rtl:group-hover/hero-cta:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
-                    </Link>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={onRandom}
-                    aria-label={t(ui, "random_aria")}
-                    title={t(ui, "random_aria")}
-                    className="group font-body text-xs font-medium text-ink-soft hover:text-ink"
-                  >
-                    <Dices
-                      className="h-4 w-4 transition-transform duration-300 group-hover:rotate-180"
-                      aria-hidden
-                    />
-                    <span>{t(ui, "random")}</span>
-                  </Button>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>
