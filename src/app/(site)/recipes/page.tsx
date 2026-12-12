@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UI } from "@/data";
 import { ContentProvider } from "@/data/client";
-import { buildSiteCatalogSnapshot } from "@/lib/site-content";
+import { buildPublicSiteShellSnapshot, buildSiteCatalogSnapshot } from "@/lib/site-content";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { listPublicPlaylists } from "@/lib/repositories/playlists";
 import { RecipesScreen } from "@/screens/recipes-screen";
@@ -46,7 +46,7 @@ export async function generateMetadata({
   let description = ui.sub_fa ?? ui.sub_en ?? "";
   let title = ui.title_fa;
   if (verticalParam) {
-    const snapshot = await buildSiteCatalogSnapshot();
+    const snapshot = await buildPublicSiteShellSnapshot();
     const v = snapshot.verticals.find((item) => item.id === verticalParam);
     if (v) {
       title = `${ui.title_fa} · ${v.name_fa}`;
@@ -96,7 +96,7 @@ export default async function RecipesPage({
     ? snapshot.verticals.find((item) => item.id === verticalParam)
     : undefined;
   const listLd = buildItemListJsonLd(
-    all.map((recipe) => ({
+    all.slice(0, 60).map((recipe) => ({
       name: recipe.title_fa,
       url: `/recipes/${recipe.slug}`,
       image: recipe.image,

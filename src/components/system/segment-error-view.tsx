@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useOptionalLanguage } from "@/context/language-context";
@@ -90,19 +92,21 @@ export function SegmentErrorView({
       <Card
         role="alert"
         aria-live="assertive"
-        className="w-full max-w-2xl gap-0 border-e-4 border-e-brand-deep p-6 sm:p-8"
+        className="w-full max-w-2xl gap-0 border-2 border-border border-s-4 border-s-brand bg-surface p-6 shadow-hard-lg sm:p-8"
       >
-        <p
-          dir="ltr"
-          className={cn(
-            "font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep",
-            isFa ? "text-right" : "text-left",
-          )}
-        >
-          BYTE · {isFa ? badgeFa : badgeEn}
-        </p>
+        {variant === "site" && (
+          <div className="mb-4 flex justify-start">
+            <PixelCrumb size={84} variant="asleep" />
+          </div>
+        )}
 
-        <h1 className="mt-3 font-display text-2xl font-bold text-foreground">
+        <div>
+          <Badge variant="mustard" size="sm" dir="ltr">
+            BYTE · {isFa ? badgeFa : badgeEn}
+          </Badge>
+        </div>
+
+        <h1 className="mt-4 font-display text-2xl font-extrabold text-foreground">
           {isFa ? titleFa : titleEn}
         </h1>
 

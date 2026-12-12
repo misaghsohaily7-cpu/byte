@@ -141,11 +141,13 @@ export function validateEnv(source: Record<string, string | undefined> = process
   }
 
   // Analytics salt is runtime-only: it is read by the tracking API, not by static pages.
-  // Keep production runtime fail-fast while allowing a release build before the
-  // final host injects its runtime secrets.
+  // Never crash SSR module initialization on startup if missing; analytics tracking
+  // already skips anonymous IP hashing safely when ANALYTICS_SALT is unset.
   const isNextProductionBuild = source.NEXT_PHASE === "phase-production-build";
   if (parsed.data.NODE_ENV === "production" && !parsed.data.ANALYTICS_SALT && !isNextProductionBuild) {
-    throw new Error("ANALYTICS_SALT is required in production");
+    console.warn(
+      "[env] ANALYTICS_SALT is not set in production; anonymous analytics IP hashing will be disabled until ANALYTICS_SALT is configured.",
+    );
   }
 
   return parsed.data;

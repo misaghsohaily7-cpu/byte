@@ -166,20 +166,40 @@ describe("env validation", () => {
     }
   });
 
-  it("requires ANALYTICS_SALT in production runtime but allows production build phase", () => {
-    expect(() =>
-      validateEnv({
-        ...BASE_ENV,
-        NODE_ENV: "production",
-      }),
-    ).toThrow("ANALYTICS_SALT is required in production");
+  it("warns instead of crashing when ANALYTICS_SALT is missing in production, while rejecting short salts", () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(
+        validateEnv({
+          ...BASE_ENV,
+          NODE_ENV: "production",
+        }).NODE_ENV,
+      ).toBe("production");
+      expect(warnSpy).toHaveBeenCalledWith(
+        expect.stringContaining("ANALYTICS_SALT is not set in production"),
+      );
 
-    expect(
-      validateEnv({
-        ...BASE_ENV,
-        NODE_ENV: "production",
-        NEXT_PHASE: "phase-production-build",
-      }).NODE_ENV,
-    ).toBe("production");
+      warnSpy.mockClear();
+      expect(
+        validateEnv({
+          ...BASE_ENV,
+          NODE_ENV: "production",
+          NEXT_PHASE: "phase-production-build",
+        }).NODE_ENV,
+      ).toBe("production");
+      expect(warnSpy).not.toHaveBeenCalled();
+
+      expect(() =>
+        validateEnv({
+          ...BASE_ENV,
+          NODE_ENV: "production",
+          ANALYTICS_SALT: "too-short",
+        }),
+      ).toThrow("Invalid environment variables");
+    } finally {
+      warnSpy.mockRestore();
+      errSpy.mockRestore();
+    }
   });
 });

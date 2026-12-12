@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { db } from "@/lib/db";
-import { buildSiteCatalogSnapshot } from "@/lib/site-content";
+import { buildPublicSiteShellSnapshot } from "@/lib/site-content";
 import { parseVideoEmbed } from "@/lib/video-embeds";
 import { VideosScreen } from "@/screens/videos-screen";
 import {
@@ -59,7 +59,7 @@ function firstVideoFromRawBlocks(raw: unknown): string | null {
 
 export default async function VideosPage() {
   const [snapshot, articleVideoRows, recipeVideoRows] = await Promise.all([
-    buildSiteCatalogSnapshot(),
+    buildPublicSiteShellSnapshot(),
     db.article.findMany({
       where: {
         published: true,
@@ -71,8 +71,15 @@ export default async function VideosPage() {
       where: {
         published: true,
         approvalStatus: "approved",
-        OR: [{ partnerId: null }, { partner: { status: "approved" } }],
-        variations: { some: { published: true } },
+        AND: [
+          { OR: [{ partnerId: null }, { partner: { status: "approved" } }] },
+          {
+            OR: [
+              { videoUrl: { not: null } },
+              { variations: { some: { published: true, videoUrl: { not: null } } } },
+            ],
+          },
+        ],
       },
       select: {
         slug: true,

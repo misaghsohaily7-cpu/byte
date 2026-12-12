@@ -21,10 +21,16 @@ export default async function SiteLayout({
 }>) {
   const [content, ads, siteConfig, assistantConfig, footerSponsors] = await Promise.all([
     buildPublicSiteShellSnapshot(),
-    listActiveAdsForSlots(["top_leaderboard"]),
+    listActiveAdsForSlots(["top_leaderboard"]).catch((error) => {
+      console.error("[site-layout] listActiveAdsForSlots failed, continuing without top ad:", error);
+      return { top_leaderboard: [] };
+    }),
     getSiteConfig(),
     getPublicAssistantConfig(),
-    listActiveSponsors("footer_bar"),
+    listActiveSponsors("footer_bar").catch((error) => {
+      console.error("[site-layout] listActiveSponsors failed, continuing without footer sponsors:", error);
+      return [];
+    }),
   ]);
   return (
     <ContentProvider content={content}>
