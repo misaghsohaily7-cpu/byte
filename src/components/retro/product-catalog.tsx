@@ -113,7 +113,7 @@ export function ProductCatalog() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 2xl:max-w-[1280px]">
-      <Surface variant="muted" className="space-y-3 p-3.5 shadow-shadow sm:p-4">
+      <Surface variant="raised-sm" className="space-y-3 bg-surface p-3.5 sm:p-4">
         {/* Row 1 — active-world pills */}
         <div
           role="radiogroup"

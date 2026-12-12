@@ -132,6 +132,7 @@ export function getReadingMinutes(article: Article, lang: Lang): number {
   const body = lang === "fa" ? article.body_fa : article.body_en;
   const text = body.flatMap((block) => {
     if (block.type === "paragraph") return [block.text];
+    if (block.type === "video") return [lang === "fa" ? block.caption_fa ?? "" : block.caption_en ?? ""];
     return [lang === "fa" ? block.alt_fa ?? "" : block.alt_en ?? ""];
   }).join(" ");
   const words = text.split(/\s+/).filter(Boolean).length;
@@ -203,5 +204,6 @@ export interface SearchHit {
   metaFa?: string | null;
   metaEn?: string | null;
   toolIcon?: string | null;
+  tags?: string[];
   score?: number;
 }

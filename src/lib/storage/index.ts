@@ -20,11 +20,20 @@ export type StoredObject = {
   url: string;
 };
 
+export type PresignedPutResult = {
+  key: string;
+  uploadUrl: string;
+  publicUrl: string;
+  headers: Record<string, string>;
+  expiresIn: number;
+};
+
 export interface StorageProvider {
   readonly driver: "local" | "s3";
   put(key: string, data: Buffer, mime: string): Promise<StoredObject>;
   delete(key: string): Promise<void>;
   exists(key: string): Promise<boolean>;
+  presignPut?(key: string, mime: string, expiresInSeconds?: number): PresignedPutResult;
 }
 
 const UPLOAD_ROOT = path.join(process.cwd(), "public", "uploads");
@@ -35,10 +44,13 @@ function safeKey(originalName: string, mime?: string): string {
     "image/jpeg": candidate === ".jpeg" ? ".jpeg" : ".jpg",
     "image/png": ".png",
     "image/webp": ".webp",
+    "video/mp4": ".mp4",
+    "video/webm": ".webm",
+    "video/quicktime": ".mov",
   };
   const ext = mime && mimeExtension[mime]
     ? mimeExtension[mime]
-    : [".jpg", ".jpeg", ".png", ".webp"].includes(candidate) ? candidate : ".bin";
+    : [".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm", ".mov"].includes(candidate) ? candidate : ".bin";
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const rand = crypto.randomBytes(8).toString("hex");
   return `${stamp}-${rand}${ext}`;

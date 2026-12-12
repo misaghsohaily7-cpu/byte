@@ -189,8 +189,8 @@
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --color-breadcrumb-bg: #18181b;
-  --color-breadcrumb-text: #ffffff;
+  --color-breadcrumb-bg: #211a12;
+  --color-breadcrumb-text: #fffdf6;
   --color-breadcrumb-muted: #d4d4d8;
   /* CRUMB art (D1 six-color palette): ink · crust · bread · mustard ·
      leaf · brand. "bread" is the sprite interior — fixed bright, named
@@ -205,7 +205,7 @@
   --color-amber-dim: #92400e;
 
   /* corner geometry & Neobrutalist elevation offsets */
-  --radius-base: 6px;
+  --radius-base: 5px;
 
   /* fast, subtle motion — push-into-shadow tactile physics + UI keyframes */
   --dur-press: 120ms; /* the snap of a key going down */
@@ -292,12 +292,12 @@
   --font-vazir: "Estedad", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --font-pixel-face: "Press Start 2P", "Estedad", ui-monospace, monospace;
   --shadow-dir: -1;
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 2px) 2px 0 0 var(--color-frame);
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
-  --byte-shadow-hard: calc(var(--shadow-dir) * 4px) 4px 0 0 var(--color-frame);
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 6px) 6px 0 0 var(--color-frame);
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 8px) 8px 0 0 var(--color-frame);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 22%, transparent);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -424,8 +424,8 @@ html[dir="ltr"] {
 }
 
 :root {
-  /* Neobrutalist crisp base radius: 6px */
-  --radius: 6px;
+  /* Neobrutalist crisp base radius: 5px */
+  --radius: 5px;
 
   /* D1 TYPE ramp — 11 canonical steps (in :root so they SHIP as the
      documented scale; text utilities map onto these values). */
@@ -459,6 +459,9 @@ html[dir="ltr"] {
   --shell-page: 1280px;
   --shell-read: 880px;
   --shell-wide: 960px;
+
+  /* Height of the always-sticky Header across breakpoints */
+  --site-header-h: 142px;
 
   /* shadcn & neobrutalism vars → BYTE warm palette */
   --background: var(--color-cream);
@@ -515,6 +518,24 @@ html[dir="ltr"] {
   --app-font-body: "Space Grotesk", "Estedad", ui-sans-serif, system-ui, sans-serif;
   --app-font-mono: "IBM Plex Mono", "Estedad", ui-monospace, SFMono-Regular, monospace;
   --app-font-pixel: "Press Start 2P", "Estedad", ui-monospace, monospace;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --site-header-h: 66px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --site-header-h: 111px;
+  }
+}
+
+@media (max-width: 1023px) {
+  html[data-mobile-header-hidden="true"] {
+    --site-header-h: 0px;
+  }
 }
 
 /* FA stack: unified Estedad across headings, body, controls, mono chips, breadcrumbs, and metadata */
@@ -1219,49 +1240,129 @@ html {
   }
 }
 
-/* Force-light scope — the ADMIN panel keeps its utilitarian cream/ink
-   style no matter what the public theme switch does (owner rule). The
-   shadcn bridge vars must be RE-DECLARED here: custom properties inherit
-   as computed values, so re-pointing --color-* alone in a nested scope
-   would not re-derive them. Keep in sync with :root above. */
-[data-theme="light"],
-body:has([data-admin-light]) [data-slot="dialog-content"],
-body:has([data-admin-light]) [data-slot="alert-dialog-content"],
-body:has([data-admin-light]) [data-slot="sheet-content"],
-body:has([data-admin-light]) [data-slot="select-content"],
-body:has([data-admin-light]) [data-slot="dropdown-menu-content"],
-body:has([data-admin-light]) [data-slot="popover-content"] {
-  --color-cream: #f8f4ec;
-  --color-surface: #ffffff;
-  --color-surface-dim: #eee7d8;
-  --color-ink: #211a12;
-  --color-frame: #3b3026;
-  --color-ink-soft: #5e5347;
-  --color-line: #dfd5c2;
-  --color-brand: #d94a34;
-  --color-brand-deep: #b83724;
-  --color-mustard: #eab032;
-  --color-leaf: #257a4c;
-  --color-leaf-deep: #1b5c39;
-  --color-crust: #7c4d2e;
-  --color-olive: #666832;
+/* Public Light Theme: pure white (#ffffff) page canvas, warm cream (#faf5eb) cards & components,
+   vivid appetizing food colors, and refined Neobrutalist hard shadows. */
+[data-theme="light"] {
+  --color-cream: #ffffff;
+  --color-surface: #faf5eb;
+  --color-surface-dim: #f1e9d8;
+  --color-ink: #1e1812;
+  --color-frame: #2b221a;
+  --color-ink-on-accent: #18181b;
+  --color-ink-soft: #554b40;
+  --color-line: #dfd4c0;
+  --color-brand: #e74c1b;
+  --color-brand-deep: #c4360c;
+  --color-mustard: #f5b31a;
+  --color-leaf: #1b8a4b;
+  --color-leaf-deep: #146c3a;
+  --color-crust: #8c4518;
+  --color-olive: #687d1a;
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 2px) 2px 0 0 var(--color-frame);
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 var(--color-frame);
-  --byte-shadow-hard: calc(var(--shadow-dir) * 4px) 4px 0 0 var(--color-frame);
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 6px) 6px 0 0 var(--color-frame);
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 8px) 8px 0 0 var(--color-frame);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 22%, transparent);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
   --shadow-hard: var(--byte-shadow-hard);
   --shadow-hard-lg: var(--byte-shadow-hard-lg);
   --shadow-hard-xl: var(--byte-shadow-hard-xl);
-  --switch-track-off: #f8f4ec;
-  --switch-track-on: #eab032;
+  --switch-track-off: #faf5eb;
+  --switch-track-on: #f5b31a;
+  --ui-switch-track-off: var(--color-surface-dim);
+  --ui-switch-track-on: var(--color-leaf-deep);
+  --ui-switch-thumb: var(--color-surface);
+  --ui-switch-thumb-border: var(--color-frame);
+  --ui-switch-indicator-off: var(--color-ink-soft);
+  --ui-switch-indicator-on: var(--color-surface);
+
+  /* shadcn & neobrutalism bridge re-derived for public light theme */
+  --background: var(--color-cream);
+  --secondary-background: var(--color-surface);
+  --foreground: var(--color-ink);
+  --main: var(--color-mustard);
+  --main-foreground: var(--color-ink-on-accent);
+  --overlay: rgba(26, 22, 18, 0.78);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-ink);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-ink);
+  --primary: var(--color-brand);
+  --primary-foreground: var(--color-surface);
+  --secondary: var(--color-surface-dim);
+  --secondary-foreground: var(--color-ink);
+  --muted: var(--color-surface-dim);
+  --muted-foreground: var(--color-ink-soft);
+  --accent: var(--color-surface-dim);
+  --accent-foreground: var(--color-ink);
+  --destructive: var(--color-brand-deep);
+  --border: var(--color-frame);
+  --input: var(--color-frame);
+  --ring: var(--color-frame);
+  --shadow: var(--byte-shadow-hard);
+  --sidebar: var(--color-surface);
+  --sidebar-foreground: var(--color-ink);
+  --sidebar-primary: var(--color-mustard);
+  --sidebar-primary-foreground: var(--color-ink-on-accent);
+  --sidebar-accent: var(--color-surface-dim);
+  --sidebar-accent-foreground: var(--color-ink);
+  --sidebar-border: var(--color-frame);
+  --sidebar-ring: var(--color-frame);
+
+  color: var(--color-ink);
+  background-color: var(--color-cream);
+}
+
+/* Force-light scope — the ADMIN panel keeps its utilitarian cream/ink
+   style no matter what the public theme switch does (owner rule). The
+   shadcn bridge vars must be RE-DECLARED here: custom properties inherit
+   as computed values, so re-pointing --color-* alone in a nested scope
+   would not re-derive them. */
+[data-admin-light],
+body:has([data-admin-light]) [data-slot="dialog-content"],
+body:has([data-admin-light]) [data-slot="alert-dialog-content"],
+body:has([data-admin-light]) [data-slot="sheet-content"],
+body:has([data-admin-light]) [data-slot="select-content"],
+body:has([data-admin-light]) [data-slot="dropdown-menu-content"],
+body:has([data-admin-light]) [data-slot="popover-content"] {
+  --color-cream: #ffffff;
+  --color-surface: #faf5eb;
+  --color-surface-dim: #f1e9d8;
+  --color-ink: #1e1812;
+  --color-frame: #2b221a;
+  --color-ink-on-accent: #18181b;
+  --color-ink-soft: #554b40;
+  --color-line: #dfd4c0;
+  --color-brand: #e74c1b;
+  --color-brand-deep: #c4360c;
+  --color-mustard: #f5b31a;
+  --color-leaf: #1b8a4b;
+  --color-leaf-deep: #146c3a;
+  --color-crust: #8c4518;
+  --color-olive: #687d1a;
+  --color-panel-dark: #211a12;
+  --color-panel-text: #fffdf6;
+  --color-panel-muted: #c8b9a5;
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 22%, transparent);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --shadow-hard-xs: var(--byte-shadow-hard-xs);
+  --shadow-hard-sm: var(--byte-shadow-hard-sm);
+  --shadow-hard-s3: var(--byte-shadow-hard-s3);
+  --shadow-hard: var(--byte-shadow-hard);
+  --shadow-hard-lg: var(--byte-shadow-hard-lg);
+  --shadow-hard-xl: var(--byte-shadow-hard-xl);
+  --switch-track-off: #faf5eb;
+  --switch-track-on: #f5b31a;
   --ui-switch-track-off: var(--color-surface-dim);
   --ui-switch-track-on: var(--color-leaf-deep);
   --ui-switch-thumb: var(--color-surface);
@@ -1520,49 +1621,6 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
 }
 
 @layer components {
-  /* The sticky catalog controls stay aligned to their column while the band
-     continues to the viewport edge away from the filters. */
-  .catalog-pagination-bleed {
-    --catalog-pagination-bleed: max(1rem, calc((100vw - var(--shell-page)) / 2 + 1.5rem));
-    /* Keep non-sticky pagination bands as the positioning context for their
-       edge fills; otherwise the far-edge pseudo-element can escape the page. */
-    position: relative;
-    isolation: isolate;
-  }
-  .catalog-pagination-bleed::after {
-    position: absolute;
-    inset-block: -2px;
-    inset-inline-start: calc(0px - var(--catalog-pagination-bleed));
-    z-index: 0;
-    width: var(--catalog-pagination-bleed);
-    border-block: 2px solid var(--color-line);
-    background: var(--color-cream);
-    content: "";
-    pointer-events: none;
-  }
-  @media (max-width: 63.999rem) {
-    .catalog-pagination-bleed::before {
-      position: absolute;
-      inset-block: -2px;
-      inset-inline-end: calc(0px - var(--catalog-pagination-bleed));
-      width: var(--catalog-pagination-bleed);
-      z-index: 0;
-      border-block: 2px solid var(--color-line);
-      background: var(--color-cream);
-      content: "";
-      pointer-events: none;
-    }
-  }
-  .catalog-pagination-bleed > * {
-    position: relative;
-    z-index: 1;
-  }
-  @media (min-width: 40rem) {
-    .catalog-pagination-bleed {
-      --catalog-pagination-bleed: max(1.5rem, calc((100vw - var(--shell-page)) / 2 + 1.5rem));
-    }
-  }
-
   /* Canonical BYTE Neobrutalist surface family — crisp 2px espresso borders + hard offset shadows. */
   .surface-raised {
     border: 2px solid var(--color-frame);
@@ -1823,13 +1881,13 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
 /* ------------------------------------------------------------------ */
 .hover-lift {
   transition:
-    transform var(--dur-lift) var(--ease-key),
-    box-shadow var(--dur-lift) var(--ease-key),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color var(--dur-lift) var(--ease-key),
     background-color var(--dur-lift) var(--ease-key);
 }
 .hover-lift:hover {
-  transform: translate(calc(var(--shadow-dir) * -1px), -2px);
+  transform: translateY(-3px);
   box-shadow: var(--shadow-hard-lg);
 }
 .hover-lift:active,
@@ -1841,12 +1899,12 @@ a:active > .hover-lift {
 
 .hover-lift-lg {
   transition:
-    transform var(--dur-lift) var(--ease-key),
-    box-shadow var(--dur-lift) var(--ease-key),
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color var(--dur-lift) var(--ease-key);
 }
 .hover-lift-lg:hover {
-  transform: translate(calc(var(--shadow-dir) * -1px), -2px);
+  transform: translateY(-4px);
   box-shadow: var(--shadow-hard-xl);
 }
 .hover-lift-lg:active,
@@ -2349,34 +2407,273 @@ select:disabled {
 }
 
 
-/* Shared mascot rig: no layout animation, no continuous idle motion. */
-.byte-crumb { overflow: visible; flex-shrink: 0; }
-.byte-crumb image { image-rendering: pixelated; pointer-events: none; }
-.crumb-arm-left { transform-origin: 104px 241px; }
-.crumb-arm-right { transform-origin: 280px 254px; }
-.crumb-leg-left { transform-origin: 163px 340px; }
-.crumb-leg-right { transform-origin: 211px 340px; }
-.crumb-rig { transform-origin: 192px 340px; }
+/* Shared articulated PNG Crumb character: organic full-body rig, facial expressiveness, and grounded shadow. */
+.byte-crumb {
+  --crumb-skin: #f1af2f;
+  --crumb-ink: #1d0e07;
+  overflow: visible;
+  flex-shrink: 0;
+}
+.byte-crumb image {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.crumb-skin-fill { fill: var(--crumb-skin); }
+.crumb-ink-fill { fill: var(--crumb-ink); }
+.crumb-shadow {
+  fill: color-mix(in srgb, var(--color-frame) 20%, transparent);
+  transform-origin: 186px 382px;
+}
+.crumb-rig { transform-origin: 186px 380px; }
+.crumb-torso { transform-origin: 186px 338px; }
+.crumb-arm-left { transform-origin: 112px 242px; }
+.crumb-arm-right { transform-origin: 278px 264px; }
+.crumb-leg-left { transform-origin: 148px 340px; }
+.crumb-leg-right { transform-origin: 218px 340px; }
+.crumb-brow { transform-origin: 250px 142px; }
+.crumb-mouth { transform-origin: 230px 203px; }
+.crumb-eyelid-left {
+  transform-origin: 156px 150px;
+  transform: scaleY(0);
+}
+.crumb-eyelid-right {
+  transform-origin: 256px 156px;
+  transform: scaleY(0);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Default organic living motion across the entire site */
+  .byte-crumb .crumb-torso {
+    animation: crumb-breathe-sway 3.6s ease-in-out infinite;
+  }
+  .byte-crumb .crumb-shadow {
+    animation: crumb-shadow-breathe 3.6s ease-in-out infinite;
+  }
+  .byte-crumb .crumb-arm-left {
+    animation: crumb-arm-left-idle 3.6s ease-in-out infinite;
+  }
+  .byte-crumb .crumb-arm-right {
+    animation: crumb-arm-right-idle 5.4s ease-in-out infinite;
+  }
+  .byte-crumb .crumb-leg-right {
+    animation: crumb-foot-tap 6.2s ease-in-out infinite;
+  }
+  .byte-crumb .crumb-eyelid-left,
+  .byte-crumb .crumb-eyelid-right {
+    animation: crumb-blink 4.8s ease-in-out infinite;
+  }
+  .byte-crumb .crumb-brow {
+    animation: crumb-brow-idle 5.4s ease-in-out infinite;
+  }
+  .byte-crumb .crumb-mouth {
+    animation: crumb-mouth-idle 5.4s ease-in-out infinite;
+  }
+
+  /* Energetic wave + joyful hop on interaction or wave/happy mood */
+  .byte-crumb:hover .crumb-rig,
+  .home-about-crumb:hover .crumb-rig,
+  .byte-assistant-trigger:hover .crumb-rig,
+  .byte-crumb[data-crumb-mood="wave"] .crumb-rig,
+  .byte-crumb[data-crumb-mood="happy"] .crumb-rig {
+    animation: crumb-greet 820ms ease-in-out;
+  }
+  .byte-crumb:hover .crumb-shadow,
+  .home-about-crumb:hover .crumb-shadow,
+  .byte-assistant-trigger:hover .crumb-shadow,
+  .byte-crumb[data-crumb-mood="wave"] .crumb-shadow,
+  .byte-crumb[data-crumb-mood="happy"] .crumb-shadow {
+    animation: crumb-shadow-hop 820ms ease-in-out;
+  }
   .byte-crumb:hover .crumb-arm-right,
   .home-about-crumb:hover .crumb-arm-right,
-  .theme-switch:focus-visible .crumb-arm-right { animation: crumb-wave 850ms ease-in-out; }
-  .byte-crumb:hover .crumb-rig,
-  .home-about-crumb:hover .crumb-rig { animation: crumb-greet 850ms ease-in-out; }
+  .theme-switch:focus-visible .crumb-arm-right,
+  .byte-assistant-trigger:hover .crumb-arm-right,
+  .byte-crumb[data-crumb-mood="wave"] .crumb-arm-right,
+  .byte-crumb[data-crumb-mood="happy"] .crumb-arm-right {
+    animation: crumb-wave 820ms ease-in-out;
+  }
+  .byte-crumb:hover .crumb-brow,
+  .byte-assistant-trigger:hover .crumb-brow,
+  .byte-crumb[data-crumb-mood="happy"] .crumb-brow {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+
+  /* Chef / thinking mode (assistant replying or recipe prep) */
+  .byte-crumb[data-crumb-variant="chef"] .crumb-torso,
+  .byte-crumb[data-crumb-mood="thinking"] .crumb-torso {
+    animation: crumb-think-torso 1.6s ease-in-out infinite;
+  }
+  .byte-crumb[data-crumb-variant="chef"] .crumb-arm-right,
+  .byte-crumb[data-crumb-mood="thinking"] .crumb-arm-right {
+    animation: crumb-think-arm 1.1s ease-in-out infinite;
+  }
+  .byte-crumb[data-crumb-variant="chef"] .crumb-mouth,
+  .byte-crumb[data-crumb-mood="thinking"] .crumb-mouth {
+    animation: crumb-mouth-talk 420ms ease-in-out infinite;
+  }
+  .byte-crumb[data-crumb-variant="chef"] .crumb-brow,
+  .byte-crumb[data-crumb-mood="thinking"] .crumb-brow {
+    animation: none;
+    transform: translateY(-4px) rotate(-4deg);
+  }
+  .byte-crumb[data-crumb-variant="chef"] .crumb-rig,
+  .byte-crumb[data-crumb-mood="thinking"] .crumb-rig {
+    animation: crumb-bob 1.2s ease-in-out infinite;
+  }
+
+  /* Sleepy / asleep mode */
+  .byte-crumb[data-crumb-variant="asleep"] .crumb-torso,
+  .byte-crumb[data-crumb-mood="sleepy"] .crumb-torso {
+    animation: crumb-sleep-breathe 4.6s ease-in-out infinite;
+  }
+  .byte-crumb[data-crumb-variant="asleep"] .crumb-arm-left,
+  .byte-crumb[data-crumb-variant="asleep"] .crumb-arm-right,
+  .byte-crumb[data-crumb-mood="sleepy"] .crumb-arm-left,
+  .byte-crumb[data-crumb-mood="sleepy"] .crumb-arm-right {
+    animation: none;
+    transform: rotate(5deg);
+  }
+  .byte-crumb[data-crumb-variant="asleep"] .crumb-leg-right,
+  .byte-crumb[data-crumb-mood="sleepy"] .crumb-leg-right {
+    animation: none;
+  }
+  .byte-crumb[data-crumb-variant="asleep"] .crumb-eyelid-left,
+  .byte-crumb[data-crumb-variant="asleep"] .crumb-eyelid-right,
+  .byte-crumb[data-crumb-mood="sleepy"] .crumb-eyelid-left,
+  .byte-crumb[data-crumb-mood="sleepy"] .crumb-eyelid-right {
+    animation: none;
+    transform: scaleY(0.92);
+  }
+
+  /* Runner mode (section dividers & rails) */
+  .home-card-rail-runner .crumb-torso,
+  .home-card-rail-runner .crumb-brow,
+  .home-card-rail-runner .crumb-mouth {
+    animation: none;
+  }
   .home-card-rail-runner .crumb-arm-left,
-  .home-card-rail-runner .crumb-leg-right { animation: crumb-stride 440ms ease-in-out infinite alternate; }
+  .home-card-rail-runner .crumb-leg-right {
+    animation: crumb-stride 420ms ease-in-out infinite alternate;
+  }
   .home-card-rail-runner .crumb-arm-right,
-  .home-card-rail-runner .crumb-leg-left { animation: crumb-stride 440ms ease-in-out infinite alternate-reverse; }
-  .home-card-rail-runner .crumb-rig { animation: crumb-bob 440ms steps(2,end) infinite; }
+  .home-card-rail-runner .crumb-leg-left {
+    animation: crumb-stride 420ms ease-in-out infinite alternate-reverse;
+  }
+  .home-card-rail-runner .crumb-rig {
+    animation: crumb-bob 420ms ease-in-out infinite;
+  }
+  .home-card-rail-runner .crumb-shadow {
+    animation: crumb-shadow-run 420ms ease-in-out infinite;
+  }
 }
+
 /* The rig supplies real feet, replacing the old extra pseudo-element feet. */
 .home-card-rail-runner { animation: none; }
 .home-card-rail-runner::before, .home-card-rail-runner::after { content: none; }
 .home-about-crumb:hover .home-about-crumb-mascot { animation: none; }
-@keyframes crumb-wave { 0%,100% { transform: rotate(0); } 25%,65% { transform: rotate(-28deg); } 45%,80% { transform: rotate(8deg); } }
-@keyframes crumb-greet { 0%,100% { transform: translateY(0); } 30% { transform: translateY(-7px) rotate(-2deg); } 70% { transform: translateY(-2px) rotate(1deg); } }
-@keyframes crumb-stride { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
-@keyframes crumb-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+@keyframes crumb-breathe-sway {
+  0%, 100% { transform: translateY(0) rotate(-1.3deg) scaleX(1) scaleY(1); }
+  25% { transform: translateY(-2.5px) rotate(0.4deg) scaleX(0.988) scaleY(1.014); }
+  50% { transform: translateY(0.5px) rotate(1.6deg) scaleX(1.01) scaleY(0.988); }
+  75% { transform: translateY(-2px) rotate(-0.3deg) scaleX(0.992) scaleY(1.01); }
+}
+
+@keyframes crumb-sleep-breathe {
+  0%, 100% { transform: translateY(0) scaleX(1) scaleY(1); }
+  50% { transform: translateY(2px) scaleX(1.02) scaleY(0.97); }
+}
+
+@keyframes crumb-shadow-breathe {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50% { transform: scaleX(0.95); opacity: 0.8; }
+}
+
+@keyframes crumb-shadow-hop {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  35% { transform: scaleX(0.74); opacity: 0.52; }
+  70% { transform: scaleX(0.9); opacity: 0.78; }
+}
+
+@keyframes crumb-shadow-run {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50% { transform: scaleX(0.76); opacity: 0.55; }
+}
+
+@keyframes crumb-arm-left-idle {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-7deg); }
+}
+
+@keyframes crumb-arm-right-idle {
+  0%, 62%, 100% { transform: rotate(0deg); }
+  22% { transform: rotate(5deg); }
+  68% { transform: rotate(-20deg); }
+  74% { transform: rotate(4deg); }
+  80% { transform: rotate(-16deg); }
+  86% { transform: rotate(2deg); }
+}
+
+@keyframes crumb-foot-tap {
+  0%, 72%, 100% { transform: rotate(0deg) translateY(0); }
+  76% { transform: rotate(-9deg) translateY(-3px); }
+  81% { transform: rotate(0deg) translateY(0); }
+  86% { transform: rotate(-8deg) translateY(-2.5px); }
+  92% { transform: rotate(0deg) translateY(0); }
+}
+
+@keyframes crumb-blink {
+  0%, 44%, 49%, 89%, 94%, 100% { transform: scaleY(0); }
+  46%, 91% { transform: scaleY(1); }
+}
+
+@keyframes crumb-brow-idle {
+  0%, 60%, 100% { transform: translateY(0) rotate(0deg); }
+  68%, 78% { transform: translateY(-4px) rotate(-3deg); }
+}
+
+@keyframes crumb-mouth-idle {
+  0%, 60%, 100% { transform: scale(1); }
+  70% { transform: translateY(-1px) scale(1.08, 1.12); }
+}
+
+@keyframes crumb-think-torso {
+  0%, 100% { transform: rotate(-2.5deg) translateY(0); }
+  50% { transform: rotate(2.5deg) translateY(-2px); }
+}
+
+@keyframes crumb-think-arm {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(-30deg); }
+}
+
+@keyframes crumb-mouth-talk {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.25) scaleX(0.95); }
+}
+
+@keyframes crumb-wave {
+  0%, 100% { transform: rotate(0); }
+  25%, 65% { transform: rotate(-30deg); }
+  45%, 80% { transform: rotate(8deg); }
+}
+
+@keyframes crumb-greet {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-9px) rotate(-2deg); }
+  70% { transform: translateY(-3px) rotate(1.5deg); }
+}
+
+@keyframes crumb-stride {
+  from { transform: rotate(-18deg); }
+  to { transform: rotate(18deg); }
+}
+
+@keyframes crumb-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   svg, svg * { animation: none !important; transition: none !important; }
   .byte-seasonal-particle { animation: none !important; }

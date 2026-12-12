@@ -7,6 +7,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { normalizeFa, UI, useContent } from "@/data/client";
+import { TAG_GROUPS } from "@/lib/tag-groups";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { PageHero } from "@/components/layout/page-hero";
 import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
@@ -16,6 +18,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Surface } from "@/components/ui/surface";
+
+type TagUsage = {
+  total: number;
+  recipes: number;
+  articles: number;
+  products: number;
+};
 
 export function TagsIndexScreen() {
   const { getTags, getRecipes, getArticles, getProducts } = useContent();
@@ -27,35 +36,64 @@ export function TagsIndexScreen() {
   const searchParams = useSearchParams();
   const searchKey = searchParams.toString();
   const queryParam = searchParams.get("q") ?? "";
+  const activeGroup = searchParams.get("group") ?? "";
   const [draftState, setDraftState] = useState({ source: queryParam, value: queryParam });
   const draft = draftState.source === queryParam ? draftState.value : queryParam;
   const tags = useMemo(() => getTags(), [getTags]);
 
-  // Count each public item once per tag. This keeps the registry summary
-  // linear in the content's tag assignments rather than rescanning all
-  // catalogs separately for each of the 100+ tags.
+  // Count each public item once per tag broken down by content bucket.
   const usageCounts = useMemo(() => {
-    const counts = new Map<string, number>(tags.map((tag) => [tag.slug, 0]));
-    const add = (items: Array<{ tags: string[] }>) => {
+    const counts = new Map<string, TagUsage>(
+      tags.map((tag) => [tag.slug, { total: 0, recipes: 0, articles: 0, products: 0 }]),
+    );
+    const bump = (items: ReadonlyArray<{ tags: readonly string[] }>, key: keyof Omit<TagUsage, "total">) => {
       for (const item of items) {
         for (const slug of new Set(item.tags)) {
-          if (counts.has(slug)) counts.set(slug, (counts.get(slug) ?? 0) + 1);
+          const entry = counts.get(slug);
+          if (entry) {
+            entry[key] += 1;
+            entry.total += 1;
+          }
         }
       }
     };
-    add(getRecipes());
-    add(getArticles());
-    add(getProducts());
+    bump(getRecipes(), "recipes");
+    bump(getArticles(), "articles");
+    bump(getProducts().filter((p) => p.published), "products");
     return counts;
   }, [tags, getRecipes, getArticles, getProducts]);
 
+  const availableGroups = useMemo(() => {
+    const countByGroup = new Map<string, number>();
+    for (const tag of tags) {
+      if (tag.group) {
+        countByGroup.set(tag.group, (countByGroup.get(tag.group) ?? 0) + 1);
+      }
+    }
+    return TAG_GROUPS.filter((g) => (countByGroup.get(g.value) ?? 0) > 0).map((g) => ({
+      ...g,
+      count: countByGroup.get(g.value) ?? 0,
+    }));
+  }, [tags]);
+
+  const groupLabels = useMemo(
+    () => new Map<string, string>(TAG_GROUPS.map((g) => [g.value, isFa ? g.nameFa : g.nameEn])),
+    [isFa],
+  );
+
   const filtered = useMemo(() => {
     const query = normalizeFa(queryParam.trim());
-    if (!query) return tags;
-    return tags.filter((tag) =>
-      [tag.slug, tag.name_fa, tag.name_en].some((value) => normalizeFa(value).includes(query)),
-    );
-  }, [queryParam, tags]);
+    return tags
+      .filter((tag) => {
+        if (activeGroup && tag.group !== activeGroup) return false;
+        if (!query) return true;
+        return [tag.slug, tag.name_fa, tag.name_en].some((value) => normalizeFa(value).includes(query));
+      })
+      .sort((a, b) => {
+        const diff = (usageCounts.get(b.slug)?.total ?? 0) - (usageCounts.get(a.slug)?.total ?? 0);
+        return diff !== 0 ? diff : a.slug.localeCompare(b.slug);
+      });
+  }, [queryParam, activeGroup, tags, usageCounts]);
   const pagination = useCatalogPagination(filtered);
 
   function applyQuery(value: string) {
@@ -68,13 +106,25 @@ export function TagsIndexScreen() {
     router.replace(`${pathname}${query ? `?${query}` : ""}#catalog-results`);
   }
 
+  function setGroup(group: string) {
+    const next = new URLSearchParams(searchKey);
+    if (group) next.set("group", group);
+    else next.delete("group");
+    next.delete("page");
+    const query = next.toString();
+    router.push(`${pathname}${query ? `?${query}` : ""}#catalog-results`);
+  }
+
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     applyQuery(draft);
   }
 
+  const fmtCount = (n: number) =>
+    isFa ? toPersianDigits(String(n)) : String(n);
+
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col bg-cream">
       <PageHero
         breadcrumbs={[{ label: t(header, "tags") }]}
         kicker={ui.kicker}
@@ -110,27 +160,92 @@ export function TagsIndexScreen() {
           </div>
         </form>
 
-        {queryParam && (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? "جست‌وجوی فعال" : "ACTIVE SEARCH"}</span>
-            <Button type="button" variant="outline" size="xs" onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="max-w-full border-brand-deep bg-brand/10 text-xs font-bold hover:bg-brand/20">
-              <span className="max-w-[55vw] truncate" dir="auto">{queryParam}</span><X className="size-3.5 shrink-0" aria-hidden />
+        {availableGroups.length > 0 && (
+          <div
+            role="group"
+            aria-label={isFa ? "فیلتر برچسب‌ها بر اساس محور" : "Filter tags by group"}
+            className="mt-4 flex flex-wrap items-center gap-1.5"
+          >
+            <Button
+              type="button"
+              size="xs"
+              variant={activeGroup === "" ? "ink" : "outline"}
+              aria-pressed={activeGroup === ""}
+              onClick={() => setGroup("")}
+              className="font-body text-xs font-bold"
+            >
+              {isFa ? `همه (${fmtCount(tags.length)})` : `All (${tags.length})`}
             </Button>
+            {availableGroups.map((g) => {
+              const active = activeGroup === g.value;
+              return (
+                <Button
+                  key={g.value}
+                  type="button"
+                  size="xs"
+                  variant={active ? "ink" : "outline"}
+                  aria-pressed={active}
+                  onClick={() => setGroup(active ? "" : g.value)}
+                  className="font-body text-xs font-bold"
+                >
+                  {isFa ? g.nameFa : g.nameEn} ({fmtCount(g.count)})
+                </Button>
+              );
+            })}
+          </div>
+        )}
+
+        {(queryParam || activeGroup) && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{isFa ? "فیلتر فعال" : "ACTIVE FILTER"}</span>
+            {activeGroup && (
+              <Button type="button" variant="outline" size="xs" onClick={() => setGroup("")} className="border-brand-deep bg-brand/10 font-body text-xs font-bold hover:bg-brand/20">
+                {groupLabels.get(activeGroup) ?? activeGroup}<X className="size-3.5 shrink-0" aria-hidden />
+              </Button>
+            )}
+            {queryParam && (
+              <Button type="button" variant="outline" size="xs" onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="max-w-full border-brand-deep bg-brand/10 text-xs font-bold hover:bg-brand/20">
+                <span className="max-w-[55vw] truncate" dir="auto">{queryParam}</span><X className="size-3.5 shrink-0" aria-hidden />
+              </Button>
+            )}
           </div>
         )}
 
         {filtered.length > 0 ? (
           <>
             <CatalogPagination pagination={pagination} />
-            <ul className="flex min-h-40 flex-wrap content-start items-start gap-x-3 gap-y-4 py-3">
-              {pagination.items.map((tag) => (
-                <li key={tag.slug} className="flex min-w-0 items-center gap-1.5">
-                  <TagChip slug={tag.slug} className="!text-xs" />
-                  <Badge variant="outline" size="xs" dir="ltr" className="shrink-0 font-bold text-ink-soft">
-                    ×{String(usageCounts.get(tag.slug) ?? 0).padStart(2, "0")}
-                  </Badge>
-                </li>
-              ))}
+            <ul className="grid min-h-40 grid-cols-1 gap-3 py-3 sm:grid-cols-2 lg:grid-cols-3">
+              {pagination.items.map((tag) => {
+                const usage = usageCounts.get(tag.slug) ?? { total: 0, recipes: 0, articles: 0, products: 0 };
+                const grpLabel = tag.group ? groupLabels.get(tag.group) : undefined;
+                const breakdown = [
+                  usage.recipes > 0 ? `${fmtCount(usage.recipes)} ${isFa ? "دستور" : "recipes"}` : null,
+                  usage.articles > 0 ? `${fmtCount(usage.articles)} ${isFa ? "مقاله" : "notes"}` : null,
+                  usage.products > 0 ? `${fmtCount(usage.products)} ${isFa ? "محصول" : "shop"}` : null,
+                ].filter((part): part is string => Boolean(part));
+                return (
+                  <li key={tag.slug} className="flex min-w-0 flex-col justify-between gap-2 rounded-base border-2 border-border bg-surface p-3 shadow-hard-xs">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
+                      <TagChip slug={tag.slug} className="!text-xs" />
+                      <Badge variant="outline" size="xs" dir="ltr" className="shrink-0 font-bold text-ink-soft">
+                        ×{String(usage.total).padStart(2, "0")}
+                      </Badge>
+                    </div>
+                    {(grpLabel || breakdown.length > 0) && (
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-soft">
+                        {grpLabel && (
+                          <span className="rounded-sm bg-surface-dim px-1.5 py-0.5 font-body font-semibold text-ink">
+                            {grpLabel}
+                          </span>
+                        )}
+                        {breakdown.length > 0 && (
+                          <span className="font-body">{breakdown.join(" · ")}</span>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
           </>
@@ -140,8 +255,8 @@ export function TagsIndexScreen() {
             <h2 className="mt-4 max-w-[42ch] font-display text-xl font-bold leading-relaxed">
               {tags.length === 0 && !queryParam ? t(ui, "empty") : t(ui, "empty_search")}
             </h2>
-            {queryParam ? (
-              <Button type="button" onClick={() => { setDraftState({ source: queryParam, value: "" }); applyQuery(""); }} className="mt-5 gap-2">
+            {queryParam || activeGroup ? (
+              <Button type="button" onClick={() => { setDraftState({ source: queryParam, value: "" }); router.replace(`${pathname}#catalog-results`); }} className="mt-5 gap-2">
                 <X className="size-4" aria-hidden />{t(ui, "clear_search")}
               </Button>
             ) : (

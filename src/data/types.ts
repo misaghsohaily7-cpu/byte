@@ -361,7 +361,8 @@ export type RecipeCardSummary = Pick<
  */
 export type ArticleBlock =
   | { type: "paragraph"; text: string }
-  | { type: "image"; src: string; alt_fa?: string; alt_en?: string };
+  | { type: "image"; src: string; alt_fa?: string; alt_en?: string }
+  | { type: "video"; url: string; caption_fa?: string; caption_en?: string };
 
 export interface Article {
   /** DB id — stable under slug renames; the comments contentId (R5a item 4) */

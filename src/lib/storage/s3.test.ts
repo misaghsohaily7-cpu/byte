@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getStorage } from "./index";
-import { S3Adapter, resolveS3Config, signS3Request } from "./s3";
+import { S3Adapter, presignS3Put, resolveS3Config, signS3Request } from "./s3";
 
 const S3_ENV_KEYS = [
   "MEDIA_DRIVER",
@@ -162,5 +162,57 @@ describe("S3 storage adapter", () => {
     process.env.S3_ACCESS_KEY_ID = "key1";
     process.env.S3_SECRET_ACCESS_KEY = "sec1";
     expect(getStorage().driver).toBe("s3");
+  });
+
+  it("generates deterministic SigV4 presigned PUT URLs with clamped expiry and traversal guard", () => {
+    const cdnConfig = resolveS3Config({
+      S3_BUCKET: "byte-media",
+      S3_REGION: "us-east-1",
+      S3_ENDPOINT: "https://s3.ir-thr-at1.arvanstorage.ir",
+      S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
+      S3_SECRET_ACCESS_KEY: "secret-key-example",
+      S3_PUBLIC_BASE_URL: "https://cdn.byte.food",
+    });
+
+    const fixedDate = new Date("2026-12-12T10:00:00.000Z");
+    const presigned1 = presignS3Put({
+      config: cdnConfig,
+      key: "20261212-clip1234.mp4",
+      mime: "video/mp4",
+      expiresInSeconds: 99999,
+      now: fixedDate,
+    });
+    const presigned2 = presignS3Put({
+      config: cdnConfig,
+      key: "20261212-clip1234.mp4",
+      mime: "video/mp4",
+      expiresInSeconds: 3600,
+      now: fixedDate,
+    });
+
+    expect(presigned1.uploadUrl).toBe(presigned2.uploadUrl);
+    expect(presigned1.expiresIn).toBe(3600);
+    expect(presigned1.publicUrl).toBe("https://cdn.byte.food/uploads/20261212-clip1234.mp4");
+    expect(presigned1.headers).toEqual({ "Content-Type": "video/mp4" });
+    expect(presigned1.uploadUrl).toContain("X-Amz-Algorithm=AWS4-HMAC-SHA256");
+    expect(presigned1.uploadUrl).toContain("X-Amz-Credential=AKIAEXAMPLE%2F20261212%2Fus-east-1%2Fs3%2Faws4_request");
+    expect(presigned1.uploadUrl).toContain("X-Amz-Date=20261212T100000Z");
+    expect(presigned1.uploadUrl).toContain("X-Amz-Expires=3600");
+    expect(presigned1.uploadUrl).toContain("X-Amz-SignedHeaders=content-type%3Bhost");
+    expect(presigned1.uploadUrl).toMatch(/X-Amz-Signature=[a-f0-9]{64}$/);
+
+    const fallbackConfig = resolveS3Config({
+      S3_BUCKET: "byte-media",
+      S3_ENDPOINT: "https://s3.ir-thr-at1.arvanstorage.ir",
+      S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
+      S3_SECRET_ACCESS_KEY: "secret-key-example",
+    });
+    const fallbackRes = new S3Adapter(fallbackConfig).presignPut("20261212-clip1234.mp4", "video/mp4", 10);
+    expect(fallbackRes.expiresIn).toBe(60);
+    expect(fallbackRes.publicUrl).toBe("https://s3.ir-thr-at1.arvanstorage.ir/byte-media/uploads/20261212-clip1234.mp4");
+
+    expect(() =>
+      presignS3Put({ config: cdnConfig, key: "../evil.mp4", mime: "video/mp4" }),
+    ).toThrow("invalid_storage_key");
   });
 });

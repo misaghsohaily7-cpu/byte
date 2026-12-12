@@ -256,10 +256,19 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
       prev.map((b, idx) => (idx === i && b.type === "image" ? { ...b, ...patch } : b)),
     );
   }
-  function addBlock(kind: "paragraph" | "image") {
+  function patchVideo(i: number, patch: Partial<Extract<ArticleBlock, { type: "video" }>>) {
+    setBlocks((prev) =>
+      prev.map((b, idx) => (idx === i && b.type === "video" ? { ...b, ...patch } : b)),
+    );
+  }
+  function addBlock(kind: "paragraph" | "image" | "video") {
     setBlocks((prev) => [
       ...prev,
-      kind === "paragraph" ? { type: "paragraph", text: "" } : { type: "image", src: "" },
+      kind === "paragraph"
+        ? { type: "paragraph", text: "" }
+        : kind === "image"
+          ? { type: "image", src: "" }
+          : { type: "video", url: "" },
     ]);
   }
   function removeBlock(i: number) {
@@ -437,6 +446,17 @@ export function ArticleEditor({ initial }: { initial: AdminArticleFull }) {
                       onChange={(e) => patchBlock(i, { text: e.target.value })}
                       className={cn("min-h-[70px] flex-1", lang === "fa" && "text-right")}
                     />
+                  ) : b.type === "video" ? (
+                    <Surface variant="inset" className="flex-1 space-y-1.5 p-2">
+                      <Input
+                        dir="ltr"
+                        aria-label={`video url block ${i + 1}`}
+                        value={b.url}
+                        onChange={(e) => patchVideo(i, { url: e.target.value })}
+                        placeholder="https://youtube.com/... | instagram.com/reel/... | aparat.com/v/..."
+                        className="h-9 font-mono text-xs"
+                      />
+                    </Surface>
                   ) : (
                     <Surface variant="inset" className="flex-1 space-y-1.5 p-2">
                       <div className="flex items-center gap-2">

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { StorageProvider, StoredObject } from "./index";
+import type { PresignedPutResult, StorageProvider, StoredObject } from "./index";
 
 const SAFE_KEY_RE = /^[a-z0-9][a-z0-9._-]{0,127}$/i;
 const EMPTY_PAYLOAD_SHA256 =
@@ -198,6 +198,83 @@ export function signS3Request(params: {
   };
 }
 
+function buildPublicObjectUrl(config: S3Config, key: string): string {
+  const objectPath = buildObjectSegments(config, key)
+    .map(encodeRfc3986)
+    .join("/");
+  if (config.publicBaseUrl) {
+    return `${config.publicBaseUrl}/${objectPath}`;
+  }
+  return buildTargetUrl(config, key).url.toString();
+}
+
+/**
+ * Generates an AWS SigV4 query-signed PUT URL so the browser can upload
+ * large media directly to S3 / R2 / ArvanCloud without hitting Next.js body caps.
+ */
+export function presignS3Put(params: {
+  config: S3Config;
+  key: string;
+  mime: string;
+  expiresInSeconds?: number;
+  now?: Date;
+}): PresignedPutResult {
+  const { config, key, mime, expiresInSeconds = 600, now = new Date() } = params;
+  assertSafeStorageKey(key);
+  const { url, canonicalUri } = buildTargetUrl(config, key);
+  const { amzDate, dateStamp } = formatAmzDate(now);
+  const expiresIn = Math.min(3600, Math.max(60, Math.floor(expiresInSeconds)));
+  const cleanMime = mime.trim();
+  const credentialScope = `${dateStamp}/${config.region}/s3/aws4_request`;
+  const signedHeaders = "content-type;host";
+  const canonicalHeaders = `content-type:${cleanMime}\nhost:${url.host}\n`;
+
+  const queryEntries: Array<[string, string]> = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", `${config.accessKeyId}/${credentialScope}`],
+    ["X-Amz-Date", amzDate],
+    ["X-Amz-Expires", String(expiresIn)],
+    ["X-Amz-SignedHeaders", signedHeaders],
+  ];
+  const canonicalQueryString = queryEntries
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${encodeRfc3986(k)}=${encodeRfc3986(v)}`)
+    .join("&");
+
+  const canonicalRequest = [
+    "PUT",
+    canonicalUri,
+    canonicalQueryString,
+    canonicalHeaders,
+    signedHeaders,
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    amzDate,
+    credentialScope,
+    sha256Hex(canonicalRequest),
+  ].join("\n");
+
+  const kDate = hmacSha256(`AWS4${config.secretAccessKey}`, dateStamp);
+  const kRegion = hmacSha256(kDate, config.region);
+  const kService = hmacSha256(kRegion, "s3");
+  const kSigning = hmacSha256(kService, "aws4_request");
+  const signature = crypto
+    .createHmac("sha256", kSigning)
+    .update(stringToSign, "utf8")
+    .digest("hex");
+
+  return {
+    key,
+    uploadUrl: `${url.origin}${canonicalUri}?${canonicalQueryString}&X-Amz-Signature=${signature}`,
+    publicUrl: buildPublicObjectUrl(config, key),
+    headers: { "Content-Type": cleanMime },
+    expiresIn,
+  };
+}
+
 export class S3Adapter implements StorageProvider {
   readonly driver = "s3" as const;
   private readonly config: S3Config;
@@ -209,13 +286,16 @@ export class S3Adapter implements StorageProvider {
   }
 
   private publicUrl(key: string): string {
-    const objectPath = buildObjectSegments(this.config, key)
-      .map(encodeRfc3986)
-      .join("/");
-    if (this.config.publicBaseUrl) {
-      return `${this.config.publicBaseUrl}/${objectPath}`;
-    }
-    return buildTargetUrl(this.config, key).url.toString();
+    return buildPublicObjectUrl(this.config, key);
+  }
+
+  presignPut(key: string, mime: string, expiresInSeconds = 600): PresignedPutResult {
+    return presignS3Put({
+      config: this.config,
+      key,
+      mime,
+      expiresInSeconds,
+    });
   }
 
   async put(key: string, data: Buffer, mime: string): Promise<StoredObject> {

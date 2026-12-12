@@ -24,7 +24,7 @@ export function ShopScreen() {
   const lastUpdated = latestContentUpdate(all.map((product) => product.updated_at));
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col bg-cream">
       <PageHero
         breadcrumbs={[{ label: t(ui, "title") }]}
         kicker={ui.kicker}

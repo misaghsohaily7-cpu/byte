@@ -11,7 +11,7 @@
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Clock3, Coffee, CookingPot, ExternalLink, Eye, GlassWater, Heart, ListVideo, Utensils, Wheat, Wrench, Youtube } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, Coffee, CookingPot, ExternalLink, Eye, GlassWater, Heart, ListVideo, Wheat, Wrench, Youtube } from "lucide-react";
 import { safeExternalUrl } from "@/lib/safe-external-url";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { logContentRead } from "@/lib/kitchen-activity";
@@ -24,7 +24,7 @@ import { UNITS, isUnitKey } from "@/lib/units";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { formatCount, showViewCount } from "@/lib/creator-format";
-import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { resolveFoodImage } from "@/lib/fallback-food-image";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
@@ -317,13 +317,13 @@ export function RecipeFamilyScreen({
           <div {...color.data} className="min-w-0">
             {recipe.variations.length > 1 ? (
               <VariationFibonacciGallery recipe={recipe} isFa={isFa} priority />
-            ) : isPlaceholderImage(recipe.image) ? (
-              <div className="flex aspect-[4/3] w-full items-center justify-center rounded-base border-2 border-border bg-[var(--vertical-muted)] shadow-hard-lg">
-                <Utensils aria-hidden className="h-16 w-16 text-[var(--vertical-primary)]" />
-              </div>
             ) : (
               <ImageFrame
-                src={recipe.image}
+                src={resolveFoodImage(recipe.image, {
+                  verticalId: recipe.vertical,
+                  kind: "recipe",
+                  slug: recipe.slug,
+                })}
                 alt={isFa ? recipe.title_fa : recipe.title_en}
                 aspect="aspect-[4/3]"
                 sizes="(max-width: 768px) 100vw, 50vw"

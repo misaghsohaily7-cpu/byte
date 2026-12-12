@@ -33,6 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useAdminLang } from "@/lib/admin/use-admin-lang";
+import { ARTICLE_TYPES } from "@/lib/article-types";
 import {
   AdminEmptyState,
   AdminFilterBar,
@@ -115,7 +116,14 @@ function ArticleRowActions({
   );
 }
 
-export function ArticlesClient({ initial }: { initial: { items: ListItem[]; total: number } }) {
+export function ArticlesClient({
+  initial,
+  mode = "articles",
+}: {
+  initial: { items: ListItem[]; total: number };
+  mode?: "articles" | "videos";
+}) {
+  const isVideoMode = mode === "videos";
   const { toast } = useToast();
   const { dir, isFa, text, num } = useAdminLang();
   const [items, setItems] = useState(initial.items);
@@ -124,6 +132,7 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [query, setQuery] = useState("");
   const [vertical, setVertical] = useState("all");
+  const [articleType, setArticleType] = useState("all");
   const [verticals, setVerticals] = useState<VerticalOpt[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -143,13 +152,15 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
   }, []);
 
   const load = useCallback(
-    async (p: number, size: number, q: string, v: string) => {
+    async (p: number, size: number, q: string, v: string, t: string) => {
       listAbortRef.current?.abort();
       const controller = new AbortController();
       listAbortRef.current = controller;
       setLoading(true);
       try {
         const params = new URLSearchParams({ page: String(p), pageSize: String(size) });
+        if (isVideoMode) params.set("tag", "video");
+        else if (t !== "all") params.set("tag", t);
         if (q) params.set("q", q);
         if (v !== "all") params.set("vertical", v);
         const res = await fetch(`/api/admin/articles?${params}`, { signal: controller.signal });
@@ -165,13 +176,13 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
         if (!controller.signal.aborted) setLoading(false);
       }
     },
-    [toast],
+    [isVideoMode, toast],
   );
 
   const lastFetchedKey = useRef<string | null>(null);
 
   useEffect(() => {
-    const key = `${page}:${pageSize}:${query}:${vertical}`;
+    const key = `${page}:${pageSize}:${query}:${vertical}:${articleType}`;
     if (lastFetchedKey.current === null) {
       lastFetchedKey.current = key;
       return;
@@ -179,12 +190,15 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
     if (lastFetchedKey.current === key) return;
     lastFetchedKey.current = key;
     if (debounce.current) clearTimeout(debounce.current);
-    debounce.current = setTimeout(() => void load(page, pageSize, query, vertical), query ? 300 : 0);
+    debounce.current = setTimeout(
+      () => void load(page, pageSize, query, vertical, articleType),
+      query ? 300 : 0,
+    );
     return () => {
       if (debounce.current) clearTimeout(debounce.current);
       listAbortRef.current?.abort();
     };
-  }, [page, pageSize, query, vertical, load]);
+  }, [page, pageSize, query, vertical, articleType, load]);
 
   async function setVisibility(article: ListItem) {
     setBusyId(article.id);
@@ -240,12 +254,17 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
   return (
     <div className="space-y-4" dir={dir}>
       <AdminPageHeader
-        title={text("مقاله‌ها", "Articles")}
-        subtitle={text(`${num(total)} مقاله · آرشیو بلاگ`, `${String(total).padStart(2, "0")} pieces · the LOG archive`)}
+        title={isVideoMode ? text("ویدیوها", "Videos") : text("مقاله‌ها", "Articles")}
+        subtitle={
+          isVideoMode
+            ? text(`${num(total)} ویدیو · مدیریت بخش ویدیوها`, `${String(total).padStart(2, "0")} videos · tagged video`)
+            : text(`${num(total)} مقاله · مجله و دسته‌بندی تحریریه`, `${String(total).padStart(2, "0")} pieces · categorized articles`)
+        }
         actions={
           <Button asChild size="sm">
-            <Link href="/admin/articles/new">
-              <Plus aria-hidden /> {text("مقاله جدید", "New article")}
+            <Link href={isVideoMode ? "/admin/articles/new?type=video" : "/admin/articles/new"}>
+              <Plus aria-hidden />{" "}
+              {isVideoMode ? text("ویدیوی جدید", "New video") : text("مقاله جدید", "New article")}
             </Link>
           </Button>
         }
@@ -277,6 +296,19 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
             ))}
           </SelectContent>
         </Select>
+        {!isVideoMode && (
+          <Select value={articleType} onValueChange={(next) => { setPage(1); setArticleType(next); }}>
+            <SelectTrigger aria-label={text("دسته‌بندی مقاله", "Filter by category")} size="sm" className="h-10 w-full font-body text-xs font-bold sm:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="font-body text-xs">
+              <SelectItem value="all">{text("همهٔ دسته‌ها", "ALL CATEGORIES")}</SelectItem>
+              {ARTICLE_TYPES.map((t) => (
+                <SelectItem key={t.slug} value={t.slug}>{isFa ? t.nameFa : t.nameEn.toUpperCase()}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </AdminFilterBar>
 
       <AdminListPagination page={page} pageSize={pageSize} total={total} onPageChange={setPage} onPageSizeChange={(size) => { setPage(1); setPageSize(size); }} />
@@ -284,7 +316,14 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
       <ul className="space-y-2 md:hidden" data-mobile-article-cards>
         {items.length === 0 && !loading && (
           <li>
-            <AdminEmptyState icon={<Newspaper className="size-6" aria-hidden />} message={text("مقاله‌ای پیدا نشد.", "No articles match.")} />
+            <AdminEmptyState
+              icon={<Newspaper className="size-6" aria-hidden />}
+              message={
+                isVideoMode
+                  ? text("ویدیویی پیدا نشد.", "No videos match.")
+                  : text("مقاله‌ای پیدا نشد.", "No articles match.")
+              }
+            />
           </li>
         )}
         {items.map((article) => (
@@ -340,7 +379,14 @@ export function ArticlesClient({ initial }: { initial: { items: ListItem[]; tota
           {items.length === 0 && !loading && (
             <TableRow>
               <TableCell colSpan={5} className="p-4">
-                <AdminEmptyState icon={<Newspaper className="size-6" aria-hidden />} message={text("مقاله‌ای پیدا نشد.", "No articles match.")} />
+                <AdminEmptyState
+                  icon={<Newspaper className="size-6" aria-hidden />}
+                  message={
+                    isVideoMode
+                      ? text("ویدیویی پیدا نشد.", "No videos match.")
+                      : text("مقاله‌ای پیدا نشد.", "No articles match.")
+                  }
+            />
               </TableCell>
             </TableRow>
           )}

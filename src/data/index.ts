@@ -537,6 +537,14 @@ function normalizeBodyBlocks(raw: unknown): ArticleBlock[] {
           ...(typeof b.alt_en === "string" ? { alt_en: b.alt_en } : {}),
         }];
       }
+      if (b.type === "video" && typeof b.url === "string" && b.url.trim()) {
+        return [{
+          type: "video",
+          url: b.url.trim(),
+          ...(typeof b.caption_fa === "string" ? { caption_fa: b.caption_fa } : {}),
+          ...(typeof b.caption_en === "string" ? { caption_en: b.caption_en } : {}),
+        }];
+      }
       if (typeof b.text === "string" && b.text.trim()) {
         return [{ type: "paragraph", text: b.text }];
       }
@@ -548,6 +556,7 @@ function normalizeBodyBlocks(raw: unknown): ArticleBlock[] {
 function readingMinutesForBlocks(blocks: ArticleBlock[], lang: "fa" | "en"): number {
   const words = blocks.flatMap((block) => {
     if (block.type === "paragraph") return [block.text];
+    if (block.type === "video") return [lang === "fa" ? block.caption_fa ?? "" : block.caption_en ?? ""];
     return [lang === "fa" ? block.alt_fa ?? "" : block.alt_en ?? ""];
   }).join(" ").split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 200));

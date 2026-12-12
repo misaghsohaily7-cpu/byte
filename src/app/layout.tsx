@@ -63,7 +63,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F6F0E1" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
     { media: "(prefers-color-scheme: dark)", color: "#1A1612" },
   ],
   width: "device-width",
@@ -77,7 +77,7 @@ export const viewport: Viewport = {
  * CSS-driven off [data-theme]; this only paints the attribute early.
  * (KEY HYGIENE: "byte-theme" is a NEW storage key — existing keys untouched.)
  */
-const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('byte-theme');if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);var c=t==='dark'?'#1A1612':'#F6F0E1';var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++){m[i].setAttribute('content',c);}}catch(e){}})();`;
+const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem('byte-theme');if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);var c=t==='dark'?'#1A1612':'#FFFFFF';var m=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<m.length;i++){m[i].setAttribute('content',c);}}catch(e){}})();`;
 
 /**
  * ROOT layout — R4a slim-down.

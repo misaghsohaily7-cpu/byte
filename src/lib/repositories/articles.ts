@@ -3,6 +3,32 @@ import { Prisma } from "@prisma/client";
 import { revalidateContent } from "@/lib/revalidate-content";
 import { slugifyEn } from "@/lib/repositories/recipes";
 import { sanitizeRelatedToolIds } from "@/lib/tools/calculator-registry";
+import { parseVideoEmbed, VIDEO_LINE_RE } from "@/lib/video-embeds";
+import { getArticleTypeMeta } from "@/lib/article-types";
+
+async function ensureKnownArticleTypeTags(
+  slugs: readonly string[],
+  client: Pick<typeof db, "tag"> = db,
+): Promise<void> {
+  const seen = new Set<string>();
+  for (const raw of slugs) {
+    const slug = raw.trim();
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    const meta = getArticleTypeMeta(slug);
+    if (!meta) continue;
+    await client.tag.upsert({
+      where: { slug: meta.slug },
+      create: {
+        slug: meta.slug,
+        nameFa: meta.nameFa,
+        nameEn: meta.nameEn,
+        group: "article-type",
+      },
+      update: {},
+    });
+  }
+}
 import type { ArticleBlock } from "@/data/types";
 
 /**
@@ -49,6 +75,8 @@ export type AdminArticleFull = {
   verticalId: string;
   tagSlugs: string[];
   relatedRecipeIds: string[];
+  relatedArticleIds: string[];
+  relatedProductIds: string[];
   relatedToolIds: string[];
   publishDate: string;
   published: boolean;
@@ -87,7 +115,11 @@ const IMAGE_LINE = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
 
 export function articleBlocksToText(blocks: ArticleBlock[]): string {
   return blocks
-    .map((b) => (b.type === "image" ? `![${b.alt_fa ?? ""}](${b.src})` : b.text))
+    .map((b) => {
+      if (b.type === "image") return `![${b.alt_fa ?? ""}](${b.src})`;
+      if (b.type === "video") return `@video(${b.url})`;
+      return b.text;
+    })
     .join("\n\n");
 }
 
@@ -103,6 +135,11 @@ export function articleTextToBlocks(text: string): ArticleBlock[] {
         return src
           ? [{ type: "image", src, ...(m[1] ? { alt_fa: m[1] } : {}) }]
           : [];
+      }
+      const vm = VIDEO_LINE_RE.exec(chunk);
+      if (vm && chunk === vm[0]) {
+        const url = vm[1].trim();
+        return url ? [{ type: "video", url }] : [];
       }
       return [{ type: "paragraph", text: chunk }];
     });
@@ -125,6 +162,14 @@ function normalizeArticleBlocks(raw: unknown): ArticleBlock[] {
           ...(typeof b.alt_en === "string" ? { alt_en: b.alt_en } : {}),
         }];
       }
+      if (b.type === "video" && typeof b.url === "string" && b.url.trim()) {
+        return [{
+          type: "video",
+          url: b.url.trim(),
+          ...(typeof b.caption_fa === "string" ? { caption_fa: b.caption_fa } : {}),
+          ...(typeof b.caption_en === "string" ? { caption_en: b.caption_en } : {}),
+        }];
+      }
       if (typeof b.text === "string" && b.text.trim()) {
         return [{ type: "paragraph", text: b.text }];
       }
@@ -140,22 +185,34 @@ function normalizeArticleBlocks(raw: unknown): ArticleBlock[] {
 export async function listAdminArticles(opts: {
   q?: string;
   verticalId?: string;
+  tag?: string;
   page?: number;
   pageSize?: number;
 }): Promise<{ items: AdminArticleListItem[]; total: number }> {
   const page = Math.max(1, opts.page ?? 1);
   const pageSize = Math.min(50, Math.max(10, opts.pageSize ?? 20));
   const q = opts.q?.trim();
-  const where = {
-    ...(q
-      ? {
-          OR: [
-            { titleFa: { contains: q, mode: "insensitive" as const } },
-            { titleEn: { contains: q, mode: "insensitive" as const } },
-            { slug: { contains: q, mode: "insensitive" as const } },
-          ],
-        }
-      : {}),
+  const tag = opts.tag?.trim();
+  const andClauses: Prisma.ArticleWhereInput[] = [];
+  if (q) {
+    andClauses.push({
+      OR: [
+        { titleFa: { contains: q, mode: "insensitive" as const } },
+        { titleEn: { contains: q, mode: "insensitive" as const } },
+        { slug: { contains: q, mode: "insensitive" as const } },
+      ],
+    });
+  }
+  if (tag) {
+    andClauses.push({
+      OR: [
+        { tags: { some: { slug: tag } } },
+        { tagSlugs: { array_contains: tag } },
+      ],
+    });
+  }
+  const where: Prisma.ArticleWhereInput = {
+    ...(andClauses.length > 0 ? { AND: andClauses } : {}),
     ...(opts.verticalId ? { verticalId: opts.verticalId } : {}),
   };
   const [rows, total] = await Promise.all([
@@ -220,6 +277,8 @@ function mapAdminArticleFull(
     verticalId: a.verticalId,
     tagSlugs: (a.tagSlugs as string[] | null) ?? a.tags.map((t) => t.slug),
     relatedRecipeIds: (a.relatedRecipeIds as string[]) ?? [],
+    relatedArticleIds: (a.relatedArticleIds as string[]) ?? [],
+    relatedProductIds: (a.relatedProductIds as string[]) ?? [],
     relatedToolIds: Array.isArray(a.relatedToolIds) ? (a.relatedToolIds as string[]) : [],
     publishDate: a.publishDate.toISOString(),
     published: a.published,
@@ -286,7 +345,12 @@ export async function createAdminArticle(input: {
   titleEn: string;
   verticalId: string;
   slug?: string;
+  tagSlugs?: string[];
   relatedToolIds?: string[];
+  articleType?: string;
+  isNews?: boolean;
+  isVideo?: boolean;
+  videoUrl?: string;
 }): Promise<{ id: string; slug: string }> {
   const slug = input.slug?.trim()
     ? await (async () => {
@@ -297,6 +361,40 @@ export async function createAdminArticle(input: {
       })()
     : await suggestArticleSlug(input.titleEn);
 
+  const normalizedType = input.articleType?.trim() || "";
+  const isVideo = Boolean(input.isVideo || normalizedType === "video");
+
+  if (input.isNews) {
+    await ensureKnownArticleTypeTags(["news"]);
+  }
+  if (isVideo) {
+    await ensureKnownArticleTypeTags(["video"]);
+  }
+
+  const parsedVideo = parseVideoEmbed(input.videoUrl);
+  const initialVideoBlocks: ArticleBlock[] = parsedVideo
+    ? [{ type: "video", url: parsedVideo.watchUrl }]
+    : [];
+
+  const candidateSlugs = [
+    ...new Set([
+      ...(input.tagSlugs ?? []).map((s) => s.trim()).filter(Boolean),
+      ...(normalizedType ? [normalizedType] : []),
+      ...(input.isNews ? ["news"] : []),
+      ...(isVideo ? ["video"] : []),
+    ]),
+  ];
+  await ensureKnownArticleTypeTags(candidateSlugs);
+  const validSlugs =
+    candidateSlugs.length > 0
+      ? (
+          await db.tag.findMany({
+            where: { slug: { in: candidateSlugs } },
+            select: { slug: true },
+          })
+        ).map((t) => t.slug)
+      : [];
+
   const a = await db.article.create({
     data: {
       slug,
@@ -304,9 +402,9 @@ export async function createAdminArticle(input: {
       titleEn: input.titleEn.trim(),
       excerptFa: "",
       excerptEn: "",
-      bodyFa: [],
-      bodyEn: [],
-      cover: "",
+      bodyFa: initialVideoBlocks as unknown as Prisma.InputJsonValue,
+      bodyEn: initialVideoBlocks as unknown as Prisma.InputJsonValue,
+      cover: parsedVideo?.thumbnailUrl ?? "",
       verticalId: input.verticalId,
       publishDate: new Date(),
       published: false,
@@ -316,6 +414,12 @@ export async function createAdminArticle(input: {
       relatedArticleIds: [],
       relatedProductIds: [],
       relatedToolIds: sanitizeRelatedToolIds(input.relatedToolIds),
+      ...(validSlugs.length > 0
+        ? {
+            tagSlugs: validSlugs,
+            tags: { connect: validSlugs.map((s) => ({ slug: s })) },
+          }
+        : {}),
     },
     select: { id: true, slug: true },
   });
@@ -334,6 +438,8 @@ export type ArticleUpdateData = {
   verticalId?: string;
   tagSlugs?: string[];
   relatedRecipeIds?: string[];
+  relatedArticleIds?: string[];
+  relatedProductIds?: string[];
   relatedToolIds?: string[];
   publishDate?: string; // ISO
   // body arrives as BLOCKS from the editor (paragraph | image)
@@ -388,6 +494,9 @@ export async function updateAdminArticle(
 
   await db.$transaction(
     async (tx) => {
+      if (data.tagSlugs?.length) {
+        await ensureKnownArticleTypeTags(data.tagSlugs, tx);
+      }
       if (Object.keys(patch).length > 0) {
         await tx.article.update({ where: { id }, data: patch });
       }

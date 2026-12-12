@@ -4,7 +4,7 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Heart, ListVideo } from "lucide-react";
+import { Dices, Heart, ListVideo } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
@@ -25,9 +25,12 @@ import { cn } from "@/lib/utils";
 import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
 import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import {
-  PRIMARY_NAV,
-  getFeaturedHeaderTools,
+  getCommunityMenuItems,
+  getCuisineMenuItems,
   getHeaderSubmenuItems,
+  getIngredientMenuItems,
+  getKitchenMenuItems,
+  getOccasionMenuItems,
   isNavActive,
   type HeaderSubmenuItem,
   type PrimaryNavKey,
@@ -37,29 +40,23 @@ import type { AccountView } from "@/lib/account-nav";
 const HEADER_NAV_TRIGGER =
   "relative inline-flex h-10 shrink-0 items-center border-b-2 border-transparent text-ink transition-colors hover:text-brand-deep focus-within:outline-none";
 const HEADER_KEY =
-  "pressable relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-border bg-surface px-2.5 text-ink shadow-hard-sm transition-colors hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "pressable relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 text-ink shadow-hard-sm transition-colors hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HEADER_DROPDOWN =
   "byte-dropdown-panel rounded-base border-2 border-border bg-surface p-2 font-body text-start shadow-hard-lg";
 
 const OPEN_INTENT_MS = 120;
 const CLOSE_INTENT_MS = 180;
 
-const QUICK_WORLD_LINKS = [
-  { slug: "cooking", fa: "آشپزی", en: "Cooking" },
-  { slug: "bakery", fa: "نان", en: "Bakery" },
-  { slug: "pastry", fa: "شیرینی", en: "Pastry" },
-  { slug: "coffee", fa: "قهوه", en: "Coffee" },
-] as const;
-
 const MOBILE_PILL_LINKS = [
   { href: "/recipes", fa: "دستورها", en: "Recipes" },
+  { href: "/videos", fa: "ویدیوها", en: "Videos" },
   { href: "/worlds/cooking", fa: "آشپزی", en: "Cooking" },
   { href: "/worlds/bakery", fa: "نان", en: "Bakery" },
   { href: "/worlds/pastry", fa: "شیرینی", en: "Pastry" },
   { href: "/worlds/coffee", fa: "قهوه", en: "Coffee" },
   { href: "/worlds/drinks", fa: "نوشیدنی", en: "Drinks" },
   { href: "/worlds/health", fa: "سلامت", en: "Health" },
-  { href: "/tools", fa: "ابزارها", en: "Tools" },
+  { href: "/tools", fa: "Tools", en: "Tools" },
   { href: "/shop", fa: "فروشگاه", en: "Shop" },
   { href: "/log", fa: "لاگ", en: "Log" },
   { href: "/club", fa: "کلاب", en: "Club" },
@@ -106,6 +103,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
   href,
   active,
   items,
+  footerCta,
   isFa,
   pathname,
   align = "start",
@@ -121,6 +119,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
   href: string;
   active: boolean;
   items: HeaderSubmenuItem[];
+  footerCta?: { href: string; label: string };
   isFa: boolean;
   pathname: string;
   align?: "start" | "end";
@@ -135,7 +134,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const dir = isFa ? "rtl" : "ltr";
   const panelId = `header-submenu-${menuKey}`;
-  const isToolsMenu = menuKey === "tools";
+  const isToolsMenu = menuKey === "tools" || menuKey === "kitchen";
 
   const { allItem, verticalItems, plainItems } = useMemo(() => {
     const vertical: HeaderSubmenuItem[] = [];
@@ -157,6 +156,29 @@ const HeaderDropdown = memo(function HeaderDropdown({
   const totalToolsLabel = isFa
     ? `همهٔ ابزارها (${toPersianDigits(String(CALCULATORS.length))})`
     : `All tools (${CALCULATORS.length})`;
+  const resolvedFooter =
+    footerCta ??
+    (isToolsMenu
+      ? { href: "/tools", label: totalToolsLabel }
+      : allItem?.href
+        ? { href: allItem.href, label: allItem.label }
+        : undefined);
+  const footerButtonNode = resolvedFooter ? (
+    <div className="mt-2 border-t border-line pt-2">
+      <Link
+        href={resolvedFooter.href}
+        onClick={onCloseImmediate}
+        aria-current={pathname === resolvedFooter.href ? "page" : undefined}
+        className={cn(
+          "flex min-h-10 items-center justify-between gap-2 rounded-base border border-border/60 bg-surface-dim px-3 py-2 text-xs font-bold text-brand-deep transition-colors hover:border-border hover:bg-brand-deep hover:text-surface",
+          pathname === resolvedFooter.href && "bg-brand/10 text-brand-deep",
+        )}
+      >
+        <span>{resolvedFooter.label}</span>
+        <span aria-hidden>{isFa ? "←" : "→"}</span>
+      </Link>
+    </div>
+  ) : null;
 
   const panelWidthClass = isToolsMenu
     ? "w-[min(32rem,calc(100vw-2rem))]"
@@ -191,7 +213,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
           aria-current={active ? "page" : undefined}
           title={label}
           onClick={onCloseImmediate}
-          className="inline-flex h-10 items-center ps-2 pe-0.5 font-body text-[13px] font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex h-10 items-center ps-1.5 pe-0.5 font-body text-[12px] font-bold tracking-tight xl:text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="whitespace-nowrap">{label}</span>
         </Link>
@@ -252,23 +274,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
                   ) : null,
                 )}
               </div>
-              <div className="mt-2 border-t border-line pt-2">
-                <Link
-                  href="/tools"
-                  onClick={onCloseImmediate}
-                  aria-current={pathname === "/tools" ? "page" : undefined}
-                  className={cn(
-                    "byte-dropdown-option flex min-h-10 items-center justify-between rounded-base px-3 py-2 text-xs font-bold text-ink",
-                    pathname === "/tools" && "bg-brand/10 text-brand-deep",
-                  )}
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <ByteIcon name="tools" className="size-4 shrink-0 text-brand-deep" />
-                    <span>{totalToolsLabel}</span>
-                  </span>
-                  <span aria-hidden>{isFa ? "←" : "→"}</span>
-                </Link>
-              </div>
+              {footerButtonNode}
             </div>
           ) : isVerticalMenu ? (
             <div>
@@ -285,55 +291,44 @@ const HeaderDropdown = memo(function HeaderDropdown({
                     </Link>
                   ) : null,
                 )}
-              </div>
-              {allItem?.href && (
-                <div className="mt-1.5 space-y-0.5 border-t border-line pt-1.5">
+                {menuKey === "recipes" && (
                   <Link
-                    href={allItem.href}
+                    href="/playlists"
                     onClick={onCloseImmediate}
-                    aria-current={pathname === allItem.href ? "page" : undefined}
-                    className={cn(
-                      "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-bold text-ink",
-                      pathname === allItem.href && "bg-brand/10 text-brand-deep",
-                    )}
-                  >
-                    {renderSubmenuItemVisual(allItem)}
-                  </Link>
-                  {menuKey === "recipes" && (
-                    <Link
-                      href="/playlists"
-                      onClick={onCloseImmediate}
-                      aria-current={pathname === "/playlists" ? "page" : undefined}
-                      className={cn(
-                        "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-semibold text-foreground",
-                        pathname === "/playlists" && "bg-brand/10 text-brand-deep",
-                      )}
-                    >
-                      <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
-                      <span>{isFa ? "مجموعه‌های منتخب" : "Curated collections"}</span>
-                    </Link>
-                  )}
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-0.5">
-              {plainItems.map((item) =>
-                item.href ? (
-                  <Link
-                    key={item.key}
-                    href={item.href}
-                    onClick={onCloseImmediate}
-                    aria-current={pathname === item.href ? "page" : undefined}
+                    aria-current={pathname === "/playlists" ? "page" : undefined}
                     className={cn(
                       "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-semibold text-foreground",
-                      pathname === item.href && "bg-brand/10 text-brand-deep",
+                      pathname === "/playlists" && "bg-brand/10 text-brand-deep",
                     )}
                   >
-                    {renderSubmenuItemVisual(item)}
+                    <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
+                    <span>{isFa ? "مجموعه‌های منتخب" : "Curated collections"}</span>
                   </Link>
-                ) : null,
-              )}
+                )}
+              </div>
+              {footerButtonNode}
+            </div>
+          ) : (
+            <div>
+              <div className="space-y-0.5">
+                {plainItems.map((item) =>
+                  item.href ? (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      onClick={onCloseImmediate}
+                      aria-current={pathname === item.href ? "page" : undefined}
+                      className={cn(
+                        "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-semibold text-foreground",
+                        pathname === item.href && "bg-brand/10 text-brand-deep",
+                      )}
+                    >
+                      {renderSubmenuItemVisual(item)}
+                    </Link>
+                  ) : null,
+                )}
+              </div>
+              {footerButtonNode}
             </div>
           )}
         </div>
@@ -344,7 +339,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
 
 export function Header() {
   const { t, isFa, toggle } = useLanguage();
-  const { getVerticals } = useContent();
+  const { getVerticals, getRandomVariation } = useContent();
   const { count: favCount } = useFavorites();
   const verticals = getVerticals();
   const ui = UI.header as Record<string, string>;
@@ -360,25 +355,29 @@ export function Header() {
   } | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
+  const [mobileSearchFocused, setMobileSearchFocused] = useState(false);
+  const [scrollHidden, setScrollHidden] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
-  const [headerHidden, setHeaderHidden] = useState(false);
   const [previousPathname, setPreviousPathname] = useState(pathname);
 
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const desktopSearchBoxRef = useRef<HTMLDivElement>(null);
-  const lastScrollYRef = useRef(0);
   const openTimerRef = useRef<number | null>(null);
   const closeTimerRef = useRef<number | null>(null);
+  const lastScrollYRef = useRef(0);
 
   if (previousPathname !== pathname) {
     setPreviousPathname(pathname);
     setSearchFocused(false);
+    setMobileSearchFocused(false);
+    setScrollHidden(false);
     setSearchQuery("");
     setOpenMenuKey(null);
-    setHeaderHidden(false);
   }
+
+  const mobileHidden = scrollHidden && !drawerOpen && !searchFocused && !mobileSearchFocused && !openMenuKey;
 
   const cancelMenuTimers = useCallback(() => {
     if (openTimerRef.current !== null) {
@@ -424,24 +423,18 @@ export function Header() {
     tools: t(ui, "tools"),
   };
 
-  const submenuByKey = useMemo(() => {
-    const entries: Record<Exclude<PrimaryNavKey, "club">, HeaderSubmenuItem[]> = {
+  const submenuByKey = useMemo(
+    () => ({
       recipes: getHeaderSubmenuItems("recipes", isFa, verticals),
+      ingredients: getIngredientMenuItems(isFa),
+      occasions: getOccasionMenuItems(isFa),
+      cuisines: getCuisineMenuItems(isFa),
+      kitchen: getKitchenMenuItems(isFa),
       articles: getHeaderSubmenuItems("articles", isFa, verticals),
       products: getHeaderSubmenuItems("products", isFa, verticals),
-      tools: getFeaturedHeaderTools(isFa),
-    };
-    return entries;
-  }, [isFa, verticals]);
-
-  const aboutLabel = t(ui, "about_us");
-  const contactLabel = t(ui, "contact_us");
-  const usItems = useMemo<HeaderSubmenuItem[]>(
-    () => [
-      { key: "about", href: "/about", label: aboutLabel, icon: "about" },
-      { key: "contact", href: "/contact", label: contactLabel, icon: "contact" },
-    ],
-    [aboutLabel, contactLabel],
+      community: getCommunityMenuItems(isFa),
+    }),
+    [isFa, verticals],
   );
 
   const closeMenuImmediate = useCallback(() => {
@@ -511,25 +504,6 @@ export function Header() {
   }, [searchFocused]);
 
   useEffect(() => {
-    lastScrollYRef.current = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY;
-      const dy = y - lastScrollYRef.current;
-      if (y < 72) {
-        setHeaderHidden(false);
-      } else if (dy > 8) {
-        setHeaderHidden(true);
-      } else if (dy < -8) {
-        setHeaderHidden(false);
-      }
-      lastScrollYRef.current = y;
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing =
@@ -549,6 +523,66 @@ export function Header() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [searchFocused, openMenuKey, focusSearch, closeMenuImmediate]);
 
+  useEffect(() => {
+    if (drawerOpen || searchFocused || mobileSearchFocused || Boolean(openMenuKey)) {
+      return;
+    }
+
+    lastScrollYRef.current = Math.max(0, window.scrollY);
+    let rafId: number | null = null;
+
+    const updateOnScroll = () => {
+      rafId = null;
+      if (!window.matchMedia("(max-width: 1023px)").matches) {
+        setScrollHidden(false);
+        return;
+      }
+      const y = Math.max(0, window.scrollY);
+      const delta = y - lastScrollYRef.current;
+      if (y <= 48) {
+        setScrollHidden(false);
+        lastScrollYRef.current = y;
+      } else if (delta > 8 && y > 72) {
+        setScrollHidden(true);
+        lastScrollYRef.current = y;
+      } else if (delta < -6) {
+        setScrollHidden(false);
+        lastScrollYRef.current = y;
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateOnScroll);
+    };
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, [drawerOpen, searchFocused, mobileSearchFocused, openMenuKey]);
+
+  useEffect(() => {
+    document.documentElement.dataset.mobileHeaderHidden = mobileHidden ? "true" : "false";
+    return () => {
+      delete document.documentElement.dataset.mobileHeaderHidden;
+    };
+  }, [mobileHidden]);
+
+  function handleRandomRecipe() {
+    closeMenuImmediate();
+    setSearchFocused(false);
+    const pick = getRandomVariation();
+    if (pick) {
+      router.push(`/recipes/${pick.recipeSlug}/${pick.variationSlug}`);
+    } else {
+      router.push("/recipes");
+    }
+  }
+
   function submitSearch(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = searchQuery.trim();
@@ -557,28 +591,30 @@ export function Header() {
   }
 
   const clubActive = isNavActive("club", pathname);
-  const usActive =
+  const videosActive = pathname === "/videos" || pathname.startsWith("/videos/");
+  const communityActive =
     pathname === "/about" ||
     pathname.startsWith("/about/") ||
     pathname === "/contact" ||
-    pathname.startsWith("/contact/");
+    pathname.startsWith("/contact/") ||
+    pathname === "/partners" ||
+    pathname.startsWith("/partners/") ||
+    pathname === "/playlists" ||
+    pathname.startsWith("/playlists/");
   const favLabel = favUi.label ?? (isFa ? favUi.label_fa : favUi.label_en) ?? (isFa ? "علاقه‌مندی‌ها" : "Saved");
   const favBadgeText = isFa ? toPersianDigits(String(favCount)) : String(favCount);
-  const hideHeader = headerHidden && !searchFocused && !drawerOpen && !openMenuKey;
-
-  const desktopDropdownKeys = ["recipes", "tools", "products", "articles"] as const;
 
   return (
     <>
       <header
-        data-header-hidden={hideHeader ? "true" : undefined}
+        data-mobile-hidden={mobileHidden ? "true" : "false"}
         className={cn(
-          "sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-hard-sm transition-transform duration-200 will-change-transform motion-reduce:transition-none",
-          hideHeader ? "-translate-y-full" : "translate-y-0",
+          "sticky top-0 z-50 border-b-2 border-border bg-surface text-ink shadow-hard-sm transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none",
+          mobileHidden && "max-lg:-translate-y-full max-lg:pointer-events-none",
         )}
       >
         {/* Row 1: Brand · Always-visible prominent Search Bar · Saved / Cart / Account / Theme & Lang */}
-        <div className="mx-auto flex h-16 w-full min-w-0 max-w-6xl items-center gap-2.5 px-3 sm:gap-4 sm:px-6 2xl:max-w-[1280px]">
+        <div className="mx-auto flex h-14 w-full min-w-0 max-w-6xl items-center gap-2.5 px-3 sm:gap-4 sm:px-6 md:h-16 2xl:max-w-[1280px]">
           <Link
             href="/"
             aria-label={isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}
@@ -595,7 +631,7 @@ export function Header() {
               onSubmit={submitSearch}
               role="search"
               dir={isFa ? "rtl" : "ltr"}
-              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-sm transition-colors focus-within:border-brand"
+              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm transition-colors focus-within:border-brand"
             >
               <Input
                 ref={searchRef}
@@ -614,7 +650,7 @@ export function Header() {
                 type="submit"
                 aria-label={t(ui, "search")}
                 title={t(ui, "search")}
-                className="inline-flex w-11 shrink-0 cursor-pointer items-center justify-center border-s-2 border-border bg-brand-deep text-surface transition-colors hover:bg-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
+                className="inline-flex h-full min-h-0 w-11 shrink-0 cursor-pointer items-center justify-center rounded-none border-y-0 border-e-0 border-s-2 border-border bg-brand-deep text-surface shadow-none transition-colors hover:bg-brand active:bg-brand-deep/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
               >
                 <ByteIcon name="search" className="size-4" />
               </button>
@@ -638,25 +674,25 @@ export function Header() {
                 aria-label={favCount > 0 ? `${favLabel} (${favCount})` : favLabel}
                 title={favLabel}
                 className={cn(
-                  "pressable hidden h-10 items-center gap-1.5 rounded-base border-2 border-border bg-surface px-2.5 font-body text-xs font-bold text-ink shadow-hard-sm transition-colors hover:bg-surface-dim hover:text-brand-deep lg:inline-flex",
+                  "pressable hidden h-10 items-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 font-body text-xs font-bold text-ink shadow-hard-sm transition-colors hover:bg-surface-dim hover:text-brand-deep lg:inline-flex",
                   pathname === "/favorites" && "bg-mustard text-ink-on-accent hover:text-ink-on-accent",
                 )}
               >
                 <Heart className={cn("size-4 shrink-0 text-brand-deep", favCount > 0 && "fill-brand-deep")} aria-hidden />
                 <span className="whitespace-nowrap">{favLabel}</span>
                 {favCount > 0 && (
-                  <span className="rounded-base border border-border bg-cream px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink">
+                  <span className="rounded-base border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink">
                     {favBadgeText}
                   </span>
                 )}
               </Link>
 
-              <CartLink className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-surface text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent lg:inline-flex" />
+              <CartLink className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-cream text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent lg:inline-flex" />
 
               <AccountMenu
                 account={effective}
                 iconOnly
-                className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-surface px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent lg:flex"
+                className="hidden !h-10 !min-h-10 !w-10 border-2 border-border bg-cream px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent lg:flex"
               />
 
               <ThemeSwitch className="!h-10 !min-h-10 !w-11" />
@@ -697,61 +733,199 @@ export function Header() {
         <nav
           ref={navRef}
           aria-label={t(ui, "menu_open")}
-          className="hidden border-t-2 border-line bg-cream lg:block"
+          className="hidden border-t border-line/80 bg-surface lg:block"
         >
           <div className="mx-auto flex h-11 w-full max-w-6xl items-center justify-between gap-2 px-6 2xl:max-w-[1280px]">
-            <div className="flex min-w-0 items-center gap-3 xl:gap-5">
-              {desktopDropdownKeys.map((key) => (
-                <HeaderDropdown
-                  key={key}
-                  menuKey={key}
-                  label={navLabel[key]}
-                  href={PRIMARY_NAV.find((n) => n.key === key)?.to ?? `/${key}`}
-                  active={isNavActive(key, pathname)}
-                  items={submenuByKey[key]}
-                  isFa={isFa}
-                  pathname={pathname}
-                  align={key === "articles" ? "end" : "start"}
-                  isOpen={openMenuKey === key}
-                  onToggle={toggleMenu}
-                  onScheduleOpen={scheduleOpenMenu}
-                  onScheduleClose={scheduleCloseMenu}
-                  onCancelClose={cancelMenuTimers}
-                  onCloseImmediate={closeMenuImmediate}
+            <div className="flex min-w-0 items-center gap-1.5 xl:gap-3">
+              <button
+                type="button"
+                onClick={handleRandomRecipe}
+                aria-label={isFa ? "انتخاب دستور تصادفی" : "Surprise me with a random recipe"}
+                title={isFa ? "پیشنهاد تصادفی دستور پخت" : "Random recipe"}
+                className="group inline-flex !min-h-0 h-10 shrink-0 cursor-pointer items-center gap-1.5 !rounded-none !border-0 border-b-2 border-transparent !bg-transparent px-1.5 font-body text-[12px] font-bold text-ink !shadow-none transition-colors hover:!bg-transparent hover:text-brand-deep xl:text-[13px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Dices
+                  className="size-4 shrink-0 text-brand-deep transition-transform duration-300 group-hover:rotate-180"
+                  aria-hidden
                 />
-              ))}
-
-              <span aria-hidden className="h-4 w-px bg-line" />
-
-              {QUICK_WORLD_LINKS.map((world) => {
-                const worldHref = `/worlds/${world.slug}`;
-                const worldActive = pathname === worldHref || pathname.startsWith(`${worldHref}/`);
-                return (
-                  <Link
-                    key={world.slug}
-                    href={worldHref}
-                    onClick={closeMenuImmediate}
-                    aria-current={worldActive ? "page" : undefined}
-                    className={cn(
-                      "inline-flex h-10 shrink-0 items-center border-b-2 border-transparent px-1 font-body text-[13px] font-semibold text-ink-soft transition-colors hover:text-brand-deep whitespace-nowrap",
-                      worldActive && "border-brand font-bold text-brand-deep",
-                    )}
-                  >
-                    {isFa ? world.fa : world.en}
-                  </Link>
-                );
-              })}
+                <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
+              </button>
 
               <HeaderDropdown
-                menuKey="us"
-                label={t(ui, "us")}
-                href="/about"
-                active={usActive}
-                items={usItems}
+                menuKey="recipes"
+                label={navLabel.recipes}
+                href="/recipes"
+                active={isNavActive("recipes", pathname)}
+                items={submenuByKey.recipes}
+                footerCta={{
+                  href: "/recipes",
+                  label: isFa ? "مشاهده همهٔ دستورها" : "View all recipes",
+                }}
+                isFa={isFa}
+                pathname={pathname}
+                align="start"
+                isOpen={openMenuKey === "recipes"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+
+              <HeaderDropdown
+                menuKey="ingredients"
+                label={isFa ? "مواد اولیه" : "Ingredients"}
+                href="/ingredients"
+                active={pathname.startsWith("/ingredients") || pathname.startsWith("/tags")}
+                items={submenuByKey.ingredients}
+                footerCta={{
+                  href: "/ingredients",
+                  label: isFa ? "مشاهده همهٔ مواد اولیه" : "View all ingredients",
+                }}
+                isFa={isFa}
+                pathname={pathname}
+                align="start"
+                isOpen={openMenuKey === "ingredients"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+
+              <HeaderDropdown
+                menuKey="occasions"
+                label={isFa ? "مناسبت‌ها" : "Occasions"}
+                href="/recipes?tagGroup=occasion"
+                active={false}
+                items={submenuByKey.occasions}
+                footerCta={{
+                  href: "/recipes?tagGroup=occasion",
+                  label: isFa ? "مشاهده همهٔ مناسبت‌ها" : "View all occasions",
+                }}
+                isFa={isFa}
+                pathname={pathname}
+                align="start"
+                isOpen={openMenuKey === "occasions"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+
+              <HeaderDropdown
+                menuKey="cuisines"
+                label={isFa ? "ملل" : "Cuisines"}
+                href="/recipes?tagGroup=heritage"
+                active={false}
+                items={submenuByKey.cuisines}
+                footerCta={{
+                  href: "/recipes?tagGroup=heritage",
+                  label: isFa ? "مشاهده همهٔ غذاهای ملل" : "View all cuisines",
+                }}
+                isFa={isFa}
+                pathname={pathname}
+                align="start"
+                isOpen={openMenuKey === "cuisines"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+
+              <HeaderDropdown
+                menuKey="kitchen"
+                label={isFa ? "در آشپزخانه" : "In the Kitchen"}
+                href="/tools"
+                active={isNavActive("tools", pathname)}
+                items={submenuByKey.kitchen}
+                footerCta={{
+                  href: "/tools",
+                  label: isFa
+                    ? `مشاهده همهٔ ابزارها (${toPersianDigits(String(CALCULATORS.length))})`
+                    : `View all tools (${CALCULATORS.length})`,
+                }}
+                isFa={isFa}
+                pathname={pathname}
+                align="start"
+                isOpen={openMenuKey === "kitchen"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+
+              <Link
+                href="/videos"
+                onClick={closeMenuImmediate}
+                aria-current={videosActive ? "page" : undefined}
+                className={cn(
+                  "inline-flex h-10 shrink-0 items-center border-b-2 border-transparent px-1.5 font-body text-[12px] font-bold text-ink transition-colors hover:text-brand-deep xl:text-[13px] whitespace-nowrap",
+                  videosActive && "border-brand text-brand-deep",
+                )}
+              >
+                {t(ui, "videos") !== "videos" ? t(ui, "videos") : isFa ? "ویدیوها" : "Videos"}
+              </Link>
+
+              <HeaderDropdown
+                menuKey="articles"
+                label={navLabel.articles}
+                href="/log"
+                active={isNavActive("articles", pathname)}
+                items={submenuByKey.articles}
+                footerCta={{
+                  href: "/log",
+                  label: isFa ? "مشاهده همهٔ مقاله‌ها" : "View all articles",
+                }}
                 isFa={isFa}
                 pathname={pathname}
                 align="end"
-                isOpen={openMenuKey === "us"}
+                isOpen={openMenuKey === "articles"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+
+              <HeaderDropdown
+                menuKey="products"
+                label={navLabel.products}
+                href="/shop"
+                active={isNavActive("products", pathname)}
+                items={submenuByKey.products}
+                footerCta={{
+                  href: "/shop",
+                  label: isFa ? "مشاهده همهٔ محصولات" : "View all products",
+                }}
+                isFa={isFa}
+                pathname={pathname}
+                align="end"
+                isOpen={openMenuKey === "products"}
+                onToggle={toggleMenu}
+                onScheduleOpen={scheduleOpenMenu}
+                onScheduleClose={scheduleCloseMenu}
+                onCancelClose={cancelMenuTimers}
+                onCloseImmediate={closeMenuImmediate}
+              />
+
+              <HeaderDropdown
+                menuKey="community"
+                label={isFa ? "جامعه و ما" : "Community"}
+                href="/partners"
+                active={communityActive}
+                items={submenuByKey.community}
+                footerCta={{
+                  href: "/partners",
+                  label: isFa ? "مشاهده همهٔ همکاران و جامعه" : "View all partners",
+                }}
+                isFa={isFa}
+                pathname={pathname}
+                align="end"
+                isOpen={openMenuKey === "community"}
                 onToggle={toggleMenu}
                 onScheduleOpen={scheduleOpenMenu}
                 onScheduleClose={scheduleCloseMenu}
@@ -778,25 +952,27 @@ export function Header() {
         </nav>
 
         {/* Row 2 (Mobile <md): 1-Tap Search + Horizontally Scrollable Category Strip */}
-        <div className="space-y-2 border-t-2 border-line bg-cream px-3 py-2 md:hidden">
+        <div className="space-y-1.5 border-t border-line/80 bg-surface px-3 py-1.5 md:hidden">
           <form
             action="/search"
             method="get"
             role="search"
             dir={isFa ? "rtl" : "ltr"}
-            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-xs focus-within:border-brand"
+            className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm transition-colors focus-within:border-brand"
           >
             <input
               type="search"
               name="q"
+              onFocus={() => setMobileSearchFocused(true)}
+              onBlur={() => setMobileSearchFocused(false)}
               placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
               aria-label={t(searchUi, "input_aria")}
-              className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm text-ink placeholder:text-ink-soft/75 focus:outline-none"
+              className="h-full min-w-0 flex-1 rounded-none border-0 bg-transparent px-3 text-sm text-ink shadow-none placeholder:text-ink-soft/75 focus:outline-none"
             />
             <button
               type="submit"
               aria-label={t(ui, "search")}
-              className="inline-flex w-10 shrink-0 items-center justify-center border-s-2 border-border bg-brand-deep text-surface hover:bg-brand"
+              className="inline-flex h-full min-h-0 w-11 shrink-0 cursor-pointer items-center justify-center rounded-none border-y-0 border-e-0 border-s-2 border-border bg-brand-deep text-surface shadow-none transition-colors hover:bg-brand active:bg-brand-deep/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
             >
               <ByteIcon name="search" className="size-4" />
             </button>
@@ -806,6 +982,15 @@ export function Header() {
             aria-label={isFa ? "دسترسی سریع دسته‌ها" : "Quick categories"}
             className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
           >
+            <button
+              type="button"
+              onClick={handleRandomRecipe}
+              aria-label={isFa ? "پیشنهاد تصادفی دستور پخت" : "Random recipe"}
+              className="inline-flex !min-h-0 h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 border-border bg-mustard px-2.5 font-body text-xs font-bold text-ink-on-accent shadow-hard-xs whitespace-nowrap transition-colors hover:bg-amber"
+            >
+              <Dices className="size-3.5 shrink-0" aria-hidden />
+              <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
+            </button>
             {MOBILE_PILL_LINKS.map((pill) => {
               const pillActive = pathname === pill.href || pathname.startsWith(`${pill.href}/`);
               return (
@@ -813,10 +998,10 @@ export function Header() {
                   key={pill.href}
                   href={pill.href}
                   className={cn(
-                    "inline-flex h-8 shrink-0 items-center rounded-base border-2 px-3 font-body text-xs font-bold whitespace-nowrap transition-colors",
+                    "inline-flex h-7 shrink-0 items-center rounded-base border-2 px-2.5 font-body text-xs font-bold whitespace-nowrap transition-colors",
                     pillActive
                       ? "border-border bg-brand-deep text-surface"
-                      : "border-border bg-surface text-ink shadow-hard-xs hover:bg-mustard hover:text-ink-on-accent",
+                      : "border-border bg-cream text-ink shadow-hard-xs hover:bg-mustard hover:text-ink-on-accent",
                   )}
                 >
                   {isFa ? pill.fa : pill.en}

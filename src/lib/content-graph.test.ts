@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Article, RecipeFamily } from "@/data/types";
+import type { Article, Product, RecipeFamily, Tag } from "@/data/types";
 import {
+  suggestArticlesForArticle,
   suggestArticlesForRecipe,
   suggestContentForTool,
+  suggestProductsForContent,
   suggestRecipesForArticle,
+  suggestRecipesForRecipe,
+  suggestRelatedTags,
   suggestToolsForContext,
 } from "./content-graph";
 
@@ -101,6 +105,28 @@ describe("Cross-content suggestion graph", () => {
     expect(suggested.map((r) => r.slug)).toEqual(["barbari-bread"]);
   });
 
+  it("suggests related articles and news for an article excluding self", () => {
+    const newsItem = {
+      id: "n1",
+      slug: "wheat-harvest-news",
+      title_fa: "خبر گندم",
+      title_en: "Wheat News",
+      vertical: "bakery",
+      publish_date: "2026-12-01",
+      tags: ["news", "bread"],
+      related_article_ids: ["explicit-note"],
+      related_recipe_ids: [],
+      related_tool_ids: [],
+    } as unknown as Article;
+
+    const suggested = suggestArticlesForArticle({
+      article: newsItem,
+      allArticles: [...articles, newsItem],
+      max: 3,
+    });
+    expect(suggested.map((a) => a.slug)).toEqual(["explicit-note", "ferment-guide"]);
+  });
+
   it("resolves recipes, articles, and playlists connected to a calculator tool", () => {
     const related = suggestContentForTool({
       toolSlug: "bread-scaler",
@@ -138,5 +164,131 @@ describe("Cross-content suggestion graph", () => {
     expect(related.recipes.map((r) => r.slug)).toEqual(["barbari-bread"]);
     expect(related.articles[0].slug).toBe("ferment-guide");
     expect(related.playlists.map((p) => p.slug)).toEqual(["bread-fundamentals"]);
+  });
+
+  it("suggests related recipes for a recipe (explicit first, then tag/vertical match, excluding self)", () => {
+    const sangakRecipe = {
+      ...bakeryRecipe,
+      slug: "sangak-bread",
+      title_fa: "نان سنگک",
+      title_en: "Sangak",
+      tags: ["bread"],
+      featured: false,
+      related_recipe_ids: [],
+    } as unknown as RecipeFamily;
+
+    const target = {
+      ...bakeryRecipe,
+      related_recipe_ids: ["iced-latte"],
+    } as unknown as RecipeFamily;
+
+    const suggested = suggestRecipesForRecipe({
+      recipe: target,
+      allRecipes: [target, sangakRecipe, unrelatedRecipe],
+      max: 3,
+    });
+    expect(suggested.map((r) => r.slug)).toEqual(["iced-latte", "sangak-bread"]);
+  });
+
+  it("suggests published products by explicit picks and shared meaningful tags while ignoring news-only overlap", () => {
+    const products = [
+      {
+        slug: "explicit-peel",
+        name_fa: "پارو",
+        name_en: "Peel",
+        blurb_fa: "",
+        blurb_en: "",
+        in_stock: true,
+        vertical: "bakery",
+        tags: [],
+        published: true,
+        related_recipe_ids: [],
+        related_article_ids: [],
+        related_product_ids: [],
+      },
+      {
+        slug: "bread-lame",
+        name_fa: "تیغ نانوایی",
+        name_en: "Bread Lame",
+        blurb_fa: "",
+        blurb_en: "",
+        in_stock: true,
+        vertical: "bakery",
+        tags: ["bread", "fermentation"],
+        published: true,
+        related_recipe_ids: [],
+        related_article_ids: [],
+        related_product_ids: [],
+      },
+      {
+        slug: "news-newsletter",
+        name_fa: "خبرنامه",
+        name_en: "Zine",
+        blurb_fa: "",
+        blurb_en: "",
+        in_stock: true,
+        vertical: "bakery",
+        tags: ["news"],
+        published: true,
+        related_recipe_ids: [],
+        related_article_ids: [],
+        related_product_ids: [],
+      },
+      {
+        slug: "draft-flour",
+        name_fa: "آرد پیش‌نویس",
+        name_en: "Draft Flour",
+        blurb_fa: "",
+        blurb_en: "",
+        in_stock: true,
+        vertical: "bakery",
+        tags: ["bread"],
+        published: false,
+        related_recipe_ids: [],
+        related_article_ids: [],
+        related_product_ids: [],
+      },
+    ] as unknown as Product[];
+
+    const matched = suggestProductsForContent({
+      explicitProductSlugs: ["explicit-peel"],
+      tags: ["news", "bread"],
+      vertical: "bakery",
+      allProducts: products,
+      max: 3,
+    });
+    expect(matched.map((p) => p.slug)).toEqual(["explicit-peel", "bread-lame"]);
+
+    const newsOnly = suggestProductsForContent({
+      tags: ["news"],
+      vertical: "bakery",
+      allProducts: products,
+      max: 3,
+    });
+    expect(newsOnly).toEqual([]);
+  });
+
+  it("ranks co-occurring related tags across recipes, articles, and published products", () => {
+    const allTags: Tag[] = [
+      { id: "bread", slug: "bread", name_fa: "نان", name_en: "Bread", group: "topic" },
+      { id: "fermentation", slug: "fermentation", name_fa: "تخمیر", name_en: "Fermentation", group: "technique" },
+      { id: "flour", slug: "flour", name_fa: "آرد", name_en: "Flour", group: "topic" },
+      { id: "espresso", slug: "espresso", name_fa: "اسپرسو", name_en: "Espresso", group: "topic" },
+    ];
+    const prod = {
+      slug: "flour-bag",
+      tags: ["bread", "flour"],
+      published: true,
+    } as unknown as Product;
+
+    const related = suggestRelatedTags({
+      slug: "bread",
+      recipes: [bakeryRecipe, unrelatedRecipe],
+      articles,
+      products: [prod],
+      allTags,
+      max: 5,
+    });
+    expect(related.map((t) => t.slug)).toEqual(["fermentation", "flour"]);
   });
 });

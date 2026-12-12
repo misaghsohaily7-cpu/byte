@@ -136,6 +136,7 @@ export function matchesRecipeFilters(
 export function articleBodyText(article: Pick<Article, "body_fa" | "body_en">): string[] {
   return [...article.body_fa, ...article.body_en].flatMap((block) => {
     if (block.type === "paragraph") return [block.text];
+    if (block.type === "video") return [block.caption_fa ?? "", block.caption_en ?? ""];
     return [block.alt_fa ?? "", block.alt_en ?? ""];
   }).filter(Boolean);
 }

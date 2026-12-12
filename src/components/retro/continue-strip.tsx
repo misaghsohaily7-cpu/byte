@@ -98,9 +98,9 @@ export function ContinueStrip() {
   return (
     <section
       aria-label={isFa ? "ادامه از جایی که بودی" : "Pick up where you left off"}
-      className="border-b-2 border-border bg-surface-dim"
+      className="bg-cream"
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6">
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <History className="size-4 text-brand-deep" aria-hidden />

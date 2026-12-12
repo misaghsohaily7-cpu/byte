@@ -72,6 +72,8 @@ export function revalidateContent(scope: RevalidateScope = {}): string[] {
   // listings + home
   purge("/");
   purge("/recipes");
+  purge("/ingredients");
+  purge("/videos");
   purge("/log");
   purge("/playlists");
   purge("/shop");

@@ -76,7 +76,14 @@ export function SiteControlCenter({
   const [config, setConfig] = useState<SiteConfig>(initialConfig);
   const [chipsFaText, setChipsFaText] = useState(initialConfig.hero.quickChipsFa.join("، "));
   const [chipsEnText, setChipsEnText] = useState(initialConfig.hero.quickChipsEn.join(", "));
+  const [heroFilter, setHeroFilter] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const filteredHeroRecipes = (heroCandidates?.recipes ?? []).filter((r) => {
+    const q = heroFilter.trim().toLowerCase();
+    if (!q || r.slug === config.hero.featuredRecipeSlug) return true;
+    return `${r.titleFa} ${r.titleEn} ${r.slug}`.toLowerCase().includes(q);
+  });
 
   const splitChips = (raw: string) =>
     raw
@@ -423,63 +430,109 @@ export function SiteControlCenter({
             </Select>
           </div>
 
-          {config.hero.mode === "manual" && heroCandidates && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 font-body text-xs font-bold sm:col-span-2">
-                {text("کارت اصلی بزرگ هیرو (Spotlight)", "Primary Spotlight Recipe")}
-                <Select
-                  value={config.hero.featuredRecipeSlug || AUTO_SLOT}
-                  onValueChange={(val) =>
-                    setConfig((c) => ({
-                      ...c,
-                      hero: { ...c.hero, featuredRecipeSlug: val === AUTO_SLOT ? "" : val },
-                    }))
-                  }
-                >
-                  <SelectTrigger className="bg-surface text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={AUTO_SLOT}>
-                      {text("انتخاب خودکار (#۱ پربازدید)", "Auto (#1 most popular)")}
-                    </SelectItem>
-                    {heroCandidates.recipes.map((r) => (
-                      <SelectItem key={r.slug} value={r.slug}>
-                        {isFa ? r.titleFa : r.titleEn} ({r.views.toLocaleString("en-US")} views)
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 font-mono text-[10px] font-bold uppercase">
+              {text("برچسب بالای بنر هیرو (فارسی)", "Hero banner badge (FA)")}
+              <Input
+                dir="rtl"
+                value={config.hero.featuredBadgeFa}
+                onChange={(e) => setConfig((c) => ({ ...c, hero: { ...c.hero, featuredBadgeFa: e.target.value } }))}
+                placeholder="رسپی برتر امروز"
+                className="bg-surface text-xs"
+              />
+            </label>
+            <label className="space-y-1 font-mono text-[10px] font-bold uppercase">
+              {text("برچسب بالای بنر هیرو (انگلیسی)", "Hero banner badge (EN)")}
+              <Input
+                dir="ltr"
+                value={config.hero.featuredBadgeEn}
+                onChange={(e) => setConfig((c) => ({ ...c, hero: { ...c.hero, featuredBadgeEn: e.target.value } }))}
+                placeholder="Today's Top Recipe"
+                className="bg-surface text-xs"
+              />
+            </label>
+          </div>
 
-              {[0, 1, 2, 3].map((slotIdx) => (
-                <label key={slotIdx} className="space-y-1 font-body text-xs font-bold">
-                  {text(`کارت موزاییک ${slotIdx + 1}`, `Mosaic tile ${slotIdx + 1}`)}
+          {heroCandidates && (
+            <div className="space-y-3 border-t border-line pt-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 font-body text-xs font-bold">
+                  {text("جست‌وجو در دستورها برای هیرو", "Filter recipes for hero")}
+                  <Input
+                    value={heroFilter}
+                    onChange={(e) => setHeroFilter(e.target.value)}
+                    placeholder={text("نام دستور فارسی یا انگلیسی…", "Filter by title or slug…")}
+                    className="bg-surface text-xs"
+                  />
+                </label>
+                <label className="space-y-1 font-body text-xs font-bold">
+                  {text("رسپی منتخب بنر بزرگ بالای صفحه (Hero Recipe)", "Featured Hero Recipe (Full-width banner)")}
                   <Select
-                    value={mosaicSlotValue(slotIdx)}
-                    onValueChange={(val) => setMosaicSlot(slotIdx, val)}
+                    value={config.hero.featuredRecipeSlug || AUTO_SLOT}
+                    onValueChange={(val) =>
+                      setConfig((c) => {
+                        const slug = val === AUTO_SLOT ? "" : val;
+                        const nextMode = slug
+                          ? "manual"
+                          : c.hero.mosaicItems.length > 0
+                            ? c.hero.mode
+                            : "popular";
+                        return {
+                          ...c,
+                          hero: { ...c.hero, mode: nextMode, featuredRecipeSlug: slug },
+                        };
+                      })
+                    }
                   >
                     <SelectTrigger className="bg-surface text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value={AUTO_SLOT}>
-                        {text("خودکار (پربازدید)", "Auto (popular)")}
+                        {text("انتخاب خودکار (#۱ پربازدید)", "Auto (#1 most popular)")}
                       </SelectItem>
-                      {heroCandidates.recipes.map((r) => (
-                        <SelectItem key={`recipe:${r.slug}`} value={`recipe:${r.slug}`}>
-                          {text("دستور:", "Recipe:")} {isFa ? r.titleFa : r.titleEn} ({r.views})
-                        </SelectItem>
-                      ))}
-                      {heroCandidates.articles.map((a) => (
-                        <SelectItem key={`article:${a.slug}`} value={`article:${a.slug}`}>
-                          {text("مقاله:", "Article:")} {isFa ? a.titleFa : a.titleEn} ({a.views})
+                      {filteredHeroRecipes.map((r) => (
+                        <SelectItem key={r.slug} value={r.slug}>
+                          {isFa ? r.titleFa : r.titleEn} ({r.views.toLocaleString("en-US")} views)
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </label>
-              ))}
+              </div>
+
+              {config.hero.mode === "manual" && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[0, 1, 2, 3].map((slotIdx) => (
+                    <label key={slotIdx} className="space-y-1 font-body text-xs font-bold">
+                      {text(`کارت موزاییک ${slotIdx + 1}`, `Mosaic tile ${slotIdx + 1}`)}
+                      <Select
+                        value={mosaicSlotValue(slotIdx)}
+                        onValueChange={(val) => setMosaicSlot(slotIdx, val)}
+                      >
+                        <SelectTrigger className="bg-surface text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={AUTO_SLOT}>
+                            {text("خودکار (پربازدید)", "Auto (popular)")}
+                          </SelectItem>
+                          {heroCandidates.recipes.map((r) => (
+                            <SelectItem key={`recipe:${r.slug}`} value={`recipe:${r.slug}`}>
+                              {text("دستور:", "Recipe:")} {isFa ? r.titleFa : r.titleEn} ({r.views})
+                            </SelectItem>
+                          ))}
+                          {heroCandidates.articles.map((a) => (
+                            <SelectItem key={`article:${a.slug}`} value={`article:${a.slug}`}>
+                              {text("مقاله:", "Article:")} {isFa ? a.titleFa : a.titleEn} ({a.views})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </label>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

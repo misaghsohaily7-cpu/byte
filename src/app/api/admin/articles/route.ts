@@ -20,6 +20,7 @@ export async function GET(request: Request) {
     const result = await listAdminArticles({
       q: url.searchParams.get("q") ?? undefined,
       verticalId: url.searchParams.get("vertical") ?? undefined,
+      tag: url.searchParams.get("tag") ?? undefined,
       page: Number(url.searchParams.get("page") ?? 1) || 1,
       pageSize: [10, 20, 50].includes(Number(url.searchParams.get("pageSize"))) ? Number(url.searchParams.get("pageSize")) : undefined,
     });
@@ -35,7 +36,12 @@ const createSchema = z.object({
   titleEn: z.string().trim().min(2).max(160),
   verticalId: z.string().min(1),
   slug: z.string().trim().max(80).optional(),
+  tagSlugs: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
   relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
+  articleType: z.string().trim().max(40).optional(),
+  isNews: z.boolean().optional(),
+  isVideo: z.boolean().optional(),
+  videoUrl: z.string().trim().max(600).optional(),
 });
 
 export async function POST(request: Request) {

@@ -91,11 +91,14 @@
     ["premium", "ویژه", "Premium"]
   ],
   "article-type": [
-    ["guide", "راهنما", "Guide"],
-    ["history", "تاریخ", "History"],
+    ["news", "اخبار و تازه‌ها", "News"],
+    ["guide", "آموزشی و راهنما", "Tutorial & Guide"],
+    ["sponsored", "تبلیغاتی و رپورتاژ", "Sponsored"],
     ["food-science", "علم غذا", "Food Science"],
+    ["review", "بررسی و نقد", "Review"],
+    ["history", "تاریخ و فرهنگ", "History"],
     ["interview", "گفت‌وگو", "Interview"],
-    ["review", "بررسی", "Review"]
+    ["video", "ویدیو", "Video"]
   ],
   "hydration": [
     ["hyd-under-60", "آب‌دهی کمتر از ۶۰٪", "Under 60%"],

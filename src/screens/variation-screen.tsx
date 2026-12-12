@@ -688,7 +688,7 @@ export function VariationScreen({
       {/* ---------------- sticky quick-jump bar ---------------- */}
       <nav
         aria-label={isFa ? "پرش سریع در دستور" : "Jump to recipe section"}
-        className="no-print sticky top-16 z-30 border-b-2 border-border bg-surface shadow-hard-xs"
+        className="no-print z-30 border-b border-line bg-surface shadow-hard-xs md:sticky md:top-[var(--site-header-h)]"
       >
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
@@ -804,7 +804,7 @@ export function VariationScreen({
           {hasIngredientsColumn && (
             <aside
               id="ingredients"
-              className="print-flow min-w-0 scroll-mt-32 md:sticky md:top-[7.5rem] md:self-start md:max-h-[calc(100dvh-8.5rem)] md:overflow-y-auto md:overscroll-contain md:p-0.5"
+              className="print-flow min-w-0 scroll-mt-32 md:sticky md:top-[7.5rem] md:self-start md:max-h-[calc(100dvh-8.5rem)] lg:top-[calc(var(--site-header-h)+4.25rem)] lg:max-h-[calc(100dvh-var(--site-header-h)-5.25rem)] md:overflow-y-auto md:overscroll-contain md:p-0.5"
             >
               <Surface variant="raised" className="overflow-hidden bg-cream p-3 sm:p-4">
                 <h2 className="font-display text-xl font-bold sm:text-2xl">

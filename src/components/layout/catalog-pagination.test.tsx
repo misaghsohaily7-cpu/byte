@@ -29,9 +29,16 @@ describe("catalog paging controls", () => {
     expect(html).not.toContain('aria-label="Results pagination"');
     expect(renderToString(<CatalogPagination pagination={{ ...pagination, pageCount: 1 }} showPageSize={false} />)).toBe("");
   });
-  it("can render inline for pages with several independent result sections", () => {
-    const html = renderToString(<CatalogPagination pagination={pagination} sticky={false} />);
-    expect(html).not.toContain(" sticky ");
-    expect(html).toContain('aria-label="Results pagination"');
+  it("can render inline without bleed or overlay z-30 by default, and uses calibrated md:z-20 when sticky", () => {
+    const inlineHtml = renderToString(<CatalogPagination pagination={pagination} />);
+    expect(inlineHtml).not.toContain("catalog-pagination-bleed");
+    expect(inlineHtml).not.toContain(" sticky ");
+    expect(inlineHtml).not.toContain("md:z-30");
+    expect(inlineHtml).toContain('aria-label="Results pagination"');
+
+    const stickyHtml = renderToString(<CatalogPagination pagination={pagination} sticky />);
+    expect(stickyHtml).toContain("md:sticky");
+    expect(stickyHtml).toContain("md:z-20");
+    expect(stickyHtml).not.toContain("catalog-pagination-bleed");
   });
 });

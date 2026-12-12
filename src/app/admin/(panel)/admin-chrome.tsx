@@ -34,6 +34,7 @@ import {
   Tags,
   UserRound,
   Users,
+  Video,
   Wand2,
   Wrench,
 } from "lucide-react";
@@ -76,6 +77,7 @@ const NAV_GROUPS: { kickerFa: string; kickerEn: string; items: NavItem[] }[] = [
       { href: "/admin/analytics", labelFa: "آمار، کلیک و سئو", labelEn: "Analytics & SEO", icon: BarChart3, enabled: true },
       { href: "/admin/content", labelFa: "مرکز محتوا", labelEn: "Content", icon: LayoutList, enabled: true },
       { href: "/admin/recipes", labelFa: "دستورپخت‌ها", labelEn: "Recipes", icon: ChefHat, enabled: true, draftKey: "recipes" },
+      { href: "/admin/videos", labelFa: "ویدیوها", labelEn: "Videos", icon: Video, enabled: true },
       { href: "/admin/articles", labelFa: "مقاله‌ها", labelEn: "Articles", icon: Newspaper, enabled: true, draftKey: "articles" },
       { href: "/admin/playlists", labelFa: "پلی‌لیست‌ها", labelEn: "Playlists", icon: ListVideo, enabled: true },
       { href: "/admin/products", labelFa: "محصولات فروشگاه", labelEn: "Products", icon: Package, enabled: true, draftKey: "products" },

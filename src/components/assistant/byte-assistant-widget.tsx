@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Crown, LoaderCircle, Send, Sparkles, X } from "lucide-react";
+import { Crown, Send, Sparkles, X } from "lucide-react";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,8 +52,18 @@ export function ByteAssistantWidget({
   const [limit, setLimit] = useState<number | null>(null);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [justReplied, setJustReplied] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const scrollEndRef = useRef<HTMLDivElement>(null);
+  const replyMoodTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (replyMoodTimerRef.current !== null) {
+        window.clearTimeout(replyMoodTimerRef.current);
+      }
+    };
+  }, []);
 
   const syncMeta = useCallback(async () => {
     try {
@@ -143,6 +153,13 @@ export function ByteAssistantWidget({
           upsell: data.upsell ?? null,
         },
       ]);
+      setJustReplied(true);
+      if (replyMoodTimerRef.current !== null) {
+        window.clearTimeout(replyMoodTimerRef.current);
+      }
+      replyMoodTimerRef.current = window.setTimeout(() => {
+        setJustReplied(false);
+      }, 2400);
     } catch {
       setTurns((prev) => [
         ...prev,
@@ -174,15 +191,14 @@ export function ByteAssistantWidget({
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b-2 border-border bg-ink px-3.5 py-2.5 text-cream">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-base border border-cream/30 bg-cream">
-                  <PixelCrumb
-                    size={28}
-                    variant={sending ? "chef" : "awake"}
-                    decorative
-                    className="shrink-0"
-                  />
-                </span>
+              <div className="flex items-center gap-2.5">
+                <PixelCrumb
+                  size={44}
+                  variant={sending ? "chef" : "awake"}
+                  mood={sending ? "thinking" : justReplied ? "happy" : "idle"}
+                  decorative
+                  className="-my-1 shrink-0"
+                />
                 <p className="truncate font-display text-sm font-bold text-cream">{title}</p>
               </div>
               <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-mustard">
@@ -276,8 +292,8 @@ export function ByteAssistantWidget({
 
             {sending && (
               <div className="flex items-center gap-2 rounded-base border border-line bg-surface px-3 py-2 text-ink-soft">
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden />
-                <span>{isFa ? "در حال نوشتن پاسخ…" : "Thinking…"}</span>
+                <PixelCrumb size={28} variant="chef" mood="thinking" decorative className="shrink-0" />
+                <span>{isFa ? "کرامب در حال نوشتن پاسخ…" : "Crumb is thinking…"}</span>
               </div>
             )}
             <div ref={scrollEndRef} />
@@ -319,13 +335,13 @@ export function ByteAssistantWidget({
             void syncMeta();
           }}
           aria-label={title}
-          className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-base border-2 border-border bg-ink px-3.5 text-xs font-bold text-cream shadow-hard-sm transition-transform duration-150 hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="byte-assistant-trigger group relative inline-flex cursor-pointer items-end gap-2 rounded-base border-2 border-border bg-ink px-3 py-1.5 text-xs font-bold text-cream shadow-hard-sm transition-colors duration-150 hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-base border border-border bg-cream">
-            <PixelCrumb size={28} variant="awake" decorative className="shrink-0" />
+          <span className="-mt-5 -mb-1 shrink-0">
+            <PixelCrumb size={56} variant="awake" mood="idle" decorative className="size-12 sm:size-14" />
           </span>
-          <span className="font-body">{isFa ? "دستیار بایت" : "BYTE AI"}</span>
-          {tier === "pro" && <Badge variant="mustard" size="xs" className="text-[9px]">PRO</Badge>}
+          <span className="pb-0.5 font-body">{isFa ? "دستیار بایت" : "BYTE AI"}</span>
+          {tier === "pro" && <Badge variant="mustard" size="xs" className="mb-0.5 text-[9px]">PRO</Badge>}
         </button>
       )}
     </div>

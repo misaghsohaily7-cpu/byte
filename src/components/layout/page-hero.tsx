@@ -8,8 +8,8 @@ type HeroTone = "cream" | "surface" | "dim";
 
 const HERO_TONES: Record<HeroTone, string> = {
   cream: "bg-cream",
-  surface: "bg-surface",
-  dim: "bg-surface-dim/70",
+  surface: "bg-cream",
+  dim: "bg-cream",
 };
 
 export interface PageHeroProps {
@@ -39,7 +39,7 @@ export function PageHero({
   return (
     <>
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
-      <section className={cn("border-b-2 border-border", HERO_TONES[tone], className)}>
+      <section className={cn("border-b border-line/70", HERO_TONES[tone], className)}>
         <div
           className={cn(
             "mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14",

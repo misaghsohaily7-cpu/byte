@@ -31,6 +31,12 @@ const patchSchema = z.object({
           alt_fa: z.string().max(300).optional(),
           alt_en: z.string().max(300).optional(),
         }),
+        z.object({
+          type: z.literal("video"),
+          url: z.string().min(1).max(600),
+          caption_fa: z.string().max(300).optional(),
+          caption_en: z.string().max(300).optional(),
+        }),
       ]),
     )
     .max(80)
@@ -45,6 +51,12 @@ const patchSchema = z.object({
           alt_fa: z.string().max(300).optional(),
           alt_en: z.string().max(300).optional(),
         }),
+        z.object({
+          type: z.literal("video"),
+          url: z.string().min(1).max(600),
+          caption_fa: z.string().max(300).optional(),
+          caption_en: z.string().max(300).optional(),
+        }),
       ]),
     )
     .max(80)
@@ -53,6 +65,8 @@ const patchSchema = z.object({
   verticalId: z.string().min(1).optional(),
   tagSlugs: z.array(z.string().max(80)).max(30).optional(),
   relatedRecipeIds: z.array(z.string().max(80)).max(50).optional(),
+  relatedArticleIds: z.array(z.string().max(80)).max(50).optional(),
+  relatedProductIds: z.array(z.string().max(80)).max(50).optional(),
   relatedToolIds: z.array(z.string().min(1).max(80)).max(50).optional(),
   publishDate: z.string().optional(),
   isPro: z.boolean().optional(),

@@ -28,13 +28,14 @@ import { Switch } from "@/components/ui/switch";
 import { AdminEmptyState } from "@/components/admin/admin-ui";
 import { AdminListPagination, sliceAdminPage } from "@/components/admin/admin-list-pagination";
 
-type Kind = "recipes" | "articles" | "products";
+type Kind = "recipes" | "news" | "articles" | "products";
 type EntityType = "recipe" | "article" | "product";
 
-const KIND_META: Record<Kind, { labelFa: string; labelEn: string; entityType: EntityType; extraHeadFa: string; extraHeadEn: string }> = {
-  recipes: { labelFa: "دستورپخت‌ها", labelEn: "Recipes", entityType: "recipe", extraHeadFa: "نسخه‌ها", extraHeadEn: "Variations" },
-  articles: { labelFa: "مقاله‌ها", labelEn: "Articles", entityType: "article", extraHeadFa: "", extraHeadEn: "" },
-  products: { labelFa: "محصولات", labelEn: "Products", entityType: "product", extraHeadFa: "موجودی", extraHeadEn: "Stock" },
+const KIND_META: Record<Kind, { labelFa: string; labelEn: string; entityType: EntityType; editPrefix: string; extraHeadFa: string; extraHeadEn: string }> = {
+  recipes: { labelFa: "دستورپخت‌ها", labelEn: "Recipes", entityType: "recipe", editPrefix: "recipes", extraHeadFa: "نسخه‌ها", extraHeadEn: "Variations" },
+  news: { labelFa: "اخبار", labelEn: "News", entityType: "article", editPrefix: "articles", extraHeadFa: "", extraHeadEn: "" },
+  articles: { labelFa: "مقاله‌ها", labelEn: "Articles", entityType: "article", editPrefix: "articles", extraHeadFa: "", extraHeadEn: "" },
+  products: { labelFa: "محصولات", labelEn: "Products", entityType: "product", editPrefix: "products", extraHeadFa: "موجودی", extraHeadEn: "Stock" },
 };
 
 function PublishBadge({ published }: { published: boolean }) {
@@ -114,7 +115,7 @@ function ContentTable({
               </dl>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Button asChild variant="outline" size="sm">
-                  <Link href={`/admin/${kind}/${row.slug}/edit`}>
+                  <Link href={`/admin/${meta.editPrefix}/${row.slug}/edit`}>
                     <Pencil aria-hidden /> {text("ویرایش", "Edit")}
                   </Link>
                 </Button>
@@ -182,7 +183,7 @@ function ContentTable({
                 <div className="flex items-center justify-end gap-2">
                   <Button asChild variant="outline" size="icon-sm">
                     <Link
-                      href={`/admin/${kind}/${row.slug}/edit`}
+                      href={`/admin/${meta.editPrefix}/${row.slug}/edit`}
                       aria-label={`${text("ویرایش", "Edit")}: ${row.slug}`}
                       title={`${text("ویرایش", "Edit")}: ${row.slug}`}
                     >
@@ -290,6 +291,9 @@ export function ContentClient({ initial }: { initial: ContentOverview }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="font-body text-start text-xs">
+            <DropdownMenuItem asChild>
+              <Link href="/admin/articles/new?type=news">{text("خبر جدید", "News")}</Link>
+            </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="/admin/articles/new">{text("مقاله جدید", "Article")}</Link>
             </DropdownMenuItem>

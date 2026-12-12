@@ -37,7 +37,7 @@ export default async function AdminSettingsPage() {
       ? db.recipe.findMany({
           where: { published: true, approvalStatus: "approved" },
           orderBy: [{ featured: "desc" }, { updatedAt: "desc" }],
-          take: 80,
+          take: 500,
           select: { slug: true, titleFa: true, titleEn: true, featured: true },
         })
       : Promise.resolve([]),

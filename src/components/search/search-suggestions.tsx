@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, BookOpenText, Calculator, ChefHat, ListVideo, Package } from "lucide-react";
 import { useContent, type SearchHit } from "@/data/client";
+import { resolvePrimaryArticleType } from "@/lib/article-types";
 import { localizeDigits } from "@/lib/design/numbers";
 import { getVerticalColor } from "@/lib/vertical-colors";
+import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { resolveFoodImage } from "@/lib/fallback-food-image";
 import { cn } from "@/lib/utils";
 
 export function searchHitHref(hit: SearchHit): string {
@@ -21,7 +24,21 @@ function resultType(hit: SearchHit, isFa: boolean) {
   if (hit.type === "recipe") return { label: isFa ? "دستور" : "RECIPE", color: "bg-mustard text-ink-on-accent" };
   if (hit.type === "tool") return { label: isFa ? "ابزار" : "TOOL", color: "bg-brand text-surface" };
   if (hit.type === "playlist") return { label: isFa ? "پلی‌لیست" : "PLAYLIST", color: "bg-ink text-cream" };
-  if (hit.type === "article") return { label: isFa ? "مقاله" : "ARTICLE", color: "bg-leaf-deep text-surface" };
+  if (hit.type === "article") {
+    const category = resolvePrimaryArticleType(hit.tags ?? []);
+    if (category) {
+      const color =
+        category.badgeVariant === "solidBrand"
+          ? "bg-brand-deep text-surface"
+          : category.badgeVariant === "mustard"
+            ? "bg-mustard text-ink-on-accent"
+            : category.badgeVariant === "ink"
+              ? "bg-ink text-cream"
+              : "bg-leaf-deep text-surface";
+      return { label: isFa ? category.shortFa : category.shortEn, color };
+    }
+    return { label: isFa ? "مقاله" : "ARTICLE", color: "bg-leaf-deep text-surface" };
+  }
   if (hit.type === "product") return { label: isFa ? "فروشگاه" : "SHOP", color: "bg-surface-dim text-ink" };
   return { label: isFa ? "روایت" : "VARIATION", color: "bg-brand-deep text-surface" };
 }
@@ -92,6 +109,13 @@ export function SearchSuggestions({
             {results.map((hit) => {
               const badge = resultType(hit, isFa);
               const color = getVerticalColor(hit.vertical ?? "mustard");
+              const usesFoodFallback =
+                hit.type === "recipe" || hit.type === "variation" || hit.type === "article" || hit.type === "playlist";
+              const thumbSrc = usesFoodFallback
+                ? resolveFoodImage(hit.image, { verticalId: hit.vertical, kind: hit.type, slug: hit.slug })
+                : hit.image && !isPlaceholderImage(hit.image)
+                  ? hit.image
+                  : null;
               return (
                 <li key={`${hit.type}-${hit.recipeSlug ?? ""}-${hit.slug}`}>
                   <Link
@@ -103,9 +127,9 @@ export function SearchSuggestions({
                       {...color.data}
                       className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border bg-cream"
                     >
-                      {hit.image ? (
+                      {thumbSrc ? (
                         <img
-                          src={hit.image}
+                          src={thumbSrc}
                           alt={isFa ? hit.titleFa : hit.titleEn}
                           className="h-full w-full object-cover"
                         />

@@ -19,6 +19,9 @@ type ArticleData = React.ComponentProps<typeof ArticleEditClient>["article"];
 type AuthorOption = React.ComponentProps<typeof ArticleEditClient>["authors"][number];
 type VerticalOption = React.ComponentProps<typeof ArticleEditClient>["verticals"][number];
 type TagOption = React.ComponentProps<typeof ArticleEditClient>["tags"][number];
+type RecipeOption = NonNullable<React.ComponentProps<typeof ArticleEditClient>["recipes"]>[number];
+type ArticleOption = NonNullable<React.ComponentProps<typeof ArticleEditClient>["articles"]>[number];
+type ProductOption = NonNullable<React.ComponentProps<typeof ArticleEditClient>["products"]>[number];
 
 const TABS = [
   { key: "base", label: "BASE", descFa: "عنوان، نگارنده و ستون موضوعی", descEn: "Title, author & vertical" },
@@ -40,11 +43,17 @@ export function ArticleEditShell({
   authors,
   verticals,
   tags,
+  recipes = [],
+  articles = [],
+  products = [],
 }: {
   article: ArticleData;
   authors: AuthorOption[];
   verticals: VerticalOption[];
   tags: TagOption[];
+  recipes?: RecipeOption[];
+  articles?: ArticleOption[];
+  products?: ProductOption[];
 }) {
   const { active, setTab } = useEditorTab(TAB_KEYS, "base");
   const [dirty, setDirty] = useState(false);
@@ -72,6 +81,9 @@ export function ArticleEditShell({
         authors={authors}
         verticals={verticals}
         tags={tags}
+        recipes={recipes}
+        articles={articles}
+        products={products}
         activeSection={SECTION[active] ?? "BASE"}
         onDirtyChange={setDirty}
       />

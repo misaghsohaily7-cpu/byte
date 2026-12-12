@@ -22,13 +22,25 @@ import { getVerticalColor } from "@/lib/vertical-colors";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { ImageFrame } from "@/components/retro/image-frame";
+import { ArticleCard } from "@/components/retro/article-card";
+import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { RelatedPlaylistsSection } from "@/components/retro/related-playlists-section";
 import { RelatedToolsSection } from "@/components/retro/related-tools-section";
 import { TagChip } from "@/components/retro/tag-chip";
 import { ReadingProgress } from "@/components/retro/reading-progress";
+import { VideoEmbedPlayer } from "@/components/retro/video-embed-player";
+import { ArticleTypeBadge } from "@/components/retro/article-type-badge";
+import { resolvePrimaryArticleType } from "@/lib/article-types";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
-import { suggestRecipesForArticle, suggestToolsForContext } from "@/lib/content-graph";
+import { extractFirstVideoUrl } from "@/lib/video-embeds";
+import {
+  suggestArticlesForArticle,
+  suggestProductsForContent,
+  suggestRecipesForArticle,
+  suggestToolsForContext,
+} from "@/lib/content-graph";
+import { resolveFoodImage } from "@/lib/fallback-food-image";
 import { AuthorBadge } from "@/components/public/author-badge";
 import { useToast } from "@/hooks/use-toast";
 
@@ -102,6 +114,10 @@ export function ArticleScreen({
   }
 
   const body = isFa ? article.body_fa : article.body_en;
+  const primaryType = resolvePrimaryArticleType(article.tags);
+  const isVideo = article.tags.includes("video");
+  const primaryVideoUrl =
+    extractFirstVideoUrl(body) ?? extractFirstVideoUrl(article.body_fa);
   const minutes = getReadingMinutes(article, lang);
   const localizedDate = new Date(article.publish_date).toLocaleDateString(isFa ? "fa-IR" : "en-US");
   const suggestedRecipes =
@@ -114,12 +130,42 @@ export function ArticleScreen({
     max: 3,
   }).map((tool) => tool.slug);
 
-  /* prev/next note — chronological, wrap-around; hidden when there is only one */
+  /* prev/next note — keep news inside /news stream when 2+ news exist */
   const all = getArticles(); // date-desc
-  const idx = all.findIndex((a) => a.slug === article.slug);
-  const hasNav = all.length > 1;
-  const newer = all[(idx - 1 + all.length) % all.length];
-  const older = all[(idx + 1) % all.length];
+  const relatedArticles = suggestArticlesForArticle({
+    article,
+    allArticles: all,
+    max: 3,
+  });
+  const allProducts = typeof content.getProducts === "function" ? content.getProducts() : [];
+  const relatedProducts =
+    allProducts.length > 0
+      ? suggestProductsForContent({
+          explicitProductSlugs: article.related_product_ids,
+          tags: article.tags,
+          vertical: article.vertical,
+          allProducts,
+          max: 3,
+        })
+      : (article.related_product_ids ?? [])
+          .map((prodSlug) =>
+            typeof content.getProductBySlug === "function" ? content.getProductBySlug(prodSlug) : undefined,
+          )
+          .filter((product): product is NonNullable<typeof product> => Boolean(product?.published))
+          .slice(0, 3);
+  const videoPool = isVideo ? all.filter((a) => a.tags.includes("video")) : [];
+  const navList = videoPool.length >= 2 ? videoPool : all;
+  const idx = navList.findIndex((a) => a.slug === article.slug);
+  const hasNav = navList.length > 1 && idx >= 0;
+  const newer = navList[(idx - 1 + navList.length) % navList.length];
+  const older = navList[(idx + 1) % navList.length];
+
+  const backHref = isVideo ? "/videos" : "/log";
+  const backLabel = isVideo
+    ? isFa
+      ? "بازگشت به ویدیوها"
+      : "Back to videos"
+    : t(ui, "back_log");
 
   function onShare() {
     const url = window.location.href;
@@ -140,24 +186,29 @@ export function ArticleScreen({
       <ReadingProgress />
       <Breadcrumbs
         items={[
-          { label: isFa ? ui.title_fa : ui.title_en, to: "/log" },
+          isVideo
+            ? { label: isFa ? "ویدیوها" : "Videos", to: "/videos" }
+            : { label: isFa ? ui.title_fa : ui.title_en, to: "/log" },
+          ...(primaryType && !isVideo
+            ? [{ label: isFa ? primaryType.nameFa : primaryType.nameEn, to: `/log?type=${primaryType.slug}` }]
+            : []),
           { label: isFa ? article.title_fa : article.title_en },
         ]}
       />
 
       {/* ---------------- editorial reading sub-navbar ---------------- */}
       <nav
-        aria-label={t(ui, "back_log")}
-        className="no-print sticky top-16 z-30 border-b-2 border-border bg-cream/95 pt-1.5 backdrop-blur-sm"
+        aria-label={backLabel}
+        className="no-print z-30 border-b border-line bg-cream md:sticky md:top-[var(--site-header-h)]"
       >
         <div className="mx-auto flex w-full max-w-[var(--shell-page)] items-center justify-between gap-3 px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
-              href="/log"
+              href={backHref}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-base border border-line bg-surface px-2.5 py-1 text-xs font-bold text-ink transition-colors hover:border-border hover:bg-surface-dim"
             >
               {isFa ? <ArrowRight className="size-3.5" aria-hidden /> : <ArrowLeft className="size-3.5" aria-hidden />}
-              <span>{t(ui, "back_log")}</span>
+              <span>{backLabel}</span>
             </Link>
             <Badge className={cn("hidden shrink-0 px-2 py-0.5 text-[11px] font-bold sm:inline-flex", color.chip)}>
               {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : article.vertical}
@@ -244,6 +295,11 @@ export function ArticleScreen({
             >
               {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : article.vertical}
             </Badge>
+            {primaryType && (
+              <Link href={`/log?type=${encodeURIComponent(primaryType.slug)}`}>
+                <ArticleTypeBadge meta={primaryType} isFa={isFa} useFullLabel />
+              </Link>
+            )}
             <span dir="ltr">{localizedDate}</span>
             <span aria-hidden className="text-ink-soft/50">
               ·
@@ -265,6 +321,14 @@ export function ArticleScreen({
           <p className="measure-lead mt-5 border-s-4 border-brand ps-4 text-lg leading-8 text-ink-soft">
             {isFa ? article.excerpt_fa : article.excerpt_en}
           </p>
+
+          {primaryType?.slug === "sponsored" && (
+            <p className="mt-4 rounded-base border-2 border-border bg-surface-dim px-3.5 py-2 font-body text-xs font-semibold text-ink">
+              {isFa
+                ? "رپورتاژ و محتوای تبلیغاتی — تهیه و منتشرشده با حمایت همکار تجاری بایت."
+                : "Sponsored editorial — published in partnership with a BYTE sponsor."}
+            </p>
+          )}
 
           <div className="mt-7 flex flex-wrap items-center gap-4">
             <Button
@@ -358,16 +422,28 @@ export function ArticleScreen({
         </section>
       )}
 
-      {/* ---------------- cover ---------------- */}
+      {/* ---------------- cover / primary video ---------------- */}
       <section className="border-b-2 border-border bg-surface">
         <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
-          <ImageFrame
-            src={article.cover}
-            alt={isFa ? article.title_fa : article.title_en}
-            label={`${article.slug.toUpperCase()}.SVG`}
-            aspect="aspect-[16/9]"
-            className="shadow-hard-lg hover-lift-lg"
-          />
+          {primaryVideoUrl && !article.content_locked ? (
+            <VideoEmbedPlayer
+              url={primaryVideoUrl}
+              title={isFa ? article.title_fa : article.title_en}
+              poster={article.cover || undefined}
+            />
+          ) : (
+            <ImageFrame
+              src={resolveFoodImage(article.cover, {
+                verticalId: article.vertical,
+                kind: "article",
+                slug: article.slug,
+              })}
+              alt={isFa ? article.title_fa : article.title_en}
+              label={`${article.slug.toUpperCase()}.SVG`}
+              aspect="aspect-[16/9]"
+              className="shadow-hard-lg hover-lift-lg"
+            />
+          )}
         </div>
       </section>
 
@@ -400,7 +476,26 @@ export function ArticleScreen({
                 const firstParagraphIdx = body.findIndex(
                   (b) => b.type === "paragraph",
                 );
+                const primaryVideoIdx =
+                  primaryVideoUrl && !article.content_locked
+                    ? body.findIndex((b) => b.type === "video" && b.url === primaryVideoUrl)
+                    : -1;
                 return body.map((block, i) => {
+                  if (block.type === "video") {
+                    if (i === primaryVideoIdx) {
+                      return null;
+                    }
+                    return (
+                      <VideoEmbedPlayer
+                        key={i}
+                        url={block.url}
+                        title={
+                          (isFa ? block.caption_fa : block.caption_en) ||
+                          (isFa ? article.title_fa : article.title_en)
+                        }
+                      />
+                    );
+                  }
                   if (block.type === "image") {
                     return (
                       <figure
@@ -462,7 +557,7 @@ export function ArticleScreen({
           </div>
 
           {sidebarAd && (
-            <div className="mt-8 lg:sticky lg:top-32 lg:mt-0">
+            <div className="mt-8 lg:sticky lg:top-[calc(var(--site-header-h)+4.25rem)] lg:mt-0 lg:max-h-[calc(100dvh-var(--site-header-h)-5.25rem)] lg:self-start lg:overflow-y-auto lg:pe-1 lg:pb-1">
               <AdSlot slot="detail_sidebar" ad={sidebarAd} />
             </div>
           )}
@@ -481,7 +576,7 @@ export function ArticleScreen({
         <section
           id="related-recipes"
           aria-label={t(ui, "related_title")}
-          className="scroll-mt-36 border-t-2 border-border bg-surface-dim"
+          className="scroll-mt-36 border-t border-line/70 bg-cream"
         >
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14">
             {ui.related_kicker && (
@@ -492,9 +587,51 @@ export function ArticleScreen({
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
               {t(ui, "related_title")}
             </h2>
-            <div className="mt-8 grid gap-6 md:grid-cols-3">
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {suggestedRecipes.map((recipe) => (
                 <RecipeCard key={recipe.slug} recipe={recipe} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- related articles & news ---------------- */}
+      {relatedArticles.length > 0 && (
+        <section
+          id="related-articles"
+          aria-label={isFa ? "مقاله‌ها و اخبار مرتبط" : "Related articles & news"}
+          className="scroll-mt-36 border-t border-line/70 bg-cream"
+        >
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+            <h2 className="flex items-center gap-2.5 font-display text-2xl font-bold sm:text-3xl">
+              <span aria-hidden className="inline-block h-6 w-1.5 shrink-0 rounded-full bg-brand" />
+              {isFa ? "مقاله‌ها و اخبار مرتبط" : "Related articles & news"}
+            </h2>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedArticles.map((item) => (
+                <ArticleCard key={item.slug} article={item} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ---------------- related products ---------------- */}
+      {relatedProducts.length > 0 && (
+        <section
+          id="related-products"
+          aria-label={isFa ? "محصولات مرتبط" : "Related products"}
+          className="scroll-mt-36 border-t border-line/70 bg-cream"
+        >
+          <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
+            <h2 className="flex items-center gap-2.5 font-display text-2xl font-bold sm:text-3xl">
+              <span aria-hidden className="inline-block h-6 w-1.5 shrink-0 rounded-full bg-brand" />
+              {isFa ? "محصولات مرتبط" : "Related products"}
+            </h2>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedProducts.map((product) => (
+                <ProductCard key={product.slug} product={product} />
               ))}
             </div>
           </div>

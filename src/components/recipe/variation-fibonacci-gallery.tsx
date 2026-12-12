@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Utensils } from "lucide-react";
 import type { RecipeFamily } from "@/data/types";
 import { buildFibonacciVariationLayout, resolveVariationImage } from "@/lib/variation-fibonacci";
 import { toPersianDigits } from "@/lib/design/numbers";
+import { resolveFoodImage } from "@/lib/fallback-food-image";
 import { ImageFrame } from "@/components/retro/image-frame";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +32,12 @@ export function VariationFibonacciGallery({
 
   if (tiles.length <= 1) {
     const single = tiles[0];
-    const src = single ? single.image : resolveVariationImage({ steps: [] } as never, recipe.image);
+    const rawSrc = single ? single.image : resolveVariationImage({ steps: [] } as never, recipe.image);
+    const src = resolveFoodImage(rawSrc, {
+      verticalId: recipe.vertical,
+      kind: "recipe",
+      slug: recipe.slug,
+    });
     const label = single
       ? isFa
         ? `${recipe.title_fa} — ${single.variation.name_fa}`
@@ -40,14 +45,6 @@ export function VariationFibonacciGallery({
       : isFa
         ? recipe.title_fa
         : recipe.title_en;
-
-    if (!src) {
-      return (
-        <div className="flex aspect-[4/3] w-full items-center justify-center rounded-base border-2 border-border bg-[var(--vertical-muted)] shadow-hard-lg">
-          <Utensils aria-hidden className="h-16 w-16 text-[var(--vertical-primary)]" />
-        </div>
-      );
-    }
 
     return (
       <ImageFrame
@@ -91,26 +88,18 @@ export function VariationFibonacciGallery({
               tile.isActive && "z-10 ring-2 ring-inset ring-mustard",
             )}
           >
-            {tile.image ? (
               <img
-                src={tile.image}
+                src={resolveFoodImage(tile.image, {
+                  verticalId: recipe.vertical,
+                  kind: "recipe",
+                  slug: recipe.slug,
+                })}
                 alt={name}
                 loading={tile.isNewest && priority ? "eager" : "lazy"}
                 fetchPriority={tile.isNewest && priority ? "high" : undefined}
                 decoding={tile.isNewest && priority ? "sync" : "async"}
                 className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transform-none"
               />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-[var(--vertical-muted)]">
-                <Utensils
-                  aria-hidden
-                  className={cn(
-                    "text-[var(--vertical-primary)] transition-transform duration-200 group-hover:scale-110",
-                    tile.isNewest ? "h-12 w-12" : "h-6 w-6",
-                  )}
-                />
-              </div>
-            )}
 
             <div
               aria-hidden

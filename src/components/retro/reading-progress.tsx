@@ -44,7 +44,7 @@ export function ReadingProgress() {
   return (
     <div
       aria-hidden
-      className="no-print pointer-events-none fixed inset-x-0 top-16 z-40 h-1.5 border-b border-border/30 bg-cream/60"
+      className="no-print pointer-events-none fixed inset-x-0 top-[var(--site-header-h)] z-40 h-1.5 border-b border-border/30 bg-cream/60"
     >
       <div
         ref={barRef}

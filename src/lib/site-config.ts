@@ -61,6 +61,8 @@ export const siteConfigSchema = z.object({
     quickChipsEn: z.array(z.string().trim().min(1).max(32)).max(8).default([]),
     mode: z.enum(["popular", "manual"]).default("popular"),
     featuredRecipeSlug: z.string().trim().max(120).default(""),
+    featuredBadgeFa: z.string().trim().max(60).default(""),
+    featuredBadgeEn: z.string().trim().max(60).default(""),
     mosaicItems: z.array(z.string().trim().min(3).max(160)).max(4).default([]),
   }),
   sections: z.object({
@@ -125,6 +127,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     quickChipsEn: [],
     mode: "popular",
     featuredRecipeSlug: "",
+    featuredBadgeFa: "",
+    featuredBadgeEn: "",
     mosaicItems: [],
   },
   sections: {

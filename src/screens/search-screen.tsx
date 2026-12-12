@@ -5,11 +5,8 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
-  ArrowRight,
   BookOpenText,
   Calculator,
   ChefHat,
@@ -23,10 +20,16 @@ import { useLanguage } from "@/context/language-context";
 import { UI, useContent, type SearchHit } from "@/data/client";
 import { SearchSuggestions, searchHitHref } from "@/components/search/search-suggestions";
 import { PageHero } from "@/components/layout/page-hero";
+import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
 import { useRecentSearches } from "@/hooks/use-recent-searches";
 import { localizeDigits } from "@/lib/design/numbers";
-import { getVerticalColor } from "@/lib/vertical-colors";
+import { isPlaceholderImage } from "@/lib/placeholder-image";
+import { resolveFoodImage } from "@/lib/fallback-food-image";
+import { resolvePrimaryArticleType } from "@/lib/article-types";
+import { ByteCard } from "@/components/retro/byte-card";
+import { TagChip } from "@/components/retro/tag-chip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
@@ -63,76 +66,101 @@ function EntityGlyph({ type }: { type: SearchHit["type"] }) {
 
 function SearchResultCard({ hit }: { hit: SearchHit }) {
   const { isFa, lang, t } = useLanguage();
-  const { getVerticalDisplayName } = useContent();
+  const { getVerticalDisplayName, getVertical, getRecipeBySlug, getArticleBySlug, getProductBySlug } = useContent();
   const ui = UI.search as Record<string, string>;
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   const meta = TYPE_META[hit.type];
-  const vColor = getVerticalColor(hit.vertical ?? "mustard");
+  const vertical = hit.vertical ? getVertical(hit.vertical) : undefined;
+  const fallbackTags =
+    hit.tags !== undefined
+      ? hit.tags
+      : hit.type === "recipe"
+        ? (getRecipeBySlug(hit.slug)?.tags ?? [])
+        : hit.type === "variation" && hit.recipeSlug
+          ? (getRecipeBySlug(hit.recipeSlug)?.tags ?? [])
+          : hit.type === "article"
+            ? (getArticleBySlug(hit.slug)?.tags ?? [])
+            : hit.type === "product"
+              ? (getProductBySlug(hit.slug)?.tags ?? [])
+              : [];
+  const tags = fallbackTags.slice(0, 3);
   const title = isFa ? hit.titleFa : hit.titleEn || hit.titleFa;
   const excerpt = isFa ? hit.excerptFa : hit.excerptEn || hit.excerptFa;
   const infoMeta = isFa ? hit.metaFa : hit.metaEn || hit.metaFa;
   const verticalName = hit.vertical
     ? getVerticalDisplayName(hit.vertical, lang as "fa" | "en")
     : null;
+  const usesFoodFallback =
+    hit.type === "recipe" || hit.type === "variation" || hit.type === "article" || hit.type === "playlist";
+  const resolvedImage = usesFoodFallback
+    ? resolveFoodImage(hit.image, { verticalId: hit.vertical, kind: hit.type, slug: hit.slug })
+    : hit.image && !isPlaceholderImage(hit.image)
+      ? hit.image
+      : null;
+
+  const articleCategory =
+    hit.type === "article" ? resolvePrimaryArticleType(hit.tags ?? []) : undefined;
+  const badgeChipClass =
+    articleCategory?.badgeVariant === "solidBrand"
+      ? "bg-brand-deep text-surface"
+      : articleCategory?.badgeVariant === "mustard"
+        ? "bg-mustard text-ink-on-accent"
+        : articleCategory?.badgeVariant === "ink"
+          ? "bg-ink text-cream"
+          : meta.chipClass;
+  const badgeLabel = articleCategory
+    ? isFa
+      ? articleCategory.shortFa
+      : articleCategory.shortEn
+    : isFa
+      ? meta.labelFa
+      : meta.labelEn;
 
   return (
-    <Link
+    <ByteCard
+      className="search-card"
       href={searchHitHref(hit)}
-      {...vColor.data}
-      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-sm transition-all hover:-translate-y-0.5 hover:bg-cream"
-    >
-      <div className="relative aspect-[16/10] w-full overflow-hidden border-b-2 border-border bg-surface-dim">
-        {hit.image ? (
-          <img
-            src={hit.image}
-            alt={title}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-mustard/15 text-[var(--vertical-primary)]">
-            <EntityGlyph type={hit.type} />
-          </div>
-        )}
-
+      ariaLabel={title}
+      verticalColor={vertical?.color ?? hit.vertical ?? "mustard"}
+      isFa={isFa}
+      photoSrc={resolvedImage}
+      photoAlt={title}
+      mediaFallback={
+        <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[var(--vertical-muted)] text-[var(--vertical-primary)]">
+          <EntityGlyph type={hit.type} />
+        </div>
+      }
+      topStartBadges={
         <span
           className={cn(
-            "absolute start-3 top-3 rounded-sm border-2 border-border px-2 py-0.5 text-[11px] font-bold shadow-hard-sm",
-            meta.chipClass,
+            "rounded-sm border-2 border-border px-2 py-0.5 text-[11px] font-bold shadow-hard-xs",
+            badgeChipClass,
           )}
         >
-          {isFa ? meta.labelFa : meta.labelEn}
+          {badgeLabel}
         </span>
-
-        {verticalName && (
-          <span className="absolute end-3 top-3 inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface/95 px-2 py-0.5 text-[10px] font-bold text-ink">
+      }
+      topEndBadge={
+        verticalName ? (
+          <span className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface/95 px-2 py-0.5 text-[10px] font-bold text-ink shadow-hard-xs">
             <span className="size-1.5 rounded-full bg-[var(--vertical-primary)]" aria-hidden />
             {verticalName}
           </span>
-        )}
-      </div>
-
-      <div className="flex min-w-0 flex-1 flex-col p-4">
-        <h3 className="line-clamp-2 font-display text-base font-bold leading-snug text-ink transition-colors group-hover:text-brand-deep sm:text-lg">
-          {title}
-        </h3>
-        {excerpt && (
-          <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-ink-soft sm:text-sm">
-            {excerpt}
-          </p>
-        )}
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3 text-xs">
-          <span className="truncate font-semibold text-ink-soft">
-            {infoMeta || (isFa ? meta.labelFa : meta.labelEn)}
-          </span>
-          <span className="inline-flex shrink-0 items-center gap-1 font-bold text-brand-deep">
-            {t(ui, "open_item")}
-            <Arrow className="size-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden />
-          </span>
-        </div>
-      </div>
-    </Link>
+        ) : undefined
+      }
+      title={title}
+      description={excerpt || undefined}
+      footerLeft={infoMeta || (isFa ? meta.labelFa : meta.labelEn)}
+      footerCta={t(ui, "open_item")}
+      afterBody={
+        tags.length > 0 ? (
+          <div dir={isFa ? "rtl" : "ltr"} className="mt-3 flex flex-wrap justify-start gap-1.5">
+            {tags.map((tag) => (
+              <TagChip key={tag} slug={tag} />
+            ))}
+          </div>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -145,8 +173,12 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimer = useRef<number | null>(null);
   const urlQuery = searchParams.get("q") ?? "";
+  const rawType = searchParams.get("type");
+  const activeType: SearchHit["type"] | "all" =
+    rawType && DISPLAY_ORDER.includes(rawType as SearchHit["type"])
+      ? (rawType as SearchHit["type"])
+      : "all";
   const [draft, setDraft] = useState(() => ({ source: urlQuery, value: urlQuery }));
-  const [activeType, setActiveType] = useState<SearchHit["type"] | "all">("all");
   const draftQuery = draft.source === urlQuery ? draft.value : urlQuery;
   const { recent, remember, remove } = useRecentSearches();
 
@@ -161,6 +193,22 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
       variation: hits.filter((h) => h.type === "variation"),
     }),
     [hits],
+  );
+  const activeHits = useMemo(
+    () => (activeType === "all" ? DISPLAY_ORDER.flatMap((key) => grouped[key]) : grouped[activeType]),
+    [activeType, grouped],
+  );
+  const pagination = useCatalogPagination(activeHits);
+  const pagedGrouped = useMemo(
+    () => ({
+      recipe: pagination.items.filter((h) => h.type === "recipe"),
+      tool: pagination.items.filter((h) => h.type === "tool"),
+      playlist: pagination.items.filter((h) => h.type === "playlist"),
+      article: pagination.items.filter((h) => h.type === "article"),
+      product: pagination.items.filter((h) => h.type === "product"),
+      variation: pagination.items.filter((h) => h.type === "variation"),
+    }),
+    [pagination.items],
   );
 
   useEffect(() => {
@@ -199,16 +247,25 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
     }, delay);
   }
 
+  function setTypeFilter(next: SearchHit["type"] | "all") {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "all") params.delete("type");
+    else params.set("type", next);
+    params.delete("page");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}#catalog-results` : `${pathname}#catalog-results`, {
+      scroll: false,
+    });
+  }
+
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const value = inputRef.current?.value.trim() ?? "";
     remember(value);
-    setActiveType("all");
     setQuery(value, 0);
   }
 
   const hasQuery = draftQuery.trim().length > 0;
-  const visibleTypes = activeType === "all" ? DISPLAY_ORDER : [activeType];
 
   return (
     <div className="flex flex-1 flex-col">
@@ -315,7 +372,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
       </section>
 
       {/* ---------------- results ---------------- */}
-      <section aria-live="polite" className="flex-1 bg-cream">
+      <section id="catalog-results" aria-live="polite" className="scroll-mt-28 flex-1 bg-cream">
         <div className="mx-auto w-full max-w-[var(--shell-page)] px-4 py-8 sm:px-6 md:py-10">
           {!hasQuery ? (
             <Surface variant="dashed" className="flex flex-col items-center px-6 py-14 text-center">
@@ -356,7 +413,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setActiveType("all")}
+                    onClick={() => setTypeFilter("all")}
                     className={cn(
                       "inline-flex items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
                       activeType === "all"
@@ -376,7 +433,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                       <button
                         key={typeKey}
                         type="button"
-                        onClick={() => setActiveType(active ? "all" : typeKey)}
+                        onClick={() => setTypeFilter(active ? "all" : typeKey)}
                         className={cn(
                           "inline-flex items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
                           active
@@ -392,32 +449,50 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                 </div>
               </div>
 
-              <div className="space-y-10">
-                {visibleTypes.map((typeKey) => {
-                  const list = grouped[typeKey];
-                  if (list.length === 0) return null;
-                  const meta = TYPE_META[typeKey];
-                  return (
-                    <div key={typeKey}>
-                      <h2 className="flex items-center gap-3 font-display text-lg font-bold text-ink sm:text-xl">
-                        <span>{t(ui, meta.groupKey)}</span>
-                        <span aria-hidden className="h-0.5 flex-1 bg-line" />
-                        <span dir="ltr" className="font-mono text-sm font-bold text-brand-deep">
-                          {localizeDigits(String(list.length), isFa ? "fa" : "en")}
-                        </span>
-                      </h2>
-                      <div className="mt-4 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        {list.map((hit) => (
-                          <SearchResultCard
-                            key={`${hit.type}-${hit.recipeSlug ?? ""}-${hit.slug}`}
-                            hit={hit}
-                          />
-                        ))}
+              <CatalogPagination pagination={pagination} sticky={false} />
+
+              {activeType === "all" ? (
+                <div className="space-y-10">
+                  {DISPLAY_ORDER.map((typeKey) => {
+                    const list = pagedGrouped[typeKey];
+                    if (list.length === 0) return null;
+                    const meta = TYPE_META[typeKey];
+                    const totalForType = grouped[typeKey].length;
+                    return (
+                      <div key={typeKey}>
+                        <h2 className="flex items-center gap-3 font-display text-lg font-bold text-ink sm:text-xl">
+                          <span>{t(ui, meta.groupKey)}</span>
+                          <span aria-hidden className="h-0.5 flex-1 bg-line" />
+                          <span dir="ltr" className="font-mono text-sm font-bold text-brand-deep">
+                            {localizeDigits(String(totalForType), isFa ? "fa" : "en")}
+                          </span>
+                        </h2>
+                        <div className="mt-4 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                          {list.map((hit) => (
+                            <SearchResultCard
+                              key={`${hit.type}-${hit.recipeSlug ?? ""}-${hit.slug}`}
+                              hit={hit}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {pagination.items.map((hit) => (
+                    <SearchResultCard
+                      key={`${hit.type}-${hit.recipeSlug ?? ""}-${hit.slug}`}
+                      hit={hit}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {pagination.pageCount > 1 && (
+                <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
+              )}
             </>
           )}
         </div>

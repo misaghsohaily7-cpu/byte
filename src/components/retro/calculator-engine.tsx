@@ -607,7 +607,7 @@ function GeneralCalculatorEngine({
       <section className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[340px_1fr] md:py-14">
           {/* inputs */}
-          <div className="h-fit space-y-5 surface-raised p-5 md:sticky md:top-24">
+          <div className="h-fit space-y-5 surface-raised p-5 md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
             <p className="font-pixel text-[9px] leading-relaxed text-ink">INPUT.SYS</p>
 
             {/* family / recipe select */}

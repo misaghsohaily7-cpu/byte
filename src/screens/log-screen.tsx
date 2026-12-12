@@ -27,10 +27,13 @@ import { ImageFrame } from "@/components/retro/image-frame";
 import { TagChip } from "@/components/retro/tag-chip";
 import { FavoriteButton } from "@/components/retro/favorite-button";
 import { FacetOption } from "@/components/retro/facet-option";
+import { ArticleTypeIcon } from "@/components/retro/article-type-badge";
+import { ARTICLE_TYPES, getArticleTypeMeta } from "@/lib/article-types";
 import { matchesArticleFilters } from "@/lib/public-content-filters";
 import { latestContentUpdate } from "@/lib/catalog-last-updated";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
+import { resolveFoodImage } from "@/lib/fallback-food-image";
 import { AuthorBadge } from "@/components/public/author-badge";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -61,10 +64,27 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
   const activeVertical = verticals.find((v) => v.id === verticalParam);
   const allTags = useMemo(() => getTags(), [getTags]);
   const tagsBySlug = useMemo(() => new Map(allTags.map((tag) => [tag.slug, tag])), [allTags]);
-  const articleTypeTags = useMemo(
-    () => allTags.filter((tag) => tag.group === "article-type").sort((a, b) => (isFa ? a.name_fa : a.name_en).localeCompare(isFa ? b.name_fa : b.name_en, isFa ? "fa" : "en")),
-    [allTags, isFa],
-  );
+  const articleTypeTags = useMemo(() => {
+    const knownSlugs = new Set<string>(ARTICLE_TYPES.map((t) => t.slug));
+    const canonical = ARTICLE_TYPES.map((meta) => {
+      const dbTag = tagsBySlug.get(meta.slug);
+      return {
+        slug: meta.slug,
+        name_fa: dbTag?.name_fa || meta.nameFa,
+        name_en: dbTag?.name_en || meta.nameEn,
+        icon: meta.icon,
+      };
+    });
+    const extra = allTags
+      .filter((tag) => tag.group === "article-type" && !knownSlugs.has(tag.slug))
+      .map((tag) => ({
+        slug: tag.slug,
+        name_fa: tag.name_fa,
+        name_en: tag.name_en,
+        icon: "newspaper" as const,
+      }));
+    return [...canonical, ...extra];
+  }, [allTags, tagsBySlug]);
   const requestedArticleType = searchParams.get("type") ?? "";
   const articleType = articleTypeTags.some((tag) => tag.slug === requestedArticleType) ? requestedArticleType : "";
   const tagCounts = useMemo(() => getArticleTags(), [getArticleTags]);
@@ -193,7 +213,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
   const selectContentClass = isFa ? "font-body text-xs" : "font-mono text-[10px]";
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col bg-cream">
       <PageHero
         breadcrumbs={[{ label: isFa ? ui.title_fa : ui.title_en }]}
         kicker={ui.kicker}
@@ -217,7 +237,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
       {/* ---------------- sticky editorial blog navbar ---------------- */}
       <nav
         aria-label={t(ui, "back_log")}
-        className="sticky top-16 z-30 border-b-2 border-border bg-cream/95 backdrop-blur-sm"
+        className="z-30 border-b border-line bg-cream md:sticky md:top-[var(--site-header-h)]"
       >
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 2xl:max-w-[1280px]">
           <div
@@ -308,9 +328,57 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
         </div>
       </nav>
 
+      {/* Prominent article category filter bar (اخبار، آموزشی، تبلیغاتی، علم غذا، بررسی، ویدیو...) */}
+      <div className="border-b border-line/70 bg-surface">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 2xl:max-w-[1280px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <span className="hidden shrink-0 font-body text-xs font-bold text-ink-soft sm:inline">
+            {isFa ? "دسته‌بندی:" : "Category:"}
+          </span>
+          <button
+            type="button"
+            onClick={() => setParam("type", "")}
+            className={cn(
+              "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1 font-body text-xs font-bold transition-colors",
+              !articleType
+                ? "border-border bg-mustard text-ink-on-accent shadow-hard-xs"
+                : "border-line bg-cream text-ink-soft hover:border-border hover:text-ink",
+            )}
+          >
+            {isFa ? "همهٔ مطالب" : "All categories"}
+          </button>
+          {articleTypeTags.map((tag) => {
+            const active = articleType === tag.slug;
+            const count = articleTypeCounts.get(tag.slug) ?? 0;
+            const meta = getArticleTypeMeta(tag.slug);
+            return (
+              <button
+                key={tag.slug}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setParam("type", active ? "" : tag.slug)}
+                className={cn(
+                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1 font-body text-xs font-bold transition-colors",
+                  active
+                    ? "border-border bg-brand-deep text-surface shadow-hard-xs"
+                    : "border-line bg-cream text-ink hover:border-border hover:bg-surface-dim",
+                )}
+              >
+                {meta && <ArticleTypeIcon icon={meta.icon} className="size-3.5 shrink-0" />}
+                <span>{isFa ? tag.name_fa : tag.name_en}</span>
+                {count > 0 && (
+                  <span dir="ltr" className="rounded-sm bg-surface/20 px-1 text-[10px] opacity-80">
+                    {count.toLocaleString(isFa ? "fa-IR" : "en-US")}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Search the full article text; facets remain URL-shareable. */}
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 px-4 py-5 sm:px-6 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-32 lg:row-start-1">
+        <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-[calc(var(--site-header-h)+4.25rem)] lg:max-h-[calc(100dvh-var(--site-header-h)-5.25rem)] lg:self-start lg:overflow-y-auto lg:pe-1 lg:pb-1 lg:row-start-1">
           <Button
             type="button"
             variant="outline"
@@ -323,7 +391,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
             <span className={cn("text-ink-soft", isFa ? "font-body text-xs font-semibold" : "font-mono text-[10px]")}>{activeFilterCount ? `${activeFilterCount.toLocaleString(isFa ? "fa-IR" : "en-US")} ${isFa ? "فعال" : "active"}` : (isFa ? "همه" : "All")}</span>
           </Button>
           <div id="article-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1`}>
-        <div className="space-y-3 rounded-base border-2 border-border bg-surface-dim p-3 shadow-shadow sm:p-4">
+        <div className="space-y-3 rounded-base border-2 border-border bg-surface p-3 shadow-shadow sm:p-4">
           <div className="flex flex-col gap-2">
             <form key={queryParam} onSubmit={submitQuery} role="search" className="flex min-w-0 flex-1 gap-2">
               <label htmlFor="article-query" className="sr-only">{isFa ? "جست‌وجو در عنوان، متن، نویسنده و موضوع مقاله‌ها" : "Search article titles, body, authors, and topics"}</label>
@@ -469,11 +537,15 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
                       className="block overflow-hidden border-b-2 border-border md:border-b-0 md:border-e-2"
                     >
                       <ImageFrame
-                        src={leadArticle.cover}
+                        src={resolveFoodImage(leadArticle.cover, {
+                          verticalId: leadArticle.vertical,
+                          kind: "article",
+                          slug: leadArticle.slug,
+                        })}
                         alt={isFa ? leadArticle.title_fa : leadArticle.title_en}
                         label={`${leadArticle.slug.toUpperCase()}.SVG`}
-                        aspect="aspect-[16/10] md:h-full md:aspect-auto"
-                        className="h-full rounded-none border-0 [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.03]"
+                        aspect="aspect-[4/3] md:h-full md:aspect-auto"
+                        className="h-full rounded-none border-0 [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.05]"
                       />
                     </Link>
                     <div className="flex min-w-0 flex-col justify-between p-5 sm:p-6">

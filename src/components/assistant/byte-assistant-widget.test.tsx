@@ -17,13 +17,19 @@ import { DEFAULT_ASSISTANT_CONFIG, toPublicAssistantConfig } from "@/lib/assista
 import { ByteAssistantWidget } from "./byte-assistant-widget";
 
 describe("ByteAssistantWidget Crumb mascot", () => {
-  it("renders PixelCrumb mascot on the launcher instead of generic bot icon", () => {
+  it("renders full-body articulated PNG Crumb mascot on the launcher instead of generic bot icon", () => {
     const html = renderToString(
       <ByteAssistantWidget initialConfig={toPublicAssistantConfig(DEFAULT_ASSISTANT_CONFIG)} />,
     );
 
-    expect(html).toContain("/img/crumb-mascot.webp");
+    expect(html).toContain("/img/crumb-mascot-og.png");
     expect(html).toContain('data-crumb-variant="awake"');
+    expect(html).toContain("crumb-torso");
+    expect(html).toContain("crumb-eyelid-left");
+    expect(html).toContain("crumb-brow");
+    expect(html).toContain("crumb-mouth");
+    expect(html).toContain("crumb-arm-right");
+    expect(html).toContain("crumb-leg-left");
     expect(html).not.toContain("lucide-bot");
   });
 });

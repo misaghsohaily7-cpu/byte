@@ -828,7 +828,7 @@ export function CartScreen() {
           </div>
 
           {/* summary rail */}
-          <aside className="h-fit md:sticky md:top-24">
+          <aside className="h-fit md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
             <Card className="gap-0 bg-ink p-5 text-cream shadow-hard-lg">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
                 {isFa ? ui.summary_title_fa : ui.summary_title_en}

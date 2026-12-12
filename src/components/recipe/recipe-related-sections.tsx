@@ -13,7 +13,12 @@ import { RelatedPlaylistsSection } from "@/components/retro/related-playlists-se
 import { RelatedToolsSection } from "@/components/retro/related-tools-section";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { suggestArticlesForRecipe, suggestToolsForContext } from "@/lib/content-graph";
+import {
+  suggestArticlesForRecipe,
+  suggestProductsForContent,
+  suggestRecipesForRecipe,
+  suggestToolsForContext,
+} from "@/lib/content-graph";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 import { isPurchasableProduct } from "@/lib/shop-recommendations";
 import { toPersianDigits } from "@/lib/design/numbers";
@@ -65,6 +70,8 @@ export function RecipeRelatedSections({
   const content = useContent();
   const { getProductBySlug, getRecipeBySlug } = content;
   const allArticles = typeof content.getArticles === "function" ? content.getArticles() : [];
+  const allProducts = typeof content.getProducts === "function" ? content.getProducts() : [];
+  const allRecipes = typeof content.getRecipes === "function" ? content.getRecipes() : [];
 
   const articles = allArticles.length > 0
     ? suggestArticlesForRecipe({ recipe, variation, allArticles, max: MAX_CARDS + 1 })
@@ -78,11 +85,20 @@ export function RecipeRelatedSections({
     vertical: recipe.vertical,
     max: MAX_CARDS,
   }).map((tool) => tool.slug);
-  const products = resolvedUnique(
-    uniqueInOrder(variation?.related_product_ids, recipe.related_product_ids)
-      .map((slug) => getProductBySlug(slug))
-      .filter((product): product is NonNullable<typeof product> => Boolean(product?.published)),
-  );
+  const explicitProductSlugs = uniqueInOrder(variation?.related_product_ids, recipe.related_product_ids);
+  const products = allProducts.length > 0
+    ? suggestProductsForContent({
+        explicitProductSlugs,
+        tags: recipe.tags,
+        vertical: recipe.vertical,
+        allProducts,
+        max: MAX_CARDS + 1,
+      })
+    : resolvedUnique(
+        explicitProductSlugs
+          .map((slug) => getProductBySlug(slug))
+          .filter((product): product is NonNullable<typeof product> => Boolean(product?.published)),
+      );
   const kitProducts = products.filter(isPurchasableProduct);
   const addAllRecipeGear = () => {
     if (!cart || kitProducts.length === 0) return;
@@ -96,13 +112,17 @@ export function RecipeRelatedSections({
         : `Added ${kitProducts.length} in-stock products to your cart.`,
     });
   };
-  const relatedRecipes = resolvedUnique(
-    recipe.related_recipe_ids
-      .map((slug) => getRecipeBySlug(slug))
-      .filter((item): item is RecipeFamily => item !== undefined && item.slug !== recipe.slug),
-  );
+  const relatedRecipes = allRecipes.length > 0
+    ? suggestRecipesForRecipe({ recipe, allRecipes, max: MAX_CARDS + 1 })
+    : resolvedUnique(
+        recipe.related_recipe_ids
+          .map((slug) => getRecipeBySlug(slug))
+          .filter((item): item is RecipeFamily => item !== undefined && item.slug !== recipe.slug),
+      );
 
-  const sectionClass = "border-b-2 border-ink bg-cream";
+  const articlesHeading = isFa ? "مقاله‌های مرتبط" : "Related articles";
+
+  const sectionClass = "border-t border-line/70 bg-cream";
   const containerClass = "mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12";
 
   return (
@@ -115,9 +135,9 @@ export function RecipeRelatedSections({
       />
 
       {articles.length > 0 && (
-        <section aria-label={isFa ? "مقاله‌های مرتبط" : "Related articles"} className={sectionClass}>
+        <section aria-label={articlesHeading} className={sectionClass}>
           <div className={containerClass}>
-            <SectionHeading title={isFa ? "مقاله‌های مرتبط" : "Related articles"} isFa={isFa} />
+            <SectionHeading title={articlesHeading} isFa={isFa} />
             <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {articles.slice(0, MAX_CARDS).map((article) => <ArticleCard key={article.slug} article={article} />)}
             </div>

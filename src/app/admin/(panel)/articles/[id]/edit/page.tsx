@@ -52,6 +52,9 @@ export default async function ArticleEditPage({
         cover: article.cover,
         verticalId: article.verticalId,
         tagSlugs: article.tagSlugs,
+        relatedRecipeIds: article.relatedRecipeIds,
+        relatedArticleIds: article.relatedArticleIds,
+        relatedProductIds: article.relatedProductIds,
         relatedToolIds: article.relatedToolIds,
         publishDate: article.publishDate.slice(0, 10),
         published: article.published,
@@ -74,6 +77,9 @@ export default async function ArticleEditPage({
       authors={authors}
       verticals={registries.verticals}
       tags={registries.tags}
+      recipes={registries.recipesLight}
+      articles={registries.articlesLight}
+      products={registries.productsLight}
     />
   );
 }

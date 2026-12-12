@@ -14,8 +14,8 @@ import { UI, useContent } from "@/data/client";
 import { CALCULATORS, CALCULATOR_CATEGORIES, getCalculatorCategoryKey, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
 import { toPersianDigits } from "@/lib/design/numbers";
-import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
+import { ToolCard } from "@/components/retro/byte-card";
 import { PageHero } from "@/components/layout/page-hero";
 import { PageSection } from "@/components/layout/page-section";
 import { Badge } from "@/components/ui/badge";
@@ -226,14 +226,13 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                   {isFa ? toPersianDigits(String(tools.length)) : String(tools.length).padStart(2, "0")}
                 </span>
               </h2>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {tools.map((m: CalculatorDefinition) => {
                   const Icon = CALCULATOR_ICONS[m.icon];
                   const itemPolicy = toolPolicies[m.slug];
                   const active = m.status === "live" && itemPolicy?.status === "active" && itemPolicy.usageEnabled;
                   const allowed = active && isAccessAllowed(accessLevel, itemPolicy.minAccessLevel);
                   const vertical = getVertical(m.vertical);
-                  const color = getVerticalColor(vertical?.color ?? "mustard");
                   const statusNotice = !active
                     ? itemPolicy?.status === "disabled"
                       ? isFa
@@ -246,95 +245,27 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                         : "Membership required"
                       : null;
 
-                  const cardBody = (
-                    <>
-                      <div className="flex flex-1 flex-col p-4 pb-3">
-                        <div className="mb-3 flex items-start justify-between gap-2">
-                          <span
-                            className={cn(
-                              "flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border",
-                              active
-                                ? "bg-[var(--vertical-muted)] text-[var(--vertical-primary)]"
-                                : "bg-cream text-ink-soft",
-                            )}
-                          >
-                            <Icon className="h-5 w-5" aria-hidden />
-                          </span>
-                          {statusNotice && (
-                            <Badge
-                              variant="outline"
-                              size="sm"
-                              dir={isFa ? "rtl" : "ltr"}
-                              className="shrink-0 font-body text-[11px] font-bold text-ink-soft"
-                            >
-                              {statusNotice}
-                            </Badge>
-                          )}
-                        </div>
-                        <h3 className="font-display text-base font-bold leading-snug">
-                          {isFa ? m.nameFa : m.nameEn}
-                        </h3>
-                        <p className="mt-1.5 flex-1 text-xs leading-6 text-ink-soft sm:text-sm">
-                          {isFa ? m.descFa : m.descEn}
-                        </p>
-                      </div>
-                      <div className="mt-auto flex items-center justify-between border-t border-line px-4 py-2.5">
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1.5 text-ink-soft",
-                            isFa ? "font-body text-xs font-medium" : "font-mono text-[10px] uppercase tracking-widest",
-                          )}
-                        >
-                          <span
-                            aria-hidden
-                            className="inline-block h-2 w-2 rounded-[2px] border border-border bg-[var(--vertical-primary)]"
-                          />
-                          {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : m.vertical}
-                        </span>
-                        {active && allowed ? (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 text-brand-deep",
-                              isFa
-                                ? "font-body text-xs font-bold"
-                                : "font-mono text-[10px] font-bold uppercase tracking-widest",
-                            )}
-                          >
-                            {isFa ? "باز کردن ابزار" : "Open tool"}
-                            <Arrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" aria-hidden />
-                          </span>
-                        ) : active && !allowed ? (
-                          <span
-                            className={cn(
-                              "inline-flex items-center gap-1 text-ink-soft",
-                              isFa ? "font-body text-xs font-bold" : "font-mono text-[10px] font-bold uppercase",
-                            )}
-                          >
-                            {isFa ? itemPolicy.ctaFa || "بایت کلاب" : itemPolicy.ctaEn || "BYTE LAB"}
-                          </span>
-                        ) : null}
-                      </div>
-                    </>
-                  );
-
-                  return active ? (
-                    <Link
+                  return (
+                    <ToolCard
                       key={m.id}
-                      href={`/tools/${m.slug}`}
-                      {...color.data}
-                      className="hover-lift group flex h-full flex-col overflow-hidden rounded-base border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-secondary-background shadow-shadow transition-colors hover:bg-[var(--vertical-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                    >
-                      {cardBody}
-                    </Link>
-                  ) : (
-                    <Card
-                      key={m.id}
-                      {...color.data}
-                      aria-disabled="true"
-                      className="flex h-full flex-col gap-0 overflow-hidden border-s-4 border-s-[var(--vertical-primary)] py-0 opacity-80"
-                    >
-                      {cardBody}
-                    </Card>
+                      href={active ? `/tools/${m.slug}` : undefined}
+                      icon={<Icon className="h-5 w-5" aria-hidden />}
+                      name={isFa ? m.nameFa : m.nameEn}
+                      description={isFa ? m.descFa : m.descEn}
+                      verticalColor={vertical?.color ?? "mustard"}
+                      verticalLabel={vertical ? (isFa ? vertical.name_fa : vertical.name_en) : m.vertical}
+                      statusNotice={statusNotice}
+                      ctaLabel={active && allowed ? (isFa ? "باز کردن ابزار" : "Open tool") : null}
+                      lockedLabel={
+                        active && !allowed
+                          ? isFa
+                            ? itemPolicy.ctaFa || "بایت کلاب"
+                            : itemPolicy.ctaEn || "BYTE LAB"
+                          : null
+                      }
+                      isFa={isFa}
+                      disabled={!active}
+                    />
                   );
                 })}
               </div>

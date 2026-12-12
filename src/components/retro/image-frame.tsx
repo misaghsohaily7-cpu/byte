@@ -27,6 +27,7 @@ const DEFAULT_IMAGE_SIZES = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw,
 const ASPECT_DIMENSIONS: Record<string, { width: number; height: number }> = {
   "aspect-[16/10]": { width: 800, height: 500 },
   "aspect-[4/3]": { width: 800, height: 600 },
+  "aspect-[6/5]": { width: 720, height: 600 },
   "aspect-[16/9]": { width: 1280, height: 720 },
   "aspect-video": { width: 1280, height: 720 },
   "aspect-square": { width: 800, height: 800 },

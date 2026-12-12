@@ -34,6 +34,7 @@ export async function generateMetadata({
     "category",
     "q",
     "tag",
+    "tagGroup",
     "ingredient",
     "difficulty",
     "sort",

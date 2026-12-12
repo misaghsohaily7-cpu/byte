@@ -16,7 +16,7 @@ export async function FeaturedCreators() {
   if (creators.length === 0) return null;
 
   return (
-    <section aria-label="Featured creators" className="border-t-2 border-border bg-cream">
+    <section aria-label="Featured creators" className="bg-cream">
       <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
         <h2 className="mt-1 flex items-center gap-2 font-display text-2xl font-bold">
           <Gem className="size-6 shrink-0 text-brand-deep" aria-hidden />

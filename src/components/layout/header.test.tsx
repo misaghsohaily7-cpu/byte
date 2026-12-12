@@ -52,6 +52,7 @@ vi.mock("@/data/client", () => ({
       tagline_fa: "",
       tagline_en: "",
     })),
+    getRandomVariation: () => ({ recipeSlug: "barbari", variationSlug: "classic" }),
     searchByte: () => [],
   }),
   UI: {
@@ -62,6 +63,7 @@ vi.mock("@/data/client", () => ({
       recipes: "Recipes",
       products: "Shop",
       articles: "Log",
+      news: "News",
       tools: "Tools",
       us: "US",
       about_us: "About us",
@@ -99,11 +101,14 @@ const html = () =>
   renderToString(<Header />).replace(/<!-- -->/g, "");
 
 describe("vivid white two-tier header SSR", () => {
-  it("keeps a sticky white two-tier shell with centered page width and scroll-hide support", () => {
+  it("keeps a sticky desktop shell with mobile scroll-hide opt-in (false on initial SSR)", () => {
     const output = html();
     expect(output).toContain("sticky top-0 z-50");
-    expect(output).toContain("bg-cream");
-    expect(output).toContain("border-b-2 border-ink");
+    expect(output).toContain('data-mobile-hidden="false"');
+    expect(output).toContain("bg-surface");
+    expect(output).toContain("border-b-2 border-border");
+    expect(output).toContain("md:h-16");
+    expect(output).not.toContain("max-lg:-translate-y-full");
     expect(output).toContain("h-16");
     expect(output).toContain("max-w-6xl");
     expect(output).toContain("2xl:max-w-[1280px]");
@@ -114,8 +119,9 @@ describe("vivid white two-tier header SSR", () => {
     const output = html();
     expect(output).toContain('id="header-search"');
     expect(output).toContain('placeholder="Find a recipe or ingredient…"');
+    expect(output).toContain("rounded-none border-y-0 border-e-0 border-s-2");
     expect(output).toContain("bg-brand-deep text-surface");
-    for (const label of ["Recipes", "Shop", "Log", "BYTE CLUB", "Tools"]) {
+    for (const label of ["Surprise Me", "Recipes", "Ingredients", "Occasions", "Cuisines", "In the Kitchen", "Videos", "Shop", "Log", "Community", "BYTE CLUB", "Tools"]) {
       expect(output).toContain(label);
     }
     expect(output).toContain('aria-current="page"');
@@ -125,10 +131,15 @@ describe("vivid white two-tier header SSR", () => {
     expect(output).toContain('href="/favorites"');
     for (const href of [
       "/recipes",
+      "/ingredients",
+      "/videos",
       "/log",
       "/shop",
       "/club",
       "/tools",
+      "/tags",
+      "/playlists",
+      "/partners",
       "/about",
       "/contact",
       "/worlds/cooking",
@@ -147,6 +158,7 @@ describe("vivid white two-tier header SSR", () => {
   it("keeps favorites, cart, account, theme, and language controls accessible", () => {
     const output = html();
     expect(output).toContain('aria-label="Search"');
+    expect(output).toContain('aria-label="Surprise me with a random recipe"');
     expect(output).toContain('href="/cart"');
     expect(output).toContain('data-account-menu=""');
     expect(output).toContain('title="حالت شب و روز / Day and night mode"');

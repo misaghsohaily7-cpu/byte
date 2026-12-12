@@ -195,24 +195,24 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
     <div {...color.data} className="flex flex-1 flex-col">
       <Breadcrumbs items={[{ label: title }]} />
 
-      <header className="relative overflow-hidden border-b-2 border-border bg-ink text-cream">
-        <span aria-hidden className={`absolute inset-y-0 start-0 w-2 ${color.bg}`} />
-        <div className="pointer-events-none absolute -end-16 -top-20 size-72 border-[28px] border-cream/[0.035] sm:size-96" aria-hidden />
+      <header className="relative overflow-hidden border-b-2 border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)]">
+        <div className="pointer-events-none absolute -end-16 -top-20 size-72 border-[28px] border-ink/[0.06] sm:size-96" aria-hidden />
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)] lg:items-center lg:gap-12 lg:py-16">
           <div className="relative min-w-0">
-            <p dir="ltr" className="inline-flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--vertical-primary)]">
+            <p dir="ltr" className="inline-flex items-center gap-2 rounded-base border-2 border-border bg-surface px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-ink shadow-hard-xs">
               <span aria-hidden className={`size-2 rounded-[2px] border border-border ${color.bg}`} />BYTE WORLD · {profile.code}
             </p>
             <h1 className="mt-4 font-display text-4xl font-black leading-[1.08] sm:text-5xl md:text-6xl">{title}</h1>
-            <p className="body-fa mt-5 max-w-[62ch] text-base leading-8 text-cream/75 sm:text-lg">{description}</p>
-            <p dir={isFa ? "rtl" : "ltr"} className="mt-5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-cream/55">
+            <p className="body-fa mt-5 max-w-[62ch] text-base leading-8 text-[var(--vertical-text)]/90 sm:text-lg">{description}</p>
+            <p dir={isFa ? "rtl" : "ltr"} className="mt-5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--vertical-text)]/75">
               {isFa ? profile.stampFa : profile.stampEn}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button
                 asChild
+                variant="ink"
                 size="lg"
-                className="min-h-12 border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)] hover:bg-[var(--vertical-primary)]"
+                className="min-h-12 border-border bg-ink text-cream hover:bg-ink/90"
               >
                 <Link href="#recipes">
                   {isFa ? "دستورها" : "RECIPES"}
@@ -223,7 +223,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
                 asChild
                 variant="outline"
                 size="lg"
-                className="min-h-12 border-cream bg-cream text-ink hover:bg-mustard hover:text-ink-on-accent"
+                className="min-h-12 border-border bg-cream text-ink hover:bg-surface"
               >
                 <Link href="#articles">
                   {isFa ? "مقاله‌ها" : "ARTICLES"}
@@ -232,22 +232,22 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
             </div>
           </div>
 
-          <div className="relative mx-auto flex w-full max-w-sm flex-col rounded-base border-2 border-cream/60 bg-cream/[0.04] p-4 shadow-hard sm:p-5 lg:mx-0 lg:justify-self-end">
-            <div className="flex items-start justify-between gap-4 border-b border-cream/20 pb-4">
+          <div className="relative mx-auto flex w-full max-w-sm flex-col rounded-base border-2 border-border bg-surface p-4 text-ink shadow-hard sm:p-5 lg:mx-0 lg:justify-self-end">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
               <div className={`flex size-16 items-center justify-center rounded-base border-2 border-border ${color.bg} ${color.text} shadow-hard-sm sm:size-20`}>
                 <Icon className="size-8 sm:size-10" strokeWidth={1.6} aria-hidden />
               </div>
-              <span dir="ltr" className="pt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-cream/60">WORLD / {vertical.id.toUpperCase()}</span>
+              <span dir="ltr" className="pt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">WORLD / {vertical.id.toUpperCase()}</span>
             </div>
-            <div className="grid grid-cols-3 divide-x divide-cream/20 pt-4 text-center [direction:ltr]">
+            <div className="grid grid-cols-3 divide-x divide-line pt-4 text-center [direction:ltr]">
               {[
                 [recipes.length, isFa ? "دستور" : "RECIPES"],
                 [articles.length, isFa ? "مقاله" : "ARTICLES"],
                 [products.length, isFa ? "محصول" : "PRODUCTS"],
               ].map(([count, label]) => (
                 <div key={String(label)} className="px-2">
-                  <p className="font-display text-2xl font-bold text-[var(--vertical-primary)]">{countLabel(Number(count), isFa)}</p>
-                  <p className="mt-1 font-mono text-[9px] font-bold uppercase tracking-wider text-cream/65">{label}</p>
+                  <p className="font-display text-2xl font-bold text-ink">{countLabel(Number(count), isFa)}</p>
+                  <p className="mt-1 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">{label}</p>
                 </div>
               ))}
             </div>
@@ -255,7 +255,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
         </div>
       </header>
 
-      <nav aria-label={isFa ? "بخش‌های این دنیا" : "Explore this world"} className="border-b-2 border-border bg-surface-dim">
+      <nav aria-label={isFa ? "بخش‌های این دنیا" : "Explore this world"} className="bg-cream">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-3 px-4 py-5 sm:px-6 md:grid-cols-4">
           <JumpCard id="RECIPES" href="#recipes" title={isFa ? "دستورها" : "Recipes"} isFa={isFa} count={recipes.length} icon={Utensils} color={color} />
           <JumpCard id="ARTICLES" href="#articles" title={isFa ? "مقاله‌ها" : "Articles"} isFa={isFa} count={articles.length} icon={BookOpenText} color={color} />

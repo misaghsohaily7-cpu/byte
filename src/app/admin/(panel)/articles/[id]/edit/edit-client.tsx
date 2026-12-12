@@ -26,7 +26,15 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { ImageUpload } from "@/components/admin/image-upload";
+import { AdminTagPicker } from "@/components/admin/admin-tag-picker";
 import { RelatedToolsChecklist } from "@/components/admin/related-tools-checklist";
+import { VideoUploadField } from "@/components/admin/video-upload-field";
+import {
+  extractVideoUrlFromText,
+  parseVideoEmbed,
+  VIDEO_LINE_RE,
+} from "@/lib/video-embeds";
+import { Badge } from "@/components/ui/badge";
 /* D2 — field affordances (caps mirror editSchema in /api/admin/articles) */
 import { CharMeter, RequiredMark, overCap, CHAR_OVERFLOW_HINT } from "@/components/admin/field-affordances";
 
@@ -49,6 +57,9 @@ export type ArticleEditData = {
   cover: string;
   verticalId: string;
   tagSlugs: string[];
+  relatedRecipeIds?: string[];
+  relatedArticleIds?: string[];
+  relatedProductIds?: string[];
   relatedToolIds?: string[];
   publishDate: string;
   published: boolean;
@@ -87,8 +98,21 @@ function authorLabel(a: AuthorOption): string {
   return `${a.name || a.email.split("@")[0]}${a.title ? ` · ${a.title}` : ""} (@${a.slug})`;
 }
 
-type TagOption = { id: string; slug: string; nameFa: string; nameEn: string };
+function syncVideoLine(bodyText: string, rawVideoUrl: string): string {
+  const chunks = bodyText
+    .split(/\n{2,}/)
+    .map((c) => c.trim())
+    .filter((c) => c && !VIDEO_LINE_RE.test(c));
+  const cleanedUrl = rawVideoUrl.trim();
+  const nextUrl = parseVideoEmbed(cleanedUrl)?.watchUrl ?? cleanedUrl;
+  return nextUrl ? [`@video(${nextUrl})`, ...chunks].join("\n\n") : chunks.join("\n\n");
+}
+
+type TagOption = { id: string; slug: string; nameFa: string; nameEn: string; group?: string | null };
 type VerticalOption = { id: string; nameFa: string; nameEn: string };
+type RecipeOption = { id: string; slug: string; titleFa: string; titleEn: string };
+type ArticleOption = { id: string; slug: string; titleFa: string; titleEn: string };
+type ProductOption = { id: string; slug: string; nameFa: string; nameEn: string };
 
 function Field({
   label,
@@ -140,6 +164,9 @@ export function ArticleEditClient({
   authors,
   verticals,
   tags,
+  recipes = [],
+  articles = [],
+  products = [],
   activeSection,
   onDirtyChange,
 }: {
@@ -147,6 +174,9 @@ export function ArticleEditClient({
   authors: AuthorOption[];
   verticals: VerticalOption[];
   tags: TagOption[];
+  recipes?: RecipeOption[];
+  articles?: ArticleOption[];
+  products?: ProductOption[];
   activeSection?: "BASE" | "CONTENT" | "SEO";
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -160,6 +190,9 @@ export function ArticleEditClient({
   const [excerptEn, setExcerptEn] = useState(article.excerptEn);
   const [bodyFa, setBodyFa] = useState(article.bodyFaText);
   const [bodyEn, setBodyEn] = useState(article.bodyEnText);
+  const [videoUrl, setVideoUrl] = useState(
+    () => extractVideoUrlFromText(article.bodyFaText) || extractVideoUrlFromText(article.bodyEnText),
+  );
   const [cover, setCover] = useState(article.cover);
   const [publishDate, setPublishDate] = useState(article.publishDate);
   const [accessLevel, setAccessLevel] = useState(article.accessLevel ?? (article.isPro ? "club" : "public"));
@@ -168,6 +201,9 @@ export function ArticleEditClient({
   const [selectedTags, setSelectedTags] = useState<Set<string>>(
     new Set(article.tagSlugs),
   );
+  const [relatedRecipeIds, setRelatedRecipeIds] = useState<string[]>(article.relatedRecipeIds ?? []);
+  const [relatedArticleIds, setRelatedArticleIds] = useState<string[]>(article.relatedArticleIds ?? []);
+  const [relatedProductIds, setRelatedProductIds] = useState<string[]>(article.relatedProductIds ?? []);
   const [relatedToolIds, setRelatedToolIds] = useState<string[]>(article.relatedToolIds ?? []);
   const [metaTitleFa, setMetaTitleFa] = useState(article.metaTitleFa ?? "");
   const [metaTitleEn, setMetaTitleEn] = useState(article.metaTitleEn ?? "");
@@ -210,12 +246,16 @@ export function ArticleEditClient({
     excerptEn,
     bodyFa,
     bodyEn,
+    videoUrl,
     cover,
     publishDate,
     accessLevel,
     isSample,
     verticalId,
     tags: [...selectedTags],
+    relatedRecipeIds,
+    relatedArticleIds,
+    relatedProductIds,
     relatedToolIds,
     metaTitleFa,
     metaTitleEn,
@@ -292,8 +332,8 @@ export function ArticleEditClient({
           titleEn: titleEn.trim(),
           excerptFa,
           excerptEn,
-          bodyFa,
-          bodyEn,
+          bodyFa: syncVideoLine(bodyFa, videoUrl),
+          bodyEn: syncVideoLine(bodyEn, videoUrl),
           cover,
           publishDate,
           isPro: accessLevel !== "public",
@@ -302,6 +342,9 @@ export function ArticleEditClient({
           authorId: authorId || null,
           verticalId,
           tagSlugs: [...selectedTags],
+          relatedRecipeIds,
+          relatedArticleIds,
+          relatedProductIds,
           relatedToolIds,
           metaTitleFa: metaTitleFa.trim() || null,
           metaTitleEn: metaTitleEn.trim() || null,
@@ -430,6 +473,7 @@ export function ArticleEditClient({
             </Select>
           </Field>
         </div>
+        <VideoUploadField value={videoUrl} onChange={setVideoUrl} />
       </section>
       </Surface>
       )}
@@ -504,30 +548,167 @@ export function ArticleEditClient({
       {show("BASE") && (
       <Surface variant="raised" asChild className="p-4">
       <section>
-        <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft" data-number-locale="latin">
-          TAGS.REG ({selectedTags.size} selected)
-        </p>
-        {tags.length === 0 ? (
-          <p className="font-mono text-xs text-ink-soft">no tags in registry</p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {tags.map((t) => {
-              const on = selectedTags.has(t.slug);
-              return (
-                <Button
-                  key={t.id}
-                  type="button"
-                  size="sm"
-                  variant={on ? "ink" : "outline"}
-                  onClick={() => toggleTag(t.slug)}
-                  aria-pressed={on}
-                >
-                  {t.nameEn} / {t.nameFa}
-                </Button>
-              );
-            })}
+        <AdminTagPicker
+          tags={tags}
+          selectedSlugs={[...selectedTags]}
+          onToggle={toggleTag}
+        />
+      </section>
+      </Surface>
+      )}
+
+      {/* ---- related recipes, articles/news & products ---- */}
+      {show("BASE") && (
+      <Surface variant="raised" asChild className="p-4">
+      <section className="space-y-4">
+        <div>
+          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            RELATED CONTENT · محتوای مرتبط
+          </p>
+          <p className="mt-1 font-body text-xs text-ink-soft">
+            اتصال دستورها (به‌صورت دوطرفه در صفحه دستور هم نمایش داده می‌شود)، مقاله‌ها/اخبار و محصولات فروشگاه به این نوشته یا خبر.
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          {/* Recipes */}
+          <div className="space-y-2 rounded-base border border-line bg-cream p-3">
+            <p className="font-body text-xs font-bold text-ink">دستورهای مرتبط (Recipes)</p>
+            <div className="flex flex-wrap gap-1.5">
+              {relatedRecipeIds.map((slug) => {
+                const item = recipes.find((r) => r.slug === slug);
+                return (
+                  <Badge key={slug} variant="neutral" size="sm" dir="rtl" className="gap-1">
+                    <span>{item?.titleFa ?? slug}</span>
+                    <button
+                      type="button"
+                      aria-label={`remove ${slug}`}
+                      onClick={() => setRelatedRecipeIds((prev) => prev.filter((s) => s !== slug))}
+                      className="rounded-sm px-0.5 font-mono text-[10px] text-brand-deep hover:bg-brand/10"
+                    >
+                      ✕
+                    </button>
+                  </Badge>
+                );
+              })}
+              {relatedRecipeIds.length === 0 && (
+                <span className="font-mono text-[10px] text-ink-soft">none</span>
+              )}
+            </div>
+            <Select
+              value=""
+              onValueChange={(slug) => {
+                if (!slug || relatedRecipeIds.includes(slug)) return;
+                setRelatedRecipeIds((prev) => [...prev, slug]);
+              }}
+            >
+              <SelectTrigger aria-label="add related recipe" className="h-9 w-full font-body text-xs">
+                <SelectValue placeholder="+ افزودن دستور…" />
+              </SelectTrigger>
+              <SelectContent className="max-h-60 font-body text-xs">
+                {recipes
+                  .filter((r) => !relatedRecipeIds.includes(r.slug))
+                  .map((r) => (
+                    <SelectItem key={r.id} value={r.slug}>
+                      {r.titleFa} — {r.titleEn}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
           </div>
-        )}
+
+          {/* Articles & News */}
+          <div className="space-y-2 rounded-base border border-line bg-cream p-3">
+            <p className="font-body text-xs font-bold text-ink">مقاله‌ها و اخبار مرتبط</p>
+            <div className="flex flex-wrap gap-1.5">
+              {relatedArticleIds.map((slug) => {
+                const item = articles.find((a) => a.slug === slug);
+                return (
+                  <Badge key={slug} variant="neutral" size="sm" dir="rtl" className="gap-1">
+                    <span>{item?.titleFa ?? slug}</span>
+                    <button
+                      type="button"
+                      aria-label={`remove ${slug}`}
+                      onClick={() => setRelatedArticleIds((prev) => prev.filter((s) => s !== slug))}
+                      className="rounded-sm px-0.5 font-mono text-[10px] text-brand-deep hover:bg-brand/10"
+                    >
+                      ✕
+                    </button>
+                  </Badge>
+                );
+              })}
+              {relatedArticleIds.length === 0 && (
+                <span className="font-mono text-[10px] text-ink-soft">none</span>
+              )}
+            </div>
+            <Select
+              value=""
+              onValueChange={(slug) => {
+                if (!slug || relatedArticleIds.includes(slug)) return;
+                setRelatedArticleIds((prev) => [...prev, slug]);
+              }}
+            >
+              <SelectTrigger aria-label="add related article or news" className="h-9 w-full font-body text-xs">
+                <SelectValue placeholder="+ افزودن مقاله یا خبر…" />
+              </SelectTrigger>
+              <SelectContent className="max-h-60 font-body text-xs">
+                {articles
+                  .filter((a) => a.slug !== article.slug && !relatedArticleIds.includes(a.slug))
+                  .map((a) => (
+                    <SelectItem key={a.id} value={a.slug}>
+                      {a.titleFa} — {a.titleEn}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Products */}
+          <div className="space-y-2 rounded-base border border-line bg-cream p-3">
+            <p className="font-body text-xs font-bold text-ink">محصولات مرتبط (Shop)</p>
+            <div className="flex flex-wrap gap-1.5">
+              {relatedProductIds.map((slug) => {
+                const item = products.find((p) => p.slug === slug);
+                return (
+                  <Badge key={slug} variant="neutral" size="sm" dir="rtl" className="gap-1">
+                    <span>{item?.nameFa ?? slug}</span>
+                    <button
+                      type="button"
+                      aria-label={`remove ${slug}`}
+                      onClick={() => setRelatedProductIds((prev) => prev.filter((s) => s !== slug))}
+                      className="rounded-sm px-0.5 font-mono text-[10px] text-brand-deep hover:bg-brand/10"
+                    >
+                      ✕
+                    </button>
+                  </Badge>
+                );
+              })}
+              {relatedProductIds.length === 0 && (
+                <span className="font-mono text-[10px] text-ink-soft">none</span>
+              )}
+            </div>
+            <Select
+              value=""
+              onValueChange={(slug) => {
+                if (!slug || relatedProductIds.includes(slug)) return;
+                setRelatedProductIds((prev) => [...prev, slug]);
+              }}
+            >
+              <SelectTrigger aria-label="add related product" className="h-9 w-full font-body text-xs">
+                <SelectValue placeholder="+ افزودن محصول…" />
+              </SelectTrigger>
+              <SelectContent className="max-h-60 font-body text-xs">
+                {products
+                  .filter((p) => !relatedProductIds.includes(p.slug))
+                  .map((p) => (
+                    <SelectItem key={p.id} value={p.slug}>
+                      {p.nameFa} — {p.nameEn}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </section>
       </Surface>
       )}

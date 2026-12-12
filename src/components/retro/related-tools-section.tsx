@@ -21,7 +21,7 @@ import {
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { CALCULATORS, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
-import { getVerticalColor } from "@/lib/vertical-colors";
+import { ToolCard } from "@/components/retro/byte-card";
 import { cn } from "@/lib/utils";
 
 const MAX_CARDS_DEFAULT = 6;
@@ -117,45 +117,20 @@ export function RelatedToolsSection({
           )}
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visibleTools.map((tool) => {
             const Icon = TOOL_ICONS[tool.icon] ?? Wrench;
-            const palette = getVerticalColor(tool.vertical);
             return (
-              <Link
+              <ToolCard
                 key={tool.slug}
                 href={`/tools/${tool.slug}`}
-                className="hover-lift group flex min-h-36 flex-col justify-between rounded-base border-2 border-border bg-secondary-background p-4 shadow-shadow transition-colors hover:bg-surface-dim focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                <div>
-                  <span className="flex items-center justify-between gap-3">
-                    <span
-                      {...palette.data}
-                      className={cn(
-                        "inline-flex size-9 items-center justify-center rounded-base border-2 border-border",
-                        palette.chip,
-                      )}
-                    >
-                      <Icon className="size-4" aria-hidden />
-                    </span>
-                    <Arrow
-                      className="size-4 text-ink-soft transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5"
-                      aria-hidden
-                    />
-                  </span>
-                  <h3 className="mt-3 font-display text-lg font-bold leading-snug text-ink">
-                    {isFa ? tool.nameFa : tool.nameEn}
-                  </h3>
-                  <p className="mt-1 line-clamp-2 text-sm leading-6 text-ink-soft">
-                    {isFa ? tool.descFa : tool.descEn}
-                  </p>
-                </div>
-
-                <span className="mt-4 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-brand-deep">
-                  {t(copy, "open_tool")}
-                  <Arrow className="size-3" aria-hidden />
-                </span>
-              </Link>
+                icon={<Icon className="size-5" aria-hidden />}
+                name={isFa ? tool.nameFa : tool.nameEn}
+                description={isFa ? tool.descFa : tool.descEn}
+                verticalColor={tool.vertical}
+                ctaLabel={t(copy, "open_tool")}
+                isFa={isFa}
+              />
             );
           })}
         </div>

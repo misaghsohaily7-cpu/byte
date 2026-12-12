@@ -39,9 +39,9 @@ export function SponsorStrip({
   return (
     <section
       aria-label={isFa ? "حامیان و اسپانسرهای بایت" : "BYTE Official Sponsors"}
+      data-variant={variant}
       className={cn(
-        "border-t-2 border-border bg-surface-dim",
-        variant === "home" && "border-b-2",
+        "bg-cream",
         className,
       )}
     >

@@ -31,13 +31,19 @@ export type ContentOverviewRow = {
 
 export interface ContentOverview {
   recipes: ContentOverviewRow[];
+  news: ContentOverviewRow[];
   articles: ContentOverviewRow[];
   products: ContentOverviewRow[];
 }
 
-/** Light list across all three content kinds (drafts included). 3 queries. */
+function isNewsArticleRow(article: { tagSlugs: unknown; tags: Array<{ slug: string }> }): boolean {
+  const jsonSlugs = Array.isArray(article.tagSlugs) ? article.tagSlugs : [];
+  return jsonSlugs.includes("news") || article.tags.some((t) => t.slug === "news");
+}
+
+/** Light list across recipes, news, articles & products (drafts included). 3 queries. */
 export async function listContentOverview(): Promise<ContentOverview> {
-  const [recipes, articles, products] = await Promise.all([
+  const [recipes, allArticles, products] = await Promise.all([
     db.recipe.findMany({
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       select: {
@@ -59,6 +65,8 @@ export async function listContentOverview(): Promise<ContentOverview> {
         titleEn: true,
         verticalId: true,
         published: true,
+        tagSlugs: true,
+        tags: { select: { slug: true } },
       },
     }),
     db.product.findMany({
@@ -75,6 +83,24 @@ export async function listContentOverview(): Promise<ContentOverview> {
     }),
   ]);
 
+  const newsRows: ContentOverviewRow[] = [];
+  const articleRows: ContentOverviewRow[] = [];
+  for (const a of allArticles) {
+    const row: ContentOverviewRow = {
+      id: a.id,
+      slug: a.slug,
+      titleFa: a.titleFa,
+      titleEn: a.titleEn,
+      verticalId: a.verticalId,
+      published: a.published,
+    };
+    if (isNewsArticleRow(a)) {
+      newsRows.push(row);
+    } else {
+      articleRows.push(row);
+    }
+  }
+
   return {
     recipes: recipes.map((r) => ({
       id: r.id,
@@ -85,14 +111,8 @@ export async function listContentOverview(): Promise<ContentOverview> {
       published: r.published,
       variationCount: r._count.variations,
     })),
-    articles: articles.map((a) => ({
-      id: a.id,
-      slug: a.slug,
-      titleFa: a.titleFa,
-      titleEn: a.titleEn,
-      verticalId: a.verticalId,
-      published: a.published,
-    })),
+    news: newsRows,
+    articles: articleRows,
     products: products.map((p) => ({
       id: p.id,
       slug: p.slug,

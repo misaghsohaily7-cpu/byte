@@ -8,6 +8,7 @@ import type {
   Tag,
 } from "@/data/types";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
+import { articleTypeSearchText } from "@/lib/article-types";
 import { articleSearchText, recipeSearchText } from "@/lib/public-content-filters";
 import { averageRecipeDurationLabel } from "@/lib/recipe-family-summary";
 import { toPersianDigits } from "@/lib/design/numbers";
@@ -203,6 +204,7 @@ export function buildUnifiedSearchDocs(snapshot: SearchCatalogInput): SearchDoc[
         excerptEn: recipe.description_en,
         image: recipe.image,
         vertical: recipe.vertical,
+        tags: recipe.tags,
         metaFa,
         metaEn,
       },
@@ -228,6 +230,7 @@ export function buildUnifiedSearchDocs(snapshot: SearchCatalogInput): SearchDoc[
           excerptEn: recipe.description_en,
           image: recipe.image,
           vertical: recipe.vertical,
+          tags: recipe.tags,
         },
         titleNorm: varTitleNorm,
         titleTokens: tokenizeNormalized(varTitleNorm),
@@ -284,12 +287,15 @@ export function buildUnifiedSearchDocs(snapshot: SearchCatalogInput): SearchDoc[
         excerptEn: article.excerpt_en,
         image: article.cover,
         vertical: article.vertical,
+        tags: article.tags,
         metaFa: `${toPersianDigits(String(minsFa))} دقیقه مطالعه`,
         metaEn: `${minsEn} min read`,
       },
       titleNorm,
       titleTokens: tokenizeNormalized(titleNorm),
-      tagsNorm: normalizeFa(`${article.vertical} ${tagStrings}`),
+      tagsNorm: normalizeFa(
+        `${article.vertical} ${tagStrings} ${articleTypeSearchText(article.tags)}`,
+      ),
       summaryNorm: normalizeFa(`${article.excerpt_fa} ${article.excerpt_en}`),
       bodyNorm: normalizeFa(articleSearchText(article, tagsBySlug)),
     });
@@ -360,6 +366,7 @@ export function buildUnifiedSearchDocs(snapshot: SearchCatalogInput): SearchDoc[
         excerptEn: product.blurb_en,
         image: product.image,
         vertical: product.vertical,
+        tags: product.tags,
         metaFa: priceFa ?? (product.in_stock ? "موجود در فروشگاه" : "ناموجود"),
         metaEn: product.price_toman ? `${Number(product.price_toman).toLocaleString("en-US")} Toman` : "Shop",
       },

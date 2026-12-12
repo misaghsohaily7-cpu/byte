@@ -9,6 +9,7 @@ import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { RelatedPlaylistsSection } from "@/components/retro/related-playlists-section";
 import { RelatedToolsSection } from "@/components/retro/related-tools-section";
+import { PlaylistCard } from "@/components/retro/byte-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
@@ -283,34 +284,11 @@ export function PlaylistsScreen({
           )}
           {visiblePlaylists.length ? (
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {visiblePlaylists.map((playlist) => {
-                const recipeCount = playlist.recipeCount;
-                const articleCount = playlist.articleCount;
-                const productCount = playlist.productCount;
-                const cardTitle = isFa ? playlist.titleFa : playlist.titleEn;
-                return (
-                  <li key={playlist.id}>
-                    <Link href={`/playlists/${playlist.slug}`} className="group block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-                      <Surface variant="raised" interactive className="flex h-full min-h-52 flex-col overflow-hidden">
-                        {playlist.coverImage && <img src={playlist.coverImage} alt={(isFa ? playlist.coverAltFa : playlist.coverAltEn) || cardTitle} width={800} height={450} loading="lazy" decoding="async" className="h-36 w-full border-b-2 border-border object-cover" />}
-                        <div className="flex flex-1 flex-col p-5">
-                          <div className="flex items-center justify-between gap-3">
-                            <span className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">BYTE · COLLECTION</span>
-                            <Arrow className="size-5 text-brand-deep transition-transform group-hover:-translate-x-1 rtl:group-hover:translate-x-1" aria-hidden />
-                          </div>
-                          <h2 className="mt-5 font-display text-2xl font-bold leading-snug group-hover:text-brand-deep">{cardTitle}</h2>
-                          {(isFa ? playlist.descriptionFa : playlist.descriptionEn) && <p className="mt-2 line-clamp-3 flex-1 leading-7 text-ink-soft">{isFa ? playlist.descriptionFa : playlist.descriptionEn}</p>}
-                          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t-2 border-line pt-3 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
-                            {recipeCount > 0 && <span className="inline-flex items-center gap-1.5"><ChefHat className="size-4 text-leaf-deep" aria-hidden />{recipeCount} {isFa ? "دستور" : "recipes"}</span>}
-                            {articleCount > 0 && <span className="inline-flex items-center gap-1.5"><BookOpenText className="size-4 text-brand-deep" aria-hidden />{articleCount} {isFa ? "مقاله" : "articles"}</span>}
-                            {productCount > 0 && <span className="inline-flex items-center gap-1.5"><Package className="size-4 text-mustard" aria-hidden />{productCount} {isFa ? "محصول" : "products"}</span>}
-                          </div>
-                        </div>
-                      </Surface>
-                    </Link>
-                  </li>
-                );
-              })}
+              {visiblePlaylists.map((playlist) => (
+                <li key={playlist.id}>
+                  <PlaylistCard playlist={playlist} isFa={isFa} />
+                </li>
+              ))}
             </ul>
           ) : (
             <Surface variant="dashed" className="flex min-h-64 flex-col items-center justify-center p-8 text-center">

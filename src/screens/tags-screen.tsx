@@ -16,12 +16,16 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
+import { TAG_GROUPS } from "@/lib/tag-groups";
+import { suggestRelatedTags, suggestToolsForContext } from "@/lib/content-graph";
 import { PageHero } from "@/components/layout/page-hero";
 import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
+import { RelatedToolsSection } from "@/components/retro/related-tools-section";
+import { TagChip } from "@/components/retro/tag-chip";
 import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { DEFAULT_CATALOG_PAGE_SIZE, paginateCatalog } from "@/lib/catalog-pagination";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +33,8 @@ import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 
 export function TagsScreen({ slug }: { slug: string }) {
-  const { getTagBySlug, getTaggables } = useContent();
+  const content = useContent();
+  const { getTagBySlug, getTaggables } = content;
   const { t, isFa } = useLanguage();
   const ui = UI.tags as Record<string, string>;
   const Arrow = isFa ? ArrowLeft : ArrowRight;
@@ -44,6 +49,40 @@ export function TagsScreen({ slug }: { slug: string }) {
     ? getTaggables(slug)
     : { recipes: [], articles: [], products: [] };
   const label = tag ? (isFa ? tag.name_fa : tag.name_en) : (slug ?? "");
+
+  const videoItems = taggables.articles.filter((a) => a.tags.includes("video"));
+  const noteItems = taggables.articles.filter((a) => !a.tags.includes("video"));
+
+  const allRecipes = typeof content.getRecipes === "function" ? content.getRecipes() : [];
+  const allArticles = typeof content.getArticles === "function" ? content.getArticles() : [];
+  const allProducts = typeof content.getProducts === "function" ? content.getProducts() : [];
+  const allTags = typeof content.getTags === "function" ? content.getTags() : [];
+
+  const relatedTags = tag
+    ? suggestRelatedTags({
+        slug: tag.slug,
+        recipes: allRecipes,
+        articles: allArticles,
+        products: allProducts,
+        allTags,
+        max: 10,
+      })
+    : [];
+
+  const verticalCounts = new Map<string, number>();
+  for (const item of [...taggables.recipes, ...taggables.articles, ...taggables.products]) {
+    if (item.vertical) {
+      verticalCounts.set(item.vertical, (verticalCounts.get(item.vertical) ?? 0) + 1);
+    }
+  }
+  const topVertical = [...verticalCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const suggestedToolSlugs = topVertical
+    ? suggestToolsForContext({ vertical: topVertical, max: 3 }).map((tool) => tool.slug)
+    : [];
+
+  const tagGroup = tag?.group
+    ? TAG_GROUPS.find((g) => g.value === tag.group)
+    : undefined;
 
   function sectionPagination<T>(
     items: readonly T[],
@@ -71,6 +110,7 @@ export function TagsScreen({ slug }: { slug: string }) {
       const next = new URLSearchParams(searchKey);
       [
         "recipe-page",
+        "video-page",
         "article-page",
         "product-page",
         "page-size",
@@ -88,7 +128,8 @@ export function TagsScreen({ slug }: { slug: string }) {
   }
 
   const recipePagination = sectionPagination(taggables.recipes, "recipe-page", "recipePage", "tag-recipes");
-  const articlePagination = sectionPagination(taggables.articles, "article-page", "articlePage", "tag-articles");
+  const videoPagination = sectionPagination(videoItems, "video-page", "videoPage", "tag-videos");
+  const articlePagination = sectionPagination(noteItems, "article-page", "articlePage", "tag-articles");
   const productPagination = sectionPagination(taggables.products, "product-page", "productPage", "tag-products");
 
   /* live tab title — flips with the language toggle (server metadata stays FA) */
@@ -117,20 +158,28 @@ export function TagsScreen({ slug }: { slug: string }) {
 
   const groups = [
     { key: "recipes" as const, title: t(ui, "recipes"), count: taggables.recipes.length },
-    { key: "notes" as const, title: t(ui, "notes"), count: taggables.articles.length },
+    { key: "videos" as const, title: isFa ? "ویدیوها" : "Videos", count: videoItems.length },
+    { key: "notes" as const, title: t(ui, "notes"), count: noteItems.length },
     { key: "pantry" as const, title: t(ui, "pantry"), count: taggables.products.length },
   ];
   const pad2 = (n: number) => String(n).padStart(2, "0");
   const visibleGroups = groups.filter((group) => group.count > 0);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col bg-cream">
       <PageHero
         breadcrumbs={[{ label: t(ui, "title"), to: "/tags" }, { label: `#${label}` }]}
         kicker={ui.kicker}
         title={
           <span className="inline-flex flex-wrap items-center gap-3">
             <span>#{label}</span>
+            {tagGroup && (
+              <Link href={`/tags?group=${encodeURIComponent(tagGroup.value)}`}>
+                <Badge variant="mustard" className="text-[11px] font-bold">
+                  {isFa ? tagGroup.nameFa : tagGroup.nameEn}
+                </Badge>
+              </Link>
+            )}
             <Badge variant="outline" className="text-[11px] font-bold tracking-widest text-ink-soft" dir="ltr">
               {tag.slug}
             </Badge>
@@ -148,23 +197,71 @@ export function TagsScreen({ slug }: { slug: string }) {
           ))}
         </div>
 
-        {taggables.articles.length > 0 && (
-          <Button asChild variant="outline" size="sm" className="mt-6 text-xs">
-            <Link href={`/log?tag=${encodeURIComponent(tag.slug)}`}>
-              {t(ui, "in_log")}
-              <Arrow className="h-4 w-4" aria-hidden />
-            </Link>
-          </Button>
+        {(taggables.recipes.length > 0 || (videoItems.length > 0 && tag.slug !== "video") || noteItems.length > 0) && (
+          <div className="mt-6 flex flex-wrap items-center gap-2.5">
+            {taggables.recipes.length > 0 && (
+              <Button asChild variant="outline" size="sm" className="text-xs">
+                <Link href={`/recipes?tag=${encodeURIComponent(tag.slug)}`}>
+                  {isFa ? `مشاهده در دستورها (${pad2(taggables.recipes.length)})` : `In recipes (${taggables.recipes.length})`}
+                  <Arrow className="h-4 w-4" aria-hidden />
+                </Link>
+              </Button>
+            )}
+            {videoItems.length > 0 && tag.slug !== "video" && (
+              <Button asChild variant="outline" size="sm" className="text-xs">
+                <Link href={`/videos?tag=${encodeURIComponent(tag.slug)}`}>
+                  {isFa ? `مشاهده در ویدیوها (${pad2(videoItems.length)})` : `In videos (${videoItems.length})`}
+                  <Arrow className="h-4 w-4" aria-hidden />
+                </Link>
+              </Button>
+            )}
+            {noteItems.length > 0 && (
+              <Button asChild variant="outline" size="sm" className="text-xs">
+                <Link href={`/log?tag=${encodeURIComponent(tag.slug)}`}>
+                  {t(ui, "in_log")}
+                  <Arrow className="h-4 w-4" aria-hidden />
+                </Link>
+              </Button>
+            )}
+          </div>
+        )}
+
+        {relatedTags.length > 0 && (
+          <div className="mt-6 border-t border-line/70 pt-4">
+            <p className="mb-2.5 font-body text-xs font-bold text-ink-soft">
+              {isFa ? "برچسب‌های مرتبط در موتور موضوعی بایت:" : "Connected tags:"}
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {relatedTags.map((rt) => (
+                <TagChip key={rt.slug} slug={rt.slug} />
+              ))}
+            </div>
+          </div>
         )}
       </PageHero>
 
       {/* ---------------- content groups ---------------- */}
       {visibleGroups.length > 0 ? visibleGroups.map((g, gi) => {
-        const pagination = g.key === "recipes" ? recipePagination : g.key === "notes" ? articlePagination : productPagination;
+        const pagination =
+          g.key === "recipes"
+            ? recipePagination
+            : g.key === "videos"
+              ? videoPagination
+              : g.key === "notes"
+                ? articlePagination
+                : productPagination;
+        const sectionId =
+          g.key === "recipes"
+            ? "tag-recipes"
+            : g.key === "videos"
+              ? "tag-videos"
+              : g.key === "notes"
+                ? "tag-articles"
+                : "tag-products";
         return (
           <PageSection
             key={g.key}
-            id={g.key === "recipes" ? "tag-recipes" : g.key === "notes" ? "tag-articles" : "tag-products"}
+            id={sectionId}
             tone={gi % 2 === 0 ? "surface" : "cream"}
             ariaLabel={g.title}
             className="scroll-mt-24"
@@ -173,6 +270,7 @@ export function TagsScreen({ slug }: { slug: string }) {
             <CatalogPagination pagination={pagination} showPageSize={gi === 0} sticky={false} />
             <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {g.key === "recipes" && recipePagination.items.map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}
+              {g.key === "videos" && videoPagination.items.map((article) => <ArticleCard key={article.slug} article={article} />)}
               {g.key === "notes" && articlePagination.items.map((article) => <ArticleCard key={article.slug} article={article} />)}
               {g.key === "pantry" && productPagination.items.map((product) => <ProductCard key={product.slug} product={product} />)}
             </div>
@@ -189,6 +287,10 @@ export function TagsScreen({ slug }: { slug: string }) {
             </Button>
           </Surface>
         </PageSection>
+      )}
+
+      {suggestedToolSlugs.length > 0 && (
+        <RelatedToolsSection toolSlugs={suggestedToolSlugs} surface="cream" />
       )}
     </div>
   );

@@ -36,7 +36,7 @@ export default async function PartnerDashLayout({ children }: { children: ReactN
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-surface-dim">
+    <div className="flex min-h-[calc(100vh-4rem)] w-full flex-col bg-cream">
       <PartnerNav slug={slug} status={status} isAdmin={isAdmin} />
       <main className="flex-1">{children}</main>
     </div>

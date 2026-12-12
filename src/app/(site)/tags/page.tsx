@@ -15,7 +15,7 @@ export async function generateMetadata({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const sp = await searchParams;
-  const listingSeo = resolveListingSeoState("/tags", sp, ["q", "pageSize", "page-size"]);
+  const listingSeo = resolveListingSeoState("/tags", sp, ["q", "group", "pageSize", "page-size"]);
   return buildPageMetadata({
     title: "برچسب‌ها",
     description:

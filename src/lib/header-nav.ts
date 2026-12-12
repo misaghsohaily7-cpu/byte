@@ -38,7 +38,7 @@ const VERTICAL_BASE_ROUTE: Record<"recipes" | "articles" | "products", string> =
   products: "/shop",
 };
 
-/** Compact set of featured live tools for the desktop header popover. */
+/** Compact set of featured live tools & kitchen guides for the desktop "In the Kitchen" popover. */
 export function getFeaturedHeaderTools(isFa: boolean): HeaderSubmenuItem[] {
   const bySlug = new Map(CALCULATORS.map((tool) => [tool.slug, tool]));
   const items: HeaderSubmenuItem[] = [];
@@ -60,6 +60,93 @@ export function getFeaturedHeaderTools(isFa: boolean): HeaderSubmenuItem[] {
     status: "PRO",
   });
   return items;
+}
+
+export function getIngredientMenuItems(isFa: boolean): HeaderSubmenuItem[] {
+  const list: Array<{ slug: string; fa: string; en: string }> = [
+    { slug: "chicken", fa: "مرغ", en: "Chicken" },
+    { slug: "beef", fa: "گوشت گاو", en: "Beef" },
+    { slug: "rice", fa: "برنج", en: "Rice" },
+    { slug: "pasta", fa: "پاستا", en: "Pasta" },
+    { slug: "potato", fa: "سیب‌زمینی", en: "Potato" },
+    { slug: "mushroom", fa: "قارچ", en: "Mushroom" },
+    { slug: "chocolate", fa: "شکلات", en: "Chocolate" },
+    { slug: "cheese", fa: "پنیر", en: "Cheese" },
+  ];
+  return list.map((tag) => ({
+    key: `ing-${tag.slug}`,
+    href: `/ingredients?tag=${tag.slug}`,
+    label: isFa ? tag.fa : tag.en,
+  }));
+}
+
+export function getOccasionMenuItems(isFa: boolean): HeaderSubmenuItem[] {
+  const list: Array<{ slug: string; fa: string; en: string }> = [
+    { slug: "weeknight", fa: "شام روزهای هفته", en: "Weeknight" },
+    { slug: "dinner", fa: "شام", en: "Dinner" },
+    { slug: "breakfast", fa: "صبحانه", en: "Breakfast" },
+    { slug: "banquet", fa: "مهمانی و جمع", en: "Banquet" },
+    { slug: "picnic", fa: "پیک‌نیک", en: "Picnic" },
+    { slug: "post-workout", fa: "پس از تمرین", en: "Post-Workout" },
+  ];
+  return [
+    ...list.map((tag) => ({
+      key: `occ-${tag.slug}`,
+      href: `/recipes?tagGroup=occasion&tag=${tag.slug}`,
+      label: isFa ? tag.fa : tag.en,
+    })),
+    {
+      key: "occ-playlists",
+      href: "/playlists",
+      label: isFa ? "مجموعه‌های موضوعی" : "Curated playlists",
+    },
+  ];
+}
+
+export function getCuisineMenuItems(isFa: boolean): HeaderSubmenuItem[] {
+  const list: Array<{ slug: string; fa: string; en: string }> = [
+    { slug: "iranian", fa: "ایرانی", en: "Iranian" },
+    { slug: "italian", fa: "ایتالیایی", en: "Italian" },
+    { slug: "neapolitan", fa: "ناپلی", en: "Neapolitan" },
+    { slug: "mexican", fa: "مکزیکی", en: "Mexican" },
+    { slug: "japanese", fa: "ژاپنی", en: "Japanese" },
+    { slug: "french", fa: "فرانسوی", en: "French" },
+    { slug: "mediterranean", fa: "مدیترانه‌ای", en: "Mediterranean" },
+    { slug: "turkish", fa: "ترکی", en: "Turkish" },
+  ];
+  return list.map((tag) => ({
+    key: `cui-${tag.slug}`,
+    href: `/recipes?tagGroup=heritage&tag=${tag.slug}`,
+    label: isFa ? tag.fa : tag.en,
+  }));
+}
+
+export function getKitchenMenuItems(isFa: boolean): HeaderSubmenuItem[] {
+  return [
+    ...getFeaturedHeaderTools(isFa),
+    {
+      key: "kitchen-science",
+      href: "/log?tag=food-science",
+      label: isFa ? "علم غذا و آزمایش" : "Food science notes",
+      icon: "articles",
+    },
+    {
+      key: "kitchen-guides",
+      href: "/log?tag=guide",
+      label: isFa ? "راهنماهای آشپزخانه" : "Kitchen guides",
+      icon: "articles",
+    },
+  ];
+}
+
+export function getCommunityMenuItems(isFa: boolean): HeaderSubmenuItem[] {
+  return [
+    { key: "partners", href: "/partners", label: isFa ? "همکاران و آشپزها" : "Partners", icon: "club" },
+    { key: "playlists", href: "/playlists", label: isFa ? "مجموعه‌های منتخب" : "Playlists", icon: "recipes" },
+    { key: "tags", href: "/tags", label: isFa ? "همهٔ برچسب‌ها" : "All tags", icon: "articles" },
+    { key: "about", href: "/about", label: isFa ? "دربارهٔ ما" : "About us", icon: "about" },
+    { key: "contact", href: "/contact", label: isFa ? "تماس با ما" : "Contact", icon: "contact" },
+  ];
 }
 
 /** The same complete, bilingual menu data feeds desktop and mobile navigation. */

@@ -296,7 +296,7 @@ export function BottomNav() {
       <nav
         aria-label={t(footerUi, "menu")}
         className={cn(
-          "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-surface shadow-[0_-3px_0_0_var(--color-frame)] transition-transform duration-200 motion-reduce:transition-none md:hidden",
+          "no-print fixed inset-x-0 bottom-0 z-40 border-t-2 border-border bg-surface shadow-[0_-3px_0_0_color-mix(in_srgb,var(--color-frame)_28%,transparent)] transition-transform duration-200 motion-reduce:transition-none md:hidden",
           keyboardOpen ? "translate-y-full" : "translate-y-0",
         )}
       >

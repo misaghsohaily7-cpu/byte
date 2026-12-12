@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 type SectionTone = "cream" | "surface" | "dim" | "ink";
 
 const SECTION_TONES: Record<SectionTone, string> = {
-  cream: "bg-background text-foreground",
-  surface: "bg-secondary-background text-foreground",
-  dim: "bg-surface-dim text-foreground",
+  cream: "bg-cream text-foreground",
+  surface: "bg-cream text-foreground",
+  dim: "bg-cream text-foreground",
   ink: "bg-ink text-cream",
 };
 
@@ -41,9 +41,9 @@ export function PageSection({
       data-reveal={reveal ? "" : undefined}
       className={cn(
         SECTION_TONES[tone],
-        border === "bottom" && "border-b-2 border-border",
-        border === "top" && "border-t-2 border-border",
-        border === "both" && "border-y-2 border-border",
+        border === "bottom" && "border-b border-line/70",
+        border === "top" && "border-t border-line/70",
+        border === "both" && "border-y border-line/70",
         className,
       )}
     >
