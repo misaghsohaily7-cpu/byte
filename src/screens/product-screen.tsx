@@ -294,10 +294,10 @@ export function ProductScreen({ slug }: { slug: string }) {
           </div>
 
           {/* order box — PRICE / STOCK / SKU / CTA */}
-          <aside className="h-fit lg:sticky lg:top-24">
+          <aside className="h-fit lg:sticky lg:top-[calc(var(--site-header-height,4rem)+1rem)]">
             <Card className="gap-0 bg-ink p-5 text-cream shadow-hard-lg">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
-                ORDER.SYS
+                {t(ui, "order_heading")}
               </p>
               <div className="mt-4">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-cream/60">

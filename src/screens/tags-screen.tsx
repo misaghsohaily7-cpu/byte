@@ -169,7 +169,7 @@ export function TagsScreen({ slug }: { slug: string }) {
             ariaLabel={g.title}
             className="scroll-mt-24"
           >
-            <SectionHeader kicker={`${g.key.toUpperCase()}.SYS`} title={g.title} className="mb-4" />
+            <SectionHeader title={g.title} className="mb-4" />
             <CatalogPagination pagination={pagination} showPageSize={gi === 0} sticky={false} />
             <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {g.key === "recipes" && recipePagination.items.map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}

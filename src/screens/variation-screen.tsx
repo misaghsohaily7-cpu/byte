@@ -688,7 +688,7 @@ export function VariationScreen({
       {/* ---------------- sticky quick-jump bar ---------------- */}
       <nav
         aria-label={isFa ? "پرش سریع در دستور" : "Jump to recipe section"}
-        className="no-print sticky top-16 z-30 border-b-2 border-border bg-surface shadow-hard-xs"
+        className="no-print sticky top-[var(--site-header-height,4rem)] z-30 border-b-2 border-border bg-surface shadow-hard-xs"
       >
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
@@ -804,7 +804,7 @@ export function VariationScreen({
           {hasIngredientsColumn && (
             <aside
               id="ingredients"
-              className="print-flow min-w-0 scroll-mt-32 md:sticky md:top-[7.5rem] md:self-start md:max-h-[calc(100dvh-8.5rem)] md:overflow-y-auto md:overscroll-contain md:p-0.5"
+              className="print-flow min-w-0 scroll-mt-[calc(var(--site-header-height,4rem)+4rem)] md:sticky md:top-[calc(var(--site-header-height,4rem)+3.5rem)] md:self-start md:max-h-[calc(100dvh-var(--site-header-height,4rem)-4.5rem)] md:overflow-y-auto md:overscroll-contain md:p-0.5"
             >
               <Surface variant="raised" className="overflow-hidden bg-cream p-3 sm:p-4">
                 <h2 className="font-display text-xl font-bold sm:text-2xl">
@@ -1032,7 +1032,7 @@ export function VariationScreen({
 
           {/* ---------------- Column 2: METHOD + RICH CONTENT + PRO NOTES ---------------- */}
           <div className="min-w-0 space-y-12 md:min-h-[80vh]">
-            <div id="method" className="scroll-mt-32">
+            <div id="method" className="scroll-mt-[calc(var(--site-header-height,4rem)+4rem)]">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="font-display text-2xl font-bold sm:text-3xl">
@@ -1149,7 +1149,7 @@ export function VariationScreen({
 
             {/* ---------------- T1 rich content inside Column 2 so sticky stays active ---------------- */}
             {hasRichContent && recipe && (
-              <div id="details" aria-label="rich content" className="scroll-mt-32 border-t-2 border-line pt-10">
+              <div id="details" aria-label="rich content" className="scroll-mt-[calc(var(--site-header-height,4rem)+4rem)] border-t-2 border-line pt-10">
                 <RecipeRichContent recipe={recipe} videoUrlOverride={variation.video_url} />
               </div>
             )}
@@ -1159,7 +1159,7 @@ export function VariationScreen({
               <div
                 id={!hasRichContent ? "details" : undefined}
                 aria-label={proNotesTitle}
-                className="scroll-mt-32 border-t-2 border-line pt-10"
+                className="scroll-mt-[calc(var(--site-header-height,4rem)+4rem)] border-t-2 border-line pt-10"
               >
                 <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
                   {proNotesTitle}
@@ -1237,7 +1237,7 @@ export function VariationScreen({
       )}
 
       {/* ---------------- comments (R5a item 4) ---------------- */}
-      <div id="comments" className="no-print scroll-mt-32">
+      <div id="comments" className="no-print scroll-mt-[calc(var(--site-header-height,4rem)+4rem)]">
         <CommentsSection contentType="variation" contentId={variation.id} />
       </div>
 

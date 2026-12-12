@@ -310,7 +310,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
 
       {/* Search the full article text; facets remain URL-shareable. */}
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 px-4 py-5 sm:px-6 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-32 lg:row-start-1">
+        <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-[calc(var(--site-header-height,4rem)+1rem)] lg:row-start-1">
           <Button
             type="button"
             variant="outline"
@@ -322,7 +322,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
             <span className="inline-flex items-center gap-2"><SlidersHorizontal className="size-4" aria-hidden />{isFa ? "فیلتر مقاله‌ها" : "Article filters"}</span>
             <span className={cn("text-ink-soft", isFa ? "font-body text-xs font-semibold" : "font-mono text-[10px]")}>{activeFilterCount ? `${activeFilterCount.toLocaleString(isFa ? "fa-IR" : "en-US")} ${isFa ? "فعال" : "active"}` : (isFa ? "همه" : "All")}</span>
           </Button>
-          <div id="article-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1`}>
+          <div id="article-filter-panel" className={`${mobileFiltersOpen ? "block" : "hidden"} mt-3 lg:mt-0 lg:block lg:max-h-[calc(100dvh-var(--site-header-height,4rem)-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1`}>
         <div className="space-y-3 rounded-base border-2 border-border bg-surface-dim p-3 shadow-shadow sm:p-4">
           <div className="flex flex-col gap-2">
             <form key={queryParam} onSubmit={submitQuery} role="search" className="flex min-w-0 flex-1 gap-2">
@@ -439,7 +439,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
         </aside>
 
       {/* ---------------- results ---------------- */}
-      <section id="catalog-results" className="order-2 min-w-0 scroll-mt-32 bg-cream lg:order-1 lg:col-start-1 lg:row-start-1">
+      <section id="catalog-results" className="order-2 min-w-0 scroll-mt-[calc(var(--site-header-height,4rem)+1rem)] bg-cream lg:order-1 lg:col-start-1 lg:row-start-1">
         <div className="w-full py-3 md:py-5">
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <p role="status" aria-live="polite" aria-atomic="true" className={cn("text-ink-soft", isFa ? "font-body text-sm font-bold" : "font-mono text-xs font-bold uppercase tracking-widest")}>

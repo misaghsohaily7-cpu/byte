@@ -86,7 +86,7 @@ export function TagsIndexScreen() {
         </Badge>
       </PageHero>
 
-      <section id="catalog-results" aria-label={t(header, "tags")} className="mx-auto w-full max-w-6xl flex-1 scroll-mt-24 px-4 py-6 sm:px-6 md:py-8">
+      <section id="catalog-results" aria-label={t(header, "tags")} className="mx-auto w-full max-w-6xl flex-1 scroll-mt-[calc(var(--site-header-height,4rem)+1rem)] px-4 py-6 sm:px-6 md:py-8">
         <form role="search" onSubmit={submitSearch} className="flex min-w-0 flex-col gap-2 sm:flex-row">
           <label htmlFor="tag-registry-search" className="sr-only">{t(ui, "search_label")}</label>
           <Input

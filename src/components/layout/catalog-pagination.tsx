@@ -25,7 +25,7 @@ export function CatalogPagination({ pagination, showPageSize = true, sticky = tr
   const Next = isFa ? ChevronLeft : ChevronRight;
   const buttonClass = "size-11 px-2 text-sm font-bold sm:size-10";
   return (
-    <div dir={isFa ? "rtl" : "ltr"} className={cn("catalog-pagination-bleed my-4 flex min-w-0 flex-col items-stretch gap-3 border-y-2 border-line bg-cream py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-4", sticky && "sticky top-[68px] z-30 lg:top-20 lg:my-5")}>
+    <div dir={isFa ? "rtl" : "ltr"} className={cn("catalog-pagination-bleed my-4 flex min-w-0 flex-col items-stretch gap-3 border-y-2 border-line bg-cream py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-4", sticky && "sticky top-[var(--site-header-height,4rem)] z-30 lg:my-5")}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p role="status" aria-live="polite" aria-atomic="true" className="text-xs leading-6 text-ink-soft">
           {isFa ? `نمایش ${number(start)} تا ${number(end)} از ${number(total)}` : `Showing ${number(start)}–${number(end)} of ${number(total)}`}

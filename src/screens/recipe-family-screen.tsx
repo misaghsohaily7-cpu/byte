@@ -227,6 +227,7 @@ export function RecipeFamilyScreen({
               />
             </div>
 
+            {recipe.variations.length > 0 && !recipe.content_locked && <Link className="jump-recipe" href="#cooking-methods">{t(ui, "jump")}</Link>}
             {(recipe.secondary_verticals ?? []).length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {(recipe.secondary_verticals ?? []).map((id) => (
@@ -353,7 +354,7 @@ export function RecipeFamilyScreen({
       </section>}
 
       {/* ---------------- variations ---------------- */}
-      <PageSection tone="dim" reveal ariaLabel={t(ui, "vars_title")}>
+      <PageSection id="cooking-methods" tone="dim" reveal ariaLabel={t(ui, "vars_title")}>
           <SectionHeader kicker={ui.vars_kicker} title={t(ui, "vars_title")} />
           <div id="variations" className="scroll-mt-24 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {recipe.variations.map((variation, index) => {

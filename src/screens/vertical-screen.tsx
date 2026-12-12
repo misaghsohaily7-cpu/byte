@@ -152,7 +152,7 @@ function ContentSection({
   const { isFa } = useLanguage();
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   return (
-    <section id={id} aria-label={title} className="scroll-mt-24 border-b-2 border-border bg-cream">
+    <section id={id} aria-label={title} className="scroll-mt-[calc(var(--site-header-height,4rem)+1rem)] border-b-2 border-border bg-cream">
       <div className="mx-auto w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b-2 border-line pb-4">
           <div>

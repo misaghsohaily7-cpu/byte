@@ -115,7 +115,7 @@ export function RecipeCard({
         <h3 className="mt-3 line-clamp-2 min-h-12 font-display text-lg font-bold leading-snug sm:text-xl">
           {isFa ? recipe.title_fa : recipe.title_en}
         </h3>
-        <p className="body-fa mt-2 line-clamp-2 flex-1 text-ink-soft">
+        <p className="body-fa mt-2 hidden flex-1 text-ink-soft sm:line-clamp-2">
           {isFa ? recipe.description_fa : recipe.description_en}
         </p>
 
@@ -127,10 +127,10 @@ export function RecipeCard({
             value={formatRecipeDuration(recipe.prep_min + recipe.cook_min, isFa)}
           />
           <SpecBadge label={t(ui, "difficulty_label")} value={t(difficulty, recipe.difficulty)} />
-          <SpecBadge
+          {variationCount > 1 && <SpecBadge
             label={t(ui, "variations_label")}
             value={isFa ? toPersianDigits(String(variationCount)) : String(variationCount).padStart(2, "0")}
-          />
+          />}
         </div>
 
         {recipe.partner && (

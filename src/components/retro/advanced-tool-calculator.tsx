@@ -263,7 +263,7 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
     </section>
     <section className="bg-surface-dim">
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] md:py-12">
-        <div className="h-fit min-w-0 space-y-5 surface-raised p-4 sm:p-5 md:sticky md:top-24">
+        <div className="h-fit min-w-0 space-y-5 surface-raised p-4 sm:p-5 md:sticky md:top-[calc(var(--site-header-height,4rem)+1rem)]">
           <p className="font-pixel text-[9px] leading-relaxed text-ink">INPUT.SYS</p>
 
           {isUnitConverter && <div className="space-y-4">

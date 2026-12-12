@@ -456,6 +456,7 @@ export function Header() {
     setOpenMenuKey(null);
     setDrawerOpen(false);
     setSearchOpen(true);
+    searchRef.current?.focus();
   }, [cancelMenuTimers]);
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
@@ -533,23 +534,94 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b-2 border-ink bg-cream text-ink shadow-[0_3px_0_0_var(--color-ink)]">
-        <div className="mx-auto flex h-16 w-full min-w-0 max-w-6xl items-center gap-1 px-2.5 sm:gap-3 sm:px-6 2xl:max-w-[1280px]">
+      <header className="site-header sticky top-0 z-50" dir={isFa ? "rtl" : "ltr"}>
+        <div className="site-header-top">
           {/* brand anchor */}
           <Link
             href="/"
             aria-label={isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}
             className="byte-logo-trigger flex h-14 min-w-0 shrink items-center gap-2 overflow-hidden border-2 border-transparent px-0.5 text-ink sm:px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <ByteBrandLogo animated className="text-xl sm:text-2xl xl:text-3xl" />
+            <ByteBrandLogo className="text-brand-deep text-xl sm:text-2xl xl:text-3xl" />
             <span className="sr-only">{isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}</span>
           </Link>
 
+          <form id="header-search" ref={searchFormRef} role="search" onSubmit={submitSearch}
+            className={cn("site-header-search", searchOpen && "site-header-search-open")}
+            onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget) && event.relatedTarget !== searchTriggerRef.current) setSearchOpen(false); }}>
+            <div className="site-header-search-field">
+              <Input ref={searchRef} type="search" value={searchQuery}
+                onFocus={() => { closeMenuImmediate(); setSearchOpen(true); }}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={t(searchUi, "placeholder")} aria-label={t(searchUi, "input_aria")} />
+              <button type="submit" className="site-header-search-submit" aria-label={t(ui, "search")}>
+                <ByteIcon name="search" className="size-5" />
+              </button>
+            </div>
+            {searchOpen && <SearchSuggestions query={searchQuery} isFa={isFa} onSelect={closeSearch} className="site-header-suggestions" />}
+          </form>
+
+          {/* action rail */}
+          <div className="ms-auto min-w-0 shrink-0">
+            <div dir="ltr" className="flex items-center gap-1 sm:gap-2">
+              <ThemeSwitch className="!h-11 !min-h-11 !w-12 md:!h-10 md:!min-h-10" />
+
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={toggle}
+                aria-label={t(ui, "switch_lang")}
+                title={t(ui, "switch_lang")}
+                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-11 md:!h-10 md:!min-h-10 md:!w-11")}
+              >
+                <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-wider">
+                  {isFa ? "EN" : "FA"}
+                </span>
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                ref={searchTriggerRef}
+                onClick={() => (searchOpen ? closeSearch() : openSearch())}
+                aria-label={t(ui, "search")}
+                aria-expanded={searchOpen}
+                aria-controls="header-search"
+                title={t(ui, "search")}
+                className={cn("site-header-mobile-control", HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-11 md:!h-10 md:!min-h-10 md:!w-11")}
+              >
+                <ByteIcon name="search" className="h-5 w-5" />
+              </Button>
+
+              <CartLink className="site-header-account !h-10 !min-h-10 !w-11 border-2 border-border bg-secondary-background text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent" />
+
+              <AccountMenu
+                account={effective}
+                iconOnly
+                className="site-header-account !h-10 !min-h-10 !w-11 border-2 border-border bg-secondary-background px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent"
+              />
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDrawerOpen(true)}
+                aria-label={t(ui, "menu_open")}
+                title={t(ui, "menu_open")}
+                aria-expanded={drawerOpen}
+                className={cn("site-header-mobile-control", HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0")}
+              >
+                <ByteIcon name="menu" className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+        </div>
           {/* center nav */}
           <nav
             ref={navRef}
-            aria-label={t(ui, "menu_open")}
-            className="mx-auto hidden min-w-0 items-center gap-0.5 lg:flex xl:gap-1.5"
+            aria-label={isFa ? "منوی اصلی" : "Main navigation"}
+            className="site-header-nav"
           >
             {PRIMARY_NAV.map((item) => {
               const active = isNavActive(item.key, pathname);
@@ -609,112 +681,6 @@ export function Header() {
             />
           </nav>
 
-          {/* action rail */}
-          <div className="ms-auto min-w-0 shrink-0">
-            <div dir="ltr" className="flex items-center gap-1 sm:gap-2">
-              <ThemeSwitch className="!h-11 !min-h-11 !w-12 md:!h-10 md:!min-h-10" />
-
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={toggle}
-                aria-label={t(ui, "switch_lang")}
-                title={t(ui, "switch_lang")}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-11 md:!h-10 md:!min-h-10 md:!w-11")}
-              >
-                <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-wider">
-                  {isFa ? "EN" : "FA"}
-                </span>
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                ref={searchTriggerRef}
-                onClick={() => (searchOpen ? closeSearch() : openSearch())}
-                aria-label={t(ui, "search")}
-                aria-expanded={searchOpen}
-                aria-controls="header-search"
-                title={t(ui, "search")}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-11 md:!h-10 md:!min-h-10 md:!w-11")}
-              >
-                <ByteIcon name="search" className="h-5 w-5" />
-              </Button>
-
-              <form
-                id="header-search"
-                ref={searchFormRef}
-                onSubmit={submitSearch}
-                role="search"
-                hidden={!searchOpen}
-                dir={isFa ? "rtl" : "ltr"}
-                className="absolute inset-x-0 top-full border-b-2 border-ink bg-cream px-3 py-3 shadow-hard sm:px-6"
-              >
-                <div className="mx-auto flex w-full max-w-6xl items-center gap-2 2xl:max-w-[1280px]">
-                  <Input
-                    ref={searchRef}
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder={isFa ? searchUi.placeholder_fa : searchUi.placeholder_en}
-                    aria-label={t(searchUi, "input_aria")}
-                    className="h-12 min-w-0 flex-1 bg-surface px-4 text-sm text-ink shadow-hard-sm placeholder:text-ink-soft/70"
-                  />
-                  <Button
-                    type="submit"
-                    variant="mustard"
-                    size="icon"
-                    aria-label={t(searchUi, "input_aria")}
-                    className="h-12 w-12 shrink-0"
-                  >
-                    <ByteIcon name="search" className="h-5 w-5" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={closeSearch}
-                    aria-label={t(searchUi, "clear")}
-                    className="h-12 w-12 shrink-0 text-brand-deep hover:bg-mustard hover:text-ink-on-accent"
-                  >
-                    <ByteIcon name="close" className="h-5 w-5" />
-                  </Button>
-                </div>
-                <SearchSuggestions
-                  query={searchQuery}
-                  isFa={isFa}
-                  onSelect={closeSearch}
-                  className="mx-auto max-w-6xl"
-                />
-              </form>
-
-              <CartLink className="hidden !h-10 !min-h-10 !w-11 border-2 border-border bg-secondary-background text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent lg:inline-flex" />
-
-              <AccountMenu
-                account={effective}
-                iconOnly
-                className="hidden !h-10 !min-h-10 !w-11 border-2 border-border bg-secondary-background px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent lg:flex"
-              />
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDrawerOpen(true)}
-                aria-label={t(ui, "menu_open")}
-                title={t(ui, "menu_open")}
-                aria-expanded={drawerOpen}
-                className={cn(HEADER_KEY, "!h-10 !min-h-10 !w-10 !px-0 sm:!h-11 sm:!min-h-11 sm:!w-auto sm:!px-3 md:!h-10 md:!min-h-10 lg:hidden")}
-              >
-                <ByteIcon name="menu" className="h-5 w-5" />
-                <span className="hidden text-[11px] font-semibold sm:inline">
-                  {isFa ? ui.menu_fa : ui.menu_en}
-                </span>
-              </Button>
-            </div>
-          </div>
-        </div>
       </header>
 
       <MobileDrawer

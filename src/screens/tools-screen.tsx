@@ -186,7 +186,7 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                 key={category.key}
                 id="tools-professional"
                 aria-labelledby="tools-title-professional"
-                className="scroll-mt-24 border-t-2 border-line py-7"
+                className="scroll-mt-[calc(var(--site-header-height,4rem)+1rem)] border-t-2 border-line py-7"
               >
                 <h2 id="tools-title-professional" className="mb-4 font-display text-xl font-bold">
                   {isFa ? category.labelFa : category.labelEn}
@@ -213,7 +213,7 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
               key={category.key}
               id={`tools-${category.key}`}
               aria-labelledby={`tools-title-${category.key}`}
-              className="scroll-mt-24 border-t-2 border-line py-7 first:border-t-0 first:pt-0"
+              className="scroll-mt-[calc(var(--site-header-height,4rem)+1rem)] border-t-2 border-line py-7 first:border-t-0 first:pt-0"
             >
               <h2 id={`tools-title-${category.key}`} className="mb-4 font-display text-xl font-bold">
                 {isFa ? category.labelFa : category.labelEn}

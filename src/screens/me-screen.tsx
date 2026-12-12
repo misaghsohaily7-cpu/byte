@@ -1299,7 +1299,7 @@ function MembershipCard() {
         <VerticalPixelMark />
         <span dir="ltr" className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text">
           <Crown className="h-3 w-3 text-mustard" aria-hidden />
-          BYTE.CLUB.SYS
+          BYTE Club
         </span>
         {membership && <MembershipStatusChip status={membership.status} isFa={isFa} />}
       </div>
@@ -1494,7 +1494,7 @@ function ProfileCard({
       <div dir="ltr" className="flex min-h-10 items-center justify-center gap-2 border-b-2 border-border bg-panel-dark px-3 py-2">
         <VerticalPixelMark />
         <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-panel-text">
-          BYTE.ID.SYS
+          BYTE
         </span>
       </div>
 

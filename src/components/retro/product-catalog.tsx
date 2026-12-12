@@ -287,7 +287,7 @@ export function ProductCatalog() {
         )}
       </Surface>
 
-      <section id="catalog-results" aria-label={t(ui, "title")} className="min-w-0 scroll-mt-24">
+      <section id="catalog-results" aria-label={t(ui, "title")} className="min-w-0 scroll-mt-[calc(var(--site-header-height,4rem)+1rem)]">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <p role="status" aria-live="polite" aria-atomic="true" className="font-body text-sm font-bold text-ink-soft">
             <span className="text-brand-deep">{formatCount(filtered.length, isFa)}</span>{" "}

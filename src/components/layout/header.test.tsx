@@ -101,12 +101,9 @@ describe("warm line-icon header SSR", () => {
   it("keeps a sticky warm shell with the centered page width", () => {
     const output = html();
     expect(output).toContain("sticky top-0 z-50");
-    expect(output).toContain("bg-cream");
-    expect(output).toContain("border-b-2 border-ink");
-    expect(output).toContain("h-16");
-    expect(output).toContain("max-w-6xl");
-    expect(output).toContain("2xl:max-w-[1280px]");
-    expect(output).toContain("shadow-[0_3px_0_0_var(--color-ink)]");
+    expect(output).toContain('class="site-header-top"');
+    expect(output).toContain('class="site-header-nav"');
+    expect(output.indexOf('id="header-search"')).toBeLessThan(output.indexOf('class="site-header-nav"'));
     expect(output).toContain('aria-label="BYTE home"');
   });
 
@@ -125,7 +122,7 @@ describe("warm line-icon header SSR", () => {
     expect(output).toContain('aria-label="Recipes"');
     expect(output).toContain("lucide-pizza");
     expect(output).toContain("lucide-droplets");
-    expect(output).toContain("lg:flex");
+    expect(output).toContain("site-header-nav");
     expect(output).not.toContain("fixed inset-x-3");
     expect(output).not.toContain("bg-ink px-4 py-3");
     expect(output).toContain("font-body text-start shadow-hard");
@@ -150,7 +147,7 @@ describe("warm line-icon header SSR", () => {
     const output = html();
     expect(output).toContain('aria-label="Search"');
     expect(output).toContain('id="header-search"');
-    expect(output).toContain('class="absolute inset-x-0 top-full border-b-2 border-ink bg-cream px-3 py-3 shadow-hard sm:px-6"');
+    expect(output).toContain('class="site-header-search"');
     expect(output).toContain('aria-controls="header-search"');
     expect(output).toContain('href="/cart"');
     expect(output).toContain('data-account-menu=""');
@@ -164,7 +161,6 @@ describe("warm line-icon header SSR", () => {
     const order = [
       output.indexOf('title="حالت شب و روز / Day and night mode"'),
       output.indexOf('aria-label="Change language"'),
-      output.indexOf('aria-label="Search"'),
       output.indexOf('href="/cart"'),
       output.indexOf('data-account-menu=""'),
     ];
@@ -191,7 +187,7 @@ describe("warm line-icon header SSR", () => {
     const output = html();
     expect(output).toContain('aria-label="Open menu"');
     expect(output).toContain('aria-expanded="false"');
-    expect(output).toContain("MENU</span></button>");
+    expect(output).toContain("site-header-mobile-control");
   });
 
   it("does not use rounded or glass styling", () => {

@@ -10,21 +10,15 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock3, Dices, Search, Utensils } from "lucide-react";
+import { ArrowLeft, ArrowRight, CakeSlice, ChefHat, Clock3, Coffee, Croissant, Dices, GlassWater, Salad, Search, Soup, Utensils, type LucideIcon } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { orderVerticals, verticalPageHref } from "@/lib/vertical-routes";
 import { isPlaceholderImage } from "@/lib/placeholder-image";
-import { CALCULATORS } from "@/lib/tools/calculator-registry";
-import { PixelCrumb } from "@/components/pixel/pixel-crumb";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import type { RecipeCardSummary } from "@/data/types";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
-import { toPersianDigits } from "@/lib/design/numbers";
 import { AdSlot } from "@/components/ads/ad-slot";
 import { ContinueStrip } from "@/components/retro/continue-strip";
 import { PlaylistShelf } from "@/components/retro/playlist-shelf";
@@ -33,6 +27,10 @@ import type { PublicAdBanner } from "@/lib/repositories/ads";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from "@/lib/site-config";
 
+const categoryIcons: Record<string, LucideIcon> = {
+  cooking: Soup, coffee: Coffee, pastry: CakeSlice, bakery: Croissant, drinks: GlassWater, health: Salad,
+};
+
 const QUICK_SEARCH_CHIPS = {
   fa: ["نان", "پیتزا", "اسپرسو", "مرغ"],
   en: ["Bread", "Pizza", "Espresso", "Chicken"],
@@ -40,10 +38,6 @@ const QUICK_SEARCH_CHIPS = {
 
 function isLocalRaster(src: string): boolean {
   return src.startsWith("/") && !src.startsWith("//") && /\.(?:avif|jpe?g|png|webp)(?:[?#]|$)/i.test(src);
-}
-
-function formatCount(value: number, isFa: boolean): string {
-  return isFa ? toPersianDigits(value.toLocaleString("en-US")) : value.toLocaleString("en-US");
 }
 
 export function HomeScreen({
@@ -59,22 +53,18 @@ export function HomeScreen({
   heroBelowAd?: PublicAdBanner | null;
   siteConfig?: SiteConfig;
 }) {
-  const { getDataStats, getRecipes, getArticles, getVertical, getRandomVariation, getVerticals } = useContent();
+  const { getRecipes, getVertical, getRandomVariation, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
   const ui = UI.home as Record<string, string>;
-  const about = UI.about as Record<string, string>;
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
 
   const verticals = orderVerticals(getVerticals());
-  const liveTools = CALCULATORS.filter((calculator) => calculator.status === "live");
   const featuredImage =
     featuredRecipe?.slug === "mexican-chicken-fajitas-mexican-chicken-fajitas" && isPlaceholderImage(featuredRecipe.image)
       ? "/img/mexican-chicken-fajitas-spotlight.webp"
       : featuredRecipe?.image;
-  const featuredVertical = featuredRecipe ? getVertical(featuredRecipe.vertical) : undefined;
-  const featuredColor = getVerticalColor(featuredVertical?.color ?? "mustard");
-  const stats = getDataStats();
+  const hasPhoto = Boolean(featuredImage && !isPlaceholderImage(featuredImage) && !/\.svg(?:[?#]|$)/i.test(featuredImage));
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   const customChips = isFa ? siteConfig.hero.quickChipsFa : siteConfig.hero.quickChipsEn;
   const quickChips = customChips.length > 0 ? customChips : (isFa ? QUICK_SEARCH_CHIPS.fa : QUICK_SEARCH_CHIPS.en);
@@ -85,7 +75,7 @@ export function HomeScreen({
 
   function onRandom() {
     const pick = getRandomVariation();
-    if (!pick) return;
+    if (!pick) { router.push("/recipes"); return; }
     router.push(`/recipes/${pick.recipeSlug}/${pick.variationSlug}`);
   }
 
@@ -100,202 +90,38 @@ export function HomeScreen({
       {/* ---------------- hero portal command bar + bento mosaic ---------------- */}
       <section className="border-b-2 border-border bg-cream">
         <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
-          <div
-            data-hero="copy"
-            className="relative grid gap-5 overflow-hidden surface-raised-lg bg-surface p-5 ps-7 sm:p-6 sm:ps-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center"
-          >
-            <span aria-hidden className="absolute inset-y-0 start-0 w-2 bg-brand-deep" />
-            <div>
-              <p
-                data-hero="kicker"
-                className={cn(
-                  "mb-2 font-semibold text-brand-deep",
-                  isFa ? "font-body text-xs" : "font-mono text-xs uppercase tracking-[0.22em]",
-                )}
-              >
-                {heroKicker}
-              </p>
-              <h1 data-hero="title" className="font-display text-3xl font-bold leading-[1.14] sm:text-4xl">
-                {heroTitle}
-              </h1>
-              <p data-hero="sub" className="body-fa mt-2.5 max-w-[58ch] text-sm leading-7 text-ink-soft sm:text-base">
-                {heroSub}
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {/* immediate recipe search */}
-              <form onSubmit={onHeroSearch} role="search" className="flex items-center gap-2">
-                <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-                  <Input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder={t(ui, "hero_search_ph")}
-                    aria-label={t(ui, "hero_search_ph")}
-                    className="h-12 border-2 border-border bg-cream ps-10 pe-3 font-body text-sm text-ink placeholder:text-ink-soft/75"
-                  />
-                </div>
-                <Button type="submit" variant="mustard" className="h-12 shrink-0 px-4 font-body text-sm font-bold">
-                  {t(ui, "hero_search_btn")}
-                </Button>
+          <div className="kitchen-hero">
+            <div data-hero="copy" className="kitchen-copy">
+              <p data-hero="kicker">{heroKicker}</p>
+              <h1 data-hero="title">{heroTitle}</h1>
+              <p data-hero="sub">{heroSub}</p>
+              <form onSubmit={onHeroSearch} className="dish-search" role="search">
+                <input type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder={t(UI.search, "placeholder")} aria-label={t(UI.search, "input_aria")} />
+                <button type="submit" aria-label={t(ui, "hero_search_btn")}><Search aria-hidden /></button>
               </form>
-
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {quickChips.map((chip) => (
-                    <Link
-                      key={chip}
-                      href={`/search?q=${encodeURIComponent(chip)}`}
-                      className="rounded-base border border-border/40 bg-cream px-2.5 py-1 font-body text-xs font-medium text-ink-soft transition-colors hover:border-border hover:bg-mustard hover:text-ink-on-accent"
-                    >
-                      {chip}
-                    </Link>
-                  ))}
-                </div>
-
-                <div data-hero="ctas" className="flex flex-wrap items-center gap-2">
-                  <Button asChild size="sm">
-                    <Link href="/recipes" className="group/hero-cta font-body text-xs font-bold">
-                      {t(ui, "cta_recipes")}
-                      <Arrow className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover/hero-cta:translate-x-1 rtl:group-hover/hero-cta:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
-                    </Link>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={onRandom}
-                    aria-label={t(ui, "random_aria")}
-                    title={t(ui, "random_aria")}
-                    className="group font-body text-xs font-medium text-ink-soft hover:text-ink"
-                  >
-                    <Dices
-                      className="h-4 w-4 transition-transform duration-300 group-hover:rotate-180"
-                      aria-hidden
-                    />
-                    <span>{t(ui, "random")}</span>
-                  </Button>
-                </div>
+              <div className="flex flex-wrap gap-2">
+                {quickChips.map(chip => <Link key={chip} href={"/search?q="+encodeURIComponent(chip)} className="rounded-full bg-surface px-3 py-1.5 text-sm text-ink-soft hover:text-brand-deep">{chip}</Link>)}
               </div>
+              <div className="kitchen-links" data-hero="ctas">
+                <Link href="/recipes?time=30"><Clock3 aria-hidden />{t(ui, "quick")}</Link>
+                <button type="button" onClick={onRandom} aria-label={t(ui, "random_aria")}><Dices aria-hidden />{t(ui, "random")}</button>
+              </div>
+            </div>
+            <div className="kitchen-photo">
+              <img src={hasPhoto ? featuredImage : "/img/mexican-chicken-fajitas-spotlight.webp"} alt="" fetchPriority="high" loading="eager" />
+              {featuredRecipe && hasPhoto && <Link href={"/recipes/"+featuredRecipe.slug} className="dish-caption">
+                <small>{t(ui, "featured_title")} · {formatRecipeDuration(featuredRecipe.prep_min + featuredRecipe.cook_min, isFa)}</small>
+                <strong>{isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}</strong><Arrow aria-hidden />
+              </Link>}
             </div>
           </div>
-
-          <div className="grid gap-4 lg:grid-cols-12">
-            {featuredRecipe ? (
-              <Link
-                href={`/recipes/${featuredRecipe.slug}`}
-                data-pixel-click
-                aria-label={`${t(ui, "see_recipe")}: ${isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}`}
-                {...featuredColor.data}
-                className={cn(
-                  "group/spotlight relative grid min-w-0 overflow-hidden surface-raised-lg bg-ink text-cream hover-lift-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand sm:grid-cols-2 motion-reduce:transform-none",
-                  showMosaic ? "lg:col-span-6" : "lg:col-span-12",
-                )}
-              >
-                <div className="group/spotlight-media relative aspect-[4/3] min-h-52 overflow-hidden bg-[var(--vertical-muted)] sm:aspect-auto sm:min-h-[21rem]">
-                  {!featuredImage || isPlaceholderImage(featuredImage) ? (
-                    <div className="nb-spec-grid relative flex h-full w-full flex-col items-center justify-center gap-3 bg-[var(--vertical-muted)] p-6">
-                      <div className="flex size-24 items-center justify-center rounded-base border-2 border-border bg-secondary-background shadow-hard transition-transform duration-300 ease-out group-hover/spotlight:scale-105 motion-reduce:transform-none motion-reduce:transition-none">
-                        <Utensils className="h-11 w-11 text-[var(--vertical-primary)]" aria-hidden />
-                      </div>
-                    </div>
-                  ) : isLocalRaster(featuredImage) ? (
-                    <Image
-                      src={featuredImage}
-                      alt={isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
-                      width={800}
-                      height={600}
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 560px"
-                      fetchPriority="high"
-                      loading="eager"
-                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/spotlight:scale-[1.045] motion-reduce:transform-none motion-reduce:transition-none"
-                    />
-                  ) : (
-                    <img
-                      src={featuredImage}
-                      alt={isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
-                      width={800}
-                      height={600}
-                      fetchPriority="high"
-                      loading="eager"
-                      decoding="sync"
-                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/spotlight:scale-[1.045] motion-reduce:transform-none motion-reduce:transition-none"
-                    />
-                  )}
-                  <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-ink/20 via-transparent to-cream/10" />
-                  <Badge
-                    variant="mustard"
-                    className={cn(
-                      "absolute start-3 top-3 px-3 py-1 shadow-hard-sm",
-                      isFa ? "font-body text-xs font-bold" : "text-[9px] tracking-[0.18em]",
-                    )}
-                  >
-                    {t(ui, "featured_title")}
-                  </Badge>
-                </div>
-                <div className="relative flex min-w-0 flex-col justify-between gap-5 bg-ink p-5 ps-7 sm:p-6 sm:ps-8">
-                  <span aria-hidden className={`absolute inset-y-0 start-0 w-2 ${featuredColor.bg}`} />
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <Badge
-                        variant="vertical"
-                        className={cn(
-                          "max-w-[70%] px-2.5 py-1",
-                          isFa ? "font-body text-[11px] font-bold" : "text-[9px] tracking-[0.16em]",
-                        )}
-                      >
-                        {featuredVertical ? (isFa ? featuredVertical.name_fa : featuredVertical.name_en) : featuredRecipe.category}
-                      </Badge>
-                      <span
-                        dir={isFa ? "rtl" : "ltr"}
-                        className={cn(
-                          "inline-flex items-center gap-1.5 font-semibold text-panel-text/90",
-                          isFa ? "font-body text-xs" : "font-mono text-[10px]",
-                        )}
-                      >
-                        <Clock3 className="h-3.5 w-3.5 text-leaf" aria-hidden />
-                        {formatRecipeDuration(featuredRecipe.prep_min + featuredRecipe.cook_min, isFa)}
-                      </span>
-                    </div>
-                    <h2 dir="auto" className="mt-4 font-display text-2xl font-bold leading-tight text-cream sm:text-3xl">
-                      {isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}
-                    </h2>
-                    <p className="body-fa mt-2.5 line-clamp-3 max-w-[60ch] text-sm leading-6 text-cream/75">
-                      {isFa ? featuredRecipe.description_fa : featuredRecipe.description_en}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-cream/20 pt-4">
-                    <span
-                      className={cn(
-                        "font-semibold text-cream/75",
-                        isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-widest",
-                      )}
-                    >
-                      {formatCount(featuredRecipe.variationCount, isFa)} {t(ui, "variations_label")}
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-mustard px-3 py-2 font-bold text-ink-on-accent shadow-hard-sm transition-colors duration-150 group-hover/spotlight:bg-amber",
-                        isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-wider",
-                      )}
-                    >
-                      <span>{t(ui, "see_recipe")}</span>
-                      <Arrow className="h-4 w-4 transition-transform duration-300 ease-out group-hover/spotlight:translate-x-1.5 rtl:group-hover/spotlight:-translate-x-1.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ) : (
-              <div data-hero="crumb" className="lg:col-span-6 justify-self-center self-center">
-                <PixelCrumb size={150} />
-                <p className="mt-3 text-center font-pixel text-[9px] text-ink-soft">CRUMB SAYS HI</p>
-              </div>
-            )}
+          {featuredRecipe && !hasPhoto && <Link className="inline-flex items-center gap-2 font-bold text-brand-deep" href={"/recipes/"+featuredRecipe.slug}>
+            {t(ui, "featured_title")} · {isFa ? featuredRecipe.title_fa : featuredRecipe.title_en}<Arrow aria-hidden />
+          </Link>}
 
             {showMosaic && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {heroMosaicItems.slice(0, 4).map((item) => {
                   const v = getVertical(item.verticalId);
                   const vc = getVerticalColor(v?.color ?? "mustard");
@@ -353,73 +179,32 @@ export function HomeScreen({
                 })}
               </div>
             )}
-          </div>
-
           {heroBelowAd && <AdSlot slot="home_hero_below" ad={heroBelowAd} />}
         </div>
       </section>
 
       <ContinueStrip />
 
-      {/* ---------------- BYTE vertical portals ---------------- */}
-      <section data-reveal aria-label={t(ui, "worlds_title")} className="border-b-2 border-border bg-surface">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="font-display text-2xl font-bold sm:text-3xl">{t(ui, "worlds_title")}</h2>
-            <p
-              aria-label={t(about, "stats_title")}
-              className="font-body text-xs font-medium text-ink-soft"
-            >
-              {formatCount(stats.families, isFa)} {t(about, "stat_families")} ·{" "}
-              {formatCount(stats.variations, isFa)} {t(about, "stat_variations")} ·{" "}
-              {formatCount(stats.articles, isFa)} {t(about, "stat_articles")}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {verticals.map((v) => {
-              const c = getVerticalColor(v.color);
-              const recipeCount = getRecipes(v.id).length;
-              const articleCount = getArticles(v.id).length;
-              const toolCount = liveTools.filter((tool) => tool.vertical === v.id).length;
-              const portalMetric =
-                recipeCount > 0
-                  ? `${formatCount(recipeCount, isFa)} ${t(ui, "recipes_count")}`
-                  : articleCount > 0 && toolCount > 0
-                    ? `${formatCount(articleCount, isFa)} ${isFa ? "مقاله" : "articles"}`
-                    : toolCount > 0
-                      ? `${formatCount(toolCount, isFa)} ${isFa ? "ابزار" : "tools"}`
-                      : articleCount > 0
-                        ? `${formatCount(articleCount, isFa)} ${isFa ? "مقاله" : "articles"}`
-                        : isFa ? "به زودی" : "Soon";
-              return (
-                <Link
-                  key={v.id}
-                  href={verticalPageHref(v.id)}
-                  {...c.data}
-                  className="group isolate relative flex min-h-24 flex-col justify-between overflow-hidden surface-raised p-3.5 ps-4 text-ink transition-colors duration-300 ease-out hover:text-[var(--vertical-text)] focus-visible:text-[var(--vertical-text)] hover-lift"
-                >
-                  <span
-                    aria-hidden
-                    style={{ transformOrigin: isFa ? "right center" : "left center" }}
-                    className="pointer-events-none absolute inset-0 z-0 scale-x-0 bg-[var(--vertical-primary)] transition-transform duration-300 ease-out group-hover:scale-x-100 group-focus-visible:scale-x-100 motion-reduce:transition-none"
-                  />
-                  <span aria-hidden className={`absolute inset-y-0 start-0 z-10 w-1.5 border-e border-border ${c.bg}`} />
-                  <div className="relative z-10 flex items-start justify-between gap-2">
-                    <span className="font-display text-base font-bold sm:text-lg">
-                      {isFa ? v.name_fa : v.name_en}
-                    </span>
-                    <Arrow className="mt-0.5 h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 motion-reduce:transform-none" aria-hidden />
-                  </div>
-                  <p className="relative z-10 mt-3 font-body text-xs font-semibold text-ink-soft transition-colors group-hover:text-current">
-                    {portalMetric}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
+      <section className="kitchen-categories mx-auto w-full max-w-6xl px-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-bold sm:text-2xl">{t(ui, "worlds_title")}</h2>
+          <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-brand-deep" href="/recipes">
+            {t(ui, "cta_recipes")}<Arrow size={18} aria-hidden />
+          </Link>
+        </div>
+        <div className="category-list">
+          {verticals.map((v) => {
+            const Icon = categoryIcons[v.id] ?? ChefHat;
+            const cover = getRecipes(v.id).find((item) => item.slug !== featuredRecipe?.slug && !isPlaceholderImage(item.image));
+            return (
+              <Link key={v.id} href={verticalPageHref(v.id)} {...getVerticalColor(v.color).data}>
+                {cover ? <img src={cover.image} alt="" loading="lazy" /> : <Icon aria-hidden />}
+                {isFa ? v.name_fa : v.name_en}
+              </Link>
+            );
+          })}
         </div>
       </section>
-
       {siteConfig.sections.showPlaylists && <PlaylistShelf slot="home" playlists={playlists} />}
     </div>
   );

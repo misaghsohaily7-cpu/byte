@@ -5,28 +5,24 @@ import { useLanguage } from "@/context/language-context";
 export type CatalogKind = "recipes" | "articles" | "products";
 
 const COPY: Record<CatalogKind, {
-  system: string;
   countFa: string;
   countEn: string;
   ariaFa: string;
   ariaEn: string;
 }> = {
   recipes: {
-    system: "RECIPE.SYS v1.0",
     countFa: "دستور",
     countEn: "RECIPES",
     ariaFa: "اطلاعات زندهٔ دستورها",
     ariaEn: "Live recipe catalog data",
   },
   articles: {
-    system: "LOG.SYS v1.0",
     countFa: "مقاله",
     countEn: "ARTICLES",
     ariaFa: "اطلاعات زندهٔ مقاله‌ها",
     ariaEn: "Live article catalog data",
   },
   products: {
-    system: "PANTRY.SYS v1.0",
     countFa: "محصول",
     countEn: "PRODUCTS",
     ariaFa: "اطلاعات زندهٔ محصولات",
@@ -56,26 +52,23 @@ export function CatalogStatusStrip({
       }).format(validDate)
     : "—";
   const formattedCount = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", {
-    minimumIntegerDigits: 2,
+    minimumIntegerDigits: 1,
   }).format(count);
 
   return (
     <section
       aria-label={isFa ? copy.ariaFa : copy.ariaEn}
-      className="border-b-2 border-ink bg-ink text-cream/70"
+      className="border-b border-line bg-surface text-ink-soft"
     >
-      <div className="mx-auto flex w-full max-w-6xl 2xl:max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest sm:px-6">
-        <span dir="ltr" className="text-mustard">{copy.system}</span>
-        <span aria-hidden className="text-cream/30">|</span>
+      <div className="mx-auto flex w-full max-w-6xl 2xl:max-w-[1280px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm sm:px-6">
         <span dir={isFa ? "rtl" : "ltr"}>
           <bdi dir="ltr">{formattedCount}</bdi> {isFa ? copy.countFa : copy.countEn}
         </span>
-        <span aria-hidden className="text-cream/30">·</span>
+        <span aria-hidden className="text-ink-soft">·</span>
         <span className="inline-flex flex-wrap items-center gap-x-1.5" dir={isFa ? "rtl" : "ltr"}>
-          {isFa ? "آخرین به‌روزرسانی" : "LAST UPDATED"}
-          <time dateTime={validDate?.toISOString()} dir="ltr" className="text-cream">{formattedDate}</time>
+          {isFa ? "آخرین به‌روزرسانی" : "Updated"}
+          <time dateTime={validDate?.toISOString()} dir="ltr" className="text-ink">{formattedDate}</time>
         </span>
-        <span aria-hidden className="ms-auto inline-block h-3 w-2 animate-blink bg-mustard" />
       </div>
     </section>
   );
