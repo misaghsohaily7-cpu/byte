@@ -528,7 +528,7 @@ export function buildOrganizationJsonLd(baseUrl: string): JsonObject {
     "@type": "Organization",
     "@id": `${base}/#organization`,
     name: "BYTE",
-    alternateName: "بایت — دیجیتال فود کالچر",
+    alternateName: "بایت — فرهنگ آشپزی و غذای مدرن",
     url: base,
     logo: {
       "@type": "ImageObject",
@@ -551,7 +551,7 @@ export function buildWebSiteJsonLd(baseUrl: string, lang: RecipeLdLang = "fa"): 
     "@type": "WebSite",
     "@id": `${base}/#website`,
     name: "BYTE",
-    alternateName: lang === "fa" ? "دیجیتال فود کالچر" : "Byte Digital Food Culture",
+    alternateName: lang === "fa" ? "فرهنگ آشپزی و غذای مدرن" : "Byte Digital Food Culture",
     url: base,
     inLanguage: ["fa", "en"],
     publisher: { "@id": `${base}/#organization` },

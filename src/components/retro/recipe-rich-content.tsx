@@ -70,7 +70,7 @@ export function RecipeRichContent({
       {/* ---- why it works ---- */}
       {why && (
         <section aria-label="why it works" className="surface-raised p-[var(--sp-5)]">
-          <p className="font-pixel text-[9px] leading-relaxed text-ink">WHY.IT.WORKS</p>
+          <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "نکتهٔ علمی" : "WHY.IT.WORKS"}</p>
           <h3 className="mt-1 font-display text-lg font-bold">
             {isFa ? "چرا این دستور جواب می‌دهد" : "Why it works"}
           </h3>

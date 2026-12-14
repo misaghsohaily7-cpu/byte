@@ -115,8 +115,8 @@ export function HomeScreen({
               : `${playlists[0].recipeCount + playlists[0].articleCount + playlists[0].productCount} items`,
             image: playlists[0].coverImage ?? "",
             verticalId: playlists[0].placements[0]?.verticalId ?? "mustard",
-            badgeLabel: isFa ? "مجموعه" : "PLAYLIST",
-            kindLabel: isFa ? "پلی‌لیست" : "COLLECTION",
+            badgeLabel: isFa ? "برگزیده" : "PLAYLIST",
+            kindLabel: isFa ? "مجموعه" : "COLLECTION",
             kind: "playlist" as const,
             slug: playlists[0].slug,
           },
@@ -481,7 +481,9 @@ export function HomeScreen({
             ) : (
               <div data-hero="crumb" className="lg:col-span-7 flex min-w-0 flex-col items-center justify-center rounded-base border-2 border-border bg-surface p-6 shadow-hard">
                 <PixelCrumb size={140} />
-                <p className="mt-3 text-center font-pixel text-[9px] text-ink-soft">CRUMB SAYS HI</p>
+                <p className="mt-3 text-center font-body text-xs font-semibold text-ink-soft">
+                  {isFa ? "به آشپزخانهٔ بایت خوش آمدید" : "Welcome to BYTE kitchen"}
+                </p>
               </div>
             )}
 
@@ -489,7 +491,7 @@ export function HomeScreen({
             {heroSlides.length > 1 && (
               <div
                 role="tablist"
-                aria-label={isFa ? "پیشنهادهای هیرو" : "Featured highlights"}
+                aria-label={isFa ? "پیشنهادهای برگزیده" : "Featured highlights"}
                 className="grid min-w-0 max-w-full grid-cols-2 gap-2 sm:grid-cols-4 lg:hidden"
               >
                 {heroSlides.map((slide, idx) => {

@@ -12,21 +12,21 @@ const COPY: Record<CatalogKind, {
   ariaEn: string;
 }> = {
   recipes: {
-    system: "RECIPE.SYS v1.0",
+    system: "BYTE RECIPES",
     countFa: "دستور",
     countEn: "RECIPES",
     ariaFa: "اطلاعات زندهٔ دستورها",
     ariaEn: "Live recipe catalog data",
   },
   articles: {
-    system: "LOG.SYS v1.0",
+    system: "BYTE JOURNAL",
     countFa: "مقاله",
     countEn: "ARTICLES",
     ariaFa: "اطلاعات زندهٔ مقاله‌ها",
     ariaEn: "Live article catalog data",
   },
   products: {
-    system: "PANTRY.SYS v1.0",
+    system: "BYTE SHOP",
     countFa: "محصول",
     countEn: "PRODUCTS",
     ariaFa: "اطلاعات زندهٔ محصولات",

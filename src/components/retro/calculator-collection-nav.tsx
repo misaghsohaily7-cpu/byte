@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 const LABELS = {
   dough: { fa: "نان و خمیر", en: "Bread & dough" },
   coffee: { fa: "دستیار دم‌آوری", en: "Brew assistant" },
-  "recipe-math": { fa: "مقدار و تغذیهٔ رسپی", en: "Recipe quantities & nutrition" },
+  "recipe-math": { fa: "مقدار و تغذیهٔ دستور", en: "Recipe quantities & nutrition" },
 } as const;
 
 export function CalculatorCollectionNav({ def, isFa }: { def: CalculatorDefinition; isFa: boolean }) {

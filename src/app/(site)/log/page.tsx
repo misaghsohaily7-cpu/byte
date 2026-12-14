@@ -40,10 +40,10 @@ export async function generateMetadata({
     "page-size",
   ]);
   return buildPageMetadata({
-    title: "لاگ",
+    title: "مجله",
     description: ui.sub_fa ?? ui.sub_en,
     fallbackDescription:
-      "بایگانی یادداشت‌ها و مقاله‌های علمی آشپزی، تخمیر، نانوایی و فرهنگ غذای دیجیتال در بایت.",
+      "مجموعه یادداشت‌ها و مقاله‌های علمی آشپزی، تخمیر، نانوایی و فرهنگ غذای مدرن در بایت.",
     canonical: listingSeo.canonical,
     noIndex: listingSeo.noIndex,
   });
@@ -70,13 +70,13 @@ export default async function LogPage({
   const listLd = buildItemListJsonLd(
     articles.map((a) => ({ name: a.title_fa, url: `/log/${a.slug}`, image: a.cover })),
     SITE_URL,
-    { name: "BYTE — لاگ | The Byte Log" },
+    { name: "BYTE — مجله | The Byte Log" },
   );
   const collectionLd = buildWebPageJsonLd({
     type: "CollectionPage",
-    name: "لاگ | BYTE",
+    name: "مجله | BYTE",
     description:
-      "یادداشت‌های علمی آشپزی، تخمیر، رطوبت خمیر و فرهنگ غذای دیجیتال در بایت.",
+      "مقاله‌ها و یادداشت‌های علمی آشپزی، تخمیر، رطوبت خمیر و فرهنگ غذای مدرن در بایت.",
     url: "/log",
     baseUrl: SITE_URL,
     mainEntity: listLd,
@@ -84,7 +84,7 @@ export default async function LogPage({
   const breadcrumbLd = buildBreadcrumbJsonLd(
     [
       { name: "خانه", url: "/" },
-      { name: "لاگ", url: "/log" },
+      { name: "مجله", url: "/log" },
     ],
     SITE_URL,
   );

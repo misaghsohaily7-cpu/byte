@@ -22,7 +22,7 @@ export function Footer({ footerConfig }: { footerConfig?: SiteConfig["footer"] }
   const tagline =
     (isFa ? footerConfig?.taglineFa : footerConfig?.taglineEn)?.trim() ||
     (isFa
-      ? "فرهنگ غذای دیجیتال — دستورها، ابزارها و روایت‌های آشپزی دقیق."
+      ? "فرهنگ آشپزی مدرن — دستورهای امتحان‌شده، ابزارهای دقیق و مقاله‌های کاربردی."
       : "Digital food culture — recipes, tools, and precision culinary notes.");
   const socialLinks = [
     footerConfig?.instagramUrl ? { label: "Instagram", href: footerConfig.instagramUrl } : null,

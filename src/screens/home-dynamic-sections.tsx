@@ -224,7 +224,7 @@ export function HomeDynamicSections({
       ? ui.occasions_sub_fa
       : (ui.occasions_sub_en ?? "Find the right dish for every hour of the day and every table.")
     : isFa
-      ? "برای هر ساعت روز و هر جمعی، دستور مناسب همان لحظه را پیدا کن."
+      ? "برای هر ساعت روز و هر جمعی، دستور مناسب همان لحظه را پیدا کنید."
       : "Find the right dish for every hour of the day and every table.";
   const occasionsAll = ui.occasions_all_fa
     ? isFa
@@ -375,13 +375,13 @@ export function HomeDynamicSections({
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Button asChild variant="outline" size="sm">
                     <Link href="/recipes" className="gap-1.5 font-body text-xs font-bold">
-                      {isFa ? "آرشیو همه دستورها" : "All recipes"}
+                      {isFa ? "مشاهدهٔ همهٔ دستورها" : "All recipes"}
                       <Arrow className="size-3.5" aria-hidden />
                     </Link>
                   </Button>
                   <Button asChild variant="outline" size="sm">
                     <Link href="/log" className="gap-1.5 font-body text-xs font-bold">
-                      {isFa ? "همه مقالات لاگ" : "All log articles"}
+                      {isFa ? "همهٔ مقاله‌های مجله" : "All journal articles"}
                       <Arrow className="size-3.5" aria-hidden />
                     </Link>
                   </Button>
@@ -490,7 +490,7 @@ export function HomeDynamicSections({
             <SectionHeading title={isFa ? "کاوش دسته‌ها" : "Explore Categories"} />
             <Tabs dir={isFa ? "rtl" : "ltr"} defaultValue={exploreVerticals[0].vertical.id}>
               <TabsList
-                aria-label={isFa ? "انتخاب ورتیکال برای کاوش دستورها" : "Choose a vertical to explore recipes"}
+                aria-label={isFa ? "انتخاب بخش برای کاوش دستورها" : "Choose a section to explore recipes"}
                 className="h-auto w-full max-w-full flex-wrap justify-start gap-2 border-0 border-b border-line/70 bg-transparent p-0 pb-2 shadow-none"
               >
                 {exploreVerticals.map(({ vertical, recipes, totalCount }) => {
@@ -586,7 +586,7 @@ export function HomeDynamicSections({
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-base border-2 border-line bg-surface px-5 py-6">
                 <p className="text-sm leading-6 text-ink-soft">{t(shopUi, "empty")}</p>
                 <Link href="/shop" className="font-body text-xs font-bold text-brand-deep">
-                  {isFa ? "مشاهدهٔ قفسه" : "OPEN THE PANTRY"}
+                  {isFa ? "مشاهدهٔ فروشگاه" : "OPEN THE SHOP"}
                 </Link>
               </div>
             )}

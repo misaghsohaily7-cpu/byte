@@ -40,12 +40,12 @@ const TYPE_META: Record<
   SearchHit["type"],
   { groupKey: string; labelFa: string; labelEn: string; chipClass: string }
 > = {
-  recipe: { groupKey: "group_recipes", labelFa: "دستورپخت", labelEn: "RECIPE", chipClass: "bg-mustard text-ink-on-accent" },
-  tool: { groupKey: "group_tools", labelFa: "ابزار محاسبه‌گر", labelEn: "TOOL", chipClass: "bg-brand text-surface" },
-  playlist: { groupKey: "group_playlists", labelFa: "پلی‌لیست", labelEn: "PLAYLIST", chipClass: "bg-ink text-cream" },
-  article: { groupKey: "group_articles", labelFa: "مقاله", labelEn: "NOTE", chipClass: "bg-leaf-deep text-surface" },
+  recipe: { groupKey: "group_recipes", labelFa: "دستور پخت", labelEn: "RECIPE", chipClass: "bg-mustard text-ink-on-accent" },
+  tool: { groupKey: "group_tools", labelFa: "ابزار", labelEn: "TOOL", chipClass: "bg-brand text-surface" },
+  playlist: { groupKey: "group_playlists", labelFa: "مجموعه", labelEn: "COLLECTION", chipClass: "bg-ink text-cream" },
+  article: { groupKey: "group_articles", labelFa: "مقاله", labelEn: "ARTICLE", chipClass: "bg-leaf-deep text-surface" },
   product: { groupKey: "group_products", labelFa: "فروشگاه", labelEn: "SHOP", chipClass: "bg-surface-dim text-ink" },
-  variation: { groupKey: "group_variations", labelFa: "روایت", labelEn: "VARIATION", chipClass: "bg-brand-deep text-surface" },
+  variation: { groupKey: "group_variations", labelFa: "نسخه", labelEn: "VARIATION", chipClass: "bg-brand-deep text-surface" },
 };
 
 const DISPLAY_ORDER: SearchHit["type"][] = [
@@ -394,9 +394,6 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
               <PixelCrumb size={110} />
               <p className="mt-6 max-w-[45ch] font-display text-xl font-bold leading-relaxed">
                 {isFa ? ui.empty_fa : ui.empty_en}
-              </p>
-              <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">
-                ERR_NO_MATCH
               </p>
             </Surface>
           ) : (

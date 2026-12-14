@@ -788,7 +788,7 @@ export function RecipesScreen({
                     href="/ingredients"
                     className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-mustard px-2.5 py-1 font-body text-xs font-bold text-ink-on-accent shadow-hard-xs transition-colors hover:bg-brand hover:text-surface"
                   >
-                    {isFa ? "جست‌وجوی ترکیبی مواد (یخچال‌گردی)" : "Open full ingredient finder"}
+                    {isFa ? "جست‌وجو با مواد موجود در خانه" : "Open full ingredient finder"}
                   </Link>
                 )}
                 <button

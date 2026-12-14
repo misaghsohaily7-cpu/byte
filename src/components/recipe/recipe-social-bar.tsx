@@ -212,7 +212,7 @@ export function RecipeSocialBar({
         toast({
           description: label(
             "sign_in_to_rate",
-            "برای ثبت امتیاز وارد حسابت شو.",
+            "برای ثبت امتیاز وارد حسابتان شوید.",
             "Sign in to rate this recipe.",
           ),
         });
@@ -222,7 +222,7 @@ export function RecipeSocialBar({
         toast({
           description: label(
             "rating_error",
-            "ثبت امتیاز ناموفق بود — دوباره تلاش کن.",
+            "ثبت امتیاز ناموفق بود — دوباره تلاش کنید.",
             "Could not save rating — try again.",
           ),
         });
@@ -239,7 +239,7 @@ export function RecipeSocialBar({
       toast({
         description: label(
           "rating_error",
-          "ثبت امتیاز ناموفق بود — دوباره تلاش کن.",
+          "ثبت امتیاز ناموفق بود — دوباره تلاش کنید.",
           "Could not save rating — try again.",
         ),
       });
@@ -359,7 +359,7 @@ export function RecipeSocialBar({
       {signInPrompt && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-line pt-2.5 text-xs">
           <span className="text-ink-soft">
-            {label("sign_in_to_rate", "برای ثبت امتیاز وارد حسابت شو.", "Sign in to rate this recipe.")}
+            {label("sign_in_to_rate", "برای ثبت امتیاز وارد حسابتان شوید.", "Sign in to rate this recipe.")}
           </span>
           <Link
             href={loginHref}

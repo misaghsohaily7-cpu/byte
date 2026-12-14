@@ -37,7 +37,7 @@ export async function generateMetadata({
   return buildPageMetadata({
     title: article.meta_title_fa ?? article.title_fa,
     description: article.meta_description_fa ?? article.excerpt_fa,
-    fallbackDescription: `${article.title_fa} — یادداشت و بررسی تخصصی در لاگ بایت.`,
+    fallbackDescription: `${article.title_fa} — یادداشت و بررسی تخصصی در مجله بایت.`,
     canonical: `/log/${article.slug}`,
     image: article.cover,
     imageAlt: article.title_fa,

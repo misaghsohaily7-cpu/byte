@@ -23,7 +23,7 @@ export const SMS_CAMPAIGN_PRESETS: Array<{
     labelFa: "کمپین تخفیف فروشگاه و کلاب",
     labelEn: "Shop & Club Discount",
     title: "تخفیف ویژه بایت",
-    message: "بایت | تخفیف ویژه محصولات پنتری و عضویت بایت کلاب تا پایان هفته فعال شد: https://byte.food/club",
+    message: "بایت | تخفیف ویژه محصولات فروشگاه و عضویت بایت کلاب تا پایان هفته فعال شد: https://byte.food/club",
   },
   {
     id: "new_drop",

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "رسید پرداخت — BYTE",
-  description: "RECEIPT.DAT — وضعیت نهایی پرداخت در دفتر بایت.",
+  description: "وضعیت نهایی پرداخت در بایت.",
   robots: { index: false, follow: true },
 };
 

@@ -54,20 +54,20 @@ export function FollowButton({
       ? (socialUi?.followers_fa ?? "دنبال‌کننده")
       : (socialUi?.followers_en ?? "followers"),
     signInPrompt: isFa
-      ? "برای دنبال کردن وارد حسابت شو."
+      ? "برای دنبال کردن وارد حسابتان شوید."
       : "Sign in to follow on BYTE.",
     signInCta: isFa ? "ورود به حساب" : "Sign in",
     usernamePrompt: isFa
-      ? "اول نام کاربری عمومی‌ات را تکمیل کن."
+      ? "ابتدا نام کاربری عمومی خود را تکمیل کنید."
       : "Choose your public username first.",
     selfFollowError: isFa
-      ? "نمی‌توانی صفحهٔ خودت را دنبال کنی."
+      ? "نمی‌توانید صفحهٔ خودتان را دنبال کنید."
       : "You cannot follow your own profile.",
     rateLimited: isFa
-      ? "تعداد درخواست‌ها زیاد است — کمی بعد دوباره تلاش کن."
+      ? "تعداد درخواست‌ها زیاد است — کمی بعد دوباره تلاش کنید."
       : "Too many requests — try again shortly.",
     genericError: isFa
-      ? "ثبت دنبال کردن ناموفق بود — دوباره تلاش کن."
+      ? "ثبت دنبال کردن ناموفق بود — دوباره تلاش کنید."
       : "Could not update follow status — try again.",
   };
 

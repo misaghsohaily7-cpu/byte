@@ -148,7 +148,6 @@ export function TagsScreen({ slug }: { slug: string }) {
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">
           {t(ui, "not_found")}
         </h1>
-        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_TAG</p>
         <Button asChild className="mt-8 text-xs">
           <Link href="/tags">{t(ui, "browse")}</Link>
         </Button>
@@ -229,7 +228,7 @@ export function TagsScreen({ slug }: { slug: string }) {
         {relatedTags.length > 0 && (
           <div className="mt-6 border-t border-line/70 pt-4">
             <p className="mb-2.5 font-body text-xs font-bold text-ink-soft">
-              {isFa ? "برچسب‌های مرتبط در موتور موضوعی بایت:" : "Connected tags:"}
+              {isFa ? "موضوعات مرتبط:" : "Connected tags:"}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               {relatedTags.map((rt) => (
@@ -266,7 +265,7 @@ export function TagsScreen({ slug }: { slug: string }) {
             ariaLabel={g.title}
             className="scroll-mt-24"
           >
-            <SectionHeader kicker={`${g.key.toUpperCase()}.SYS`} title={g.title} className="mb-4" />
+            <SectionHeader kicker={g.key.toUpperCase()} title={g.title} className="mb-4" />
             <CatalogPagination pagination={pagination} showPageSize={gi === 0} sticky={false} />
             <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {g.key === "recipes" && recipePagination.items.map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}

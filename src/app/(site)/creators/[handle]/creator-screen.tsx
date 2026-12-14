@@ -102,7 +102,7 @@ export function CreatorScreen({
     setPage(1);
   }
 
-  const ui = { filter: isFa ? "دنیا" : "World", sort: isFa ? "ترتیب" : "Sort" };
+  const ui = { filter: isFa ? "بخش" : "World", sort: isFa ? "ترتیب" : "Sort" };
 
   return (
     <>
@@ -203,7 +203,7 @@ export function CreatorScreen({
 
       {playlists.length > 0 && (
         <section
-          aria-label={isFa ? "مجموعه‌های کیوریت‌شده" : "Curated collections"}
+          aria-label={isFa ? "مجموعه‌های منتخب" : "Curated collections"}
           className="mx-auto w-full max-w-6xl border-t-2 border-border px-4 py-10 sm:px-6 md:py-12"
         >
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -212,7 +212,7 @@ export function CreatorScreen({
                 BYTE · COLLECTIONS
               </p>
               <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">
-                {isFa ? "مجموعه‌های این خالق" : "Curated Collections"}
+                {isFa ? "مجموعه‌های منتخب" : "Curated Collections"}
               </h2>
             </div>
             <Link

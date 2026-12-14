@@ -240,7 +240,7 @@ export function MeScreen() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-7">
               <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-panel-muted">
-                {me?.user.username ? `@${me.user.username}` : (isFa ? "پروندهٔ شخصی" : "PERSONAL ACCOUNT")}
+                {me?.user.username ? `@${me.user.username}` : (isFa ? "حساب کاربری" : "PERSONAL ACCOUNT")}
               </span>
               <Button
                 asChild
@@ -1003,7 +1003,7 @@ export function MeScreen() {
 
     const kpis = [
       {
-        label: isFa ? "استریک هفتگی" : "Week streak",
+        label: isFa ? "تداوم هفتگی" : "Week streak",
         value: isFa ? `${formatStat(milestones.currentWeekStreak)} هفته` : `${formatStat(milestones.currentWeekStreak)}w`,
       },
       {
@@ -1015,7 +1015,7 @@ export function MeScreen() {
         value: formatStat(milestones.uniqueRecipesCooked),
       },
       {
-        label: isFa ? "دنیاهای تجربه‌شده" : "Worlds explored",
+        label: isFa ? "بخش‌های تجربه‌شده" : "Sections explored",
         value: formatStat(milestones.uniqueWorldsCooked),
       },
       {
@@ -1299,7 +1299,7 @@ function MembershipCard() {
         <VerticalPixelMark />
         <span dir="ltr" className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-panel-text">
           <Crown className="h-3 w-3 text-mustard" aria-hidden />
-          BYTE.CLUB.SYS
+          BYTE CLUB
         </span>
         {membership && <MembershipStatusChip status={membership.status} isFa={isFa} />}
       </div>
@@ -1468,7 +1468,7 @@ function ProfileCard({
   async function saveUsername() {
     const parsed = usernameSchema.safeParse(usernameDraft);
     if (!parsed.success) {
-      toast({ description: isFa ? "نام کاربری باید ۳ تا ۳۰ نویسه و شامل حروف انگلیسی کوچک، عدد یا زیرخط باشد." : "Use 3–30 lowercase English letters, numbers or underscores." });
+      toast({ description: isFa ? "نام کاربری باید ۳ تا ۳۰ کاراکتر و شامل حروف انگلیسی کوچک، عدد یا زیرخط باشد." : "Use 3–30 lowercase English letters, numbers or underscores." });
       return;
     }
     setUsernameBusy(true);
@@ -1494,7 +1494,7 @@ function ProfileCard({
       <div dir="ltr" className="flex min-h-10 items-center justify-center gap-2 border-b-2 border-border bg-panel-dark px-3 py-2">
         <VerticalPixelMark />
         <span className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-panel-text">
-          BYTE.ID.SYS
+          BYTE ID
         </span>
       </div>
 
@@ -1582,7 +1582,7 @@ function ProfileCard({
                             autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" minLength={3} maxLength={30}
                             className="h-9 rounded-none border-0 bg-transparent font-mono text-xs focus-visible:ring-0" />
                         </div>
-                        <p className="font-mono text-[9px] text-ink-soft">{isFa ? "۳ تا ۳۰ نویسه؛ حروف انگلیسی کوچک، عدد و زیرخط." : "3–30 lowercase letters, numbers or underscores."}</p>
+                        <p className="font-mono text-[9px] text-ink-soft">{isFa ? "۳ تا ۳۰ کاراکتر؛ حروف انگلیسی کوچک، عدد و زیرخط." : "3–30 lowercase letters, numbers or underscores."}</p>
                         <div className="flex gap-2">
                           <Button type="button" size="sm" disabled={usernameBusy} onClick={() => void saveUsername()} className="h-8 min-h-8 px-3 text-[10px]">
                             {usernameBusy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden /> : isFa ? "ذخیره" : "Save"}

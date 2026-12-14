@@ -47,7 +47,7 @@ export const SPONSOR_PLACEMENT_META: Record<
 > = {
   home_strip: { labelFa: "نوار حامیان صفحه اصلی", labelEn: "Homepage Sponsor Strip" },
   footer_bar: { labelFa: "نوار حامیان بالای فوتر", labelEn: "Footer Sponsor Bar" },
-  article_footer: { labelFa: "پایین مقاله‌های لاگ", labelEn: "Log Article Footer" },
+  article_footer: { labelFa: "پایین مقاله‌های مجله", labelEn: "Log Article Footer" },
 };
 
 const isoDate = z.string().datetime({ offset: true }).nullable().optional();

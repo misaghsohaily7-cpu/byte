@@ -397,7 +397,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
               <label htmlFor="article-query" className="sr-only">{isFa ? "جست‌وجو در عنوان، متن، نویسنده و موضوع مقاله‌ها" : "Search article titles, body, authors, and topics"}</label>
               <div className="relative min-w-0 flex-1">
                 <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
-                <Input id="article-query" name="q" type="search" defaultValue={queryParam} placeholder={isFa ? "عنوان، متن مقاله، نویسنده یا موضوع را جست‌وجو کن" : "Search article text, author, or topic"} className="h-12 ps-10 pe-3 font-body text-sm" />
+                <Input id="article-query" name="q" type="search" defaultValue={queryParam} placeholder={isFa ? "عنوان، متن مقاله، نویسنده یا موضوع را جست‌وجو کنید" : "Search article text, author, or topic"} className="h-12 ps-10 pe-3 font-body text-sm" />
               </div>
               <Button type="submit" variant="mustard" className={cn("min-h-12 h-12 shrink-0 px-3", isFa ? "font-body text-xs font-bold" : "text-[10px]")}>
                 <Search className="size-4" aria-hidden />{isFa ? "جست‌وجو" : "Search"}
@@ -543,7 +543,6 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
                           slug: leadArticle.slug,
                         })}
                         alt={isFa ? leadArticle.title_fa : leadArticle.title_en}
-                        label={`${leadArticle.slug.toUpperCase()}.SVG`}
                         aspect="aspect-[4/3] md:h-full md:aspect-auto"
                         className="h-full rounded-none border-0 [&_img]:transition-transform [&_img]:duration-500 group-hover:[&_img]:scale-[1.05]"
                       />
@@ -633,7 +632,6 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
               <p className="mt-6 max-w-[45ch] font-display text-xl font-bold leading-relaxed">
                 {t(ui, "empty")}
               </p>
-              <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_NOTE</p>
             </Surface>
           )}
           <CatalogPagination pagination={pagination} showPageSize={false} />

@@ -86,7 +86,7 @@ export function RecipeQuickFinder({
       <div className="mt-3 grid gap-3 md:grid-cols-3">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-ink-soft">
-            {isFa ? "۱. چقدر وقت داری؟" : "1. How much time?"}
+            {isFa ? "۱. چقدر زمان دارید؟" : "1. How much time?"}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {(
@@ -116,7 +116,7 @@ export function RecipeQuickFinder({
 
         <div className="space-y-1.5">
           <p className="text-xs font-semibold text-ink-soft">
-            {isFa ? "۲. کدوم دنیا؟" : "2. Which world?"}
+            {isFa ? "۲. کدام بخش؟" : "2. Which world?"}
           </p>
           <div className="flex flex-wrap gap-1.5">
             <Button

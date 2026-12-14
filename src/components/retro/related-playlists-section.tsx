@@ -24,12 +24,12 @@ export function RelatedPlaylistsSection({
   const Arrow = isFa ? ArrowLeft : ArrowRight;
   const heading =
     variant === "recipe"
-      ? isFa ? "این دستور در این پلی‌لیست‌ها آمده است" : "Featured in These Playlists"
+      ? isFa ? "این دستور در این مجموعه‌ها آمده است" : "Featured in These Playlists"
       : variant === "article"
-        ? isFa ? "این مقاله در این پلی‌لیست‌ها آمده است" : "Included in These Playlists"
+        ? isFa ? "این مقاله در این مجموعه‌ها آمده است" : "Included in These Playlists"
         : variant === "tool"
-          ? isFa ? "پلی‌لیست‌های مرتبط با این ابزار" : "Playlists Using This Tool"
-          : isFa ? "پلی‌لیست‌های پیشنهادی دیگر" : "More Curated Playlists";
+          ? isFa ? "مجموعه‌های مرتبط با این ابزار" : "Playlists Using This Tool"
+          : isFa ? "مجموعه‌های پیشنهادی دیگر" : "More Curated Playlists";
 
   const surfaceBg =
     surface === "surface"
@@ -47,7 +47,7 @@ export function RelatedPlaylistsSection({
         <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-line pb-3">
           <div>
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
-              BYTE · PLAYLISTS
+              {isFa ? "مجموعه‌های بایت" : "BYTE · PLAYLISTS"}
             </p>
             <h2 className="mt-1 font-display text-xl font-bold sm:text-2xl">{heading}</h2>
           </div>
@@ -55,7 +55,7 @@ export function RelatedPlaylistsSection({
             href="/playlists"
             className="inline-flex min-h-9 items-center gap-1.5 font-body text-xs font-bold text-ink-soft transition-colors hover:text-brand-deep"
           >
-            {isFa ? "همه پلی‌لیست‌ها" : "All playlists"}
+            {isFa ? "همه مجموعه‌ها" : "All playlists"}
             <Arrow className="size-3.5" aria-hidden />
           </Link>
         </div>

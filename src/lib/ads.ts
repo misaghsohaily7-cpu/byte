@@ -60,7 +60,7 @@ export const AD_SLOT_META: Record<
     labelFa: "سایدبار صفحه مقاله",
     labelEn: "Article Detail Sidebar",
     sizeHint: "300×250 / 300×600",
-    descriptionFa: "در کنار متن مقاله‌های لاگ نمایش داده می‌شود.",
+    descriptionFa: "در کنار متن مقاله‌های مجله نمایش داده می‌شود.",
     descriptionEn: "Sticky sidebar unit beside /log/[slug] article content.",
   },
 };

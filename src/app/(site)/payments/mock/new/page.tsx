@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "کنسول پرداخت آزمایشی — BYTE",
-  description: "MOCK.SYS — ساخت پرداخت آزمایشی بدون پول واقعی (ابزار توسعه).",
+  description: "ساخت پرداخت آزمایشی بدون پول واقعی (ابزار توسعه).",
   robots: { index: false, follow: true },
 };
 

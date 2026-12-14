@@ -55,7 +55,7 @@ export function ToolRelatedContent({
           <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-12">
             <div className="border-b-2 border-line pb-3">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
-                BYTE · LOG
+                {isFa ? "مجله بایت" : "BYTE · LOG"}
               </p>
               <h2 className="mt-1 font-display text-xl font-bold sm:text-2xl">
                 {isFa ? "مقاله‌ها و نکات فنی مرتبط" : "Related Reading & Lab Notes"}

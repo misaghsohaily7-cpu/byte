@@ -27,7 +27,7 @@ export interface StepIngredientChip {
 const TONE_DOT_CLASS: Record<CookPixelTone, string> = {
   heat: "bg-brand animate-pulse",
   warm: "bg-mustard",
-  cool: "bg-[#38bdf8]",
+  cool: "bg-sky-400",
   brew: "bg-crust",
   fresh: "bg-leaf",
 };
@@ -35,7 +35,7 @@ const TONE_DOT_CLASS: Record<CookPixelTone, string> = {
 const TONE_CANVAS_TINT: Record<CookPixelTone, string> = {
   heat: "from-brand/10 via-transparent to-mustard/10",
   warm: "from-mustard/15 via-transparent to-crust/10",
-  cool: "from-[#38bdf8]/15 via-transparent to-leaf/10",
+  cool: "from-sky-400/15 via-transparent to-leaf/10",
   brew: "from-crust/15 via-transparent to-mustard/10",
   fresh: "from-leaf/12 via-transparent to-mustard/10",
 };

@@ -440,7 +440,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                 className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-base px-2 py-2.5 text-start font-body text-sm font-bold text-ink transition-colors hover:bg-surface-dim hover:text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Dices className="size-5 shrink-0 text-brand-deep" aria-hidden />
-                <span>{isFa ? "چی بپزم؟ (پیشنهاد تصادفی)" : "Surprise Me (Random recipe)"}</span>
+                <span>{isFa ? "چی بپزم؟ (پیشنهاد شانسی)" : "Surprise Me (Random recipe)"}</span>
               </button>
 
               <Accordion type="single" collapsible variant="subtle" className="divide-y divide-line">

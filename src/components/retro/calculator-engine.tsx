@@ -551,7 +551,7 @@ function GeneralCalculatorEngine({
   const emptyText =
     def.selection.shape === "family-variant"
       ? isFa
-        ? "یک خانواده‌ی خمیر انتخاب کنید"
+        ? "یک نوع خمیر انتخاب کنید"
         : "Select a dough family to compute"
       : def.selection.shape === "db-families"
         ? scalerRecipes.length === 0
@@ -577,8 +577,8 @@ function GeneralCalculatorEngine({
             : isFa ? "وزن و نسبت را وارد کنید" : "Enter a target weight and ratio"
         : def.selection.shape === "schedule-recipes"
           ? scheduleRecipes.length === 0
-            ? isFa ? "رسپی منتشرشده‌ای برای برنامه‌ریزی نیست" : "No published recipes are available to plan"
-            : isFa ? "رسپی و ساعت سرو را انتخاب کنید" : "Choose a recipe and serving time"
+            ? isFa ? "دستور منتشرشده‌ای برای برنامه‌ریزی نیست" : "No published recipes are available to plan"
+            : isFa ? "دستور و ساعت سرو را انتخاب کنید" : "Choose a recipe and serving time"
           : isFa
             ? "یک نوع خمیر انتخاب کنید"
             : "Select a dough type to compute";
@@ -608,17 +608,17 @@ function GeneralCalculatorEngine({
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[340px_1fr] md:py-14">
           {/* inputs */}
           <div className="h-fit space-y-5 surface-raised p-5 md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
-            <p className="font-pixel text-[9px] leading-relaxed text-ink">INPUT.SYS</p>
+            <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "ورودی‌ها" : "INPUTS"}</p>
 
             {/* family / recipe select */}
             {def.selection.shape === "family-variant" && (
               <div className="space-y-1.5">
                 <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                  {isFa ? "خانواده‌ی خمیر" : "Dough family"}
+                  {isFa ? "نوع خمیر" : "Dough family"}
                 </span>
                 <FieldSelect
                   dir={isFa ? "rtl" : "ltr"}
-                  ariaLabel={isFa ? "خانواده‌ی خمیر" : "Dough family"}
+                  ariaLabel={isFa ? "نوع خمیر" : "Dough family"}
                   value={familyKey}
                   onValueChange={(next) => {
                     setFamilyKey(next);
@@ -691,11 +691,11 @@ function GeneralCalculatorEngine({
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                    {isFa ? "رسپی" : "RECIPE"}
+                    {isFa ? "دستور پخت" : "RECIPE"}
                   </span>
                   <FieldSelect
                     dir={isFa ? "rtl" : "ltr"}
-                    ariaLabel={isFa ? "رسپی" : "RECIPE"}
+                    ariaLabel={isFa ? "دستور پخت" : "RECIPE"}
                     disabled={scheduleRecipes.length === 0}
                     value={scheduleRecipeSlug}
                     onValueChange={(nextSlug) => {
@@ -705,7 +705,7 @@ function GeneralCalculatorEngine({
                     }}
                     options={
                       scheduleRecipes.length === 0
-                        ? [{ value: "", label: isFa ? "رسپی منتشرشده‌ای نیست" : "No published recipes" }]
+                        ? [{ value: "", label: isFa ? "دستور منتشرشده‌ای نیست" : "No published recipes" }]
                         : scheduleRecipes.map((item) => ({ value: item.slug, label: isFa ? item.titleFa : item.titleEn }))
                     }
                   />
@@ -713,11 +713,11 @@ function GeneralCalculatorEngine({
                 {scheduleRecipe && scheduleRecipe.variations.length > 1 && (
                   <div className="space-y-1.5">
                     <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                      {isFa ? "روایت" : "VARIATION"}
+                      {isFa ? "نسخه" : "VARIATION"}
                     </span>
                     <FieldSelect
                       dir={isFa ? "rtl" : "ltr"}
-                      ariaLabel={isFa ? "روایت" : "VARIATION"}
+                      ariaLabel={isFa ? "نسخه" : "VARIATION"}
                       value={scheduleVariation?.slug ?? ""}
                       onValueChange={setScheduleVariationSlug}
                       options={scheduleRecipe.variations.map((item) => ({ value: item.slug, label: isFa ? item.nameFa : item.nameEn }))}
@@ -771,7 +771,7 @@ function GeneralCalculatorEngine({
                 )}
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
-                    ? "زمان‌ها از فیلدهای رسپی می‌آیند و پشت‌سرهم محاسبه می‌شوند. جای مرحلهٔ استراحت را خودت تعیین کن؛ اگر استراحت در زمان تخمیر حساب شده، دوباره شمرده نشود."
+                    ? "زمان‌ها از اطلاعات دستور می‌آیند و پشت‌سرهم محاسبه می‌شوند. جای مرحلهٔ استراحت را خودتان تعیین کنید؛ اگر استراحت در زمان تخمیر حساب شده، دوباره شمرده نشود."
                     : "Durations come from the recipe fields and are scheduled sequentially. Choose where rest belongs; if it is already included in fermentation, avoid counting it twice."}
                 </p>
               </div>
@@ -940,7 +940,7 @@ function GeneralCalculatorEngine({
                 </div>
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
-                    ? "نسبت میان منابع و برندها کمی فرق می‌کند. مرجع حرفه‌ای برای مخمر خشک فعال با مخمر فوری تفاوت دارد؛ برای دستور خودت، راهنمای سازندهٔ همان مخمر اولویت دارد."
+                    ? "نسبت میان منابع و برندها کمی فرق می‌کند. مرجع حرفه‌ای برای مخمر خشک فعال با مخمر فوری تفاوت دارد؛ برای دستور خودتان، راهنمای سازندهٔ همان مخمر اولویت دارد."
                     : "Ratios vary slightly by source and brand. The professional reference distinguishes active dry from instant; follow the instructions for your yeast brand when available."}
                 </p>
               </div>
@@ -1001,7 +1001,7 @@ function GeneralCalculatorEngine({
                 </label>
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
-                    ? "همهٔ آردها و مایعاتی را وارد کن که در فرمول هیدراتاسیون حساب می‌کنی. آرد و آبِ داخل استارتر یا پیش‌خمیر را هم جداگانه به جمع اضافه کن؛ روغن و تخم‌مرغ را در این محاسبهٔ پایه مایع هیدراتاسیون نگیر."
+                    ? "همهٔ آردها و مایعاتی را وارد کنید که در فرمول هیدراتاسیون حساب می‌کنید. آرد و آبِ داخل استارتر یا پیش‌خمیر را هم جداگانه به جمع اضافه کنید؛ روغن و تخم‌مرغ را در این محاسبهٔ پایه مایع هیدراتاسیون در نظر نگیرید."
                     : "Include all flour and formula liquids counted in your hydration. Add the flour and water inside a starter or preferment to their totals; this basic calculation does not count oil or eggs as hydration liquid."}
                 </p>
               </div>
@@ -1150,7 +1150,7 @@ function GeneralCalculatorEngine({
                 )}
                 <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
                   {isFa
-                    ? "اصطکاک به همزن، سرعت، زمان و اندازهٔ خمیر وابسته است. برای کالیبره‌کردن، یک بچ آزمایشی بزن: (دمای خمیر خروجی × تعداد عامل‌ها) − دمای اتاق − آرد − آب (و دمای پیش‌خمیر، اگر هست). با پیش‌خمیر، تعداد عامل‌ها ۴ است."
+                    ? "اصطکاک به همزن، سرعت، زمان و اندازهٔ خمیر وابسته است. برای کالیبره‌کردن، یک پخت آزمایشی انجام دهید: (دمای خمیر خروجی × تعداد عامل‌ها) − دمای اتاق − آرد − آب (و دمای پیش‌خمیر، اگر هست). با پیش‌خمیر، تعداد عامل‌ها ۴ است."
                     : "Friction depends on mixer, speed, mixing time, and batch size. To calibrate it, mix a test batch: (finished dough temp × factor count) − room − flour − water (and preferment, if used). With a preferment, the factor count is 4."}
                 </div>
               </div>
@@ -1303,12 +1303,12 @@ function GeneralCalculatorEngine({
             {def.selection.shape === "family-variant" && family && family.variants.length > 1 && (
               <div className="block">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                  {isFa ? "وریشن" : "Variation"}
+                  {isFa ? "نسخه" : "Variation"}
                 </span>
                 <div className="mt-1.5">
                   <FieldSelect
                     dir={isFa ? "rtl" : "ltr"}
-                    ariaLabel={isFa ? "وریشن" : "Variation"}
+                    ariaLabel={isFa ? "نسخه" : "Variation"}
                     value={variant?.key ?? ""}
                     onValueChange={setVariantKey}
                     options={family.variants.map((v) => ({
@@ -1322,12 +1322,12 @@ function GeneralCalculatorEngine({
             {def.selection.shape === "db-families" && recipe && recipe.variations.length > 1 && (
               <div className="block">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                  {isFa ? "وریشن" : "Variation"}
+                  {isFa ? "نسخه" : "Variation"}
                 </span>
                 <div className="mt-1.5">
                   <FieldSelect
                     dir={isFa ? "rtl" : "ltr"}
-                    ariaLabel={isFa ? "وریشن" : "Variation"}
+                    ariaLabel={isFa ? "نسخه" : "Variation"}
                     value={scalerVariation?.slug ?? ""}
                     onValueChange={setVariantKey}
                     options={recipe.variations.map((v) => ({
@@ -1510,7 +1510,7 @@ function GeneralCalculatorEngine({
             {/* FORMULA.SYS — bakers/flour-ratio selections */}
             {def.mathKind === "bakers" && family && variant && (
               <div className="rounded-base border-2 border-dashed border-line bg-cream p-3">
-                <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
+                <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "فرمول مواد" : "FORMULA"}</p>
                 <ul className="mt-2 space-y-1">
                   {variant.rows.map((r) => (
                     <li key={r.key} className="flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
@@ -1527,7 +1527,7 @@ function GeneralCalculatorEngine({
             )}
             {def.mathKind === "flour-ratio" && pastaPreset && (
               <div className="rounded-base border-2 border-dashed border-line bg-cream p-3">
-                <p className="font-pixel text-[9px] leading-relaxed text-ink">FORMULA.SYS</p>
+                <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "فرمول مواد" : "FORMULA"}</p>
                 <ul className="mt-2 space-y-1">
                   {([["flour", 1], ...Object.entries(pastaPreset.ratios)] as Array<[string, number]>).map(
                     ([key, r]) => (
@@ -1595,7 +1595,7 @@ function GeneralCalculatorEngine({
                       </dl>
                       <p className="mt-4 text-sm font-semibold leading-7 text-ink">
                         {isFa
-                          ? `از ${localizeDigits(outcome.totalWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آبِ دستور، ${localizeDigits(outcome.tapWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آب شیر و ${localizeDigits(outcome.iceG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم یخِ خردشده وزن کن.`
+                          ? `از ${localizeDigits(outcome.totalWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آبِ دستور، ${localizeDigits(outcome.tapWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آب شیر و ${localizeDigits(outcome.iceG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم یخِ خردشده وزن کنید.`
                           : `From ${outcome.totalWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g formula water, weigh ${outcome.tapWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g tap water and ${outcome.iceG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g crushed ice.`}
                       </p>
                       <p className="mt-4 rounded-base border-2 border-border bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
@@ -1611,10 +1611,10 @@ function GeneralCalculatorEngine({
                     <div role="status" className="mt-4 rounded-base border-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
                       {outcome.status === "below-freezing"
                         ? isFa
-                          ? "با آب و یخ معمولی نمی‌شود به دمای زیر صفر درجهٔ سانتی‌گراد (یا زیر ۳۲°F) رسید؛ مخلوط در نقطهٔ انجماد می‌ماند. دمای هدف را بالاتر بگذار."
+                          ? "با آب و یخ معمولی نمی‌شود به دمای زیر صفر درجهٔ سانتی‌گراد (یا زیر ۳۲°F) رسید؛ مخلوط در نقطهٔ انجماد می‌ماند. دمای هدف را بالاتر بگذارید."
                           : "A water-and-ice mix cannot reach below 0°C (32°F); it remains at the freezing point. Set a warmer target."
                         : isFa
-                          ? "دمای آب شیر از دمای هدف پایین‌تر است؛ برای رسیدن به هدف، آب را گرم کن یا دمای هدف را پایین‌تر بگذار."
+                          ? "دمای آب شیر از دمای هدف پایین‌تر است؛ برای رسیدن به هدف، آب را گرم کنید یا دمای هدف را پایین‌تر بگذارید."
                           : "Tap water is already colder than the target. Warm it first or choose a lower target temperature."}
                     </div>
                   )}
@@ -1622,7 +1622,7 @@ function GeneralCalculatorEngine({
                 <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   <p>
                     {isFa
-                      ? "این برآورد فرمول رایج نانوایی را با فرض یخ خردشده در ۰°C / ۳۲°F به‌کار می‌برد. اگر یخ از فریزر و سردتر از نقطهٔ ذوب باشد یا تمام یخ آب نشود، دمای واقعی فرق می‌کند؛ با دماسنج اندازه بگیر."
+                      ? "این برآورد فرمول رایج نانوایی را با فرض یخ خردشده در ۰°C / ۳۲°F به‌کار می‌برد. اگر یخ از فریزر و سردتر از نقطهٔ ذوب باشد یا تمام یخ آب نشود، دمای واقعی فرق می‌کند؛ با دماسنج اندازه بگیرید."
                       : "This estimate uses a standard professional-baking formula and assumes crushed ice at 0°C / 32°F. Freezer-cold ice or ice that does not fully melt can change the actual result; check with a thermometer."}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
@@ -1687,17 +1687,17 @@ function GeneralCalculatorEngine({
                   <div role="status" className="rounded-base border-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
                     {outcome.waterStatus === "below-freezing"
                       ? isFa
-                        ? "دمای محاسبه‌شده زیر نقطهٔ انجماد آب است؛ آبِ مایع به‌تنهایی به این دما نمی‌رسد. مقدار اصطکاک و دماهای ورودی را بازبینی کن یا روش خنک‌کردن با یخ را جداگانه حساب کن."
+                        ? "دمای محاسبه‌شده زیر نقطهٔ انجماد آب است؛ آبِ مایع به‌تنهایی به این دما نمی‌رسد. مقدار اصطکاک و دماهای ورودی را بازبینی کنید یا روش خنک‌کردن با یخ را جداگانه حساب کنید."
                         : "The calculated water temperature is below freezing. Liquid water alone cannot reach it; review the friction and temperature inputs or calculate an ice-water mix separately."
                       : isFa
-                        ? "دمای محاسبه‌شده از نقطهٔ جوش بالاتر است؛ ورودی‌ها و ضریب اصطکاک را دوباره بررسی کن."
+                        ? "دمای محاسبه‌شده از نقطهٔ جوش بالاتر است؛ ورودی‌ها و ضریب اصطکاک را دوباره بررسی کنید."
                         : "The calculated water temperature is above boiling; review the inputs and friction factor."}
                   </div>
                 )}
                 <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   <p>
                     {isFa
-                      ? "این فرمول یک برآورد برای کنترل دمای خمیر پس از اختلاط است. اصطکاک همزن عدد ثابتی برای همهٔ خمیرها نیست؛ دمای خمیر خروجی را با دماسنج بسنج و روند خمیر را معیار نهایی قرار بده."
+                      ? "این فرمول یک برآورد برای کنترل دمای خمیر پس از اختلاط است. اصطکاک همزن عدد ثابتی برای همهٔ خمیرها نیست؛ دمای خمیر خروجی را با دماسنج بسنجید و روند خمیر را معیار نهایی قرار دهید."
                       : "This formula estimates the water temperature needed to control dough temperature after mixing. Mixer friction is not universal; measure the finished dough and use its progress as the final guide."}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
@@ -1743,7 +1743,7 @@ function GeneralCalculatorEngine({
                 </div>
                 <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   {isFa
-                    ? "این تبدیل دقیق واحد دماست، نه تضمین دمای واقعی داخل فر. خطای ترموستات و تفاوت فرها را در نظر بگیر؛ گازمارک عمداً نیامده چون معادل‌هایش تقریبی‌اند."
+                    ? "این تبدیل دقیق واحد دماست، نه تضمین دمای واقعی داخل فر. خطای ترموستات و تفاوت فرها را در نظر بگیرید؛ گازمارک عمداً نیامده چون معادل‌هایش تقریبی‌اند."
                     : "This is an exact unit conversion, not a guarantee of the oven’s actual internal temperature. Account for thermostat and oven variation; gas marks are omitted because their equivalents are approximate."}
                 </p>
               </div>
@@ -1789,16 +1789,16 @@ function GeneralCalculatorEngine({
                   </div>
                   <p className="mt-4 text-sm font-semibold leading-7 text-ink">
                     {outcome.liquidChangeG > 0
-                      ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم مایع اضافه کن.` : `Add ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g of liquid to reach the target.`
+                      ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم مایع اضافه کنید.` : `Add ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g of liquid to reach the target.`
                       : outcome.liquidChangeG < 0
-                        ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم از مایع فرمول کم کن یا از ابتدا نگه دار.` : `Reduce the formula liquid by ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g, or hold it back from the start.`
+                        ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم از مایع فرمول کم کنید یا از ابتدا نگه دارید.` : `Reduce the formula liquid by ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g, or hold it back from the start.`
                         : isFa ? "مایع فعلی با هیدراتاسیون هدف برابر است؛ تغییری لازم نیست." : "The current liquid already matches the target; no adjustment is needed."}
                   </p>
                 </div>
                 <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   <p>
                     {isFa
-                      ? "فرمول محاسبه: مجموع مایع ÷ مجموع آرد × ۱۰۰. برای استارتر یا پیش‌خمیر، آرد و مایع داخل آن را هم حساب کن. این ابزار بافت و جذب آب آرد خاص را پیش‌بینی نمی‌کند؛ آب را متناسب با دستور و رفتار خمیر تنظیم کن."
+                      ? "فرمول محاسبه: مجموع مایع ÷ مجموع آرد × ۱۰۰. برای استارتر یا پیش‌خمیر، آرد و مایع داخل آن را هم حساب کنید. این ابزار بافت و جذب آب آرد خاص را پیش‌بینی نمی‌کند؛ آب را متناسب با دستور و رفتار خمیر تنظیم کنید."
                       : "Formula: total liquid ÷ total flour × 100. Count the flour and liquid in any starter or preferment. This tool cannot predict a particular flour’s absorption or dough feel; adjust according to the recipe and the dough."}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
@@ -1846,7 +1846,7 @@ function GeneralCalculatorEngine({
                 <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   <p>
                     {isFa
-                      ? "راهنمای King Arthur نسبت‌های متفاوتی برای مخمر تازه به خشک فعال و فوری می‌دهد. Red Star برای خمیرهای معمول، خشک فعال و فوری را وزنی ۱:۱ قابل‌جایگزینی می‌داند؛ اما سرعت تخمیر و نیاز به فعال‌سازی ممکن است فرق کند. دستور روی بسته و راهنمای برند خودت را مقدم بدان. این ابزار زمان تخمیر را تخمین نمی‌زند."
+                      ? "راهنمای King Arthur نسبت‌های متفاوتی برای مخمر تازه به خشک فعال و فوری می‌دهد. Red Star برای خمیرهای معمول، خشک فعال و فوری را وزنی ۱:۱ قابل‌جایگزینی می‌داند؛ اما سرعت تخمیر و نیاز به فعال‌سازی ممکن است فرق کند. دستور روی بسته و راهنمای برند خودتان را مقدم بدانید. این ابزار زمان تخمیر را تخمین نمی‌زند."
                       : "King Arthur gives different fresh-to-active-dry and fresh-to-instant ratios. Red Star treats active dry and instant as interchangeable 1:1 by weight in traditional doughs, though proofing speed and activation can differ. Prefer your yeast package’s instructions. This tool does not estimate fermentation time."}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
@@ -1905,7 +1905,7 @@ function GeneralCalculatorEngine({
                 </div>
                 <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   {isFa
-                    ? "مقدار نمک برای تخمیر روی کیفیت و کنترل فرایند اثر دارد. این عدد فقط تبدیل درصدِ دستور به گرم است؛ از دستور پژوهش‌محور و آزموده پیروی کن."
+                    ? "مقدار نمک برای تخمیر روی کیفیت و کنترل فرایند اثر دارد. این عدد فقط تبدیل درصدِ دستور به گرم است؛ از دستور پژوهش‌محور و آزموده پیروی کنید."
                     : "Salt affects fermentation quality and process control. This result only converts a recipe’s percentage to grams; follow a research-based, tested recipe."}
                 </div>
               </div>
@@ -1975,7 +1975,7 @@ function GeneralCalculatorEngine({
                 </ol>
                 <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   {isFa
-                    ? "این برآورد از زمان‌های ثبت‌شدهٔ رسپی ساخته شده و مرحله‌ها را پشت‌سرهم فرض می‌کند. زمان واقعی با دما، تجهیزات و هم‌پوشانی کارها فرق می‌کند؛ نتیجه را راهنمای برنامه‌ریزی بدان."
+                    ? "این برآورد از زمان‌های ثبت‌شدهٔ دستور ساخته شده و مرحله‌ها را پشت‌سرهم فرض می‌کند. زمان واقعی با دما، تجهیزات و هم‌پوشانی کارها فرق می‌کند؛ نتیجه را راهنمای برنامه‌ریزی بدانید."
                     : "This estimate uses the recipe’s listed durations and assumes stages happen one after another. Actual timing varies with temperature, equipment, and overlapping work; use it as a planning guide."}
                 </p>
               </div>
@@ -2012,13 +2012,13 @@ function GeneralCalculatorEngine({
                   </div>
                   <p className="mt-4 text-sm leading-7 text-ink-soft">
                     {isFa
-                      ? "برای برآورد اولیه، مقدار مواد رسپی را در این ضریب ضرب کن. فرض محاسبه، قالب‌های هم‌شکل با عمق یکسان است."
+                      ? "برای برآورد اولیه، مقدار مواد دستور را در این ضریب ضرب کنید. فرض محاسبه، قالب‌های هم‌شکل با عمق یکسان است."
                       : "For a first estimate, multiply each recipe ingredient by this factor. This assumes pans with the same shape and depth."}
                   </p>
                 </div>
                 <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
                   {isFa
-                    ? "این ضریب زمان پخت را تعیین نمی‌کند. عمق قالب و ارتفاع خمیر روی زمان و بافت اثر دارند؛ پخت را جداگانه بررسی کن."
+                    ? "این ضریب زمان پخت را تعیین نمی‌کند. عمق قالب و ارتفاع خمیر روی زمان و بافت اثر دارند؛ پخت را جداگانه بررسی کنید."
                     : "This factor does not determine bake time. Pan depth and batter height affect timing and texture; check doneness independently."}{" "}
                   <a
                     href="https://www.kingarthurbaking.com/blog/2025/08/18/baking-pan-size"
@@ -2068,7 +2068,7 @@ function GeneralCalculatorEngine({
 
                 {brewMethod && (
                   <div className="tool-card surface-raised p-5">
-                    <p className="font-pixel text-[9px] leading-relaxed text-ink">METHOD.SYS</p>
+                    <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "روش دم‌آوری" : "METHOD"}</p>
                     <h2 className="mt-1 font-display text-xl font-bold">
                       {isFa ? brewMethod.name.fa : brewMethod.name.en}
                     </h2>

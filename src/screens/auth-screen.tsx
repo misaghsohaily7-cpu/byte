@@ -110,15 +110,15 @@ function oauthErrorMessage(code: string | null, isFa: boolean): string | null {
   if (!code) return null;
   if (code === "AccessDenied" || code === "OAuthAccountNotLinked") {
     return isFa
-      ? "این ایمیل قبلاً با رمز عبور ثبت شده یا حساب غیرفعال است. ابتدا با رمز عبور وارد شو و از داشبورد من (/me) اتصال گوگل را فعال کن."
+      ? "این ایمیل قبلاً با رمز عبور ثبت شده یا حساب غیرفعال است. ابتدا با رمز عبور وارد شوید و از حساب کاربری (/me) اتصال گوگل را فعال کنید."
       : "This email already belongs to a password account or is inactive. Sign in with password first, then link Google from /me.";
   }
   if (code === "OAuthSignin" || code === "OAuthCallback" || code === "Callback") {
     return isFa
-      ? "اتصال به گوگل تکمیل نشد. تنظیمات OAuth یا دسترسی اینترنت را بررسی و دوباره تلاش کن."
+      ? "اتصال به گوگل تکمیل نشد. تنظیمات اتصال یا دسترسی اینترنت را بررسی کنید و دوباره تلاش کنید."
       : "Google sign-in did not complete. Please verify OAuth configuration and try again.";
   }
-  return isFa ? "ورود انجام نشد؛ دوباره تلاش کن." : "Authentication could not be completed. Please try again.";
+  return isFa ? "ورود انجام نشد؛ دوباره تلاش کنید." : "Authentication could not be completed. Please try again.";
 }
 
 function AuthScreenInner({
@@ -228,7 +228,7 @@ function AuthScreenInner({
     if (!normalized) {
       setSmsError(
         isFa
-          ? "شماره موبایل معتبر وارد کن (مثال: 09123456789)."
+          ? "شماره موبایل معتبر وارد کنید (مثال: 09123456789)."
           : "Enter a valid mobile number (e.g. 09123456789).",
       );
       return;
@@ -256,23 +256,23 @@ function AuthScreenInner({
           setSmsResendLeft(secs);
           setSmsError(
             isFa
-              ? `لطفاً ${toPersianDigits(String(secs))} ثانیه صبر کن و دوباره درخواست بده.`
+              ? `لطفاً ${toPersianDigits(String(secs))} ثانیه صبر کنید و دوباره درخواست دهید.`
               : `Please wait ${secs}s before requesting another code.`,
           );
         } else if (data?.error === "rate_limited") {
           setSmsError(
             isFa
-              ? "تعداد درخواست پیامک زیاد بوده؛ چند دقیقه دیگر تلاش کن."
+              ? "تعداد درخواست پیامک زیاد بوده است؛ چند دقیقه دیگر تلاش کنید."
               : "Too many SMS requests. Try again in a few minutes.",
           );
         } else if (data?.error === "sms_provider_not_configured" || data?.error === "sms_disabled") {
           setSmsError(
             isFa
-              ? "سرویس پیامک هنوز در تنظیمات سرور پیکربندی نشده است؛ از ورود با ایمیل یا گوگل استفاده کن."
+              ? "سرویس پیامک هنوز در تنظیمات سرور پیکربندی نشده است؛ از ورود با ایمیل یا گوگل استفاده کنید."
               : "SMS gateway is not configured on the server yet. Use email or Google sign-in.",
           );
         } else {
-          setSmsError(isFa ? "ارسال پیامک انجام نشد؛ دوباره تلاش کن." : "Could not send verification SMS.");
+          setSmsError(isFa ? "ارسال پیامک انجام نشد؛ دوباره تلاش کنید." : "Could not send verification SMS.");
         }
         return;
       }
@@ -304,7 +304,7 @@ function AuthScreenInner({
       return;
     }
     if (smsCode.trim().length < 6) {
-      setSmsError(isFa ? "کد تایید ۶ رقمی را کامل وارد کن." : "Enter the 6-digit verification code.");
+      setSmsError(isFa ? "کد تایید ۶ رقمی را کامل وارد کنید." : "Enter the 6-digit verification code.");
       return;
     }
 
@@ -419,7 +419,7 @@ function AuthScreenInner({
     const needsUsername = session?.user.usernameRequired === true;
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center gap-5 px-4 py-20 text-center sm:px-6">
-        <AuthWindowChrome title="BYTE.ID.SYS" />
+        <AuthWindowChrome title="BYTE ID" />
         <h1 className="font-display text-2xl font-bold sm:text-3xl">
           {t(c, needsUsername ? "username_required_title" : "account")}
         </h1>
@@ -465,7 +465,7 @@ function AuthScreenInner({
         {/* terminal window */}
         <section aria-label={mode === "login" ? t(c, "login_title") : t(c, "register_title")}>
           <div className="rounded-base border-2 border-border bg-cream md:border-0 md:shadow-none">
-            <AuthWindowChrome title="BYTE.ID.SYS" />
+            <AuthWindowChrome title="BYTE ID" />
 
             <div className="p-5 sm:p-7">
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--vertical-primary)]">
@@ -843,7 +843,7 @@ function AuthScreenInner({
                     )}
                   >
                     <Handshake className="h-3.5 w-3.5" aria-hidden />
-                    ورود به عنوان همکار · Partner Login
+                    {isFa ? "ورود همکاران" : "Partner Login"}
                   </Link>
                 </p>
               )}
@@ -865,7 +865,7 @@ function AuthScreenInner({
                         "hover:text-brand focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                       )}
                     >
-                      ورود عادی · Standard login
+                      {isFa ? "ورود عادی" : "Standard login"}
                     </Link>
                   </p>
                 </>

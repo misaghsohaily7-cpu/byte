@@ -166,14 +166,14 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
       <section className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] md:py-12">
           <div className="h-fit min-w-0 space-y-5 surface-raised p-4 sm:p-5 md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
-            <p className="font-pixel text-[9px] leading-relaxed text-ink">INPUT.SYS</p>
+            <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "ورودی‌ها" : "INPUTS"}</p>
 
             {isNutrition && (
               <div className="space-y-4">
                 <Field label={isFa ? "کالری کل دستور (کیلوکالری)" : "TOTAL RECIPE ENERGY (KCAL)"}>
                   <Input className={INPUT} type="number" min="0" max="10000000" step="1" inputMode="decimal" value={totalKcal} onChange={(event) => setTotalKcal(event.target.value)} dir="ltr" />
                 </Field>
-                <Field label={isFa ? "تعداد سروینگ" : "NUMBER OF SERVINGS"}>
+                <Field label={isFa ? "تعداد پرس" : "NUMBER OF SERVINGS"}>
                   <Input className={INPUT} type="number" min="1" max="10000" step="1" inputMode="numeric" value={nutritionServings} onChange={(event) => setNutritionServings(event.target.value)} dir="ltr" />
                 </Field>
                 <div className="border-t-2 border-line pt-4">
@@ -192,7 +192,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                   </div>
                 </div>
                 <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
-                  {isFa ? "این ابزار مقدار کل واردشده را مساوی بین سروینگ‌ها تقسیم می‌کند؛ کالری را از روی ماکروها حدس نمی‌زند. برای رسپی‌های سایت، اطلاعات تغذیه‌ای همان روایت از دیتابیس مواد محاسبه می‌شود." : "This divides entered batch totals evenly; it does not guess calories from macros. Published recipe nutrition is calculated separately from ingredient data."}
+                  {isFa ? "این ابزار مقدار کل واردشده را مساوی بین پرس‌ها تقسیم می‌کند؛ کالری را از روی درشت‌مغذی‌ها حدس نمی‌زند. برای دستورهای سایت، اطلاعات تغذیه‌ای هر نسخه بر اساس مواد اولیهٔ همان نسخه محاسبه می‌شود." : "This divides entered batch totals evenly; it does not guess calories from macros. Published recipe nutrition is calculated separately from ingredient data."}
                 </p>
               </div>
             )}
@@ -200,10 +200,10 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
             {isIngredients && (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label={isFa ? "سروینگ فعلی" : "CURRENT SERVINGS"}>
+                  <Field label={isFa ? "تعداد پرس فعلی" : "CURRENT SERVINGS"}>
                     <Input className={INPUT} type="number" min="1" max="10000" step="1" inputMode="numeric" value={baseServings} onChange={(event) => setBaseServings(event.target.value)} dir="ltr" />
                   </Field>
-                  <Field label={isFa ? "سروینگ دلخواه" : "TARGET SERVINGS"}>
+                  <Field label={isFa ? "تعداد پرس دلخواه" : "TARGET SERVINGS"}>
                     <Input className={INPUT} type="number" min="1" max="10000" step="1" inputMode="numeric" value={targetServings} onChange={(event) => setTargetServings(event.target.value)} dir="ltr" />
                   </Field>
                 </div>
@@ -236,7 +236,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                   ))}
                 </div>
                 <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
-                  {isFa ? "مقدار هر ماده را در واحد خودِ دستور وارد کن؛ ابزار فقط متناسب با تعداد سروینگ مقیاس می‌کند و واحد یا چگالی مواد را تبدیل نمی‌کند." : "Enter each amount in its recipe unit. This scales quantities by servings and does not convert units or ingredient density."}
+                  {isFa ? "مقدار هر ماده را در واحد خود دستور وارد کنید؛ ابزار فقط متناسب با تعداد پرس مقیاس می‌کند و واحد یا چگالی مواد را تبدیل نمی‌کند." : "Enter each amount in its recipe unit. This scales quantities by servings and does not convert units or ingredient density."}
                 </p>
               </div>
             )}
@@ -256,7 +256,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                   <div className="rounded-base border-2 border-border bg-surface p-2"><p className="text-[10px] text-ink-soft">{isFa ? "آب" : "WATER"}</p><bdi className="font-mono font-bold">{fmt(timerPreset.waterG, isFa, 0)} g</bdi></div>
                   <div className="rounded-base border-2 border-border bg-surface p-2"><p className="text-[10px] text-ink-soft">{isFa ? "دما" : "TEMP"}</p><bdi className="font-mono font-bold">{fmt(timerPreset.temperatureC, isFa, 0)}°C</bdi></div>
                 </div>
-                <p className="text-xs leading-6 text-ink-soft">{isFa ? "مقادیر، نقطهٔ شروع هر روش‌اند؛ نسبت و آسیاب را با قهوه و ذائقه تنظیم کن." : "These are starting points; adjust ratio and grind to your coffee and taste."}</p>
+                <p className="text-xs leading-6 text-ink-soft">{isFa ? "مقادیر، نقطهٔ شروع هر روش‌اند؛ نسبت و آسیاب را با قهوه و ذائقه‌تان تنظیم کنید." : "These are starting points; adjust ratio and grind to your coffee and taste."}</p>
               </div>
             )}
 
@@ -304,7 +304,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
           <div className="min-w-0">
             {isNutrition && (
               <div className="tool-card space-y-4 rounded-base border-2 border-border bg-cream p-4 shadow-shadow sm:p-5">
-                <h2 className="font-display text-xl font-bold">{isFa ? "ارزش غذایی هر سروینگ" : "PER-SERVING NUTRITION"}</h2>
+                <h2 className="font-display text-xl font-bold">{isFa ? "ارزش غذایی هر پرس" : "PER-SERVING NUTRITION"}</h2>
                 {nutrition ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     {([
@@ -320,7 +320,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                       </div>
                     ))}
                   </div>
-                ) : <EmptyResult isFa={isFa} textFa="مقدار کالری و تعداد سروینگ را وارد کن." textEn="Enter total calories and the number of servings." />}
+                ) : <EmptyResult isFa={isFa} textFa="مقدار کالری و تعداد پرس را وارد کنید." textEn="Enter total calories and the number of servings." />}
               </div>
             )}
 
@@ -335,8 +335,8 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                     <TableHeader>
                       <TableRow>
                         <TableHead className="p-3">{isFa ? "ماده" : "Ingredient"}</TableHead>
-                        <TableHead className="p-3">{isFa ? "برای یک سروینگ" : "Per serving"}</TableHead>
-                        <TableHead className="p-3">{isFa ? `برای ${fmt(scaledIngredients.targetServings, isFa, 0)} سروینگ` : `For ${scaledIngredients.targetServings} servings`}</TableHead>
+                        <TableHead className="p-3">{isFa ? "برای یک پرس" : "Per serving"}</TableHead>
+                        <TableHead className="p-3">{isFa ? `برای ${fmt(scaledIngredients.targetServings, isFa, 0)} پرس` : `For ${scaledIngredients.targetServings} servings`}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -349,7 +349,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                       ))}
                     </TableBody>
                   </Table>
-                ) : <EmptyResult isFa={isFa} textFa="نام و مقدار دست‌کم یک ماده را وارد کن." textEn="Enter a name and amount for at least one ingredient." />}
+                ) : <EmptyResult isFa={isFa} textFa="نام و مقدار دست‌کم یک ماده را وارد کنید." textEn="Enter a name and amount for at least one ingredient." />}
               </div>
             )}
 
@@ -370,7 +370,7 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                       if (elapsed >= timerDuration) resetTimer();
                       setRunning((current) => !current);
                     }}>
-                      {running ? <><Pause size={17} /> {isFa ? "مکث" : "Pause"}</> : <><Play size={17} /> {elapsed >= timerDuration ? isFa ? "دوباره شروع کن" : "Brew again" : isFa ? elapsed === 0 ? "شروع دم‌آوری" : "ادامه" : elapsed === 0 ? "Start brew" : "Resume"}</>}
+                      {running ? <><Pause size={17} /> {isFa ? "مکث" : "Pause"}</> : <><Play size={17} /> {elapsed >= timerDuration ? isFa ? "شروع دوباره" : "Brew again" : isFa ? elapsed === 0 ? "شروع دم‌آوری" : "ادامه" : elapsed === 0 ? "Start brew" : "Resume"}</>}
                     </Button>
                     <Button type="button" variant="outline" className="min-h-12 justify-center gap-2" onClick={resetTimer}><RotateCcw size={17} /> {isFa ? "شروع از نو" : "Reset"}</Button>
                   </div>
@@ -396,19 +396,19 @@ export function SpecializedToolCalculator({ def }: { def: CalculatorDefinition }
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Metric isFa={isFa} label={isFa ? "شکر" : "SUGAR"} value={syrupResult.sugarG} unit={isFa ? "گرم" : "g"} />
                     <Metric isFa={isFa} label={isFa ? "آب" : "WATER"} value={syrupResult.waterG} unit={isFa ? "گرم" : "g"} />
-                    <p className="sm:col-span-2 text-sm leading-7 text-ink-soft">{isFa ? `برای ${fmt(syrupResult.totalMassG, isFa, 1)} گرم شربت با ${fmt(syrupResult.targetBrix, isFa, 1)} بریکس، این مقدارها را با وزن مخلوط کن.` : `By mass, combine these amounts for ${fmt(syrupResult.totalMassG, isFa, 1)} g of ${fmt(syrupResult.targetBrix, isFa, 1)} °Bx syrup.`}</p>
+                    <p className="sm:col-span-2 text-sm leading-7 text-ink-soft">{isFa ? `برای ${fmt(syrupResult.totalMassG, isFa, 1)} گرم شربت با ${fmt(syrupResult.targetBrix, isFa, 1)} بریکس، این مقدارها را با وزن مخلوط کنید.` : `By mass, combine these amounts for ${fmt(syrupResult.totalMassG, isFa, 1)} g of ${fmt(syrupResult.targetBrix, isFa, 1)} °Bx syrup.`}</p>
                   </div>
-                ) : <EmptyResult isFa={isFa} textFa="وزن نهایی و بریکس معتبر وارد کن (حداکثر ۷۲)." textEn="Enter a valid final mass and Brix (up to 72)." /> : dilutionResult ? dilutionResult.status === "target-too-strong" ? (
+                ) : <EmptyResult isFa={isFa} textFa="وزن نهایی و بریکس معتبر وارد کنید (حداکثر ۷۲)." textEn="Enter a valid final mass and Brix (up to 72)." /> : dilutionResult ? dilutionResult.status === "target-too-strong" ? (
                   <div role="status" className="rounded-base border-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_20%,var(--color-surface))] p-4 text-sm font-semibold leading-7">{isFa ? "بریکس هدف از کنسانترهٔ فعلی بالاتر است؛ با افزودن آب نمی‌توان به آن رسید." : "The target Brix is higher than the concentrate; adding water cannot reach it."}</div>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Metric isFa={isFa} label={isFa ? "آبِ افزوده" : "WATER TO ADD"} value={dilutionResult.waterToAddG} unit={isFa ? "گرم" : "g"} />
                     <Metric isFa={isFa} label={isFa ? "وزن نهایی" : "FINAL MASS"} value={dilutionResult.finalMassG} unit={isFa ? "گرم" : "g"} />
-                    <p className="sm:col-span-2 text-sm leading-7 text-ink-soft">{isFa ? `به ${fmt(dilutionResult.concentrateMassG, isFa, 1)} گرم کنسانتره با ${fmt(dilutionResult.sourceBrix, isFa, 1)} بریکس، ${fmt(dilutionResult.waterToAddG, isFa, 1)} گرم آب اضافه کن تا به حدود ${fmt(dilutionResult.targetBrix, isFa, 1)} بریکس برسی.` : `Add ${fmt(dilutionResult.waterToAddG, isFa, 1)} g water to ${fmt(dilutionResult.concentrateMassG, isFa, 1)} g of ${fmt(dilutionResult.sourceBrix, isFa, 1)} °Bx concentrate to reach about ${fmt(dilutionResult.targetBrix, isFa, 1)} °Bx.`}</p>
+                    <p className="sm:col-span-2 text-sm leading-7 text-ink-soft">{isFa ? `به ${fmt(dilutionResult.concentrateMassG, isFa, 1)} گرم کنسانتره با ${fmt(dilutionResult.sourceBrix, isFa, 1)} بریکس، ${fmt(dilutionResult.waterToAddG, isFa, 1)} گرم آب اضافه کنید تا به حدود ${fmt(dilutionResult.targetBrix, isFa, 1)} بریکس برسید.` : `Add ${fmt(dilutionResult.waterToAddG, isFa, 1)} g water to ${fmt(dilutionResult.concentrateMassG, isFa, 1)} g of ${fmt(dilutionResult.sourceBrix, isFa, 1)} °Bx concentrate to reach about ${fmt(dilutionResult.targetBrix, isFa, 1)} °Bx.`}</p>
                   </div>
-                ) : <EmptyResult isFa={isFa} textFa="وزن کنسانتره و دو مقدار بریکس را وارد کن." textEn="Enter concentrate mass and both Brix values." />}
+                ) : <EmptyResult isFa={isFa} textFa="وزن کنسانتره و دو مقدار بریکس را وارد کنید." textEn="Enter concentrate mass and both Brix values." />}
                 <p className="border-t-2 border-line pt-3 text-xs leading-6 text-ink-soft">
-                  {isFa ? "ساخت شربت بر اساس درصد وزنی ساکاروز است. بریکس در آبمیوه و نوشیدنی چندجزئی معیار تقریبی جامدات محلول است، نه درصد دقیق قند؛ با رفراکتومتر اندازه بگیر و برای ایمنی یا ماندگاری به این محاسبه تکیه نکن." : "Syrup mode treats Brix as sucrose mass percent. In juice and mixed drinks, Brix approximates soluble solids rather than exact sugar content; measure with a refractometer and do not use this for safety or shelf-life decisions."}
+                  {isFa ? "ساخت شربت بر اساس درصد وزنی ساکاروز است. بریکس در آبمیوه و نوشیدنی چندجزئی معیار تقریبی جامدات محلول است، نه درصد دقیق قند؛ با رفراکتومتر اندازه بگیرید و برای ایمنی یا ماندگاری به این محاسبه تکیه نکنید." : "Syrup mode treats Brix as sucrose mass percent. In juice and mixed drinks, Brix approximates soluble solids rather than exact sugar content; measure with a refractometer and do not use this for safety or shelf-life decisions."}
                 </p>
                 <div className="flex flex-wrap gap-4 text-sm font-semibold text-brand-deep underline underline-offset-2">
                   <a href="https://www.fao.org/fileadmin/templates/inpho/documents/AE618e.pdf" target="_blank" rel="noreferrer">{isFa ? "مرجع تهیهٔ شربت بر پایهٔ بریکس" : "FAO syrup and Brix reference"}</a>

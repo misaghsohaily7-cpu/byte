@@ -418,7 +418,7 @@ export function GuidedModeScreen({
       if (error instanceof Error && error.name === "AbortError") return;
       toast({
         title: isFa ? "اشتراک‌گذاری انجام نشد" : "Could not share the link",
-        description: isFa ? "دوباره تلاش کن یا پیوند دستور را کپی کن." : "Try again or copy the recipe link.",
+        description: isFa ? "دوباره تلاش کنید یا پیوند دستور را کپی کنید." : "Try again or copy the recipe link.",
         variant: "destructive",
       });
     }
@@ -569,7 +569,7 @@ export function GuidedModeScreen({
         <section className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
           <p className="font-display text-xl font-bold">{isFa ? "مرحله‌ای برای نمایش نیست" : "No cooking steps available"}</p>
           <p className="max-w-prose font-body text-sm text-ink-soft">
-            {isFa ? `برای ${modeName} هنوز مرحله‌ای ثبت نشده است. می‌توانی به نسخهٔ دستور برگردی.` : `No steps are available for ${guidedModeLabel(guidedMode, false)} yet. Return to the variation for now.`}
+            {isFa ? `برای ${modeName} هنوز مرحله‌ای ثبت نشده است. می‌توانید به نسخهٔ دستور برگردید.` : `No steps are available for ${guidedModeLabel(guidedMode, false)} yet. Return to the variation for now.`}
           </p>
           <Link className={cn(buttonBase, "bg-ink text-cream")} href={variationHref(recipe.slug, variation.slug)}>
             {isFa ? "بازگشت به دستور" : "Back to variation"}
@@ -646,7 +646,7 @@ export function GuidedModeScreen({
         <AlertDialogContent className="surface-raised max-w-sm" dir={dir}>
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display text-lg font-bold">
-              {isFa ? `از ${modeName} خارج می‌شوی؟` : `Leave ${guidedModeLabel(guidedMode, false)}?`}
+              {isFa ? `از ${modeName} خارج می‌شوید؟` : `Leave ${guidedModeLabel(guidedMode, false)}?`}
             </AlertDialogTitle>
             <AlertDialogDescription className="font-body text-sm text-ink-soft">
               {isFa ? "زمان‌سنج‌ها با خروج متوقف می‌شوند." : "Timers stop when you leave."}
@@ -923,7 +923,7 @@ export function PrepPanel({
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">
                 {isFa ? "۰۱ / آماده‌سازی" : "01 / PREP"}
               </p>
-              <h2 className="mt-1 font-display text-xl font-bold">{isFa ? "مقدارها را تنظیم کن" : "Set your amounts"}</h2>
+              <h2 className="mt-1 font-display text-xl font-bold">{isFa ? "مقدارها را تنظیم کنید" : "Set your amounts"}</h2>
               {hasDurations && recipe && (
                 <div className="mt-2.5 flex flex-wrap gap-1.5 text-[11px] font-medium text-ink-soft">
                   {recipe.prep_min > 0 && (
@@ -956,7 +956,7 @@ export function PrepPanel({
             {recipe && variation && recipe.variations.length > 1 && (
               <div className="space-y-2">
                 <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
-                  {isFa ? "روایت‌ها" : "VARIATIONS"}
+                  {isFa ? "نسخه‌ها" : "VARIATIONS"}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {recipe.variations.map((sibling) => {
@@ -1037,7 +1037,7 @@ export function PrepPanel({
                 <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">
                   {isFa ? "۰۲ / مواد اولیه" : "02 / INGREDIENTS"}
                 </p>
-                <h2 className="mt-1 font-display text-xl font-bold">{isFa ? "مواد را آماده کن" : "Gather your ingredients"}</h2>
+                <h2 className="mt-1 font-display text-xl font-bold">{isFa ? "مواد را آماده کنید" : "Gather your ingredients"}</h2>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <span className="shrink-0 rounded-base border border-line bg-surface px-2.5 py-1 font-mono text-xs text-ink-soft">

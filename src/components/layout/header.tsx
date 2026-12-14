@@ -753,8 +753,8 @@ export function Header() {
               <button
                 type="button"
                 onClick={handleRandomRecipe}
-                aria-label={isFa ? "انتخاب دستور تصادفی" : "Surprise me with a random recipe"}
-                title={isFa ? "پیشنهاد تصادفی دستور پخت" : "Random recipe"}
+                aria-label={isFa ? "پیشنهاد شانسی: نمایش یک دستور تصادفی" : "Surprise me with a random recipe"}
+                title={isFa ? "پیشنهاد شانسی: نمایش یک دستور تصادفی" : "Random recipe"}
                 className="group inline-flex !min-h-0 h-10 shrink-0 cursor-pointer items-center gap-1.5 !rounded-none !border-0 border-b-2 border-transparent !bg-transparent px-1.5 font-body text-[12px] font-bold text-ink !shadow-none transition-colors hover:!bg-transparent hover:text-brand-deep xl:text-[13px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Dices
@@ -1015,7 +1015,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={handleRandomRecipe}
-                aria-label={isFa ? "پیشنهاد تصادفی دستور پخت" : "Random recipe"}
+                aria-label={isFa ? "پیشنهاد شانسی: نمایش یک دستور تصادفی" : "Random recipe"}
                 className="group inline-flex !min-h-0 h-10 shrink-0 cursor-pointer items-center gap-1.5 !rounded-none !border-0 border-b-2 border-transparent !bg-transparent px-1.5 font-body text-xs font-bold text-ink !shadow-none whitespace-nowrap transition-colors hover:!bg-transparent hover:text-brand-deep"
               >
                 <Dices className="size-3.5 shrink-0 text-brand-deep" aria-hidden />

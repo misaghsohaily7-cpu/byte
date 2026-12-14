@@ -38,7 +38,7 @@ export async function generateMetadata({
     title: ui.title_fa,
     description: ui.sub_fa ?? ui.sub_en,
     fallbackDescription:
-      "قفسهٔ تجهیزات منتخب بایت؛ ترازوهای دقیق، ابزار نانوایی، دم‌آوری قهوه و لوازم آشپزی تخصصی.",
+      "فروشگاه تجهیزات منتخب بایت؛ ترازوهای دقیق، ابزار نانوایی، دم‌آوری قهوه و لوازم آشپزی تخصصی.",
     canonical: listingSeo.canonical,
     noIndex: listingSeo.noIndex,
   });

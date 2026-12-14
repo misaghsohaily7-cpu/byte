@@ -105,7 +105,6 @@ export function ArticleScreen({
       <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center">
         <PixelCrumb size={120} />
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
-        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_NOTE</p>
         <Button asChild className="mt-8 text-xs">
           <Link href="/log">{t(ui, "back_all")}</Link>
         </Button>
@@ -359,7 +358,7 @@ export function ArticleScreen({
                   className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-base border border-border bg-mustard/20 px-2.5 py-1 text-xs font-semibold text-ink break-words transition-colors hover:bg-mustard hover:text-ink-on-accent"
                 >
                   <ListVideo className="size-3.5 text-brand-deep" aria-hidden />
-                  {isFa ? `عضو پلی‌لیست: ${pl.titleFa}` : `In playlist: ${pl.titleEn}`}
+                  {isFa ? `در مجموعهٔ: ${pl.titleFa}` : `In collection: ${pl.titleEn}`}
                 </Link>
               ))}
             </div>
@@ -385,7 +384,11 @@ export function ArticleScreen({
                     className="inline-flex min-h-[30px] items-center rounded-base border-2 border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft shadow-hard-sm hover:border-border hover:text-ink"
                   >
                     {isFa ? sib.title_fa : sib.title_en}
-                    {sib.series_position != null ? ` · P${sib.series_position}` : ""}
+                    {sib.series_position != null
+                      ? isFa
+                        ? ` · قسمت ${sib.series_position}`
+                        : ` · P${sib.series_position}`
+                      : ""}
                   </Link>
                 ))}
               </div>
@@ -439,7 +442,6 @@ export function ArticleScreen({
                 slug: article.slug,
               })}
               alt={isFa ? article.title_fa : article.title_en}
-              label={`${article.slug.toUpperCase()}.SVG`}
               aspect="aspect-[16/9]"
               className="shadow-hard-lg hover-lift-lg"
             />
@@ -550,8 +552,13 @@ export function ArticleScreen({
               >
                 {t(ui, "published")}: <span dir="ltr">{localizedDate}</span>
               </p>
-              <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft" dir="ltr">
-                EOF · {article.slug.toUpperCase()}.MD
+              <p
+                className={cn(
+                  "text-ink-soft",
+                  isFa ? "font-body text-xs font-medium tracking-normal" : "font-mono text-[10px] uppercase tracking-widest",
+                )}
+              >
+                {isFa ? "پایان مقاله · مجله بایت" : "BYTE JOURNAL"}
               </p>
             </div>
           </div>

@@ -588,7 +588,7 @@ export function CartScreen() {
                               toast({ description: result.accepted
                                 ? (isFa ? "قیمت فعلی تأیید شد." : "Current price confirmed.")
                                 : result.currentPriceToman
-                                  ? (isFa ? "قیمت دوباره تغییر کرده؛ مبلغ تازه را بررسی و تأیید کن." : "The price changed again. Review and confirm the new amount.")
+                                  ? (isFa ? "قیمت دوباره تغییر کرده؛ مبلغ تازه را بررسی و تأیید کنید." : "The price changed again. Review and confirm the new amount.")
                                   : (isFa ? "قیمت تأیید نشد؛ موجودی یا وضعیت محصول تغییر کرده است." : "Price was not confirmed; availability may have changed.") });
                             }}
                             variant="mustard"
@@ -1012,8 +1012,8 @@ export function CartScreen() {
                 </p>
                 <p className="mt-1 leading-5 text-cream/85">
                   {isFa
-                    ? "اعضای فعال کلاب از تخفیف ویژه باشگاه و سقف پایین‌تر ارسال رایگان روی خریدهای قفسه بهره‌مند می‌شوند."
-                    : "Active Club members unlock member pantry perks and priority shipping thresholds."}
+                    ? "اعضای فعال کلاب از تخفیف ویژهٔ اعضا و سقف پایین‌تر ارسال رایگان روی خریدهای فروشگاه بهره‌مند می‌شوند."
+                    : "Active Club members unlock member shop perks and priority shipping thresholds."}
                 </p>
                 <Link
                   href="/club?from=cart"

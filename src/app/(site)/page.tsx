@@ -34,8 +34,8 @@ const SITE_URL = "https://byte.food";
 export const revalidate = 60;
 
 export const metadata: Metadata = buildPageMetadata({
-  title: { absolute: "BYTE — دیجیتال فود کالچر | Digital Food Culture" },
-  socialTitle: "BYTE — دیجیتال فود کالچر | Digital Food Culture",
+  title: { absolute: "BYTE — فرهنگ آشپزی و غذای مدرن | Digital Food Culture" },
+  socialTitle: "BYTE — فرهنگ آشپزی و غذای مدرن | Digital Food Culture",
   description: DEFAULT_SITE_DESCRIPTION,
   canonical: "/",
   ogType: "website",

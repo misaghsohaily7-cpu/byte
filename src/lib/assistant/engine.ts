@@ -318,32 +318,32 @@ function buildBuiltinReply({
     if (isBreadOrDough) {
       lines.push(
         isFa
-          ? "• برای خمیر دقیق: آرد را پایه ۱۰۰٪ در نظر بگیر؛ در آردهای قوی ایرانی معمولاً هیدراتاسیون ۶۴٪ تا ۶۸٪ و نمک ۲ تا ۲٫۲٪ بهترین کشسانی را می‌دهد و دمای خمیر نهایی را بین ۲۳ تا ۲۴٫۵ درجه نگه دار."
+          ? "• برای خمیر دقیق: آرد را پایه ۱۰۰٪ در نظر بگیرید؛ در آردهای قوی ایرانی معمولاً هیدراتاسیون ۶۴٪ تا ۶۸٪ و نمک ۲ تا ۲٫۲٪ بهترین کشسانی را می‌دهد و دمای خمیر نهایی را بین ۲۳ تا ۲۴٫۵ درجه نگه دارید."
           : "• For reliable dough structure: anchor flour at 100%, target 64–68% hydration with 2.0–2.2% salt, and finish mixing near 23–24.5°C desired dough temperature.",
       );
     } else if (isCoffee) {
       lines.push(
         isFa
-          ? "• برای عصاره‌گیری متعادل: اسپرسو را از نسبت ۱:۲ در ۲۵–۳۰ ثانیه (دمای ۹۲–۹۴ درجه) یا دم‌آوری دمی را با نسبت ۱:۱۵–۱:۱۶ شروع کن و بر اساس تلخی/ترشی درجه آسیاب را پله‌ای تنظیم کن."
+          ? "• برای عصاره‌گیری متعادل: اسپرسو را از نسبت ۱:۲ در ۲۵–۳۰ ثانیه (دمای ۹۲–۹۴ درجه) یا دم‌آوری دمی را با نسبت ۱:۱۵–۱:۱۶ شروع کنید و بر اساس تلخی/ترشی درجه آسیاب را پله‌ای تنظیم کنید."
           : "• For balanced extraction: start espresso at 1:2 in 25–30s (92–94°C) or filter coffee at 1:15–1:16, dialing grind size one notch per taste test.",
       );
     } else if (isCostOrScale) {
       lines.push(
         isFa
-          ? "• برای مقیاس کارگاهی و هزینه: وزن هر چانه × تعداد را با احتساب ۳٪ افت پخت/شکل‌دهی محاسبه کن و سهم مواد خشک/مرطوب را مستقیم در برگه تولید `/tools/production` ذخیره کن."
+          ? "• برای مقیاس کارگاهی و هزینه: وزن هر چانه × تعداد را با احتساب ۳٪ افت پخت/شکل‌دهی محاسبه کنید و سهم مواد خشک/مرطوب را مستقیم در برگه تولید `/tools/production` ذخیره کنید."
           : "• For commercial scaling & costing: calculate pieces × unit weight plus 3% process loss, then save batch costs inside `/tools/production`.",
       );
     } else {
       lines.push(
         isFa
-          ? "• بر اساس کلیدواژه‌های سوالت، ساختار مواد و زمان‌سنج‌ها در دستورهای بایت آماده است و می‌توانی با تغییر ضریب مقیاس یا تبدیل واحد دقیق، خروجی استاندارد بگیری."
+          ? "• بر اساس کلیدواژه‌های سؤالتان، ساختار مواد و زمان‌سنج‌ها در دستورهای بایت آماده است و می‌توانید با تغییر ضریب مقیاس یا تبدیل واحد دقیق، خروجی استاندارد بگیرید."
           : "• Match your ingredients by exact gram weight and step timing from our curated formulas below for repeatable results.",
       );
     }
     if (topRecipe) {
       lines.push(
         isFa
-          ? `• دستور پیشنهادی مرتبط: «${topRecipe.title_fa}» (${topRecipe.prep_min + topRecipe.cook_min} دقیقه، ${topRecipe.variations.length} روایت).`
+          ? `• دستور پیشنهادی مرتبط: «${topRecipe.title_fa}» (${topRecipe.prep_min + topRecipe.cook_min} دقیقه، ${topRecipe.variations.length} نسخه).`
           : `• Matched recipe: “${topRecipe.title_en}” (${topRecipe.prep_min + topRecipe.cook_min} min, ${topRecipe.variations.length} variations).`,
       );
     }
@@ -367,7 +367,7 @@ function buildBuiltinReply({
     if (topRecipe) {
       lines.push(
         isFa
-          ? `می‌توانی از دستور «${topRecipe.title_fa}» شروع کنی و از نکات عیب‌یابی آن در حالت اجرا بهره ببری.`
+          ? `می‌توانید از دستور «${topRecipe.title_fa}» شروع کنید و از نکات عیب‌یابی آن در حالت اجرا بهره ببرید.`
           : `Start with “${topRecipe.title_en}” and use its troubleshooting notes inside Guided Cook Mode.`,
       );
     } else if (topTool) {
@@ -379,7 +379,7 @@ function buildBuiltinReply({
     } else {
       lines.push(
         isFa
-          ? "برای نتیجه یکدست، همه مواد را بر حسب گرم وزن کن و تایمر هر مرحله را فعال نگه دار."
+          ? "برای نتیجه یکدست، همه مواد را بر حسب گرم وزن کنید و تایمر هر مرحله را فعال نگه دارید."
           : "Weigh ingredients in grams and run step timers for repeatable results.",
       );
     }
@@ -389,16 +389,16 @@ function buildBuiltinReply({
   // Free / public tier: concise helpful hint + clear Pro conversion guidance
   if (topRecipe) {
     return isFa
-      ? `برای این موضوع می‌توانی نگاهی به «${topRecipe.title_fa}» بیندازی. در نسخه رایگان فقط خلاصه‌ی اولیه نمایش داده می‌شود؛ تحلیل دقیق فرمول، درصدهای تخصصی و پاسخ‌های کامل دستیار هوشمند مخصوص اعضای کلاب است.`
+      ? `برای این موضوع می‌توانید نگاهی به «${topRecipe.title_fa}» بیندازید. در سطح رایگان راهنمای خلاصه نمایش داده می‌شود؛ تحلیل کامل فرمول، درصدهای تخصصی و پاسخ‌های کامل دستیار هوشمند برای اعضای کلاب فعال است.`
       : `You can start with “${topRecipe.title_en}”. Free tier shows a brief pointer — full troubleshooting, baker’s math, and deep AI guidance unlock with BYTE LAB / STUDIO.`;
   }
   if (topTool) {
     return isFa
-      ? `ابزار «${topTool.nameFa}» می‌تواند محاسبه‌ی اولیه را انجام دهد. برای راهنمایی کامل گام‌به‌گام، بهینه‌سازی دما و گفت‌وگوی نامحدود با دستیار تخصصی، پلن کلاب یا استودیو را ببین.`
+      ? `ابزار «${topTool.nameFa}» می‌تواند محاسبهٔ اولیه را انجام دهد. برای راهنمایی کامل گام‌به‌گام، بهینه‌سازی دما و گفت‌وگوی بیشتر با دستیار تخصصی، پلن کلاب یا استودیو را ببینید.`
       : `Check “${topTool.nameEn}” for the base calculation. Upgrade to BYTE LAB or STUDIO for deep troubleshooting and higher daily AI limits.`;
   }
   return isFa
-    ? "در نسخه رایگان می‌توانی از دستورهای عمومی و ابزارهای پایه بایت استفاده کنی. اگر تحلیل علمی، درصد دقیق خمیر/قهوه و پاسخ‌های جامع سرآشپز می‌خواهی، عضویت بایت کلاب را فعال کن."
+    ? "در سطح رایگان می‌توانید از دستورهای عمومی و ابزارهای پایه بایت استفاده کنید. اگر تحلیل علمی، درصد دقیق خمیر و قهوه و پاسخ‌های جامع سرآشپز می‌خواهید، عضویت بایت کلاب را فعال کنید."
     : "You can explore BYTE’s public recipes and base calculators for free. For in-depth culinary troubleshooting and extended AI guidance, upgrade to BYTE Club.";
 }
 

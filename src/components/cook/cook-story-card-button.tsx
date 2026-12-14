@@ -500,7 +500,7 @@ export function renderStoryCardCanvas(
   ctx.fillStyle = mustard;
   ctx.font = `700 28px ${sansFont}`;
   ctx.fillText(
-    isFa ? "رسپی‌های دقیق، ابزارهای آشپزخانه و تجربهٔ خانگی" : "PRECISION RECIPES · KITCHEN TOOLS",
+    isFa ? "دستورهای دقیق، ابزارهای آشپزخانه و تجربهٔ خانگی" : "PRECISION RECIPES · KITCHEN TOOLS",
     isFa ? STORY_CARD_WIDTH - 76 : 192,
     footerY + 148,
   );
@@ -619,7 +619,7 @@ export function CookStoryCardButton({
       toast({
         title: isFa ? "ساخت کارت استوری انجام نشد" : "Could not create story card",
         description: isFa
-          ? "دوباره تلاش کن یا پیوند دستور را به اشتراک بگذار."
+          ? "دوباره تلاش کنید یا پیوند دستور را به اشتراک بگذارید."
           : "Try again or share the recipe link instead.",
         variant: "destructive",
       });

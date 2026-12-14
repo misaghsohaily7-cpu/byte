@@ -124,7 +124,7 @@ export function ByteAssistantWidget({
             id: `a-${Date.now()}`,
             role: "assistant",
             text: isFa
-              ? "درخواست‌های پیاپی زیاد بود؛ چند ثانیه صبر کن و دوباره پیام بده."
+              ? "درخواست‌های پیاپی زیاد بود؛ چند ثانیه صبر کنید و دوباره پیام بدهید."
               : "Too many messages at once — please wait a few seconds.",
           },
         ]);
@@ -167,7 +167,7 @@ export function ByteAssistantWidget({
           id: `a-${Date.now()}`,
           role: "assistant",
           text: isFa
-            ? "ارسال پیام ناموفق بود؛ لطفاً دوباره تلاش کن."
+            ? "ارسال پیام ناموفق بود؛ لطفاً دوباره تلاش کنید."
             : "Could not reach assistant right now. Please retry.",
         },
       ]);
@@ -313,7 +313,7 @@ export function ByteAssistantWidget({
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isFa ? "سوالت را بنویس…" : "Ask your culinary question…"}
+              placeholder={isFa ? "سؤالتان را بنویسید…" : "Ask your culinary question…"}
               maxLength={500}
               disabled={sending}
               className="h-10 min-w-0 flex-1 bg-cream px-3 text-xs"

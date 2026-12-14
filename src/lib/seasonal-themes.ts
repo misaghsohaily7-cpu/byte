@@ -103,7 +103,7 @@ export const SEASONAL_THEMES: SeasonalThemeMeta[] = [
     descEn: "Golden crescent, lapis starlight & lantern sway pointer",
     emoji: "🌙",
     swatches: ["#1f5c7a", "#dfa62a", "#f5f4ee"],
-    defaultBannerFa: "پلی‌لیست ویژهٔ سحر و افطار: آش‌های اصیل، نان گرم و شربت‌های خانگی.",
+    defaultBannerFa: "مجموعهٔ ویژهٔ سحر و افطار: آش‌های اصیل، نان گرم و شربت‌های خانگی.",
     defaultBannerEn: "Curated Iftar & Suhoor recipes: warm flatbreads, soups, and syrups.",
     cursorLabelFa: "افطار بایت",
     cursorLabelEn: "Iftar",

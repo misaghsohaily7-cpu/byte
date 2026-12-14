@@ -59,7 +59,7 @@ export function VariationFibonacciGallery({
   return (
     <div
       dir="ltr"
-      aria-label={isFa ? "گالری وریشن‌ها به ترتیب رشد" : "Variation photo gallery"}
+      aria-label={isFa ? "گالری تصاویر نسخه‌های دستور" : "Variation photo gallery"}
       className="relative aspect-[4/3] w-full overflow-hidden rounded-base border-2 border-border bg-border shadow-hard-lg"
     >
       {tiles.map((tile) => {

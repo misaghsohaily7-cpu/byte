@@ -27,6 +27,7 @@ import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
+import { cn } from "@/lib/utils";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 
 type VerticalProfile = {
@@ -41,15 +42,15 @@ type VerticalProfile = {
 const PROFILES: Record<string, VerticalProfile> = {
   cooking: {
     code: "COOK / 01",
-    fa: "از غذاهای روزمره تا تکنیک‌های آشپزی؛ دستورها، تجربه‌ها و ابزارهای این دنیا را یک‌جا پیدا کن.",
-    en: "From everyday meals to kitchen technique: explore recipes, stories, and tools from this world.",
+    fa: "از غذاهای روزمره تا تکنیک‌های آشپزی؛ دستورها، تجربه‌ها و ابزارهای این بخش را یک‌جا پیدا کنید.",
+    en: "From everyday meals to kitchen technique: explore recipes, stories, and tools from this section.",
     icon: Utensils,
     stampFa: "آشپزی · روش · مزه",
     stampEn: "COOK · METHOD · FLAVOR",
   },
   coffee: {
     code: "BREW / 01",
-    fa: "از دانه و آسیاب تا نسبت، دما و دم‌آوری؛ جزئیات یک فنجان خوب را کشف کن.",
+    fa: "از دانه و آسیاب تا نسبت، دما و دم‌آوری؛ جزئیات یک فنجان خوب را کشف کنید.",
     en: "From beans and grind to ratio, temperature, and brewing: discover what makes a better cup.",
     icon: Coffee,
     stampFa: "دانه · آب · زمان",
@@ -57,7 +58,7 @@ const PROFILES: Record<string, VerticalProfile> = {
   },
   bakery: {
     code: "DOUGH / 01",
-    fa: "خمیر، تخمیر و فر؛ مسیر نان را از انتخاب آرد تا برش آخر دنبال کن.",
+    fa: "خمیر، تخمیر و فر؛ مسیر نان را از انتخاب آرد تا برش آخر دنبال کنید.",
     en: "Dough, fermentation, and the oven: follow bread from flour selection to the final slice.",
     icon: Wheat,
     stampFa: "آرد · تخمیر · فر",
@@ -73,7 +74,7 @@ const PROFILES: Record<string, VerticalProfile> = {
   },
   drinks: {
     code: "POUR / 01",
-    fa: "ترکیب طعم‌ها، یخ و روش سرو؛ نوشیدنی مناسب هر لحظه را بساز و پیدا کن.",
+    fa: "ترکیب طعم‌ها، یخ و روش سرو؛ نوشیدنی مناسب هر لحظه را بسازید و پیدا کنید.",
     en: "Balance flavors, ice, and serving style: make and find a drink for every moment.",
     icon: GlassWater,
     stampFa: "ترکیب · تعادل · سرو",
@@ -199,8 +200,9 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
         <div className="pointer-events-none absolute -end-16 -top-20 size-72 border-[28px] border-ink/[0.06] sm:size-96" aria-hidden />
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)] lg:items-center lg:gap-12 lg:py-16">
           <div className="relative min-w-0">
-            <p dir="ltr" className="inline-flex items-center gap-2 rounded-base border-2 border-border bg-surface px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-ink shadow-hard-xs">
-              <span aria-hidden className={`size-2 rounded-[2px] border border-border ${color.bg}`} />BYTE WORLD · {profile.code}
+            <p dir={isFa ? "rtl" : "ltr"} className={cn("inline-flex items-center gap-2 rounded-base border-2 border-border bg-surface px-2.5 py-1 font-bold text-ink shadow-hard-xs", isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-[0.22em]")}>
+              <span aria-hidden className={`size-2 rounded-[2px] border border-border ${color.bg}`} />
+              {isFa ? "بخش‌های بایت" : `BYTE · ${profile.code}`}
             </p>
             <h1 className="mt-4 font-display text-4xl font-black leading-[1.08] sm:text-5xl md:text-6xl">{title}</h1>
             <p className="body-fa mt-5 max-w-[62ch] text-base leading-8 text-[var(--vertical-text)]/90 sm:text-lg">{description}</p>
@@ -237,7 +239,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
               <div className={`flex size-16 items-center justify-center rounded-base border-2 border-border ${color.bg} ${color.text} shadow-hard-sm sm:size-20`}>
                 <Icon className="size-8 sm:size-10" strokeWidth={1.6} aria-hidden />
               </div>
-              <span dir="ltr" className="pt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">WORLD / {vertical.id.toUpperCase()}</span>
+              <span dir={isFa ? "rtl" : "ltr"} className={cn("pt-1 font-bold text-ink-soft", isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-widest")}>{isFa ? title : `SECTION / ${vertical.id.toUpperCase()}`}</span>
             </div>
             <div className="grid grid-cols-3 divide-x divide-line pt-4 text-center [direction:ltr]">
               {[
@@ -255,7 +257,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
         </div>
       </header>
 
-      <nav aria-label={isFa ? "بخش‌های این دنیا" : "Explore this world"} className="bg-cream">
+      <nav aria-label={isFa ? "بخش‌های این صفحه" : "Explore this section"} className="bg-cream">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-3 px-4 py-5 sm:px-6 md:grid-cols-4">
           <JumpCard id="RECIPES" href="#recipes" title={isFa ? "دستورها" : "Recipes"} isFa={isFa} count={recipes.length} icon={Utensils} color={color} />
           <JumpCard id="ARTICLES" href="#articles" title={isFa ? "مقاله‌ها" : "Articles"} isFa={isFa} count={articles.length} icon={BookOpenText} color={color} />
@@ -269,23 +271,23 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {recipes.slice(0, 3).map((recipe) => <RecipeCard key={recipe.slug} recipe={recipe} />)}
           </div>
-        ) : <EmptyState isFa={isFa} label={isFa ? "هنوز دستوری در این دنیا منتشر نشده است." : "No recipes have been published in this world yet."} />}
+        ) : <EmptyState isFa={isFa} label={isFa ? "هنوز دستوری در این بخش منتشر نشده است." : "No recipes have been published in this section yet."} />}
       </ContentSection>
 
-      <ContentSection id="articles" code="02 / THE LOG" title={isFa ? `مقاله‌های ${title}` : `${title} articles`} href={`/log?vertical=${encodeURIComponent(vertical.id)}`} allLabel={allLabel}>
+      <ContentSection id="articles" code={isFa ? "۰۲ / مجله" : "02 / JOURNAL"} title={isFa ? `مقاله‌های ${title}` : `${title} articles`} href={`/log?vertical=${encodeURIComponent(vertical.id)}`} allLabel={allLabel}>
         {articles.length ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {articles.slice(0, 3).map((article) => <ArticleCard key={article.slug} article={article} />)}
           </div>
-        ) : <EmptyState isFa={isFa} label={isFa ? "هنوز مقاله‌ای در این دنیا منتشر نشده است." : "No articles have been published in this world yet."} />}
+        ) : <EmptyState isFa={isFa} label={isFa ? "هنوز مقاله‌ای در این بخش منتشر نشده است." : "No articles have been published in this section yet."} />}
       </ContentSection>
 
-      <ContentSection id="products" code="03 / THE PANTRY" title={isFa ? `محصولات ${title}` : `${title} products`} href={`/shop?vertical=${encodeURIComponent(vertical.id)}`} allLabel={allLabel}>
+      <ContentSection id="products" code={isFa ? "۰۳ / فروشگاه" : "03 / SHOP"} title={isFa ? `محصولات ${title}` : `${title} products`} href={`/shop?vertical=${encodeURIComponent(vertical.id)}`} allLabel={allLabel}>
         {products.length ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {products.slice(0, 3).map((product) => <ProductCard key={product.slug} product={product} />)}
           </div>
-        ) : <EmptyState isFa={isFa} label={isFa ? "فعلاً محصولی برای این دنیا نداریم." : "There are no products in this world yet."} />}
+        ) : <EmptyState isFa={isFa} label={isFa ? "فعلاً محصولی برای این بخش نداریم." : "There are no products in this section yet."} />}
       </ContentSection>
 
       {(tools.length > 0 || playlists.length > 0) && (
@@ -303,7 +305,7 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
             {playlists.length > 0 && (
               <Surface variant="raised" className="p-5 sm:p-6">
                 <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-brand-deep">05 / CURATED PATHS</p>
-                <h2 className="mt-2 font-display text-2xl font-bold">{isFa ? "مسیرهای پیشنهادی" : "Curated paths"}</h2>
+                <h2 className="mt-2 font-display text-2xl font-bold">{isFa ? "مجموعه‌های پیشنهادی" : "Curated collections"}</h2>
                 <ul className="mt-5 space-y-2">
                   {playlists.slice(0, 5).map((playlist) => <li key={playlist.id}><Link className="flex min-h-12 items-center justify-between gap-3 rounded-base border-2 border-line px-3 py-2 font-semibold transition-colors hover:border-border hover:bg-[var(--vertical-muted)]" href={`/playlists/${playlist.slug}`}><span>{isFa ? playlist.titleFa : playlist.titleEn}</span><Arrow className="size-4 shrink-0 text-[var(--vertical-primary)]" aria-hidden /></Link></li>)}
                 </ul>

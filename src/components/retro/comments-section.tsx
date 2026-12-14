@@ -571,7 +571,7 @@ export function CommentsSection({
           <p className="font-mono text-xs text-ink-soft">
             {usernameRequired
               ? isFa
-                ? "برای ثبت نظر، اول نام کاربری عمومی‌ات را تکمیل کن."
+                ? "برای ثبت دیدگاه، ابتدا نام کاربری عمومی خود را تکمیل کنید."
                 : "Choose your public username before posting a comment."
               : t(ui, "gate")}
           </p>

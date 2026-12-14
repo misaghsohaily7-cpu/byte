@@ -129,7 +129,7 @@ export function TagsIndexScreen() {
         breadcrumbs={[{ label: t(header, "tags") }]}
         kicker={ui.kicker}
         title={t(header, "tags")}
-        description={isFa ? "هر برچسب یک پرونده است — یکی را باز کن." : "EVERY TAG IS A FILE — OPEN ONE."}
+        description={isFa ? "مرور همهٔ موضوعات و برچسب‌ها — یکی را انتخاب کنید." : "Browse all topics and tags — choose one."}
       >
         <Badge variant="outline" className="mt-4 text-[10px]">
           {tags.length.toLocaleString(isFa ? "fa-IR" : "en-US")} {isFa ? "برچسب ثبت‌شده" : "TAGS ON FILE"}
@@ -163,7 +163,7 @@ export function TagsIndexScreen() {
         {availableGroups.length > 0 && (
           <div
             role="group"
-            aria-label={isFa ? "فیلتر برچسب‌ها بر اساس محور" : "Filter tags by group"}
+            aria-label={isFa ? "فیلتر برچسب‌ها بر اساس دسته‌بندی" : "Filter tags by group"}
             className="mt-4 flex flex-wrap items-center gap-1.5"
           >
             <Button

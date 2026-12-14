@@ -151,7 +151,6 @@ export function RecipeFamilyScreen({
       <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center">
         <PixelCrumb size={120} />
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
-        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_RECIPE</p>
         <Button asChild className="mt-8 text-xs">
           <Link href="/recipes">{t(ui, "back_all")}</Link>
         </Button>
@@ -209,7 +208,8 @@ export function RecipeFamilyScreen({
             {/* I4 — influencer-authored view count (never 0, never for BYTE recipes) */}
             {showViewCount(viewCount) && (
               <p className="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] text-ink-soft">
-                <Eye className="h-3.5 w-3.5" aria-hidden /> {formatCount(viewCount)} views
+                <Eye className="h-3.5 w-3.5" aria-hidden />{" "}
+                {isFa ? `${formatCount(viewCount)} بازدید` : `${formatCount(viewCount)} views`}
               </p>
             )}
             {(isFa ? recipe.description_fa : recipe.description_en) && (
@@ -262,7 +262,7 @@ export function RecipeFamilyScreen({
                     className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-base border border-border bg-mustard/20 px-2.5 py-1 text-xs font-semibold text-ink break-words transition-colors hover:bg-mustard hover:text-ink-on-accent"
                   >
                     <ListVideo className="size-3.5 text-brand-deep" aria-hidden />
-                    {isFa ? `عضو مجموعهٔ: ${pl.titleFa}` : `In collection: ${pl.titleEn}`}
+                    {isFa ? `در مجموعهٔ: ${pl.titleFa}` : `In collection: ${pl.titleEn}`}
                   </Link>
                 ))}
               </div>
@@ -408,7 +408,7 @@ export function RecipeFamilyScreen({
                 storyParagraphs[index] ||
                 storyParagraphs[0] ||
                 (isFa
-                  ? `روایت «${variation.name_fa}» برگرفته از ${variation.source || "بایت"} با تمرکز بر دقت فرمول و بافت استاندارد.`
+                  ? `نسخهٔ «${variation.name_fa}» برگرفته از ${variation.source || "بایت"} با تمرکز بر دقت اندازهٔ مواد و بافت استاندارد.`
                   : `${variation.name_en}, curated from ${variation.source || "BYTE"} for reliable texture and repeatable results.`);
               return (
                 <article
@@ -434,7 +434,7 @@ export function RecipeFamilyScreen({
                   {!variation.content_locked && variationLeadStory && (
                     <div className="mt-3 rounded-base border border-line border-s-2 border-s-[var(--vertical-primary)] bg-cream/70 px-3 py-2.5">
                       <p className="font-body text-[11px] font-bold text-brand-deep">
-                        {isFa ? "قصهٔ این روایت" : "Variation story"}
+                        {isFa ? "معرفی این نسخه" : "Variation overview"}
                       </p>
                       <p className="body-fa mt-1 line-clamp-3 text-xs leading-6 text-ink-soft">
                         {variationLeadStory}
@@ -508,7 +508,7 @@ export function RecipeFamilyScreen({
                     )}
                   </Surface>}
 
-                  {!variation.content_locked && effectiveServings(variation, recipe) && <p className="mt-3 text-sm leading-6">{isFa ? `${effectiveServings(variation, recipe)!.toLocaleString("fa-IR")} سروینگ` : `${effectiveServings(variation, recipe)} servings`}</p>}
+                  {!variation.content_locked && effectiveServings(variation, recipe) && <p className="mt-3 text-sm leading-6">{isFa ? `${effectiveServings(variation, recipe)!.toLocaleString("fa-IR")} پرس` : `${effectiveServings(variation, recipe)} servings`}</p>}
                   {!variation.content_locked && (openSteps.length > 0 || hasVideo) && (
                     <div className="mt-3 flex flex-wrap items-center gap-1.5">
                       {openSteps.length > 0 && (
@@ -529,7 +529,7 @@ export function RecipeFamilyScreen({
                     </div>
                   )}
                   {!variation.content_locked && computedNutrition?.variations[variation.slug] && <div><VariationCalorieBadge summary={computedNutrition.variations[variation.slug]} lang={isFa ? "fa" : "en"} verticalColor={vertical?.color ?? "mustard"} /></div>}
-                  {variation.content_locked && <p className="mt-4 text-sm leading-7 text-ink-soft">{isFa ? "محتوای کامل این روایت با عضویت باز می‌شود." : "Unlock the complete variation with a membership."}</p>}
+                  {variation.content_locked && <p className="mt-4 text-sm leading-7 text-ink-soft">{isFa ? "محتوای کامل این نسخه با عضویت باز می‌شود." : "Unlock the complete variation with a membership."}</p>}
                   <div className="mt-auto flex flex-col items-stretch gap-2 pt-5 sm:flex-row sm:flex-wrap sm:items-center">
                     <Button asChild size="sm" className="text-[11px]">
                       <Link href={`/recipes/${recipe.slug}/${variation.slug}`}>
@@ -638,7 +638,7 @@ export function RecipeFamilyScreen({
                     className="p-5"
                   >
                     <Badge variant="mustard" className="tracking-widest">
-                      PRO TIP
+                      {isFa ? "نکتهٔ سرآشپز" : "PRO TIP"}
                     </Badge>
                     <p className="mt-3 leading-8 text-ink">{text}</p>
                   </Surface>

@@ -30,7 +30,7 @@ function buildSummaryHighlights(
   }
   if (summary.paragraph_count && summary.paragraph_count > 0) {
     const count = summary.paragraph_count.toLocaleString(isFa ? "fa-IR" : "en-US");
-    items.push(isFa ? `${count} بخش تحلیل و قصه` : `${count} deep-dive sections`);
+    items.push(isFa ? `${count} بخش تحلیل و توضیح` : `${count} deep-dive sections`);
   }
   if (summary.takeaways_count && summary.takeaways_count > 0) {
     const count = summary.takeaways_count.toLocaleString(isFa ? "fa-IR" : "en-US");
@@ -73,7 +73,7 @@ export function AccessPaywall({
               </p>
               <p className="mt-2 leading-7 text-ink-soft">
                 {isFa
-                  ? "عنوان و معرفی این محتوا برای همه قابل مشاهده است؛ برای دیدن آموزش کامل، سطح عضویت مربوط را انتخاب کن."
+                  ? "عنوان و معرفی این محتوا برای همه قابل مشاهده است؛ برای دیدن آموزش کامل، سطح عضویت مناسب را انتخاب کنید."
                   : "The title and introduction are public. Choose the matching membership to read the complete guide."}
               </p>
               {highlights.length > 0 && (

@@ -79,29 +79,29 @@ vi.mock("@/data/client", () => ({
   }),
   UI: {
     home: {
-      kicker_fa: "بایت · فرهنگ دیجیتال غذا",
-      hero_title_fa: "فرهنگ دیجیتال غذا",
+      kicker_fa: "بایت · دستور پخت و فرهنگ آشپزی",
+      hero_title_fa: "دستور پخت‌های دقیق و امتحان‌شده برای آشپزی هر روز",
       hero_sub_fa: "توضیح صفحه اصلی",
       hero_search_ph_fa: "جست‌وجوی دستور، مادهٔ اولیه یا موضوع...",
       hero_search_btn_fa: "جست‌وجو",
       cta_recipes_fa: "دیدن دستورها",
-      random_fa: "تاس بنداز",
-      random_aria_fa: "دستور تصادفی",
-      featured_title_fa: "دستور منتخب",
+      random_fa: "چی بپزم؟",
+      random_aria_fa: "پیشنهاد شانسی: نمایش یک دستور تصادفی",
+      featured_title_fa: "دستور برگزیدهٔ امروز",
       see_recipe_fa: "دیدن دستور",
-      variations_label_fa: "روایت‌ها",
-      worlds_title_fa: "دنیاهای BYTE",
+      variations_label_fa: "نسخه‌ها",
+      worlds_title_fa: "بخش‌های بایت",
       recipes_count_fa: "دستور",
-      explore_vertical_fa: "کاوش این دنیا",
-      latest_fa: "تازه‌های لاگ",
+      explore_vertical_fa: "مشاهدهٔ این بخش",
+      latest_fa: "تازه‌های مجله",
     },
     about: {
       title_fa: "درباره بایت",
       lede_fa: "معرفی بایت",
       stats_title_fa: "آمار بایت",
-      stat_families_fa: "خانواده",
-      stat_variations_fa: "روایت",
-      stat_articles_fa: "مقاله",
+      stat_families_fa: "دستور پخت",
+      stat_variations_fa: "نسخه‌ها",
+      stat_articles_fa: "مقاله و یادداشت",
     },
     shop: { title_fa: "فروشگاه بایت", sub_fa: "محصولات", empty_fa: "خالی" },
     tools: { title_fa: "ابزارها", sub_fa: "محاسبه‌گرها" },
@@ -120,7 +120,7 @@ describe("Step 2 — Homepage SSR contract", () => {
     expect(html).toContain('href="/search?q=%D9%86%D8%A7%D9%86"');
     expect(html).toContain('href="/search?q=%D9%BE%DB%8C%D8%AA%D8%B2%D8%A7"');
     expect(html).toContain("lg:grid-cols-6");
-    expect(html).toContain("۴۴۶ خانواده · ۷۱۰ روایت · ۵۲ مقاله");
+    expect(html).toContain("۴۴۶ دستور پخت · ۷۱۰ نسخه‌ها · ۵۲ مقاله و یادداشت");
     expect(html).not.toContain("BYTE.FOOD / 01");
     expect(html).not.toContain("animate-blink");
   });

@@ -32,7 +32,7 @@ export async function generateMetadata({
   const description =
     rawSub.length >= 50
       ? rawSub
-      : `${rawSub ? `${rawSub} — ` : ""}دستورهای پخت، یادداشت‌ها، ابزارها و محصولات تخصصی دنیای ${vertical.name_fa} در بایت.`;
+      : `${rawSub ? `${rawSub} — ` : ""}دستورهای پخت، یادداشت‌ها، ابزارها و محصولات تخصصی بخش ${vertical.name_fa} در بایت.`;
   return buildPageMetadata({
     title,
     description,

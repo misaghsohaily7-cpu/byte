@@ -226,7 +226,7 @@ export function VariationScreen({
     ? "نکته‌های اعضای بایت‌کلاب دربارهٔ تکنیک‌ها، خطاهای رایج و جزئیات تخصصی این حوزه."
     : "Member-only notes on techniques, common pitfalls and the details of this field.";
   const lockedProNotes = isFa
-    ? `این یادداشت‌های تخصصی دنیای ${vertical?.name_fa || "این دستور"} فقط برای اعضای BYTE STUDIO در دسترس است. با عضویت بازش کن.`
+    ? `این یادداشت‌های تخصصی بخش ${vertical?.name_fa || "این دستور"} فقط برای اعضای استودیوی بایت در دسترس است. با عضویت می‌توانید به آن‌ها دسترسی داشته باشید.`
     : `These professional notes for ${proNoteRole.en} cover ${vertical?.name_en || "this recipe"} and are available to BYTE STUDIO members. Unlock them with a membership.`;
 
   /* live tab title — flips with the language toggle (server metadata stays FA) */
@@ -259,7 +259,6 @@ export function VariationScreen({
       <div className="flex flex-1 flex-col items-center justify-center bg-cream px-6 py-24 text-center">
         <PixelCrumb size={120} />
         <h1 className="mt-6 max-w-[40ch] font-display text-2xl font-bold">{t(ui, "not_found")}</h1>
-        <p className="mt-2 font-pixel text-[9px] tracking-widest text-ink-soft">ERR_NO_VARIATION</p>
         <Button asChild className="mt-8 text-xs">
           <Link href={slug ? `/recipes/${slug}` : "/recipes"}>{t(familyUi, "back_all")}</Link>
         </Button>
@@ -531,9 +530,9 @@ export function VariationScreen({
                   dir={isFa ? "rtl" : "ltr"}
                   className="inline-flex max-w-full flex-wrap items-center rounded-base border border-line bg-surface/80 px-2.5 py-0.5 break-words text-xs font-medium text-ink-soft"
                 >
-                  {isFa ? `خروجی: ${(servingCount * scale).toLocaleString("fa-IR")} سروینگ` : `Yield: ${servingCount * scale} servings`}
+                  {isFa ? `خروجی: ${(servingCount * scale).toLocaleString("fa-IR")} پرس` : `Yield: ${servingCount * scale} servings`}
                   {showFormulaCalculator && (variation.measure_mode ?? "bakers") === "bakers" && (isFa
-                    ? ` · هر سروینگ ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} گرم خمیر`
+                    ? ` · هر پرس ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} گرم خمیر`
                     : ` · ${(formula.target.pieces * formula.target.weight_per_piece_g / servingCount).toFixed(1)} g dough / serving`)}
                 </span>
               )}
@@ -649,7 +648,7 @@ export function VariationScreen({
                     className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-base border border-border bg-mustard/20 px-2.5 py-1 text-xs font-semibold text-ink break-words transition-colors hover:bg-mustard hover:text-ink-on-accent"
                   >
                     <ListVideo className="size-3.5 text-brand-deep" aria-hidden />
-                    {isFa ? `عضو مجموعهٔ: ${pl.titleFa}` : `In collection: ${pl.titleEn}`}
+                    {isFa ? `در مجموعهٔ: ${pl.titleFa}` : `In collection: ${pl.titleEn}`}
                   </Link>
                 ))}
               </div>
@@ -683,14 +682,14 @@ export function VariationScreen({
 
           {heroPrimaryStory && (
             <article
-              aria-label={isFa ? "قصهٔ این روایت" : "Variation story"}
+              aria-label={isFa ? "معرفی این نسخه" : "Variation overview"}
               className="mt-8 rounded-base border-2 border-border border-s-4 border-s-brand bg-surface p-5 shadow-hard sm:p-7"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                 <div className="flex items-center gap-2">
                   <BookOpen className="size-4 shrink-0 text-brand-deep" aria-hidden />
                   <h2 className="font-display text-lg font-extrabold text-ink sm:text-xl">
-                    {isFa ? "قصهٔ این روایت" : "Story of this variation"}
+                    {isFa ? "معرفی این نسخه" : "About this variation"}
                   </h2>
                 </div>
                 {variation.source && (
@@ -772,7 +771,7 @@ export function VariationScreen({
               href="#comments"
               className="inline-flex min-h-9 shrink-0 items-center rounded-base border border-border/50 bg-secondary-background px-3 py-1.5 font-body text-xs font-semibold text-ink transition-colors hover:border-border hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              {isFa ? "نظرات" : "Comments"}
+              {isFa ? "دیدگاه‌ها" : "Comments"}
             </a>
           </div>
           <Button asChild size="icon-sm" variant="default" className="h-9 min-h-9 w-9 shrink-0">
@@ -849,8 +848,10 @@ export function VariationScreen({
                     <>
                       <ScaleMultiplier value={scale} onChange={setScale} className="mt-4 tool-card" />
                       <div className="no-print mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        <p dir="ltr" className="font-mono text-[11px] font-bold tracking-wider text-ink">
-                          YIELD: {piecesFmt}×{formula.target.weight_per_piece_g}G={scaledTotal.toFixed(0)}G
+                        <p dir={isFa ? "rtl" : "ltr"} className={cn("font-bold tracking-wider text-ink", isFa ? "font-body text-xs" : "font-mono text-[11px]")}>
+                          {isFa
+                            ? `خروجی: ${localizeDigits(piecesFmt, "fa")} × ${localizeDigits(String(formula.target.weight_per_piece_g), "fa")} گرم = ${localizeDigits(scaledTotal.toFixed(0), "fa")} گرم`
+                            : `YIELD: ${piecesFmt}×${formula.target.weight_per_piece_g}G=${scaledTotal.toFixed(0)}G`}
                         </p>
                         <p
                           className={cn(
@@ -870,7 +871,7 @@ export function VariationScreen({
                         </Badge>
                       ) : (
                         <Badge variant="mustard" className="text-[11px]">
-                          {variation.ratio_label ?? (isFa ? "پارت" : "PARTS")}
+                          {variation.ratio_label ?? (isFa ? "نسبت" : "PARTS")}
                         </Badge>
                       )}
                     </Surface>

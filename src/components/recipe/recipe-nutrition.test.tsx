@@ -118,7 +118,7 @@ describe("UI5 — RecipeNutritionCard (SSR)", () => {
     expect(html).toContain("پروتئین");
     expect(html).toContain("کربوهیدرات");
     expect(html).toContain("چربی");
-    expect(html).toContain("هر سروینگ:");
+    expect(html).toContain("هر پرس:");
     expect(html).toContain("۶۲٫۵");
     expect(html).not.toMatch(/kcal|protein|carbs|Nutrition/);
   });
@@ -176,13 +176,13 @@ describe("UI5 — KcalBadge (SSR)", () => {
     const html = renderToString(<FamilyNutritionCard lang="fa" summary={summary({ partial: true, coverage: { covered: 2, total: 3 } })} />);
     expect(html).toContain('dir="rtl"');
     expect(html).toContain("۶۲٫۵ تا ۱۲۵");
-    expect(html).toContain("۲ از ۳ روایت");
+    expect(html).toContain("۲ از ۳ نسخه");
     expect(html).not.toContain("کل دستور");
   });
 
   it("does not present a partial variation sum as a serving's calorie value", () => {
     const html = renderToString(<VariationCalorieBadge lang="fa" summary={{ kcal: 250, perServingKcal: 62.5, partial: true, coverage: { covered: 1, total: 2 }, timeMin: 0 }} />);
-    expect(html).toContain("اطلاعات کالری هر سروینگ کامل نیست");
+    expect(html).toContain("اطلاعات کالری هر پرس کامل نیست");
     expect(html).not.toContain("62.5");
   });
 });

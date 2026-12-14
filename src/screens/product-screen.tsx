@@ -206,9 +206,15 @@ export function ProductScreen({ slug }: { slug: string }) {
               )}
             </div>
 
-            <p dir="ltr" className="mt-6 font-mono text-[11px] uppercase tracking-widest text-ink-soft/70">
-              {product.sku ? `SKU.${product.sku.toUpperCase()}` : `${product.slug.toUpperCase()}.PANTRY`} ·{" "}
-              {product.in_stock ? "ON.SHELF" : "RESTOCK.PENDING"}
+            <p
+              dir={isFa ? "rtl" : "ltr"}
+              className={cn(
+                "mt-6 text-ink-soft/75",
+                isFa ? "font-body text-xs font-medium" : "font-mono text-[11px] uppercase tracking-widest",
+              )}
+            >
+              {product.sku ? `${t(ui, "sku_label")}: ${product.sku.toUpperCase()}` : name} ·{" "}
+              {product.in_stock ? t(ui, "stock_in") : t(ui, "stock_out")}
             </p>
           </div>
 
@@ -219,7 +225,6 @@ export function ProductScreen({ slug }: { slug: string }) {
                 <ImageFrame
                   src={activeSrc}
                   alt={name}
-                  label={`${product.slug.toUpperCase()}.${String(activeImage + 1).padStart(2, "0")}`}
                   aspect="aspect-[4/3]"
                   sizes="(max-width: 768px) 100vw, 50vw"
                   priority={activeImage === 0}
@@ -287,8 +292,8 @@ export function ProductScreen({ slug }: { slug: string }) {
                 ))}
               </div>
             ) : (
-              <Surface variant="dashed" className="mt-6 max-w-[70ch] px-4 py-3 font-mono text-[11px] uppercase tracking-widest text-ink-soft">
-                {isFa ? "یادداشت سردبیری ثبت نشده است." : "NO EDITORIAL NOTE YET."}
+              <Surface variant="dashed" className="mt-6 max-w-[70ch] px-4 py-3 font-body text-sm text-ink-soft">
+                {isFa ? "توضیحی ثبت نشده است." : "No editorial note yet."}
               </Surface>
             )}
           </div>
@@ -296,8 +301,8 @@ export function ProductScreen({ slug }: { slug: string }) {
           {/* order box — PRICE / STOCK / SKU / CTA */}
           <aside className="h-fit lg:sticky lg:top-[calc(var(--site-header-h)+1rem)]">
             <Card className="gap-0 bg-ink p-5 text-cream shadow-hard-lg">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
-                ORDER.SYS
+              <p className={cn("font-bold text-mustard", isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-[0.3em]")}>
+                {isFa ? "سفارش محصول" : "PRODUCT ORDER"}
               </p>
               <div className="mt-4">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-cream/60">

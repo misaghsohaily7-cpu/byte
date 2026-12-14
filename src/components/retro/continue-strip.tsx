@@ -87,7 +87,7 @@ export function ContinueStrip() {
       badgeEn: "Resume",
       titleFa: read.titleFa,
       titleEn: read.titleEn,
-      metaFa: read.kind === "recipe" ? "دستور پخت" : "مقاله لاگ",
+      metaFa: read.kind === "recipe" ? "دستور پخت" : "مقاله مجله",
       metaEn: read.kind === "recipe" ? "Recipe" : "Log article",
       kind: "read",
     });
@@ -97,7 +97,7 @@ export function ContinueStrip() {
 
   return (
     <section
-      aria-label={isFa ? "ادامه از جایی که بودی" : "Pick up where you left off"}
+      aria-label={isFa ? "ادامه از جایی که بودید" : "Pick up where you left off"}
       className="bg-cream"
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
@@ -105,7 +105,7 @@ export function ContinueStrip() {
           <div className="flex items-center gap-2">
             <History className="size-4 text-brand-deep" aria-hidden />
             <h2 className="font-display text-base font-bold sm:text-lg">
-              {isFa ? "ادامه از جایی که بودی" : "Pick up where you left off"}
+              {isFa ? "ادامه از جایی که بودید" : "Pick up where you left off"}
             </h2>
           </div>
           <Link

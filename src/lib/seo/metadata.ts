@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://byte.food";
 export const SITE_NAME = "BYTE";
 export const DEFAULT_OG_IMAGE = "/opengraph-image";
-export const DEFAULT_OG_ALT = "BYTE — دیجیتال فود کالچر | Digital Food Culture";
+export const DEFAULT_OG_ALT = "BYTE — فرهنگ آشپزی و غذای مدرن | Digital Food Culture";
 export const DEFAULT_SITE_DESCRIPTION =
-  "بایت (BYTE)؛ مرجع دوزبانهٔ دستور پخت‌های دقیق با درصد نانوایی، ماشین‌حساب‌های تخمیر و قهوه، یادداشت‌های علمی آشپزی و قفسهٔ تجهیزات.";
+  "بایت (BYTE)؛ مرجع دوزبانهٔ دستور پخت‌های دقیق با درصد نانوایی، ماشین‌حساب‌های تخمیر و قهوه، مقاله‌های علمی آشپزی و فروشگاه ابزار و تجهیزات.";
 
 const SVG_EXT_RE = /\.svg(?:\?.*)?$/i;
 

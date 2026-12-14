@@ -67,13 +67,13 @@ const getServerLiveVersion = () => 0;
 
 const STATIC_TITLES: Record<string, BilingualTitle> = {
   "/": {
-    fa: "BYTE — دیجیتال فود کالچر | Digital Food Culture",
+    fa: "BYTE — فرهنگ آشپزی و غذای مدرن | Digital Food Culture",
     en: "BYTE — Digital Food Culture",
   },
   "/recipes": { fa: "دستورها | BYTE", en: "RECIPES | BYTE" },
-  "/log": { fa: "لاگ | BYTE", en: "THE LOG | BYTE" },
+  "/log": { fa: "مجله | BYTE", en: "THE LOG | BYTE" },
   "/tools": { fa: "آزمایشگاه بایت — BYTE LAB | BYTE", en: "THE LAB | BYTE" },
-  "/shop": { fa: "قفسه‌ی بایت | BYTE", en: "THE PANTRY | BYTE" },
+  "/shop": { fa: "فروشگاه بایت | BYTE", en: "THE PANTRY | BYTE" },
   "/cart": { fa: "سبد خرید | BYTE", en: "YOUR CART | BYTE" },
   "/search": { fa: "جستجو | BYTE", en: "SEARCH | BYTE" },
   "/favorites": { fa: "علاقه‌مندی‌ها | BYTE", en: "FAVORITES | BYTE" },
@@ -96,9 +96,9 @@ const SECTION_TITLES: ReadonlyArray<readonly [string, BilingualTitle]> = [
   ["/creators", { fa: "سازندگان | BYTE", en: "CREATORS | BYTE" }],
   ["/partners", { fa: "همکاران بایت — BYTE Partners", en: "BYTE Partners" }],
   ["/recipes", { fa: "دستورها | BYTE", en: "RECIPES | BYTE" }],
-  ["/log", { fa: "لاگ | BYTE", en: "THE LOG | BYTE" }],
+  ["/log", { fa: "مجله | BYTE", en: "THE LOG | BYTE" }],
   ["/tags", { fa: "برچسب | BYTE", en: "TAG | BYTE" }],
-  ["/shop", { fa: "قفسه‌ی بایت | BYTE", en: "THE PANTRY | BYTE" }],
+  ["/shop", { fa: "فروشگاه بایت | BYTE", en: "THE PANTRY | BYTE" }],
 ];
 
 /* Unknown paths retain the route's server-rendered metadata. A prefix match

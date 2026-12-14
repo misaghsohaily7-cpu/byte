@@ -242,9 +242,9 @@ export function computeKitchenMilestones(
     },
     {
       id: "multi_world",
-      labelFa: "کاشف دنیاها",
+      labelFa: "آشپز چندبخش",
       labelEn: "World Explorer",
-      hintFa: "از حداقل ۲ دنیای مختلف آشپزی یا نانوایی بپزید",
+      hintFa: "از حداقل ۲ بخش مختلف آشپزی یا نانوایی بپزید",
       hintEn: "Cook from at least 2 BYTE worlds",
       unlocked: uniqueWorldsCooked >= 2,
     },
@@ -266,7 +266,7 @@ export function computeKitchenMilestones(
     },
     {
       id: "weekly_streak",
-      labelFa: "استریک هفتگی",
+      labelFa: "تداوم هفتگی",
       labelEn: "Weekly Streak",
       hintFa: "حداقل ۲ هفته پیاپی آشپزی یا نانوایی ثبت کنید",
       hintEn: "Log completed cooks in 2 consecutive weeks",

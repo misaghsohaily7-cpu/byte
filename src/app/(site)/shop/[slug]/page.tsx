@@ -40,7 +40,7 @@ export async function generateMetadata({
   return buildPageMetadata({
     title: product.meta_title_fa ?? product.name_fa,
     description: product.meta_description_fa ?? product.blurb_fa,
-    fallbackDescription: `${product.name_fa} — مشخصات فنی، وضعیت موجودی و جزئیات محصول در قفسهٔ بایت.`,
+    fallbackDescription: `${product.name_fa} — مشخصات فنی، وضعیت موجودی و جزئیات محصول در فروشگاه بایت.`,
     canonical: `/shop/${product.slug}`,
     image,
     imageAlt: product.name_fa,
@@ -102,7 +102,7 @@ export default async function ShopProductPage({
     "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "خانه", item: "https://byte.food" },
-      { "@type": "ListItem", position: 2, name: "قفسه‌ی بایت", item: "https://byte.food/shop" },
+      { "@type": "ListItem", position: 2, name: "فروشگاه بایت", item: "https://byte.food/shop" },
       { "@type": "ListItem", position: 3, name: product.name_fa, item: `https://byte.food/shop/${product.slug}` },
     ],
   };

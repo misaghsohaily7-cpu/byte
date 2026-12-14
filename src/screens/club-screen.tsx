@@ -155,8 +155,8 @@ function ClubFromBanner({
 
 const COMPARISON_ROWS = [
   {
-    fa: "دستورها و مقالات عمومی در ۶ دنیا",
-    en: "Public recipes & articles across 6 worlds",
+    fa: "دستورها و مقاله‌های عمومی در ۶ بخش",
+    en: "Public recipes & articles across 6 sections",
     free: "check" as const,
     lab: "check" as const,
     studio: "check" as const,
@@ -169,7 +169,7 @@ const COMPARISON_ROWS = [
     studio: "check" as const,
   },
   {
-    fa: "ابزارهای پایه (تبدیل واحد، مقیاس سروینگ، تایمر دم‌آوری)",
+    fa: "ابزارهای پایه (تبدیل واحد، محاسبهٔ پرس، تایمر دم‌آوری)",
     en: "Core utilities (unit converter, servings, brew timer)",
     free: "check" as const,
     lab: "check" as const,
@@ -209,7 +209,7 @@ const FAQ_ITEMS = [
   {
     qFa: "آیا محتوای رایگان بایت حذف یا پولی می‌شود؟",
     qEn: "Will BYTE’s free content ever be removed or locked?",
-    aFa: "خیر. تمامی دستورها و مقاله‌های عمومی در هر ۶ دنیا، تایمرهای پخت، لیست خرید و ابزارهای پایه همیشه رایگان باقی می‌مانند.",
+    aFa: "خیر. تمامی دستورها و مقاله‌های عمومی در هر ۶ بخش، تایمرهای پخت، لیست خرید و ابزارهای پایه همیشه رایگان باقی می‌مانند.",
     aEn: "No. Public recipes and articles across all 6 worlds, cook mode, shopping lists, and core tools always stay free.",
   },
   {
@@ -392,7 +392,7 @@ export function ClubScreen({
                   <Badge variant="outline" size="xs" className="gap-1 bg-surface font-body font-semibold text-leaf-deep">
                     <ChefHat className="size-3" aria-hidden />
                     {isFa
-                      ? `استریک شما: ${toPersianDigits(String(milestones.currentWeekStreak))} هفته (${toPersianDigits(String(milestones.cookedThisWeek))} پخت این هفته)`
+                      ? `تداوم هفتگی شما: ${toPersianDigits(String(milestones.currentWeekStreak))} هفته (${toPersianDigits(String(milestones.cookedThisWeek))} پخت این هفته)`
                       : `Your streak: ${milestones.currentWeekStreak}w (${milestones.cookedThisWeek} this week)`}
                   </Badge>
                 </div>
@@ -457,8 +457,8 @@ export function ClubScreen({
             <p className="mt-2 text-sm leading-6 text-ink-soft">{isFa ? "برای کشف دنیای غذا و استفاده از امکانات پایهٔ بایت." : "Discover food culture and use BYTE’s everyday essentials."}</p>
             <ul className="body-fa mt-5 flex-1 space-y-2 border-t-2 border-line pt-4">
               {(isFa
-                ? ["محتوای عمومی در شش دنیای بایت", "ابزارهای پایه، تبدیل واحد و محاسبهٔ سروینگ", "علاقه‌مندی، نظر، تایمر و حالت پخت", "فرمول‌های فعلی و محتوای ذخیره‌شدهٔ کاربر"]
-                : ["Public content across BYTE’s six worlds", "Core tools, unit conversion and serving math", "Favorites, comments, timers and cook mode", "Existing saved formulas and personal content"]
+                ? ["محتوای عمومی در شش بخش بایت", "ابزارهای پایه، تبدیل واحد و محاسبهٔ پرس", "علاقه‌مندی، دیدگاه، تایمر و حالت پخت", "فرمول‌های فعلی و محتوای ذخیره‌شدهٔ شما"]
+                : ["Public content across BYTE’s six sections", "Core tools, unit conversion and serving math", "Favorites, comments, timers and cook mode", "Existing saved formulas and personal content"]
               ).map((feature) => <li key={feature} className="flex items-start gap-2"><span aria-hidden className="mt-[0.85em] h-1.5 w-1.5 shrink-0 bg-leaf" /><span>{feature}</span></li>)}
             </ul>
             <Button asChild variant="success" className="mt-6 w-full text-ink">
@@ -518,7 +518,7 @@ export function ClubScreen({
 
                 <div className="space-y-1.5">
                   <span className="block font-body text-xs font-bold">
-                    {isFa ? "خرید ماهانه تجهیزات و مواد از قفسه:" : "Monthly pantry & gear spend:"}
+                    {isFa ? "خرید ماهانه تجهیزات و مواد از فروشگاه:" : "Monthly pantry & gear spend:"}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {[0, 1_500_000, 3_000_000].map((amount, idx) => (
@@ -579,7 +579,7 @@ export function ClubScreen({
 
                 <div className="mt-4 grid grid-cols-3 gap-2 rounded-base border border-cream/20 bg-cream/5 p-3 font-mono text-xs">
                   <div>
-                    <span className="block text-[9px] text-cream/60">{isFa ? "وزن کل بچ" : "BATCH WEIGHT"}</span>
+                    <span className="block text-[9px] text-cream/60">{isFa ? "وزن کل خمیر" : "BATCH WEIGHT"}</span>
                     <strong className="text-mustard">۱۲٫۴ kg</strong>
                   </div>
                   <div>

@@ -85,7 +85,7 @@ describe("D1 — RecipeCard public cleanup", () => {
   });
 
   it("full coverage → kcal chip present", () => {
-    expect(render("/img/barbari.svg", 4)).toContain("۶۲٫۵ تا ۱۰۰ کیلوکالری / سروینگ");
+    expect(render("/img/barbari.svg", 4)).toContain("۶۲٫۵ تا ۱۰۰ کیلوکالری / پرس");
   });
 
   it("recipe tag chips align with Persian UI and link to the registry page", () => {

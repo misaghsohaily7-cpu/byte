@@ -57,7 +57,7 @@ export async function generateMetadata({
     title,
     description,
     fallbackDescription:
-      "مرور و جست‌وجوی دستور پخت‌های دقیق بایت بر اساس دنیاهای غذا، درصد نانوایی، زمان آماده‌سازی، سطح سختی و جدول ارزش غذایی.",
+      "مرور و جست‌وجوی دستور پخت‌های دقیق بایت بر اساس بخش‌های غذا، درصد نانوایی، زمان آماده‌سازی، سطح سختی و جدول ارزش غذایی.",
     canonical: listingSeo.canonical,
     noIndex: listingSeo.noIndex,
   });
@@ -108,7 +108,7 @@ export default async function RecipesPage({
     type: "CollectionPage",
     name: "دستورها | BYTE",
     description:
-      "بایگانی کامل دستور پخت‌های بایت با درصد نانوایی، فرمول استاندارد و ابزار مقیاس‌پذیری.",
+      "مجموعه کامل دستور پخت‌های بایت با درصد نانوایی، فرمول استاندارد و ابزار مقیاس‌پذیری.",
     url: "/recipes",
     baseUrl: SITE_URL,
     mainEntity: listLd,

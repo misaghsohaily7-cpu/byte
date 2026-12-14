@@ -54,7 +54,7 @@ export function GoogleAccountLinkCard() {
       </div>
       <p className="text-sm leading-6 text-ink-soft">
         {isFa
-          ? "برای اتصال امن، اول رمز BYTE را دوباره وارد کن؛ سپس با همان ایمیلِ تأییدشده در گوگل ادامه بده."
+          ? "برای اتصال امن، ابتدا رمز BYTE را دوباره وارد کنید؛ سپس با همان ایمیل تأییدشده در گوگل ادامه دهید."
           : "Re-enter your BYTE password, then continue with a Google account that has the same verified email."}
       </p>
       <Input

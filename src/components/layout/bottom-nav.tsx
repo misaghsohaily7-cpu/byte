@@ -137,7 +137,7 @@ export function BottomNav() {
   const labelTop = ui[`to_top_short_${langKey}`] ?? (isFa ? "بالا" : "TOP");
   const labelMe = ui[`me_${langKey}`] ?? t(ui, "me") ?? (isFa ? "حساب من" : "ME");
   const labelClub = clubUi[`title_${langKey}`] ?? t(ui, "club") ?? (isFa ? "کلاب" : "CLUB");
-  const labelLog = ui[`log_${langKey}`] ?? ui[`articles_${langKey}`] ?? (isFa ? "لاگ" : "LOG");
+  const labelLog = ui[`log_${langKey}`] ?? ui[`articles_${langKey}`] ?? (isFa ? "مجله" : "LOG");
   const labelFavs = favUi[`label_${langKey}`] ?? favUi.label ?? (isFa ? "علاقه‌مندی‌ها" : "FAVORITES");
   const labelAbout = ui[`about_us_${langKey}`] ?? t(ui, "about_us") ?? (isFa ? "دربارهٔ ما" : "ABOUT");
   const labelContact = ui[`contact_us_${langKey}`] ?? t(ui, "contact_us") ?? (isFa ? "تماس با ما" : "CONTACT");
@@ -247,7 +247,7 @@ export function BottomNav() {
           {/* 6 BYTE Worlds strip */}
           <div className="mt-3 border-t border-line pt-2.5">
             <p className="mb-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink-soft">
-              {footerUi[`worlds_${langKey}`] ?? (isFa ? "دنیاهای بایت" : "WORLDS")}
+              {footerUi[`worlds_${langKey}`] ?? (isFa ? "بخش‌های بایت" : "WORLDS")}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_WORLDS.map((w) => (

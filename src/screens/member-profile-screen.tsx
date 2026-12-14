@@ -162,7 +162,7 @@ export function MemberProfileScreen({
           </div>
           <div>
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">{isFa ? "مقاله‌های منتشرشده" : "Published articles"} <span dir="ltr">({articles.length})</span></h2>
-            {articles.length === 0 ? <Surface variant="dashed" className="mt-4 px-4 py-5"><p className="text-sm leading-6 text-ink-soft">{isFa ? "هنوز مقالهٔ عمومی برای نمایش در این پروفایل منتشر نشده است." : "No public articles are available on this profile yet."}</p><Link href="/log" className="mt-3 inline-flex min-h-10 items-center font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep underline underline-offset-4">{isFa ? "رفتن به یادداشت‌ها" : "Browse articles"}</Link></Surface> : (
+            {articles.length === 0 ? <Surface variant="dashed" className="mt-4 px-4 py-5"><p className="text-sm leading-6 text-ink-soft">{isFa ? "هنوز مقالهٔ عمومی برای نمایش در این پروفایل منتشر نشده است." : "No public articles are available on this profile yet."}</p><Link href="/log" className="mt-3 inline-flex min-h-10 items-center font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep underline underline-offset-4">{isFa ? "رفتن به مجله" : "Browse journal"}</Link></Surface> : (
               <ul className="mt-4 space-y-2">{articles.map((article) => (
                 <li key={article.slug}><Link href={`/log/${article.slug}`} className="block min-h-12 surface-raised-sm px-3 py-3 text-sm font-semibold hover:bg-surface-dim">
                   {isFa ? article.titleFa : article.titleEn}

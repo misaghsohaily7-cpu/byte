@@ -539,7 +539,7 @@ export function IngredientsScreen({
 
               <div
                 role="group"
-                aria-label={isFa ? "فیلتر بر اساس دنیا" : "Filter by world"}
+                aria-label={isFa ? "فیلتر بر اساس بخش" : "Filter by section"}
                 className="no-scrollbar flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
               >
                 <Button

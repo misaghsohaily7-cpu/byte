@@ -85,7 +85,7 @@ export function RecipeNutritionCard({ nutrition, lang = "en", verticalColor = "m
           {perServing && (
             <p className="text-xs leading-5 text-ink-soft">
               {isFa
-                ? <>هر سروینگ: <strong className="font-bold text-ink">{number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری</strong><span aria-hidden> · </span>{number(perServing.proteinG)} گرم پروتئین</>
+                ? <>هر پرس: <strong className="font-bold text-ink">{number(coverage.covered > 0 ? perServing.kcal : null)} کیلوکالری</strong><span aria-hidden> · </span>{number(perServing.proteinG)} گرم پروتئین</>
                 : <>Per serving: <strong className="font-bold text-ink">{fmtKnown(coverage.covered > 0 ? perServing.kcal : null)} kcal</strong><span aria-hidden> · </span>{fmtKnown(perServing.proteinG)}g protein</>}
             </p>
           )}
@@ -165,29 +165,29 @@ export function FamilyNutritionCard({ summary, lang = "en", verticalColor = "mus
     <section
       {...dataVertical(verticalColor)}
       dir={isFa ? "rtl" : "ltr"}
-      aria-label={isFa ? "کالری روایت‌ها" : "Variation calories"}
+      aria-label={isFa ? "کالری نسخه‌ها" : "Variation calories"}
       className="mt-3 min-w-0 rounded-base border border-line bg-surface/90 px-3.5 py-2.5 text-start"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="inline-flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--vertical-primary)]" />
-          {isFa ? "کالری روایت‌ها" : "Variation calories"}
+          {isFa ? "کالری نسخه‌ها" : "Variation calories"}
         </h2>
         {label === null ? (
           <p className="text-xs leading-5 text-ink-soft">
-            {isFa ? "اطلاعات کالری هر سروینگِ روایت‌ها هنوز کامل نیست." : "Per-serving calorie information is not yet complete for these variations."}
+            {isFa ? "اطلاعات کالری هر پرسِ نسخه‌ها هنوز کامل نیست." : "Per-serving calorie information is not yet complete for these variations."}
           </p>
         ) : (
           <p className="flex flex-wrap items-baseline gap-x-1.5 text-xs text-ink-soft">
             <strong className="text-sm font-black text-ink">{label}</strong>
-            <span>{isFa ? "کیلوکالری در هر سروینگ" : "kcal per serving"}</span>
+            <span>{isFa ? "کیلوکالری در هر پرس" : "kcal per serving"}</span>
           </p>
         )}
       </div>
       {summary.partial && label !== null && (
         <p className="mt-1.5 border-t border-line/60 pt-1.5 text-[11px] leading-5 text-ink-soft">
           {isFa
-            ? `بر اساس روایت‌های در دسترس با اطلاعات کامل کالری و سروینگ: ${number(summary.coverage.covered)} از ${number(summary.coverage.total)} روایت.`
+            ? `بر اساس نسخه‌های در دسترس با اطلاعات کامل کالری و تعداد پرس: ${number(summary.coverage.covered)} از ${number(summary.coverage.total)} نسخه.`
             : `Based on accessible variations with complete calorie and serving data: ${number(summary.coverage.covered)} of ${number(summary.coverage.total)} variations.`}
         </p>
       )}
@@ -200,7 +200,7 @@ export function KcalBadge({ summary, verticalColor = "leaf", lang = "en" }: { su
   const range = familyCalorieLabel(summary, lang);
   if (range === null) return null;
   const isFa = lang === "fa";
-  const label = `${range} ${isFa ? "کیلوکالری / سروینگ" : "kcal / serving"}${summary.partial ? "*" : ""}`;
+  const label = `${range} ${isFa ? "کیلوکالری / پرس" : "kcal / serving"}${summary.partial ? "*" : ""}`;
   return (
     <Badge
       variant="vertical"
@@ -209,7 +209,7 @@ export function KcalBadge({ summary, verticalColor = "leaf", lang = "en" }: { su
       className="gap-1"
       title={
         isFa
-          ? `بر اساس ${summary.coverage.covered.toLocaleString("fa-IR")} از ${summary.coverage.total.toLocaleString("fa-IR")} روایت دارای اطلاعات کامل کالری و سروینگ`
+          ? `بر اساس ${summary.coverage.covered.toLocaleString("fa-IR")} از ${summary.coverage.total.toLocaleString("fa-IR")} نسخه دارای اطلاعات کامل کالری و تعداد پرس`
           : `Based on ${summary.coverage.covered}/${summary.coverage.total} variations with complete calorie and serving data`
       }
     >
@@ -221,7 +221,7 @@ export function KcalBadge({ summary, verticalColor = "leaf", lang = "en" }: { su
 export function VariationCalorieBadge({ summary, lang, verticalColor = "mustard" }: { summary: RecipeCalorieSummary; lang: "fa" | "en"; verticalColor?: ColorToken }) {
   const isFa = lang === "fa";
   const label = summary.partial || summary.perServingKcal === null
-    ? (isFa ? "اطلاعات کالری هر سروینگ کامل نیست" : "Per-serving calorie data incomplete")
-    : `${summary.perServingKcal.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} ${isFa ? "کیلوکالری در هر سروینگ" : "kcal per serving"}`;
+    ? (isFa ? "اطلاعات کالری هر پرس کامل نیست" : "Per-serving calorie data incomplete")
+    : `${summary.perServingKcal.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} ${isFa ? "کیلوکالری در هر پرس" : "kcal per serving"}`;
   return <Badge variant="vertical" dir={isFa ? "rtl" : "ltr"} {...dataVertical(verticalColor)} className="mt-3 whitespace-normal leading-6">{label}</Badge>;
 }

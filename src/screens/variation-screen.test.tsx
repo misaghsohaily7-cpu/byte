@@ -101,28 +101,28 @@ vi.mock("@/data/client", () => ({
   UI: {
     variation: {
       kicker: "RECIPE",
-      family_label_fa: "از خانوادهٔ",
-      watch_video_fa: "تماشای ویدئو",
+      family_label_fa: "مربوط به دستور",
+      watch_video_fa: "تماشای ویدیو",
       print_fa: "چاپ",
-      print_aria_fa: "چاپ دستور",
+      print_aria_fa: "چاپ این دستور",
       share_fa: "اشتراک‌گذاری",
-      ferment_title_en: "FERMENT.SYS",
-      guided_steps_fa: "مراحل هدایت‌شده",
-      formula_title_fa: "فرمول و مواد لازم",
-      formula_sub_fa: "محاسبهٔ دقیق بر پایهٔ درصد نان‌وا",
-      scale_note_fa: "مقیاس با آدرس همگام است",
-      flour_note_fa: "آرد پایه ۱۰۰٪",
-      copy_formula_fa: "کپی فرمول",
-      copy_formula_aria_fa: "کپی فرمول",
-      calc_btn_fa: "مقیاس‌گر نان",
-      calc_aria_fa: "باز کردن مقیاس‌گر نان",
-      back_family_fa: "بازگشت به خانوادهٔ دستور",
+      ferment_title_en: "FERMENTATION",
+      guided_steps_fa: "مراحل راهنما",
+      formula_title_fa: "مواد لازم و مقادیر",
+      formula_sub_fa: "مواد لازم را آماده کنید و در صورت نیاز مقیاس دستور را تغییر دهید.",
+      scale_note_fa: "مقادیر به‌صورت خودکار به‌روزرسانی می‌شوند و نسبت‌ها ثابت می‌ماند.",
+      flour_note_fa: "ردیف‌های آرد = پایهٔ ۱۰۰٪",
+      copy_formula_fa: "کپی مواد لازم",
+      copy_formula_aria_fa: "کپی فهرست مواد لازم به‌صورت متن",
+      calc_btn_fa: "محاسبهٔ اندازهٔ مواد",
+      calc_aria_fa: "باز کردن این دستور در محاسبه‌گر خمیر",
+      back_family_fa: "همهٔ نسخه‌های این دستور",
       method_title_fa: "مراحل پخت",
-      method_sub_fa: "هر مرحله را پس از انجام تیک بزنید.",
+      method_sub_fa: "مراحل را قدم‌به‌گام دنبال کنید و هر مرحله را پس از انجام تیک بزنید.",
       step_label_fa: "مرحله",
-      check_aria_fa: "تیک مرحله",
-      prev_fa: "روایت قبلی",
-      next_fa: "روایت بعدی",
+      check_aria_fa: "علامت‌زدن این مرحله",
+      prev_fa: "نسخهٔ قبلی",
+      next_fa: "نسخهٔ بعدی",
     },
     family: {
       ferment_cold_fa: "تخمیر سرد",
@@ -151,7 +151,7 @@ describe("VariationScreen hero gallery & sticky ingredients SSR contract", () =>
     ).replace(/<!-- -->/g, "");
 
     expect(html).toContain('aria-label="پرش سریع در دستور"');
-    expect(html).toContain('aria-label="گالری وریشن‌ها به ترتیب رشد"');
+    expect(html).toContain('aria-label="گالری تصاویر نسخه‌های دستور"');
     expect(html).toContain("/img/barbari-classic.webp");
     expect(html).toContain("/img/barbari-sesame.webp");
     expect(html).toContain("جدیدترین");

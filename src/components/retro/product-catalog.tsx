@@ -99,7 +99,7 @@ export function ProductCatalog() {
     if ((minRaw && min === null) || (maxRaw && max === null) || (min !== null && max !== null && min > max)) {
       setPriceError(
         isFa
-          ? "قیمت‌ها را به تومان و با عدد معتبر وارد کن؛ حداقل نباید بیشتر از حداکثر باشد."
+          ? "قیمت‌ها را به تومان و با عدد معتبر وارد کنید؛ حداقل نباید بیشتر از حداکثر باشد."
           : "Enter valid prices in toman; the minimum cannot exceed the maximum.",
       );
       return;
@@ -117,7 +117,7 @@ export function ProductCatalog() {
         {/* Row 1 — active-world pills */}
         <div
           role="radiogroup"
-          aria-label={isFa ? "فیلتر بر اساس دنیا" : "Filter by world"}
+          aria-label={isFa ? "فیلتر بر اساس بخش" : "Filter by world"}
           className="no-scrollbar flex w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 pe-4 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0"
         >
           <button

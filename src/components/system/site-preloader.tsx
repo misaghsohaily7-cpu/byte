@@ -78,7 +78,7 @@ export function SitePreloader() {
         </div>
 
         <p className="mt-2 font-body text-xs font-semibold text-ink-soft">
-          {isFa ? "در حال گرم کردن تنور بایت…" : "Warming up the BYTE kitchen…"}
+          {isFa ? "در حال آماده‌سازی آشپزخانهٔ بایت…" : "Warming up the BYTE kitchen…"}
         </p>
 
         <div

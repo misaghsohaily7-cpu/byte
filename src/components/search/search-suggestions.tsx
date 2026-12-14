@@ -23,7 +23,7 @@ export function searchHitHref(hit: SearchHit): string {
 function resultType(hit: SearchHit, isFa: boolean) {
   if (hit.type === "recipe") return { label: isFa ? "دستور" : "RECIPE", color: "bg-mustard text-ink-on-accent" };
   if (hit.type === "tool") return { label: isFa ? "ابزار" : "TOOL", color: "bg-brand text-surface" };
-  if (hit.type === "playlist") return { label: isFa ? "پلی‌لیست" : "PLAYLIST", color: "bg-ink text-cream" };
+  if (hit.type === "playlist") return { label: isFa ? "مجموعه" : "PLAYLIST", color: "bg-ink text-cream" };
   if (hit.type === "article") {
     const category = resolvePrimaryArticleType(hit.tags ?? []);
     if (category) {
@@ -40,7 +40,7 @@ function resultType(hit: SearchHit, isFa: boolean) {
     return { label: isFa ? "مقاله" : "ARTICLE", color: "bg-leaf-deep text-surface" };
   }
   if (hit.type === "product") return { label: isFa ? "فروشگاه" : "SHOP", color: "bg-surface-dim text-ink" };
-  return { label: isFa ? "روایت" : "VARIATION", color: "bg-brand-deep text-surface" };
+  return { label: isFa ? "نسخه" : "VARIATION", color: "bg-brand-deep text-surface" };
 }
 
 function FallbackIcon({ type }: { type: SearchHit["type"] }) {

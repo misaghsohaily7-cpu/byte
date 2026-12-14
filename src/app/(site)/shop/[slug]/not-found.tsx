@@ -9,7 +9,7 @@ export default function ShopProductNotFound() {
       messageFa="این محصول پیدا نشد"
       messageEn="This product could not be found."
       backHref="/shop"
-      backLabelFa="بازگشت به قفسه"
+      backLabelFa="بازگشت به فروشگاه"
       backLabelEn="Back to products"
     />
   );
