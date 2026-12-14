@@ -93,6 +93,7 @@ export function IngredientsScreen({
 
   const [ingredientQuery, setIngredientQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("");
+  const [mobileChecklistOpen, setMobileChecklistOpen] = useState(false);
 
   const selectedIngredientIds = useMemo(
     () => [...new Set(new URLSearchParams(searchParamsKey).getAll("ingredient").filter(Boolean))],
@@ -232,7 +233,7 @@ export function IngredientsScreen({
         </div>
       </PageHero>
 
-      <section className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 md:py-8 2xl:max-w-[1280px]">
+      <section className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 md:py-8 2xl:max-w-[1280px]">
         {/* Popular one-click staples */}
         {popularIngredients.length > 0 && (
           <div className="rounded-base border-2 border-border bg-surface p-3.5 shadow-hard-xs sm:p-4">
@@ -245,7 +246,7 @@ export function IngredientsScreen({
                 {isFa ? "برای ترکیب سریع، چند مورد را تیک بزنید" : "Check multiple items to intersect recipes"}
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0">
               {popularIngredients.map(({ ingredient }) => {
                 const active = selectedIngredientIds.includes(ingredient.id);
                 const label = isFa ? ingredient.name_fa : ingredient.name_en;
@@ -256,7 +257,7 @@ export function IngredientsScreen({
                     aria-pressed={active}
                     onClick={() => toggleMultiParam("ingredient", ingredient.id)}
                     className={cn(
-                      "inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-base border-2 px-2.5 py-1 font-body text-xs font-bold transition-colors",
+                      "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-2.5 py-1 font-body text-xs font-bold transition-colors",
                       active
                         ? "border-border bg-brand-deep text-surface"
                         : "border-border/50 bg-cream text-ink hover:border-border hover:bg-surface-dim",
@@ -331,24 +332,44 @@ export function IngredientsScreen({
         )}
 
         {/* Main 2-column ingredient workbench */}
-        <div className="grid items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 min-w-0 items-start gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           {/* Left sticky searchable ingredient checklist */}
           <Surface
             variant="raised"
             asChild
-            className="border-2 border-border bg-surface p-4 shadow-hard-sm lg:sticky lg:top-[calc(var(--site-header-h)+1rem)]"
+            className="w-full min-w-0 border-2 border-border bg-surface p-3.5 shadow-hard-sm sm:p-4 lg:sticky lg:top-[calc(var(--site-header-h)+1rem)]"
           >
-            <aside aria-label={isFa ? "فهرست و انتخاب مواد اولیه" : "Ingredient checklist"}>
+            <aside aria-label={isFa ? "فهرست و انتخاب مواد اولیه" : "Ingredient checklist"} className="min-w-0 w-full">
               <div className="flex items-center justify-between gap-2 border-b border-line pb-2.5">
                 <h2 className="font-display text-base font-bold text-ink">
                   {isFa ? "انتخاب مواد اولیه" : "Tick ingredients"}
                 </h2>
-                <span className="font-body text-xs font-semibold text-ink-soft">
-                  {isFa
-                    ? `${fmt(facetedIngredients.length)} مورد`
-                    : `${fmt(facetedIngredients.length)} items`}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="font-body text-xs font-semibold text-ink-soft">
+                    {isFa
+                      ? `${fmt(facetedIngredients.length)} مورد`
+                      : `${fmt(facetedIngredients.length)} items`}
+                  </span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={mobileChecklistOpen ? "ink" : "outline"}
+                    aria-expanded={mobileChecklistOpen}
+                    aria-controls="ingredient-checklist-panel"
+                    onClick={() => setMobileChecklistOpen((open) => !open)}
+                    className="h-9 min-h-9 px-2.5 font-body text-xs font-bold lg:hidden"
+                  >
+                    {mobileChecklistOpen
+                      ? isFa ? "بستن" : "Hide"
+                      : isFa ? "باز کردن" : "Browse"}
+                  </Button>
+                </div>
               </div>
+
+              <div
+                id="ingredient-checklist-panel"
+                className={cn(mobileChecklistOpen ? "block" : "hidden lg:block")}
+              >
 
               <div className="relative mt-3">
                 <Search
@@ -415,7 +436,7 @@ export function IngredientsScreen({
               <div
                 role="group"
                 aria-label={isFa ? "مواد اولیه قابل انتخاب" : "Selectable ingredients"}
-                className="mt-3 max-h-[420px] space-y-1.5 overflow-y-auto pe-1"
+                className="mt-3 max-h-[260px] space-y-1.5 overflow-y-auto pe-1 lg:max-h-[420px]"
               >
                 {facetedIngredients.length === 0 ? (
                   <p className="py-6 text-center font-body text-xs text-ink-soft">
@@ -463,6 +484,7 @@ export function IngredientsScreen({
                     );
                   })
                 )}
+              </div>
               </div>
             </aside>
           </Surface>
@@ -518,15 +540,15 @@ export function IngredientsScreen({
               <div
                 role="group"
                 aria-label={isFa ? "فیلتر بر اساس دنیا" : "Filter by world"}
-                className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5"
+                className="no-scrollbar flex w-full max-w-full items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
               >
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant={verticalParam === "" ? "ink" : "outline"}
                   aria-pressed={verticalParam === ""}
                   onClick={() => setSingleParam("vertical", "")}
-                  className="shrink-0 font-body text-xs font-bold"
+                  className="h-9 min-h-9 shrink-0 font-body text-xs font-bold"
                 >
                   {t(ui, "all_worlds")}
                 </Button>
@@ -536,11 +558,11 @@ export function IngredientsScreen({
                     <Button
                       key={v.id}
                       type="button"
-                      size="xs"
+                      size="sm"
                       variant={active ? "ink" : "outline"}
                       aria-pressed={active}
                       onClick={() => setSingleParam("vertical", active ? "" : v.id)}
-                      className="shrink-0 font-body text-xs font-bold"
+                      className="h-9 min-h-9 shrink-0 font-body text-xs font-bold"
                     >
                       {isFa ? v.name_fa : v.name_en}
                     </Button>

@@ -42,7 +42,7 @@ export function PageHero({
       <section className={cn("border-b border-line/70", HERO_TONES[tone], className)}>
         <div
           className={cn(
-            "mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 md:py-14",
+            "mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 md:py-14",
             aside && "grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_auto]",
           )}
         >
@@ -61,7 +61,7 @@ export function PageHero({
               </p>
             )}
             {actions && (
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7">
                 {actions}
               </div>
             )}

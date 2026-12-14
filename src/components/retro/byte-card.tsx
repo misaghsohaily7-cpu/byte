@@ -189,7 +189,7 @@ export function ByteCard({
 
       {showFooter && (
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-1.5 text-[11px]">
-          <div className="min-w-0 truncate text-ink-soft">{footerLeft}</div>
+          <div className="min-w-0 flex-1 text-ink-soft">{footerLeft}</div>
           {footerCta && (
             <span
               className={cn(

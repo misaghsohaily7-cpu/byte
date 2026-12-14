@@ -254,7 +254,7 @@ export function VideosScreen({
         </div>
       </PageHero>
 
-      <section className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-10">
+      <section className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-10">
         {/* Search + Platform filter bar */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-xs">
@@ -275,15 +275,15 @@ export function VideosScreen({
           <div
             role="group"
             aria-label={isFa ? "فیلتر پلتفرم ویدیو" : "Filter by platform"}
-            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
           >
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant={activePlatform === "" ? "mustard" : "outline"}
               aria-pressed={activePlatform === ""}
               onClick={() => updateParam("platform", "")}
-              className="shrink-0 font-body text-xs font-bold"
+              className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
             >
               {t(ui, "all_platforms")}
             </Button>
@@ -294,11 +294,11 @@ export function VideosScreen({
                 <Button
                   key={plat}
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant={active ? "mustard" : "outline"}
                   aria-pressed={active}
                   onClick={() => updateParam("platform", plat)}
-                  className="shrink-0 font-body text-xs font-bold"
+                  className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
                 >
                   {label}
                 </Button>
@@ -311,15 +311,15 @@ export function VideosScreen({
         <div
           role="group"
           aria-label={isFa ? "فیلتر بر اساس دنیا" : "Filter by world"}
-          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1"
+          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
         >
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant={activeVertical === "" ? "ink" : "outline"}
             aria-pressed={activeVertical === ""}
             onClick={() => updateParam("vertical", "")}
-            className="shrink-0 font-body text-xs font-bold"
+            className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
           >
             {t(ui, "all_worlds")}
           </Button>
@@ -329,11 +329,11 @@ export function VideosScreen({
               <Button
                 key={v.id}
                 type="button"
-                size="xs"
+                size="sm"
                 variant={active ? "ink" : "outline"}
                 aria-pressed={active}
                 onClick={() => updateParam("vertical", v.id)}
-                className="shrink-0 font-body text-xs font-bold"
+                className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
               >
                 {isFa ? v.name_fa : v.name_en}
               </Button>
@@ -346,26 +346,26 @@ export function VideosScreen({
           <div
             role="group"
             aria-label={isFa ? "فیلتر ویدیوها بر اساس برچسب" : "Filter videos by tag"}
-            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
           >
             <Button
               type="button"
-              size="xs"
+              size="sm"
               variant={!activeTag ? "mustard" : "outline"}
               aria-pressed={!activeTag}
               onClick={() => updateParam("tag", "")}
-              className="shrink-0 font-body text-xs font-bold"
+              className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
             >
               {t(ui, "all_tags")}
             </Button>
             {activeTag && !videoTagPills.some((p) => p.slug === activeTag) && (
               <Button
                 type="button"
-                size="xs"
+                size="sm"
                 variant="mustard"
                 aria-pressed
                 onClick={() => updateParam("tag", "")}
-                className="shrink-0 gap-1 font-body text-xs font-bold"
+                className="h-9 min-h-9 shrink-0 gap-1 px-3 font-body text-xs font-bold"
               >
                 #{getTagBySlug(activeTag)?.[isFa ? "name_fa" : "name_en"] ?? activeTag}
                 <X className="size-3" aria-hidden />
@@ -378,11 +378,11 @@ export function VideosScreen({
                 <Button
                   key={slug}
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant={active ? "mustard" : "outline"}
                   aria-pressed={active}
                   onClick={() => updateParam("tag", slug)}
-                  className="shrink-0 font-body text-xs font-bold"
+                  className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
                 >
                   #{label}
                 </Button>

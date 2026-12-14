@@ -82,12 +82,12 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
       />
 
       {/* ---------------- grouped tools from the registry ---------------- */}
-      <PageSection tone="dim" border="none" ariaLabel={t(ui, "title")} containerClassName="py-8 md:py-10">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+      <PageSection tone="dim" border="none" ariaLabel={t(ui, "title")} containerClassName="py-5 sm:py-8 md:py-10">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
           <nav
             aria-label={isFa ? "دسته‌بندی ابزارها" : "Tool categories"}
             dir={isFa ? "rtl" : "ltr"}
-            className="inline-flex max-w-full items-center gap-1.5 overflow-x-auto rounded-base border-2 border-border bg-secondary-background p-1.5 shadow-shadow"
+            className="no-scrollbar flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-base border-2 border-border bg-secondary-background p-1.5 pe-4 shadow-shadow sm:inline-flex sm:w-auto sm:pe-1.5"
           >
             {CALCULATOR_CATEGORIES.map((category) => (
               <Button
@@ -95,7 +95,7 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                 asChild
                 variant="outline"
                 size="sm"
-                className="min-h-10 shrink-0 font-body text-xs font-semibold normal-case tracking-normal hover:bg-mustard hover:text-ink-on-accent sm:min-h-9"
+                className="h-9 min-h-9 shrink-0 font-body text-xs font-semibold normal-case tracking-normal hover:bg-mustard hover:text-ink-on-accent"
               >
                 <a href={`#tools-${category.key}`}>{isFa ? category.labelFa : category.labelEn}</a>
               </Button>
@@ -106,7 +106,7 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
             <div
               role="group"
               aria-label={isFa ? "فیلتر سطح دسترسی ابزارها" : "Filter tools by access tier"}
-              className="inline-flex flex-wrap items-center gap-1.5 rounded-base border-2 border-border bg-surface p-1.5 shadow-hard-xs"
+              className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-base border-2 border-border bg-surface p-1.5 shadow-hard-xs"
             >
               {(
                 [
@@ -121,11 +121,11 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                   <Button
                     key={pill.id}
                     type="button"
-                    size="xs"
+                    size="sm"
                     variant={active ? "ink" : "outline"}
                     aria-pressed={active}
                     onClick={() => setTierFilter(pill.id)}
-                    className="gap-1.5 font-body text-xs font-bold"
+                    className="h-9 min-h-9 gap-1.5 px-3 font-body text-xs font-bold"
                   >
                     <span>{isFa ? pill.fa : pill.en}</span>
                     <span dir="ltr" className="font-mono text-[10px] opacity-80">
@@ -152,8 +152,8 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
             if (!studioPolicy?.showInHub || tierFilter === "free") return null;
             const studioActive = studioPolicy.status === "active" && studioPolicy.usageEnabled;
             const studioCard = (
-              <div className="flex flex-wrap items-center justify-between gap-4 p-5">
-                <span>
+              <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+                <span className="min-w-0 flex-1">
                   <span className="block font-mono text-[10px] font-bold uppercase tracking-[0.24em] text-brand-deep">
                     BYTE STUDIO · WORKSHOP
                   </span>

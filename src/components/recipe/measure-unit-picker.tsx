@@ -27,11 +27,34 @@ export function MeasureUnitPicker({
           value={value}
           onValueChange={onChange}
           className="w-full sm:w-auto"
-          triggerClassName="font-body text-xs sm:text-sm font-semibold normal-case tracking-normal px-2 py-1.5 sm:px-3"
+          triggerClassName="whitespace-nowrap px-1.5 py-1.5 font-body text-[11px] font-semibold normal-case tracking-normal sm:px-3 sm:text-sm"
           options={[
             { value: "mass", label: isFa ? "وزن · گرم" : "Weight · g" },
-            { value: "volume", label: isFa ? "حجم · میلی‌لیتر" : "Volume · ml" },
-            { value: "cup", label: isFa ? "کاپ · ۲۴۰ میلی‌لیتر" : "BYTE cup · 240 ml" },
+            {
+              value: "volume",
+              label: isFa ? (
+                <>
+                  <span className="sm:hidden">حجم · ml</span>
+                  <span className="hidden sm:inline">حجم · میلی‌لیتر</span>
+                </>
+              ) : (
+                "Volume · ml"
+              ),
+            },
+            {
+              value: "cup",
+              label: isFa ? (
+                <>
+                  <span className="sm:hidden">کاپ · ۲۴۰ml</span>
+                  <span className="hidden sm:inline">کاپ · ۲۴۰ میلی‌لیتر</span>
+                </>
+              ) : (
+                <>
+                  <span className="sm:hidden">Cup · 240ml</span>
+                  <span className="hidden sm:inline">BYTE cup · 240 ml</span>
+                </>
+              ),
+            },
           ]}
         />
       </div>

@@ -321,7 +321,7 @@ export function RecipeSocialBar({
                       : `Rate ${star} out of 5`
                   }
                   aria-pressed={userStars === star}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-base transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-base transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
                 >
                   <Star
                     className={cn(

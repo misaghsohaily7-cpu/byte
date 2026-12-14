@@ -112,13 +112,13 @@ export function ProductCatalog() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6 2xl:max-w-[1280px]">
-      <Surface variant="raised-sm" className="space-y-3 bg-surface p-3.5 sm:p-4">
+    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 2xl:max-w-[1280px]">
+      <Surface variant="raised-sm" className="space-y-3 bg-surface p-3 sm:p-4">
         {/* Row 1 — active-world pills */}
         <div
           role="radiogroup"
           aria-label={isFa ? "فیلتر بر اساس دنیا" : "Filter by world"}
-          className="flex flex-wrap items-center gap-2"
+          className="no-scrollbar flex w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 pe-4 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0"
         >
           <button
             type="button"
@@ -126,7 +126,7 @@ export function ProductCatalog() {
             aria-checked={!vertical}
             onClick={() => updateParams({ vertical: "" })}
             className={cn(
-              "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+              "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
               !vertical
                 ? "border-border bg-mustard text-ink-on-accent shadow-none"
                 : "border-border/60 bg-cream text-ink hover:border-border hover:bg-secondary-background",
@@ -146,7 +146,7 @@ export function ProductCatalog() {
                 aria-checked={active}
                 onClick={() => updateParams({ vertical: active ? "" : item.id })}
                 className={cn(
-                  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                  "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                   active
                     ? "border-border bg-mustard text-ink-on-accent shadow-none"
                     : "border-border/60 bg-cream text-ink hover:border-border hover:bg-secondary-background",
@@ -160,7 +160,7 @@ export function ProductCatalog() {
         </div>
 
         {/* Row 2 — search, sort, in-stock, price range */}
-        <div className="flex flex-wrap items-center gap-2.5 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 sm:gap-2.5">
           <form
             key={query}
             role="search"
@@ -168,7 +168,7 @@ export function ProductCatalog() {
               event.preventDefault();
               updateParams({ q: String(new FormData(event.currentTarget).get("q") ?? "").trim() });
             }}
-            className="flex min-w-[14rem] flex-1 gap-2"
+            className="flex w-full min-w-0 gap-2 sm:min-w-[14rem] sm:flex-1"
           >
             <label htmlFor="product-query" className="sr-only">
               {isFa ? "جست‌وجوی محصولات" : "Search products"}
@@ -187,7 +187,7 @@ export function ProductCatalog() {
             </Button>
           </form>
 
-          <div className="w-full sm:w-48">
+          <div className="min-w-[9rem] flex-1 sm:w-48 sm:flex-none">
             <Select
               dir={isFa ? "rtl" : "ltr"}
               value={sort}
@@ -211,7 +211,7 @@ export function ProductCatalog() {
             variant={availability === "available" ? "mustard" : "outline"}
             aria-pressed={availability === "available"}
             onClick={() => updateParams({ stock: availability === "available" ? "" : "available" })}
-            className="h-11 gap-1.5 px-3 font-body text-xs font-bold normal-case tracking-normal"
+            className="h-11 shrink-0 gap-1.5 px-3 font-body text-xs font-bold normal-case tracking-normal"
           >
             {availability === "available" && <Check className="size-3.5 shrink-0" aria-hidden />}
             <span>{isFa ? "فقط موجودها" : "In stock only"}</span>
@@ -223,7 +223,7 @@ export function ProductCatalog() {
             aria-expanded={priceOpen}
             aria-controls="product-price-filter"
             onClick={() => setPriceOpen((open) => !open)}
-            className="h-11 gap-1.5 px-3 font-body text-xs font-bold normal-case tracking-normal"
+            className="h-11 shrink-0 gap-1.5 px-3 font-body text-xs font-bold normal-case tracking-normal"
           >
             <SlidersHorizontal className="size-3.5 shrink-0" aria-hidden />
             <span>{isFa ? "بازهٔ قیمت" : "Price range"}</span>

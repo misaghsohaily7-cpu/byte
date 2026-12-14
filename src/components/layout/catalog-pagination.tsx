@@ -28,7 +28,7 @@ export function CatalogPagination({ pagination, showPageSize = true, sticky = fa
     <div
       dir={isFa ? "rtl" : "ltr"}
       className={cn(
-        "my-4 flex w-full min-w-0 flex-col items-stretch gap-3 rounded-base border-2 border-border bg-surface px-3.5 py-2.5 shadow-hard-xs lg:flex-row lg:items-center lg:justify-between lg:gap-4",
+        "my-3 flex w-full min-w-0 flex-col items-stretch gap-2.5 rounded-base border-2 border-border bg-surface px-3 py-2 shadow-hard-xs sm:my-4 sm:gap-3 sm:px-3.5 sm:py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4",
         sticky && "md:sticky md:top-[calc(var(--site-header-h)+0.5rem)] md:z-20",
       )}
     >

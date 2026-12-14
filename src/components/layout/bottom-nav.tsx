@@ -165,7 +165,7 @@ export function BottomNav() {
         <div
           aria-hidden="true"
           onClick={() => setHubOpen(false)}
-          className="no-print fixed inset-0 z-30 bg-ink/45 backdrop-blur-[1px] md:hidden"
+          className="no-print fixed inset-0 z-[35] bg-ink/50 md:hidden"
         />
       )}
 
@@ -174,7 +174,7 @@ export function BottomNav() {
           id="mobile-quick-hub"
           dir={isFa ? "rtl" : "ltr"}
           aria-label={labelQuickHub}
-          className="no-print fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-h-[min(70dvh,32rem)] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-base border-2 border-border bg-cream p-3 text-ink shadow-hard-lg md:hidden"
+          className="no-print fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-h-[min(68dvh,calc(100dvh-14rem))] w-[calc(100%-1rem)] max-w-md overflow-y-auto rounded-base border-2 border-border bg-cream p-3 text-ink shadow-hard-lg md:hidden"
         >
           <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-line pb-2">
             <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">
@@ -184,7 +184,7 @@ export function BottomNav() {
               type="button"
               onClick={() => setHubOpen(false)}
               aria-label={isFa ? "بستن منوی دسترسی سریع" : "Close quick hub"}
-              className="inline-flex size-7 items-center justify-center rounded-base border border-border/70 bg-surface text-ink hover:bg-surface-dim"
+              className="inline-flex size-9 items-center justify-center rounded-base border border-border/70 bg-surface text-ink hover:bg-surface-dim"
             >
               <X className="size-4" aria-hidden />
             </button>
@@ -255,7 +255,7 @@ export function BottomNav() {
                   key={w.slug}
                   href={`/worlds/${w.slug}`}
                   onClick={() => setHubOpen(false)}
-                  className="inline-flex min-h-7 items-center rounded-base border border-border/75 bg-surface px-2 py-0.5 font-body text-[11px] font-semibold text-ink hover:bg-mustard hover:text-ink-on-accent"
+                  className="inline-flex min-h-9 items-center rounded-base border border-border/75 bg-surface px-2.5 py-1 font-body text-[11px] font-semibold text-ink hover:bg-mustard hover:text-ink-on-accent"
                 >
                   {isFa ? w.labelFa : w.labelEn}
                 </Link>
@@ -269,14 +269,14 @@ export function BottomNav() {
               <Link
                 href="/about"
                 onClick={() => setHubOpen(false)}
-                className="rounded-base border border-line bg-surface px-2 py-1 font-semibold text-ink-soft hover:text-ink"
+                className="inline-flex min-h-9 items-center rounded-base border border-line bg-surface px-2.5 py-1 font-semibold text-ink-soft hover:text-ink"
               >
                 {labelAbout}
               </Link>
               <Link
                 href="/contact"
                 onClick={() => setHubOpen(false)}
-                className="rounded-base border border-line bg-surface px-2 py-1 font-semibold text-ink-soft hover:text-ink"
+                className="inline-flex min-h-9 items-center rounded-base border border-line bg-surface px-2.5 py-1 font-semibold text-ink-soft hover:text-ink"
               >
                 {labelContact}
               </Link>
@@ -284,7 +284,7 @@ export function BottomNav() {
             <button
               type="button"
               onClick={scrollTop}
-              className="inline-flex min-h-7 items-center gap-1 rounded-base border border-border bg-mustard px-2.5 py-1 font-mono text-[10px] font-bold text-ink-on-accent"
+              className="inline-flex min-h-9 items-center gap-1 rounded-base border border-border bg-mustard px-3 py-1 font-mono text-[10px] font-bold text-ink-on-accent"
             >
               <ArrowUp className="size-3.5" aria-hidden />
               <span>{labelTop}</span>

@@ -280,12 +280,12 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
 
       {/* ---------------- search console ---------------- */}
       <section className="border-b-2 border-border bg-ink">
-        <div className="mx-auto w-full max-w-[var(--shell-page)] px-4 py-8 sm:px-6">
+        <div className="mx-auto w-full max-w-[var(--shell-page)] px-4 py-5 sm:px-6 sm:py-8">
           <form onSubmit={onSubmit} role="search" className="mx-auto max-w-3xl">
             <div className="flex items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-shadow">
               <span
                 aria-hidden
-                className="flex items-center border-e-2 border-border bg-mustard px-3.5 text-ink-on-accent"
+                className="hidden items-center border-e-2 border-border bg-mustard px-3.5 text-ink-on-accent sm:flex"
               >
                 <Search className="h-4 w-4" />
               </span>
@@ -299,7 +299,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                 autoComplete="off"
                 spellCheck={false}
                 autoFocus
-                className="min-w-0 flex-1 bg-cream px-4 py-3.5 font-body text-base text-ink outline-none placeholder:text-ink-soft/60"
+                className="min-w-0 flex-1 bg-cream px-3 py-3 font-body text-sm text-ink outline-none placeholder:text-ink-soft/60 sm:px-4 sm:py-3.5 sm:text-base"
               />
               {hasQuery && (
                 <Button
@@ -308,7 +308,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                   variant="outline"
                   onClick={() => setQuery("", 0)}
                   aria-label={t(ui, "clear")}
-                  className="m-1 size-11 min-h-11 shrink-0 bg-surface text-brand-deep hover:bg-mustard hover:text-ink-on-accent"
+                  className="m-1 size-10 min-h-10 shrink-0 bg-surface text-brand-deep hover:bg-mustard hover:text-ink-on-accent sm:size-11 sm:min-h-11"
                 >
                   <X className="h-4 w-4" aria-hidden />
                 </Button>
@@ -316,7 +316,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
               <Button
                 type="submit"
                 variant="mustard"
-                className="m-1 min-h-11 shrink-0 px-4 font-body text-xs font-bold"
+                className="m-1 min-h-10 shrink-0 px-3 font-body text-xs font-bold sm:min-h-11 sm:px-4"
               >
                 {t(ui, "search_btn")}
               </Button>
@@ -411,12 +411,12 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                 </p>
 
                 {/* Category Filter Tabs */}
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="no-scrollbar flex w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 pe-4 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0">
                   <button
                     type="button"
                     onClick={() => setTypeFilter("all")}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
+                      "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
                       activeType === "all"
                         ? "border-border bg-mustard text-ink-on-accent shadow-hard-sm"
                         : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
@@ -436,7 +436,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                         type="button"
                         onClick={() => setTypeFilter(active ? "all" : typeKey)}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
+                          "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
                           active
                             ? "border-border bg-mustard text-ink-on-accent shadow-hard-sm"
                             : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",

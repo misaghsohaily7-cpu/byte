@@ -406,7 +406,7 @@ export function RecipesScreen({
       <PageHero
         breadcrumbs={[{ label: isFa ? ui.title_fa : ui.title_en }]}
         kicker={ui.kicker}
-        className="[&>div]:2xl:max-w-[1280px] [&>div]:py-6 [&>div]:sm:py-8"
+        className="[&>div]:2xl:max-w-[1280px] [&>div]:py-4 [&>div]:sm:py-8"
         title={
           <>
             {t(ui, "title")}
@@ -428,13 +428,13 @@ export function RecipesScreen({
 
       <CatalogStatusStrip kind="recipes" count={allRecipes.length} lastUpdated={lastUpdated} />
 
-      <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 2xl:max-w-[1280px]">
+      <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 2xl:max-w-[1280px]">
         {/* 1. World filter pills + quick thematic group buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <div
             role="radiogroup"
             aria-label={t(ui, "filter_world")}
-            className="flex flex-wrap items-center gap-2"
+            className="no-scrollbar flex w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 pe-4 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0"
           >
             <button
               type="button"
@@ -442,7 +442,7 @@ export function RecipesScreen({
               aria-checked={!verticalParam}
               onClick={() => pickWorld("")}
               className={cn(
-                "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                 !verticalParam
                   ? "border-border bg-mustard text-ink-on-accent shadow-hard-xs"
                   : "border-border/60 bg-surface text-ink hover:border-border",
@@ -466,7 +466,7 @@ export function RecipesScreen({
                   {...vc.data}
                   onClick={() => pickWorld(active ? "" : vertical.id)}
                   className={cn(
-                    "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                    "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                     active
                       ? "border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)] shadow-hard-xs"
                       : "border-border/60 bg-surface text-ink hover:border-border",
@@ -491,7 +491,7 @@ export function RecipesScreen({
           <div
             role="group"
             aria-label={isFa ? "مرور سریع موضوعی" : "Quick browse groups"}
-            className="flex flex-wrap items-center gap-1.5"
+            className="no-scrollbar flex w-full max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0"
           >
             {(
               [
@@ -508,7 +508,7 @@ export function RecipesScreen({
                   aria-pressed={active}
                   onClick={() => pickTagGroup(key)}
                   className={cn(
-                    "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                    "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                     active
                       ? "border-border bg-brand-deep text-surface shadow-hard-xs"
                       : "border-border/60 bg-surface text-brand-deep hover:border-border",
@@ -523,9 +523,9 @@ export function RecipesScreen({
         </div>
 
         {/* 2. Clean horizontal Search + Core Filters Toolbar */}
-        <Surface variant="raised-sm" className="space-y-3 bg-surface p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <form key={queryParam} onSubmit={submitQuery} role="search" className="flex min-w-[14rem] flex-1 gap-2">
+        <Surface variant="raised-sm" className="space-y-3 bg-surface p-3 sm:p-4">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <form key={queryParam} onSubmit={submitQuery} role="search" className="flex w-full min-w-0 gap-2 sm:min-w-[14rem] sm:flex-1">
               <label htmlFor="recipe-query" className="sr-only">
                 {isFa ? "جست‌وجو در دستورها و مواد اولیه" : "Search recipes and ingredients"}
               </label>
@@ -546,7 +546,7 @@ export function RecipesScreen({
               </Button>
             </form>
 
-            <div className="w-[calc(50%-0.35rem)] sm:w-40">
+            <div className={cn("w-[calc(50%-0.25rem)] sm:w-40", !advancedOpen && "hidden sm:block")}>
               <Select
                 dir={isFa ? "rtl" : "ltr"}
                 value={timeFilter || "all"}
@@ -564,7 +564,7 @@ export function RecipesScreen({
               </Select>
             </div>
 
-            <div className="w-[calc(50%-0.35rem)] sm:w-40">
+            <div className={cn("w-[calc(50%-0.25rem)] sm:w-40", !advancedOpen && "hidden sm:block")}>
               <Select
                 dir={isFa ? "rtl" : "ltr"}
                 value={difficultyParam || "all"}
@@ -584,7 +584,7 @@ export function RecipesScreen({
               </Select>
             </div>
 
-            <div className="w-full sm:w-44">
+            <div className="min-w-[8.5rem] flex-1 sm:w-44 sm:flex-none">
               <Select
                 dir={isFa ? "rtl" : "ltr"}
                 value={sort || "az"}
@@ -605,10 +605,10 @@ export function RecipesScreen({
 
             <Button
               type="button"
-              variant={advancedOpen || advancedCount > 0 ? "mustard" : "outline"}
+              variant={advancedOpen || advancedCount > 0 || Boolean(timeFilter || difficultyParam) ? "mustard" : "outline"}
               aria-expanded={advancedOpen}
               onClick={() => setAdvancedOpen((open) => !open)}
-              className="h-11 gap-1.5 bg-cream px-3 font-body text-xs font-bold"
+              className="h-11 shrink-0 gap-1.5 bg-cream px-3 font-body text-xs font-bold"
             >
               <SlidersHorizontal className="size-4" aria-hidden />
               <span>{isFa ? "فیلترهای دقیق" : "More filters"}</span>
@@ -624,7 +624,7 @@ export function RecipesScreen({
               variant={quickFinderOpen ? "ink" : "outline"}
               aria-expanded={quickFinderOpen}
               onClick={() => setQuickFinderOpen((open) => !open)}
-              className="h-11 gap-1.5 bg-cream px-3 font-body text-xs font-bold"
+              className="h-11 shrink-0 gap-1.5 bg-cream px-3 font-body text-xs font-bold"
             >
               <Sparkles className="size-4 text-brand-deep" aria-hidden />
               <span>{isFa ? "الان چی بپزم؟" : "Quick finder"}</span>

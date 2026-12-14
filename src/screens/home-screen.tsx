@@ -212,7 +212,7 @@ export function HomeScreen({
         data-pixel-click
         {...color.data}
         className={cn(
-          "group/spotlight relative flex min-h-[25rem] w-full min-w-0 flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-ink text-cream shadow-hard-lg hover-lift-lg sm:min-h-[27rem] lg:min-h-[30rem] motion-reduce:transform-none",
+          "group/spotlight relative flex min-h-[24rem] w-full min-w-0 flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-panel-dark text-panel-text shadow-hard-lg hover-lift-lg sm:min-h-[27rem] lg:min-h-[30rem] motion-reduce:transform-none",
           className,
         )}
       >
@@ -247,7 +247,7 @@ export function HomeScreen({
         )}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/55 to-ink/20"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/95 via-panel-dark/60 to-panel-dark/20"
         />
 
         <div className="pointer-events-none relative z-20 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
@@ -277,7 +277,7 @@ export function HomeScreen({
               <span
                 dir={isFa ? "rtl" : "ltr"}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-base border border-cream/25 bg-ink/80 px-2.5 py-1 font-semibold text-cream",
+                  "inline-flex items-center gap-1.5 rounded-base border border-panel-text/25 bg-panel-dark/85 px-2.5 py-1 font-semibold text-panel-text",
                   isFa ? "font-body text-xs" : "font-mono text-[10px]",
                 )}
               >
@@ -291,7 +291,7 @@ export function HomeScreen({
                   type="button"
                   onClick={() => stepHero(-1)}
                   aria-label={isFa ? "اسلاید قبلی" : "Previous slide"}
-                  className="inline-flex !min-h-0 size-8 cursor-pointer items-center justify-center rounded-base border border-cream/30 bg-ink/80 text-cream transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                  className="inline-flex !min-h-9 size-9 cursor-pointer items-center justify-center rounded-base border border-panel-text/30 bg-panel-dark/85 text-panel-text transition-colors hover:bg-mustard hover:text-ink-on-accent sm:size-10"
                 >
                   <PrevIcon className="size-4" aria-hidden />
                 </button>
@@ -299,7 +299,7 @@ export function HomeScreen({
                   type="button"
                   onClick={() => stepHero(1)}
                   aria-label={isFa ? "اسلاید بعدی" : "Next slide"}
-                  className="inline-flex !min-h-0 size-8 cursor-pointer items-center justify-center rounded-base border border-cream/30 bg-ink/80 text-cream transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                  className="inline-flex !min-h-9 size-9 cursor-pointer items-center justify-center rounded-base border border-panel-text/30 bg-panel-dark/85 text-panel-text transition-colors hover:bg-mustard hover:text-ink-on-accent sm:size-10"
                 >
                   <NextIcon className="size-4" aria-hidden />
                 </button>
@@ -311,17 +311,17 @@ export function HomeScreen({
         <div className="pointer-events-none relative z-20 mt-auto min-w-0 max-w-full space-y-2.5 p-4 sm:space-y-3 sm:p-6">
           <h2
             dir="auto"
-            className="max-w-[26ch] break-words font-display text-2xl font-bold leading-tight text-cream transition-colors group-hover/spotlight:text-mustard sm:text-3xl lg:text-4xl"
+            className="max-w-[26ch] break-words font-display text-2xl font-bold leading-tight text-panel-text transition-colors group-hover/spotlight:text-mustard sm:text-3xl lg:text-4xl"
           >
             {slide.title}
           </h2>
-          <p className="body-fa line-clamp-2 max-w-[60ch] text-sm leading-6 text-cream/90 sm:text-base">
+          <p className="body-fa line-clamp-2 max-w-[60ch] text-sm leading-6 text-panel-text/90 sm:text-base">
             {slide.description}
           </p>
           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
             <span
               className={cn(
-                "font-semibold text-cream/85",
+                "font-semibold text-panel-text/85",
                 isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-widest",
               )}
             >
@@ -400,17 +400,17 @@ export function HomeScreen({
             <div className="min-w-0 space-y-3">
               <form onSubmit={onHeroSearch} role="search" className="flex min-w-0 items-center gap-2">
                 <div className="relative min-w-0 flex-1">
-                  <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-ink-soft" aria-hidden />
+                  <Search className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-ink-soft sm:start-3" aria-hidden />
                   <Input
                     type="search"
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder={t(ui, "hero_search_ph")}
                     aria-label={t(ui, "hero_search_ph")}
-                    className="h-11 min-w-0 border-2 border-border bg-surface-dim ps-10 pe-3 font-body text-sm text-ink shadow-hard-xs placeholder:text-ink-soft/75 focus-visible:bg-surface sm:h-12"
+                    className="h-11 min-w-0 border-2 border-border bg-surface-dim ps-8 pe-2.5 font-body text-sm text-ink shadow-hard-xs placeholder:text-xs placeholder:text-ink-soft/75 focus-visible:bg-surface sm:h-12 sm:ps-10 sm:pe-3 sm:placeholder:text-sm"
                   />
                 </div>
-                <Button type="submit" variant="default" className="h-11 shrink-0 px-4 font-body text-xs font-bold sm:h-12 sm:px-5 sm:text-sm">
+                <Button type="submit" variant="default" className="h-11 shrink-0 px-3 font-body text-xs font-bold sm:h-12 sm:px-5 sm:text-sm">
                   {t(ui, "hero_search_btn")}
                 </Button>
               </form>
@@ -553,7 +553,7 @@ export function HomeScreen({
                       href={item.href}
                       {...vc.data}
                       className={cn(
-                        "group/tile relative flex flex-col justify-end overflow-hidden surface-raised bg-ink text-cream hover-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                        "group/tile relative flex flex-col justify-end overflow-hidden surface-raised bg-panel-dark text-panel-text hover-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
                         isWide
                           ? "col-span-2 min-h-[12.5rem] lg:min-h-[14.5rem]"
                           : "min-h-[11rem] lg:min-h-[14.5rem]",
@@ -579,20 +579,20 @@ export function HomeScreen({
                           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/tile:scale-105 motion-reduce:transform-none"
                         />
                       )}
-                      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/45 to-ink/10" />
+                      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/95 via-panel-dark/50 to-panel-dark/10" />
                       <div className="relative z-10 flex items-center justify-between gap-2 px-3 pt-3 sm:px-4">
                         <Badge variant="vertical" className="px-2 py-0.5 text-[10px] font-bold">
                           {item.badgeLabel}
                         </Badge>
-                        <span className="rounded-base bg-ink/80 px-2 py-0.5 font-mono text-[9px] font-bold text-cream/90">
+                        <span className="rounded-base bg-panel-dark/85 px-2 py-0.5 font-mono text-[9px] font-bold text-panel-text/90">
                           {item.kindLabel}
                         </span>
                       </div>
                       <div className="relative z-10 mt-auto p-3 sm:p-4">
-                        <h3 dir="auto" className={cn("line-clamp-2 font-display font-bold leading-snug text-cream group-hover/tile:text-mustard", isWide ? "text-base sm:text-xl" : "text-sm sm:text-base")}>
+                        <h3 dir="auto" className={cn("line-clamp-2 font-display font-bold leading-snug text-panel-text group-hover/tile:text-mustard", isWide ? "text-base sm:text-xl" : "text-sm sm:text-base")}>
                           {item.title}
                         </h3>
-                        <p className="mt-1 font-body text-[11px] font-medium text-cream/80">{item.meta}</p>
+                        <p className="mt-1 font-body text-[11px] font-medium text-panel-text/80">{item.meta}</p>
                       </div>
                     </Link>
                   );

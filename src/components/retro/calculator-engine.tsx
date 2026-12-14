@@ -1961,7 +1961,7 @@ function GeneralCalculatorEngine({
                             </p>
                           </div>
                         </div>
-                        <div className="min-w-[190px] text-start sm:text-end">
+                        <div className="min-w-0 text-start sm:min-w-[190px] sm:text-end">
                           <p className="font-mono text-xs font-bold text-ink" dir={isFa ? "rtl" : "ltr"}>
                             {formatScheduleDateTime(stage.startAtMs, isFa)}
                           </p>

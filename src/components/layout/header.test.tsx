@@ -176,6 +176,9 @@ describe("vivid white two-tier header SSR", () => {
     expect(output).toContain('aria-expanded="false"');
     expect(output).toContain("MENU</span></button>");
     expect(output).toContain("overflow-x-auto");
+    expect(output).toContain("[scrollbar-width:none]");
+    expect(output).toContain("max-sm:hidden");
+    expect(output).toContain("!h-11 !min-h-11 !w-11");
     expect(output).toContain('href="/recipes?tagGroup=occasion"');
     expect(output).toContain('href="/recipes?tagGroup=heritage"');
     expect(output).not.toContain(">Tools<");

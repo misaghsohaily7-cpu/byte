@@ -184,21 +184,23 @@ export function RecipeFamilyScreen({
 
       {/* ---------------- hero ---------------- */}
       <section className="border-b-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_5%,var(--color-cream))]">
-        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-11">
-          <div className="grid items-start gap-8 md:grid-cols-2 md:gap-10">
+        <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-8 md:py-11">
+          <div className="grid items-start gap-6 md:grid-cols-2 md:gap-10">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge className={cn("gap-1.5", color.chip)}>
                 {vertical ? (isFa ? vertical.name_fa : vertical.name_en) : recipe.vertical}
               </Badge>
-              <span
-                className={cn(
-                  "text-ink-soft",
-                  isFa ? "font-body text-xs font-medium" : "font-mono text-[10px] uppercase tracking-widest",
-                )}
-              >
-                {recipe.category}
-              </span>
+              {recipe.category && (!isFa || /[\u0600-\u06FF]/.test(recipe.category)) && (
+                <span
+                  className={cn(
+                    "text-ink-soft",
+                    isFa ? "font-body text-xs font-medium" : "font-mono text-[10px] uppercase tracking-widest",
+                  )}
+                >
+                  {recipe.category}
+                </span>
+              )}
             </div>
             <h1 className="mt-3 break-words [overflow-wrap:anywhere] font-display text-3xl font-bold leading-tight sm:text-4xl lg:text-[2.6rem]">
               {isFa ? recipe.title_fa : recipe.title_en}

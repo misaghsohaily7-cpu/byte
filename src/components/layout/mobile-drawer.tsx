@@ -2,7 +2,7 @@
 
 import { memo, useMemo, useState } from "react";
 import Link from "next/link";
-import { ChefHat, Compass, Dices, Film, Globe2, ListVideo, Users } from "lucide-react";
+import { ChefHat, Compass, Dices, Film, Globe2, ListVideo, LogOut, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useLanguage } from "@/context/language-context";
@@ -269,10 +269,10 @@ export const MobileDrawer = memo(function MobileDrawer({
   function renderGroupAccordion(item: DrawerMenuGroup) {
     const showLineIcon = item.key === "recipes" || item.key === "articles" || item.key === "products";
     return (
-      <AccordionItem key={item.key} value={item.key}>
+      <AccordionItem key={item.key} value={item.key} className="border-0 pt-0">
         <AccordionTrigger
           className={cn(
-            "min-h-12 px-3 py-2 text-sm font-bold",
+            "min-h-11 rounded-base px-2 py-2.5 text-sm font-bold hover:bg-surface-dim data-[state=open]:border-b-0",
             item.active && "bg-mustard shadow-none text-ink-on-accent hover:bg-mustard",
           )}
         >
@@ -285,10 +285,11 @@ export const MobileDrawer = memo(function MobileDrawer({
             <span className="truncate">{item.label}</span>
           </span>
         </AccordionTrigger>
-        <AccordionContent className="p-2.5">
-          <div dir={isFa ? "rtl" : "ltr"} className="flex flex-wrap items-start gap-1.5">
+        <AccordionContent className="px-1 pt-1 pb-3">
+          <div dir={isFa ? "rtl" : "ltr"} className="grid grid-cols-2 gap-1">
             {item.items.map((entry) => {
               const ToolIcon = entry.calculatorIcon ? CALCULATOR_ICONS[entry.calculatorIcon] : null;
+              const isCurrent = currentPath === entry.href;
               const content = (
                 <>
                   {entry.verticalColor ? (
@@ -298,11 +299,11 @@ export const MobileDrawer = memo(function MobileDrawer({
                       className="size-2.5 shrink-0 rounded-full border border-border bg-[var(--vertical-primary)]"
                     />
                   ) : ToolIcon ? (
-                    <ToolIcon aria-hidden className="size-4 shrink-0" />
+                    <ToolIcon aria-hidden className="size-4 shrink-0 text-brand-deep" />
                   ) : entry.icon ? (
-                    <ByteIcon name={SUBMENU_ICONS[entry.icon]} className="size-4 shrink-0" />
+                    <ByteIcon name={SUBMENU_ICONS[entry.icon]} className="size-4 shrink-0 text-brand-deep" />
                   ) : null}
-                  <span className="min-w-0 flex-1 text-start">{entry.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-start">{entry.label}</span>
                   {entry.status && (
                     <Badge variant="outline" size="xs" className="shrink-0 font-bold text-ink-soft">
                       {entry.status}
@@ -312,52 +313,44 @@ export const MobileDrawer = memo(function MobileDrawer({
               );
 
               return entry.href ? (
-                <Button
+                <Link
                   key={entry.key}
-                  asChild
-                  variant={currentPath === entry.href ? "mustard" : "outline"}
-                  size="sm"
+                  href={entry.href}
+                  onClick={onClose}
+                  aria-current={isCurrent ? "page" : undefined}
                   className={cn(
-                    "min-h-10 min-w-0 flex-[1_1_46%] justify-start gap-2 px-2.5 py-2 font-body text-xs font-semibold normal-case tracking-normal sm:text-sm",
-                    currentPath === entry.href ? "shadow-none" : "bg-surface",
+                    "flex min-h-10 min-w-0 items-center gap-2 rounded-base px-2.5 py-2 font-body text-xs font-semibold text-ink transition-colors sm:text-sm",
+                    isCurrent
+                      ? "bg-mustard text-ink-on-accent"
+                      : "hover:bg-surface-dim hover:text-brand-deep",
                   )}
                 >
-                  <Link
-                    href={entry.href}
-                    onClick={onClose}
-                    aria-current={currentPath === entry.href ? "page" : undefined}
-                  >
-                    {content}
-                  </Link>
-                </Button>
+                  {content}
+                </Link>
               ) : null;
             })}
 
             {item.key === "recipes" && (
-              <Button
-                asChild
-                variant={currentPath === "/playlists" ? "mustard" : "outline"}
-                size="sm"
+              <Link
+                href="/playlists"
+                onClick={onClose}
+                aria-current={currentPath === "/playlists" ? "page" : undefined}
                 className={cn(
-                  "min-h-10 min-w-0 flex-[1_1_100%] justify-start gap-2 px-2.5 py-2 font-body text-xs font-semibold normal-case tracking-normal sm:text-sm",
-                  currentPath === "/playlists" ? "shadow-none" : "bg-surface",
+                  "col-span-2 flex min-h-10 min-w-0 items-center gap-2 rounded-base px-2.5 py-2 font-body text-xs font-semibold text-ink transition-colors sm:text-sm",
+                  currentPath === "/playlists"
+                    ? "bg-mustard text-ink-on-accent"
+                    : "hover:bg-surface-dim hover:text-brand-deep",
                 )}
               >
-                <Link
-                  href="/playlists"
-                  onClick={onClose}
-                  aria-current={currentPath === "/playlists" ? "page" : undefined}
-                >
-                  <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
-                  <span>{isFa ? "مجموعه‌های منتخب" : "Curated collections"}</span>
-                </Link>
-              </Button>
+                <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
+                <span>{isFa ? "مجموعه‌های منتخب" : "Curated collections"}</span>
+              </Link>
             )}
 
             <Link
               href={item.footerCta.href}
               onClick={onClose}
-              className="mt-1 flex min-h-10 w-full basis-full items-center justify-between gap-2 rounded-base border border-border/60 bg-surface-dim px-3 py-2 text-xs font-bold text-brand-deep transition-colors hover:border-border hover:bg-brand-deep hover:text-surface"
+              className="col-span-2 mt-1 flex min-h-9 items-center justify-between gap-2 rounded-base bg-surface-dim px-3 py-2 text-xs font-bold text-brand-deep transition-colors hover:bg-brand-deep hover:text-surface"
             >
               <span>{item.footerCta.label}</span>
               <span aria-hidden>{isFa ? "←" : "→"}</span>
@@ -374,11 +367,11 @@ export const MobileDrawer = memo(function MobileDrawer({
         side="end"
         dir={isFa ? "rtl" : "ltr"}
         aria-label={t(ui, "menu_open")}
-        className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 rounded-base border-2 border-ink bg-cream p-0 text-ink shadow-hard-lg"
+        className="flex w-[min(25rem,92vw)] max-w-sm flex-col gap-0 rounded-none rounded-s-base border-2 border-ink bg-cream p-0 text-ink shadow-hard-lg"
       >
-        {/* brand + account summary */}
-        <SheetHeader className="border-b-2 border-border bg-surface p-4 text-start">
-          <SheetTitle className="flex items-center gap-2 pe-12 text-ink">
+        {/* brand + account summary — aligned flush with drawer body & close key */}
+        <SheetHeader className="border-b border-line bg-surface px-4 py-4 text-start sm:px-5">
+          <SheetTitle className="flex min-h-11 items-center gap-2 pe-14 text-ink">
             <Link
               href="/"
               onClick={onClose}
@@ -391,12 +384,12 @@ export const MobileDrawer = memo(function MobileDrawer({
           </SheetTitle>
           {account ? (
             <SheetDescription asChild>
-              <div className="mt-3 flex items-center gap-3 rounded-base border-2 border-border bg-cream p-3">
-                <span className="flex size-10 items-center justify-center rounded-base border-2 border-border bg-secondary-background text-foreground">
-                  <ByteIcon name="account" className="h-6 w-6" />
+              <div className="mt-2.5 flex items-center gap-3 rounded-base border border-line bg-surface-dim px-3 py-2.5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-base border border-border/60 bg-surface text-foreground">
+                  <ByteIcon name="account" className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate font-semibold text-ink">
+                  <span className="block truncate text-sm font-semibold text-ink">
                     {accountDestinations(account).triggerLabel}
                   </span>
                   <span dir="ltr" className="block truncate text-xs text-ink-soft">
@@ -406,19 +399,19 @@ export const MobileDrawer = memo(function MobileDrawer({
               </div>
             </SheetDescription>
           ) : (
-            <SheetDescription className="mt-1 text-ink-soft">
+            <SheetDescription className="mt-1 text-xs text-ink-soft">
               {isFa ? "دستورها، ابزارها، ویدیوها و فروشگاه بایت" : "Recipes, tools, videos & stories from BYTE"}
             </SheetDescription>
           )}
         </SheetHeader>
 
-        <div className="flex-1 space-y-5 overflow-y-auto bg-cream p-4 sm:p-5">
+        <div className="flex-1 space-y-4 overflow-y-auto bg-cream px-4 py-4 sm:px-5">
           {/* unified drawer search matching desktop Row 1 */}
           <form role="search" onSubmit={submitSearch}>
             <label htmlFor="mobile-site-search" className="sr-only">
               {t(searchUi, "input_aria")}
             </label>
-            <div className="flex h-11 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-sm transition-colors focus-within:border-brand">
+            <div className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface transition-colors focus-within:border-brand">
               <Input
                 id="mobile-site-search"
                 type="search"
@@ -431,76 +424,82 @@ export const MobileDrawer = memo(function MobileDrawer({
               <button
                 type="submit"
                 aria-label={t(searchUi, "input_aria")}
-                className="inline-flex h-full min-h-0 w-12 shrink-0 cursor-pointer items-center justify-center rounded-none border-y-0 border-e-0 border-s-2 border-border bg-brand-deep text-surface shadow-none transition-colors hover:bg-brand active:bg-brand-deep/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
+                className="inline-flex h-full min-h-0 w-11 shrink-0 cursor-pointer items-center justify-center rounded-none border-y-0 border-e-0 border-s-2 border-border bg-brand-deep text-surface shadow-none transition-colors hover:bg-brand active:bg-brand-deep/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cream"
               >
                 <ByteIcon name="search" className="h-5 w-5" />
               </button>
             </div>
           </form>
 
-          {/* 1:1 desktop menu order */}
-          <nav aria-label={t(ui, "menu_open")} className="space-y-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleRandomRecipe}
-              className="min-h-12 w-full justify-start gap-3 bg-surface px-3 py-2 font-body text-sm font-bold normal-case tracking-normal text-ink hover:bg-mustard hover:text-ink-on-accent"
-            >
-              <Dices className="size-5 shrink-0 text-brand-deep" aria-hidden />
-              <span>{isFa ? "چی بپزم؟ (پیشنهاد تصادفی)" : "Surprise Me (Random recipe)"}</span>
-            </Button>
+          {/* 1:1 desktop menu order with airy divider hierarchy */}
+          <nav aria-label={t(ui, "menu_open")} className="space-y-3">
+            <div className="divide-y divide-line border-y border-line">
+              <button
+                type="button"
+                onClick={handleRandomRecipe}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-base px-2 py-2.5 text-start font-body text-sm font-bold text-ink transition-colors hover:bg-surface-dim hover:text-brand-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Dices className="size-5 shrink-0 text-brand-deep" aria-hidden />
+                <span>{isFa ? "چی بپزم؟ (پیشنهاد تصادفی)" : "Surprise Me (Random recipe)"}</span>
+              </button>
 
-            <Accordion type="single" collapsible variant="surface" className="space-y-1.5">
-              {firstFiveGroups.map(renderGroupAccordion)}
-            </Accordion>
+              <Accordion type="single" collapsible variant="subtle" className="divide-y divide-line">
+                {firstFiveGroups.map(renderGroupAccordion)}
+              </Accordion>
 
-            <Button
-              asChild
-              variant={videosActive ? "mustard" : "outline"}
-              className={cn(
-                "min-h-12 w-full justify-start gap-3 px-3 py-2 font-body text-sm font-bold normal-case tracking-normal",
-                videosActive ? "shadow-none" : "bg-surface",
-              )}
-            >
-              <Link href="/videos" onClick={onClose} aria-current={videosActive ? "page" : undefined}>
+              <Link
+                href="/videos"
+                onClick={onClose}
+                aria-current={videosActive ? "page" : undefined}
+                className={cn(
+                  "flex min-h-11 w-full items-center gap-3 rounded-base px-2 py-2.5 font-body text-sm font-bold transition-colors",
+                  videosActive
+                    ? "bg-mustard text-ink-on-accent"
+                    : "text-ink hover:bg-surface-dim hover:text-brand-deep",
+                )}
+              >
                 <Film className="size-5 shrink-0 text-brand-deep" aria-hidden />
                 <span>{t(ui, "videos") !== "videos" ? t(ui, "videos") : isFa ? "ویدیوها" : "Videos"}</span>
               </Link>
-            </Button>
 
-            <Accordion type="single" collapsible variant="surface" className="space-y-1.5">
-              {lastThreeGroups.map(renderGroupAccordion)}
-            </Accordion>
+              <Accordion type="single" collapsible variant="subtle" className="divide-y divide-line">
+                {lastThreeGroups.map(renderGroupAccordion)}
+              </Accordion>
+            </div>
 
-            <Button
-              asChild
-              variant="mustard"
+            <Link
+              href="/club"
+              onClick={onClose}
+              aria-current={clubActive ? "page" : undefined}
               className={cn(
-                "min-h-12 w-full justify-start gap-3 px-3 py-2 font-body text-sm font-bold normal-case tracking-normal",
-                clubActive && "bg-brand-deep text-surface hover:bg-brand",
+                "pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-base border-2 border-border px-3.5 py-2.5 font-body text-sm font-bold transition-colors",
+                clubActive
+                  ? "bg-brand-deep text-surface"
+                  : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
               )}
             >
-              <Link href="/club" onClick={onClose} aria-current={clubActive ? "page" : undefined}>
+              <span className="inline-flex items-center gap-3">
                 <ByteIcon name="club" className="h-5 w-5" />
-                {isFa ? clubUi.title_fa : clubUi.title_en}
-              </Link>
-            </Button>
+                <span>{isFa ? clubUi.title_fa : clubUi.title_en}</span>
+              </span>
+              <span aria-hidden>{isFa ? "←" : "→"}</span>
+            </Link>
           </nav>
 
           {/* account + saved + cart */}
-          <section className="border-t-2 border-border/40 pt-4">
-            <div className="mb-3 grid grid-cols-2 gap-2">
+          <section className="space-y-2.5 border-t border-line pt-3">
+            <div className="grid grid-cols-2 gap-2">
               <Button
                 asChild
                 variant="outline"
-                className="min-h-11 justify-center gap-2 bg-surface px-2 font-body text-xs font-semibold normal-case tracking-normal hover:bg-mustard hover:text-ink-on-accent"
+                className="min-h-10 justify-center gap-2 border border-border/75 bg-surface px-2 font-body text-xs font-semibold normal-case tracking-normal shadow-none hover:bg-mustard hover:text-ink-on-accent"
               >
                 <Link
                   href="/favorites"
                   onClick={onClose}
                   aria-label={`${t(favs, "label")} (${favCount})`}
                 >
-                  <ByteIcon name="favorites" className="size-5 text-brand" />
+                  <ByteIcon name="favorites" className="size-4 text-brand" />
                   <span>{t(favs, "label")}</span>
                   {favCount > 0 && (
                     <span dir="ltr" className="rounded-base border border-border/50 px-1 font-mono text-[10px]">
@@ -511,73 +510,78 @@ export const MobileDrawer = memo(function MobileDrawer({
               </Button>
               <CartLink
                 showLabel
-                className="pressable-sm flex h-11 min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-base border-2 border-border bg-surface px-2 text-foreground hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent"
+                className="!flex !h-10 !min-h-10 !w-full shrink-0 items-center justify-center gap-2 rounded-base !border !border-border/75 bg-surface px-2 text-foreground !shadow-none hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent"
               />
             </div>
             {account ? (
-              <div className="overflow-hidden rounded-base border-2 border-border bg-surface">
+              <div className="divide-y divide-line overflow-hidden rounded-base border border-line bg-surface">
                 {accountDestinations(account)
-                  .items.filter((item) => item.key !== "favorites")
+                  .items.filter(
+                    (item) =>
+                      item.key !== "favorites" &&
+                      item.key !== "admin_panel" &&
+                      item.key !== "creator_studio",
+                  )
                   .map((item) => (
                     <AccountRow
                       key={item.key}
                       item={item}
                       onAction={onClose}
-                      className="min-h-12 border-b border-ink/10 px-3 py-2 text-ink last:border-0 hover:bg-mustard hover:text-ink-on-accent"
+                      className="min-h-11 px-3 py-2 text-ink transition-colors hover:bg-surface-dim"
                     />
                   ))}
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
                   onClick={() => {
                     onClose();
                     void signOut({ redirect: false }).then(() => router.push("/"));
                   }}
                   aria-label={t(auth, "signout_aria")}
-                  className="min-h-12 w-full justify-start gap-3 rounded-none border-0 border-t-2 border-border/40 px-3 py-2 text-start text-xs font-bold text-ink-soft shadow-none hover:bg-mustard hover:text-ink-on-accent"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-3 px-3 py-2 text-start text-xs font-bold text-brand-deep transition-colors hover:bg-surface-dim"
                 >
-                  <ByteIcon name="account" className="h-6 w-6" />
-                  {isFa ? "خروج از حساب" : "Sign out"}
-                </Button>
+                  <LogOut className="size-4 shrink-0" aria-hidden />
+                  <span>{isFa ? "خروج از حساب" : "Sign out"}</span>
+                </button>
               </div>
             ) : (
-              <Button
-                asChild
-                variant="outline"
-                className="min-h-12 w-full justify-start gap-3 bg-surface px-3 font-mono text-xs font-bold uppercase tracking-widest"
+              <Link
+                href="/login"
+                onClick={onClose}
+                className="flex min-h-11 w-full items-center gap-3 rounded-base border border-border/75 bg-surface px-3 py-2 font-mono text-xs font-bold uppercase tracking-widest text-ink transition-colors hover:bg-surface-dim"
               >
-                <Link href="/login" onClick={onClose}>
-                  <ByteIcon name="account" className="h-6 w-6" />
-                  {t(auth, "signin_short")}
-                </Link>
-              </Button>
+                <ByteIcon name="account" className="h-5 w-5" />
+                <span>{t(auth, "signin_short")}</span>
+              </Link>
             )}
           </section>
         </div>
 
-        {/* bottom rail — language, admin and theme */}
-        <SheetFooter className="grid w-full grid-cols-2 items-center gap-2 border-t-2 border-border bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <Button
+        {/* bottom rail — compact language, night mode & single admin CTA */}
+        <SheetFooter className="grid w-full grid-cols-2 items-center gap-2 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+          <button
             type="button"
-            variant="outline"
-            size="sm"
             onClick={toggle}
             aria-label={t(ui, "switch_lang")}
-            className={cn(
-              "h-11 min-w-11 w-full justify-center px-3 font-mono text-[10px] font-bold uppercase tracking-widest",
-              !admin && "col-span-2",
-            )}
+            className="inline-flex h-10 min-h-10 w-full cursor-pointer items-center justify-center gap-1.5 rounded-base border border-border/75 bg-surface-dim px-2.5 font-mono text-[10px] font-bold uppercase tracking-widest text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent"
           >
-            <ByteIcon name="language" className="h-6 w-6" />
-            {isFa ? "EN" : "FA"}
-            <span className="ms-1">{isFa ? "زبان" : "LANG"}</span>
-          </Button>
+            <ByteIcon name="language" className="h-5 w-5 shrink-0" />
+            <span>{isFa ? "EN" : "FA"}</span>
+            <span className="font-body text-[11px] font-semibold tracking-normal">
+              {isFa ? "زبان" : "LANG"}
+            </span>
+          </button>
+
+          <label className="flex h-10 min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-base border border-border/75 bg-surface-dim px-2.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-cream">
+            <span className="truncate">{isFa ? "حالت شب" : "Night"}</span>
+            <ThemeSwitch className="!h-8 !min-h-8 !w-12 !border-2 !border-border" />
+          </label>
+
           {admin && (
             <Button
               asChild
               variant="mustard"
               size="sm"
-              className="h-11 min-h-11 w-full justify-center gap-2 px-3 hover:bg-brand-deep hover:text-surface"
+              className="col-span-2 h-10 min-h-10 w-full justify-center gap-2 px-3 shadow-hard-xs hover:bg-brand-deep hover:text-surface"
             >
               <Link
                 href={adminHref(admin)}
@@ -592,8 +596,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                       : "Admin panel"
                 }
               >
-                <ByteIcon name="admin" className="h-6 w-6" />
-                <span className="text-xs font-semibold">
+                <ByteIcon name="admin" className="h-5 w-5" />
+                <span className="text-xs font-bold">
                   {isFa
                     ? adminIsCreatorOnly
                       ? "استودیوی سازنده"
@@ -605,10 +609,6 @@ export const MobileDrawer = memo(function MobileDrawer({
               </Link>
             </Button>
           )}
-          <label className="col-span-2 flex w-full cursor-pointer items-center justify-between rounded-base border-2 border-border bg-surface-dim px-3 py-2 text-xs font-semibold text-ink-soft transition-colors hover:bg-cream">
-            <span>{isFa ? "حالت شب" : "Night mode"}</span>
-            <ThemeSwitch className="!h-9 !min-h-9 !w-12 !border-2 !border-border" />
-          </label>
         </SheetFooter>
       </SheetContent>
     </Sheet>

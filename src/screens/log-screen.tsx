@@ -237,13 +237,13 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
       {/* ---------------- sticky editorial blog navbar ---------------- */}
       <nav
         aria-label={t(ui, "back_log")}
-        className="z-30 border-b border-line bg-cream md:sticky md:top-[var(--site-header-h)]"
+        className="sticky top-[var(--site-header-h)] z-30 border-b border-line bg-cream"
       >
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 2xl:max-w-[1280px]">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6 sm:py-2.5 2xl:max-w-[1280px]">
           <div
             role="tablist"
             aria-label={t(UI.recipes as Record<string, string>, "filter_world")}
-            className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-0.5 pe-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <button
               type="button"
@@ -251,7 +251,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
               aria-selected={!verticalParam}
               onClick={() => pickWorld("")}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
+                "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
                 !verticalParam
                   ? "border-border bg-mustard text-ink-on-accent shadow-hard-sm"
                   : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
@@ -271,7 +271,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
                   {...vColor.data}
                   onClick={() => pickWorld(active ? "" : vertical.id)}
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
+                    "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
                     active
                       ? "border-border bg-surface text-ink shadow-hard-sm"
                       : "border-line bg-surface/80 text-ink-soft hover:border-border hover:text-ink",
@@ -319,7 +319,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
                   document.getElementById("article-query")?.focus();
                 });
               }}
-              className="h-8 gap-1.5 px-2.5 text-xs font-bold"
+              className="h-9 min-h-9 gap-1.5 px-2.5 text-xs font-bold"
             >
               <Search className="size-3.5" aria-hidden />
               <span className="hidden sm:inline">{t(ui, "filter_trigger")}</span>
@@ -330,7 +330,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
 
       {/* Prominent article category filter bar (اخبار، آموزشی، تبلیغاتی، علم غذا، بررسی، ویدیو...) */}
       <div className="border-b border-line/70 bg-surface">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 2xl:max-w-[1280px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2 pe-4 sm:px-6 sm:py-2.5 2xl:max-w-[1280px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <span className="hidden shrink-0 font-body text-xs font-bold text-ink-soft sm:inline">
             {isFa ? "دسته‌بندی:" : "Category:"}
           </span>
@@ -338,7 +338,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
             type="button"
             onClick={() => setParam("type", "")}
             className={cn(
-              "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1 font-body text-xs font-bold transition-colors",
+              "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors",
               !articleType
                 ? "border-border bg-mustard text-ink-on-accent shadow-hard-xs"
                 : "border-line bg-cream text-ink-soft hover:border-border hover:text-ink",
@@ -357,7 +357,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
                 aria-pressed={active}
                 onClick={() => setParam("type", active ? "" : tag.slug)}
                 className={cn(
-                  "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1 font-body text-xs font-bold transition-colors",
+                  "inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-base border-2 px-3 py-1.5 font-body text-xs font-bold transition-colors",
                   active
                     ? "border-border bg-brand-deep text-surface shadow-hard-xs"
                     : "border-line bg-cream text-ink hover:border-border hover:bg-surface-dim",
@@ -377,7 +377,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
       </div>
 
       {/* Search the full article text; facets remain URL-shareable. */}
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 px-4 py-5 sm:px-6 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-5 2xl:max-w-[1280px] lg:grid-cols-[minmax(0,1fr)_19rem]">
         <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-[calc(var(--site-header-h)+4.25rem)] lg:max-h-[calc(100dvh-var(--site-header-h)-5.25rem)] lg:self-start lg:overflow-y-auto lg:pe-1 lg:pb-1 lg:row-start-1">
           <Button
             type="button"
@@ -404,8 +404,8 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
               </Button>
             </form>
 
-            <div className="grid gap-2">
-              <label className={cn("grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3", filterLabelClass)}>
+            <div className="grid gap-2.5">
+              <label className={cn("grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-center sm:gap-3", filterLabelClass)}>
                 <span className="inline-flex items-center gap-1.5"><FileText className="size-4 shrink-0" aria-hidden />{isFa ? "نوع مقاله" : "Article type"}</span>
                 <Select dir={isFa ? "rtl" : "ltr"} value={articleType || "all"} onValueChange={(value) => setParam("type", value === "all" ? "" : value)}>
                   <SelectTrigger id="article-type" dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "نوع مقاله" : "Article type"} className={selectTriggerClass}><SelectValue /></SelectTrigger>
@@ -415,7 +415,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
                   </SelectContent>
                 </Select>
               </label>
-              <label className={cn("grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3", filterLabelClass)}>
+              <label className={cn("grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-center sm:gap-3", filterLabelClass)}>
                 <span className="inline-flex items-center gap-1.5"><BookOpenText className="size-4 shrink-0" aria-hidden />{isFa ? "زمان مطالعه" : "Reading time"}</span>
                 <Select dir={isFa ? "rtl" : "ltr"} value={readTime || "all"} onValueChange={(value) => setParam("reading", value === "all" ? "" : value)}>
                   <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "زمان مطالعه" : "Reading time"} className={selectTriggerClass}><SelectValue /></SelectTrigger>
@@ -427,7 +427,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
                   </SelectContent>
                 </Select>
               </label>
-              <label className={cn("grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3", filterLabelClass)}>
+              <label className={cn("grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-center sm:gap-3", filterLabelClass)}>
                 <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4 shrink-0" aria-hidden />{isFa ? "ترتیب" : "Sort"}</span>
                 <Select dir={isFa ? "rtl" : "ltr"} value={sort} onValueChange={(value) => setParam("sort", value === "newest" ? "" : value)}>
                   <SelectTrigger dir={isFa ? "rtl" : "ltr"} aria-label={isFa ? "ترتیب نمایش مقاله‌ها" : "Article order"} className={selectTriggerClass}><SelectValue /></SelectTrigger>
@@ -449,7 +449,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
           </div>
 
           <div className="grid gap-2 border-t border-line pt-2">
-            <label className={cn("grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3", filterLabelClass)}>
+            <label className={cn("grid min-w-0 grid-cols-1 items-start gap-1.5 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:items-center sm:gap-3", filterLabelClass)}>
               <span>{isFa ? "نویسنده" : "Author"}</span>
               <Select dir={isFa ? "rtl" : "ltr"} value={authorSlug || "all"} onValueChange={(value) => setParam("author", value === "all" ? "" : value)}>
                 <SelectTrigger id="article-author" dir={isFa ? "rtl" : "ltr"} className={selectTriggerClass}><SelectValue /></SelectTrigger>

@@ -718,7 +718,7 @@ export function VariationScreen({
       {/* ---------------- sticky quick-jump bar ---------------- */}
       <nav
         aria-label={isFa ? "پرش سریع در دستور" : "Jump to recipe section"}
-        className="no-print z-30 border-b border-line bg-surface shadow-hard-xs md:sticky md:top-[var(--site-header-h)]"
+        className="no-print sticky top-[var(--site-header-h)] z-30 border-b border-line bg-surface shadow-hard-xs"
       >
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
@@ -935,7 +935,7 @@ export function VariationScreen({
                         title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
                         className={cn(
                           "no-print h-10 w-10 shrink-0 bg-cream text-ink hover:bg-mustard",
-                          ingredientsProgress.done === 0 && "invisible",
+                          ingredientsProgress.done === 0 && "hidden",
                         )}
                       >
                         <RotateCcw className="h-4 w-4" aria-hidden />
@@ -1125,7 +1125,7 @@ export function VariationScreen({
                     title={isFa ? "بازنشانی مراحل" : "Reset steps"}
                     className={cn(
                       "no-print h-10 w-10 shrink-0 bg-cream text-ink hover:bg-mustard",
-                      steps.done === 0 && "invisible",
+                      steps.done === 0 && "hidden",
                     )}
                   >
                     <RotateCcw className="h-4 w-4" aria-hidden />

@@ -179,12 +179,15 @@ export function ByteAssistantWidget({
   return (
     <div
       dir={isFa ? "rtl" : "ltr"}
-      className="no-print fixed bottom-4 start-4 z-40 max-md:end-4 max-md:start-auto max-md:bottom-[calc(86px+env(safe-area-inset-bottom))]"
+      className={cn(
+        "no-print fixed bottom-4 start-4 max-md:end-3 max-md:start-auto max-md:bottom-[calc(76px+env(safe-area-inset-bottom))]",
+        open ? "z-[45]" : "z-30",
+      )}
     >
       {open ? (
         <Surface
           variant="raised"
-          className="flex h-[min(32rem,calc(100dvh-7.5rem))] w-[min(22.5rem,calc(100vw-2rem))] flex-col overflow-hidden border-2 border-border bg-cream shadow-hard-lg"
+          className="flex h-[min(28rem,calc(100dvh-14rem))] w-[min(22.5rem,calc(100vw-1.5rem))] flex-col overflow-hidden border-2 border-border bg-cream shadow-hard-lg md:h-[min(32rem,calc(100dvh-7.5rem))] md:w-[min(22.5rem,calc(100vw-2rem))]"
           role="dialog"
           aria-label={title}
         >
@@ -335,13 +338,14 @@ export function ByteAssistantWidget({
             void syncMeta();
           }}
           aria-label={title}
-          className="byte-assistant-trigger group relative inline-flex cursor-pointer items-end gap-2 rounded-base border-2 border-border bg-ink px-3 py-1.5 text-xs font-bold text-cream shadow-hard-sm transition-colors duration-150 hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="byte-assistant-trigger group relative inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-base border-2 border-border bg-ink px-2.5 py-1 text-xs font-bold text-cream shadow-hard-sm transition-colors duration-150 hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:items-end md:gap-2 md:px-3 md:py-1.5"
         >
-          <span className="-mt-5 -mb-1 shrink-0">
-            <PixelCrumb size={56} variant="awake" mood="idle" decorative className="size-12 sm:size-14" />
+          <span className="-my-1 shrink-0 md:-mt-5 md:-mb-1">
+            <PixelCrumb size={56} variant="awake" mood="idle" decorative className="size-9 md:size-14" />
           </span>
-          <span className="pb-0.5 font-body">{isFa ? "دستیار بایت" : "BYTE AI"}</span>
-          {tier === "pro" && <Badge variant="mustard" size="xs" className="mb-0.5 text-[9px]">PRO</Badge>}
+          <span className="font-body md:pb-0.5 max-md:hidden">{isFa ? "دستیار بایت" : "BYTE AI"}</span>
+          <span className="font-body md:hidden">{isFa ? "دستیار" : "AI"}</span>
+          {tier === "pro" && <Badge variant="mustard" size="xs" className="text-[9px] md:mb-0.5">PRO</Badge>}
         </button>
       )}
     </div>

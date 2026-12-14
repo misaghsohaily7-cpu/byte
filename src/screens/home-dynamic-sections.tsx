@@ -335,11 +335,11 @@ export function HomeDynamicSections({
                         <Button
                           key={tab.id}
                           type="button"
-                          size="xs"
+                          size="sm"
                           variant={active ? "ink" : "outline"}
                           aria-pressed={active}
                           onClick={() => setFeedFilter(tab.id)}
-                          className="font-body text-xs font-bold"
+                          className="h-9 min-h-9 px-3 font-body text-xs font-bold"
                         >
                           {isFa ? tab.fa : tab.en}
                         </Button>

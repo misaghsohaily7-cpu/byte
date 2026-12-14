@@ -107,7 +107,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
   footerCta?: { href: string; label: string };
   isFa: boolean;
   pathname: string;
-  align?: "start" | "end";
+  align?: "start" | "end" | "center";
   isOpen: boolean;
   onToggle: (key: string) => void;
   onScheduleOpen: (key: string) => void;
@@ -168,8 +168,15 @@ const HeaderDropdown = memo(function HeaderDropdown({
   const panelWidthClass = isToolsMenu
     ? "w-[min(32rem,calc(100vw-2rem))]"
     : isVerticalMenu
-      ? "w-64"
-      : "w-52";
+      ? "w-64 max-w-[calc(100vw-2rem)]"
+      : "w-52 max-w-[calc(100vw-2rem)]";
+
+  const alignClass =
+    align === "center"
+      ? "start-1/2 -translate-x-1/2 rtl:translate-x-1/2"
+      : align === "end"
+        ? "end-0"
+        : "start-0";
 
   return (
     <div
@@ -227,7 +234,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
         onPointerEnter={onCancelClose}
         className={cn(
           "absolute top-full z-[60] pt-1.5 transition-opacity duration-150",
-          align === "end" ? "end-0" : "start-0",
+          alignClass,
           isOpen ? "pointer-events-auto visible opacity-100" : "pointer-events-none invisible opacity-0",
         )}
       >
@@ -624,7 +631,7 @@ export function Header() {
           <Link
             href="/"
             aria-label={isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}
-            className="byte-logo-trigger flex h-12 min-w-0 shrink-0 items-center gap-2 px-0.5 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="byte-logo-trigger flex h-11 min-w-0 shrink-0 items-center gap-2 px-0.5 text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:h-12"
           >
             <ByteBrandLogo animated className="text-xl sm:text-2xl xl:text-[26px]" />
             <span className="sr-only">{isFa ? "صفحهٔ اصلی بایت" : "BYTE home"}</span>
@@ -674,7 +681,7 @@ export function Header() {
 
           {/* Action Rail */}
           <div className="ms-auto min-w-0 shrink-0">
-            <div dir={isFa ? "rtl" : "ltr"} className="flex items-center gap-1 sm:gap-2">
+            <div dir={isFa ? "rtl" : "ltr"} className="flex items-center gap-2">
               <Link
                 href="/favorites"
                 aria-label={favCount > 0 ? `${favLabel} (${favCount})` : favLabel}
@@ -693,15 +700,15 @@ export function Header() {
                 )}
               </Link>
 
-              <CartLink className="!h-9 !min-h-9 !w-9 border-2 border-border bg-cream text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent sm:!h-10 sm:!min-h-10 sm:!w-10" />
+              <CartLink className="!h-11 !min-h-11 !w-11 border-2 border-border bg-cream text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent hover:[&>svg]:text-ink-on-accent sm:!h-10 sm:!min-h-10 sm:!w-10" />
 
               <AccountMenu
                 account={effective}
                 iconOnly
-                className="!h-9 !min-h-9 !w-9 border-2 border-border bg-cream px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent sm:!h-10 sm:!min-h-10 sm:!w-10"
+                className="!h-11 !min-h-11 !w-11 border-2 border-border bg-cream px-0 text-ink shadow-hard-sm hover:bg-mustard hover:text-ink-on-accent sm:!h-10 sm:!min-h-10 sm:!w-10"
               />
 
-              <ThemeSwitch className="!h-9 !min-h-9 !w-10 sm:!h-10 sm:!min-h-10 sm:!w-11" />
+              <ThemeSwitch className="max-sm:hidden sm:!h-10 sm:!min-h-10 sm:!w-11" />
 
               <Button
                 type="button"
@@ -710,7 +717,7 @@ export function Header() {
                 onClick={toggle}
                 aria-label={t(ui, "switch_lang")}
                 title={t(ui, "switch_lang")}
-                className={cn(HEADER_KEY, "!h-9 !min-h-9 !w-9 !px-0 sm:!h-10 sm:!min-h-10 sm:!w-10")}
+                className={cn(HEADER_KEY, "max-sm:hidden sm:!h-10 sm:!min-h-10 sm:!w-10")}
               >
                 <span dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-wider">
                   {isFa ? "EN" : "FA"}
@@ -724,7 +731,7 @@ export function Header() {
                 aria-label={t(ui, "menu_open")}
                 title={t(ui, "menu_open")}
                 aria-expanded={drawerOpen}
-                className={cn(HEADER_KEY, "!h-9 !min-h-9 !w-9 !px-0 sm:!h-10 sm:!min-h-10 sm:!w-auto sm:!px-3 lg:hidden")}
+                className={cn(HEADER_KEY, "!h-11 !min-h-11 !w-11 !px-0 sm:!h-10 sm:!min-h-10 sm:!w-auto sm:!px-3 lg:hidden")}
               >
                 <ByteIcon name="menu" className="h-5 w-5" />
                 <span className="hidden text-[11px] font-semibold sm:inline">
@@ -855,7 +862,7 @@ export function Header() {
                 }}
                 isFa={isFa}
                 pathname={pathname}
-                align="start"
+                align="center"
                 isOpen={openMenuKey === "kitchen"}
                 onToggle={toggleMenu}
                 onScheduleOpen={scheduleOpenMenu}
@@ -959,12 +966,12 @@ export function Header() {
 
         {/* Row 2 (Mobile & Tablet <lg): Unified Search (below md) + Exact Desktop Category Rail */}
         <div className="border-t border-line/80 bg-surface lg:hidden">
-          <div ref={mobileSearchBoxRef} className="relative px-3 pt-1.5 pb-1 md:hidden">
+          <div ref={mobileSearchBoxRef} className="relative px-3 pt-1 pb-0.5 md:hidden">
             <form
               onSubmit={submitSearch}
               role="search"
               dir={isFa ? "rtl" : "ltr"}
-              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
+              className="flex h-9 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
             >
               <Input
                 type="search"
@@ -988,61 +995,68 @@ export function Header() {
               </button>
             </form>
             {mobileSearchFocused && searchQuery.trim().length >= 2 && (
-              <div className="absolute inset-x-3 top-full z-[60]">
+              <div className="absolute inset-x-3 top-full z-[70]">
                 <SearchSuggestions
                   query={searchQuery}
                   isFa={isFa}
                   onSelect={() => setMobileSearchFocused(false)}
+                  className="!mt-1.5"
                 />
               </div>
             )}
           </div>
 
-          <nav
-            aria-label={t(ui, "menu_open")}
-            dir={isFa ? "rtl" : "ltr"}
-            className="no-scrollbar flex h-10 w-full min-w-0 max-w-full items-center gap-3 overflow-x-auto px-3 sm:px-6"
-          >
-            <button
-              type="button"
-              onClick={handleRandomRecipe}
-              aria-label={isFa ? "پیشنهاد تصادفی دستور پخت" : "Random recipe"}
-              className="group inline-flex !min-h-0 h-10 shrink-0 cursor-pointer items-center gap-1.5 !rounded-none !border-0 border-b-2 border-transparent !bg-transparent px-1 font-body text-xs font-bold text-ink !shadow-none whitespace-nowrap transition-colors hover:!bg-transparent hover:text-brand-deep"
+          <div className="relative">
+            <nav
+              aria-label={t(ui, "menu_open")}
+              dir={isFa ? "rtl" : "ltr"}
+              className="no-scrollbar flex h-10 w-full min-w-0 max-w-full items-center gap-2 overflow-x-auto px-3 pe-9 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6 sm:pe-10"
             >
-              <Dices className="size-3.5 shrink-0 text-brand-deep" aria-hidden />
-              <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
-            </button>
+              <button
+                type="button"
+                onClick={handleRandomRecipe}
+                aria-label={isFa ? "پیشنهاد تصادفی دستور پخت" : "Random recipe"}
+                className="group inline-flex !min-h-0 h-10 shrink-0 cursor-pointer items-center gap-1.5 !rounded-none !border-0 border-b-2 border-transparent !bg-transparent px-1.5 font-body text-xs font-bold text-ink !shadow-none whitespace-nowrap transition-colors hover:!bg-transparent hover:text-brand-deep"
+              >
+                <Dices className="size-3.5 shrink-0 text-brand-deep" aria-hidden />
+                <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
+              </button>
 
-            {mobileCategoryLinks.map((item) => (
+              {mobileCategoryLinks.map((item) => (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  aria-current={item.active ? "page" : undefined}
+                  className={cn(
+                    "inline-flex h-10 min-w-9 shrink-0 items-center justify-center border-b-2 px-2 font-body text-xs font-bold whitespace-nowrap transition-colors",
+                    item.active
+                      ? "border-brand text-brand-deep"
+                      : "border-transparent text-ink hover:text-brand-deep",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              ))}
+
               <Link
-                key={item.key}
-                href={item.href}
-                aria-current={item.active ? "page" : undefined}
+                href="/club"
+                aria-label={navLabel.club}
+                aria-current={clubActive ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-10 shrink-0 items-center border-b-2 px-1 font-body text-xs font-bold whitespace-nowrap transition-colors",
-                  item.active
-                    ? "border-brand text-brand-deep"
-                    : "border-transparent text-ink hover:text-brand-deep",
+                  "pressable ms-1 inline-flex h-8 min-h-8 shrink-0 items-center rounded-base border-2 border-border px-3 font-body text-xs font-bold whitespace-nowrap transition-colors",
+                  clubActive
+                    ? "bg-brand-deep text-surface"
+                    : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
                 )}
               >
-                {item.label}
+                {navLabel.club}
               </Link>
-            ))}
-
-            <Link
-              href="/club"
-              aria-label={navLabel.club}
-              aria-current={clubActive ? "page" : undefined}
-              className={cn(
-                "pressable ms-1 inline-flex h-7 shrink-0 items-center rounded-base border-2 border-border px-2.5 font-body text-xs font-bold whitespace-nowrap transition-colors",
-                clubActive
-                  ? "bg-brand-deep text-surface"
-                  : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
-              )}
-            >
-              {navLabel.club}
-            </Link>
-          </nav>
+            </nav>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 end-0 w-9 bg-gradient-to-l from-surface via-surface/80 to-transparent rtl:bg-gradient-to-r"
+            />
+          </div>
         </div>
       </header>
 
