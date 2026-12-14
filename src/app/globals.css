@@ -163,24 +163,24 @@
 /* BYTE DESIGN TOKENS — retro digital soul, modern food culture        */
 /* ------------------------------------------------------------------ */
 @theme {
-  /* palette — Clean pure-white culinary canvas, pure-white cards, soft butter-vanilla insets & roasted-cocoa frames */
+  /* palette — Pure white page canvas, warm light-cream cards, deeper butter-cream insets & cinnamon-cocoa frames */
   --color-cream: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-dim: #fdf7ec;
-  --color-ink: #2c1e15;
-  --color-logo-ink: #3d2a1f;
-  --color-frame: #7c614c;
+  --color-surface: #fcf6eb;
+  --color-surface-dim: #f5ebd9;
+  --color-ink: #2a1d14;
+  --color-logo-ink: #3a271c;
+  --color-frame: #7a5a42;
   /* Fixed dark ink for bright fills such as mustard in both themes. */
   --color-ink-on-accent: #241810;
-  --color-ink-soft: #6b5748;
-  --color-line: #ebd8be;
-  --color-brand: #e83e1b;
-  --color-brand-deep: #cc2e0e;
-  --color-mustard: #ffb800;
-  --color-leaf: #16a34a;
-  --color-leaf-deep: #15803d;
-  --color-crust: #8b4513;
-  --color-olive: #658016;
+  --color-ink-soft: #5c493a;
+  --color-line: #e4d1b5;
+  --color-brand: #eb4a27;
+  --color-brand-deep: #c22a0c;
+  --color-mustard: #f5b301;
+  --color-leaf: #22a853;
+  --color-leaf-deep: #147838;
+  --color-crust: #8a4412;
+  --color-olive: #5d7613;
   /* D2 — Bronze activity-tier token (was a raw hex in components) */
   --color-bronze: #b06a3b;
   /* D2 — muted text ON DARK surfaces: AA (>=4.5:1) against --color-ink,
@@ -206,14 +206,14 @@
   --color-amber: #ffb800;
   --color-amber-dim: #92400e;
 
-  /* corner geometry & softer Neobrutalist elevation offsets */
-  --radius-base: 12px;
+  /* corner geometry & crisp Neobrutalist elevation offsets */
+  --radius-base: 8px;
 
-  /* fast, subtle motion — push-into-shadow tactile physics + UI keyframes */
-  --dur-press: 120ms; /* the snap of a key going down */
-  --dur-key: 140ms; /* release / general UI motion */
-  --ease-key: ease-out;
-  --dur-lift: 150ms; /* interactive press/hover */
+  /* smooth, soft tactile motion — push-into-shadow physics + UI keyframes */
+  --dur-press: 180ms; /* the snap of a key going down */
+  --dur-key: 260ms; /* release / general UI motion */
+  --ease-key: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-lift: 340ms; /* interactive press/hover */
   --dur-reveal: 200ms; /* receipt-line entrance */
   --stagger: 40ms; /* per-row reveal delay */
   --dur-bounce: 220ms; /* the pixel bounce (theme knob) */
@@ -285,12 +285,12 @@
   --font-vazir: "Estedad", "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
   --font-pixel-face: "Press Start 2P", "Estedad", ui-monospace, monospace;
   --shadow-dir: -1;
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 20%, transparent);
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 24%, transparent);
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
-  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 rgba(0, 0, 0, 0.42);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 rgba(0, 0, 0, 0.48);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 rgba(0, 0, 0, 0.52);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 rgba(0, 0, 0, 0.56);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 rgba(0, 0, 0, 0.62);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 rgba(0, 0, 0, 0.68);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -417,8 +417,8 @@ html[dir="ltr"] {
 }
 
 :root {
-  /* Friendly rounded Neobrutalist geometry: 12px */
-  --radius: 12px;
+  /* Crisp slightly-rounded Neobrutalist geometry: 8px */
+  --radius: 8px;
 
   /* D1 TYPE ramp — 11 canonical steps (in :root so they SHIP as the
      documented scale; text utilities map onto these values). */
@@ -495,8 +495,8 @@ html[dir="ltr"] {
   --sidebar-ring: var(--color-frame);
 
   /* theme-switch tracks (light defaults; re-pointed per data-theme) */
-  --switch-track-off: #fdf7ec;
-  --switch-track-on: #ffb800;
+  --switch-track-off: #f5ebd9;
+  --switch-track-on: #f5b301;
 
   /* functional <Switch> tokens (light defaults; re-pointed per data-theme) */
   --ui-switch-track-off: var(--color-surface-dim);
@@ -565,7 +565,7 @@ html[lang="fa"] .font-pixel:not([dir="ltr"]) {
   --color-ink: #efe6d8;
   --color-logo-ink: #f4eadb;
   /* Essential outlines must remain visible against the warm cocoa panels. */
-  --color-frame: #7c6d5d;
+  --color-frame: #8a7867;
   --color-ink-soft: #b4a694;
   --color-line: #51463b;
   --color-brand: #ff6b4a;
@@ -623,13 +623,13 @@ html[lang="fa"] .font-pixel:not([dir="ltr"]) {
   --sidebar-border: var(--color-frame);
   --sidebar-ring: var(--color-frame);
 
-  /* Hard shadows remain pixel-crisp, pushed into dark espresso for clean card separation. */
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 #120e0b;
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 #120e0b;
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 #120e0b;
-  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 #120e0b;
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 #120e0b;
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 #120e0b;
+  /* Hard shadows remain pixel-crisp in neutral dark black for clean card separation. */
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 #0a0807;
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 #0a0807;
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 #0a0807;
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 #0a0807;
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 #0a0807;
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 #0a0807;
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -824,52 +824,52 @@ html[data-theme="dark"] .public-shell .byte-breadcrumb {
 }
 
 [data-vertical="mustard"] {
-  --vertical-primary: #e59500;
-  --vertical-text: #18120c;
+  --vertical-primary: #e89b00;
+  --vertical-text: #1c140d;
   --vertical-accent: #ffb800;
-  --vertical-muted: #fff6db;
+  --vertical-muted: #fff4d6;
 }
 [data-vertical="brand"] {
-  --vertical-primary: #e11d48;
+  --vertical-primary: #d41945;
   --vertical-text: #ffffff;
   --vertical-accent: #fb7185;
-  --vertical-muted: #fff0f4;
+  --vertical-muted: #ffedf2;
 }
 [data-vertical="crust"] {
-  --vertical-primary: #8b4513;
+  --vertical-primary: #8a4412;
   --vertical-text: #ffffff;
   --vertical-accent: #c27849;
-  --vertical-muted: #fcf3ea;
+  --vertical-muted: #fbf0e4;
 }
 [data-vertical="leaf"] {
-  --vertical-primary: #16a34a;
+  --vertical-primary: #157a3b;
   --vertical-text: #ffffff;
   --vertical-accent: #4ade80;
-  --vertical-muted: #ebfbf0;
+  --vertical-muted: #e8faee;
 }
 [data-vertical="blue"] {
-  --vertical-primary: #0d9488;
+  --vertical-primary: #0f766e;
   --vertical-text: #ffffff;
   --vertical-accent: #2dd4bf;
-  --vertical-muted: #ebfbf9;
+  --vertical-muted: #e6f9f6;
 }
 [data-vertical="olive"] {
-  --vertical-primary: #658016;
+  --vertical-primary: #5d7613;
   --vertical-text: #ffffff;
   --vertical-accent: #a3e635;
-  --vertical-muted: #f4fae6;
+  --vertical-muted: #f2f8e2;
 }
 [data-vertical="cooking"] {
-  --vertical-primary: #f95700;
+  --vertical-primary: #c84200;
   --vertical-text: #ffffff;
-  --vertical-accent: #ff8533;
-  --vertical-muted: #fff3ea;
+  --vertical-accent: #ff7b33;
+  --vertical-muted: #fff0e4;
 }
 [data-vertical="health"] {
-  --vertical-primary: #15803d;
+  --vertical-primary: #157a3b;
   --vertical-text: #ffffff;
   --vertical-accent: #4ade80;
-  --vertical-muted: #edfbf1;
+  --vertical-muted: #e8faee;
 }
 
 /* Muted world panels stay soft; their labels use a separately paired ink. */
@@ -986,6 +986,23 @@ html[data-theme="dark"][data-vertical="health"],
 [data-vertical]:not([data-vertical="none"]) .card-hover:hover {
   border-color: var(--vertical-primary);
 }
+.byte-card-framed,
+.surface-raised {
+  transition:
+    transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.byte-card-framed[data-vertical]:not([data-vertical="none"]),
+.surface-raised[data-vertical]:not([data-vertical="none"]) {
+  border-color: color-mix(in srgb, var(--vertical-primary) 42%, var(--color-frame));
+  box-shadow: var(--shadow-hard);
+}
+.byte-card-framed[data-vertical]:not([data-vertical="none"]):hover,
+.byte-card-framed[data-vertical]:not([data-vertical="none"]):focus-within,
+.surface-raised[data-vertical]:not([data-vertical="none"]):hover,
+.surface-raised[data-vertical]:not([data-vertical="none"]):focus-within,
 .recipe-card[data-vertical].card-hover:hover,
 .recipe-card[data-vertical].card-hover:focus-within,
 .article-card[data-vertical].card-hover:hover,
@@ -993,7 +1010,19 @@ html[data-theme="dark"][data-vertical="health"],
 .product-card[data-vertical].card-hover:hover,
 .product-card[data-vertical].card-hover:focus-within {
   border-color: var(--vertical-primary);
-  background-color: color-mix(in srgb, var(--vertical-primary) 5%, var(--color-surface));
+  background-color: color-mix(in srgb, var(--vertical-primary) 6%, var(--color-surface));
+  box-shadow: var(--shadow-hard-lg);
+}
+[data-theme="dark"] .byte-card-framed[data-vertical]:not([data-vertical="none"]),
+[data-theme="dark"] .surface-raised[data-vertical]:not([data-vertical="none"]) {
+  border-color: color-mix(in srgb, var(--vertical-on-dark) 38%, var(--color-frame));
+  box-shadow: var(--shadow-hard);
+}
+[data-theme="dark"] .byte-card-framed[data-vertical]:not([data-vertical="none"]):hover,
+[data-theme="dark"] .byte-card-framed[data-vertical]:not([data-vertical="none"]):focus-within,
+[data-theme="dark"] .surface-raised[data-vertical]:not([data-vertical="none"]):hover,
+[data-theme="dark"] .surface-raised[data-vertical]:not([data-vertical="none"]):focus-within {
+  border-color: var(--vertical-on-dark);
   box-shadow: var(--shadow-hard-lg);
 }
 .tag-chip-link:hover,
@@ -1235,38 +1264,38 @@ html {
    vivid appetizing food colors, and softer roasted-cocoa frames + shadows. */
 [data-theme="light"] {
   --color-cream: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-dim: #fdf7ec;
-  --color-ink: #2c1e15;
-  --color-logo-ink: #3d2a1f;
-  --color-frame: #7c614c;
+  --color-surface: #fcf6eb;
+  --color-surface-dim: #f5ebd9;
+  --color-ink: #2a1d14;
+  --color-logo-ink: #3a271c;
+  --color-frame: #7a5a42;
   --color-ink-on-accent: #241810;
-  --color-ink-soft: #6b5748;
-  --color-line: #ebd8be;
-  --color-brand: #e83e1b;
-  --color-brand-deep: #cc2e0e;
-  --color-mustard: #ffb800;
-  --color-leaf: #16a34a;
-  --color-leaf-deep: #15803d;
-  --color-crust: #8b4513;
-  --color-olive: #658016;
+  --color-ink-soft: #5c493a;
+  --color-line: #e4d1b5;
+  --color-brand: #eb4a27;
+  --color-brand-deep: #c22a0c;
+  --color-mustard: #f5b301;
+  --color-leaf: #22a853;
+  --color-leaf-deep: #147838;
+  --color-crust: #8a4412;
+  --color-olive: #5d7613;
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 20%, transparent);
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 24%, transparent);
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
-  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 rgba(0, 0, 0, 0.42);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 rgba(0, 0, 0, 0.48);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 rgba(0, 0, 0, 0.52);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 rgba(0, 0, 0, 0.56);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 rgba(0, 0, 0, 0.62);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 rgba(0, 0, 0, 0.68);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
   --shadow-hard: var(--byte-shadow-hard);
   --shadow-hard-lg: var(--byte-shadow-hard-lg);
   --shadow-hard-xl: var(--byte-shadow-hard-xl);
-  --switch-track-off: #fdf7ec;
-  --switch-track-on: #ffb800;
+  --switch-track-off: #f5ebd9;
+  --switch-track-on: #f5b301;
   --ui-switch-track-off: var(--color-surface-dim);
   --ui-switch-track-on: var(--color-leaf-deep);
   --ui-switch-thumb: var(--color-surface);
@@ -1326,28 +1355,28 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
   --color-cream: #ffffff;
   --color-surface: #ffffff;
   --color-surface-dim: #fdf7ec;
-  --color-ink: #2c1e15;
-  --color-logo-ink: #3d2a1f;
-  --color-frame: #7c614c;
+  --color-ink: #2a1d14;
+  --color-logo-ink: #3a271c;
+  --color-frame: #7a5a42;
   --color-ink-on-accent: #241810;
-  --color-ink-soft: #6b5748;
-  --color-line: #ebd8be;
-  --color-brand: #e83e1b;
-  --color-brand-deep: #cc2e0e;
-  --color-mustard: #ffb800;
-  --color-leaf: #16a34a;
-  --color-leaf-deep: #15803d;
-  --color-crust: #8b4513;
-  --color-olive: #658016;
+  --color-ink-soft: #5c493a;
+  --color-line: #e4d1b5;
+  --color-brand: #eb4a27;
+  --color-brand-deep: #c22a0c;
+  --color-mustard: #f5b301;
+  --color-leaf: #22a853;
+  --color-leaf-deep: #147838;
+  --color-crust: #8a4412;
+  --color-olive: #5d7613;
   --color-panel-dark: #211a12;
   --color-panel-text: #fffdf6;
   --color-panel-muted: #c8b9a5;
-  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 color-mix(in srgb, var(--color-frame) 20%, transparent);
-  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 color-mix(in srgb, var(--color-frame) 24%, transparent);
-  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 26%, transparent);
-  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 color-mix(in srgb, var(--color-frame) 28%, transparent);
-  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 color-mix(in srgb, var(--color-frame) 30%, transparent);
-  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 color-mix(in srgb, var(--color-frame) 32%, transparent);
+  --byte-shadow-hard-xs: calc(var(--shadow-dir) * 1px) 1px 0 0 rgba(0, 0, 0, 0.42);
+  --byte-shadow-hard-sm: calc(var(--shadow-dir) * 2px) 2px 0 0 rgba(0, 0, 0, 0.48);
+  --byte-shadow-hard-s3: calc(var(--shadow-dir) * 3px) 3px 0 0 rgba(0, 0, 0, 0.52);
+  --byte-shadow-hard: calc(var(--shadow-dir) * 3px) 3px 0 0 rgba(0, 0, 0, 0.56);
+  --byte-shadow-hard-lg: calc(var(--shadow-dir) * 4px) 4px 0 0 rgba(0, 0, 0, 0.62);
+  --byte-shadow-hard-xl: calc(var(--shadow-dir) * 6px) 6px 0 0 rgba(0, 0, 0, 0.68);
   --shadow-hard-xs: var(--byte-shadow-hard-xs);
   --shadow-hard-sm: var(--byte-shadow-hard-sm);
   --shadow-hard-s3: var(--byte-shadow-hard-s3);
@@ -1355,7 +1384,7 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
   --shadow-hard-lg: var(--byte-shadow-hard-lg);
   --shadow-hard-xl: var(--byte-shadow-hard-xl);
   --switch-track-off: #fdf7ec;
-  --switch-track-on: #ffb800;
+  --switch-track-on: #f5b301;
   --ui-switch-track-off: var(--color-surface-dim);
   --ui-switch-track-on: var(--color-leaf-deep);
   --ui-switch-thumb: var(--color-surface);
@@ -1762,13 +1791,13 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
 /* ------------------------------------------------------------------ */
 .hover-lift {
   transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color var(--dur-lift) var(--ease-key),
-    background-color var(--dur-lift) var(--ease-key);
+    transform 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 380ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hover-lift:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   box-shadow: var(--shadow-hard-lg);
 }
 .hover-lift:active,
@@ -1776,16 +1805,17 @@ body:has([data-admin-light]) [data-slot="popover-content"] {
 a:active > .hover-lift {
   transform: translate(var(--box-shadow-x), var(--box-shadow-y));
   box-shadow: none;
+  transition-duration: 140ms;
 }
 
 .hover-lift-lg {
   transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color var(--dur-lift) var(--ease-key);
+    transform 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 400ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 320ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hover-lift-lg:hover {
-  transform: translateY(-4px);
+  transform: translateY(-3px);
   box-shadow: var(--shadow-hard-xl);
 }
 .hover-lift-lg:active,
@@ -1793,6 +1823,7 @@ a:active > .hover-lift {
 a:active > .hover-lift-lg {
   transform: translate(var(--box-shadow-x), var(--box-shadow-y));
   box-shadow: none;
+  transition-duration: 140ms;
 }
 
 .pressable {

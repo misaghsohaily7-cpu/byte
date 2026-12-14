@@ -23,7 +23,7 @@ export function ByteCardPhotoPill({
   return (
     <span
       className={cn(
-        "pointer-events-none inline-flex items-center gap-1 rounded-base border border-cream/25 bg-ink/85 px-2 py-0.5 font-body text-[11px] font-bold text-cream shadow-hard-xs",
+        "pointer-events-none inline-flex items-center gap-1 rounded-base border border-panel-text/25 bg-panel-dark/85 px-2 py-0.5 font-body text-[11px] font-bold text-panel-text shadow-hard-xs",
         className,
       )}
     >
@@ -116,7 +116,7 @@ export function ByteCard({
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-ink/65 via-ink/15 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-panel-dark/70 via-panel-dark/20 to-transparent"
           />
         </>
       ) : (
@@ -212,7 +212,7 @@ export function ByteCard({
   const splitInteractiveCard = Boolean(href && (topEndAction || afterBody));
 
   const cardShellClass = cn(
-    "group relative flex h-full min-w-0 flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard",
+    "byte-card-framed group relative flex h-full min-w-0 flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard",
     disabled && "opacity-80",
     className,
   );

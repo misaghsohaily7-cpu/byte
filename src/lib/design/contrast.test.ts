@@ -99,4 +99,33 @@ describe("BYTE public palettes meet text and control contrast", () => {
       expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it("keeps updated light white-canvas/cream-card palette and vertical worlds at WCAG AA", () => {
+    const surfaces = ["#ffffff", "#fcf6eb", "#f5ebd9"];
+    for (const bg of surfaces) {
+      expect(contrastRatio("#2a1d14", bg)).toBeGreaterThanOrEqual(4.5); // --color-ink
+      expect(contrastRatio("#5c493a", bg)).toBeGreaterThanOrEqual(4.5); // --color-ink-soft
+      expect(contrastRatio("#c22a0c", bg)).toBeGreaterThanOrEqual(4.5); // --color-brand-deep
+      expect(contrastRatio("#147838", bg)).toBeGreaterThanOrEqual(4.5); // --color-leaf-deep
+      expect(contrastRatio("#7a5a42", bg)).toBeGreaterThanOrEqual(3); // --color-frame UI border
+    }
+    expect(contrastRatio("#241810", "#f5b301")).toBeGreaterThanOrEqual(4.5); // mustard
+    expect(contrastRatio("#1a1612", "#eb4a27")).toBeGreaterThanOrEqual(4.5); // brand
+    expect(contrastRatio("#1a1612", "#22a853")).toBeGreaterThanOrEqual(4.5); // leaf
+    expect(contrastRatio("#8a7867", "#28231e")).toBeGreaterThanOrEqual(3); // dark-mode frame
+
+    const lightWorldPairs = [
+      ["#1c140d", "#e89b00"], // mustard
+      ["#ffffff", "#d41945"], // brand
+      ["#ffffff", "#8a4412"], // crust
+      ["#ffffff", "#157a3b"], // leaf
+      ["#ffffff", "#0f766e"], // blue
+      ["#ffffff", "#5d7613"], // olive
+      ["#ffffff", "#c84200"], // cooking
+      ["#ffffff", "#157a3b"], // health
+    ];
+    for (const [foreground, background] of lightWorldPairs) {
+      expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
