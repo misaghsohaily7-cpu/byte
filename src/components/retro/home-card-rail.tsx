@@ -1,7 +1,5 @@
 import { Children, type ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { SectionActionLink } from "@/components/retro/action-link";
 
 interface HomeCardRailProps {
   children: ReactNode;
@@ -29,12 +27,7 @@ export function HomeCardRail({ children, label, isFa, allHref, allLabel }: HomeC
       </div>
 
       <div className="mt-6 flex justify-end">
-        <Button asChild variant="mustard" className="min-h-11 gap-2 px-4 text-xs uppercase tracking-wider">
-          <Link href={allHref}>
-            {allLabel}
-            {isFa ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
-          </Link>
-        </Button>
+        <SectionActionLink href={allHref} label={allLabel} isFa={isFa} />
       </div>
     </>
   );

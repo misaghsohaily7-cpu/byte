@@ -48,7 +48,8 @@ import { cn } from "@/lib/utils";
 import { toPersianDigits } from "@/lib/design/numbers";
 import { AccessPaywall } from "@/components/club/access-paywall";
 import { guidedModeHref, guidedModeLabel, resolveRecipeGuidedMode, type GuidedMode } from "@/lib/cook/guided-mode";
-import { FamilyNutritionCard, VariationCalorieBadge } from "@/components/recipe/recipe-nutrition";
+import { FamilyNutritionCard, HealthCalorieLockedCard, VariationCalorieBadge } from "@/components/recipe/recipe-nutrition";
+import type { RecipeCalorieGate } from "@/lib/nutrition-policy-shared";
 import type { RecipeFamilyNutrition } from "@/lib/recipe-nutrition";
 import { averageRecipeDurationLabel, formatRecipeDifficultyRange } from "@/lib/recipe-family-summary";
 import { localizeDigits } from "@/lib/design/numbers";
@@ -97,6 +98,7 @@ function modeWeightG(formula: Formula, getIngredient: (id: string) => Ingredient
 export function RecipeFamilyScreen({
   slug,
   computedNutrition,
+  calorieGate,
   viewCount,
   memberPlaylists = [],
   initialCookCount = 0,
@@ -106,6 +108,7 @@ export function RecipeFamilyScreen({
   slug: string;
   /** Per-serving range across variations, plus each accessible variation. */
   computedNutrition?: RecipeFamilyNutrition;
+  calorieGate?: RecipeCalorieGate;
   /** I4 — influencer-authored view count (absent/0 ⇒ nothing rendered) */
   viewCount?: number | null;
   memberPlaylists?: PublicPlaylistSummary[];
@@ -333,13 +336,17 @@ export function RecipeFamilyScreen({
                 className="shadow-hard-lg hover-lift-lg"
               />
             )}
-            {/* UI5 — computed calories (server-computed; compact minimal strip under hero photo) */}
-            {!recipe.content_locked && computedNutrition && (
-              <FamilyNutritionCard
-                summary={computedNutrition.summary}
-                lang={isFa ? "fa" : "en"}
-                verticalColor={vertical?.color ?? "mustard"}
-              />
+            {/* UI5 — computed calories (Health-only, server-computed & Pro-gated) */}
+            {!recipe.content_locked && (
+              computedNutrition ? (
+                <FamilyNutritionCard
+                  summary={computedNutrition.summary}
+                  lang={isFa ? "fa" : "en"}
+                  verticalColor={vertical?.color ?? "leaf"}
+                />
+              ) : calorieGate === "locked-pro" ? (
+                <HealthCalorieLockedCard lang={isFa ? "fa" : "en"} compact />
+              ) : null
             )}
           </div>
           </div>

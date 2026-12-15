@@ -86,7 +86,7 @@ export function VerifyForm({ currentProof }: { currentProof: string | null }) {
           rows={3}
           maxLength={500}
           placeholder="Anything that helps us confirm it's you…"
-          className="border-2 border-ink bg-cream text-sm"
+          className="border-2 border-border bg-cream text-sm"
         />
       </label>
 

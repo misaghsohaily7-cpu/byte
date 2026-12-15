@@ -199,7 +199,7 @@ export function CreatorRecipesClient({ initial }: { initial: CreatorRecipeRow[] 
               }}
               disabled={busyId !== null}
               className={cn(
-                "border-2 border-ink bg-brand font-mono text-xs uppercase text-surface shadow-hard-sm",
+                "border-2 border-border bg-brand font-mono text-xs uppercase text-surface shadow-hard-sm",
                 busyId !== null && "opacity-50",
               )}
             >

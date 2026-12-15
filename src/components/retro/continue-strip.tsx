@@ -13,6 +13,7 @@ import {
 import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import { Badge } from "@/components/ui/badge";
 import { Surface } from "@/components/ui/surface";
+import { SectionActionLink } from "@/components/retro/action-link";
 
 type ResumeCard = {
   key: string;
@@ -108,13 +109,12 @@ export function ContinueStrip() {
               {isFa ? "ادامه از جایی که بودید" : "Pick up where you left off"}
             </h2>
           </div>
-          <Link
+          <SectionActionLink
             href="/me?tab=activity"
-            className="inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider text-brand-deep hover:underline"
-          >
-            {isFa ? "دفترچه آشپزخانه" : "Kitchen log"}
-            <Arrow className="size-3.5" aria-hidden />
-          </Link>
+            label={isFa ? "دفترچه آشپزخانه" : "Kitchen log"}
+            isFa={isFa}
+            size="xs"
+          />
         </div>
 
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -141,7 +141,7 @@ export function ContinueStrip() {
                     </div>
                     <p className="mt-1.5 flex items-center justify-between gap-2 text-xs text-ink-soft">
                       <span className="truncate">{isFa ? card.metaFa : card.metaEn}</span>
-                      <Arrow className="size-3.5 shrink-0 text-brand-deep transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
+                      <Arrow className="size-3.5 shrink-0 text-brand-deep transition-transform duration-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
                     </p>
                   </Surface>
                 </Link>

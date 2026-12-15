@@ -64,7 +64,7 @@ export function FieldSelect({
         dir={dir}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
-        className={cn("h-12 w-full min-w-0 font-mono text-sm font-bold", className)}
+        className={cn("h-11 w-full min-w-0 font-mono text-sm font-bold", className)}
       >
         <SelectValue placeholder={placeholder}>
           {selected ? selected.label : placeholder}

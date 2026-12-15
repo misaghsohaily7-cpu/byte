@@ -1,43 +1,6 @@
-/* Softer surfaces and legible labels scoped strictly to guided cooking routes (.kitchen-cook). */
-.kitchen-cook {
-  --color-frame: var(--color-line);
-  --shadow-hard-xs: 0 1px 3px #5028150a;
-  --shadow-hard-sm: 0 2px 6px #5028150a;
-  --shadow-hard-s3: 0 3px 8px #5028150e;
-  --shadow-hard: 0 4px 16px #5028150d;
-  --shadow-hard-lg: 0 8px 26px #50281512;
-  --shadow-hard-xl: 0 12px 38px #50281517;
-  --color-breadcrumb-bg: var(--color-surface);
-  --color-breadcrumb-text: var(--color-ink-soft);
-  --color-breadcrumb-muted: var(--color-ink-soft);
-}
-html:not([data-theme="dark"]) .kitchen-cook {
-  --color-cream: #fffcf6;
-  --color-surface: #fff;
-  --color-surface-dim: #fff0dc;
-  --color-line: #ebdfd3;
-  --color-ink: #34231d;
-  --color-ink-soft: #69564c;
-  --color-brand-deep: #b63319;
-  --color-panel-dark: #283f34;
-}
-.kitchen-cook :is(.font-mono, .font-pixel):not(pre, code, input, textarea) {
-  font-family: var(--app-font-body);
-  letter-spacing: normal;
-  text-transform: none;
-}
+/* Guided cooking routes (.kitchen-cook) inherit BYTE's full Neobrutalism palette,
+   crisp 1px borders, 8px radii, and hard shadows. Only small monospace eyebrows
+   remain comfortably legible at kitchen-counter distance. */
 .kitchen-cook :is(.font-mono, .font-pixel):is(.text-\[9px\], .text-\[10px\], .text-\[11px\]) {
-  font-size: .8rem;
-  line-height: 1.55;
-}
-.kitchen-cook .border-ink {
-  border-color: var(--color-line);
-}
-.kitchen-cook :is(.surface-raised, .surface-raised-sm, .surface-raised-lg, .surface-raised-xl, .surface-muted, .surface-flat, .surface-inset, article.border-2, section.border-2, div.border-2, a.border-2) {
-  border-radius: 1rem;
-  border-width: 1px;
-}
-.kitchen-cook :is(.pressable, .pressable-sm, .tag-chip-link, button.border-2, input.border-2, select.border-2, textarea.border-2, [data-slot="badge"]) {
-  border-radius: .8rem;
-  border-width: 1px;
+  line-height: 1.5;
 }

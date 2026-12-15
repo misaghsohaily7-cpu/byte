@@ -58,7 +58,7 @@ function MenubarTrigger({
     <MenubarPrimitive.Trigger
       data-slot="menubar-trigger"
       className={cn(
-        "flex cursor-pointer items-center rounded-base border-2 border-transparent px-3 py-1.5 text-sm font-heading outline-none select-none focus:border-border focus:bg-main focus:text-main-foreground data-[state=open]:border-border data-[state=open]:bg-main data-[state=open]:text-main-foreground",
+        "flex cursor-pointer items-center rounded-base border-2 border-transparent px-3 py-1.5 text-sm font-heading outline-none select-none transition-colors duration-100 focus:border-border focus:bg-main focus:text-main-foreground data-[state=open]:border-border data-[state=open]:bg-main data-[state=open]:text-main-foreground",
         className
       )}
       {...props}
@@ -79,7 +79,7 @@ function MenubarSubTrigger({
       data-slot="menubar-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-pointer items-center rounded-base border-2 border-transparent px-2.5 py-1.5 text-sm font-base outline-none select-none focus:border-border focus:bg-main focus:text-main-foreground data-[state=open]:border-border data-[state=open]:bg-main data-[state=open]:text-main-foreground data-[inset]:ps-8",
+        "flex cursor-pointer items-center rounded-base border-2 border-transparent px-2.5 py-1.5 text-sm font-base outline-none select-none transition-colors duration-100 focus:border-border focus:bg-main focus:text-main-foreground data-[state=open]:border-border data-[state=open]:bg-main data-[state=open]:text-main-foreground data-[inset]:ps-8",
         className
       )}
       {...props}
@@ -98,7 +98,7 @@ function MenubarSubContent({
     <MenubarPrimitive.SubContent
       data-slot="menubar-sub-content"
       className={cn(
-        "z-50 min-w-[8rem] overflow-hidden rounded-base border-2 border-border bg-secondary-background p-1 text-foreground shadow-shadow",
+        "byte-dropdown-panel z-50 min-w-[8rem] overflow-hidden rounded-base border-2 border-border bg-secondary-background p-1 text-foreground shadow-shadow duration-100 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className
       )}
       {...props}
@@ -121,7 +121,7 @@ function MenubarContent({
         alignOffset={alignOffset}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 min-w-[12rem] overflow-hidden rounded-base border-2 border-border bg-secondary-background p-1 text-foreground shadow-shadow",
+          "byte-dropdown-panel z-50 min-w-[12rem] overflow-hidden rounded-base border-2 border-border bg-secondary-background p-1 text-foreground shadow-shadow duration-100 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
           className
         )}
         {...props}
@@ -142,7 +142,7 @@ function MenubarItem({
       data-slot="menubar-item"
       data-inset={inset}
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-base border-2 border-transparent px-2.5 py-1.5 text-sm font-base outline-none select-none focus:border-border focus:bg-main focus:text-main-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:ps-8",
+        "relative flex cursor-pointer items-center gap-2 rounded-base border-2 border-transparent px-2.5 py-1.5 text-sm font-base outline-none select-none transition-colors duration-100 focus:border-border focus:bg-main focus:text-main-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:ps-8",
         className
       )}
       {...props}
@@ -161,7 +161,7 @@ function MenubarCheckboxItem({
       data-slot="menubar-checkbox-item"
       checked={checked}
       className={cn(
-        "relative flex cursor-pointer items-center rounded-base border-2 border-transparent py-1.5 pe-2.5 ps-8 text-sm font-base outline-none select-none focus:border-border focus:bg-main focus:text-main-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-pointer items-center rounded-base border-2 border-transparent py-1.5 pe-2.5 ps-8 text-sm font-base outline-none select-none transition-colors duration-100 focus:border-border focus:bg-main focus:text-main-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       {...props}
@@ -185,7 +185,7 @@ function MenubarRadioItem({
     <MenubarPrimitive.RadioItem
       data-slot="menubar-radio-item"
       className={cn(
-        "relative flex cursor-pointer items-center rounded-base border-2 border-transparent py-1.5 pe-2.5 ps-8 text-sm font-base outline-none select-none focus:border-border focus:bg-main focus:text-main-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-pointer items-center rounded-base border-2 border-transparent py-1.5 pe-2.5 ps-8 text-sm font-base outline-none select-none transition-colors duration-100 focus:border-border focus:bg-main focus:text-main-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className
       )}
       {...props}

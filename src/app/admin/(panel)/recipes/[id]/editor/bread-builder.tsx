@@ -136,7 +136,7 @@ export function BreadBuilder({
     return (
       <div className="surface-raised p-6 text-center" dir="ltr">
         <p className="mb-3 font-mono text-xs text-ink-soft">No variations yet.</p>
-        <Button onClick={() => setAddOpen(true)} className="border-2 border-ink bg-brand-deep font-mono text-xs uppercase text-surface shadow-hard-sm">
+        <Button onClick={() => setAddOpen(true)} className="border-2 border-border bg-brand-deep font-mono text-xs uppercase text-surface shadow-hard-sm">
           <Plus className="mr-1 inline h-3.5 w-3.5" /> Add first variation
         </Button>
         <AddDialog
@@ -492,13 +492,13 @@ export function BreadBuilder({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
                 void deleteCurrent();
               }}
-              className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
+              className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface"
             >
               Delete
             </AlertDialogAction>
@@ -517,7 +517,7 @@ export function BreadBuilder({
               aria-pressed={v.id === selected.id}
               className={cn(
                 "min-h-[34px] border-2 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider",
-                v.id === selected.id ? "border-ink bg-ink text-cream" : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
+                v.id === selected.id ? "border-border bg-ink text-cream" : "border-line bg-cream text-ink-soft hover:border-border hover:text-ink",
               )}
             >
               {v.nameEn}
@@ -526,10 +526,10 @@ export function BreadBuilder({
           ))}
         </div>
         <div className="ml-auto flex gap-1.5">
-          <Button variant="outline" onClick={() => setAddOpen(true)} className="min-h-[34px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+          <Button variant="outline" onClick={() => setAddOpen(true)} className="min-h-[34px] border-2 border-border bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
             <Plus className="mr-0.5 inline h-3 w-3" /> add
           </Button>
-          <Button variant="outline" onClick={() => void cloneCurrent()} disabled={busy === "clone"} className="min-h-[34px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+          <Button variant="outline" onClick={() => void cloneCurrent()} disabled={busy === "clone"} className="min-h-[34px] border-2 border-border bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
             {busy === "clone" ? <LoaderCircle className="h-3 w-3 animate-spin" /> : <Copy className="mr-0.5 inline h-3 w-3" />} clone
           </Button>
           <Button variant="outline" onClick={() => setDeleteOpen(true)} className="min-h-[34px] border-2 border-brand-deep bg-cream px-2 font-mono text-[10px] font-bold uppercase text-brand-deep shadow-hard-sm">
@@ -546,24 +546,24 @@ export function BreadBuilder({
           <div className="grid gap-3 surface-raised p-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label className={labelCls}>نام واریاسیون (FA)</Label>
-              <Input dir="rtl" value={selected.nameFa} onChange={(e) => onPatch(selected.id, { nameFa: e.target.value })} className="h-9 border-2 border-ink bg-cream text-right text-sm" />
+              <Input dir="rtl" value={selected.nameFa} onChange={(e) => onPatch(selected.id, { nameFa: e.target.value })} className="h-9 border-2 border-border bg-cream text-right text-sm" />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls}>Variation name (EN)</Label>
-              <Input value={selected.nameEn} onChange={(e) => onPatch(selected.id, { nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+              <Input value={selected.nameEn} onChange={(e) => onPatch(selected.id, { nameEn: e.target.value })} className="h-9 border-2 border-border bg-cream font-mono text-sm" />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls}>Slug (within /recipes/{"{recipe}"}/…)</Label>
-              <Input value={selected.slug} onChange={(e) => onPatch(selected.id, { slug: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+              <Input value={selected.slug} onChange={(e) => onPatch(selected.id, { slug: e.target.value })} className="h-9 border-2 border-border bg-cream font-mono text-sm" />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls}>Source / منبع</Label>
-              <Input value={selected.source} onChange={(e) => onPatch(selected.id, { source: e.target.value })} className="h-9 border-2 border-ink bg-cream text-sm" />
+              <Input value={selected.source} onChange={(e) => onPatch(selected.id, { source: e.target.value })} className="h-9 border-2 border-border bg-cream text-sm" />
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label className={labelCls}>TARGET · هدف</Label>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="border-2 border-ink bg-cream px-2 py-1 font-mono text-[10px] font-bold uppercase">
+                <span className="border-2 border-border bg-cream px-2 py-1 font-mono text-[10px] font-bold uppercase">
                   {selected.targetPieces === 1 && selected.targetWeightPerPieceG > 0
                     ? `mode: TOTAL ${selected.targetWeightPerPieceG}g`
                     : `mode: PIECES × WEIGHT`}
@@ -612,10 +612,10 @@ export function BreadBuilder({
                   } as Partial<Variation>);
                 }}
               >
-                <SelectTrigger aria-label="measure mode" className="h-9 w-44 border-2 border-ink bg-cream font-mono text-[11px]">
+                <SelectTrigger aria-label="measure mode" className="h-9 w-44 border-2 border-border bg-cream font-mono text-[11px]">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-2 border-ink font-mono text-[11px]">
+                <SelectContent className="border-2 border-border font-mono text-[11px]">
                   <SelectItem value="bakers">bakers · درصد آرد</SelectItem>
                   <SelectItem value="standard">standard · مقدار + واحد</SelectItem>
                   <SelectItem value="ratio">ratio · پارت</SelectItem>
@@ -627,7 +627,7 @@ export function BreadBuilder({
                   onChange={(e) => onPatch(selected.id, { ratioLabel: e.target.value || null } as Partial<Variation>)}
                   placeholder='ratio label, e.g. "1:15"'
                   aria-label="ratio label"
-                  className="h-9 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+                  className="h-9 w-44 border-2 border-border bg-cream font-mono text-[11px]"
                 />
               )}
               {selected.measureMode === "ratio" && (
@@ -670,7 +670,7 @@ export function BreadBuilder({
                   title="Show ingredients from every world (for misclassified rows)"
                   className={cn(
                     "pressable-sm min-h-[26px] border-2 px-2 font-mono text-[9px] font-bold uppercase tracking-widest",
-                    showAllWorlds ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                    showAllWorlds ? "border-border bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
                   )}
                 >
                   ALL WORLDS · <span dir="rtl">همه‌ی جهان‌ها</span>
@@ -689,7 +689,7 @@ export function BreadBuilder({
                       onClick={() => setGroupFilter(key)}
                       aria-pressed={groupFilter === key}
                       className={cn(
-                        "pressable-sm min-h-[32px] border-2 border-ink px-2 font-mono text-[10px] font-bold uppercase tracking-widest",
+                        "pressable-sm min-h-[32px] border-2 border-border px-2 font-mono text-[10px] font-bold uppercase tracking-widest",
                         groupFilter === key ? "bg-ink text-cream" : "bg-surface hover:bg-surface-dim",
                       )}
                     >
@@ -807,7 +807,7 @@ export function BreadBuilder({
                 dir="rtl"
                 value={typeof selected.topping === "object" && selected.topping && "fa" in (selected.topping as Record<string, unknown>) ? String((selected.topping as Record<string, unknown>).fa ?? "") : ""}
                 onChange={(e) => onPatch(selected.id, { topping: { ...(typeof selected.topping === "object" && selected.topping ? selected.topping : {}), fa: e.target.value } })}
-                className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm"
+                className="min-h-[70px] border-2 border-border bg-cream text-right text-sm"
               />
             </div>
             <div className="space-y-1.5">
@@ -815,7 +815,7 @@ export function BreadBuilder({
               <Textarea
                 value={typeof selected.topping === "object" && selected.topping && "en" in (selected.topping as Record<string, unknown>) ? String((selected.topping as Record<string, unknown>).en ?? "") : ""}
                 onChange={(e) => onPatch(selected.id, { topping: { ...(typeof selected.topping === "object" && selected.topping ? selected.topping : {}), en: e.target.value } })}
-                className="min-h-[70px] border-2 border-ink bg-cream text-sm"
+                className="min-h-[70px] border-2 border-border bg-cream text-sm"
               />
             </div>
             <div className="space-y-1.5">
@@ -850,7 +850,7 @@ export function BreadBuilder({
                 dir="rtl"
                 value={selected.proNotesFa ?? ""}
                 onChange={(e) => onPatch(selected.id, { proNotesFa: e.target.value || null })}
-                className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm"
+                className="min-h-[70px] border-2 border-border bg-cream text-right text-sm"
               />
             </div>
           </div>
@@ -861,7 +861,7 @@ export function BreadBuilder({
               onClick={() => void saveFormula()}
               disabled={busy === "formula" || !selected._formulaDirty}
               className={cn(
-                "min-h-[40px] border-2 border-ink px-4 font-mono text-[11px] font-bold uppercase tracking-widest shadow-hard-sm",
+                "min-h-[40px] border-2 border-border px-4 font-mono text-[11px] font-bold uppercase tracking-widest shadow-hard-sm",
                 selected._formulaDirty ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-ink text-cream",
               )}
             >

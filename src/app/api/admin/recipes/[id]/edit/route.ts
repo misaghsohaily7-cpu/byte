@@ -23,6 +23,7 @@ import {
   updateAdminRecipe,
 } from "@/lib/repositories/recipes";
 import { revalidateContent } from "@/lib/revalidate-content";
+import { setRecipeCalorieOverride } from "@/lib/nutrition-policy";
 
 /**
  * PUT /api/admin/recipes/[id]/edit (B3) — simple recipe-family editor save.
@@ -89,6 +90,7 @@ const editSchema = z.object({
   published: z.boolean().optional(),
   isPro: z.boolean(),
   accessLevel: z.enum(["public", "club", "pro"]).optional(),
+  calorieAccess: z.enum(["default", "free", "pro", "hidden"]).optional(),
   authorId: z.string().min(1).max(64).nullable(),
   verticalId: z.string().min(1).max(80),
   secondaryVerticalIds: z.array(z.string().min(1).max(80)).max(20).optional(),
@@ -265,6 +267,9 @@ export async function PUT(
       },
       reapproveOnEdit: guard.creatorOnly,
     });
+    if (!guard.creatorOnly && d.calorieAccess !== undefined) {
+      await setRecipeCalorieOverride(recipe.slug, d.calorieAccess);
+    }
     revalidateContent({ tags: d.tagSlugs });
 
     return NextResponse.json({

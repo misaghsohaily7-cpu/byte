@@ -175,7 +175,7 @@ export function SandboxAddRow({
           maxLength={SANDBOX_NAME_MAX}
           placeholder="نام ماده"
           aria-label="sandbox ingredient name (Farsi)"
-          className="h-8 w-40 border-2 border-ink bg-cream text-right text-xs"
+          className="h-8 w-40 border-2 border-border bg-cream text-right text-xs"
         />
         <CharMeter value={nameFa} max={SANDBOX_NAME_MAX} />
       </div>
@@ -189,7 +189,7 @@ export function SandboxAddRow({
           maxLength={SANDBOX_NAME_MAX}
           placeholder="Ingredient name"
           aria-label="sandbox ingredient name (English)"
-          className="h-8 w-44 border-2 border-ink bg-cream font-mono text-xs"
+          className="h-8 w-44 border-2 border-border bg-cream font-mono text-xs"
         />
         <CharMeter value={nameEn} max={SANDBOX_NAME_MAX} />
       </div>
@@ -203,7 +203,7 @@ export function SandboxAddRow({
           onChange={(e) => setAmount(e.target.value)}
           placeholder="0"
           aria-label="sandbox amount"
-          className="h-8 w-20 border-2 border-ink bg-cream px-2 text-right font-mono text-xs"
+          className="h-8 w-20 border-2 border-border bg-cream px-2 text-right font-mono text-xs"
         />
       </div>
       <div className="space-y-1">
@@ -216,10 +216,10 @@ export function SandboxAddRow({
           </span>
         ) : (
           <Select value={unit} onValueChange={setUnit}>
-            <SelectTrigger aria-label="sandbox unit" className="h-8 w-24 border-2 border-ink bg-cream font-mono text-[10px]">
+            <SelectTrigger aria-label="sandbox unit" className="h-8 w-24 border-2 border-border bg-cream font-mono text-[10px]">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="border-2 border-ink font-mono text-[10px]">
+            <SelectContent className="border-2 border-border font-mono text-[10px]">
               {COOKING_UNIT_KEYS.map((u) => (
                 <SelectItem key={u} value={u}>
                   {u}
@@ -234,10 +234,10 @@ export function SandboxAddRow({
           GROUP
         </Label>
         <Select value={group} onValueChange={setGroup}>
-          <SelectTrigger aria-label="sandbox group" className="h-8 w-32 border-2 border-ink bg-cream font-mono text-[10px]">
+          <SelectTrigger aria-label="sandbox group" className="h-8 w-32 border-2 border-border bg-cream font-mono text-[10px]">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="border-2 border-ink font-mono text-[10px]">
+          <SelectContent className="border-2 border-border font-mono text-[10px]">
             {groups.map((g) => (
               <SelectItem key={g.key} value={g.key}>
                 {g.key}
@@ -250,7 +250,7 @@ export function SandboxAddRow({
         variant="outline"
         onClick={() => void submit()}
         disabled={!ready}
-        className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
+        className="min-h-[32px] border-2 border-border bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm"
       >
         {busy ? (
           <LoaderCircle className="mr-0.5 inline h-3 w-3 animate-spin" />

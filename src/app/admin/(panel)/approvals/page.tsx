@@ -56,7 +56,7 @@ export default async function AdminApprovalsPage({
           </p>
           <Link
             href="/admin/partners"
-            className="pressable-sm inline-flex min-h-9 items-center rounded-base border-2 border-ink bg-cream px-3 font-body text-xs font-bold text-ink"
+            className="pressable-sm inline-flex min-h-9 items-center rounded-base border-2 border-border bg-cream px-3 font-body text-xs font-bold text-ink"
           >
             بررسی درخواست‌ها · Review →
           </Link>

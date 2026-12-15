@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { getHomepagePopularityMaps } from "@/lib/homepage-popularity";
 import { getLiveUser, isAdminRole, isPanelRole, sessionVersionMatches } from "@/lib/repositories/users";
 import { isGatingEnabled } from "@/lib/settings";
+import { getNutritionPolicy } from "@/lib/nutrition-policy";
 import { getSiteConfig } from "@/lib/site-config";
 import { getSmsAuthConfig } from "@/lib/sms/config";
 import { AdminSettingsClient } from "@/components/admin/admin-settings-client";
@@ -28,9 +29,22 @@ export default async function AdminSettingsPage() {
   }
 
   const isAdmin = isAdminRole(live?.role);
-  const [gatingEnabled, siteConfig, smsConfig, popularityMaps, recipeRows, articleRows] = await Promise.all([
+  const [gatingEnabled, siteConfig, nutritionPolicy, healthRecipes, smsConfig, popularityMaps, recipeRows, articleRows] = await Promise.all([
     isGatingEnabled(),
     isAdmin ? getSiteConfig() : Promise.resolve(null),
+    isAdmin ? getNutritionPolicy() : Promise.resolve(null),
+    isAdmin
+      ? db.recipe.findMany({
+          where: {
+            OR: [
+              { verticalId: "health" },
+              { secondaryVerticals: { some: { id: "health" } } },
+            ],
+          },
+          orderBy: [{ published: "desc" }, { updatedAt: "desc" }],
+          select: { id: true, slug: true, titleFa: true, titleEn: true, published: true },
+        })
+      : Promise.resolve([]),
     isAdmin ? getSmsAuthConfig() : Promise.resolve(null),
     isAdmin ? getHomepagePopularityMaps() : Promise.resolve(null),
     isAdmin
@@ -81,6 +95,8 @@ export default async function AdminSettingsPage() {
       gatingEnabled={gatingEnabled}
       isAdmin={isAdmin}
       siteConfig={siteConfig}
+      nutritionPolicy={nutritionPolicy}
+      healthRecipes={healthRecipes}
       heroCandidates={heroCandidates}
       smsConfig={smsConfig}
       smsKeyConfigured={Boolean(process.env.SMS_API_KEY?.trim())}

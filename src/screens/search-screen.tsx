@@ -20,6 +20,11 @@ import { useLanguage } from "@/context/language-context";
 import { UI, useContent, type SearchHit } from "@/data/client";
 import { SearchSuggestions, searchHitHref } from "@/components/search/search-suggestions";
 import { PageHero } from "@/components/layout/page-hero";
+import {
+  CatalogSidebarLayout,
+  FilterSidebarGroup,
+  FilterSidebarOption,
+} from "@/components/layout/catalog-sidebar-layout";
 import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
@@ -374,7 +379,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
 
       {/* ---------------- results ---------------- */}
       <section id="catalog-results" aria-live="polite" className="scroll-mt-28 flex-1 bg-cream">
-        <div className="mx-auto w-full max-w-[var(--shell-page)] px-4 py-8 sm:px-6 md:py-10">
+        <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10 2xl:max-w-[1280px]">
           {!hasQuery ? (
             <Surface variant="dashed" className="flex flex-col items-center px-6 py-14 text-center">
               <PixelCrumb size={110} />
@@ -397,54 +402,63 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
               </p>
             </Surface>
           ) : (
-            <>
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b-2 border-line pb-4">
-                <p className="flex items-center gap-2 font-body text-sm font-bold text-ink">
-                  <Sparkles className="size-4 text-brand-deep" aria-hidden />
+            <CatalogSidebarLayout
+              sidebarTitle={isFa ? "فیلتر نتایج" : "Filter results"}
+              sidebarLabel={isFa ? "فیلتر نوع نتایج" : "Filter results by type"}
+              activeFilterCount={activeType !== "all" ? 1 : 0}
+              onClearAll={() => setTypeFilter("all")}
+              clearLabel={t(ui, "tab_all")}
+              isFa={isFa}
+              resultsSummary={
+                <p className="flex items-center gap-1.5 font-body text-xs font-bold text-ink-soft">
                   <span dir="ltr" className="text-brand-deep">
-                    {localizeDigits(String(hits.length), isFa ? "fa" : "en")}
+                    {localizeDigits(String(activeHits.length), isFa ? "fa" : "en")}
                   </span>
                   <span>{t(ui, "results")}</span>
                 </p>
-
-                {/* Category Filter Tabs */}
-                <div className="no-scrollbar flex w-full max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-1 pe-4 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0">
-                  <button
-                    type="button"
-                    onClick={() => setTypeFilter("all")}
-                    className={cn(
-                      "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
-                      activeType === "all"
-                        ? "border-border bg-mustard text-ink-on-accent shadow-hard-sm"
-                        : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
-                    )}
+              }
+              sidebar={
+                <FilterSidebarGroup title={isFa ? "نوع محتوا" : "Content type"}>
+                  <div
+                    role="group"
+                    aria-label={isFa ? "فیلتر بر اساس نوع محتوا" : "Filter by content type"}
+                    className="space-y-1.5"
                   >
-                    <span>{t(ui, "tab_all")}</span>
-                    <span dir="ltr">({localizeDigits(String(hits.length), isFa ? "fa" : "en")})</span>
-                  </button>
-                  {DISPLAY_ORDER.map((typeKey) => {
-                    const count = grouped[typeKey].length;
-                    if (count === 0) return null;
-                    const meta = TYPE_META[typeKey];
-                    const active = activeType === typeKey;
-                    return (
-                      <button
-                        key={typeKey}
-                        type="button"
-                        onClick={() => setTypeFilter(active ? "all" : typeKey)}
-                        className={cn(
-                          "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-base border-2 px-3 py-1.5 text-xs font-bold transition-colors",
-                          active
-                            ? "border-border bg-mustard text-ink-on-accent shadow-hard-sm"
-                            : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
-                        )}
-                      >
-                        <span>{t(ui, meta.groupKey)}</span>
-                        <span dir="ltr">({localizeDigits(String(count), isFa ? "fa" : "en")})</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                    <FilterSidebarOption
+                      active={activeType === "all"}
+                      ariaPressed={activeType === "all"}
+                      onClick={() => setTypeFilter("all")}
+                      label={t(ui, "tab_all")}
+                      count={localizeDigits(String(hits.length), isFa ? "fa" : "en")}
+                    />
+                    {DISPLAY_ORDER.map((typeKey) => {
+                      const count = grouped[typeKey].length;
+                      if (count === 0) return null;
+                      const meta = TYPE_META[typeKey];
+                      const active = activeType === typeKey;
+                      return (
+                        <FilterSidebarOption
+                          key={typeKey}
+                          active={active}
+                          ariaPressed={active}
+                          onClick={() => setTypeFilter(active ? "all" : typeKey)}
+                          label={t(ui, meta.groupKey)}
+                          count={localizeDigits(String(count), isFa ? "fa" : "en")}
+                        />
+                      );
+                    })}
+                  </div>
+                </FilterSidebarGroup>
+              }
+            >
+              <div className="hidden flex-wrap items-center justify-between gap-4 border-b-2 border-line pb-3 lg:flex">
+                <p className="flex items-center gap-2 font-body text-sm font-bold text-ink">
+                  <Sparkles className="size-4 text-brand-deep" aria-hidden />
+                  <span dir="ltr" className="text-brand-deep">
+                    {localizeDigits(String(activeHits.length), isFa ? "fa" : "en")}
+                  </span>
+                  <span>{t(ui, "results")}</span>
+                </p>
               </div>
 
               <CatalogPagination pagination={pagination} sticky={false} />
@@ -465,7 +479,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                             {localizeDigits(String(totalForType), isFa ? "fa" : "en")}
                           </span>
                         </h2>
-                        <div className="mt-4 grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="mt-4 grid min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                           {list.map((hit) => (
                             <SearchResultCard
                               key={`${hit.type}-${hit.recipeSlug ?? ""}-${hit.slug}`}
@@ -478,7 +492,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
                   })}
                 </div>
               ) : (
-                <div className="grid min-w-0 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {pagination.items.map((hit) => (
                     <SearchResultCard
                       key={`${hit.type}-${hit.recipeSlug ?? ""}-${hit.slug}`}
@@ -491,7 +505,7 @@ export function SearchScreen({ hits, searchedQuery }: { hits: SearchHit[]; searc
               {pagination.pageCount > 1 && (
                 <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
               )}
-            </>
+            </CatalogSidebarLayout>
           )}
         </div>
       </section>

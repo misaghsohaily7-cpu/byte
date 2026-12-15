@@ -41,7 +41,7 @@ function Calendar({
         week: "mt-1.5 flex w-full",
         day: "relative p-0 text-center text-sm focus-within:z-20",
         day_button: cn(
-          "inline-flex size-9 cursor-pointer items-center justify-center rounded-base border-2 border-transparent font-mono text-xs font-base transition-colors hover:border-border hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          "inline-flex size-9 cursor-pointer items-center justify-center rounded-base border-2 border-transparent font-mono text-xs font-base transition-colors duration-100 hover:border-border hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         ),
         selected:
           "[&>button]:border-border [&>button]:bg-main [&>button]:font-heading [&>button]:text-main-foreground",

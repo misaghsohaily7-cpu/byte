@@ -66,7 +66,7 @@ export function GoogleAccountLinkCard() {
         maxLength={256}
         aria-label={isFa ? "رمز فعلی BYTE" : "Current BYTE password"}
         placeholder={isFa ? "رمز فعلی BYTE" : "Current BYTE password"}
-        className="h-11 border-2 border-ink bg-cream"
+        className="h-11 border-2 border-border bg-cream"
       />
       {error && <p role="alert" className="text-sm text-brand-deep">{error}</p>}
       <Button

@@ -15,6 +15,7 @@
 import { getRecipeBySlug, getRecipes } from "@/data";
 import { db } from "@/lib/db";
 import { resolveViewer } from "@/lib/membership";
+import { getNutritionPolicy, resolveCalorieGate } from "@/lib/nutrition-policy";
 import { effectiveServings } from "@/lib/recipe-portions";
 import { computeRecipeNutrition, type CalcMode, type NutritionFacts } from "@/lib/recipe-nutrition";
 import type { CalculatorDefinition } from "./calculator-registry";
@@ -134,7 +135,7 @@ async function buildUnitConverterPayload(): Promise<ToolIngredientPayload[]> {
 }
 
 async function buildNutritionRecipePayload(searchQuery = "", take = 30): Promise<ToolNutritionRecipePayload[]> {
-  const viewer = await resolveViewer();
+  const [viewer, policy] = await Promise.all([resolveViewer(), getNutritionPolicy()]);
   const allowed = viewer.accessLevel === "pro" ? ["public", "club", "pro"] : viewer.accessLevel === "club" ? ["public", "club"] : ["public"];
   const query = searchQuery.trim().slice(0, 100);
   const recipeRows = await db.recipe.findMany({
@@ -144,6 +145,7 @@ async function buildNutritionRecipePayload(searchQuery = "", take = 30): Promise
       accessLevel: { in: allowed },
       AND: [
         { OR: [{ partnerId: null }, { partner: { status: "approved" } }] },
+        { OR: [{ verticalId: "health" }, { secondaryVerticals: { some: { id: "health" } } }] },
         { variations: { some: { published: true, accessLevel: { in: allowed } } } },
         ...(query ? [{ OR: [{ titleFa: { contains: query, mode: "insensitive" as const } }, { titleEn: { contains: query, mode: "insensitive" as const } }, { slug: { contains: query, mode: "insensitive" as const } }] }] : []),
       ],
@@ -151,7 +153,13 @@ async function buildNutritionRecipePayload(searchQuery = "", take = 30): Promise
     orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
     take: Math.min(Math.max(take, 1), 50),
     select: {
-      slug: true, titleFa: true, titleEn: true, accessLevel: true, servings: true,
+      slug: true,
+      verticalId: true,
+      secondaryVerticals: { select: { id: true } },
+      titleFa: true,
+      titleEn: true,
+      accessLevel: true,
+      servings: true,
       variations: {
         where: { published: true, accessLevel: { in: allowed } },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -169,7 +177,18 @@ async function buildNutritionRecipePayload(searchQuery = "", take = 30): Promise
       },
     },
   });
-  return recipeRows.flatMap((recipe): ToolNutritionRecipePayload[] => {
+  return recipeRows
+    .filter(
+      (recipe) =>
+        resolveCalorieGate({
+          slug: recipe.slug,
+          verticalId: recipe.verticalId,
+          secondaryVerticalIds: recipe.secondaryVerticals.map((v) => v.id),
+          viewerAccessLevel: viewer.accessLevel,
+          policy,
+        }) === "visible",
+    )
+    .flatMap((recipe): ToolNutritionRecipePayload[] => {
     const variations = recipe.variations.map((variation) => {
       const facts: NutritionFacts[] = variation.items.map(({ ingredient }) => ({
         id: ingredient.id, nameFa: ingredient.nameFa, nameEn: ingredient.nameEn,

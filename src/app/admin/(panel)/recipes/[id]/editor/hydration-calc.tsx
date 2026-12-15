@@ -124,20 +124,20 @@ export function AddDialog({
           <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New variation</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-2 font-mono text-xs">
-              <Input dir="rtl" value={name.fa} onChange={(e) => onNameChange({ ...name, fa: e.target.value })} placeholder="نام فارسی" className="h-9 border-2 border-ink bg-cream text-right" />
-              <Input value={name.en} onChange={(e) => onNameChange({ ...name, en: e.target.value })} placeholder="English name" className="h-9 border-2 border-ink bg-cream font-mono" />
+              <Input dir="rtl" value={name.fa} onChange={(e) => onNameChange({ ...name, fa: e.target.value })} placeholder="نام فارسی" className="h-9 border-2 border-border bg-cream text-right" />
+              <Input value={name.en} onChange={(e) => onNameChange({ ...name, en: e.target.value })} placeholder="English name" className="h-9 border-2 border-border bg-cream font-mono" />
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();
               onAdd();
             }}
             disabled={busy || (!name.fa.trim() && !name.en.trim())}
-            className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
+            className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface"
           >
             {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : "Add draft variation"}
           </AlertDialogAction>

@@ -661,7 +661,7 @@ export function RecipeEditor({
     [],
   );
 
-  const inputCls = "h-10 border-2 border-ink bg-cream text-sm";
+  const inputCls = "h-10 border-2 border-border bg-cream text-sm";
   const labelCls = "font-mono text-xs uppercase tracking-wider";
 
   return (
@@ -676,7 +676,7 @@ export function RecipeEditor({
             onClick={() => void saveNow("explicit")}
             disabled={saving}
             title="Save (Ctrl+S)"
-            className="flex min-h-[36px] items-center gap-2 border-2 border-ink bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
+            className="flex min-h-[36px] items-center gap-2 border-2 border-border bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
           >
             {saving ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
             Save
@@ -713,7 +713,7 @@ export function RecipeEditor({
               onClick={() => void saveNow("explicit")}
               disabled={saving}
               title="Save (Ctrl+S)"
-              className="flex min-h-[40px] items-center gap-2 border-2 border-ink bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
+              className="flex min-h-[40px] items-center gap-2 border-2 border-border bg-ink font-mono text-[11px] font-bold uppercase tracking-wider text-cream shadow-hard-sm hover:bg-ink-soft"
             >
               {saving ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
               Save
@@ -735,7 +735,7 @@ export function RecipeEditor({
             onClick={() => void doPublish("fa", pub.statusFa === "published" ? "unpublish" : "publish")}
             disabled={!!publishing || (pub.statusFa !== "published" && blockers.length > 0)}
             className={cn(
-              "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
+              "min-h-[36px] border-2 border-border px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
               pub.statusFa === "published" ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
             )}
           >
@@ -746,7 +746,7 @@ export function RecipeEditor({
             onClick={() => void doPublish("en", pub.statusEn === "published" ? "unpublish" : "publish")}
             disabled={!!publishing || (pub.statusEn !== "published" && blockers.length > 0)}
             className={cn(
-              "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
+              "min-h-[36px] border-2 border-border px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
               pub.statusEn === "published" ? "bg-leaf-deep text-surface hover:bg-leaf-deep" : "bg-surface hover:bg-surface-dim",
             )}
           >
@@ -757,7 +757,7 @@ export function RecipeEditor({
             onClick={() => void doPublish("all", pub.published ? "unpublish" : "publish")}
             disabled={!!publishing || (!pub.published && blockers.length > 0)}
             className={cn(
-              "min-h-[36px] border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
+              "min-h-[36px] border-2 border-border px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm",
               pub.published ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-surface hover:bg-surface-dim",
             )}
           >
@@ -777,7 +777,7 @@ export function RecipeEditor({
       {/* ── tabs (hidden in embedded mode — the shell owns them) ── */}
       {!embedded && (
       <div
-        className="flex flex-wrap gap-1 border-b-2 border-ink"
+        className="flex flex-wrap gap-1 border-b-2 border-border"
         role="tablist"
         aria-label="Editor sections"
         onKeyDown={(e) => {
@@ -806,7 +806,7 @@ export function RecipeEditor({
             }}
             className={cn(
               "min-h-[40px] shrink-0 border-2 border-b-0 px-4 font-mono text-[11px] font-bold uppercase tracking-widest transition-colors",
-              tab === t ? "border-ink bg-ink text-cream" : "border-transparent text-ink-soft hover:text-ink",
+              tab === t ? "border-border bg-ink text-cream" : "border-transparent text-ink-soft hover:text-ink",
             )}
           >
             {t}
@@ -865,7 +865,7 @@ export function RecipeEditor({
                     onChange={(event) => setRelationSearch((current) => ({ ...current, [key]: event.target.value }))}
                     aria-label={`Search ${label}`}
                     placeholder="Search by name or slug…"
-                    className="h-9 border-2 border-ink bg-cream font-mono text-xs"
+                    className="h-9 border-2 border-border bg-cream font-mono text-xs"
                   />
                   <Select
                     onValueChange={(rid) => {
@@ -874,8 +874,8 @@ export function RecipeEditor({
                     }}
                     value=""
                   >
-                    <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs"><SelectValue placeholder="+ add…" /></SelectTrigger>
-                    <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
+                    <SelectTrigger className="h-9 w-full border-2 border-border bg-cream font-mono text-xs"><SelectValue placeholder="+ add…" /></SelectTrigger>
+                    <SelectContent className="max-h-60 border-2 border-border font-mono text-xs">
                       {available.map((x) => (
                         <SelectItem key={x.id} value={x.slug}>{titleOf(x as never)}</SelectItem>
                       ))}
@@ -924,7 +924,7 @@ export function RecipeEditor({
                 <Label className={labelCls} htmlFor="ed-diff">Difficulty</Label>
                 <Select value={base.difficulty} onValueChange={(v) => setBase((b) => ({ ...b, difficulty: v }))}>
                   <SelectTrigger id="ed-diff" className={cn(inputCls, "w-full font-mono text-xs uppercase")}><SelectValue /></SelectTrigger>
-                  <SelectContent className="border-2 border-ink font-mono text-xs">
+                  <SelectContent className="border-2 border-border font-mono text-xs">
                     <SelectItem value="easy">EASY</SelectItem>
                     <SelectItem value="medium">MEDIUM</SelectItem>
                     <SelectItem value="advanced">ADVANCED</SelectItem>
@@ -935,7 +935,7 @@ export function RecipeEditor({
                 <Label className={labelCls} htmlFor="ed-vert">World</Label>
                 <Select value={base.verticalId} onValueChange={changeVertical}>
                   <SelectTrigger id="ed-vert" className={cn(inputCls, "w-full font-mono text-xs uppercase")}><SelectValue /></SelectTrigger>
-                  <SelectContent className="border-2 border-ink font-mono text-xs">
+                  <SelectContent className="border-2 border-border font-mono text-xs">
                     {(registries?.verticals ?? []).map((v) => (
                       <SelectItem key={v.id} value={v.id}>{v.nameEn.toUpperCase()}</SelectItem>
                     ))}
@@ -980,21 +980,21 @@ export function RecipeEditor({
             <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Description + story</h2>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-desc-fa">توضیح کوتاه (FA)</Label>
-              <Textarea id="ed-desc-fa" dir="rtl" value={base.descriptionFa} onChange={(e) => setBase((b) => ({ ...b, descriptionFa: e.target.value }))} className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm" />
+              <Textarea id="ed-desc-fa" dir="rtl" value={base.descriptionFa} onChange={(e) => setBase((b) => ({ ...b, descriptionFa: e.target.value }))} className="min-h-[70px] border-2 border-border bg-cream text-right text-sm" />
               <CharMeter value={base.descriptionFa} max={2000} />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-desc-en">Short description (EN)</Label>
-              <Textarea id="ed-desc-en" value={base.descriptionEn} onChange={(e) => setBase((b) => ({ ...b, descriptionEn: e.target.value }))} className="min-h-[70px] border-2 border-ink bg-cream text-sm" />
+              <Textarea id="ed-desc-en" value={base.descriptionEn} onChange={(e) => setBase((b) => ({ ...b, descriptionEn: e.target.value }))} className="min-h-[70px] border-2 border-border bg-cream text-sm" />
               <CharMeter value={base.descriptionEn} max={2000} />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-story-fa">داستان (FA) — هر پاراگراف در یک خط</Label>
-              <Textarea id="ed-story-fa" dir="rtl" value={base.storyFaText} onChange={(e) => setBase((b) => ({ ...b, storyFaText: e.target.value }))} className="min-h-[100px] border-2 border-ink bg-cream text-right text-sm" />
+              <Textarea id="ed-story-fa" dir="rtl" value={base.storyFaText} onChange={(e) => setBase((b) => ({ ...b, storyFaText: e.target.value }))} className="min-h-[100px] border-2 border-border bg-cream text-right text-sm" />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-story-en">Story (EN) — one paragraph per line</Label>
-              <Textarea id="ed-story-en" value={base.storyEnText} onChange={(e) => setBase((b) => ({ ...b, storyEnText: e.target.value }))} className="min-h-[100px] border-2 border-ink bg-cream text-sm" />
+              <Textarea id="ed-story-en" value={base.storyEnText} onChange={(e) => setBase((b) => ({ ...b, storyEnText: e.target.value }))} className="min-h-[100px] border-2 border-border bg-cream text-sm" />
             </div>
             <div className="space-y-1.5">
               <Label className={labelCls} htmlFor="ed-img">Hero image URL</Label>
@@ -1061,7 +1061,7 @@ export function RecipeEditor({
                   onChange={(event) => setRelationSearch((current) => ({ ...current, [`links-${key}`]: event.target.value }))}
                   aria-label={`Search ${label}`}
                   placeholder="Search by name or slug…"
-                  className="h-9 border-2 border-ink bg-cream font-mono text-xs"
+                  className="h-9 border-2 border-border bg-cream font-mono text-xs"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   {selectedIds.map((rid) => {
@@ -1097,10 +1097,10 @@ export function RecipeEditor({
                   }}
                   value=""
                 >
-                  <SelectTrigger className="h-9 w-full border-2 border-ink bg-cream font-mono text-xs">
+                  <SelectTrigger className="h-9 w-full border-2 border-border bg-cream font-mono text-xs">
                     <SelectValue placeholder="+ add…" />
                   </SelectTrigger>
-                  <SelectContent className="max-h-60 border-2 border-ink font-mono text-xs">
+                  <SelectContent className="max-h-60 border-2 border-border font-mono text-xs">
                     {(registries?.[lightKey] ?? [])
                       .filter((x) => x.id !== initialRecipe.id && x.slug !== base.slug && !selectedIds.includes(x.slug) && !selectedIds.includes(x.id))
                       .filter((x) => `${titleOf(x as never)} ${x.slug}`.toLocaleLowerCase().includes((relationSearch[`links-${key}`] ?? "").trim().toLocaleLowerCase()))
@@ -1278,7 +1278,7 @@ export function RecipeEditor({
                     dir={rtl ? "rtl" : "ltr"}
                     value={seo[key]}
                     onChange={(e) => setSeo((s) => ({ ...s, [key]: e.target.value }))}
-                    className={cn("min-h-[60px] border-2 border-ink bg-cream text-sm", rtl && "text-right")}
+                    className={cn("min-h-[60px] border-2 border-border bg-cream text-sm", rtl && "text-right")}
                   />
                 ) : (
                   <Input
@@ -1335,7 +1335,7 @@ export function RecipeEditor({
                 e.preventDefault();
                 applyPendingModeSwitch();
               }}
-              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="border-2 border-border bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
             >
               Apply default
             </AlertDialogAction>
@@ -1360,7 +1360,7 @@ export function RecipeEditor({
                 e.preventDefault();
                 void doDelete();
               }}
-              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="border-2 border-border bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
             >
               Delete permanently
             </AlertDialogAction>

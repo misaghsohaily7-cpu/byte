@@ -40,7 +40,7 @@ export function StepPixelScenePicker({
         >
           <SelectTrigger
             aria-label={`Cook pixel animation for step ${stepNumber}`}
-            className="h-9 min-w-0 flex-1 border-2 border-ink bg-cream font-body text-xs"
+            className="h-9 min-w-0 flex-1 border-2 border-border bg-cream font-body text-xs"
             dir="rtl"
           >
             <SelectValue />

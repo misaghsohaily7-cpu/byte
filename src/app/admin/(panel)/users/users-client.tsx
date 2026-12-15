@@ -838,7 +838,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                 void confirmPending();
               }}
               disabled={patchBusy}
-              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="border-2 border-border bg-brand font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
             >
               {patchBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Confirm"}
             </AlertDialogAction>
@@ -869,7 +869,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
                 void onDeleteUser();
               }}
               disabled={deleteBusy}
-              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="border-2 border-border bg-brand font-mono text-xs font-bold uppercase tracking-wider text-surface shadow-hard-sm hover:bg-brand-deep"
             >
               {deleteBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Deactivate"}
             </AlertDialogAction>
@@ -891,7 +891,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
               "This account is active and can sign in immediately:",
             )}
           </p>
-          <div className="space-y-2 rounded-base border-2 border-ink bg-cream p-3 font-mono text-xs" dir="ltr">
+          <div className="space-y-2 rounded-base border-2 border-border bg-cream p-3 font-mono text-xs" dir="ltr">
             <p><span className="text-ink-soft">Login: </span><strong>{revealPw?.loginPath ?? "/login"}</strong></p>
             {revealPw?.username && <p><span className="text-ink-soft">Username: </span><strong>{revealPw.username}</strong></p>}
             <p><span className="text-ink-soft">Email: </span><strong>{revealPw?.email}</strong></p>
@@ -901,7 +901,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             type="button"
             onClick={onCopyPassword}
             aria-label={tLang("کپی اطلاعات ورود", "Copy credentials")}
-            className="min-h-[36px] w-full border-2 border-ink bg-mustard font-body text-xs font-bold text-ink-on-accent shadow-hard-sm hover:bg-amber"
+            className="min-h-[36px] w-full border-2 border-border bg-mustard font-body text-xs font-bold text-ink-on-accent shadow-hard-sm hover:bg-amber"
           >
             {copied ? <Check className="h-4 w-4" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
             {copied ? tLang("کپی شد", "Copied") : tLang("کپی مشخصات ورود", "Copy login details")}
@@ -921,18 +921,18 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             <div className="space-y-1">
               <Label htmlFor="uc-name" className="font-body text-xs font-bold">{tLang("نام نمایشی", "Display name")}</Label>
               <Input id="uc-name" value={cName} onChange={(e) => setCName(e.target.value)} required minLength={2} maxLength={40}
-                className="h-9 border-2 border-ink bg-cream font-body text-sm" />
+                className="h-9 border-2 border-border bg-cream font-body text-sm" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="uc-email" className="font-body text-xs font-bold">{tLang("ایمیل", "Email")}</Label>
               <Input id="uc-email" dir="ltr" type="email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} required
-                className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+                className="h-9 border-2 border-border bg-cream font-mono text-sm" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="uc-username" className="font-body text-xs font-bold">{tLang("نام کاربری (برای ورود)", "Username")}</Label>
               <Input id="uc-username" value={cUsername} onChange={(e) => setCUsername(e.target.value.toLowerCase())} required minLength={3} maxLength={30}
                 autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" placeholder="byte_editor"
-                className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+                className="h-9 border-2 border-border bg-cream font-mono text-sm" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="uc-password" className="font-body text-xs font-bold">
@@ -952,10 +952,10 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
               <Label htmlFor="uc-role" className="font-body text-xs font-bold">{tLang("نقش", "Role")}</Label>
               <Select value={cRole} onValueChange={setCRole}>
                 <SelectTrigger id="uc-role" aria-label="Account role"
-                  className="h-9 w-full border-2 border-ink bg-cream font-body text-xs font-bold">
+                  className="h-9 w-full border-2 border-border bg-cream font-body text-xs font-bold">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="border-2 border-ink font-body text-xs">
+                <SelectContent className="border-2 border-border font-body text-xs">
                   {CREATE_ROLE_OPTIONS.map((r) => (
                     <SelectItem key={r} value={r}>
                       {r === "editor" ? tLang("ادیتور / نویسنده (Editor)", "Editor") : tLang("کاربر عادی (User)", "User")}
@@ -978,7 +978,7 @@ export function UsersClient({ initialUsers }: { initialUsers: UserRow[] }) {
             )}
             <DialogFooter>
               <Button type="submit" disabled={createBusy}
-                className="h-9 w-full border-2 border-ink bg-brand-deep font-body text-xs font-bold text-surface shadow-hard-sm hover:bg-brand-deep">
+                className="h-9 w-full border-2 border-border bg-brand-deep font-body text-xs font-bold text-surface shadow-hard-sm hover:bg-brand-deep">
                 {createBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : tLang("ساخت حساب و دریافت مشخصات ورود", "Create account")}
               </Button>
             </DialogFooter>

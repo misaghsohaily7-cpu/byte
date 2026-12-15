@@ -156,7 +156,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
         aria-current={pathname === resolvedFooter.href ? "page" : undefined}
         className={cn(
           "flex min-h-10 items-center justify-between gap-2 rounded-base border border-border/60 bg-surface-dim px-3 py-2 text-xs font-bold text-brand-deep transition-colors hover:border-border hover:bg-brand-deep hover:text-surface",
-          pathname === resolvedFooter.href && "bg-brand/10 text-brand-deep",
+          pathname === resolvedFooter.href && "border-brand-deep bg-mustard text-ink-on-accent",
         )}
       >
         <span>{resolvedFooter.label}</span>
@@ -257,8 +257,8 @@ const HeaderDropdown = memo(function HeaderDropdown({
                       onClick={onCloseImmediate}
                       aria-current={pathname === item.href ? "page" : undefined}
                       className={cn(
-                        "byte-dropdown-option flex min-h-10 min-w-0 items-center gap-2 rounded-base px-2.5 py-2 text-start text-xs font-semibold text-foreground",
-                        pathname === item.href && "bg-brand/10 text-brand-deep",
+                        "byte-dropdown-option flex min-h-10 min-w-0 items-center gap-2 rounded-base border-2 border-transparent px-2.5 py-2 text-start text-xs font-semibold text-foreground focus-visible:border-border",
+                        pathname === item.href && "border-s-brand-deep bg-surface-dim font-bold text-brand-deep",
                       )}
                     >
                       {renderSubmenuItemVisual(item)}
@@ -277,7 +277,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
                       key={item.key}
                       href={item.href}
                       onClick={onCloseImmediate}
-                      className="byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-medium text-foreground"
+                      className="byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base border-2 border-transparent px-3 py-2 text-start text-sm font-medium text-foreground focus-visible:border-border"
                     >
                       {renderSubmenuItemVisual(item)}
                     </Link>
@@ -289,11 +289,11 @@ const HeaderDropdown = memo(function HeaderDropdown({
                     onClick={onCloseImmediate}
                     aria-current={pathname === "/playlists" ? "page" : undefined}
                     className={cn(
-                      "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-semibold text-foreground",
-                      pathname === "/playlists" && "bg-brand/10 text-brand-deep",
+                      "byte-dropdown-option group flex min-h-10 items-center gap-2.5 rounded-base border-2 border-transparent px-3 py-2 text-start text-sm font-semibold text-foreground focus-visible:border-border",
+                      pathname === "/playlists" && "border-s-brand-deep bg-surface-dim font-bold text-brand-deep",
                     )}
                   >
-                    <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
+                    <ListVideo className="size-4 shrink-0 text-brand-deep group-hover:text-current group-focus-visible:text-current" aria-hidden />
                     <span>{isFa ? "مجموعه‌های منتخب" : "Curated collections"}</span>
                   </Link>
                 )}
@@ -311,8 +311,8 @@ const HeaderDropdown = memo(function HeaderDropdown({
                       onClick={onCloseImmediate}
                       aria-current={pathname === item.href ? "page" : undefined}
                       className={cn(
-                        "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base px-3 py-2 text-start text-sm font-semibold text-foreground",
-                        pathname === item.href && "bg-brand/10 text-brand-deep",
+                        "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base border-2 border-transparent px-3 py-2 text-start text-sm font-semibold text-foreground focus-visible:border-border",
+                        pathname === item.href && "border-s-brand-deep bg-surface-dim font-bold text-brand-deep",
                       )}
                     >
                       {renderSubmenuItemVisual(item)}
@@ -644,7 +644,7 @@ export function Header() {
               onSubmit={submitSearch}
               role="search"
               dir={isFa ? "rtl" : "ltr"}
-              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
+              className="flex h-10 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm transition-colors focus-within:border-brand"
             >
               <Input
                 ref={searchRef}
@@ -758,7 +758,7 @@ export function Header() {
                 className="group inline-flex !min-h-0 h-10 shrink-0 cursor-pointer items-center gap-1.5 !rounded-none !border-0 border-b-2 border-transparent !bg-transparent px-1.5 font-body text-[12px] font-bold text-ink !shadow-none transition-colors hover:!bg-transparent hover:text-brand-deep xl:text-[13px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Dices
-                  className="size-4 shrink-0 text-brand-deep transition-transform duration-300 group-hover:rotate-180"
+                  className="size-4 shrink-0 text-brand-deep transition-transform duration-300 group-hover:rotate-180 motion-reduce:transform-none"
                   aria-hidden
                 />
                 <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
@@ -971,7 +971,7 @@ export function Header() {
               onSubmit={submitSearch}
               role="search"
               dir={isFa ? "rtl" : "ltr"}
-              className="flex h-9 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-sm transition-colors focus-within:border-brand"
+              className="flex h-9 w-full items-stretch overflow-hidden rounded-base border-2 border-border bg-cream shadow-hard-sm transition-colors focus-within:border-brand"
             >
               <Input
                 type="search"

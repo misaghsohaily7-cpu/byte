@@ -21,7 +21,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex h-full w-full flex-col overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground font-base",
+        "flex h-full w-full flex-col overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground font-base shadow-shadow",
         className
       )}
       {...props}
@@ -52,7 +52,7 @@ function CommandDialog({
         className={cn("overflow-hidden p-0 shadow-shadow", className)}
         showCloseButton={showCloseButton}
       >
-        <Command className="border-0 [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-heading [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group]]:px-1.5 [&_[cmdk-input-wrapper]_svg]:size-4 [&_[cmdk-input]]:h-11 [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-2">
+        <Command className="border-0 shadow-none [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-heading [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group]]:px-1.5 [&_[cmdk-input-wrapper]_svg]:size-4 [&_[cmdk-input]]:h-11 [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-2">
           {children}
         </Command>
       </DialogContent>
@@ -145,7 +145,7 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "relative flex cursor-pointer items-center gap-2 rounded-base border-2 border-transparent px-2.5 py-2 text-sm font-base outline-none select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:border-border data-[selected=true]:bg-main data-[selected=true]:text-main-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+        "relative flex cursor-pointer items-center gap-2 rounded-base border-2 border-transparent px-2.5 py-2 text-sm font-base outline-none select-none transition-colors duration-100 data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:border-border data-[selected=true]:bg-main data-[selected=true]:text-main-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
         className
       )}
       {...props}

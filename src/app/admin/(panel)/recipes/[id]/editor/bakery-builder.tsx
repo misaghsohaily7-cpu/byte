@@ -87,7 +87,7 @@ export function leavenPct(
   }, 0);
 }
 
-const numCls = "h-9 border-2 border-ink bg-cream font-mono text-sm";
+const numCls = "h-9 border-2 border-border bg-cream font-mono text-sm";
 const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
 
 export function BakeryBuilder({
@@ -429,17 +429,17 @@ export function BakeryBuilder({
             <AlertDialogTitle className="font-mono text-sm font-bold uppercase tracking-widest">New variation</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 font-mono text-xs">
-                <Input dir="rtl" value={addName.fa} onChange={(e) => setAddName((x) => ({ ...x, fa: e.target.value }))} placeholder="نام فارسی" className="h-9 border-2 border-ink bg-cream text-right" />
-                <Input value={addName.en} onChange={(e) => setAddName((x) => ({ ...x, en: e.target.value }))} placeholder="English name" className="h-9 border-2 border-ink bg-cream font-mono" />
+                <Input dir="rtl" value={addName.fa} onChange={(e) => setAddName((x) => ({ ...x, fa: e.target.value }))} placeholder="نام فارسی" className="h-9 border-2 border-border bg-cream text-right" />
+                <Input value={addName.en} onChange={(e) => setAddName((x) => ({ ...x, en: e.target.value }))} placeholder="English name" className="h-9 border-2 border-border bg-cream font-mono" />
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); void addVariation(); }}
               disabled={busy === "addVariation" || (!addName.fa.trim() && !addName.en.trim())}
-              className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
+              className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface"
             >
               {busy === "addVariation" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : "Add draft variation"}
             </AlertDialogAction>
@@ -455,8 +455,8 @@ export function BakeryBuilder({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={(e) => { e.preventDefault(); void deleteCurrent(); }} disabled={busy === "delete"} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">
+            <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); void deleteCurrent(); }} disabled={busy === "delete"} className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -464,7 +464,7 @@ export function BakeryBuilder({
       </AlertDialog>
 
       {/* ── BAKERY.BUILDER header: mode + target + live HYD/SALT chips ── */}
-      <div className="flex flex-wrap items-center gap-2 border-2 border-ink bg-ink p-3 text-cream shadow-hard">
+      <div className="flex flex-wrap items-center gap-2 border-2 border-border bg-ink p-3 text-cream shadow-hard">
         <h2 className="font-mono text-sm font-bold uppercase tracking-[0.2em]">
           BAKERY.BUILDER · <span dir="rtl">نانوایی</span>
         </h2>
@@ -524,7 +524,7 @@ export function BakeryBuilder({
       {!selected ? (
         <div className="surface-raised p-6 text-center">
           <p className="mb-3 font-mono text-xs text-ink-soft">No variations yet.</p>
-          <Button onClick={() => setAddOpen(true)} className="border-2 border-ink bg-brand-deep font-mono text-xs uppercase text-surface shadow-hard-sm">
+          <Button onClick={() => setAddOpen(true)} className="border-2 border-border bg-brand-deep font-mono text-xs uppercase text-surface shadow-hard-sm">
             <Plus className="mr-1 inline h-3.5 w-3.5" /> Add first variation
           </Button>
         </div>
@@ -536,19 +536,19 @@ export function BakeryBuilder({
             <div className="grid gap-3 surface-raised p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className={labelCls}>نام واریاسیون (FA)</Label>
-                <Input dir="rtl" value={selected.nameFa} onChange={(e) => onPatch(selected.id, { nameFa: e.target.value })} className="h-9 border-2 border-ink bg-cream text-right text-sm" />
+                <Input dir="rtl" value={selected.nameFa} onChange={(e) => onPatch(selected.id, { nameFa: e.target.value })} className="h-9 border-2 border-border bg-cream text-right text-sm" />
               </div>
               <div className="space-y-1.5">
                 <Label className={labelCls}>Variation name (EN)</Label>
-                <Input value={selected.nameEn} onChange={(e) => onPatch(selected.id, { nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+                <Input value={selected.nameEn} onChange={(e) => onPatch(selected.id, { nameEn: e.target.value })} className="h-9 border-2 border-border bg-cream font-mono text-sm" />
               </div>
               <div className="space-y-1.5">
                 <Label className={labelCls}>Slug</Label>
-                <Input value={selected.slug} onChange={(e) => onPatch(selected.id, { slug: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono text-sm" />
+                <Input value={selected.slug} onChange={(e) => onPatch(selected.id, { slug: e.target.value })} className="h-9 border-2 border-border bg-cream font-mono text-sm" />
               </div>
               <div className="space-y-1.5">
                 <Label className={labelCls}>Source / منبع</Label>
-                <Input value={selected.source} onChange={(e) => onPatch(selected.id, { source: e.target.value })} className="h-9 border-2 border-ink bg-cream text-sm" />
+                <Input value={selected.source} onChange={(e) => onPatch(selected.id, { source: e.target.value })} className="h-9 border-2 border-border bg-cream text-sm" />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label className={labelCls}>TARGET · هدف (pieces × g/piece)</Label>
@@ -582,7 +582,7 @@ export function BakeryBuilder({
                     title="Show ingredients from every world (for misclassified rows)"
                     className={cn(
                       "pressable-sm min-h-[26px] border-2 px-2 font-mono text-[9px] font-bold uppercase tracking-widest",
-                      showAllWorlds ? "border-ink bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                      showAllWorlds ? "border-border bg-ink text-cream" : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
                     )}
                   >
                     ALL WORLDS · <span dir="rtl">همه‌ی جهان‌ها</span>
@@ -601,7 +601,7 @@ export function BakeryBuilder({
                       onClick={() => setGroupFilter(key)}
                       aria-pressed={groupFilter === key}
                       className={cn(
-                        "pressable-sm min-h-[30px] border-2 border-ink px-2 font-mono text-[9px] font-bold uppercase tracking-widest",
+                        "pressable-sm min-h-[30px] border-2 border-border px-2 font-mono text-[9px] font-bold uppercase tracking-widest",
                         groupFilter === key ? "bg-ink text-cream" : "bg-surface hover:bg-surface-dim",
                       )}
                     >
@@ -616,7 +616,7 @@ export function BakeryBuilder({
                 <table className="w-full border-collapse text-sm">
                   <caption className="sr-only">Bakery formula rows</caption>
                   <thead>
-                    <tr className="border-b-2 border-ink bg-surface-dim text-left">
+                    <tr className="border-b-2 border-border bg-surface-dim text-left">
                       {["#", "INGREDIENT", "GROUP", "BAKER'S %", "= GRAMS", ""].map((h, i) => (
                         <th key={i} scope="col" className={cn("px-3 py-2 font-mono text-[9px] font-bold uppercase tracking-widest", i >= 3 && "text-right")}>
                           {h}
@@ -735,10 +735,10 @@ export function BakeryBuilder({
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder="…or new name (creates)"
                       aria-label="new formula ingredient name"
-                      className="registry-write-only h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+                      className="registry-write-only h-8 w-44 border-2 border-border bg-cream font-mono text-[11px]"
                     />
                   )}
-                  <Button variant="outline" onClick={() => void addRow()} className="min-h-[32px] border-2 border-ink bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+                  <Button variant="outline" onClick={() => void addRow()} className="min-h-[32px] border-2 border-border bg-cream px-2 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
                     <Plus className="mr-0.5 inline h-3 w-3" /> add
                   </Button>
                   <span className="font-mono text-[9px] uppercase text-ink-soft">
@@ -783,11 +783,11 @@ export function BakeryBuilder({
             <div className="grid gap-3 surface-raised p-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className={labelCls}>TOPPING / GLAZE (FA)</Label>
-                <Textarea dir="rtl" value={typeof selected.topping === "object" && selected.topping && "fa" in (selected.topping as Record<string, unknown>) ? String((selected.topping as Record<string, unknown>).fa ?? "") : ""} onChange={(e) => onPatch(selected.id, { topping: { ...(typeof selected.topping === "object" && selected.topping ? selected.topping : {}), fa: e.target.value } })} className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm" />
+                <Textarea dir="rtl" value={typeof selected.topping === "object" && selected.topping && "fa" in (selected.topping as Record<string, unknown>) ? String((selected.topping as Record<string, unknown>).fa ?? "") : ""} onChange={(e) => onPatch(selected.id, { topping: { ...(typeof selected.topping === "object" && selected.topping ? selected.topping : {}), fa: e.target.value } })} className="min-h-[70px] border-2 border-border bg-cream text-right text-sm" />
               </div>
               <div className="space-y-1.5">
                 <Label className={labelCls}>TOPPING / GLAZE (EN)</Label>
-                <Textarea value={typeof selected.topping === "object" && selected.topping && "en" in (selected.topping as Record<string, unknown>) ? String((selected.topping as Record<string, unknown>).en ?? "") : ""} onChange={(e) => onPatch(selected.id, { topping: { ...(typeof selected.topping === "object" && selected.topping ? selected.topping : {}), en: e.target.value } })} className="min-h-[70px] border-2 border-ink bg-cream text-sm" />
+                <Textarea value={typeof selected.topping === "object" && selected.topping && "en" in (selected.topping as Record<string, unknown>) ? String((selected.topping as Record<string, unknown>).en ?? "") : ""} onChange={(e) => onPatch(selected.id, { topping: { ...(typeof selected.topping === "object" && selected.topping ? selected.topping : {}), en: e.target.value } })} className="min-h-[70px] border-2 border-border bg-cream text-sm" />
               </div>
               <div className="space-y-1.5">
                 <Label className={labelCls}>BAKING PROFILE — temp °C / time min / note</Label>
@@ -799,7 +799,7 @@ export function BakeryBuilder({
               </div>
               <div className="space-y-1.5">
                 <Label className={labelCls}>PRO NOTES (FA) — premium</Label>
-                <Textarea dir="rtl" value={selected.proNotesFa ?? ""} onChange={(e) => onPatch(selected.id, { proNotesFa: e.target.value || null })} className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm" />
+                <Textarea dir="rtl" value={selected.proNotesFa ?? ""} onChange={(e) => onPatch(selected.id, { proNotesFa: e.target.value || null })} className="min-h-[70px] border-2 border-border bg-cream text-right text-sm" />
               </div>
             </div>
 
@@ -809,7 +809,7 @@ export function BakeryBuilder({
                 onClick={() => void saveFormula()}
                 disabled={busy === "formula" || !selected._formulaDirty}
                 className={cn(
-                  "min-h-[40px] border-2 border-ink px-4 font-mono text-[11px] font-bold uppercase tracking-widest shadow-hard-sm",
+                  "min-h-[40px] border-2 border-border px-4 font-mono text-[11px] font-bold uppercase tracking-widest shadow-hard-sm",
                   selected._formulaDirty ? "bg-brand-deep text-surface hover:bg-brand-deep" : "bg-ink text-cream",
                 )}
               >

@@ -47,9 +47,15 @@ import type {
 } from "@/lib/tools/calc-payload";
 import type { CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { CalcResultGrid } from "@/components/retro/calc-result-grid";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { RecipeJump } from "@/components/retro/recipe-jump";
 import { ScaleMultiplier } from "@/components/retro/scale-multiplier";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
 
 const SpecializedToolCalculator = dynamic(
   () => import("@/components/retro/specialized-tool-calculator").then((m) => m.SpecializedToolCalculator),
@@ -63,7 +69,6 @@ import { Input } from "@/components/ui/input";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { CalculatorCollectionNav } from "@/components/retro/calculator-collection-nav";
-import { cn } from "@/lib/utils";
 import { localizeDigits } from "@/lib/design/numbers";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
@@ -75,9 +80,6 @@ import type { DoughTemperatureUnit } from "@/lib/tools/dough-temperature-math";
 import type { IceWaterUnit } from "@/lib/tools/ice-water-math";
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-
-const INPUT_CLS =
-  "h-12 w-full rounded-base border-2 border-border bg-secondary-background px-3 font-mono text-sm font-bold text-foreground shadow-hard-sm focus:bg-cream";
 
 const TOTAL_G_FALLBACK = 250;
 
@@ -607,7 +609,7 @@ function GeneralCalculatorEngine({
       <section className="bg-surface-dim">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-[340px_1fr] md:py-14">
           {/* inputs */}
-          <div className="h-fit space-y-5 surface-raised p-5 md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
+          <Surface variant="raised" className="h-fit space-y-5 border-2 border-border p-5 shadow-shadow md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
             <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "ورودی‌ها" : "INPUTS"}</p>
 
             {/* family / recipe select */}
@@ -724,19 +726,19 @@ function GeneralCalculatorEngine({
                     />
                   </div>
                 )}
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "زمان سرو (به وقت محلی دستگاه)" : "SERVE AT (DEVICE LOCAL TIME)"}
                   </span>
-                  <input
+                  <Input
                     type="datetime-local"
                     value={scheduleServeAt}
                     onChange={(event) => setScheduleServeAt(event.target.value)}
-                    className={cn(INPUT_CLS, "mt-1.5")}
+                    className="font-mono text-sm font-bold focus:bg-cream"
                     dir="ltr"
                     aria-label={isFa ? "زمان سرو غذا" : "Meal serving time"}
                   />
-                </label>
+                </Label>
                 <div className="space-y-1.5">
                   <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "حاشیهٔ اطمینان" : "TIME BUFFER"}
@@ -796,11 +798,11 @@ function GeneralCalculatorEngine({
                   />
                 </div>
                 {(brineBasis === "water" || brineBasis === "produce-water") && (
-                  <label className="block">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  <Label className="block space-y-1.5">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? "وزن آب (گرم)" : "WATER WEIGHT (G)"}
                     </span>
-                    <input
+                    <Input
                       type="number"
                       inputMode="decimal"
                       min="0"
@@ -808,17 +810,17 @@ function GeneralCalculatorEngine({
                       step="1"
                       value={brineWaterDraft}
                       onChange={(event) => setBrineWaterDraft(event.target.value)}
-                      className={cn(INPUT_CLS, "mt-1.5")}
+                      className="font-mono text-sm font-bold focus:bg-cream"
                       dir="ltr"
                     />
-                  </label>
+                  </Label>
                 )}
                 {(brineBasis === "produce" || brineBasis === "produce-water") && (
-                  <label className="block">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  <Label className="block space-y-1.5">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? "وزن سبزی یا میوه (گرم)" : "PRODUCE WEIGHT (G)"}
                     </span>
-                    <input
+                    <Input
                       type="number"
                       inputMode="decimal"
                       min="0"
@@ -826,17 +828,17 @@ function GeneralCalculatorEngine({
                       step="1"
                       value={brineProduceDraft}
                       onChange={(event) => setBrineProduceDraft(event.target.value)}
-                      className={cn(INPUT_CLS, "mt-1.5")}
+                      className="font-mono text-sm font-bold focus:bg-cream"
                       dir="ltr"
                     />
-                  </label>
+                  </Label>
                 )}
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "درصدِ نوشته‌شده در دستور آزموده" : "PERCENT FROM A TESTED RECIPE"}
                   </span>
-                  <div className="relative mt-1.5">
-                    <input
+                  <div className="relative">
+                    <Input
                       type="number"
                       inputMode="decimal"
                       min="0.01"
@@ -845,37 +847,39 @@ function GeneralCalculatorEngine({
                       placeholder={isFa ? "مثلاً مقدارِ درج‌شده در دستور" : "Enter the recipe’s value"}
                       value={brinePercentDraft}
                       onChange={(event) => setBrinePercentDraft(event.target.value)}
-                      className={cn(INPUT_CLS, "pe-10")}
+                      className="pe-10 font-mono text-sm font-bold focus:bg-cream"
                       dir="ltr"
                     />
-                    <span className="absolute inset-y-0 end-3 flex items-center font-mono font-bold text-ink-soft">%</span>
+                    <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center font-mono font-bold text-ink-soft">%</span>
                   </div>
-                </label>
-                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
-                  <p>
-                    {isFa
-                      ? "برای تخمیر، درصد عمومی و یکسانی برای همهٔ مواد وجود ندارد. مقدار را از دستور آزمودهٔ همان محصول وارد کن و آن را خودسرانه کم‌وزیاد نکن. این ابزار فقط وزن نمک را محاسبه می‌کند و ایمنی دستور را تأیید نمی‌کند."
-                      : "There is no single salt percentage for every fermented food. Enter the value from a tested recipe for that specific food, and do not adjust it arbitrarily. This tool calculates salt weight only; it does not certify a recipe’s safety."}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
-                    <a href="https://extension.umn.edu/es/node/172346" target="_blank" rel="noreferrer">
-                      {isFa ? "راهنمای تخمیر دانشگاه مینه‌سوتا" : "University of Minnesota fermentation guide"}
-                    </a>
-                    <a href="https://nchfp.uga.edu/publications/usda-publications" target="_blank" rel="noreferrer">
-                      {isFa ? "راهنمای USDA / NCHFP" : "USDA / NCHFP guide"}
-                    </a>
-                  </div>
-                </div>
+                </Label>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    <p>
+                      {isFa
+                        ? "برای تخمیر، درصد عمومی و یکسانی برای همهٔ مواد وجود ندارد. مقدار را از دستور آزمودهٔ همان محصول وارد کن و آن را خودسرانه کم‌وزیاد نکن. این ابزار فقط وزن نمک را محاسبه می‌کند و ایمنی دستور را تأیید نمی‌کند."
+                        : "There is no single salt percentage for every fermented food. Enter the value from a tested recipe for that specific food, and do not adjust it arbitrarily. This tool calculates salt weight only; it does not certify a recipe’s safety."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                      <a href="https://extension.umn.edu/es/node/172346" target="_blank" rel="noreferrer">
+                        {isFa ? "راهنمای تخمیر دانشگاه مینه‌سوتا" : "University of Minnesota fermentation guide"}
+                      </a>
+                      <a href="https://nchfp.uga.edu/publications/usda-publications" target="_blank" rel="noreferrer">
+                        {isFa ? "راهنمای USDA / NCHFP" : "USDA / NCHFP guide"}
+                      </a>
+                    </div>
+                  </AlertDescription>
+                </Alert>
               </div>
             )}
 
             {def.mathKind === "yeast-conversion" && (
               <div className="space-y-4">
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "وزن مخمر (گرم)" : "YEAST WEIGHT (G)"}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     inputMode="decimal"
                     min="0.1"
@@ -883,10 +887,10 @@ function GeneralCalculatorEngine({
                     step="0.1"
                     value={yeastAmountDraft}
                     onChange={(event) => setYeastAmountDraft(event.target.value)}
-                    className={cn(INPUT_CLS, "mt-1.5")}
+                    className="font-mono text-sm font-bold focus:bg-cream"
                     dir="ltr"
                   />
-                </label>
+                </Label>
                 <div className="block">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "از نوع" : "FROM"}
@@ -948,11 +952,11 @@ function GeneralCalculatorEngine({
 
             {def.mathKind === "hydration-adjuster" && (
               <div className="space-y-4">
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "وزن کل آرد (گرم)" : "TOTAL FLOUR (G)"}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     inputMode="decimal"
                     min="0.1"
@@ -960,15 +964,15 @@ function GeneralCalculatorEngine({
                     step="1"
                     value={hydrationFlourDraft}
                     onChange={(event) => setHydrationFlourDraft(event.target.value)}
-                    className={cn(INPUT_CLS, "mt-1.5")}
+                    className="font-mono text-sm font-bold focus:bg-cream"
                     dir="ltr"
                   />
-                </label>
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                </Label>
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مایع فعلیِ فرمول (گرم)" : "CURRENT FORMULA LIQUID (G)"}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     inputMode="decimal"
                     min="0"
@@ -976,16 +980,16 @@ function GeneralCalculatorEngine({
                     step="1"
                     value={hydrationLiquidDraft}
                     onChange={(event) => setHydrationLiquidDraft(event.target.value)}
-                    className={cn(INPUT_CLS, "mt-1.5")}
+                    className="font-mono text-sm font-bold focus:bg-cream"
                     dir="ltr"
                   />
-                </label>
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                </Label>
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "هیدراتاسیون هدف" : "TARGET HYDRATION"}
                   </span>
-                  <div className="relative mt-1.5">
-                    <input
+                  <div className="relative">
+                    <Input
                       type="number"
                       inputMode="decimal"
                       min="0"
@@ -993,12 +997,12 @@ function GeneralCalculatorEngine({
                       step="0.1"
                       value={hydrationTargetDraft}
                       onChange={(event) => setHydrationTargetDraft(event.target.value)}
-                      className={cn(INPUT_CLS, "pe-10")}
+                      className="pe-10 font-mono text-sm font-bold focus:bg-cream"
                       dir="ltr"
                     />
-                    <span className="absolute inset-y-0 end-3 flex items-center font-mono font-bold text-ink-soft">%</span>
+                    <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center font-mono font-bold text-ink-soft">%</span>
                   </div>
-                </label>
+                </Label>
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
                     ? "همهٔ آردها و مایعاتی را وارد کنید که در فرمول هیدراتاسیون حساب می‌کنید. آرد و آبِ داخل استارتر یا پیش‌خمیر را هم جداگانه به جمع اضافه کنید؛ روغن و تخم‌مرغ را در این محاسبهٔ پایه مایع هیدراتاسیون در نظر نگیرید."
@@ -1035,11 +1039,11 @@ function GeneralCalculatorEngine({
                     }))}
                   />
                 </fieldset>
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? `دمای فر (°${ovenTemperatureUnit.toUpperCase()})` : `OVEN TEMPERATURE (°${ovenTemperatureUnit.toUpperCase()})`}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     inputMode="decimal"
                     min={ovenTemperatureUnit === "c" ? 0 : 32}
@@ -1047,10 +1051,10 @@ function GeneralCalculatorEngine({
                     step="1"
                     value={ovenTemperatureDraft}
                     onChange={(event) => setOvenTemperatureDraft(event.target.value)}
-                    className={cn(INPUT_CLS, "mt-1.5")}
+                    className="font-mono text-sm font-bold focus:bg-cream"
                     dir="ltr"
                   />
-                </label>
+                </Label>
                 <p className="text-xs leading-6 text-ink-soft">
                   {isFa
                     ? "با عوض‌کردن واحد، مقدار ورودی هم به همان دما تبدیل می‌شود؛ عدد خروجی معادل دقیق ریاضی است."
@@ -1106,11 +1110,11 @@ function GeneralCalculatorEngine({
                   { key: "flour", fa: "دمای آرد", en: "FLOUR TEMP" },
                   { key: "friction", fa: "ضریب اصطکاک اختلاط", en: "MIXING FRICTION FACTOR" },
                 ] as const).map((field) => (
-                  <label key={field.key} className="block">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  <Label key={field.key} className="block space-y-1.5">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? `${field.fa} (°${doughTempUnit.toUpperCase()})` : `${field.en} (°${doughTempUnit.toUpperCase()})`}
                     </span>
-                    <input
+                    <Input
                       type="number"
                       inputMode="decimal"
                       min={field.key === "friction" ? 0 : field.key === "target" ? doughTempUnit === "c" ? 0 : 32 : doughTempUnit === "c" ? -50 : -58}
@@ -1118,12 +1122,12 @@ function GeneralCalculatorEngine({
                       step="0.1"
                       value={doughTempDraft[field.key]}
                       onChange={(event) => setDoughTempDraft((current) => ({ ...current, [field.key]: event.target.value }))}
-                      className={cn(INPUT_CLS, "mt-1.5")}
+                      className="font-mono text-sm font-bold focus:bg-cream"
                       dir="ltr"
                     />
-                  </label>
+                  </Label>
                 ))}
-                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-base border-2 border-border bg-surface p-3 text-sm font-semibold shadow-hard-xs transition-colors hover:bg-cream">
+                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-base border-2 border-border bg-surface p-3 text-sm font-semibold shadow-hard-xs transition-colors duration-100 hover:bg-cream">
                   <span>{isFa ? "پیش‌خمیر یا استارتر در فرمول دارم" : "This dough includes a preferment or starter"}</span>
                   <Switch
                     checked={includePrefermentTemp}
@@ -1131,11 +1135,11 @@ function GeneralCalculatorEngine({
                   />
                 </label>
                 {includePrefermentTemp && (
-                  <label className="block">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  <Label className="block space-y-1.5">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? "دمای پیش‌خمیر یا استارتر" : "PREFERMENT / STARTER TEMP"} (°{doughTempUnit.toUpperCase()})
                     </span>
-                    <input
+                    <Input
                       type="number"
                       inputMode="decimal"
                       min={doughTempUnit === "c" ? -50 : -58}
@@ -1143,16 +1147,18 @@ function GeneralCalculatorEngine({
                       step="0.1"
                       value={doughTempDraft.preferment}
                       onChange={(event) => setDoughTempDraft((current) => ({ ...current, preferment: event.target.value }))}
-                      className={cn(INPUT_CLS, "mt-1.5")}
+                      className="font-mono text-sm font-bold focus:bg-cream"
                       dir="ltr"
                     />
-                  </label>
+                  </Label>
                 )}
-                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
-                  {isFa
-                    ? "اصطکاک به همزن، سرعت، زمان و اندازهٔ خمیر وابسته است. برای کالیبره‌کردن، یک پخت آزمایشی انجام دهید: (دمای خمیر خروجی × تعداد عامل‌ها) − دمای اتاق − آرد − آب (و دمای پیش‌خمیر، اگر هست). با پیش‌خمیر، تعداد عامل‌ها ۴ است."
-                    : "Friction depends on mixer, speed, mixing time, and batch size. To calibrate it, mix a test batch: (finished dough temp × factor count) − room − flour − water (and preferment, if used). With a preferment, the factor count is 4."}
-                </div>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    {isFa
+                      ? "اصطکاک به همزن، سرعت، زمان و اندازهٔ خمیر وابسته است. برای کالیبره‌کردن، یک پخت آزمایشی انجام دهید: (دمای خمیر خروجی × تعداد عامل‌ها) − دمای اتاق − آرد − آب (و دمای پیش‌خمیر، اگر هست). با پیش‌خمیر، تعداد عامل‌ها ۴ است."
+                      : "Friction depends on mixer, speed, mixing time, and batch size. To calibrate it, mix a test batch: (finished dough temp × factor count) − room − flour − water (and preferment, if used). With a preferment, the factor count is 4."}
+                  </AlertDescription>
+                </Alert>
               </div>
             )}
 
@@ -1189,11 +1195,11 @@ function GeneralCalculatorEngine({
                     }))}
                   />
                 </fieldset>
-                <label className="block">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                <Label className="block space-y-1.5">
+                  <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "کل آبِ لازم در دستور (گرم)" : "TOTAL FORMULA WATER (G)"}
                   </span>
-                  <input
+                  <Input
                     type="number"
                     inputMode="decimal"
                     min="1"
@@ -1201,19 +1207,19 @@ function GeneralCalculatorEngine({
                     step="1"
                     value={iceWaterDraft.totalWater}
                     onChange={(event) => setIceWaterDraft((current) => ({ ...current, totalWater: event.target.value }))}
-                    className={cn(INPUT_CLS, "mt-1.5")}
+                    className="font-mono text-sm font-bold focus:bg-cream"
                     dir="ltr"
                   />
-                </label>
+                </Label>
                 {([
                   { key: "tap", fa: "دمای آب شیر", en: "TAP WATER TEMP", min: iceWaterUnit === "c" ? 0 : 32 },
                   { key: "target", fa: "دمای آب هدف", en: "TARGET WATER TEMP", min: iceWaterUnit === "c" ? -50 : -58 },
                 ] as const).map((field) => (
-                  <label key={field.key} className="block">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                  <Label key={field.key} className="block space-y-1.5">
+                    <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                       {isFa ? `${field.fa} (°${iceWaterUnit.toUpperCase()})` : `${field.en} (°${iceWaterUnit.toUpperCase()})`}
                     </span>
-                    <input
+                    <Input
                       type="number"
                       inputMode="decimal"
                       min={field.min}
@@ -1221,16 +1227,18 @@ function GeneralCalculatorEngine({
                       step="0.1"
                       value={iceWaterDraft[field.key]}
                       onChange={(event) => setIceWaterDraft((current) => ({ ...current, [field.key]: event.target.value }))}
-                      className={cn(INPUT_CLS, "mt-1.5")}
+                      className="font-mono text-sm font-bold focus:bg-cream"
                       dir="ltr"
                     />
-                  </label>
+                  </Label>
                 ))}
-                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">
-                  {isFa
-                    ? "یخ باید خردشده و در نقطهٔ ذوب باشد (۰°C / ۳۲°F). یخ، بخشی از وزن آب دستور است؛ آب و یخ را با هم اضافه نکن."
-                    : "Use crushed ice at its melting point (0°C / 32°F). Ice replaces part of the recipe water; do not add it on top of the stated water weight."}
-                </p>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    {isFa
+                      ? "یخ باید خردشده و در نقطهٔ ذوب باشد (۰°C / ۳۲°F). یخ، بخشی از وزن آب دستور است؛ آب و یخ را با هم اضافه نکن."
+                      : "Use crushed ice at its melting point (0°C / 32°F). Ice replaces part of the recipe water; do not add it on top of the stated water weight."}
+                  </AlertDescription>
+                </Alert>
               </div>
             )}
 
@@ -1363,8 +1371,8 @@ function GeneralCalculatorEngine({
 
             {/* numeric inputs from the registry */}
             {countDef && (
-              <label className="block">
-                <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+              <Label className="block space-y-1.5">
+                <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                   {`${isFa ? countDef.labelFa : countDef.labelEn} (${countDef.min}–${countDef.max})`}
                 </span>
                 <Input
@@ -1375,12 +1383,12 @@ function GeneralCalculatorEngine({
                   max={countDef.max}
                   value={countDraft}
                   onChange={(e) => setCountDraft(e.target.value)}
-                  className={cn(INPUT_CLS, "mt-1.5")}
+                  className="font-mono text-sm font-bold focus:bg-cream"
                 />
-              </label>
+              </Label>
             )}
-            {weightDef && <label className="block">
-              <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+            {weightDef && <Label className="block space-y-1.5">
+              <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                 {def.mathKind === "brew-ratio" && brewMethod?.key === "espresso"
                   ? (direction === "coffee" ? (isFa ? "وزن قهوهٔ خشک" : "DRY COFFEE DOSE") : (isFa ? "وزن نوشیدنی اسپرسو" : "ESPRESSO BEVERAGE WEIGHT"))
                   : weightDef && countDef
@@ -1396,9 +1404,9 @@ function GeneralCalculatorEngine({
                 step="any"
                 value={weightDraft}
                 onChange={(e) => setWeightDraft(e.target.value)}
-                className={cn(INPUT_CLS, "mt-1.5")}
+                className="font-mono text-sm font-bold focus:bg-cream"
               />
-            </label>}
+            </Label>}
 
             {/* magnetic ratio slider + number (brew) */}
             {def.mathKind === "brew-ratio" && brewMethod && (
@@ -1407,9 +1415,9 @@ function GeneralCalculatorEngine({
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "نسبت" : "Ratio"}
                   </span>
-                  <span dir="ltr" className="rounded-base border-2 border-border bg-mustard px-2 py-1 font-mono text-sm font-bold text-ink-on-accent shadow-hard-xs">
+                  <Badge dir="ltr" variant="mustard" size="sm" className="font-mono text-sm font-bold shadow-hard-xs">
                     {ratioLabel(ratio)}
-                  </span>
+                  </Badge>
                 </div>
                 <input
                   type="range"
@@ -1435,7 +1443,7 @@ function GeneralCalculatorEngine({
                   <span>{ratioLabel(ratioControl.max)}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <input
+                  <Input
                     type="number"
                     inputMode="decimal"
                     dir="ltr"
@@ -1445,7 +1453,7 @@ function GeneralCalculatorEngine({
                     value={ratio}
                     onChange={(e) => setRatioRaw(clamp(Number(e.target.value) || ratioControl.min, ratioControl.min, ratioControl.max))}
                     onBlur={() => setRatioRaw(clamp(snapRatioToStep(ratio, ratioControl.step), ratioControl.min, ratioControl.max))}
-                    className="h-11 w-24 rounded-base border-2 border-border bg-cream px-2 font-mono text-sm font-bold shadow-hard-sm sm:h-10"
+                    className="h-10 w-24 bg-cream px-2 font-mono text-sm font-bold"
                     aria-label={isFa ? "وارد کردن نسبت قهوه به آب" : "Enter coffee-to-water ratio"}
                   />
                   <span id="coffee-ratio-range-hint" className="font-mono text-[10px] leading-relaxed text-ink-soft">
@@ -1463,8 +1471,8 @@ function GeneralCalculatorEngine({
                 <Button
                   type="button"
                   size="sm"
-                  className="min-h-11 sm:min-h-[38px]"
-                  variant={unit === "oz" ? "mustard" : "outline"}
+                  className="min-h-11 duration-100 sm:min-h-[38px]"
+                  variant={unit === "oz" ? "mustard" : "neutral"}
                   onClick={toggleUnit}
                   aria-pressed={unit === "oz"}
                 >
@@ -1475,8 +1483,8 @@ function GeneralCalculatorEngine({
                 <Button
                   type="button"
                   size="sm"
-                  className="min-h-11 sm:min-h-[38px]"
-                  variant={showPct ? "mustard" : "outline"}
+                  className="min-h-11 duration-100 sm:min-h-[38px]"
+                  variant={showPct ? "mustard" : "neutral"}
                   onClick={() => setShowPct((v) => !v)}
                   aria-pressed={showPct}
                 >
@@ -1487,8 +1495,8 @@ function GeneralCalculatorEngine({
                 <Button
                   type="button"
                   size="sm"
-                  className="min-h-11 sm:min-h-[38px]"
-                  variant={showPct ? "mustard" : "outline"}
+                  className="min-h-11 duration-100 sm:min-h-[38px]"
+                  variant={showPct ? "mustard" : "neutral"}
                   onClick={() => setShowPct((v) => !v)}
                   aria-pressed={showPct}
                 >
@@ -1498,10 +1506,10 @@ function GeneralCalculatorEngine({
               <Button
                 type="button"
                 size="icon"
-                variant="outline"
+                variant="neutral"
                 onClick={() => window.print()}
                 aria-label={isFa ? "چاپ" : "Print"}
-                className="ms-auto size-11 min-h-11 bg-cream sm:size-[38px] sm:min-h-[38px]"
+                className="ms-auto size-11 min-h-11 bg-cream duration-100 sm:size-[38px] sm:min-h-[38px]"
               >
                 <Printer className="h-4 w-4" aria-hidden />
               </Button>
@@ -1509,7 +1517,7 @@ function GeneralCalculatorEngine({
 
             {/* FORMULA.SYS — bakers/flour-ratio selections */}
             {def.mathKind === "bakers" && family && variant && (
-              <div className="rounded-base border-2 border-dashed border-line bg-cream p-3">
+              <Surface variant="dashed" className="bg-cream p-3">
                 <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "فرمول مواد" : "FORMULA"}</p>
                 <ul className="mt-2 space-y-1">
                   {variant.rows.map((r) => (
@@ -1523,10 +1531,10 @@ function GeneralCalculatorEngine({
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Surface>
             )}
             {def.mathKind === "flour-ratio" && pastaPreset && (
-              <div className="rounded-base border-2 border-dashed border-line bg-cream p-3">
+              <Surface variant="dashed" className="bg-cream p-3">
                 <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "فرمول مواد" : "FORMULA"}</p>
                 <ul className="mt-2 space-y-1">
                   {([["flour", 1], ...Object.entries(pastaPreset.ratios)] as Array<[string, number]>).map(
@@ -1540,65 +1548,66 @@ function GeneralCalculatorEngine({
                     ),
                   )}
                 </ul>
-              </div>
+              </Surface>
             )}
 
-            <Link
+            <SectionActionLink
               href="/tools"
-              className="no-print inline-flex min-h-11 sm:min-h-[38px] items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep hover:underline"
-            >
-              {isFa ? <ArrowRight className="h-3.5 w-3.5" aria-hidden /> : <ArrowLeft className="h-3.5 w-3.5" aria-hidden />}
-              {isFa ? (ui.back_tools_fa ?? "همه‌ی ابزارها") : (ui.back_tools_en ?? "ALL TOOLS")}
-            </Link>
-          </div>
+              label={isFa ? (ui.back_tools_fa ?? "همهٔ ابزارها") : (ui.back_tools_en ?? "All tools")}
+              isFa={isFa}
+              intent="back-hub"
+              size="sm"
+              className="no-print"
+            />
+          </Surface>
 
           {/* results */}
           <div className="min-w-0">
             {!outcome ? (
-              <div className="flex min-h-[280px] flex-col items-center justify-center rounded-base border-2 border-dashed border-line bg-cream p-8 text-center">
+              <Surface variant="dashed" className="flex min-h-[280px] flex-col items-center justify-center bg-cream p-8 text-center">
                 <p className="font-pixel text-[10px] leading-relaxed text-ink-soft">{emptyPixel}</p>
                 <p className="mt-2 font-mono text-xs uppercase tracking-widest text-ink-soft">{emptyText}</p>
-              </div>
+              </Surface>
             ) : outcome.type === "ice-water" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "ترکیب آب و یخ" : "ICE-WATER MIX"}
                   </p>
                   {outcome.status === "ready" ? (
                     <>
-                      <div className="mt-3 rounded-base border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                      <Surface variant="flat" className="border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
                         <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                           {isFa ? "یخ خردشده" : "CRUSHED ICE"}
                         </p>
                         <p className="mt-2 font-mono text-5xl font-bold" dir="ltr">
                           {localizeDigits(`${outcome.iceG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                         </p>
-                      </div>
-                      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-base border-2 border-border bg-surface p-3">
+                      </Surface>
+                      <dl className="grid gap-3 sm:grid-cols-2">
+                        <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                           <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                             {isFa ? "آب شیر" : "TAP WATER"}
                           </dt>
                           <dd className="mt-1 font-mono text-2xl font-bold" dir="ltr">
                             {localizeDigits(`${outcome.tapWaterG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                           </dd>
-                        </div>
-                        <div className="rounded-base border-2 border-border bg-surface p-3">
+                        </Surface>
+                        <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                           <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                             {isFa ? "دمای نهایی هدف" : "TARGET MIX TEMPERATURE"}
                           </dt>
                           <dd className="mt-1 font-mono text-2xl font-bold" dir="ltr">
                             {localizeDigits(`${outcome.targetTemperature.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.unit.toUpperCase()}`, isFa ? "fa" : "en")}
                           </dd>
-                        </div>
+                        </Surface>
                       </dl>
-                      <p className="mt-4 text-sm font-semibold leading-7 text-ink">
+                      <p className="text-sm font-semibold leading-7 text-ink">
                         {isFa
                           ? `از ${localizeDigits(outcome.totalWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آبِ دستور، ${localizeDigits(outcome.tapWaterG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم آب شیر و ${localizeDigits(outcome.iceG.toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم یخِ خردشده وزن کنید.`
                           : `From ${outcome.totalWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g formula water, weigh ${outcome.tapWaterG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g tap water and ${outcome.iceG.toLocaleString("en-US", { maximumFractionDigits: 1 })} g crushed ice.`}
                       </p>
-                      <p className="mt-4 rounded-base border-2 border-border bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
+                      <p className="rounded-base border-2 border-border bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
                         {localizeDigits(
                           isFa
                             ? `یخ = آب کل × (دمای شیر − دمای هدف) ÷ (دمای شیر + ${outcome.unit === "c" ? "۸۰" : "۱۱۲"})`
@@ -1608,73 +1617,82 @@ function GeneralCalculatorEngine({
                       </p>
                     </>
                   ) : (
-                    <div role="status" className="mt-4 rounded-base border-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
-                      {outcome.status === "below-freezing"
-                        ? isFa
-                          ? "با آب و یخ معمولی نمی‌شود به دمای زیر صفر درجهٔ سانتی‌گراد (یا زیر ۳۲°F) رسید؛ مخلوط در نقطهٔ انجماد می‌ماند. دمای هدف را بالاتر بگذارید."
-                          : "A water-and-ice mix cannot reach below 0°C (32°F); it remains at the freezing point. Set a warmer target."
-                        : isFa
-                          ? "دمای آب شیر از دمای هدف پایین‌تر است؛ برای رسیدن به هدف، آب را گرم کنید یا دمای هدف را پایین‌تر بگذارید."
-                          : "Tap water is already colder than the target. Warm it first or choose a lower target temperature."}
-                    </div>
+                    <Alert variant="destructive" className="shadow-hard-xs">
+                      <AlertDescription className="w-full text-sm font-semibold leading-7 text-ink">
+                        {outcome.status === "below-freezing"
+                          ? isFa
+                            ? "با آب و یخ معمولی نمی‌شود به دمای زیر صفر درجهٔ سانتی‌گراد (یا زیر ۳۲°F) رسید؛ مخلوط در نقطهٔ انجماد می‌ماند. دمای هدف را بالاتر بگذارید."
+                            : "A water-and-ice mix cannot reach below 0°C (32°F); it remains at the freezing point. Set a warmer target."
+                          : isFa
+                            ? "دمای آب شیر از دمای هدف پایین‌تر است؛ برای رسیدن به هدف، آب را گرم کنید یا دمای هدف را پایین‌تر بگذارید."
+                            : "Tap water is already colder than the target. Warm it first or choose a lower target temperature."}
+                      </AlertDescription>
+                    </Alert>
                   )}
-                </div>
-                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  <p>
-                    {isFa
-                      ? "این برآورد فرمول رایج نانوایی را با فرض یخ خردشده در ۰°C / ۳۲°F به‌کار می‌برد. اگر یخ از فریزر و سردتر از نقطهٔ ذوب باشد یا تمام یخ آب نشود، دمای واقعی فرق می‌کند؛ با دماسنج اندازه بگیرید."
-                      : "This estimate uses a standard professional-baking formula and assumes crushed ice at 0°C / 32°F. Freezer-cold ice or ice that does not fully melt can change the actual result; check with a thermometer."}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
-                    <a href="https://resources.escoffier.edu/textbooks/gisslen/professional_baking7th.pdf" target="_blank" rel="noreferrer">
-                      {isFa ? "مرجع Professional Baking، بخش دمای خمیر" : "Professional Baking, dough temperature calculations"}
-                    </a>
-                    <a href="https://nscpolteksby.ac.id/ebook/files/Ebook/Hospitality/Mastering%20the%20Art%20and%20Craft-Wiley/Chapter%20Six%20Baking%20formulas%20and%20bakers%27%20percentages.pdf" target="_blank" rel="noreferrer">
-                      {isFa ? "مرجع محاسبهٔ یخ در فرمول نان‌پزی" : "Baking formulas and ice calculation reference"}
-                    </a>
-                  </div>
-                </div>
+                </Card>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    <p>
+                      {isFa
+                        ? "این برآورد فرمول رایج نانوایی را با فرض یخ خردشده در ۰°C / ۳۲°F به‌کار می‌برد. اگر یخ از فریزر و سردتر از نقطهٔ ذوب باشد یا تمام یخ آب نشود، دمای واقعی فرق می‌کند؛ با دماسنج اندازه بگیرید."
+                        : "This estimate uses a standard professional-baking formula and assumes crushed ice at 0°C / 32°F. Freezer-cold ice or ice that does not fully melt can change the actual result; check with a thermometer."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                      <a href="https://resources.escoffier.edu/textbooks/gisslen/professional_baking7th.pdf" target="_blank" rel="noreferrer">
+                        {isFa ? "مرجع Professional Baking، بخش دمای خمیر" : "Professional Baking, dough temperature calculations"}
+                      </a>
+                      <a href="https://nscpolteksby.ac.id/ebook/files/Ebook/Hospitality/Mastering%20the%20Art%20and%20Craft-Wiley/Chapter%20Six%20Baking%20formulas%20and%20bakers%27%20percentages.pdf" target="_blank" rel="noreferrer">
+                        {isFa ? "مرجع محاسبهٔ یخ در فرمول نان‌پزی" : "Baking formulas and ice calculation reference"}
+                      </a>
+                    </div>
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "dough-temperature" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "دمای پیشنهادی آب" : "CALCULATED WATER TEMPERATURE"}
                   </p>
-                  <div className="mt-3 rounded-base border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                  <Surface variant="flat" className="border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                       {isFa ? "دمای آب برای اختلاط" : "WATER TEMP FOR MIXING"}
                     </p>
                     <p className="mt-2 font-mono text-5xl font-bold" dir="ltr">
                       {localizeDigits(`${outcome.waterTemp.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.unit.toUpperCase()}`, isFa ? "fa" : "en")}
                     </p>
-                  </div>
-                  <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-base border-2 border-border bg-surface p-3">
+                  </Surface>
+                  <dl className="grid gap-3 sm:grid-cols-2">
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "دمای هدف خمیر" : "TARGET DOUGH TEMP"}
                       </dt>
                       <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
                         {localizeDigits(`${outcome.targetDoughTemp.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.unit.toUpperCase()}`, isFa ? "fa" : "en")}
                       </dd>
-                    </div>
-                    <div className="rounded-base border-2 border-border bg-surface p-3">
+                    </Surface>
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "تعداد عامل‌های دما" : "TEMPERATURE FACTORS"}
                       </dt>
                       <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
                         {localizeDigits(String(outcome.factorCount), isFa ? "fa" : "en")}
                       </dd>
-                    </div>
+                    </Surface>
                   </dl>
-                  {outcome.waterStatus === "usable-range" && <a
-                    href={`/tools/ice-water?targetTemperature=${encodeURIComponent(String(outcome.waterTemp))}&unit=${outcome.unit}`}
-                    className="pressable-sm mt-4 inline-flex min-h-11 items-center gap-2 rounded-base border-2 border-border bg-[var(--vertical-primary)] px-4 py-2 text-sm font-bold text-[var(--vertical-text)] shadow-hard-sm hover:bg-mustard"
-                  >
-                    {isFa ? "انتقال دمای آب به محاسبهٔ آب و یخ" : "Use this target in the ice-water calculator"}
-                    {isFa ? <ArrowLeft className="size-4" aria-hidden /> : <ArrowRight className="size-4" aria-hidden />}
-                  </a>}
-                  <p className="mt-4 rounded-base border-2 border-border bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
+                  {outcome.waterStatus === "usable-range" && (
+                    <div>
+                      <SectionActionLink
+                        href={`/tools/ice-water?targetTemperature=${encodeURIComponent(String(outcome.waterTemp))}&unit=${outcome.unit}`}
+                        label={isFa ? "انتقال دمای آب به محاسبهٔ آب و یخ" : "Use this target in the ice-water calculator"}
+                        isFa={isFa}
+                        intent="browse-all"
+                        size="sm"
+                        className="no-print"
+                      />
+                    </div>
+                  )}
+                  <p className="rounded-base border-2 border-border bg-surface p-3 font-mono text-xs font-bold leading-6 text-ink" dir="ltr">
                     {localizeDigits(
                       isFa
                         ? `آب = (هدف × ${outcome.factorCount}) − محیط − آرد − اصطکاک${outcome.factorCount === 4 ? " − پیش‌خمیر" : ""}`
@@ -1682,276 +1700,292 @@ function GeneralCalculatorEngine({
                       isFa ? "fa" : "en",
                     )}
                   </p>
-                </div>
+                </Card>
                 {outcome.waterStatus !== "usable-range" && (
-                  <div role="status" className="rounded-base border-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_18%,var(--color-surface))] p-4 text-sm font-semibold leading-7 text-ink">
-                    {outcome.waterStatus === "below-freezing"
-                      ? isFa
-                        ? "دمای محاسبه‌شده زیر نقطهٔ انجماد آب است؛ آبِ مایع به‌تنهایی به این دما نمی‌رسد. مقدار اصطکاک و دماهای ورودی را بازبینی کنید یا روش خنک‌کردن با یخ را جداگانه حساب کنید."
-                        : "The calculated water temperature is below freezing. Liquid water alone cannot reach it; review the friction and temperature inputs or calculate an ice-water mix separately."
-                      : isFa
-                        ? "دمای محاسبه‌شده از نقطهٔ جوش بالاتر است؛ ورودی‌ها و ضریب اصطکاک را دوباره بررسی کنید."
-                        : "The calculated water temperature is above boiling; review the inputs and friction factor."}
-                  </div>
+                  <Alert variant="destructive" className="shadow-hard-xs">
+                    <AlertDescription className="w-full text-sm font-semibold leading-7 text-ink">
+                      {outcome.waterStatus === "below-freezing"
+                        ? isFa
+                          ? "دمای محاسبه‌شده زیر نقطهٔ انجماد آب است؛ آبِ مایع به‌تنهایی به این دما نمی‌رسد. مقدار اصطکاک و دماهای ورودی را بازبینی کنید یا روش خنک‌کردن با یخ را جداگانه حساب کنید."
+                          : "The calculated water temperature is below freezing. Liquid water alone cannot reach it; review the friction and temperature inputs or calculate an ice-water mix separately."
+                        : isFa
+                          ? "دمای محاسبه‌شده از نقطهٔ جوش بالاتر است؛ ورودی‌ها و ضریب اصطکاک را دوباره بررسی کنید."
+                          : "The calculated water temperature is above boiling; review the inputs and friction factor."}
+                    </AlertDescription>
+                  </Alert>
                 )}
-                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  <p>
-                    {isFa
-                      ? "این فرمول یک برآورد برای کنترل دمای خمیر پس از اختلاط است. اصطکاک همزن عدد ثابتی برای همهٔ خمیرها نیست؛ دمای خمیر خروجی را با دماسنج بسنجید و روند خمیر را معیار نهایی قرار دهید."
-                      : "This formula estimates the water temperature needed to control dough temperature after mixing. Mixer friction is not universal; measure the finished dough and use its progress as the final guide."}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
-                    <a href="https://www.kingarthurbaking.com/blog/2018/05/29/desired-dough-temperature" target="_blank" rel="noreferrer">
-                      {isFa ? "راهنمای دمای هدف خمیر از King Arthur" : "King Arthur desired dough temperature guide"}
-                    </a>
-                    <a href="https://shop.kingarthurbaking.com/content/class-pdfs/BreadPandP_November2024.pdf" target="_blank" rel="noreferrer">
-                      {isFa ? "جزوهٔ کنترل دمای خمیر" : "Dough temperature class handout"}
-                    </a>
-                  </div>
-                </div>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    <p>
+                      {isFa
+                        ? "این فرمول یک برآورد برای کنترل دمای خمیر پس از اختلاط است. اصطکاک همزن عدد ثابتی برای همهٔ خمیرها نیست؛ دمای خمیر خروجی را با دماسنج بسنجید و روند خمیر را معیار نهایی قرار دهید."
+                        : "This formula estimates the water temperature needed to control dough temperature after mixing. Mixer friction is not universal; measure the finished dough and use its progress as the final guide."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                      <a href="https://www.kingarthurbaking.com/blog/2018/05/29/desired-dough-temperature" target="_blank" rel="noreferrer">
+                        {isFa ? "راهنمای دمای هدف خمیر از King Arthur" : "King Arthur desired dough temperature guide"}
+                      </a>
+                      <a href="https://shop.kingarthurbaking.com/content/class-pdfs/BreadPandP_November2024.pdf" target="_blank" rel="noreferrer">
+                        {isFa ? "جزوهٔ کنترل دمای خمیر" : "Dough temperature class handout"}
+                      </a>
+                    </div>
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "oven-temperature" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "دمای معادل فر" : "EQUIVALENT OVEN TEMPERATURE"}
                   </p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
-                    <div className="rounded-base border-2 border-border bg-surface p-4">
+                  <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "دمای واردشده" : "INPUT TEMPERATURE"}
                       </p>
                       <p className="mt-2 font-mono text-3xl font-bold text-ink" dir="ltr">
                         {localizeDigits(`${outcome.value.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.from.toUpperCase()}`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
+                    </Surface>
                     <div className="flex items-center justify-center font-mono text-2xl font-bold text-brand-deep" aria-hidden>
                       {isFa ? "←" : "→"}
                     </div>
-                    <div className="rounded-base border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                    <Surface variant="flat" className="border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                         {isFa ? "معادل دقیق" : "EXACT EQUIVALENT"}
                       </p>
                       <p className="mt-2 font-mono text-4xl font-bold" dir="ltr">
                         {localizeDigits(`${outcome.convertedValue.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}°${outcome.to.toUpperCase()}`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
+                    </Surface>
                   </div>
-                  <p className="mt-4 rounded-base border-2 border-border bg-surface p-3 font-mono text-sm font-bold text-ink" dir="ltr">
+                  <p className="rounded-base border-2 border-border bg-surface p-3 font-mono text-sm font-bold text-ink" dir="ltr">
                     {outcome.from === "c" ? "°F = (°C × 9 ÷ 5) + 32" : "°C = (°F − 32) × 5 ÷ 9"}
                   </p>
-                </div>
-                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  {isFa
-                    ? "این تبدیل دقیق واحد دماست، نه تضمین دمای واقعی داخل فر. خطای ترموستات و تفاوت فرها را در نظر بگیرید؛ گازمارک عمداً نیامده چون معادل‌هایش تقریبی‌اند."
-                    : "This is an exact unit conversion, not a guarantee of the oven’s actual internal temperature. Account for thermostat and oven variation; gas marks are omitted because their equivalents are approximate."}
-                </p>
+                </Card>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    {isFa
+                      ? "این تبدیل دقیق واحد دماست، نه تضمین دمای واقعی داخل فر. خطای ترموستات و تفاوت فرها را در نظر بگیرید؛ گازمارک عمداً نیامده چون معادل‌هایش تقریبی‌اند."
+                      : "This is an exact unit conversion, not a guarantee of the oven’s actual internal temperature. Account for thermostat and oven variation; gas marks are omitted because their equivalents are approximate."}
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "hydration-adjuster" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "تنظیم مایع خمیر" : "DOUGH LIQUID ADJUSTMENT"}
                   </p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-base border-2 border-border bg-surface p-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "هیدراتاسیون فعلی" : "CURRENT HYDRATION"}
                       </p>
                       <p className="mt-2 font-mono text-3xl font-bold text-ink" dir="ltr">
                         {localizeDigits(`${outcome.currentHydrationPct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}%`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
-                    <div className="rounded-base border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                    </Surface>
+                    <Surface variant="flat" className="border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                         {isFa ? "هیدراتاسیون هدف" : "TARGET HYDRATION"}
                       </p>
                       <p className="mt-2 font-mono text-3xl font-bold" dir="ltr">
                         {localizeDigits(`${outcome.targetHydrationPct.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })}%`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
-                    <div className="rounded-base border-2 border-border bg-surface p-4">
+                    </Surface>
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "مجموع مایع در هدف" : "TOTAL LIQUID AT TARGET"}
                       </p>
                       <p className="mt-2 font-mono text-2xl font-bold text-ink" dir="ltr">
                         {localizeDigits(`${outcome.targetLiquidG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
-                    <div className="rounded-base border-2 border-border bg-surface p-4">
+                    </Surface>
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-4">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "تغییر لازم" : "LIQUID CHANGE"}
                       </p>
                       <p className="mt-2 font-mono text-2xl font-bold text-brand-deep" dir="ltr">
                         {localizeDigits(`${outcome.liquidChangeG > 0 ? "+" : ""}${outcome.liquidChangeG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
+                    </Surface>
                   </div>
-                  <p className="mt-4 text-sm font-semibold leading-7 text-ink">
+                  <p className="text-sm font-semibold leading-7 text-ink">
                     {outcome.liquidChangeG > 0
                       ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم مایع اضافه کنید.` : `Add ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g of liquid to reach the target.`
                       : outcome.liquidChangeG < 0
                         ? isFa ? `برای رسیدن به هدف، ${localizeDigits(Math.abs(outcome.liquidChangeG).toLocaleString("fa-IR", { maximumFractionDigits: 1 }), "fa")} گرم از مایع فرمول کم کنید یا از ابتدا نگه دارید.` : `Reduce the formula liquid by ${Math.abs(outcome.liquidChangeG).toLocaleString("en-US", { maximumFractionDigits: 1 })} g, or hold it back from the start.`
                         : isFa ? "مایع فعلی با هیدراتاسیون هدف برابر است؛ تغییری لازم نیست." : "The current liquid already matches the target; no adjustment is needed."}
                   </p>
-                </div>
-                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  <p>
-                    {isFa
-                      ? "فرمول محاسبه: مجموع مایع ÷ مجموع آرد × ۱۰۰. برای استارتر یا پیش‌خمیر، آرد و مایع داخل آن را هم حساب کنید. این ابزار بافت و جذب آب آرد خاص را پیش‌بینی نمی‌کند؛ آب را متناسب با دستور و رفتار خمیر تنظیم کنید."
-                      : "Formula: total liquid ÷ total flour × 100. Count the flour and liquid in any starter or preferment. This tool cannot predict a particular flour’s absorption or dough feel; adjust according to the recipe and the dough."}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
-                    <a href="https://www.kingarthurbaking.com/pro/reference/bakers-percentage" target="_blank" rel="noreferrer">
-                      {isFa ? "مرجع درصد نان‌وا از King Arthur" : "King Arthur baker’s percentage reference"}
-                    </a>
-                    <a href="https://www.kingarthurbaking.com/blog/2023/01/11/bread-hydration" target="_blank" rel="noreferrer">
-                      {isFa ? "راهنمای هیدراتاسیون نان" : "Bread hydration guide"}
-                    </a>
-                  </div>
-                </div>
+                </Card>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    <p>
+                      {isFa
+                        ? "فرمول محاسبه: مجموع مایع ÷ مجموع آرد × ۱۰۰. برای استارتر یا پیش‌خمیر، آرد و مایع داخل آن را هم حساب کنید. این ابزار بافت و جذب آب آرد خاص را پیش‌بینی نمی‌کند؛ آب را متناسب با دستور و رفتار خمیر تنظیم کنید."
+                        : "Formula: total liquid ÷ total flour × 100. Count the flour and liquid in any starter or preferment. This tool cannot predict a particular flour’s absorption or dough feel; adjust according to the recipe and the dough."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                      <a href="https://www.kingarthurbaking.com/pro/reference/bakers-percentage" target="_blank" rel="noreferrer">
+                        {isFa ? "مرجع درصد نان‌وا از King Arthur" : "King Arthur baker’s percentage reference"}
+                      </a>
+                      <a href="https://www.kingarthurbaking.com/blog/2023/01/11/bread-hydration" target="_blank" rel="noreferrer">
+                        {isFa ? "راهنمای هیدراتاسیون نان" : "Bread hydration guide"}
+                      </a>
+                    </div>
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "yeast-conversion" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مقدار معادل مخمر" : "YEAST EQUIVALENT"}
                   </p>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
-                    <div className="rounded-base border-2 border-border bg-surface p-4">
+                  <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-stretch">
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-4">
                       <p className="text-sm font-semibold text-ink-soft">{yeastTypeLabel(outcome.from, isFa)}</p>
                       <p className="mt-2 font-mono text-2xl font-bold text-ink" dir="ltr">
                         {localizeDigits(`${outcome.amountG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
+                    </Surface>
                     <div className="flex items-center justify-center font-mono text-2xl font-bold text-brand-deep" aria-hidden>
                       {isFa ? "←" : "→"}
                     </div>
-                    <div className="rounded-base border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
+                    <Surface variant="flat" className="border-2 border-border bg-mustard p-4 text-ink-on-accent shadow-hard-sm">
                       <p className="text-sm font-semibold">{yeastTypeLabel(outcome.to, isFa)}</p>
                       <p className="mt-2 font-mono text-3xl font-bold" dir="ltr">
                         {localizeDigits(`${outcome.targetG.toLocaleString(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 1 })} g`, isFa ? "fa" : "en")}
                       </p>
-                    </div>
+                    </Surface>
                   </div>
-                  <p className="mt-4 inline-flex rounded-base border-2 border-border bg-surface px-3 py-2 font-mono text-sm font-bold text-ink shadow-hard-sm" dir="ltr">
-                    {localizeDigits(`×${outcome.factor.toLocaleString("en-US", { maximumFractionDigits: 3 })}`, isFa ? "fa" : "en")}
-                  </p>
-                  <p className="mt-4 text-sm leading-7 text-ink-soft">
+                  <div>
+                    <Badge variant="neutral" size="sm" className="font-mono text-sm font-bold shadow-hard-xs" dir="ltr">
+                      {localizeDigits(`×${outcome.factor.toLocaleString("en-US", { maximumFractionDigits: 3 })}`, isFa ? "fa" : "en")}
+                    </Badge>
+                  </div>
+                  <p className="text-sm leading-7 text-ink-soft">
                     {isFa
                       ? `مرجع انتخاب‌شده: ${outcome.convention === "home" ? "پخت خانگی" : "حرفه‌ای"}. تبدیل فقط وزنی است؛ قدرت و زمان تخمیر با برند، دما و وضعیت خمیر تغییر می‌کند.`
                       : `Reference: ${outcome.convention === "home" ? "home baking" : "professional"}. This is a weight conversion only; yeast strength and proofing time vary with brand, temperature, and dough conditions.`}
                   </p>
-                </div>
-                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  <p>
-                    {isFa
-                      ? "راهنمای King Arthur نسبت‌های متفاوتی برای مخمر تازه به خشک فعال و فوری می‌دهد. Red Star برای خمیرهای معمول، خشک فعال و فوری را وزنی ۱:۱ قابل‌جایگزینی می‌داند؛ اما سرعت تخمیر و نیاز به فعال‌سازی ممکن است فرق کند. دستور روی بسته و راهنمای برند خودتان را مقدم بدانید. این ابزار زمان تخمیر را تخمین نمی‌زند."
-                      : "King Arthur gives different fresh-to-active-dry and fresh-to-instant ratios. Red Star treats active dry and instant as interchangeable 1:1 by weight in traditional doughs, though proofing speed and activation can differ. Prefer your yeast package’s instructions. This tool does not estimate fermentation time."}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
-                    <a href="https://www.kingarthurbaking.com/pro/reference/yeast" target="_blank" rel="noreferrer">
-                      {isFa ? "مرجع حرفه‌ای King Arthur" : "King Arthur professional yeast guide"}
-                    </a>
-                    <a href="https://redstaryeast.com/frequently-asked-questions/" target="_blank" rel="noreferrer">
-                      {isFa ? "پرسش‌های Red Star" : "Red Star yeast FAQ"}
-                    </a>
-                  </div>
-                </div>
+                </Card>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    <p>
+                      {isFa
+                        ? "راهنمای King Arthur نسبت‌های متفاوتی برای مخمر تازه به خشک فعال و فوری می‌دهد. Red Star برای خمیرهای معمول، خشک فعال و فوری را وزنی ۱:۱ قابل‌جایگزینی می‌داند؛ اما سرعت تخمیر و نیاز به فعال‌سازی ممکن است فرق کند. دستور روی بسته و راهنمای برند خودتان را مقدم بدانید. این ابزار زمان تخمیر را تخمین نمی‌زند."
+                        : "King Arthur gives different fresh-to-active-dry and fresh-to-instant ratios. Red Star treats active dry and instant as interchangeable 1:1 by weight in traditional doughs, though proofing speed and activation can differ. Prefer your yeast package’s instructions. This tool does not estimate fermentation time."}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold text-brand-deep underline underline-offset-2">
+                      <a href="https://www.kingarthurbaking.com/pro/reference/yeast" target="_blank" rel="noreferrer">
+                        {isFa ? "مرجع حرفه‌ای King Arthur" : "King Arthur professional yeast guide"}
+                      </a>
+                      <a href="https://redstaryeast.com/frequently-asked-questions/" target="_blank" rel="noreferrer">
+                        {isFa ? "پرسش‌های Red Star" : "Red Star yeast FAQ"}
+                      </a>
+                    </div>
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "brine" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مقدار نمک" : "SALT AMOUNT"}
                   </p>
-                  <div className="mt-3 rounded-base border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
+                  <Surface variant="flat" className="border-2 border-border bg-mustard p-5 text-center text-ink-on-accent shadow-hard-sm">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                       {isFa ? "نمک لازم" : "SALT REQUIRED"}
                     </p>
                     <p className="mt-1 font-mono text-4xl font-bold sm:text-5xl" dir="ltr">
                       {localizeDigits(`${outcome.saltG.toFixed(1).replace(/\.0$/, "")} g`, isFa ? "fa" : "en")}
                     </p>
-                  </div>
-                  <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-base border-2 border-border bg-surface p-3">
+                  </Surface>
+                  <dl className="grid gap-3 sm:grid-cols-3">
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "درصد واردشده" : "ENTERED PERCENT"}
                       </dt>
                       <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
                         {localizeDigits(`${outcome.percent.toFixed(1).replace(/\.0$/, "")}%`, isFa ? "fa" : "en")}
                       </dd>
-                    </div>
-                    <div className="rounded-base border-2 border-border bg-surface p-3">
+                    </Surface>
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "وزن مبنای درصد" : "PERCENTAGE BASE WEIGHT"}
                       </dt>
                       <dd className="mt-1 font-mono text-lg font-bold" dir="ltr">
                         {localizeDigits(formatWeightIn(outcome.baseMassG, "g"), isFa ? "fa" : "en")}
                       </dd>
-                    </div>
-                    <div className="rounded-base border-2 border-border bg-surface p-3">
+                    </Surface>
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                       <dt className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "مبنای انتخاب‌شده" : "SELECTED BASIS"}
                       </dt>
                       <dd className="mt-1 text-sm font-bold">{brineBasisLabel(outcome.basis, isFa)}</dd>
-                    </div>
+                    </Surface>
                   </dl>
-                  <p className="mt-4 text-sm leading-7 text-ink-soft">
+                  <p className="text-sm leading-7 text-ink-soft">
                     {isFa
                       ? "محاسبه بر اساس وزن مبنای انتخاب‌شده است؛ مثلاً ۲٪ یعنی ۲ گرم نمک به‌ازای هر ۱۰۰ گرم از همان مبنا."
                       : "The selected base is used for the calculation; for example, 2% means 2 g of salt per 100 g of that base."}
                   </p>
-                </div>
-                <div className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  {isFa
-                    ? "مقدار نمک برای تخمیر روی کیفیت و کنترل فرایند اثر دارد. این عدد فقط تبدیل درصدِ دستور به گرم است؛ از دستور پژوهش‌محور و آزموده پیروی کنید."
-                    : "Salt affects fermentation quality and process control. This result only converts a recipe’s percentage to grams; follow a research-based, tested recipe."}
-                </div>
+                </Card>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    {isFa
+                      ? "مقدار نمک برای تخمیر روی کیفیت و کنترل فرایند اثر دارد. این عدد فقط تبدیل درصدِ دستور به گرم است؛ از دستور پژوهش‌محور و آزموده پیروی کنید."
+                      : "Salt affects fermentation quality and process control. This result only converts a recipe’s percentage to grams; follow a research-based, tested recipe."}
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "schedule" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
-                    {isFa ? "برنامهٔ آماده‌سازی" : "PREPARATION PLAN"}
-                  </p>
-                  <h2 className="mt-2 font-display text-xl font-bold leading-snug">
-                    {scheduleRecipe && (isFa ? scheduleRecipe.titleFa : scheduleRecipe.titleEn)}
-                  </h2>
-                  {scheduleVariation && (
-                    <p className="mt-1 text-sm text-ink-soft">{isFa ? scheduleVariation.nameFa : scheduleVariation.nameEn}</p>
-                  )}
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-base border-2 border-border bg-surface p-3">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
+                      {isFa ? "برنامهٔ آماده‌سازی" : "PREPARATION PLAN"}
+                    </p>
+                    <h2 className="mt-2 font-display text-xl font-bold leading-snug">
+                      {scheduleRecipe && (isFa ? scheduleRecipe.titleFa : scheduleRecipe.titleEn)}
+                    </h2>
+                    {scheduleVariation && (
+                      <p className="mt-1 text-sm text-ink-soft">{isFa ? scheduleVariation.nameFa : scheduleVariation.nameEn}</p>
+                    )}
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Surface variant="flat" className="border-2 border-border bg-surface p-3">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                         {isFa ? "شروع پیشنهادی" : "SUGGESTED START"}
                       </p>
                       <p className="mt-1 font-mono text-sm font-bold text-ink" dir={isFa ? "rtl" : "ltr"}>
                         {formatScheduleDateTime(outcome.plan.startAtMs, isFa)}
                       </p>
-                    </div>
-                    <div className="rounded-base border-2 border-border bg-mustard p-3 text-ink-on-accent">
+                    </Surface>
+                    <Surface variant="flat" className="border-2 border-border bg-mustard p-3 text-ink-on-accent shadow-hard-xs">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                         {isFa ? "زمان سرو" : "SERVE TIME"}
                       </p>
                       <p className="mt-1 font-mono text-sm font-bold" dir={isFa ? "rtl" : "ltr"}>
                         {formatScheduleDateTime(outcome.plan.serveAtMs, isFa)}
                       </p>
-                    </div>
+                    </Surface>
                   </div>
-                  <p className="mt-3 font-mono text-xs font-bold uppercase tracking-widest text-brand-deep">
+                  <p className="font-mono text-xs font-bold uppercase tracking-widest text-brand-deep">
                     {isFa ? "کل زمان برنامه" : "TOTAL PLANNING TIME"}: {formatRecipeDuration(outcome.plan.totalMin, isFa)}
                   </p>
-                </div>
+                </Card>
 
                 <ol className="space-y-3" aria-label={isFa ? "مراحل برنامه‌ریزی زمانی" : "Schedule timeline"}>
                   {outcome.plan.stages.map((stage, index) => (
-                    <li key={stage.kind} className="tool-card relative rounded-base border-2 border-border bg-cream p-4 shadow-hard-sm">
+                    <li key={stage.kind} className="tool-card relative rounded-base border-2 border-border bg-cream p-4 shadow-shadow">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
-                          <span className="flex h-8 min-w-8 items-center justify-center rounded-base border-2 border-border bg-mustard px-1 font-mono text-xs font-bold text-ink-on-accent">
+                          <Badge variant="mustard" size="sm" className="h-8 min-w-8 font-mono text-xs font-bold">
                             {localizeDigits(String(index + 1).padStart(2, "0"), isFa ? "fa" : "en")}
-                          </span>
+                          </Badge>
                           <div>
                             <h3 className="font-display font-bold">
                               {scheduleStageLabel(stage.kind, isFa, scheduleVariation?.fermentationType)}
@@ -1973,19 +2007,21 @@ function GeneralCalculatorEngine({
                     </li>
                   ))}
                 </ol>
-                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  {isFa
-                    ? "این برآورد از زمان‌های ثبت‌شدهٔ دستور ساخته شده و مرحله‌ها را پشت‌سرهم فرض می‌کند. زمان واقعی با دما، تجهیزات و هم‌پوشانی کارها فرق می‌کند؛ نتیجه را راهنمای برنامه‌ریزی بدانید."
-                    : "This estimate uses the recipe’s listed durations and assumes stages happen one after another. Actual timing varies with temperature, equipment, and overlapping work; use it as a planning guide."}
-                </p>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    {isFa
+                      ? "این برآورد از زمان‌های ثبت‌شدهٔ دستور ساخته شده و مرحله‌ها را پشت‌سرهم فرض می‌کند. زمان واقعی با دما، تجهیزات و هم‌پوشانی کارها فرق می‌کند؛ نتیجه را راهنمای برنامه‌ریزی بدانید."
+                      : "This estimate uses the recipe’s listed durations and assumes stages happen one after another. Actual timing varies with temperature, equipment, and overlapping work; use it as a planning guide."}
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "pan-size" ? (
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "مقایسهٔ سطح کف قالب" : "PAN BASE AREA COMPARISON"}
                   </p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <PanSummary
                       label={isFa ? "قالب دستور" : "Recipe pan"}
                       size={outcome.from}
@@ -1999,7 +2035,7 @@ function GeneralCalculatorEngine({
                       isFa={isFa}
                     />
                   </div>
-                  <div className="mt-4 rounded-base border-2 border-border bg-mustard p-4 text-center text-ink-on-accent shadow-hard-sm">
+                  <Surface variant="flat" className="border-2 border-border bg-mustard p-4 text-center text-ink-on-accent shadow-hard-sm">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest">
                       {isFa ? "ضریب تغییر مقدار مواد" : "INGREDIENT SCALING FACTOR"}
                     </p>
@@ -2009,35 +2045,37 @@ function GeneralCalculatorEngine({
                     <p className="mt-1 text-sm font-semibold">
                       {localizeDigits(`${outcome.factor > 1 ? "+" : ""}${((outcome.factor - 1) * 100).toFixed(1)}%`, isFa ? "fa" : "en")}
                     </p>
-                  </div>
-                  <p className="mt-4 text-sm leading-7 text-ink-soft">
+                  </Surface>
+                  <p className="text-sm leading-7 text-ink-soft">
                     {isFa
                       ? "برای برآورد اولیه، مقدار مواد دستور را در این ضریب ضرب کنید. فرض محاسبه، قالب‌های هم‌شکل با عمق یکسان است."
                       : "For a first estimate, multiply each recipe ingredient by this factor. This assumes pans with the same shape and depth."}
                   </p>
-                </div>
-                <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                  {isFa
-                    ? "این ضریب زمان پخت را تعیین نمی‌کند. عمق قالب و ارتفاع خمیر روی زمان و بافت اثر دارند؛ پخت را جداگانه بررسی کنید."
-                    : "This factor does not determine bake time. Pan depth and batter height affect timing and texture; check doneness independently."}{" "}
-                  <a
-                    href="https://www.kingarthurbaking.com/blog/2025/08/18/baking-pan-size"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-brand-deep underline underline-offset-2"
-                  >
-                    {isFa ? "منبع: کینگ آرتور" : "Source: King Arthur Baking"}
-                  </a>
-                </p>
+                </Card>
+                <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                  <AlertDescription className="w-full">
+                    {isFa
+                      ? "این ضریب زمان پخت را تعیین نمی‌کند. عمق قالب و ارتفاع خمیر روی زمان و بافت اثر دارند؛ پخت را جداگانه بررسی کنید."
+                      : "This factor does not determine bake time. Pan depth and batter height affect timing and texture; check doneness independently."}{" "}
+                    <a
+                      href="https://www.kingarthurbaking.com/blog/2025/08/18/baking-pan-size"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-brand-deep underline underline-offset-2"
+                    >
+                      {isFa ? "منبع: کینگ آرتور" : "Source: King Arthur Baking"}
+                    </a>
+                  </AlertDescription>
+                </Alert>
               </div>
             ) : outcome.type === "brew" ? (
               /* ---------------- brew read-out (coffee layout) ---------------- */
               <div className="space-y-5">
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-4 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "نتیجه" : "RESULT"}
                   </p>
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <div>
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
                         {isFa ? "قهوه" : "COFFEE"}
@@ -2055,10 +2093,12 @@ function GeneralCalculatorEngine({
                       </p>
                     </div>
                   </div>
-                  <p dir="ltr" className="mt-3 inline-block rounded-base border-2 border-border bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
-                    {ratioLabel(outcome.ratio)}
-                  </p>
-                </div>
+                  <div>
+                    <Badge dir="ltr" variant="mustard" size="sm" className="font-mono text-xs font-bold shadow-hard-xs">
+                      {ratioLabel(outcome.ratio)}
+                    </Badge>
+                  </div>
+                </Card>
 
                 {def.factor && <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />}
 
@@ -2067,36 +2107,36 @@ function GeneralCalculatorEngine({
                 )}
 
                 {brewMethod && (
-                  <div className="tool-card surface-raised p-5">
+                  <Surface variant="raised" className="tool-card border-2 border-border p-5 shadow-shadow">
                     <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "روش دم‌آوری" : "METHOD"}</p>
                     <h2 className="mt-1 font-display text-xl font-bold">
                       {isFa ? brewMethod.name.fa : brewMethod.name.en}
                     </h2>
                     <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                      <div className="rounded-base border-2 border-border bg-cream p-3">
+                      <Surface variant="flat" className="border-2 border-border bg-cream p-3">
                         <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                           {isFa ? "دما" : "TEMP"}
                         </p>
                         <p dir="ltr" className="font-mono text-lg font-bold text-ink">
                           {brewMethod.temp}°C
                         </p>
-                      </div>
-                      <div className="rounded-base border-2 border-border bg-cream p-3">
+                      </Surface>
+                      <Surface variant="flat" className="border-2 border-border bg-cream p-3">
                         <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                           {isFa ? "زمان" : "TIME"}
                         </p>
                         <p dir="ltr" className="font-mono text-lg font-bold text-ink">
                           {brewMethod.timeRange}
                         </p>
-                      </div>
-                      <div className="rounded-base border-2 border-border bg-cream p-3">
+                      </Surface>
+                      <Surface variant="flat" className="border-2 border-border bg-cream p-3">
                         <p className="font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                           {isFa ? "پنجره‌ی نسبت" : "RATIO WINDOW"}
                         </p>
                         <p dir="ltr" className="font-mono text-lg font-bold text-ink">
                           {recommendedMin}–{recommendedMax}
                         </p>
-                      </div>
+                      </Surface>
                     </div>
                     <div className="mt-4 border-t-2 border-dashed border-line pt-3">
                       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
@@ -2106,24 +2146,24 @@ function GeneralCalculatorEngine({
                         {isFa ? brewMethod.description.fa : brewMethod.description.en}
                       </p>
                     </div>
-                  </div>
+                  </Surface>
                 )}
 
-                <div className="tool-card surface-raised p-5">
+                <Surface variant="raised" className="tool-card border-2 border-border p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {isFa ? "دستورهای مرتبط" : "RELATED RECIPES"}
                   </p>
                   {related.length === 0 ? (
-                    <p className="mt-2 rounded-base border-2 border-dashed border-line bg-cream p-4 text-center font-mono text-[11px] uppercase tracking-widest text-ink-soft">
+                    <Surface variant="dashed" className="mt-2 bg-cream p-4 text-center font-mono text-[11px] uppercase tracking-widest text-ink-soft">
                       {isFa ? "هنوز دستوری نیست" : "NO RECIPES YET"}
-                    </p>
+                    </Surface>
                   ) : (
                     <div className="mt-3 grid gap-3 sm:grid-cols-3">
                       {related.map((r) => (
                         <Link
                           key={r.slug}
                           href={`/recipes/${r.slug}`}
-                          className="block rounded-base border-2 border-border bg-cream p-3 shadow-hard-sm hover:bg-surface-dim"
+                          className="block rounded-base border-2 border-border bg-cream p-3 shadow-hard-sm transition-colors duration-100 hover:bg-surface-dim"
                         >
                           <p className="font-display text-base font-bold leading-snug">
                             {isFa ? r.title_fa : r.title_en}
@@ -2139,33 +2179,35 @@ function GeneralCalculatorEngine({
                       ))}
                     </div>
                   )}
-                </div>
+                </Surface>
 
-                <Button asChild variant="outline" className="no-print font-mono text-xs">
-                  <Link href={`/recipes?vertical=${def.vertical}`}>
-                    {isFa ? "همه‌ی دستورهای مرتبط" : "All related recipes"}
-                    <Arrow className="h-4 w-4" aria-hidden />
-                  </Link>
-                </Button>
+                <SectionActionLink
+                  href={`/recipes?vertical=${def.vertical}`}
+                  label={isFa ? "همهٔ دستورهای مرتبط" : "All related recipes"}
+                  isFa={isFa}
+                  intent="browse-all"
+                  size="sm"
+                  className="no-print"
+                />
               </div>
             ) : (
               /* ---------------- dough grid (UX1 fixed order) ---------------- */
               <div className="space-y-5">
                 {/* 1) total weight read-out */}
-                <div className="tool-card rounded-base border-2 border-border bg-cream p-5 shadow-hard">
+                <Card className="tool-card gap-3 border-2 border-border bg-cream p-5 shadow-shadow">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">
                     {def.mathKind === "starter-feed"
                       ? isFa ? "وزن کل مخلوط پس از تغذیه" : "TOTAL MIX AFTER FEEDING"
                       : isFa ? "وزن کل خمیر" : "TOTAL DOUGH WEIGHT"}
                   </p>
-                  <p dir="ltr" className="mt-1 font-mono text-4xl font-bold text-ink sm:text-5xl">
+                  <p dir="ltr" className="font-mono text-4xl font-bold text-ink sm:text-5xl">
                     {localizeDigits(formatWeightIn(outcome.totalG, unit), isFa ? "fa" : "en")}
                   </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {outcome.hydration !== undefined && (
-                      <span dir="ltr" className="inline-block rounded-base border-2 border-border bg-mustard px-2 py-0.5 font-mono text-xs font-bold text-ink-on-accent shadow-hard-sm">
+                      <Badge dir="ltr" variant="mustard" size="sm" className="font-mono text-xs font-bold shadow-hard-xs">
                         {isFa ? "هیدراتاسیون" : "HYDRATION"} {outcome.hydration}%
-                      </span>
+                      </Badge>
                     )}
                     <span dir="ltr" className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                       {def.mathKind === "starter-feed"
@@ -2173,7 +2215,7 @@ function GeneralCalculatorEngine({
                         : `${outcome.count} × ${formatWeightIn(outcome.weightG ?? 0, unit)}${factor !== 1 ? ` · ×${factor}` : ""} · ${selectedLabel}`}
                     </span>
                   </div>
-                </div>
+                </Card>
 
                 {/* 2) shared scale multiplier */}
                 {def.factor && <ScaleMultiplier value={factor} onChange={setFactor} className="tool-card" />}
@@ -2206,19 +2248,21 @@ function GeneralCalculatorEngine({
                   }))}
                 />
                 {def.mathKind === "starter-feed" && (
-                  <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft">
-                    {isFa
-                      ? "این ابزار فقط مقدار وزنی مواد را می‌سازد؛ زمان آماده‌شدن استارتر به دمای محیط و وضعیت آن بستگی دارد."
-                      : "This tool calculates ingredient weights only. Starter maturity time depends on room temperature and starter health."}{" "}
-                    <a
-                      href="https://www.kingarthurbaking.com/blog/2025/03/13/sourdough-feeding-ratios"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-semibold text-brand-deep underline underline-offset-2"
-                    >
-                      {isFa ? "منبع: کینگ آرتور" : "Source: King Arthur Baking"}
-                    </a>
-                  </p>
+                  <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface px-4 py-3 text-sm leading-7 text-ink-soft shadow-hard-xs">
+                    <AlertDescription className="w-full">
+                      {isFa
+                        ? "این ابزار فقط مقدار وزنی مواد را می‌سازد؛ زمان آماده‌شدن استارتر به دمای محیط و وضعیت آن بستگی دارد."
+                        : "This tool calculates ingredient weights only. Starter maturity time depends on room temperature and starter health."}{" "}
+                      <a
+                        href="https://www.kingarthurbaking.com/blog/2025/03/13/sourdough-feeding-ratios"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-semibold text-brand-deep underline underline-offset-2"
+                      >
+                        {isFa ? "منبع: کینگ آرتور" : "Source: King Arthur Baking"}
+                      </a>
+                    </AlertDescription>
+                  </Alert>
                 )}
               </div>
             )}
@@ -2278,14 +2322,14 @@ function PanSummary({
   const dimensions = localizeDigits(size.key.replace("x", " × "), isFa ? "fa" : "en");
   const formattedArea = new Intl.NumberFormat(isFa ? "fa-IR" : "en-US", { maximumFractionDigits: 0 }).format(area);
   return (
-    <div className="rounded-base border-2 border-border bg-secondary-background p-4 shadow-hard-sm">
+    <Card className="gap-1 border-2 border-border bg-secondary-background p-4 shadow-hard-sm">
       <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</p>
-      <p dir="ltr" className="mt-2 font-display text-xl font-bold text-ink">
+      <p dir="ltr" className="mt-1 font-display text-xl font-bold text-ink">
         {dimensions} {isFa ? "سانتی‌متر" : "cm"}
       </p>
-      <p dir={isFa ? "rtl" : "ltr"} className="mt-1 text-sm text-ink-soft">
+      <p dir={isFa ? "rtl" : "ltr"} className="text-sm text-ink-soft">
         {localizeDigits(formattedArea, isFa ? "fa" : "en")} {isFa ? "سانتی‌متر مربع" : "cm²"}
       </p>
-    </div>
+    </Card>
   );
 }

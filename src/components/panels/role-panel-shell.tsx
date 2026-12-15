@@ -157,7 +157,7 @@ export function RolePanelShell({
 
   const sidebarFooter = (
     <div className="mt-auto space-y-3 pt-5">
-      <div className="rounded-base border-2 border-cream/25 bg-cream/5 p-3">
+      <div className="rounded-base border border-cream/20 bg-cream/5 p-3">
         <p className="truncate font-body text-xs font-bold text-cream">{userName || text("کریتور بایت", "BYTE Creator")}</p>
         <p className="mt-1 font-body text-[11px] text-muted-on-dark">
           {text("نقش:", "Role:")} {roleLabel}
@@ -205,8 +205,8 @@ export function RolePanelShell({
       )}
     >
       {/* ── سایدبار اختصاصی پنل کریتور ── */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-e-2 border-border bg-ink p-4 text-cream lg:flex">
-        <div className="mb-5 border-b-2 border-cream/20 pb-4">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-e border-border/50 bg-ink p-4 text-cream lg:flex">
+        <div className="mb-5 border-b border-cream/15 pb-4">
           <Link href="/" className="inline-flex min-h-10 items-center">
             <ByteWordmark className="font-display text-2xl font-black tracking-[-0.075em] text-cream" />
           </Link>
@@ -220,7 +220,7 @@ export function RolePanelShell({
       </aside>
 
       {/* ── نوار موبایل ── */}
-      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2 text-cream shadow-hard-sm lg:hidden">
+      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border/50 bg-ink px-3 py-2 text-cream shadow-hard-sm lg:hidden">
         <div className="flex items-center gap-2.5">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
@@ -239,7 +239,7 @@ export function RolePanelShell({
               dir={dir}
               className="flex w-72 flex-col overflow-y-auto border-border !bg-ink p-4 !text-cream sm:max-w-xs"
             >
-              <SheetHeader className="border-b-2 border-cream/20 p-0 pb-3 text-start">
+              <SheetHeader className="border-b border-cream/15 p-0 pb-3 text-start">
                 <SheetTitle className="flex items-center text-cream">
                   <ByteWordmark className="font-display text-2xl font-black tracking-[-0.075em] text-cream" />
                 </SheetTitle>
@@ -281,7 +281,7 @@ export function RolePanelShell({
       {/* ── محتوای اصلی ── */}
       <div className="flex min-w-0 flex-1 flex-col">
         {isAdminPreview && (
-          <div className="border-b-2 border-ink bg-mustard px-4 py-2.5 text-ink-on-accent">
+          <div className="border-b border-border/50 bg-mustard px-4 py-2.5 text-ink-on-accent">
             <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 font-body text-xs font-bold">
                 <ShieldCheck className="size-4 shrink-0" aria-hidden />
@@ -296,7 +296,7 @@ export function RolePanelShell({
                     key={dest.href}
                     href={dest.href}
                     className={cn(
-                      "rounded-base border-2 border-ink px-2.5 py-0.5 font-body text-[11px] font-bold transition-colors",
+                      "rounded-base border-2 border-border px-2.5 py-0.5 font-body text-[11px] font-bold transition-colors",
                       pathname === dest.href
                         ? "bg-ink text-cream"
                         : "bg-surface text-ink hover:bg-cream",
@@ -310,7 +310,7 @@ export function RolePanelShell({
           </div>
         )}
 
-        <div className="border-b-2 border-ink bg-ink px-4 py-2 text-cream md:px-6">
+        <div className="border-b border-border/50 bg-ink px-4 py-2 text-cream md:px-6">
           <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2">
             <span className="flex items-center gap-2 font-body text-xs font-bold">
               <span aria-hidden className="size-2 bg-mustard" />

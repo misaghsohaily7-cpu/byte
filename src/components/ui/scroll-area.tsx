@@ -38,7 +38,7 @@ function ScrollBar({
       data-slot="scroll-area-scrollbar"
       orientation={orientation}
       className={cn(
-        "flex touch-none select-none transition-colors",
+        "flex touch-none select-none transition-colors duration-100",
         orientation === "vertical" &&
           "h-full w-2.5 border-s border-s-transparent p-[1px]",
         orientation === "horizontal" &&

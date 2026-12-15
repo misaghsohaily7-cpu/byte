@@ -717,14 +717,14 @@ export function IngredientsClient() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs font-bold uppercase tracking-wider">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs font-bold uppercase tracking-wider">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
                 void applyBulk();
               }}
               disabled={busy === "bulk"}
-              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase tracking-wider text-surface hover:bg-brand-deep"
+              className="border-2 border-border bg-brand font-mono text-xs font-bold uppercase tracking-wider text-surface hover:bg-brand-deep"
             >
               {busy === "bulk" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Apply"}
             </AlertDialogAction>
@@ -780,7 +780,7 @@ export function IngredientsClient() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel className="surface-raised-sm font-mono text-xs uppercase">Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(); }} disabled={busy === "delete"} className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface">Delete · <span dir="rtl">حذف</span></AlertDialogAction>
+            <AlertDialogAction onClick={(e) => { e.preventDefault(); void doDelete(); }} disabled={busy === "delete"} className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface">Delete · <span dir="rtl">حذف</span></AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -866,7 +866,7 @@ export function IngredientsClient() {
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); void doMerge(); }}
               disabled={!mergeTargetId || busy === "merge"}
-              className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
+              className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
             >
               {busy === "merge" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Merge & Delete Source"}
             </AlertDialogAction>

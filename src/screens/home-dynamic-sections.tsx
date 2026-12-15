@@ -17,6 +17,7 @@ import { RecipeCard } from "@/components/retro/recipe-card";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { HomeCardRail } from "@/components/retro/home-card-rail";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { ToolCard } from "@/components/retro/byte-card";
 import { verticalPageHref } from "@/lib/vertical-routes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -162,7 +163,7 @@ export function HomeDynamicSections({
       slug: recipe.slug,
       recipe,
     }));
-    const sortedArticles = [...sourceArticles].sort(
+    const sortedArticles = sourceArticles.toSorted(
       (a, b) => new Date(b.publish_date ?? 0).getTime() - new Date(a.publish_date ?? 0).getTime(),
     );
     const videoEntries: FeedEntry[] = sortedArticles
@@ -244,16 +245,7 @@ export function HomeDynamicSections({
               <SectionHeading title={occasionsTitle} />
               <p className="-mt-3 max-w-[60ch] text-sm leading-6 text-ink-soft">{occasionsSub}</p>
             </div>
-            <Link
-              href="/tags"
-              className={cn(
-                "inline-flex min-h-10 shrink-0 items-center gap-1.5 text-brand-deep hover:underline",
-                isFa ? "font-body text-xs font-bold" : "font-mono text-xs font-bold uppercase tracking-widest",
-              )}
-            >
-              <span>{occasionsAll}</span>
-              <Arrow className="size-3.5" aria-hidden />
-            </Link>
+            <SectionActionLink href="/tags" label={occasionsAll} isFa={isFa} />
           </div>
 
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5">
@@ -262,39 +254,41 @@ export function HomeDynamicSections({
               const label = isFa ? occasion.fa : occasion.en;
               const sub = isFa ? occasion.subFa : occasion.subEn;
               return (
-                <Link
-                  key={occasion.slug}
-                  href={`/tags/${occasion.slug}`}
-                  {...vc.data}
-                  className="group/occ relative aspect-[4/3] overflow-hidden surface-raised bg-ink text-cream hover-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  <Image
-                    src={occasion.image}
-                    alt={label}
-                    width={800}
-                    height={600}
-                    sizes="(max-width: 640px) 50vw, 33vw"
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/occ:scale-[1.05] motion-reduce:transform-none"
-                  />
-                  <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/35 to-transparent"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-sm font-bold leading-snug text-cream transition-colors group-hover/occ:text-mustard sm:text-lg">
-                        {label}
-                      </h3>
-                      <Arrow
-                        className="size-4 shrink-0 text-mustard transition-transform duration-200 group-hover/occ:translate-x-1 rtl:group-hover/occ:-translate-x-1"
-                        aria-hidden
-                      />
+                <div key={occasion.slug} className="byte-lift-shell aspect-[4/3] min-w-0">
+                  <span aria-hidden className="byte-lift-shadow" />
+                  <Link
+                    href={`/tags/${occasion.slug}`}
+                    {...vc.data}
+                    className="byte-lift-face group/occ relative block h-full w-full overflow-hidden surface-flat border-s-4 border-s-[var(--vertical-primary)] bg-panel-dark text-panel-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <Image
+                      src={occasion.image}
+                      alt={label}
+                      width={800}
+                      height={600}
+                      sizes="(max-width: 640px) 50vw, 33vw"
+                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/occ:scale-[1.05] motion-reduce:transform-none motion-reduce:transition-none"
+                    />
+                    <div
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/90 via-panel-dark/35 to-transparent"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-display text-sm font-bold leading-snug text-panel-text transition-colors group-hover/occ:text-mustard sm:text-lg">
+                          {label}
+                        </h3>
+                        <Arrow
+                          className="size-4 shrink-0 text-mustard transition-transform duration-100 group-hover/occ:translate-x-1 rtl:group-hover/occ:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
+                          aria-hidden
+                        />
+                      </div>
+                      <p className="mt-0.5 line-clamp-1 font-body text-[11px] font-medium text-panel-text/85 sm:text-xs">
+                        {sub}
+                      </p>
                     </div>
-                    <p className="mt-0.5 line-clamp-1 font-body text-[11px] font-medium text-cream/85 sm:text-xs">
-                      {sub}
-                    </p>
-                  </div>
-                </Link>
+                  </Link>
+                </div>
               );
             })}
           </div>
@@ -336,10 +330,10 @@ export function HomeDynamicSections({
                           key={tab.id}
                           type="button"
                           size="sm"
-                          variant={active ? "ink" : "outline"}
+                          variant={active ? "mustard" : "neutral"}
                           aria-pressed={active}
                           onClick={() => setFeedFilter(tab.id)}
-                          className="h-9 min-h-9 px-3 font-body text-xs font-bold"
+                          className="h-9 min-h-9 px-3 font-body text-xs font-bold normal-case tracking-normal"
                         >
                           {isFa ? tab.fa : tab.en}
                         </Button>
@@ -373,24 +367,21 @@ export function HomeDynamicSections({
                 )}
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/recipes" className="gap-1.5 font-body text-xs font-bold">
-                      {isFa ? "مشاهدهٔ همهٔ دستورها" : "All recipes"}
-                      <Arrow className="size-3.5" aria-hidden />
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/log" className="gap-1.5 font-body text-xs font-bold">
-                      {isFa ? "همهٔ مقاله‌های مجله" : "All journal articles"}
-                      <Arrow className="size-3.5" aria-hidden />
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline" size="sm">
-                    <Link href="/videos" className="gap-1.5 font-body text-xs font-bold">
-                      {isFa ? "همهٔ ویدیوها" : "All videos"}
-                      <Arrow className="size-3.5" aria-hidden />
-                    </Link>
-                  </Button>
+                  <SectionActionLink
+                    href="/recipes"
+                    label={isFa ? "مشاهدهٔ همهٔ دستورها" : "All recipes"}
+                    isFa={isFa}
+                  />
+                  <SectionActionLink
+                    href="/log"
+                    label={isFa ? "همهٔ مقاله‌های مجله" : "All journal articles"}
+                    isFa={isFa}
+                  />
+                  <SectionActionLink
+                    href="/videos"
+                    label={isFa ? "همهٔ ویدیوها" : "All videos"}
+                    isFa={isFa}
+                  />
                 </div>
               </div>
 
@@ -403,16 +394,16 @@ export function HomeDynamicSections({
 
                 {quickTools.length > 0 && (
                   <section className="overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-sm">
-                    <div className="flex items-center justify-between border-b-2 border-border bg-surface-dim px-4 py-2.5">
+                    <div className="flex items-center justify-between border-b-2 border-border border-s-4 border-s-mustard bg-surface-dim px-4 py-2.5">
                       <h3 className="font-display text-base font-bold">
                         {isFa ? "ابزارهای سریع" : "Quick Tools"}
                       </h3>
-                      <Link
+                      <SectionActionLink
                         href="/tools"
-                        className="font-mono text-[10px] font-bold uppercase tracking-wider text-brand-deep hover:underline"
-                      >
-                        {isFa ? "همه" : "All"}
-                      </Link>
+                        label={isFa ? "همه" : "All"}
+                        isFa={isFa}
+                        size="xs"
+                      />
                     </div>
                     <ul className="divide-y divide-line">
                       {quickTools.map((tool) => {
@@ -437,11 +428,16 @@ export function HomeDynamicSections({
 
                 {resolvedEditorPicks.length > 0 && (
                   <section className="overflow-hidden rounded-base border-2 border-border bg-surface shadow-hard-sm">
-                    <div className="border-b-2 border-border bg-ink px-4 py-2.5 text-cream">
-                      <p className="font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-mustard">
-                        BYTE · CURATED
+                    <div className="border-b-2 border-border border-s-4 border-s-brand bg-surface-dim px-4 py-2.5 text-ink">
+                      <p
+                        className={cn(
+                          "font-bold text-brand-deep",
+                          isFa ? "font-body text-[11px]" : "font-mono text-[9px] uppercase tracking-[0.22em]",
+                        )}
+                      >
+                        {isFa ? "انتخاب بایت" : "BYTE · CURATED"}
                       </p>
-                      <h3 className="mt-0.5 font-display text-base font-bold">
+                      <h3 className="mt-0.5 font-display text-base font-bold text-ink">
                         {isFa ? "پیشنهاد سردبیر" : "Editor's Picks"}
                       </h3>
                     </div>
@@ -453,10 +449,10 @@ export function HomeDynamicSections({
                             className="group flex items-start gap-3 px-4 py-2.5 transition-colors hover:bg-surface-dim"
                           >
                             <span
-                              dir="ltr"
-                              className="inline-flex size-6 shrink-0 items-center justify-center rounded-base border border-border bg-mustard font-mono text-[10px] font-bold text-ink-on-accent"
+                              dir={isFa ? "rtl" : "ltr"}
+                              className="inline-flex size-6 shrink-0 items-center justify-center rounded-base border border-border bg-mustard font-mono text-[11px] font-bold text-ink-on-accent"
                             >
-                              {String(index + 1).padStart(2, "0")}
+                              {isFa ? toPersianDigits(String(index + 1)) : String(index + 1).padStart(2, "0")}
                             </span>
                             <div className="min-w-0 flex-1">
                               <p
@@ -532,16 +528,11 @@ export function HomeDynamicSections({
                           </p>
                         </div>
                       </div>
-                      <Link
+                      <SectionActionLink
                         href={verticalPageHref(vertical.id)}
-                        className={cn(
-                          "inline-flex min-h-10 shrink-0 items-center gap-1.5 text-brand-deep",
-                          isFa ? "font-body text-xs font-bold" : "font-mono text-xs font-bold uppercase tracking-widest",
-                        )}
-                      >
-                        {t(ui, "explore_vertical")}
-                        <Arrow className="h-3.5 w-3.5" aria-hidden />
-                      </Link>
+                        label={t(ui, "explore_vertical")}
+                        isFa={isFa}
+                      />
                     </div>
                     {recipes.length > 0 ? (
                       <HomeCardRail
@@ -585,9 +576,11 @@ export function HomeDynamicSections({
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-base border-2 border-line bg-surface px-5 py-6">
                 <p className="text-sm leading-6 text-ink-soft">{t(shopUi, "empty")}</p>
-                <Link href="/shop" className="font-body text-xs font-bold text-brand-deep">
-                  {isFa ? "مشاهدهٔ فروشگاه" : "OPEN THE SHOP"}
-                </Link>
+                <SectionActionLink
+                  href="/shop"
+                  label={isFa ? "مشاهدهٔ فروشگاه" : "OPEN THE SHOP"}
+                  isFa={isFa}
+                />
               </div>
             )}
           </div>
@@ -636,7 +629,7 @@ export function HomeDynamicSections({
           <Card className="relative gap-0 overflow-hidden border-s-4 border-s-brand-deep bg-surface p-5 sm:p-7">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
               <div className="flex items-start gap-4">
-                <span aria-hidden className="hidden size-14 shrink-0 items-center justify-center rounded-base border-2 border-border bg-ink sm:inline-flex">
+                <span aria-hidden className="hidden size-14 shrink-0 items-center justify-center rounded-base border-2 border-border bg-surface-dim shadow-hard-xs sm:inline-flex">
                   <PixelCrumb size={42} />
                 </span>
                 <div>
@@ -647,11 +640,25 @@ export function HomeDynamicSections({
                 </div>
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
-                <Button asChild>
-                  <Link href="/about" className="font-body text-sm font-bold">{isFa ? "بیشتر دربارهٔ بایت" : "MORE ABOUT BYTE"}</Link>
+                <Button asChild variant="default">
+                  <Link
+                    href="/about"
+                    className={cn(
+                      isFa ? "font-body text-sm font-bold normal-case tracking-normal" : "font-mono text-xs font-bold uppercase tracking-wider",
+                    )}
+                  >
+                    {isFa ? "بیشتر دربارهٔ بایت" : "MORE ABOUT BYTE"}
+                  </Link>
                 </Button>
-                <Button asChild variant="outline">
-                  <Link href="/contact" className="font-body text-sm font-semibold">{isFa ? "تماس با ما" : "CONTACT US"}</Link>
+                <Button asChild variant="neutral">
+                  <Link
+                    href="/contact"
+                    className={cn(
+                      isFa ? "font-body text-sm font-semibold normal-case tracking-normal" : "font-mono text-xs font-bold uppercase tracking-wider",
+                    )}
+                  >
+                    {isFa ? "تماس با ما" : "CONTACT US"}
+                  </Link>
                 </Button>
               </div>
             </div>

@@ -104,7 +104,7 @@ export function PartnerListClient({ kind }: { kind: "products" | "recipes" }) {
         <p className="mt-1 font-mono text-xs uppercase tracking-widest text-ink-soft">{copy.emptyEn}</p>
         <Link
           href={copy.newHref}
-          className="mt-4 inline-flex min-h-[44px] items-center gap-2 border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
+          className="mt-4 inline-flex min-h-[44px] items-center gap-2 border-2 border-border bg-brand px-4 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
         >
           <Plus className="h-4 w-4" aria-hidden />
           {copy.ctaFa} · {copy.ctaEn}
@@ -129,7 +129,7 @@ export function PartnerListClient({ kind }: { kind: "products" | "recipes" }) {
             <span className="font-mono text-[10px] text-ink-soft">{item.createdAt?.slice(0, 10) ?? ""}</span>
             <Link
               href={`${copy.newHref.replace(/\/new$/, "")}/${item.id}/edit`}
-              className="flex min-h-[34px] items-center gap-1 border-2 border-ink bg-cream px-2 py-1 font-mono text-[9px] font-bold uppercase shadow-hard-sm hover:bg-surface"
+              className="flex min-h-[34px] items-center gap-1 border-2 border-border bg-cream px-2 py-1 font-mono text-[9px] font-bold uppercase shadow-hard-sm hover:bg-surface"
             >
               <Pencil className="h-3 w-3" aria-hidden /> edit
             </Link>
@@ -138,7 +138,7 @@ export function PartnerListClient({ kind }: { kind: "products" | "recipes" }) {
               aria-label={`delete ${nameEn}`}
               disabled={busyId === item.id}
               onClick={() => void remove(item.id, nameEn)}
-              className="flex min-h-[34px] items-center border-2 border-ink bg-cream px-2 py-1 text-brand-deep shadow-hard-sm hover:text-brand disabled:opacity-40"
+              className="flex min-h-[34px] items-center border-2 border-border bg-cream px-2 py-1 text-brand-deep shadow-hard-sm hover:text-brand disabled:opacity-40"
             >
               {busyId === item.id ? (
                 <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden />
@@ -152,7 +152,7 @@ export function PartnerListClient({ kind }: { kind: "products" | "recipes" }) {
       <li className="pt-1">
         <Link
           href={copy.newHref}
-          className="inline-flex min-h-[42px] items-center gap-2 border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
+          className="inline-flex min-h-[42px] items-center gap-2 border-2 border-border bg-brand px-4 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
         >
           <Plus className="h-4 w-4" aria-hidden />
           {copy.ctaFa} · {copy.ctaEn}

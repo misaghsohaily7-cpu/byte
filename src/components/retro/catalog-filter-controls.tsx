@@ -76,8 +76,8 @@ export function ActiveFilterChip({
       className={cn(
         "min-h-8 h-auto max-w-full gap-1.5 px-2.5 py-1 font-body text-xs font-bold leading-snug normal-case tracking-normal text-ink",
         tone === "leaf"
-          ? "border-leaf-deep bg-leaf/20 hover:bg-leaf/35"
-          : "border-brand-deep bg-brand/10 hover:bg-brand/20",
+          ? "border-leaf-deep bg-leaf/15 hover:bg-leaf/30"
+          : "border-border bg-mustard/25 hover:bg-mustard/45",
         className,
       )}
     >

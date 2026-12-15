@@ -1537,7 +1537,10 @@ function ProfileCard({
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter" && !busy) void saveName();
+                        if (e.key === "Enter") {
+                          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                          if (!busy) void saveName();
+                        }
                         if (e.key === "Escape") setEditing(false);
                       }}
                       maxLength={40}

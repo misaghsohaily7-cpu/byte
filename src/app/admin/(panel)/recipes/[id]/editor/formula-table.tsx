@@ -127,10 +127,10 @@ export function GroupBlock({
                 value={f.unit ?? "g"}
                 onValueChange={(v) => onRowUnit(f.ingredientId, v)}
               >
-                <SelectTrigger aria-label={`unit for ${f.ingredient?.nameEn}`} className="h-9 w-28 border-2 border-ink bg-cream font-mono text-[11px]">
+                <SelectTrigger aria-label={`unit for ${f.ingredient?.nameEn}`} className="h-9 w-28 border-2 border-border bg-cream font-mono text-[11px]">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+                <SelectContent className="max-h-52 border-2 border-border font-mono text-[11px]">
                   {SELECTABLE_UNIT_KEYS.map((k) => (
                     <SelectItem key={k} value={k}>
                       {k} · {UNITS[k].fa}
@@ -163,10 +163,10 @@ export function GroupBlock({
       ))}
       <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-line pt-2">
         <Select value={pick} onValueChange={(v) => onPick(v)}>
-          <SelectTrigger aria-label={`add ${groupKey} ingredient`} className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]">
+          <SelectTrigger aria-label={`add ${groupKey} ingredient`} className="h-8 w-44 border-2 border-border bg-cream font-mono text-[11px]">
             <SelectValue placeholder="+ pick from registry…" />
           </SelectTrigger>
-          <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+          <SelectContent className="max-h-52 border-2 border-border font-mono text-[11px]">
             {options.length === 0 && (
               <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
                 nothing left in this group/world — toggle ALL WORLDS
@@ -196,7 +196,7 @@ export function GroupBlock({
             onChange={(e) => onCreateName(e.target.value)}
             placeholder="…or new name (creates)"
             aria-label={`new ${groupKey} ingredient name`}
-            className="registry-write-only h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+            className="registry-write-only h-8 w-44 border-2 border-border bg-cream font-mono text-[11px]"
           />
         )}
         <Button
@@ -322,10 +322,10 @@ export function FlatFormulaRows({
               value={f.unit ?? "g"}
               onValueChange={(v) => onUnit(f.ingredientId, v)}
             >
-              <SelectTrigger aria-label={`unit for ${f.ingredient?.nameEn}`} className="h-9 w-28 border-2 border-ink bg-cream font-mono text-[11px]">
+              <SelectTrigger aria-label={`unit for ${f.ingredient?.nameEn}`} className="h-9 w-28 border-2 border-border bg-cream font-mono text-[11px]">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+              <SelectContent className="max-h-52 border-2 border-border font-mono text-[11px]">
                 {UNIT_ENUM.map((k) => (
                   <SelectItem key={k} value={k}>
                     {k} · {UNITS[k].fa}
@@ -366,10 +366,10 @@ export function FlatFormulaRows({
       ))}
       <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-line pt-2">
         <Select value={pick} onValueChange={(v) => onPick(v)}>
-          <SelectTrigger aria-label="add formula ingredient" className="h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]">
+          <SelectTrigger aria-label="add formula ingredient" className="h-8 w-44 border-2 border-border bg-cream font-mono text-[11px]">
             <SelectValue placeholder="+ pick from registry…" />
           </SelectTrigger>
-          <SelectContent className="max-h-52 border-2 border-ink font-mono text-[11px]">
+          <SelectContent className="max-h-52 border-2 border-border font-mono text-[11px]">
             {options.length === 0 && (
               <p className="px-2 py-1 font-mono text-[9px] uppercase tracking-wider text-ink-soft">
                 nothing left in this group/world — toggle ALL WORLDS
@@ -399,7 +399,7 @@ export function FlatFormulaRows({
             onChange={(e) => onCreateName(e.target.value)}
             placeholder="…or new name (creates)"
             aria-label="new formula ingredient name"
-            className="registry-write-only h-8 w-44 border-2 border-ink bg-cream font-mono text-[11px]"
+            className="registry-write-only h-8 w-44 border-2 border-border bg-cream font-mono text-[11px]"
           />
         )}
         <Button

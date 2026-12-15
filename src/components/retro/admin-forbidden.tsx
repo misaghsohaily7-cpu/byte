@@ -38,7 +38,7 @@ export function AdminForbidden({
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/admin/content"
-            className="inline-flex min-h-[40px] items-center gap-2 border-2 border-ink bg-mustard px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm hover:bg-brand-deep hover:text-cream"
+            className="inline-flex min-h-[40px] items-center gap-2 border-2 border-border bg-mustard px-4 font-mono text-[11px] font-bold uppercase tracking-widest text-ink-on-accent shadow-hard-sm hover:bg-brand-deep hover:text-cream"
           >
             ← Content desk
           </Link>

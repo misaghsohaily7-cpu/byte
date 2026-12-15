@@ -115,7 +115,7 @@ export default async function CreatorAnalyticsPage({
       <div className="grid gap-4 lg:grid-cols-2">
         {/* top recipes */}
         <section aria-label="Top recipes" className="surface-raised">
-          <h2 className="flex items-center gap-1.5 border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
+          <h2 className="flex items-center gap-1.5 border-b-2 border-border px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
             <Trophy className="h-3.5 w-3.5" aria-hidden /> Top recipes
           </h2>
           {stats.topRecipes.length === 0 ? (
@@ -140,7 +140,7 @@ export default async function CreatorAnalyticsPage({
         {/* top referrers — I8 advanced (Gold+) */}
         {showAdvanced ? (
           <section aria-label="Top referrers" className="surface-raised">
-            <h2 className="flex items-center gap-1.5 border-b-2 border-ink px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
+            <h2 className="flex items-center gap-1.5 border-b-2 border-border px-4 py-3 font-mono text-xs font-bold uppercase tracking-[0.2em]">
               <Link2 className="h-3.5 w-3.5" aria-hidden /> Top referrers · advanced
             </h2>
             {stats.topReferrers.length === 0 ? (

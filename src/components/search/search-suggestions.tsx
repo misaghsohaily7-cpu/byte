@@ -86,7 +86,7 @@ export function SearchSuggestions({
     <aside
       aria-label={isFa ? "پیشنهادهای فوری جستجو" : "Quick search suggestions"}
       aria-busy={waiting}
-      className={cn("mt-3 border-2 border-ink bg-surface text-ink shadow-hard-sm", className)}
+      className={cn("mt-3 border-2 border-border bg-surface text-ink shadow-hard-sm", className)}
     >
       <div className="flex items-center justify-between gap-3 border-b-2 border-line px-3 py-2.5 sm:px-4">
         <span className="font-body text-xs font-bold">

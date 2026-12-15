@@ -166,7 +166,7 @@ export function AddToCart({
         <Link
           href="/cart"
           onClick={nested ? (event) => event.stopPropagation() : undefined}
-          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s-2 border-ink bg-cream px-2 py-2 text-center text-xs font-bold text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ink"
+          className="flex min-w-0 flex-1 items-center justify-center gap-1.5 border-s-2 border-border bg-cream px-2 py-2 text-center text-xs font-bold text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-ink"
         >
           <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden />
           <span>{isFa ? "رفتن به سبد" : "VIEW CART"}</span>

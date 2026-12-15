@@ -88,7 +88,7 @@ export function AdminSetupForm() {
           ) : null}
           <Button
             asChild
-            className="h-10 w-full border-2 border-ink bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+            className="h-10 w-full border-2 border-border bg-ink font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
           >
             <Link href="/admin/login">Sign in now →</Link>
           </Button>
@@ -128,7 +128,7 @@ export function AdminSetupForm() {
                 type={showToken ? "text" : "password"}
                 value={setupToken}
                 onChange={(e) => setSetupToken(e.target.value)}
-                className="h-10 border-2 border-ink bg-cream pr-10 font-mono text-xs"
+                className="h-10 border-2 border-border bg-cream pr-10 font-mono text-xs"
                 required
               />
               <button
@@ -151,7 +151,7 @@ export function AdminSetupForm() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-10 border-2 border-ink bg-cream font-mono text-sm"
+              className="h-10 border-2 border-border bg-cream font-mono text-sm"
               required
               minLength={2}
               maxLength={40}
@@ -168,7 +168,7 @@ export function AdminSetupForm() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-10 border-2 border-ink bg-cream font-mono text-sm"
+              className="h-10 border-2 border-border bg-cream font-mono text-sm"
               required
             />
           </div>
@@ -187,7 +187,7 @@ export function AdminSetupForm() {
               spellCheck={false}
               dir="ltr"
               placeholder="byte_admin"
-              className="h-10 border-2 border-ink bg-cream font-mono text-sm"
+              className="h-10 border-2 border-border bg-cream font-mono text-sm"
               required
               minLength={3}
               maxLength={30}
@@ -205,7 +205,7 @@ export function AdminSetupForm() {
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-10 border-2 border-ink bg-cream pr-10 font-mono text-sm"
+                className="h-10 border-2 border-border bg-cream pr-10 font-mono text-sm"
                 required
                 minLength={8}
                 maxLength={72}
@@ -225,7 +225,7 @@ export function AdminSetupForm() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 border-2 border-ink bg-surface-dim p-2">
+          <div className="flex items-center gap-2 border-2 border-border bg-surface-dim p-2">
             <span className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">Role</span>
             <Badge variant="default" className="px-2 py-0.5 text-[10px]">
               admin
@@ -243,7 +243,7 @@ export function AdminSetupForm() {
           <Button
             type="submit"
             disabled={busy}
-            className="h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+            className="h-10 w-full border-2 border-border bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
           >
             {busy ? (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />

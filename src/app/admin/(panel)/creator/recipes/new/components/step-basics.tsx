@@ -69,7 +69,7 @@ export function StepBasics({
           onChange={(e) => onChange({ titleEn: e.target.value })}
           dir="ltr"
           placeholder="Nan Barbari"
-          className="h-12 border-2 border-ink bg-cream font-mono text-base"
+          className="h-12 border-2 border-border bg-cream font-mono text-base"
         />
       </label>
 
@@ -82,7 +82,7 @@ export function StepBasics({
           onChange={(e) => onChange({ titleFa: e.target.value })}
           dir="rtl"
           placeholder="نان بربری"
-          className="h-12 border-2 border-ink bg-cream text-right text-base"
+          className="h-12 border-2 border-border bg-cream text-right text-base"
         />
       </label>
 
@@ -114,7 +114,7 @@ export function StepBasics({
           onChange={(e) => onChange({ description: e.target.value })}
           rows={3}
           maxLength={2000}
-          className="border-2 border-ink bg-cream text-sm"
+          className="border-2 border-border bg-cream text-sm"
         />
       </label>
     </div>

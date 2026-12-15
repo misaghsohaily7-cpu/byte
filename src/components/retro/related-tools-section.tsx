@@ -1,9 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import {
-  ArrowLeft,
-  ArrowRight,
   Calculator,
   Droplets,
   Flame,
@@ -21,6 +18,7 @@ import {
 import { useLanguage } from "@/context/language-context";
 import { UI } from "@/data/client";
 import { CALCULATORS, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { ToolCard } from "@/components/retro/byte-card";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +76,6 @@ export function RelatedToolsSection({
   maxCards = MAX_CARDS_DEFAULT,
 }: RelatedToolsSectionProps) {
   const { isFa, t } = useLanguage();
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   const copy = UI.related_tools;
 
   const tools = uniqueInOrder(toolSlugs, fallbackToolSlugs)
@@ -107,13 +104,11 @@ export function RelatedToolsSection({
             <h2 className="mt-1 font-display text-xl font-bold sm:text-2xl">{title}</h2>
           </div>
           {tools.length > maxCards && (
-            <Link
+            <SectionActionLink
               href="/tools"
-              className="inline-flex min-h-9 items-center gap-1.5 font-mono text-xs font-bold text-ink-soft transition-colors hover:text-brand-deep"
-            >
-              {t(copy, "view_all")}
-              <Arrow className="size-3.5" aria-hidden />
-            </Link>
+              label={t(copy, "view_all")}
+              isFa={isFa}
+            />
           )}
         </div>
 
@@ -137,13 +132,11 @@ export function RelatedToolsSection({
 
         {tools.length > maxCards && (
           <div className="mt-5 flex justify-end">
-            <Link
+            <SectionActionLink
               href="/tools"
-              className="pressable-sm inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 font-mono text-xs font-bold shadow-hard-xs hover:bg-mustard hover:text-ink-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              {t(copy, "view_all")}
-              <Arrow className="size-3.5" aria-hidden />
-            </Link>
+              label={t(copy, "view_all")}
+              isFa={isFa}
+            />
           </div>
         )}
       </div>

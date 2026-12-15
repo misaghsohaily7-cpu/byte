@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { AuthProvidersAdmin } from "@/components/admin/auth-providers-admin";
 import { GatingToggleCard } from "@/components/admin/gating-toggle-card";
+import { NutritionAccessAdmin, type AdminHealthRecipeRow } from "@/components/admin/nutrition-access-admin";
 import { SiteControlCenter, type HeroCurationCandidates } from "@/components/admin/site-control-center";
 import { SmsCampaignsAdmin } from "@/components/admin/sms-campaigns-admin";
 import { ChangePasswordCard } from "@/components/auth/change-password-card";
@@ -11,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { useAdminLang } from "@/lib/admin/use-admin-lang";
+import type { NutritionPolicy } from "@/lib/nutrition-policy-shared";
 import type { SiteConfig } from "@/lib/site-config";
 import type { SmsAuthConfig } from "@/lib/sms/config";
 
@@ -29,6 +31,8 @@ export function AdminSettingsClient({
   gatingEnabled,
   isAdmin,
   siteConfig,
+  nutritionPolicy,
+  healthRecipes = [],
   heroCandidates,
   smsConfig,
   smsKeyConfigured = false,
@@ -40,6 +44,8 @@ export function AdminSettingsClient({
   gatingEnabled: boolean;
   isAdmin: boolean;
   siteConfig: SiteConfig | null;
+  nutritionPolicy?: NutritionPolicy | null;
+  healthRecipes?: AdminHealthRecipeRow[];
   heroCandidates?: HeroCurationCandidates;
   smsConfig?: SmsAuthConfig | null;
   smsKeyConfigured?: boolean;
@@ -119,6 +125,10 @@ export function AdminSettingsClient({
           />
           <SmsCampaignsAdmin smsConfig={smsConfig} smsKeyConfigured={smsKeyConfigured} />
         </>
+      )}
+
+      {isAdmin && nutritionPolicy && (
+        <NutritionAccessAdmin initialPolicy={nutritionPolicy} healthRecipes={healthRecipes} />
       )}
 
       {isAdmin && siteConfig && <SiteControlCenter initialConfig={siteConfig} heroCandidates={heroCandidates} />}

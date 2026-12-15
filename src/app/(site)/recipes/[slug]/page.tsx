@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getRecipeSeoContext } from "@/data";
 import { getSiteRecipeBundle } from "@/lib/site-content";
-import { getRecipeFamilyNutrition } from "@/lib/repositories/nutrition";
+import { getRecipeCalorieGate, getRecipeFamilyNutrition } from "@/lib/repositories/nutrition";
 import { listPublicPlaylistsForRecipe } from "@/lib/repositories/playlists";
 import { getRecipeCookCount } from "@/lib/repositories/cook-log";
 import { getRecipeRatingSummary } from "@/lib/repositories/recipe-ratings";
@@ -73,9 +73,10 @@ export default async function RecipeFamilyPage({
     playlists: [],
   };
 
-  const [analyticsCtx, computedNutrition, seo, memberPlaylists, cookCount, ratingSummary] = await Promise.all([
+  const [analyticsCtx, computedNutrition, calorieGate, seo, memberPlaylists, cookCount, ratingSummary] = await Promise.all([
     getRecipeAnalyticsContext(slug),
     getRecipeFamilyNutrition(slug),
+    getRecipeCalorieGate(slug),
     getRecipeSeoContext(slug, undefined, recipe, minimalSeoSnapshot),
     listPublicPlaylistsForRecipe(slug),
     getRecipeCookCount(slug),
@@ -138,6 +139,7 @@ export default async function RecipeFamilyPage({
       <RecipeContentProvider recipe={recipe} ingredients={ingredients}><RecipeFamilyScreen
         slug={slug}
         computedNutrition={computedNutrition ?? undefined}
+        calorieGate={calorieGate}
         viewCount={viewCount}
         memberPlaylists={memberPlaylists}
         initialCookCount={cookCount}

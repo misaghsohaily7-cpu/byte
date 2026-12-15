@@ -191,7 +191,7 @@ export default async function CreatorDashboardPage() {
 
       {/* ── recent activity ── */}
       <section aria-label="Recent recipes" className="surface-raised">
-        <div className="flex items-center justify-between border-b-2 border-ink px-4 py-3">
+        <div className="flex items-center justify-between border-b-2 border-border px-4 py-3">
           <h2 className="font-mono text-xs font-bold uppercase tracking-[0.2em]">Recent recipes</h2>
           <span className="font-mono text-[10px] uppercase tracking-wider text-ink-soft">newest edits</span>
         </div>

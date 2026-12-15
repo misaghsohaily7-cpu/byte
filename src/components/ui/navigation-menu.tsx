@@ -61,7 +61,7 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-  "group inline-flex h-10 w-max cursor-pointer items-center justify-center rounded-base border-2 border-transparent bg-secondary-background px-4 py-2 text-sm font-heading text-foreground transition-colors hover:border-border hover:bg-main hover:text-main-foreground focus:border-border focus:bg-main focus:text-main-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[state=open]:border-border data-[state=open]:bg-main data-[state=open]:text-main-foreground"
+  "group inline-flex h-10 w-max cursor-pointer items-center justify-center rounded-base border-2 border-transparent bg-secondary-background px-4 py-2 text-sm font-heading text-foreground transition-colors duration-100 hover:border-border hover:bg-main hover:text-main-foreground focus:border-border focus:bg-main focus:text-main-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[state=open]:border-border data-[state=open]:bg-main data-[state=open]:text-main-foreground"
 )
 
 function NavigationMenuTrigger({
@@ -77,7 +77,7 @@ function NavigationMenuTrigger({
     >
       {children}
       <ChevronDown
-        className="relative top-px ms-1.5 size-4 transition-transform duration-200 group-data-[state=open]:rotate-180"
+        className="relative top-px ms-1.5 size-4 transition-transform duration-100 group-data-[state=open]:rotate-180"
         aria-hidden
       />
     </NavigationMenuPrimitive.Trigger>
@@ -92,7 +92,7 @@ function NavigationMenuContent({
     <NavigationMenuPrimitive.Content
       data-slot="navigation-menu-content"
       className={cn(
-        "start-0 top-0 w-full p-3 data-[motion^=from-]:animate-in data-[motion^=to-]:animate-out data-[motion^=from-]:fade-in data-[motion^=to-]:fade-out md:absolute md:w-auto group-data-[viewport=false]/navigation-menu:mt-2 group-data-[viewport=false]/navigation-menu:rounded-base group-data-[viewport=false]/navigation-menu:border-2 group-data-[viewport=false]/navigation-menu:border-border group-data-[viewport=false]/navigation-menu:bg-secondary-background group-data-[viewport=false]/navigation-menu:shadow-shadow",
+        "start-0 top-0 w-full p-3 duration-100 data-[motion^=from-]:animate-in data-[motion^=to-]:animate-out data-[motion^=from-]:fade-in data-[motion^=to-]:fade-out md:absolute md:w-auto group-data-[viewport=false]/navigation-menu:mt-2 group-data-[viewport=false]/navigation-menu:rounded-base group-data-[viewport=false]/navigation-menu:border-2 group-data-[viewport=false]/navigation-menu:border-border group-data-[viewport=false]/navigation-menu:bg-secondary-background group-data-[viewport=false]/navigation-menu:shadow-shadow",
         className
       )}
       {...props}
@@ -109,7 +109,7 @@ function NavigationMenuViewport({
       <NavigationMenuPrimitive.Viewport
         data-slot="navigation-menu-viewport"
         className={cn(
-          "relative mt-2 h-[var(--radix-navigation-menu-viewport-height)] w-full origin-top-center overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground shadow-shadow data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 md:w-[var(--radix-navigation-menu-viewport-width)]",
+          "relative mt-2 h-[var(--radix-navigation-menu-viewport-height)] w-full origin-top-center overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground shadow-shadow duration-100 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 md:w-[var(--radix-navigation-menu-viewport-width)]",
           className
         )}
         {...props}
@@ -126,7 +126,7 @@ function NavigationMenuLink({
     <NavigationMenuPrimitive.Link
       data-slot="navigation-menu-link"
       className={cn(
-        "flex flex-col gap-1 rounded-base border-2 border-transparent p-2.5 text-sm font-base transition-colors outline-none hover:border-border hover:bg-main hover:text-main-foreground focus:border-border focus:bg-main focus:text-main-foreground data-[active=true]:border-border data-[active=true]:bg-main data-[active=true]:text-main-foreground",
+        "flex flex-col gap-1 rounded-base border-2 border-transparent p-2.5 text-sm font-base transition-colors duration-100 outline-none hover:border-border hover:bg-main hover:text-main-foreground focus:border-border focus:bg-main focus:text-main-foreground data-[active=true]:border-border data-[active=true]:bg-main data-[active=true]:text-main-foreground",
         className
       )}
       {...props}

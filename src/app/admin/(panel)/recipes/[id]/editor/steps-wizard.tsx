@@ -109,7 +109,7 @@ export function StepsWizard({
     onPatch(selected.id, { steps });
   }
 
-  const numCls = "h-9 border-2 border-ink bg-cream font-mono text-sm";
+  const numCls = "h-9 border-2 border-border bg-cream font-mono text-sm";
   const labelCls = "font-mono text-[10px] uppercase tracking-wider text-ink-soft";
   const incomplete = (s: Variation["steps"][number]) => !s.text_fa.trim() || !s.text_en.trim();
 
@@ -187,7 +187,7 @@ export function StepsWizard({
             key={i}
             className={cn(
               "border-2 bg-surface p-4 shadow-hard",
-              incomplete(s) ? "border-mustard" : "border-ink",
+              incomplete(s) ? "border-mustard" : "border-border",
             )}
           >
             <div className="mb-2 flex items-center gap-2">
@@ -230,7 +230,7 @@ export function StepsWizard({
                   value={s.text_fa}
                   maxLength={STEP_TEXT_MAX}
                   onChange={(e) => patchStep(i, { text_fa: e.target.value })}
-                  className="min-h-[80px] border-2 border-ink bg-cream text-right text-sm"
+                  className="min-h-[80px] border-2 border-border bg-cream text-right text-sm"
                 />
                 <CharMeter value={s.text_fa} max={STEP_TEXT_MAX} />
               </div>
@@ -240,7 +240,7 @@ export function StepsWizard({
                   value={s.text_en}
                   maxLength={STEP_TEXT_MAX}
                   onChange={(e) => patchStep(i, { text_en: e.target.value })}
-                  className="min-h-[80px] border-2 border-ink bg-cream text-sm"
+                  className="min-h-[80px] border-2 border-border bg-cream text-sm"
                 />
                 <CharMeter value={s.text_en} max={STEP_TEXT_MAX} />
               </div>
@@ -315,7 +315,7 @@ export function StepsWizard({
                   <Switch size="sm" checked={!!s.is_pro_tip} onCheckedChange={(c) => patchStep(i, { is_pro_tip: c })} />
                 </label>
                 <Select value={s.access_level ?? (s.is_pro_tip ? "club" : "public")} onValueChange={(value: "public" | "club" | "pro") => patchStep(i, { access_level: value, is_pro_tip: value === "club" })}>
-                  <SelectTrigger className="h-8 w-36 border-2 border-ink bg-cream text-[10px]" dir="rtl"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-8 w-36 border-2 border-border bg-cream text-[10px]" dir="rtl"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="public">عمومی</SelectItem>
                     <SelectItem value="club">بایت‌کلاب</SelectItem>
@@ -376,7 +376,7 @@ export function StepsWizard({
                 if (pendingShrink) applyStepCount(pendingShrink.target);
                 setPendingShrink(null);
               }}
-              className="border-2 border-ink bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
+              className="border-2 border-border bg-brand font-mono text-xs font-bold uppercase text-surface shadow-hard-sm hover:bg-brand-deep"
             >
               Remove steps
             </AlertDialogAction>

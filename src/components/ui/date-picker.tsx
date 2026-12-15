@@ -53,7 +53,7 @@ function DatePicker({
           variant="neutral"
           disabled={disabled}
           className={cn(
-            "w-full max-w-[280px] justify-start text-start font-base normal-case tracking-normal",
+            "h-11 w-full max-w-[280px] justify-start text-start font-base normal-case tracking-normal",
             !date && "text-ink-soft",
             className
           )}

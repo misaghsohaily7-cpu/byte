@@ -10,7 +10,21 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Clock3, Dices, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CakeSlice,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Coffee,
+  CookingPot,
+  Dices,
+  GlassWater,
+  Salad,
+  Search,
+  Wheat,
+} from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
 import { getVerticalColor } from "@/lib/vertical-colors";
@@ -37,6 +51,15 @@ import { isLocalRaster } from "@/lib/placeholder-image";
 const QUICK_SEARCH_CHIPS = {
   fa: ["نان", "پیتزا", "اسپرسو", "مرغ"],
   en: ["Bread", "Pizza", "Espresso", "Chicken"],
+} as const;
+
+const VERTICAL_ICONS = {
+  cooking: CookingPot,
+  coffee: Coffee,
+  bakery: Wheat,
+  pastry: CakeSlice,
+  drinks: GlassWater,
+  health: Salad,
 } as const;
 
 type HeroSlide = {
@@ -208,14 +231,13 @@ export function HomeScreen({
   function renderHeroStage(slide: HeroSlide, className?: string, eager = true) {
     const color = getVerticalColor(slide.verticalColor);
     return (
-      <div
-        data-pixel-click
-        {...color.data}
-        className={cn(
-          "group/spotlight relative flex min-h-[24rem] w-full min-w-0 flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-panel-dark text-panel-text shadow-hard-lg hover-lift-lg sm:min-h-[27rem] lg:min-h-[30rem] motion-reduce:transform-none",
-          className,
-        )}
-      >
+      <div className={cn("byte-lift-shell byte-lift-lg min-w-0", className)}>
+        <span aria-hidden className="byte-lift-shadow" />
+        <div
+          data-pixel-click
+          {...color.data}
+          className="byte-lift-face group/spotlight relative flex min-h-[24rem] h-full w-full min-w-0 flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-panel-dark text-panel-text sm:min-h-[27rem] lg:min-h-[30rem]"
+        >
         <Link
           href={slide.href}
           aria-label={`${slide.ctaLabel}: ${slide.title}`}
@@ -247,7 +269,7 @@ export function HomeScreen({
         )}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/95 via-panel-dark/60 to-panel-dark/20"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/92 via-panel-dark/45 to-panel-dark/10"
         />
 
         <div className="pointer-events-none relative z-20 flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
@@ -329,29 +351,25 @@ export function HomeScreen({
             </span>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onRandom}
-                className="pointer-events-auto inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-base border-2 border-border bg-mustard px-3.5 py-2 font-body text-xs font-bold text-ink-on-accent shadow-hard-sm transition-colors hover:bg-amber lg:hidden"
-              >
-                <Dices className="size-4" aria-hidden />
-                <span>{isFa ? "چی بپزم؟" : "Surprise Me"}</span>
-              </button>
-              <Link
-                href={slide.href}
+              <Button
+                asChild
+                variant="default"
                 className={cn(
-                  "pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-base border-2 border-border bg-brand-deep px-5 py-2.5 font-bold text-surface shadow-hard-sm transition-colors duration-150 hover:bg-brand group-hover/spotlight:bg-brand",
-                  isFa ? "font-body text-xs sm:text-sm" : "font-mono text-xs uppercase tracking-wider",
+                  "pointer-events-auto px-5 group-hover/spotlight:bg-brand",
+                  isFa ? "font-body text-xs font-bold normal-case tracking-normal sm:text-sm" : "font-mono text-xs font-bold uppercase tracking-wider",
                 )}
               >
-                <span>{slide.ctaLabel}</span>
-                <Arrow
-                  className="h-4 w-4 transition-transform duration-300 ease-out group-hover/spotlight:translate-x-1.5 rtl:group-hover/spotlight:-translate-x-1.5 motion-reduce:transform-none motion-reduce:transition-none"
-                  aria-hidden
-                />
-              </Link>
+                <Link href={slide.href}>
+                  <span>{slide.ctaLabel}</span>
+                  <Arrow
+                    className="h-4 w-4 transition-transform duration-100 group-hover/spotlight:translate-x-0.5 rtl:group-hover/spotlight:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
+                    aria-hidden
+                  />
+                </Link>
+              </Button>
             </div>
           </div>
+        </div>
         </div>
       </div>
     );
@@ -372,8 +390,8 @@ export function HomeScreen({
   return (
     <div className="flex min-w-0 max-w-full flex-1 flex-col overflow-x-clip">
       {/* ---------------- 1. Clear site introduction FIRST (above the fold on mobile & desktop) ---------------- */}
-      <section className="overflow-x-clip border-b border-line/70 bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
+      <section className="overflow-x-clip bg-cream">
+        <div className="mx-auto w-full max-w-6xl px-3 pt-4 pb-3 sm:px-6 sm:pt-6 sm:pb-4">
           <div
             data-hero="copy"
             className="relative grid min-w-0 max-w-full gap-4 overflow-hidden rounded-base border-2 border-border bg-surface p-4 ps-5 shadow-hard sm:gap-5 sm:p-6 sm:ps-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center"
@@ -410,7 +428,14 @@ export function HomeScreen({
                     className="h-11 min-w-0 border-2 border-border bg-surface-dim ps-8 pe-2.5 font-body text-sm text-ink shadow-hard-xs placeholder:text-xs placeholder:text-ink-soft/75 focus-visible:bg-surface sm:h-12 sm:ps-10 sm:pe-3 sm:placeholder:text-sm"
                   />
                 </div>
-                <Button type="submit" variant="default" className="h-11 shrink-0 px-3 font-body text-xs font-bold sm:h-12 sm:px-5 sm:text-sm">
+                <Button
+                  type="submit"
+                  variant="default"
+                  className={cn(
+                    "h-11 shrink-0 px-3 sm:h-12 sm:px-5",
+                    isFa ? "font-body text-xs font-bold normal-case tracking-normal sm:text-sm" : "font-mono text-xs font-bold uppercase tracking-wider",
+                  )}
+                >
                   {t(ui, "hero_search_btn")}
                 </Button>
               </form>
@@ -418,34 +443,49 @@ export function HomeScreen({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {quickChips.map((chip) => (
-                    <Link
+                    <Button
                       key={chip}
-                      href={`/search?q=${encodeURIComponent(chip)}`}
-                      className="rounded-base border-2 border-border bg-cream px-2.5 py-1 font-body text-xs font-bold text-ink shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                      asChild
+                      variant="secondary"
+                      size="xs"
+                      className="font-body text-xs font-bold normal-case tracking-normal text-ink hover:bg-mustard hover:text-ink-on-accent"
                     >
-                      {chip}
-                    </Link>
+                      <Link href={`/search?q=${encodeURIComponent(chip)}`}>
+                        {chip}
+                      </Link>
+                    </Button>
                   ))}
                 </div>
 
                 <div data-hero="ctas" className="flex flex-wrap items-center gap-2">
-                  <Button asChild size="sm">
-                    <Link href="/recipes" className="group/hero-cta font-body text-xs font-bold">
+                  <Button
+                    asChild
+                    variant="default"
+                    size="sm"
+                    className={cn(
+                      "group/hero-cta",
+                      isFa ? "font-body text-xs font-bold normal-case tracking-normal" : "font-mono text-[11px] font-bold uppercase tracking-wider",
+                    )}
+                  >
+                    <Link href="/recipes">
                       {t(ui, "cta_recipes")}
-                      <Arrow className="h-3.5 w-3.5 transition-transform duration-200 ease-out group-hover/hero-cta:translate-x-1 rtl:group-hover/hero-cta:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
+                      <Arrow className="h-3.5 w-3.5 transition-transform duration-100 group-hover/hero-cta:translate-x-0.5 rtl:group-hover/hero-cta:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none" aria-hidden />
                     </Link>
                   </Button>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="neutral"
                     size="sm"
                     onClick={onRandom}
                     aria-label={t(ui, "random_aria")}
                     title={t(ui, "random_aria")}
-                    className="group font-body text-xs font-medium text-ink-soft hover:text-ink"
+                    className={cn(
+                      "group text-ink",
+                      isFa ? "font-body text-xs font-bold normal-case tracking-normal" : "font-mono text-[11px] font-bold uppercase tracking-wider",
+                    )}
                   >
                     <Dices
-                      className="h-4 w-4 transition-transform duration-300 group-hover:rotate-180"
+                      className="h-4 w-4 transition-transform duration-150 group-hover:rotate-180 motion-reduce:transform-none"
                       aria-hidden
                     />
                     <span>{t(ui, "random")}</span>
@@ -459,7 +499,7 @@ export function HomeScreen({
 
       {/* ---------------- 2. Featured recipe spotlight mosaic ---------------- */}
       <section className="overflow-x-clip bg-cream">
-        <div className="mx-auto w-full max-w-6xl space-y-3.5 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+        <div className="mx-auto w-full max-w-6xl space-y-3.5 px-3 pt-1 pb-5 sm:space-y-5 sm:px-6 sm:pt-2 sm:pb-6">
           <div className="grid min-w-0 max-w-full grid-cols-1 gap-3.5 sm:gap-4 lg:grid-cols-12">
             {primaryHeroSlide ? (
               safeHeroIdx === 0 || !mobileActiveSlide ? (
@@ -506,10 +546,10 @@ export function HomeScreen({
                       onClick={() => setActiveHeroIdx(idx)}
                       {...sc.data}
                       className={cn(
-                        "flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-base border-2 p-1.5 text-start transition-colors",
+                        "flex min-h-12 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-base border-2 border-s-4 border-s-[var(--vertical-primary)] p-1.5 text-start transition-colors",
                         selected
-                          ? "border-brand bg-surface text-ink shadow-hard-sm"
-                          : "border-border/70 bg-surface-dim text-ink-soft hover:border-border hover:bg-surface hover:text-ink",
+                          ? "border-border bg-surface text-ink shadow-hard-sm ring-2 ring-[var(--vertical-primary)]/35"
+                          : "border-border/60 bg-surface-dim text-ink-soft hover:border-border hover:bg-surface hover:text-ink",
                       )}
                     >
                       <img
@@ -550,17 +590,21 @@ export function HomeScreen({
                     slug: item.slug,
                   });
                   return (
-                    <Link
+                    <div
                       key={item.key}
-                      href={item.href}
-                      {...vc.data}
                       className={cn(
-                        "group/tile relative flex flex-col justify-end overflow-hidden surface-raised bg-panel-dark text-panel-text hover-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                        "byte-lift-shell min-w-0",
                         isWide
                           ? "col-span-2 min-h-[12.5rem] lg:min-h-[14.5rem]"
                           : "min-h-[11rem] lg:min-h-[14.5rem]",
                       )}
                     >
+                      <span aria-hidden className="byte-lift-shadow" />
+                      <Link
+                        href={item.href}
+                        {...vc.data}
+                        className="byte-lift-face group/tile relative flex h-full w-full flex-col justify-end overflow-hidden surface-flat bg-panel-dark text-panel-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      >
                       {isLocalRaster(resolvedSideImage) ? (
                         <Image
                           src={resolvedSideImage}
@@ -568,7 +612,7 @@ export function HomeScreen({
                           width={720}
                           height={460}
                           sizes={isWide ? "(max-width: 1024px) 100vw, 520px" : "(max-width: 1024px) 50vw, 260px"}
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/tile:scale-105 motion-reduce:transform-none"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/tile:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                         />
                       ) : (
                         <img
@@ -578,7 +622,7 @@ export function HomeScreen({
                           height={460}
                           loading="lazy"
                           decoding="async"
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/tile:scale-105 motion-reduce:transform-none"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover/tile:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                         />
                       )}
                       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/95 via-panel-dark/50 to-panel-dark/10" />
@@ -591,12 +635,13 @@ export function HomeScreen({
                         </span>
                       </div>
                       <div className="relative z-10 mt-auto p-3 sm:p-4">
-                        <h3 dir="auto" className={cn("line-clamp-2 font-display font-bold leading-snug text-panel-text group-hover/tile:text-mustard", isWide ? "text-base sm:text-xl" : "text-sm sm:text-base")}>
+                        <h3 dir="auto" className={cn("line-clamp-2 font-display font-bold leading-snug text-panel-text transition-colors group-hover/tile:text-mustard", isWide ? "text-base sm:text-xl" : "text-sm sm:text-base")}>
                           {item.title}
                         </h3>
                         <p className="mt-1 font-body text-[11px] font-medium text-panel-text/80">{item.meta}</p>
                       </div>
-                    </Link>
+                      </Link>
+                    </div>
                   );
                 })}
               </div>
@@ -610,53 +655,73 @@ export function HomeScreen({
       {/* ---------------- BYTE vertical portals ---------------- */}
       <section data-reveal aria-label={t(ui, "worlds_title")} className="bg-cream cv-auto">
         <div className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3 sm:mb-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-5">
             <h2 className="flex items-center gap-2.5 font-display text-xl font-bold sm:text-3xl">
               <span aria-hidden className="inline-block h-6 w-1.5 shrink-0 rounded-full bg-brand" />
               {t(ui, "worlds_title")}
             </h2>
             <p
               aria-label={t(about, "stats_title")}
-              className="font-body text-xs font-medium text-ink-soft"
+              className="rounded-base border border-line bg-surface px-3 py-1 font-body text-xs font-semibold text-ink-soft"
             >
               {formatCount(stats.families, isFa)} {t(about, "stat_families")} ·{" "}
               {formatCount(stats.variations, isFa)} {t(about, "stat_variations")} ·{" "}
               {formatCount(stats.articles, isFa)} {t(about, "stat_articles")}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
             {verticals.map((v) => {
               const c = getVerticalColor(v.color);
+              const VerticalIcon = VERTICAL_ICONS[v.id as keyof typeof VERTICAL_ICONS] ?? CookingPot;
               const recipeCount = getRecipes(v.id).length;
               const articleCount = getArticles(v.id).length;
               const toolCount = liveTools.filter((tool) => tool.vertical === v.id).length;
-              const portalMetric =
-                recipeCount > 0
-                  ? `${formatCount(recipeCount, isFa)} ${t(ui, "recipes_count")}`
-                  : articleCount > 0 && toolCount > 0
-                    ? `${formatCount(articleCount, isFa)} ${isFa ? "مقاله" : "articles"}`
-                    : toolCount > 0
-                      ? `${formatCount(toolCount, isFa)} ${isFa ? "ابزار" : "tools"}`
-                      : articleCount > 0
-                        ? `${formatCount(articleCount, isFa)} ${isFa ? "مقاله" : "articles"}`
-                        : isFa ? "به زودی" : "Soon";
+              const metricsList: string[] = [];
+              if (recipeCount > 0) metricsList.push(`${formatCount(recipeCount, isFa)} ${t(ui, "recipes_count")}`);
+              if (toolCount > 0) metricsList.push(`${formatCount(toolCount, isFa)} ${isFa ? "ابزار" : "tools"}`);
+              if (articleCount > 0) metricsList.push(`${formatCount(articleCount, isFa)} ${isFa ? "مقاله" : "articles"}`);
+              const portalMetrics = metricsList.length > 0 ? metricsList.slice(0, 2) : [isFa ? "به زودی" : "Soon"];
+              const tagline = (isFa ? v.tagline_fa : v.tagline_en)?.trim();
               return (
-                <Link
-                  key={v.id}
-                  href={verticalPageHref(v.id)}
-                  {...c.data}
-                  className="group relative flex min-h-[4.75rem] flex-col justify-between overflow-hidden rounded-base border-2 border-border bg-[var(--vertical-primary)] p-3.5 text-[var(--vertical-text)] shadow-hard hover-lift focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-24 sm:p-4"
-                >
-                  <div className="relative z-10 flex items-start justify-between gap-2">
-                    <span className="font-display text-base font-bold sm:text-lg">
-                      {isFa ? v.name_fa : v.name_en}
-                    </span>
-                    <Arrow className="mt-0.5 h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 motion-reduce:transform-none" aria-hidden />
-                  </div>
-                  <p className="relative z-10 mt-3 font-body text-xs font-semibold text-current/85">
-                    {portalMetric}
-                  </p>
-                </Link>
+                <div key={v.id} className="byte-lift-shell group min-w-0">
+                  <span aria-hidden className="byte-lift-shadow" />
+                  <Link
+                    href={verticalPageHref(v.id)}
+                    {...c.data}
+                    className="byte-lift-face relative flex h-full min-h-[10.5rem] flex-col overflow-hidden rounded-base border-2 border-border bg-surface text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-[11.5rem]"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b-2 border-border bg-[var(--vertical-primary)] px-3.5 py-3">
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-surface text-ink shadow-hard-xs transition-transform duration-100 group-hover:scale-105 motion-reduce:transform-none">
+                        <VerticalIcon className="size-5" aria-hidden />
+                      </span>
+                      <span className="flex size-7 shrink-0 items-center justify-center rounded-base border border-border bg-surface text-ink transition-transform duration-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transform-none">
+                        <Arrow className="size-3.5" aria-hidden />
+                      </span>
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4">
+                      <div>
+                        <h3 className="font-display text-base font-extrabold leading-snug text-ink transition-colors duration-100 group-hover:text-brand-deep sm:text-lg">
+                          {isFa ? v.name_fa : v.name_en}
+                        </h3>
+                        {tagline && (
+                          <p className="mt-1 line-clamp-2 font-body text-[11px] leading-5 text-ink-soft">
+                            {tagline}
+                          </p>
+                        )}
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line pt-2.5">
+                        {portalMetrics.map((metric) => (
+                          <span
+                            key={metric}
+                            className="inline-flex items-center rounded-base border border-line bg-surface-dim px-2 py-0.5 font-body text-[11px] font-bold text-ink"
+                          >
+                            {metric}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </Link>
+                </div>
               );
             })}
           </div>

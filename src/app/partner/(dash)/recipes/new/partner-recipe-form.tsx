@@ -120,7 +120,7 @@ export function PartnerRecipeForm({
     }
   }
 
-  const inputCls = "h-10 border-2 border-ink bg-cream text-sm";
+  const inputCls = "h-10 border-2 border-border bg-cream text-sm";
   const difficulties = ["easy", "medium", "advanced"] as const;
   const diffFa: Record<string, string> = { easy: "آسان", medium: "متوسط", advanced: "حرفه‌ای" };
 
@@ -157,8 +157,8 @@ export function PartnerRecipeForm({
                 className={cn(
                   "min-h-[32px] border-2 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors",
                   verticalId === v.id
-                    ? "border-ink bg-ink text-cream"
-                    : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
+                    ? "border-border bg-ink text-cream"
+                    : "border-line bg-cream text-ink-soft hover:border-border hover:text-ink",
                 )}
               >
                 {v.nameEn} · {v.nameFa}
@@ -170,11 +170,11 @@ export function PartnerRecipeForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="pr-desc-fa" className="font-mono text-xs uppercase tracking-wider">توضیح (FA)</Label>
-            <Textarea id="pr-desc-fa" dir="rtl" value={descriptionFa} onChange={(e) => setDescriptionFa(e.target.value)} maxLength={2000} className="min-h-[80px] border-2 border-ink bg-cream text-right text-sm" />
+            <Textarea id="pr-desc-fa" dir="rtl" value={descriptionFa} onChange={(e) => setDescriptionFa(e.target.value)} maxLength={2000} className="min-h-[80px] border-2 border-border bg-cream text-right text-sm" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pr-desc-en" className="font-mono text-xs uppercase tracking-wider">Description (EN)</Label>
-            <Textarea id="pr-desc-en" value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} maxLength={2000} className="min-h-[80px] border-2 border-ink bg-cream text-sm" />
+            <Textarea id="pr-desc-en" value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} maxLength={2000} className="min-h-[80px] border-2 border-border bg-cream text-sm" />
           </div>
         </div>
 
@@ -195,8 +195,8 @@ export function PartnerRecipeForm({
                   className={cn(
                     "min-h-[32px] border-2 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors",
                     difficulty === d
-                      ? "border-ink bg-ink text-cream"
-                      : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
+                      ? "border-border bg-ink text-cream"
+                      : "border-line bg-cream text-ink-soft hover:border-border hover:text-ink",
                   )}
                 >
                   {d} · {diffFa[d]}
@@ -222,7 +222,7 @@ export function PartnerRecipeForm({
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" variant="outline" disabled={uploading}
               onClick={() => document.getElementById("pr-img-file")?.click()}
-              className="min-h-[38px] border-2 border-ink bg-cream px-3 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+              className="min-h-[38px] border-2 border-border bg-cream px-3 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
               {uploading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-3.5 w-3.5" aria-hidden />}
               upload
             </Button>
@@ -239,7 +239,7 @@ export function PartnerRecipeForm({
         <Button
           type="submit"
           disabled={busy || titleFa.trim().length < 2 || titleEn.trim().length < 2 || !verticalId}
-          className="min-h-[42px] w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+          className="min-h-[42px] w-full border-2 border-border bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : recipe ? "ذخیره و ارسال برای بررسی · Save & resubmit" : "ثبت برای بررسی · Submit for review"}
         </Button>

@@ -19,9 +19,9 @@ function SonnerToaster({ ...props }: ToasterProps) {
           title: "font-heading text-sm",
           description: "text-xs font-base text-ink-soft",
           actionButton:
-            "rounded-base border-2 border-border bg-main px-2.5 py-1 font-mono text-xs font-heading text-main-foreground",
+            "cursor-pointer rounded-base border-2 border-border bg-main px-2.5 py-1 font-mono text-xs font-heading text-main-foreground transition-colors duration-100 hover:bg-amber",
           cancelButton:
-            "rounded-base border-2 border-border bg-secondary-background px-2.5 py-1 font-mono text-xs font-heading text-foreground",
+            "cursor-pointer rounded-base border-2 border-border bg-secondary-background px-2.5 py-1 font-mono text-xs font-heading text-foreground transition-colors duration-100 hover:bg-surface-dim",
           error: "border-brand-deep bg-brand/15 text-foreground",
           success: "border-leaf-deep bg-leaf/15 text-foreground",
         },

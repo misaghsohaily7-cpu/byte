@@ -13,7 +13,7 @@ function NativeSelect({
       <select
         data-slot="native-select"
         className={cn(
-          "byte-dropdown-trigger flex h-11 w-full appearance-none rounded-base border-2 border-border bg-secondary-background ps-3 pe-9 text-sm font-base text-foreground outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-brand-deep",
+          "peer byte-dropdown-trigger flex h-11 w-full appearance-none rounded-base border-2 border-border bg-secondary-background ps-3 pe-9 text-sm font-base text-foreground outline-none transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-brand-deep",
           className
         )}
         {...props}
@@ -21,7 +21,7 @@ function NativeSelect({
         {children}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft"
+        className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft transition-colors duration-100 peer-hover:text-ink-on-accent peer-disabled:text-ink-soft"
         aria-hidden
       />
     </div>

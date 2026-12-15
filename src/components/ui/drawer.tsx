@@ -39,7 +39,7 @@ function DrawerOverlay({
   return (
     <VaulDrawer.Overlay
       data-slot="drawer-overlay"
-      className={cn("fixed inset-0 z-50 bg-overlay", className)}
+      className={cn("fixed inset-0 z-50 bg-overlay duration-100", className)}
       {...props}
     />
   )

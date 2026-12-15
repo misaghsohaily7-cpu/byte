@@ -407,8 +407,8 @@ export function AdminToolsClient({
             className={cn(
               "min-h-8 rounded-base border-2 px-3 py-1 font-body text-xs font-bold",
               selectedCategory === "all"
-                ? "border-ink bg-mustard text-ink-on-accent"
-                : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                ? "border-border bg-mustard text-ink-on-accent"
+                : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
             )}
           >
             {text("همه دسته‌ها", "All categories")}
@@ -421,8 +421,8 @@ export function AdminToolsClient({
               className={cn(
                 "min-h-8 rounded-base border-2 px-3 py-1 font-body text-xs font-bold",
                 selectedCategory === category.key
-                  ? "border-ink bg-mustard text-ink-on-accent"
-                  : "border-line bg-surface text-ink-soft hover:border-ink hover:text-ink",
+                  ? "border-border bg-mustard text-ink-on-accent"
+                  : "border-line bg-surface text-ink-soft hover:border-border hover:text-ink",
               )}
             >
               {isFa ? category.labelFa : category.labelEn}
@@ -456,7 +456,7 @@ export function AdminToolsClient({
                   <Link
                     href={entry.href}
                     target="_blank"
-                    className="inline-flex items-center gap-1 rounded-base border-2 border-line bg-cream px-2 py-1 font-body text-[11px] font-bold text-ink hover:border-ink"
+                    className="inline-flex items-center gap-1 rounded-base border-2 border-line bg-cream px-2 py-1 font-body text-[11px] font-bold text-ink hover:border-border"
                   >
                     {text("باز کردن", "Open")}
                     <ExternalLink className="size-3" aria-hidden />

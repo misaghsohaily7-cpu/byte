@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, ListVideo } from "lucide-react";
+import { ListVideo } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { PlaylistCard } from "@/components/retro/byte-card";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 
@@ -19,7 +19,6 @@ export function PlaylistShelf({
   const { isFa } = useLanguage();
   if (playlists.length === 0) return null;
 
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   const kindLabel = isFa ? "مجموعه‌های موضوعی" : "Thematic collections";
 
   return (
@@ -38,13 +37,11 @@ export function PlaylistShelf({
               {kindLabel}
             </h2>
           </div>
-          <Link
+          <SectionActionLink
             href="/playlists"
-            className="inline-flex min-h-10 items-center gap-2 font-body text-xs font-bold text-brand-deep hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            {isFa ? "همهٔ مجموعه‌ها" : "All playlists"}
-            <Arrow className="size-4" aria-hidden />
-          </Link>
+            label={isFa ? "همهٔ مجموعه‌ها" : "All playlists"}
+            isFa={isFa}
+          />
         </div>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

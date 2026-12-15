@@ -2,12 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { CalculatorCollectionNav } from "@/components/retro/calculator-collection-nav";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { FieldSelect } from "@/components/ui/field-select";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
 import { SegmentedTabs } from "@/components/ui/tabs";
 import { ToolPrintStyle } from "@/components/retro/tool-print-style";
 import { useLanguage } from "@/context/language-context";
@@ -24,7 +30,6 @@ import { calculatePanComparison, type PanDimensions, type PanShape } from "@/lib
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { cn } from "@/lib/utils";
 
-const INPUT = "h-12 w-full min-w-0 rounded-base border-2 border-border bg-secondary-background px-3 font-mono text-sm font-bold text-foreground shadow-hard-sm focus:bg-cream";
 const AVAILABLE_UNITS: UnitKey[] = ["g", "kg", "oz", "lb", "ml", "l", "tsp", "tbsp", "cup", "cup_us", "cup_metric"];
 const MASS_UNITS: UnitKey[] = ["g", "kg", "oz", "lb"];
 const VOLUME_UNITS: UnitKey[] = ["ml", "l", "tsp", "tbsp", "cup", "cup_us", "cup_metric"];
@@ -39,7 +44,12 @@ function unitLabel(unit: UnitKey, isFa: boolean) {
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block min-w-0"><span className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</span>{children}</label>;
+  return (
+    <Label className="block min-w-0 space-y-1.5">
+      <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-ink-soft">{label}</span>
+      {children}
+    </Label>
+  );
 }
 
 function UnitSelect({ value, onChange, isFa, units = AVAILABLE_UNITS }: { value: UnitKey; onChange: (unit: UnitKey) => void; isFa: boolean; units?: UnitKey[] }) {
@@ -54,7 +64,11 @@ function UnitSelect({ value, onChange, isFa, units = AVAILABLE_UNITS }: { value:
 }
 
 function Disclaimer({ children }: { children: ReactNode }) {
-  return <p className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft">{children}</p>;
+  return (
+    <Alert variant="neutral" className="border-s-4 border-s-[var(--vertical-primary)] bg-surface p-3 text-xs leading-6 text-ink-soft shadow-hard-xs">
+      <AlertDescription className="w-full">{children}</AlertDescription>
+    </Alert>
+  );
 }
 
 function NutritionResult({
@@ -81,21 +95,21 @@ function NutritionResult({
   const nutrientGrid = (values: NonNullable<typeof result.perServing>) => <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
     {metrics.map(([label, key, unit]) => {
       const value = key === "kcal" && !complete ? null : values[key];
-      return <div key={label} className="min-w-0 rounded-base border-2 border-border bg-surface p-3">
+      return <Surface variant="flat" key={label} className="min-w-0 border-2 border-border bg-surface p-3">
         <p className="text-xs text-ink-soft">{label}</p>
         <p className="mt-1 break-words font-mono text-lg font-bold" dir="ltr">{value === null ? "—" : `${format(value, isFa)} ${unit}`}</p>
-      </div>;
+      </Surface>;
     })}
   </div>;
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-line pb-3">
       <h2 className="font-display text-xl font-bold">{isFa ? "ارزش غذایی محاسبه‌شده" : "CALCULATED NUTRITION"}</h2>
-      <span className={cn("rounded-base border-2 border-border px-2 py-1 font-mono text-xs font-bold", complete ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : "bg-cream")}>
+      <Badge variant={complete ? "vertical" : "neutral"} size="sm" className="font-mono text-xs font-bold">
         {format(result.coverage.covered, isFa, 0)} / {format(result.coverage.total, isFa, 0)} {isFa ? "ماده با دادهٔ کالری" : "ingredients with calorie data"}
-      </span>
+      </Badge>
     </div>
     <div className="space-y-2"><h3 className="text-sm font-bold">{isFa ? "کل دستور" : "WHOLE RECIPE"}</h3>{nutrientGrid(result.total)}</div>
-    <div className="space-y-2"><h3 className="text-sm font-bold">{isFa ? "در هر پرس" : "PER SERVING"}</h3>{result.perServing ? nutrientGrid(result.perServing) : <p className="rounded-base border-2 border-border bg-surface p-3 text-sm text-ink-soft">{isFa ? "تعداد پرس معتبر ثبت نشده است." : "A valid serving count is not available."}</p>}</div>
+    <div className="space-y-2"><h3 className="text-sm font-bold">{isFa ? "در هر پرس" : "PER SERVING"}</h3>{result.perServing ? nutrientGrid(result.perServing) : <Alert variant="neutral" className="bg-surface shadow-hard-xs"><AlertDescription className="w-full text-sm text-ink-soft">{isFa ? "تعداد پرس معتبر ثبت نشده است." : "A valid serving count is not available."}</AlertDescription></Alert>}</div>
     {!complete && <p className="text-sm leading-6 text-ink-soft">{isFa ? "کالری کامل نمایش داده نشده چون بخشی از مواد دادهٔ معتبر ندارد. خانهٔ خط‌تیره یعنی داده کافی نیست، نه صفر." : "Complete calories are withheld because some ingredients lack valid data. A dash means unknown, not zero."}</p>}
     {result.missing.length > 0 && <p className="text-xs leading-6 text-ink-soft">{isFa ? "مواد با دادهٔ ناقص یا مقدار غیرقابل‌تبدیل: " : "Ingredients with incomplete data or unconvertible amounts: "}{result.missing.map((item) => typeof item === "string" ? item : isFa ? item.fa : item.en).join("، ")}</p>}
   </div>;
@@ -263,11 +277,11 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
     </section>
     <section className="bg-surface-dim">
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-8 sm:px-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)] md:py-12">
-        <div className="h-fit min-w-0 space-y-5 surface-raised p-4 sm:p-5 md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
+        <Surface variant="raised" className="h-fit min-w-0 space-y-5 border-2 border-border p-4 shadow-shadow sm:p-5 md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
           <p className="font-pixel text-[9px] leading-relaxed text-ink">{isFa ? "ورودی‌ها" : "INPUTS"}</p>
 
           {isUnitConverter && <div className="space-y-4">
-            <Field label={isFa ? "مقدار" : "AMOUNT"}><Input className={INPUT} type="number" min="0" max="1000000" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" /></Field>
+            <Field label={isFa ? "مقدار" : "AMOUNT"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0" max="1000000" step="any" value={amount} onChange={(e) => setAmount(e.target.value)} dir="ltr" /></Field>
             <div className="grid grid-cols-2 gap-3"><Field label={isFa ? "از واحد" : "FROM"}><UnitSelect value={fromUnit} onChange={setFromUnit} isFa={isFa} units={unitOptionsFor(fromUnit)} /></Field><Field label={isFa ? "به واحد" : "TO"}><UnitSelect value={toUnit} onChange={setToUnit} isFa={isFa} units={unitOptionsFor(toUnit)} /></Field></div>
             <Field label={isFa ? "مادهٔ اولیه (برای تبدیل وزن و حجم)" : "INGREDIENT (FOR MASS ↔ VOLUME)"}>
               <FieldSelect
@@ -295,8 +309,8 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
                 { value: "target", label: isFa ? "وزن نهایی" : "FINAL MASS" },
               ]}
             />
-            <Field label={isFa ? "وزن اولیه (گرم)" : "STARTING MASS (G)"}><Input className={INPUT} type="number" min="0.1" max="1000000" step="any" value={startG} onChange={(e) => setStartG(e.target.value)} dir="ltr" /></Field>
-            {yieldMode === "loss" ? <Field label={isFa ? "افت تخمینی شما (٪)" : "YOUR ESTIMATED LOSS (%)"}><Input className={INPUT} type="number" min="0" max="99.9" step="any" value={lossPct} onChange={(e) => setLossPct(e.target.value)} dir="ltr" /></Field> : <Field label={isFa ? "وزن قابل‌استفادهٔ نهایی (گرم)" : "FINAL USABLE MASS (G)"}><Input className={INPUT} type="number" min="0.1" max={startG} step="any" value={usableG} onChange={(e) => setUsableG(e.target.value)} dir="ltr" /></Field>}
+            <Field label={isFa ? "وزن اولیه (گرم)" : "STARTING MASS (G)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0.1" max="1000000" step="any" value={startG} onChange={(e) => setStartG(e.target.value)} dir="ltr" /></Field>
+            {yieldMode === "loss" ? <Field label={isFa ? "افت تخمینی شما (٪)" : "YOUR ESTIMATED LOSS (%)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0" max="99.9" step="any" value={lossPct} onChange={(e) => setLossPct(e.target.value)} dir="ltr" /></Field> : <Field label={isFa ? "وزن قابل‌استفادهٔ نهایی (گرم)" : "FINAL USABLE MASS (G)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0.1" max={startG} step="any" value={usableG} onChange={(e) => setUsableG(e.target.value)} dir="ltr" /></Field>}
             <Disclaimer>{isFa ? "افت مواد با نوع ماده، پاک‌کردن و روش کار فرق می‌کند. درصد عمومی فرض نشده؛ مقدار مناسبِ کار خودتان را وارد کنید." : "Yield depends on ingredient, trimming, and technique. No universal loss is assumed; enter your own estimate."}</Disclaimer>
           </div>}
 
@@ -312,30 +326,30 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
                 { value: "volume", label: isFa ? "بر اساس حجم" : "By volume" },
               ]}
             />
-            {batchScaleMode === "servings" ? <div className="grid grid-cols-2 gap-3"><Field label={isFa ? "تعداد پرس مبنا" : "BASE SERVINGS"}><Input className={INPUT} type="number" min="1" max="10000" step="1" value={baseServings} onChange={(e) => setBaseServings(e.target.value)} dir="ltr" /></Field><Field label={isFa ? "تعداد پرس هدف" : "TARGET SERVINGS"}><Input className={INPUT} type="number" min="1" max="10000" step="1" value={targetServings} onChange={(e) => setTargetServings(e.target.value)} dir="ltr" /></Field></div> : <div className="grid grid-cols-2 gap-3"><Field label={isFa ? "حجم فعلی (میلی‌لیتر)" : "BASE VOLUME (ML)"}><Input className={INPUT} type="number" min="0.1" max="1000000" step="any" value={baseVolumeMl} onChange={(e) => setBaseVolumeMl(e.target.value)} dir="ltr" /></Field><Field label={isFa ? "حجم هدف (میلی‌لیتر)" : "TARGET VOLUME (ML)"}><Input className={INPUT} type="number" min="0.1" max="1000000" step="any" value={targetVolumeMl} onChange={(e) => setTargetVolumeMl(e.target.value)} dir="ltr" /></Field></div>}
+            {batchScaleMode === "servings" ? <div className="grid grid-cols-2 gap-3"><Field label={isFa ? "تعداد پرس مبنا" : "BASE SERVINGS"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="1" max="10000" step="1" value={baseServings} onChange={(e) => setBaseServings(e.target.value)} dir="ltr" /></Field><Field label={isFa ? "تعداد پرس هدف" : "TARGET SERVINGS"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="1" max="10000" step="1" value={targetServings} onChange={(e) => setTargetServings(e.target.value)} dir="ltr" /></Field></div> : <div className="grid grid-cols-2 gap-3"><Field label={isFa ? "حجم فعلی (میلی‌لیتر)" : "BASE VOLUME (ML)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0.1" max="1000000" step="any" value={baseVolumeMl} onChange={(e) => setBaseVolumeMl(e.target.value)} dir="ltr" /></Field><Field label={isFa ? "حجم هدف (میلی‌لیتر)" : "TARGET VOLUME (ML)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0.1" max="1000000" step="any" value={targetVolumeMl} onChange={(e) => setTargetVolumeMl(e.target.value)} dir="ltr" /></Field></div>}
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">{isFa ? "مواد دستور" : "INGREDIENTS"}</h2><Button type="button" variant="outline" size="sm" onClick={() => setBatchRows((rows) => [...rows, { id: `batch-${Date.now()}`, name: "", amount: "", unit: "ml" }])}><Plus size={15} aria-hidden />{isFa ? "افزودن" : "Add"}</Button></div>
-              {batchRows.map((row) => <div key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_72px_72px_40px] gap-1.5 rounded-base border-2 border-border bg-secondary-background p-1.5 sm:grid-cols-[minmax(0,1fr)_86px_80px_40px]">
-                <Input className={cn(INPUT, "px-2 text-xs")} aria-label={isFa ? "نام ماده" : "Ingredient name"} placeholder={isFa ? "نام ماده" : "Ingredient"} value={row.name} onChange={(e) => setBatchRows((rows) => rows.map((item) => item.id === row.id ? { ...item, name: e.target.value } : item))} />
-                <Input className={cn(INPUT, "px-2 text-xs")} aria-label={isFa ? "مقدار" : "Amount"} type="number" min="0" step="any" value={row.amount} onChange={(e) => setBatchRows((rows) => rows.map((item) => item.id === row.id ? { ...item, amount: e.target.value } : item))} dir="ltr" />
+              <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">{isFa ? "مواد دستور" : "INGREDIENTS"}</h2><Button type="button" variant="neutral" size="sm" className="duration-100" onClick={() => setBatchRows((rows) => [...rows, { id: `batch-${Date.now()}`, name: "", amount: "", unit: "ml" }])}><Plus size={15} aria-hidden />{isFa ? "افزودن" : "Add"}</Button></div>
+              {batchRows.map((row) => <div key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_72px_72px_40px] items-center gap-1.5 rounded-base border-2 border-border bg-secondary-background p-1.5 sm:grid-cols-[minmax(0,1fr)_86px_80px_40px]">
+                <Input className="h-11 px-2 font-mono text-xs font-bold focus:bg-cream" aria-label={isFa ? "نام ماده" : "Ingredient name"} placeholder={isFa ? "نام ماده" : "Ingredient"} value={row.name} onChange={(e) => setBatchRows((rows) => rows.map((item) => item.id === row.id ? { ...item, name: e.target.value } : item))} />
+                <Input className="h-11 px-2 font-mono text-xs font-bold focus:bg-cream" aria-label={isFa ? "مقدار" : "Amount"} type="number" min="0" step="any" value={row.amount} onChange={(e) => setBatchRows((rows) => rows.map((item) => item.id === row.id ? { ...item, amount: e.target.value } : item))} dir="ltr" />
                 <FieldSelect
                   ariaLabel={isFa ? "واحد" : "Unit"}
                   dir="ltr"
-                  className="h-12 px-1.5 font-mono text-xs font-bold"
+                  className="h-11 px-1.5 font-mono text-xs font-bold"
                   value={row.unit}
                   onValueChange={(next) => setBatchRows((rows) => rows.map((item) => item.id === row.id ? { ...item, unit: next } : item))}
                   options={["ml", "l", "g", "kg", "cup", "tsp", "tbsp", "piece"].map((unit) => ({ value: unit, label: unit }))}
                 />
-                <Button type="button" size="icon" variant="outline" aria-label={isFa ? "حذف ماده" : "Remove ingredient"} disabled={batchRows.length === 1} className="size-11 min-h-11 bg-cream sm:size-10 sm:min-h-10" onClick={() => setBatchRows((rows) => rows.filter((item) => item.id !== row.id))}><Trash2 size={15} aria-hidden /></Button>
+                <Button type="button" size="icon" variant="neutral" aria-label={isFa ? "حذف ماده" : "Remove ingredient"} disabled={batchRows.length === 1} className="size-11 min-h-11 bg-cream duration-100 sm:size-10 sm:min-h-10" onClick={() => setBatchRows((rows) => rows.filter((item) => item.id !== row.id))}><Trash2 size={15} aria-hidden /></Button>
               </div>)}
             </div>
             <Disclaimer>{isFa ? "مقیاس بر اساس تعداد پرس یا حجم خروجی، خطی است؛ حجم واقعی ممکن است با جمع حجم مواد یکی نباشد. برای حجم‌های بالا، غلظت نهایی و حل‌شدن مواد را جداگانه بررسی کنید." : "Scaling by servings or target output volume is linear; actual yield may differ from the sum of ingredient volumes. For large batches, verify final concentration and dissolution separately."}</Disclaimer>
           </div>}
 
           {isExtraction && <div className="space-y-4">
-            <Field label={isFa ? "قهوهٔ خشک (گرم)" : "DRY COFFEE DOSE (G)"}><Input className={INPUT} type="number" min="0" max="500" step="any" value={dose} onChange={(e) => setDose(e.target.value)} dir="ltr" /></Field>
-            <Field label={isFa ? "وزن نوشیدنی دم‌شده (گرم)" : "BREWED BEVERAGE MASS (G)"}><Input className={INPUT} type="number" min="0" max="5000" step="any" value={beverage} onChange={(e) => setBeverage(e.target.value)} dir="ltr" /></Field>
-            <Field label="TDS (%)"><Input className={INPUT} type="number" min="0" max="10" step="0.01" value={tds} onChange={(e) => setTds(e.target.value)} dir="ltr" /></Field>
+            <Field label={isFa ? "قهوهٔ خشک (گرم)" : "DRY COFFEE DOSE (G)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0" max="500" step="any" value={dose} onChange={(e) => setDose(e.target.value)} dir="ltr" /></Field>
+            <Field label={isFa ? "وزن نوشیدنی دم‌شده (گرم)" : "BREWED BEVERAGE MASS (G)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0" max="5000" step="any" value={beverage} onChange={(e) => setBeverage(e.target.value)} dir="ltr" /></Field>
+            <Field label="TDS (%)"><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0" max="10" step="0.01" value={tds} onChange={(e) => setTds(e.target.value)} dir="ltr" /></Field>
             <Disclaimer>{isFa ? "TDS باید با رفراکتومتر اندازه‌گیری شده باشد. نتیجه تخمینی است و برای محاسبه از وزن نوشیدنی خروجی استفاده می‌کند، نه آب ورودی." : "TDS must be measured with a refractometer. This is an estimate based on brewed beverage mass, not brew-water input."}</Disclaimer>
           </div>}
 
@@ -358,7 +372,7 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
               ]}
             />
             {nutritionMode === "recipe" ? <>
-              <Field label={isFa ? "جست‌وجوی دستور یا غذا" : "SEARCH RECIPES"}><Input className={INPUT} type="search" value={recipeQuery} onChange={(e) => setRecipeQuery(e.target.value)} placeholder={isFa ? "نام دستور را بنویسید…" : "Type a recipe name…"} dir={isFa ? "rtl" : "ltr"} /></Field>
+              <Field label={isFa ? "جست‌وجوی دستور یا غذا" : "SEARCH RECIPES"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="search" value={recipeQuery} onChange={(e) => setRecipeQuery(e.target.value)} placeholder={isFa ? "نام دستور را بنویسید…" : "Type a recipe name…"} dir={isFa ? "rtl" : "ltr"} /></Field>
               <Field label={isFa ? "دستور" : "RECIPE"}>
                 <FieldSelect
                   dir={isFa ? "rtl" : "ltr"}
@@ -380,42 +394,49 @@ export function AdvancedToolCalculator({ def, payload }: { def: CalculatorDefini
               </Field>}
               <p className="text-xs text-ink-soft">{isFa ? `تعداد پرس دستور: ${currentVariation?.servings ? format(currentVariation.servings, isFa, 0) : "نامشخص"}` : `Recipe servings: ${currentVariation?.servings ?? "unknown"}`}</p>
             </> : <>
-              <Field label={isFa ? "تعداد پرس" : "SERVINGS"}><Input className={INPUT} type="number" min="1" max="10000" step="1" value={manualServings} onChange={(e) => setManualServings(e.target.value)} dir="ltr" /></Field>
+              <Field label={isFa ? "تعداد پرس" : "SERVINGS"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="1" max="10000" step="1" value={manualServings} onChange={(e) => setManualServings(e.target.value)} dir="ltr" /></Field>
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">{isFa ? "مواد" : "INGREDIENTS"}</h2><Button type="button" variant="outline" size="sm" onClick={() => setNutritionRows((rows) => [...rows, { id: `nutrition-${Date.now()}`, ingredientId: "", amount: "", unit: "g" }])}><Plus size={15} aria-hidden />{isFa ? "افزودن" : "Add"}</Button></div>
-                {nutritionRows.map((row) => <div key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_70px_68px_40px] gap-1.5 rounded-base border-2 border-border bg-secondary-background p-1.5 sm:grid-cols-[minmax(0,1fr)_82px_78px_40px]">
+                <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-bold">{isFa ? "مواد" : "INGREDIENTS"}</h2><Button type="button" variant="neutral" size="sm" className="duration-100" onClick={() => setNutritionRows((rows) => [...rows, { id: `nutrition-${Date.now()}`, ingredientId: "", amount: "", unit: "g" }])}><Plus size={15} aria-hidden />{isFa ? "افزودن" : "Add"}</Button></div>
+                {nutritionRows.map((row) => <div key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_70px_68px_40px] items-center gap-1.5 rounded-base border-2 border-border bg-secondary-background p-1.5 sm:grid-cols-[minmax(0,1fr)_82px_78px_40px]">
                   <FieldSelect
                     ariaLabel={isFa ? "ماده" : "Ingredient"}
                     dir={isFa ? "rtl" : "ltr"}
-                    className="h-12 px-1.5 font-mono text-xs font-bold"
+                    className="h-11 px-1.5 font-mono text-xs font-bold"
                     value={row.ingredientId}
                     onValueChange={(next) => setNutritionRows((rows) => rows.map((item) => item.id === row.id ? { ...item, ingredientId: next } : item))}
                     options={[{ value: "", label: isFa ? "انتخاب ماده" : "Choose" }, ...nutritionPayload.ingredients.map((ingredient) => ({ value: ingredient.id, label: isFa ? ingredient.nameFa : ingredient.nameEn }))]}
                   />
-                  <Input aria-label={isFa ? "مقدار" : "Amount"} className={cn(INPUT, "px-1 text-xs")} type="number" min="0" step="any" value={row.amount} onChange={(e) => setNutritionRows((rows) => rows.map((item) => item.id === row.id ? { ...item, amount: e.target.value } : item))} dir="ltr" />
+                  <Input aria-label={isFa ? "مقدار" : "Amount"} className="h-11 px-1.5 font-mono text-xs font-bold focus:bg-cream" type="number" min="0" step="any" value={row.amount} onChange={(e) => setNutritionRows((rows) => rows.map((item) => item.id === row.id ? { ...item, amount: e.target.value } : item))} dir="ltr" />
                   <FieldSelect
                     ariaLabel={isFa ? "واحد" : "Unit"}
                     dir="ltr"
-                    className="h-12 px-1.5 font-mono text-xs font-bold"
+                    className="h-11 px-1.5 font-mono text-xs font-bold"
                     value={row.unit}
                     onValueChange={(next) => setNutritionRows((rows) => rows.map((item) => item.id === row.id ? { ...item, unit: next as UnitKey } : item))}
                     options={[...MASS_UNITS, ...VOLUME_UNITS, "piece" as UnitKey].map((unit) => ({ value: unit, label: unit }))}
                   />
-                  <Button type="button" size="icon" variant="outline" aria-label={isFa ? "حذف ماده" : "Remove ingredient"} disabled={nutritionRows.length === 1} className="size-11 min-h-11 bg-cream sm:size-10 sm:min-h-10" onClick={() => setNutritionRows((rows) => rows.filter((item) => item.id !== row.id))}><Trash2 size={15} aria-hidden /></Button>
+                  <Button type="button" size="icon" variant="neutral" aria-label={isFa ? "حذف ماده" : "Remove ingredient"} disabled={nutritionRows.length === 1} className="size-11 min-h-11 bg-cream duration-100 sm:size-10 sm:min-h-10" onClick={() => setNutritionRows((rows) => rows.filter((item) => item.id !== row.id))}><Trash2 size={15} aria-hidden /></Button>
                 </div>)}
               </div>
               <p className="text-xs leading-6 text-ink-soft">{isFa ? "برای تبدیل پیمانه یا عدد به گرم، دادهٔ وزن/چگالی همان ماده لازم است؛ اگر موجود نباشد آن ماده در جمع تغذیه‌ای محاسبه نمی‌شود." : "Cup or piece amounts need that ingredient’s curated weight/density. If it is missing, the ingredient is excluded and disclosed."}</p>
             </>}
           </div>}
 
-          <a href="/tools" className="no-print inline-flex min-h-11 items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep hover:underline">{isFa ? <><ArrowRight size={15} /> همهٔ ابزارها</> : <>ALL TOOLS <ArrowLeft size={15} /></>}</a>
-        </div>
+          <SectionActionLink
+            href="/tools"
+            label={isFa ? "همهٔ ابزارها" : "All tools"}
+            isFa={isFa}
+            intent="back-hub"
+            size="sm"
+            className="no-print"
+          />
+        </Surface>
 
         <div className="min-w-0 space-y-5">
-          {isUnitConverter && <div className="tool-card space-y-4 rounded-base border-2 border-border bg-cream p-4 shadow-shadow sm:p-5">
+          {isUnitConverter && <Card className="tool-card gap-4 border-2 border-border bg-cream p-4 shadow-shadow sm:p-5">
             <h2 className="font-display text-xl font-bold">{isFa ? "نتیجهٔ تبدیل" : "CONVERSION RESULT"}</h2>
-            {conversion ? <div className="rounded-base border-2 border-border bg-surface p-5"><p className="break-words font-mono text-3xl font-bold sm:text-4xl" dir="ltr">{format(conversion.amount, isFa, 4)} <span className="text-xl">{unitLabel(conversion.unit, isFa)}</span></p>{conversion.approximate && <span className="mt-3 inline-block rounded-base border-2 border-border bg-mustard px-2 py-1 text-xs font-bold">{isFa ? "تقریبی · وابسته به ماده" : "Approximate · ingredient-dependent"}</span>}</div> : <p className="rounded-base border-2 border-border bg-surface p-4 text-sm leading-7 text-ink-soft">{isFa ? "این تبدیل با دادهٔ موجود ممکن نیست. برای وزن به حجم، ماده‌ای با چگالی یا وزن پیمانهٔ ثبت‌شده انتخاب کنید." : "This conversion is unavailable with current data. For mass-to-volume, choose an ingredient with curated density or cup weight."}</p>}
-          </div>}
+            {conversion ? <Surface variant="flat" className="border-2 border-border bg-surface p-5"><p className="break-words font-mono text-3xl font-bold sm:text-4xl" dir="ltr">{format(conversion.amount, isFa, 4)} <span className="text-xl">{unitLabel(conversion.unit, isFa)}</span></p>{conversion.approximate && <Badge variant="mustard" size="sm" className="mt-3 font-body text-xs font-bold normal-case tracking-normal">{isFa ? "تقریبی · وابسته به ماده" : "Approximate · ingredient-dependent"}</Badge>}</Surface> : <Alert variant="neutral" className="bg-surface shadow-hard-xs"><AlertDescription className="w-full text-sm leading-7 text-ink-soft">{isFa ? "این تبدیل با دادهٔ موجود ممکن نیست. برای وزن به حجم، ماده‌ای با چگالی یا وزن پیمانهٔ ثبت‌شده انتخاب کنید." : "This conversion is unavailable with current data. For mass-to-volume, choose an ingredient with curated density or cup weight."}</AlertDescription></Alert>}
+          </Card>}
 
           {isYield && <ResultCard title={isFa ? "بازده محاسبه‌شده" : "CALCULATED YIELD"}>{yieldResult ? <Metrics items={[[isFa ? "وزن اولیه" : "Starting mass", yieldResult.startG, isFa ? "گرم" : "g"], [isFa ? "مقدار قابل‌استفاده" : "Usable mass", yieldResult.usableG, isFa ? "گرم" : "g"], [isFa ? "افت" : "Loss", yieldResult.lostG, isFa ? "گرم" : "g"], [isFa ? "درصد افت" : "Loss", yieldResult.lossPercent, "%"]]} isFa={isFa} /> : <Invalid isFa={isFa} />}</ResultCard>}
 
@@ -443,11 +464,21 @@ function unitOptionsFor(selected: UnitKey): UnitKey[] {
 }
 
 function ResultCard({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="tool-card space-y-4 rounded-base border-2 border-border bg-cream p-4 shadow-shadow sm:p-5"><h2 className="font-display text-xl font-bold">{title}</h2>{children}</section>;
+  return (
+    <Card className="tool-card gap-4 border-2 border-border bg-cream p-4 shadow-shadow sm:p-5">
+      <h2 className="font-display text-xl font-bold">{title}</h2>
+      {children}
+    </Card>
+  );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
-  return <div className="min-w-0 rounded-base border-2 border-border bg-secondary-background p-3"><p className="text-xs text-ink-soft">{label}</p><p className="mt-1 break-words font-mono text-lg font-bold" dir="ltr">{value}</p></div>;
+  return (
+    <Surface variant="flat" className="min-w-0 border-2 border-border bg-secondary-background p-3">
+      <p className="text-xs text-ink-soft">{label}</p>
+      <p className="mt-1 break-words font-mono text-lg font-bold" dir="ltr">{value}</p>
+    </Surface>
+  );
 }
 
 function Metrics({ items, isFa }: { items: Array<[string, number, string]>; isFa: boolean }) {
@@ -455,7 +486,13 @@ function Metrics({ items, isFa }: { items: Array<[string, number, string]>; isFa
 }
 
 function Invalid({ isFa }: { isFa: boolean }) {
-  return <p className="rounded-base border-2 border-border bg-secondary-background p-4 text-sm leading-7 text-ink-soft">{isFa ? "مقدارهای ورودی را بررسی کنید؛ عدد نامعتبر یا بازهٔ غیرممکن نتیجه‌ای نشان نمی‌دهد." : "Check the input values. Invalid or impossible ranges do not produce a result."}</p>;
+  return (
+    <Alert variant="neutral" className="bg-secondary-background shadow-hard-xs">
+      <AlertDescription className="w-full text-sm leading-7 text-ink-soft">
+        {isFa ? "مقدارهای ورودی را بررسی کنید؛ عدد نامعتبر یا بازهٔ غیرممکن نتیجه‌ای نشان نمی‌دهد." : "Check the input values. Invalid or impossible ranges do not produce a result."}
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 function PanFields({ title, value, onChange, isFa }: { title: string; value: PanDimensions; onChange: (value: PanDimensions) => void; isFa: boolean }) {
@@ -476,8 +513,8 @@ function PanFields({ title, value, onChange, isFa }: { title: string; value: Pan
       />
     </Field>
     <div className={cn("grid gap-3", isRect ? "grid-cols-2" : "grid-cols-1")}>
-      <Field label={isFa ? (value.shape === "round" ? "قطر (سانتی‌متر)" : "عرض / ضلع (سانتی‌متر)") : (value.shape === "round" ? "DIAMETER (CM)" : "WIDTH / SIDE (CM)")}><Input className={INPUT} type="number" min="0.1" max="200" step="any" value={value.widthCm} onChange={(e) => set({ widthCm: num(e.target.value) ?? 0 })} dir="ltr" /></Field>
-      {isRect && <Field label={isFa ? "طول (سانتی‌متر)" : "LENGTH (CM)"}><Input className={INPUT} type="number" min="0.1" max="300" step="any" value={value.lengthCm ?? ""} onChange={(e) => set({ lengthCm: num(e.target.value) ?? 0 })} dir="ltr" /></Field>}
+      <Field label={isFa ? (value.shape === "round" ? "قطر (سانتی‌متر)" : "عرض / ضلع (سانتی‌متر)") : (value.shape === "round" ? "DIAMETER (CM)" : "WIDTH / SIDE (CM)")}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0.1" max="200" step="any" value={value.widthCm} onChange={(e) => set({ widthCm: num(e.target.value) ?? 0 })} dir="ltr" /></Field>
+      {isRect && <Field label={isFa ? "طول (سانتی‌متر)" : "LENGTH (CM)"}><Input className="font-mono text-sm font-bold focus:bg-cream" type="number" min="0.1" max="300" step="any" value={value.lengthCm ?? ""} onChange={(e) => set({ lengthCm: num(e.target.value) ?? 0 })} dir="ltr" /></Field>}
     </div>
   </fieldset>;
 }

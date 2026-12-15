@@ -194,7 +194,7 @@ export function RecipeRichContent({
               const fix = (isFa ? row.fix_fa : row.fix_en) || row.fix_en || row.fix_fa;
               return (
                 <div key={i} className="surface-raised-sm break-inside-avoid">
-                  <p dir={isFa ? "rtl" : "ltr"} className="border-b-2 border-ink bg-cream px-4 py-2 font-display text-sm font-bold">
+                  <p dir={isFa ? "rtl" : "ltr"} className="border-b-2 border-border bg-cream px-4 py-2 font-display text-sm font-bold">
                     <span className="me-2 font-mono text-[10px] uppercase tracking-widest text-brand-deep">
                       {isFa ? "مشکل" : "PROBLEM"}
                     </span>

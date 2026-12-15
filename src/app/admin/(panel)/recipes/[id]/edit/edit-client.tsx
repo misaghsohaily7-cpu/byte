@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Surface } from "@/components/ui/surface";
 import { buildEditSnapshot } from "@/lib/editor/edit-snapshot";
+import { isHealthRecipe, type HealthCalorieSetting } from "@/lib/nutrition-policy-shared";
 import { UndoStack, UNDO_STACK_MAX, type UndoBridge } from "@/lib/editor/undo-stack";
 import { ImageUpload } from "@/components/admin/image-upload";
 import type { AuthorOption } from "@/lib/repositories/users";
@@ -125,6 +126,8 @@ export type RecipeEditData = {
   published: boolean;
   isPro: boolean;
   accessLevel: "public" | "club" | "pro";
+  calorieAccess?: HealthCalorieSetting;
+  defaultHealthCalorieAccess?: "pro" | "free";
   authorId: string | null;
   verticalId: string;
   category: string | null;
@@ -182,6 +185,7 @@ export function RecipeEditClient({
   // this island no longer reads or writes `published`.
   const [isPro, setIsPro] = useState(recipe.isPro);
   const [accessLevel, setAccessLevel] = useState<"public" | "club" | "pro">(recipe.accessLevel ?? (recipe.isPro ? "club" : "public"));
+  const [calorieAccess, setCalorieAccess] = useState<HealthCalorieSetting>(recipe.calorieAccess ?? "default");
   const [verticalId, setVerticalId] = useState(recipe.verticalId);
   const [secondaryVerticalIds, setSecondaryVerticalIds] = useState<string[]>(recipe.secondaryVerticalIds ?? []);
   const [category, setCategory] = useState(recipe.category ?? "");
@@ -299,6 +303,7 @@ export function RecipeEditClient({
         showFormulaCalculator,
         isPro,
         accessLevel,
+        calorieAccess,
         verticalId,
         secondaryVerticalIds,
         category,
@@ -343,6 +348,7 @@ export function RecipeEditClient({
       showFormulaCalculator,
       isPro,
       accessLevel,
+      calorieAccess,
       verticalId,
       secondaryVerticalIds,
       category,
@@ -405,6 +411,11 @@ export function RecipeEditClient({
     setShowFormulaCalculator(value.showFormulaCalculator !== false);
     setIsPro(Boolean(value.isPro));
     setAccessLevel(value.accessLevel === "club" || value.accessLevel === "pro" ? value.accessLevel : (value.isPro ? "club" : "public"));
+    setCalorieAccess(
+      value.calorieAccess === "free" || value.calorieAccess === "pro" || value.calorieAccess === "hidden"
+        ? value.calorieAccess
+        : "default",
+    );
     setVerticalId(String(value.verticalId ?? ""));
     setSecondaryVerticalIds(Array.isArray(value.secondaryVerticalIds) ? value.secondaryVerticalIds as string[] : []);
     setCategory(String(value.category ?? ""));
@@ -645,6 +656,7 @@ export function RecipeEditClient({
           featured,
           isPro,
           accessLevel,
+          ...(isHealthRecipe(verticalId, secondaryVerticalIds) ? { calorieAccess } : {}),
           authorId: authorId || null,
           verticalId,
           secondaryVerticalIds: secondaryVerticalIds.filter((id) => id !== verticalId),
@@ -1038,6 +1050,31 @@ export function RecipeEditClient({
               </span>
             </label>
           </div>
+          {isHealthRecipe(verticalId, secondaryVerticalIds) && (
+            <div className="mt-4 grid gap-3 border-t border-line pt-4 md:grid-cols-2">
+              <Field
+                label="کالری‌شماری بخش سلامتی / Health calorie access"
+                hint="سایر بخش‌ها کالری نمایش نمی‌دهند؛ برای دستورهای سلامتی می‌توانید پیش‌فرض پرو را رایگان یا مخفی کنید."
+              >
+                <Select
+                  value={calorieAccess}
+                  onValueChange={(value) => setCalorieAccess(value as HealthCalorieSetting)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">
+                      پیش‌فرض تنظیمات ({recipe.defaultHealthCalorieAccess === "free" ? "رایگان برای همه" : "فقط اعضای پرو"})
+                    </SelectItem>
+                    <SelectItem value="free">رایگان برای همه / Free for everyone</SelectItem>
+                    <SelectItem value="pro">فقط اعضای پرو / Pro members only</SelectItem>
+                    <SelectItem value="hidden">مخفی برای این دستور / Hidden</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </div>
+          )}
         </section>
       </Surface>
 

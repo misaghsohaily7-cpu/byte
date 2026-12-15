@@ -42,6 +42,7 @@ function ButtonGroupText({
 }: React.ComponentProps<"div">) {
   return (
     <div
+      data-slot="button-group-text"
       className={cn(
         "flex items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 font-mono text-xs font-heading shadow-hard-sm [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
         className

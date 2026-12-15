@@ -104,7 +104,7 @@ const numberText = (value: number | string, isFa: boolean) =>
   isFa ? toPersianDigits(String(value)) : String(value);
 const clockText = (seconds: number, isFa: boolean) => numberText(formatClock(seconds), isFa);
 const buttonBase =
-  "pressable inline-flex min-h-12 max-w-full items-center justify-center gap-2 whitespace-normal break-words text-center leading-snug rounded-base border-2 border-border px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-45";
+  "pressable inline-flex min-h-11 max-w-full cursor-pointer items-center justify-center gap-2 whitespace-normal break-words text-center leading-snug rounded-base border-2 border-border px-4 py-2 font-body text-xs font-bold outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50";
 
 export function effectiveStepTiming(step: Variation["steps"][number]): { seconds?: number; inferred: boolean } {
   const explicit = stepDurationSeconds(step);
@@ -431,7 +431,7 @@ export function GuidedModeScreen({
       className="flex h-[100dvh] min-h-[100svh] flex-col overflow-hidden bg-cream text-ink"
       style={{ paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
-      <header className="z-10 flex shrink-0 items-center justify-between gap-2 border-b-2 border-border bg-[color-mix(in_srgb,var(--vertical-primary)_6%,var(--color-surface))] px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 sm:gap-3 sm:px-6">
+      <header className="z-10 flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 shadow-hard-xs sm:gap-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-base border-2 border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)] shadow-hard-xs sm:size-10">
             <ModeIcon size={20} aria-hidden />
@@ -452,9 +452,9 @@ export function GuidedModeScreen({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           {wake && (
-            <span className="hidden items-center gap-1 rounded-base border border-line bg-surface/80 px-2 py-1 font-mono text-[10px] text-ink-soft sm:inline-flex">
+            <span className="hidden items-center gap-1 rounded-base border border-border bg-surface-dim px-2.5 py-1 font-body text-[11px] font-bold text-ink sm:inline-flex">
               <Sun size={13} aria-hidden />{isFa ? "صفحه روشن" : "Screen on"}
             </span>
           )}
@@ -463,17 +463,17 @@ export function GuidedModeScreen({
             onClick={toggleLanguage}
             aria-label={isFa ? "Switch language to English" : "تغییر زبان به فارسی"}
             title={isFa ? "English" : "فارسی"}
-            className={cn(buttonBase, "h-10 min-h-10 min-w-11 gap-1 bg-surface px-2 text-ink hover:bg-surface-dim sm:h-11 sm:min-h-11 sm:min-w-14 sm:gap-1.5")}
+            className={cn(buttonBase, "pressable-sm h-10 min-h-10 min-w-11 gap-1 bg-cream px-2 text-ink hover:bg-surface-dim sm:h-11 sm:min-h-11 sm:min-w-14 sm:gap-1.5")}
           >
             <Languages size={16} aria-hidden />
-            <span dir="ltr" className="text-[10px]">{isFa ? "EN" : "FA"}</span>
+            <span dir="ltr" className="font-mono text-[10px]">{isFa ? "EN" : "FA"}</span>
           </button>
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === "dark" ? (isFa ? "رفتن به حالت روشن" : "Switch to light mode") : (isFa ? "رفتن به حالت تاریک" : "Switch to dark mode")}
             title={theme === "dark" ? (isFa ? "حالت روشن" : "Light mode") : (isFa ? "حالت تاریک" : "Dark mode")}
-            className={cn(buttonBase, "size-10 min-h-10 bg-surface px-0 text-ink hover:bg-surface-dim sm:size-11 sm:min-h-11")}
+            className={cn(buttonBase, "pressable-sm size-10 min-h-10 bg-cream px-0 text-ink hover:bg-surface-dim sm:size-11 sm:min-h-11")}
           >
             {theme === "dark" ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
           </button>
@@ -481,7 +481,7 @@ export function GuidedModeScreen({
             type="button"
             onClick={() => setExitOpen(true)}
             aria-label={isFa ? `خروج از ${modeName}` : `Exit ${guidedModeLabel(guidedMode, false)}`}
-            className={cn(buttonBase, "size-10 min-h-10 bg-surface px-0 text-ink hover:bg-surface-dim sm:size-11 sm:min-h-11")}
+            className={cn(buttonBase, "pressable-sm size-10 min-h-10 bg-cream px-0 text-ink hover:bg-surface-dim sm:size-11 sm:min-h-11")}
           >
             <X size={19} aria-hidden />
           </button>
@@ -571,7 +571,7 @@ export function GuidedModeScreen({
           <p className="max-w-prose font-body text-sm text-ink-soft">
             {isFa ? `برای ${modeName} هنوز مرحله‌ای ثبت نشده است. می‌توانید به نسخهٔ دستور برگردید.` : `No steps are available for ${guidedModeLabel(guidedMode, false)} yet. Return to the variation for now.`}
           </p>
-          <Link className={cn(buttonBase, "bg-ink text-cream")} href={variationHref(recipe.slug, variation.slug)}>
+          <Link className={cn(buttonBase, "bg-mustard text-ink-on-accent hover:bg-amber")} href={variationHref(recipe.slug, variation.slug)}>
             {isFa ? "بازگشت به دستور" : "Back to variation"}
           </Link>
         </section>
@@ -643,7 +643,7 @@ export function GuidedModeScreen({
       )}
 
       <AlertDialog open={exitOpen} onOpenChange={setExitOpen}>
-        <AlertDialogContent className="surface-raised max-w-sm" dir={dir}>
+        <AlertDialogContent className="max-w-sm" dir={dir}>
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display text-lg font-bold">
               {isFa ? `از ${modeName} خارج می‌شوید؟` : `Leave ${guidedModeLabel(guidedMode, false)}?`}
@@ -653,7 +653,7 @@ export function GuidedModeScreen({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">
+            <AlertDialogCancel className="font-body text-xs font-bold">
               {isFa ? `ادامهٔ ${modeName}` : `Keep ${guidedModeLabel(guidedMode, false)}`}
             </AlertDialogCancel>
             <AlertDialogAction
@@ -661,7 +661,7 @@ export function GuidedModeScreen({
                 event.preventDefault();
                 exit();
               }}
-              className="border-2 border-border bg-brand-deep font-mono text-xs uppercase text-surface hover:bg-brand-deep/90"
+              className="font-body text-xs font-bold"
             >
               {isFa ? "خروج" : "Exit"}
             </AlertDialogAction>
@@ -692,7 +692,7 @@ function PhaseStrip({
   ];
   const currentIndex = phases.findIndex((item) => item.key === phase);
   return (
-    <nav aria-label={isFa ? `پیشرفت ${guidedModeLabel(guidedMode, true)}` : `${guidedModeLabel(guidedMode, false)} progress`} className="shrink-0 border-b border-line bg-surface px-4 py-2 sm:px-6">
+    <nav aria-label={isFa ? `پیشرفت ${guidedModeLabel(guidedMode, true)}` : `${guidedModeLabel(guidedMode, false)} progress`} className="shrink-0 border-b border-line bg-surface-dim px-4 py-2.5 sm:px-6">
       <ol className="mx-auto flex max-w-6xl items-center gap-2">
         {phases.map((item, index) => {
           const active = index === currentIndex;
@@ -701,13 +701,13 @@ function PhaseStrip({
           const inner = (
             <>
               <span className={cn(
-                "flex size-6 shrink-0 items-center justify-center rounded-base border font-mono text-[10px] font-bold transition-colors",
-                active ? "border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)]" :
-                  complete ? "border-border bg-ink text-cream" : "border-line bg-cream text-ink-soft",
+                "flex size-6 shrink-0 items-center justify-center rounded-base border-2 font-mono text-[10px] font-bold transition-colors duration-100",
+                active ? "border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)] shadow-hard-xs" :
+                  complete ? "border-border bg-leaf-deep text-surface" : "border-border/60 bg-cream text-ink-soft",
               )}>
                 {complete ? <Check size={13} aria-hidden /> : numberText(index + 1, isFa)}
               </span>
-              <span className={cn("truncate font-body text-xs sm:text-xs", active ? "font-bold text-ink" : "font-medium text-ink-soft")}>
+              <span className={cn("truncate font-body text-xs", active ? "font-bold text-ink" : "font-medium text-ink-soft")}>
                 {isFa ? item.fa : item.en}
               </span>
             </>
@@ -918,7 +918,7 @@ export function PrepPanel({
     <>
       <section className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto grid w-full max-w-6xl gap-5 p-4 sm:gap-6 sm:p-6 lg:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.2fr)] lg:gap-8 lg:p-8">
-          <section className="surface-raised h-fit space-y-5 bg-surface p-4 sm:p-5">
+          <section className="surface-raised border-s-4 border-s-[var(--vertical-primary)] h-fit space-y-5 bg-surface p-4 sm:p-5">
             <div>
               <p className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">
                 {isFa ? "۰۱ / آماده‌سازی" : "01 / PREP"}
@@ -967,10 +967,10 @@ export function PrepPanel({
                         href={guidedModeHref(recipe.slug, sibling.slug, guidedMode)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "inline-flex min-h-9 items-center rounded-base border px-2.5 py-1 font-body text-xs font-semibold transition-colors",
+                          "pressable-sm inline-flex min-h-9 items-center rounded-base border-2 border-border px-2.5 py-1 font-body text-xs font-bold transition-colors duration-100",
                           active
-                            ? "border-border bg-mustard text-ink-on-accent shadow-hard-xs"
-                            : "border-line bg-cream text-ink hover:border-border hover:bg-surface-dim",
+                            ? "bg-mustard text-ink-on-accent"
+                            : "bg-cream text-ink hover:bg-surface-dim",
                         )}
                       >
                         {isFa ? sibling.name_fa : sibling.name_en}
@@ -993,7 +993,7 @@ export function PrepPanel({
                       type="button"
                       aria-pressed={availableMode === guidedMode}
                       onClick={() => onModeChange?.(availableMode)}
-                      className={cn(buttonBase, "min-h-10 px-2 text-[10px]", availableMode === guidedMode ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : "bg-surface text-ink hover:bg-surface-dim")}
+                      className={cn(buttonBase, "pressable-sm min-h-10 px-2.5 text-xs", availableMode === guidedMode ? "bg-mustard text-ink-on-accent hover:bg-amber" : "bg-surface text-ink hover:bg-surface-dim")}
                     >
                       {guidedModeLabel(availableMode, isFa)}
                     </button>
@@ -1048,7 +1048,7 @@ export function PrepPanel({
                   onClick={onCheckAll}
                   disabled={scaled.length === 0 || checked.size >= scaled.length}
                   aria-pressed={scaled.length > 0 && checked.size >= scaled.length}
-                  className={cn(buttonBase, "min-h-10 px-2.5 text-[10px]", checked.size >= scaled.length && scaled.length > 0 ? "bg-[var(--vertical-primary)] text-[var(--vertical-text)]" : "bg-surface text-ink hover:bg-surface-dim")}
+                  className={cn(buttonBase, "pressable-sm min-h-10 px-3 text-xs", checked.size >= scaled.length && scaled.length > 0 ? "bg-leaf-deep text-surface hover:bg-leaf" : "bg-surface text-ink hover:bg-surface-dim")}
                 >
                   <CheckCheck size={16} aria-hidden />
                   {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
@@ -1085,7 +1085,7 @@ export function PrepPanel({
         </div>
       </section>
 
-      <footer className="shrink-0 border-t-2 border-border bg-surface px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:px-6">
+      <footer className="shrink-0 border-t border-line bg-surface px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           {!stepsAvailable ? (
             <p className="font-body text-xs text-ink-soft">
@@ -1102,7 +1102,7 @@ export function PrepPanel({
             type="button"
             onClick={onStart}
             disabled={!stepsAvailable}
-            className={cn(buttonBase, "min-h-14 w-full bg-brand-deep px-6 text-sm text-surface hover:bg-brand-deep/90 disabled:shadow-none sm:ms-auto sm:w-auto sm:min-w-56")}
+            className={cn(buttonBase, "min-h-13 w-full bg-brand-deep px-6 text-sm text-surface hover:bg-brand disabled:shadow-none sm:ms-auto sm:w-auto sm:min-w-56")}
           >
             <Play size={18} aria-hidden /> {guidedModeStartLabel(guidedMode, isFa)}
           </button>
@@ -1397,7 +1397,7 @@ function CookStep({
             <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-ink-soft">
               <span>{stepLabel}</span>
               {stageLabel && (
-                <span className="rounded-base border border-[var(--vertical-primary)] bg-[var(--vertical-primary)]/15 px-2 py-0.5 font-body text-[11px] font-bold text-ink">
+                <span className="rounded-base border border-border bg-[var(--vertical-muted)] px-2 py-0.5 font-body text-[11px] font-bold text-ink">
                   {stageLabel}
                 </span>
               )}
@@ -1406,7 +1406,7 @@ function CookStep({
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {scaled.length > 0 && (
                 <>
                   <button
@@ -1414,8 +1414,9 @@ function CookStep({
                     aria-expanded={mobileIngredientsOpen}
                     onClick={onToggleMobileIngredients}
                     className={cn(
-                      "inline-flex !min-h-8 h-8 items-center gap-1.5 rounded-base border border-border/70 px-2.5 py-1 font-body text-xs font-semibold !shadow-none transition-colors lg:hidden",
-                      mobileIngredientsOpen ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink hover:bg-surface-dim",
+                      buttonBase,
+                      "pressable-sm min-h-8 h-8 gap-1.5 px-2.5 py-1 text-xs lg:hidden",
+                      mobileIngredientsOpen ? "bg-mustard text-ink-on-accent hover:bg-amber" : "bg-cream text-ink hover:bg-surface-dim",
                     )}
                   >
                     <ListChecks size={14} aria-hidden />
@@ -1423,15 +1424,16 @@ function CookStep({
                     <span dir="ltr" className="font-mono text-[10px] opacity-80">
                       {numberText(checked.size, isFa)}/{numberText(scaled.length, isFa)}
                     </span>
-                    <ChevronDown size={13} className={cn("transition-transform", mobileIngredientsOpen && "rotate-180")} aria-hidden />
+                    <ChevronDown size={13} className={cn("transition-transform duration-100", mobileIngredientsOpen && "rotate-180")} aria-hidden />
                   </button>
                   <button
                     type="button"
                     aria-expanded={desktopIngredientsOpen}
                     onClick={onToggleDesktopIngredients}
                     className={cn(
-                      "hidden !min-h-8 h-8 items-center gap-1.5 rounded-base border border-border/70 px-2.5 py-1 font-body text-xs font-semibold !shadow-none transition-colors lg:inline-flex",
-                      desktopIngredientsOpen ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink hover:bg-surface-dim",
+                      buttonBase,
+                      "pressable-sm hidden min-h-8 h-8 gap-1.5 px-2.5 py-1 text-xs lg:inline-flex",
+                      desktopIngredientsOpen ? "bg-mustard text-ink-on-accent hover:bg-amber" : "bg-cream text-ink hover:bg-surface-dim",
                     )}
                   >
                     <ListChecks size={14} aria-hidden />
@@ -1448,8 +1450,9 @@ function CookStep({
                 aria-expanded={quickTimerMenuOpen}
                 onClick={onToggleQuickTimerMenu}
                 className={cn(
-                  "inline-flex !min-h-8 h-8 items-center gap-1 rounded-base border border-border/70 px-2.5 py-1 font-body text-xs font-semibold !shadow-none transition-colors",
-                  quickTimerMenuOpen ? "bg-mustard text-ink-on-accent" : "bg-cream text-ink hover:bg-surface-dim",
+                  buttonBase,
+                  "pressable-sm min-h-8 h-8 gap-1 px-2.5 py-1 text-xs",
+                  quickTimerMenuOpen ? "bg-mustard text-ink-on-accent hover:bg-amber" : "bg-cream text-ink hover:bg-surface-dim",
                 )}
               >
                 <Timer size={14} aria-hidden />
@@ -1459,7 +1462,7 @@ function CookStep({
               <button
                 type="button"
                 onClick={onCompleteAll}
-                className="inline-flex !min-h-8 h-8 items-center gap-1 rounded-base border border-line bg-transparent px-2.5 py-1 font-body text-[11px] font-semibold text-ink-soft !shadow-none transition-colors hover:border-border hover:bg-surface-dim hover:text-ink"
+                className={cn(buttonBase, "pressable-sm min-h-8 h-8 gap-1 bg-cream px-2.5 py-1 text-xs text-ink hover:bg-surface-dim")}
               >
                 <CheckCheck size={13} aria-hidden />
                 <span>{isFa ? "تکمیل همه" : "Complete all"}</span>
@@ -1468,8 +1471,8 @@ function CookStep({
           </div>
 
           {quickTimerMenuOpen && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-base border border-line bg-cream px-2.5 py-2">
-              <span className="font-body text-[11px] font-semibold text-ink-soft">
+            <div className="flex flex-wrap items-center gap-1.5 rounded-base border-2 border-border bg-surface-dim px-2.5 py-2 shadow-hard-xs">
+              <span className="font-body text-[11px] font-bold text-ink">
                 {isFa ? "زمان‌سنج سریع:" : "Quick timer:"}
               </span>
               {quickTimers.map((preset) => (
@@ -1483,7 +1486,7 @@ function CookStep({
                       `${preset.labelEn.replace("+", "")} timer`,
                     )
                   }
-                  className="inline-flex !min-h-7 h-7 items-center rounded-base border border-border/70 bg-surface px-2.5 font-mono text-[11px] font-bold text-ink !shadow-none hover:bg-mustard hover:text-ink-on-accent"
+                  className={cn(buttonBase, "pressable-sm min-h-7 h-7 bg-cream px-2.5 font-mono text-[11px] font-bold text-ink hover:bg-mustard hover:text-ink-on-accent")}
                 >
                   {isFa ? preset.labelFa : preset.labelEn}
                 </button>
@@ -1497,13 +1500,13 @@ function CookStep({
             aria-valuemin={1}
             aria-valuemax={Math.max(1, total)}
             aria-valuenow={index + 1}
-            className="h-2 overflow-hidden rounded-base border border-border bg-surface-dim"
+            className="h-2.5 overflow-hidden rounded-base border-2 border-border bg-surface-dim shadow-hard-xs"
           >
-            <div className="h-full bg-[var(--vertical-primary)] transition-[width] duration-200" style={{ width: ((index + 1) / Math.max(1, total)) * 100 + "%" }} />
+            <div className="h-full bg-[var(--vertical-primary)] transition-[width] duration-100" style={{ width: ((index + 1) / Math.max(1, total)) * 100 + "%" }} />
           </div>
 
           {total > 1 && (
-            <div className="flex items-center gap-1 overflow-x-auto pt-0.5 pb-0.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-0.5">
               {Array.from({ length: total }, (_, idx) => {
                 const active = idx === index;
                 const done = stepDoneState[idx];
@@ -1515,12 +1518,12 @@ function CookStep({
                     aria-current={active ? "step" : undefined}
                     aria-label={isFa ? `رفتن به مرحلهٔ ${numberText(idx + 1, true)}` : `Go to step ${idx + 1}`}
                     className={cn(
-                      "inline-flex !min-h-7 h-7 min-w-7 shrink-0 items-center justify-center rounded-base border px-1.5 font-mono text-[11px] font-bold !shadow-none transition-colors",
+                      "pressable-sm inline-flex min-h-7 h-7 min-w-7 shrink-0 items-center justify-center rounded-base border-2 px-1.5 font-mono text-[11px] font-bold transition-colors duration-100",
                       active
                         ? "border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)]"
                         : done
-                          ? "border-border/60 bg-ink text-cream"
-                          : "border-line bg-cream text-ink-soft hover:border-border hover:text-ink",
+                          ? "border-border bg-leaf-deep text-surface"
+                          : "border-border/70 bg-cream text-ink hover:bg-surface-dim",
                     )}
                   >
                     {done && !active ? <Check size={12} aria-hidden /> : numberText(idx + 1, isFa)}
@@ -1534,7 +1537,7 @@ function CookStep({
 
       {/* Mobile collapsible scaled ingredients drawer */}
       {scaled.length > 0 && mobileIngredientsOpen && (
-        <div className="max-h-[42dvh] shrink-0 overflow-y-auto border-b-2 border-border bg-surface-dim px-4 py-3 lg:hidden">
+        <div className="max-h-[42dvh] shrink-0 overflow-y-auto border-b border-line bg-surface-dim px-4 py-3 lg:hidden">
           <div className="mx-auto max-w-6xl">
             <IngredientsReferenceList
               isFa={isFa}
@@ -1559,7 +1562,7 @@ function CookStep({
           )}
         >
           <div className="min-w-0 space-y-4">
-            <article className="surface-raised flex flex-col gap-5 bg-surface p-5 sm:p-7 lg:p-8">
+            <article className="surface-raised border-s-4 border-s-[var(--vertical-primary)] flex flex-col gap-5 bg-surface p-5 sm:p-7 lg:p-8">
               <p aria-live="polite" aria-atomic="true" className="sr-only">
                 {isFa
                   ? "مرحلهٔ " + toPersianDigits(String(index + 1)) + " از " + toPersianDigits(String(total))
@@ -1631,7 +1634,7 @@ function CookStep({
                   type="button"
                   onClick={() => onTimer(durationSeconds)}
                   aria-label={timerLabel}
-                  className={cn(buttonBase, "min-h-14 w-full max-w-sm justify-start bg-mustard px-4 text-ink-on-accent hover:bg-mustard/90 sm:w-auto")}
+                  className={cn(buttonBase, "min-h-14 w-full max-w-sm justify-start bg-mustard px-4 text-ink-on-accent hover:bg-amber sm:w-auto")}
                 >
                   {timer?.running ? <Pause size={19} aria-hidden /> : <Timer size={19} aria-hidden />}
                   <span className="flex-1 text-start">{timerLabel}</span>
@@ -1643,8 +1646,8 @@ function CookStep({
             </article>
 
             {nextStep && (
-              <div className="rounded-base border border-line bg-surface-dim/85 px-4 py-3">
-                <p className="font-body text-[11px] font-bold text-ink-soft">
+              <div className="rounded-base border-2 border-border bg-surface-dim px-4 py-3 shadow-hard-xs">
+                <p className="font-body text-[11px] font-bold text-ink">
                   {isFa ? "مرحلهٔ بعدی" : "Up next"}
                 </p>
                 <p dir="auto" className="mt-1 line-clamp-2 font-body text-xs leading-6 text-ink-soft">
@@ -1691,7 +1694,7 @@ function StepNavigation({
 }) {
   const last = index >= total - 1;
   return (
-    <footer className="z-10 shrink-0 border-t-2 border-border bg-surface px-3 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:px-6">
+    <footer className="z-10 shrink-0 border-t border-line bg-surface px-3 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:px-6">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-2.5 sm:gap-3">
         <button
           type="button"
@@ -1707,10 +1710,10 @@ function StepNavigation({
           onClick={onNext}
           className={cn(
             buttonBase,
-            "min-h-14 shadow-hard-sm sm:min-h-16",
+            "min-h-14 sm:min-h-16",
             last
-              ? "bg-brand-deep text-surface hover:bg-brand-deep/90"
-              : "border-s-4 border-s-[var(--vertical-primary)] bg-ink text-cream hover:bg-ink/90",
+              ? "bg-brand-deep text-surface hover:bg-brand"
+              : "bg-mustard text-ink-on-accent hover:bg-amber",
           )}
         >
           {last ? guidedModeFinishLabel(guidedMode, isFa) : (isFa ? "مرحلهٔ بعد" : "Next step")}
@@ -1795,7 +1798,7 @@ function TimerDock({
                   type="button"
                   aria-label={toggleLabel}
                   onClick={() => onAction(timer.id, complete ? "restart" : "toggle")}
-                  className={cn(buttonBase, "size-10 min-h-10 bg-surface px-0 hover:bg-surface-dim")}
+                  className={cn(buttonBase, "pressable-sm size-10 min-h-10 bg-surface px-0 hover:bg-surface-dim")}
                 >
                   {complete ? <RotateCcw size={16} aria-hidden /> : timer.running ? <Pause size={16} aria-hidden /> : <Play size={16} aria-hidden />}
                 </button>
@@ -1803,7 +1806,7 @@ function TimerDock({
                   type="button"
                   aria-label={(isFa ? "افزودن ۱ دقیقه به " : "Add 1 minute to ") + timer.label}
                   onClick={() => onAction(timer.id, "addMinute")}
-                  className={cn(buttonBase, "h-10 min-h-10 bg-surface px-2.5 text-[11px] hover:bg-surface-dim")}
+                  className={cn(buttonBase, "pressable-sm h-10 min-h-10 bg-surface px-2.5 text-[11px] hover:bg-surface-dim")}
                 >
                   +{numberText(1, isFa)}{isFa ? "د" : "m"}
                 </button>
@@ -1813,7 +1816,7 @@ function TimerDock({
                     aria-label={(isFa ? "بازنشانی " : "Reset ") + timer.label}
                     disabled={timer.remaining === timer.duration && !timer.running}
                     onClick={() => onAction(timer.id, "reset")}
-                    className={cn(buttonBase, "size-10 min-h-10 bg-surface px-0 hover:bg-surface-dim")}
+                    className={cn(buttonBase, "pressable-sm size-10 min-h-10 bg-surface px-0 hover:bg-surface-dim")}
                   >
                     <RotateCcw size={15} aria-hidden />
                   </button>
@@ -1822,7 +1825,7 @@ function TimerDock({
                   type="button"
                   aria-label={(isFa ? "حذف " : "Remove ") + timer.label}
                   onClick={() => onAction(timer.id, "remove")}
-                  className={cn(buttonBase, "size-10 min-h-10 bg-surface px-0 text-ink-soft hover:bg-surface-dim hover:text-ink")}
+                  className={cn(buttonBase, "pressable-sm size-10 min-h-10 bg-surface px-0 text-ink-soft hover:bg-surface-dim hover:text-ink")}
                 >
                   <X size={15} aria-hidden />
                 </button>
@@ -1901,13 +1904,13 @@ function CookDoneExtras({
       <div className="flex w-full flex-col gap-2.5 sm:flex-row">
         <Link
           href={variationHref(recipe.slug, variation.slug)}
-          className={cn(buttonBase, "min-h-12 flex-1 bg-brand-deep text-surface hover:bg-brand-deep/90")}
+          className={cn(buttonBase, "min-h-12 flex-1 bg-brand-deep text-surface hover:bg-brand")}
         >
           {isFa ? "بازگشت به همین نسخه" : "Back to this variation"}
         </Link>
         <Link
           href={`${variationHref(recipe.slug, variation.slug)}#comments`}
-          className={cn(buttonBase, "min-h-12 flex-1 bg-mustard text-ink-on-accent hover:bg-mustard/90")}
+          className={cn(buttonBase, "min-h-12 flex-1 bg-mustard text-ink-on-accent hover:bg-amber")}
         >
           <MessageSquare size={16} aria-hidden />
           {isFa ? "ثبت تجربهٔ پخت" : "Share cook note"}
@@ -1916,7 +1919,7 @@ function CookDoneExtras({
 
       <form
         onSubmit={onSaveNote}
-        className="rounded-base border-2 border-line bg-cream/80 p-3 text-start"
+        className="rounded-base border-2 border-border bg-surface-dim p-3 text-start shadow-hard-xs"
       >
         <label
           htmlFor="cook-personal-note"
@@ -1939,14 +1942,14 @@ function CookDoneExtras({
                 ? "مثلاً: ۵ دقیقه بیشتر پختم، فوق‌العاده ترد شد…"
                 : "e.g. Baked 5 min longer, extra crispy…"
             }
-            className="min-w-0 flex-1 rounded-base border-2 border-border bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-soft/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 min-w-0 flex-1 rounded-base border-2 border-border bg-cream px-3 py-2 text-xs text-ink placeholder:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <button
             type="submit"
             disabled={!note.trim()}
             className={cn(
               buttonBase,
-              "min-h-10 shrink-0 bg-ink px-3 text-xs text-cream hover:bg-ink/90 disabled:opacity-50",
+              "min-h-11 shrink-0 bg-brand-deep px-3 text-xs text-surface hover:bg-brand disabled:opacity-50",
             )}
           >
             {noteSaved
@@ -2011,7 +2014,7 @@ function CookDoneExtras({
       </div>
 
       {tools.length > 0 && (
-        <div className="rounded-base border-2 border-line bg-cream/70 p-3 text-start">
+        <div className="rounded-base border-2 border-border bg-surface-dim p-3 text-start shadow-hard-xs">
           <p className="mb-2 flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-soft">
             <Wrench size={13} aria-hidden />
             {isFa ? "ابزارهای پیشنهادی برای دفعهٔ بعد" : "Recommended tools for next time"}
@@ -2021,7 +2024,7 @@ function CookDoneExtras({
               <Link
                 key={tool.slug}
                 href={`/tools/${tool.slug}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-base border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                className="pressable-sm inline-flex min-h-9 items-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 py-1 text-xs font-bold text-ink transition-colors duration-100 hover:bg-mustard hover:text-ink-on-accent"
               >
                 {isFa ? tool.nameFa : tool.nameEn}
               </Link>

@@ -22,7 +22,9 @@ export default function GlobalError({
     try {
       const saved = window.localStorage.getItem("byte-theme");
       const dark = saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      const scheme = saved === "dark" || saved === "light" ? saved : "light dark";
       document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.setAttribute("content", scheme);
     } catch {
       // Keep the readable light fallback when storage is unavailable.
     }
@@ -37,8 +39,9 @@ export default function GlobalError({
   return (
     <html lang="fa" dir="rtl">
       <head>
+        <meta name="color-scheme" content="light dark" />
         <title>BYTE · خطای برنامه</title>
-        <style>{`:root{color-scheme:light;--error-page:#ffffff;--error-surface:#fcf6eb;--error-border:#7a5a42;--error-ink:#2a1d14;--error-muted:#5c493a;--error-mustard:#f5b301;--error-brand:#c22a0c;--error-brand-text:#fcf6eb;--error-shadow:rgba(0,0,0,0.52)} :root[data-theme="dark"]{color-scheme:dark;--error-page:#1d1915;--error-surface:#28231e;--error-border:#8a7867;--error-ink:#efe6d8;--error-muted:#b4a694;--error-mustard:#f5be2e;--error-brand:#ff6b4a;--error-brand-text:#1a1612;--error-shadow:#0a0807} *{box-sizing:border-box} a:focus-visible,button:focus-visible{outline:3px solid var(--error-mustard);outline-offset:3px}`}</style>
+        <style>{`:root{color-scheme:light dark;--error-page:#ffffff;--error-surface:#fff9ef;--error-border:#745640;--error-ink:#261a12;--error-muted:#594638;--error-mustard:#f7b519;--error-brand:#a6330c;--error-brand-text:#fff9ef;--error-shadow:rgba(0,0,0,0.28)} :root[data-theme="light"]{color-scheme:light} :root[data-theme="dark"]{color-scheme:dark;--error-page:#1c1814;--error-surface:#27221c;--error-border:#8d7b69;--error-ink:#f3eadc;--error-muted:#bcb09f;--error-mustard:#f7bf38;--error-brand:#ff8c5a;--error-brand-text:#1a1612;--error-shadow:#0a0807} *{box-sizing:border-box} a:focus-visible,button:focus-visible{outline:3px solid var(--error-mustard);outline-offset:3px}`}</style>
       </head>
       <body style={{ margin: 0, minHeight: "100vh", background: "var(--error-page)", color: "var(--error-ink)", fontFamily: "system-ui, sans-serif" }}>
         <main style={{ minHeight: "70vh", display: "grid", placeItems: "center", padding: 24 }}>

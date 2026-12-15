@@ -39,7 +39,7 @@ export function RelatedToolsChecklist({
   const liveTools = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = CALCULATORS.filter((tool) => tool.status === "live");
-    const sorted = [...list].sort((a, b) => {
+    const sorted = list.toSorted((a, b) => {
       const aMatch = verticalId && a.vertical === verticalId ? 1 : 0;
       const bMatch = verticalId && b.vertical === verticalId ? 1 : 0;
       if (aMatch !== bMatch) return bMatch - aMatch;

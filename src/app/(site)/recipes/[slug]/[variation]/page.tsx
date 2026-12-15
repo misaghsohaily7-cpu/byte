@@ -5,7 +5,7 @@ import { cache, Suspense } from "react";
 import { getRecipeSeoContext } from "@/data";
 import { getSiteRecipeBundle } from "@/lib/site-content";
 import { VariationScreen } from "@/screens/variation-screen";
-import { getRecipeNutrition } from "@/lib/repositories/nutrition";
+import { getRecipeCalorieGate, getRecipeNutrition } from "@/lib/repositories/nutrition";
 import { listPublicPlaylistsForRecipe } from "@/lib/repositories/playlists";
 import { getRecipeCookCount } from "@/lib/repositories/cook-log";
 import { getRecipeRatingSummary } from "@/lib/repositories/recipe-ratings";
@@ -79,8 +79,9 @@ export default async function VariationPage({
     products: [],
     playlists: [],
   };
-  const [computedNutrition, seo, memberPlaylists, cookCount, ratingSummary] = await Promise.all([
+  const [computedNutrition, calorieGate, seo, memberPlaylists, cookCount, ratingSummary] = await Promise.all([
     getRecipeNutrition(slug, variationSlug),
+    getRecipeCalorieGate(slug),
     getRecipeSeoContext(slug, variationSlug, found.recipe, minimalSeoSnapshot),
     listPublicPlaylistsForRecipe(slug),
     getRecipeCookCount(slug),
@@ -130,7 +131,7 @@ export default async function VariationPage({
           </div>
         }
       >
-        <RecipeContentProvider recipe={found.recipe} ingredients={found.ingredients}><VariationScreen slug={slug} variation={variationSlug} computedNutrition={computedNutrition ?? undefined} memberPlaylists={memberPlaylists} initialCookCount={cookCount} initialRatingAverage={ratingSummary.average} initialRatingCount={ratingSummary.count} /></RecipeContentProvider>
+        <RecipeContentProvider recipe={found.recipe} ingredients={found.ingredients}><VariationScreen slug={slug} variation={variationSlug} computedNutrition={computedNutrition ?? undefined} calorieGate={calorieGate} memberPlaylists={memberPlaylists} initialCookCount={cookCount} initialRatingAverage={ratingSummary.average} initialRatingCount={ratingSummary.count} /></RecipeContentProvider>
       </Suspense>
     </>
   );

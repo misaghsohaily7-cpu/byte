@@ -24,6 +24,7 @@ export interface FamilyEditorState {
   showFormulaCalculator: boolean;
   isPro: boolean;
   accessLevel?: "public" | "club" | "pro";
+  calorieAccess?: string;
   verticalId: string;
   category: string;
   selectedTags: ReadonlySet<string>;
@@ -69,6 +70,7 @@ export function buildEditSnapshot(s: FamilyEditorState): string {
     showFormulaCalculator: s.showFormulaCalculator,
     isPro: s.isPro,
     accessLevel: s.accessLevel ?? (s.isPro ? "club" : "public"),
+    calorieAccess: s.calorieAccess ?? "default",
     verticalId: s.verticalId,
     secondaryVerticalIds: s.secondaryVerticalIds ?? [],
     category: s.category,

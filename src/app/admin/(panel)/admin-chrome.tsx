@@ -439,7 +439,7 @@ export function AdminChrome({
 
   const accountFooter = (
     <div className="mt-auto space-y-3 pt-4">
-      <div className="rounded-base border-2 border-cream/25 bg-cream/5 p-2.5">
+      <div className="rounded-base border border-cream/20 bg-cream/5 p-2.5">
         <p className="truncate font-body text-xs font-bold text-cream">{userName || text("مدیر بایت", "BYTE Staff")}</p>
         <p className="mt-1 font-body text-[11px] text-muted-on-dark">
           {text("نقش:", "Role:")} {roleLabel}
@@ -485,8 +485,8 @@ export function AdminChrome({
       )}
     >
       {/* ── سایدبار دسکتاپ ─────────────────────────────── */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-e-2 border-border bg-ink p-4 text-cream lg:flex xl:w-72">
-        <div className="mb-4 border-b-2 border-cream/20 pb-4">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto border-e border-border/50 bg-ink p-4 text-cream lg:flex xl:w-72">
+        <div className="mb-4 border-b border-cream/15 pb-4">
           <p className="flex min-h-10 items-center">
             <ByteWordmark className="font-display text-2xl font-black tracking-[-0.075em] text-cream" />
           </p>
@@ -502,7 +502,7 @@ export function AdminChrome({
       </aside>
 
       {/* ── نوار بالای موبایل و منو (<lg) ──────────────────────── */}
-      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b-2 border-ink bg-ink px-3 py-2 text-cream shadow-hard-sm lg:hidden">
+      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border/50 bg-ink px-3 py-2 text-cream shadow-hard-sm lg:hidden">
         <div className="flex items-center gap-2.5">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
@@ -521,7 +521,7 @@ export function AdminChrome({
               dir={dir}
               className="flex w-72 flex-col overflow-y-auto border-border !bg-ink p-4 !text-cream sm:max-w-xs"
             >
-              <SheetHeader className="border-b-2 border-cream/20 p-0 pb-3 text-start">
+              <SheetHeader className="border-b border-cream/15 p-0 pb-3 text-start">
                 <SheetTitle className="flex items-center text-cream">
                   <ByteWordmark className="font-display text-2xl font-black tracking-[-0.075em] text-cream" />
                 </SheetTitle>
@@ -576,7 +576,7 @@ export function AdminChrome({
 
       {/* ── محتوای اصلی + نوار سیستم ───────────────── */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="admin-system-strip border-b-2 border-ink bg-ink px-4 py-2 text-cream md:px-6">
+        <div className="admin-system-strip border-b border-border/50 bg-ink px-4 py-2 text-cream md:px-6">
           <div className="mx-auto flex w-full max-w-6xl items-center gap-2 font-body text-xs font-bold">
             <span aria-hidden className="size-2 bg-mustard" />
             <span>{text("پنل مدیریت بایت", "ADMIN.SYS")}</span>
@@ -597,7 +597,7 @@ export function AdminChrome({
         <main id="admin-main" className="min-w-0 flex-1">
           <div className="mx-auto w-full max-w-6xl p-4 md:p-6">{children}</div>
         </main>
-        <footer className="border-t-2 border-ink px-4 py-2.5">
+        <footer className="border-t border-line px-4 py-2.5">
           <p className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 font-body text-xs text-ink-soft">
             <span>{text("پنل مدیریت بایت · نمای روشن", "BYTE Admin · Force-light")}</span>
             <span aria-hidden>·</span>

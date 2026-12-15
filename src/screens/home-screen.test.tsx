@@ -139,4 +139,23 @@ describe("Step 2 — Homepage SSR contract", () => {
     expect(html).not.toContain("DEMO ONLY");
     expect(html).not.toContain("نسخه نمایشی");
   });
+
+  it("keeps homepage brand identity unified without duplicate spotlight random CTA or legacy dark ink leaks", () => {
+    const homeHtml = renderToString(<HomeScreen featuredRecipe={sampleRecipe} />).replace(/<!-- -->/g, "");
+    const randomOccurrences = homeHtml.match(/چی بپزم؟/g) ?? [];
+    expect(randomOccurrences).toHaveLength(1);
+
+    const dynamicHtml = renderToString(
+      <HomeDynamicSections
+        recentRecipes={[sampleRecipe]}
+        exploreVerticals={[{ vertical: sampleVerticals[0], recipes: [sampleRecipe] }]}
+      />,
+    ).replace(/<!-- -->/g, "");
+
+    expect(dynamicHtml).toContain("bg-panel-dark");
+    expect(dynamicHtml).not.toContain("from-ink/90");
+    expect(dynamicHtml).not.toContain("BYTE · CURATED");
+    expect(dynamicHtml).toContain("انتخاب بایت");
+    expect(dynamicHtml).toContain(">۱<");
+  });
 });

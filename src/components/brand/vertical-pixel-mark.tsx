@@ -23,7 +23,7 @@ export function VerticalPixelMark({
     <span
       aria-hidden="true"
       className={cn(
-        "inline-grid shrink-0 grid-cols-3 grid-rows-2 gap-px border border-ink bg-ink p-px align-middle",
+        "inline-grid shrink-0 grid-cols-3 grid-rows-2 gap-px border border-border bg-ink p-px align-middle",
         className,
       )}
     >

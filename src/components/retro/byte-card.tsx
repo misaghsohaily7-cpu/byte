@@ -23,7 +23,7 @@ export function ByteCardPhotoPill({
   return (
     <span
       className={cn(
-        "pointer-events-none inline-flex items-center gap-1 rounded-base border border-panel-text/25 bg-panel-dark/85 px-2 py-0.5 font-body text-[11px] font-bold text-panel-text shadow-hard-xs",
+        "pointer-events-none inline-flex items-center gap-1 rounded-base border border-panel-text/30 bg-panel-dark/95 px-2 py-0.5 font-body text-[11px] font-bold text-panel-text shadow-hard-xs",
         className,
       )}
     >
@@ -112,7 +112,7 @@ export function ByteCard({
             src={photoSrc}
             alt={photoAlt}
             aspect="aspect-[11/10]"
-            className="rounded-none border-0 [&_img]:transition-transform [&_img]:duration-500 [&_img]:ease-out group-hover:[&_img]:scale-[1.05]"
+            className="rounded-none border-0 [&_img]:transition-transform [&_img]:duration-200 [&_img]:ease-out group-hover:[&_img]:scale-[1.05] motion-reduce:transform-none motion-reduce:transition-none"
           />
           <div
             aria-hidden
@@ -193,13 +193,13 @@ export function ByteCard({
           {footerCta && (
             <span
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 text-brand-deep",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-base border-2 border-border bg-surface px-2.5 py-1 text-ink shadow-hard-xs transition-colors duration-100 group-hover:bg-[var(--vertical-primary)] group-hover:text-[var(--vertical-text)]",
                 isFa ? "font-body text-xs font-bold" : "font-mono text-[11px] font-bold uppercase tracking-widest",
               )}
             >
               {footerCta}
               <Arrow
-                className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1 motion-reduce:transform-none"
+                className="h-3.5 w-3.5 transition-transform duration-100 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
                 aria-hidden
               />
             </span>
@@ -212,18 +212,20 @@ export function ByteCard({
   const splitInteractiveCard = Boolean(href && (topEndAction || afterBody));
 
   const cardShellClass = cn(
-    "byte-card-framed group relative flex h-full min-w-0 flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard",
+    "byte-card-framed relative flex h-full min-w-0 flex-col overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface",
+    interactive ? "byte-lift-face card-hover" : "group shadow-hard",
     disabled && "opacity-80",
     className,
   );
 
-  if (href && !splitInteractiveCard) {
-    return (
+  const cardSurface =
+    href && !splitInteractiveCard ? (
       <Surface
         {...color.data}
-        variant="raised"
-        interactive={interactive}
+        variant={interactive ? "flat" : "raised"}
+        interactive={false}
         asChild
+        data-pixel-click={interactive ? "surface" : undefined}
         aria-disabled={disabled ? "true" : undefined}
         className={cardShellClass}
       >
@@ -239,49 +241,58 @@ export function ByteCard({
           <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">{bodyTextNode}</div>
         </Link>
       </Surface>
-    );
-  }
-
-  return (
-    <Surface
-      {...color.data}
-      variant="raised"
-      interactive={interactive}
-      aria-disabled={disabled ? "true" : undefined}
-      className={cardShellClass}
-    >
-      {href ? (
-        <Link
-          href={href}
-          aria-label={ariaLabel}
-          className="relative block w-full min-w-0 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
-        >
-          {mediaNode}
-          {iconHeaderNode}
-        </Link>
-      ) : (
-        <div className="relative w-full min-w-0 overflow-hidden">
-          {mediaNode}
-          {iconHeaderNode}
-        </div>
-      )}
-
-      {topEndAction}
-
-      <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">
+    ) : (
+      <Surface
+        {...color.data}
+        variant={interactive ? "flat" : "raised"}
+        interactive={false}
+        data-pixel-click={interactive ? "surface" : undefined}
+        aria-disabled={disabled ? "true" : undefined}
+        className={cardShellClass}
+      >
         {href ? (
           <Link
             href={href}
-            className="flex min-w-0 flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+            aria-label={ariaLabel}
+            className="relative block w-full min-w-0 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
           >
-            {bodyTextNode}
+            {mediaNode}
+            {iconHeaderNode}
           </Link>
         ) : (
-          <div className="flex min-w-0 flex-1 flex-col">{bodyTextNode}</div>
+          <div className="relative w-full min-w-0 overflow-hidden">
+            {mediaNode}
+            {iconHeaderNode}
+          </div>
         )}
-        {afterBody}
-      </div>
-    </Surface>
+
+        {topEndAction}
+
+        <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">
+          {href ? (
+            <Link
+              href={href}
+              className="flex min-w-0 flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+            >
+              {bodyTextNode}
+            </Link>
+          ) : (
+            <div className="flex min-w-0 flex-1 flex-col">{bodyTextNode}</div>
+          )}
+          {afterBody}
+        </div>
+      </Surface>
+    );
+
+  if (!interactive) {
+    return cardSurface;
+  }
+
+  return (
+    <div className={cn("byte-lift-shell group flex h-full min-w-0 flex-col", disabled && "opacity-80")}>
+      <span aria-hidden className="byte-lift-shadow" />
+      {cardSurface}
+    </div>
   );
 }
 

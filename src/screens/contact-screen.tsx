@@ -434,7 +434,7 @@ export function ContactScreen() {
         </div>
 
         <aside aria-hidden className="no-print hidden items-start justify-center pt-12 lg:flex">
-          <Card className="items-center justify-center bg-ink p-8 text-cream shadow-hard-lg">
+          <Card className="items-center justify-center border-s-4 border-s-mustard bg-surface p-8 text-ink shadow-hard-lg">
             <PixelCrumb size={96} />
           </Card>
         </aside>

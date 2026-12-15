@@ -701,7 +701,7 @@ export function CartScreen() {
                           className={cn(
                             "pressable-sm flex flex-col items-start rounded-base border-2 p-3 text-start transition-colors",
                             active
-                              ? "border-ink bg-mustard/20 shadow-hard-sm"
+                              ? "border-border bg-mustard/25 shadow-hard-sm"
                               : "border-border bg-cream hover:bg-surface-dim",
                           )}
                         >
@@ -829,21 +829,21 @@ export function CartScreen() {
 
           {/* summary rail */}
           <aside className="h-fit md:sticky md:top-[calc(var(--site-header-h)+1rem)]">
-            <Card className="gap-0 bg-ink p-5 text-cream shadow-hard-lg">
-              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-mustard">
+            <Card className="gap-0 border-s-4 border-s-mustard bg-surface p-5 text-ink shadow-hard-lg">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-brand-deep">
                 {isFa ? ui.summary_title_fa : ui.summary_title_en}
               </p>
-              <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-cream/60">
+              <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                 {t(ui, "subtotal")}
               </p>
-              <p dir="ltr" className="mt-1 font-mono text-lg font-bold text-cream">
+              <p dir="ltr" className="mt-1 font-mono text-lg font-bold text-ink">
                 {lines.length === 0 || hasUnpriced ? "—" : formatIranianRials(subtotal, isFa)}
               </p>
 
-              <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-cream/60">
+              <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                 {t(ui, "shipping")}
               </p>
-              <p dir={shippingQuote.paymentMode === "cod" || shippingQuote.freeShippingApplied ? undefined : "ltr"} className="mt-1 font-mono text-sm font-bold text-cream/90">
+              <p dir={shippingQuote.paymentMode === "cod" || shippingQuote.freeShippingApplied ? undefined : "ltr"} className="mt-1 font-mono text-sm font-bold text-ink">
                 {lines.length === 0 || hasUnpriced
                   ? "—"
                   : shippingQuote.paymentMode === "cod"
@@ -854,21 +854,21 @@ export function CartScreen() {
               </p>
 
               {lines.length > 0 && !hasUnpriced && discountSummary.appliedClubDiscountToman > BigInt(0) && (
-                <div className="mt-3 rounded-base border border-leaf/40 bg-leaf/15 px-3 py-2 text-xs text-cream">
-                  <p className="font-body font-bold text-leaf">
+                <div className="mt-3 rounded-base border border-leaf-deep/35 bg-leaf/10 px-3 py-2 text-xs text-ink">
+                  <p className="font-body font-bold text-leaf-deep">
                     {isFa
                       ? `تخفیف عضویت بایت کلاب (${localizeDigits(String(clubState.shopDiscountPct), "fa")}٪)`
                       : `BYTE Club Member Discount (${clubState.shopDiscountPct}%)`}
                   </p>
-                  <p dir="ltr" className="mt-0.5 font-mono font-bold text-cream">
+                  <p dir="ltr" className="mt-0.5 font-mono font-bold text-ink">
                     −{formatToman(discountSummary.appliedClubDiscountToman, isFa)}
                   </p>
                 </div>
               )}
 
               {lines.length > 0 && !hasUnpriced && (
-                <div className="mt-3 space-y-1.5 border-t border-cream/20 pt-3">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-cream/60">
+                <div className="mt-3 space-y-1.5 border-t border-line pt-3">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                     {isFa ? "کد تخفیف" : "COUPON CODE"}
                   </p>
                   <div className="flex items-center gap-1.5">
@@ -880,7 +880,7 @@ export function CartScreen() {
                         setCouponError("");
                       }}
                       placeholder="BYTE20"
-                      className="h-9 border-cream/30 bg-cream/10 font-mono text-xs text-cream placeholder:text-cream/40"
+                      className="h-9 border-border bg-surface-dim font-mono text-xs text-ink placeholder:text-ink-soft/70"
                     />
                     <Button
                       type="button"
@@ -938,9 +938,9 @@ export function CartScreen() {
                     </Button>
                   </div>
                   {appliedCoupon && (
-                    <div className="flex items-center justify-between gap-2 rounded-base border border-mustard/50 bg-mustard/15 px-2.5 py-1.5 text-xs text-cream">
+                    <div className="flex items-center justify-between gap-2 rounded-base border border-border bg-surface-dim px-2.5 py-1.5 text-xs text-ink">
                       <span>
-                        <strong dir="ltr" className="font-mono text-mustard">{appliedCoupon.code}</strong>
+                        <strong dir="ltr" className="font-mono text-brand-deep">{appliedCoupon.code}</strong>
                         {" · "}−{formatToman(discountSummary.appliedCouponDiscountToman, isFa)}
                       </span>
                       <button
@@ -949,25 +949,25 @@ export function CartScreen() {
                           setAppliedCoupon(null);
                           setCouponInput("");
                         }}
-                        className="text-[11px] font-bold text-mustard underline hover:text-cream"
+                        className="text-[11px] font-bold text-brand-deep underline hover:text-ink"
                       >
                         {isFa ? "حذف" : "Remove"}
                       </button>
                     </div>
                   )}
-                  {couponError && <p className="text-[11px] text-mustard">{couponError}</p>}
+                  {couponError && <p className="text-[11px] font-semibold text-brand-deep">{couponError}</p>}
                 </div>
               )}
 
-              <p className="mt-3 border-t border-cream/20 pt-3 font-mono text-[10px] uppercase tracking-widest text-cream/60">
+              <p className="mt-3 border-t border-line pt-3 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                 {t(ui, "payable_total")}
               </p>
-              <p dir="ltr" className="mt-1 font-mono text-2xl font-bold text-mustard">
+              <p dir="ltr" className="mt-1 font-mono text-2xl font-bold text-brand-deep">
                 {lines.length === 0 || hasUnpriced ? "—" : formatIranianRials(payableTotalToman * BigInt(10), isFa)}
               </p>
 
               {hasUnpriced && (
-                <p className="mt-2 font-mono text-[9px] uppercase leading-relaxed tracking-widest text-cream/70">
+                <p className="mt-2 font-mono text-[9px] uppercase leading-relaxed tracking-widest text-ink-soft">
                   {isFa
                     ? "جمع تا زمان تأیید قیمت‌های تغییرکرده یا بررسی اقلام ناموجود محاسبه نمی‌شود."
                     : "TOTAL IS HELD UNTIL CHANGED PRICES ARE CONFIRMED AND UNAVAILABLE LINES ARE REVIEWED."}
@@ -975,7 +975,7 @@ export function CartScreen() {
               )}
 
               {checkoutError && (
-                <p role="alert" className="mt-3 rounded-base border border-mustard bg-cream/10 px-3 py-2 text-xs leading-5 text-mustard">
+                <p role="alert" className="mt-3 rounded-base border border-brand-deep/40 bg-brand/10 px-3 py-2 text-xs font-semibold leading-5 text-brand-deep">
                   {checkoutError}
                 </p>
               )}
@@ -1001,23 +1001,23 @@ export function CartScreen() {
                     : (isFa ? ui.checkout_fa : ui.checkout_en)}
                 </Button>
               )}
-              <p className="mt-2 text-center font-mono text-[9px] uppercase tracking-widest text-mustard">
+              <p className="mt-2 text-center font-mono text-[9px] uppercase tracking-widest text-ink-soft">
                 {isFa ? ui.checkout_note_fa : ui.checkout_note_en}
               </p>
 
-              <div className="mt-4 rounded-base border border-mustard/40 bg-mustard/10 p-3 text-xs text-cream">
-                <p className="flex items-center gap-1.5 font-display text-xs font-bold text-mustard">
+              <div className="mt-4 rounded-base border border-line bg-surface-dim p-3 text-xs text-ink">
+                <p className="flex items-center gap-1.5 font-display text-xs font-bold text-brand-deep">
                   <Sparkles className="size-3.5 shrink-0" aria-hidden />
                   {isFa ? "مزایای اعضای بایت کلاب (LAB)" : "BYTE LAB Member Perks"}
                 </p>
-                <p className="mt-1 leading-5 text-cream/85">
+                <p className="mt-1 leading-5 text-ink-soft">
                   {isFa
                     ? "اعضای فعال کلاب از تخفیف ویژهٔ اعضا و سقف پایین‌تر ارسال رایگان روی خریدهای فروشگاه بهره‌مند می‌شوند."
                     : "Active Club members unlock member shop perks and priority shipping thresholds."}
                 </p>
                 <Link
                   href="/club?from=cart"
-                  className="mt-1.5 inline-block font-body text-[11px] font-bold text-mustard underline underline-offset-4 hover:text-cream"
+                  className="mt-1.5 inline-block font-body text-[11px] font-bold text-brand-deep underline underline-offset-4 hover:text-ink"
                 >
                   {isFa ? "مشاهده مزایا و عضویت ←" : "See Club perks →"}
                 </Link>
@@ -1026,7 +1026,7 @@ export function CartScreen() {
               <Button
                 asChild
                 variant="outline"
-                className="mt-5 w-full bg-cream text-[10px] text-ink"
+                className="mt-5 w-full text-[10px]"
               >
                 <Link href="/shop">
                   <Arrow className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden />

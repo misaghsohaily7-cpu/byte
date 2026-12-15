@@ -17,7 +17,7 @@ const CONFIG: Record<
 > = {
   idle: { label: "All saved", className: "border-leaf-deep bg-leaf/10 text-leaf-deep" },
   dirty: { label: "Unsaved changes", className: "border-mustard bg-mustard/20 text-crust" },
-  saving: { label: "Saving…", className: "border-ink bg-surface-dim text-ink", spin: true },
+  saving: { label: "Saving…", className: "border-border bg-surface-dim text-ink", spin: true },
   saved: { label: "Saved ✓", className: "border-leaf-deep bg-leaf/10 text-leaf-deep" },
   error: { label: "Save failed", className: "border-brand bg-brand/10 text-brand-deep" },
 };

@@ -5,6 +5,7 @@ import {
   getRegistries,
 } from "@/lib/repositories/recipes";
 import { listAuthors } from "@/lib/repositories/users";
+import { getNutritionPolicy, getRecipeCalorieSetting } from "@/lib/nutrition-policy";
 import { getPanelViewer } from "@/lib/panel-viewer";
 import { RecipeEditShell } from "./recipe-edit-shell";
 
@@ -36,10 +37,11 @@ export default async function RecipeEditPage({
   if (!viewer) redirect("/admin/login");
   /* Rail F3 — the three independent server reads batch into ONE round:
      recipe exists check still short-circuits the redirect before render. */
-  const [recipe, registries, authors] = await Promise.all([
+  const [recipe, registries, authors, nutritionPolicy] = await Promise.all([
     getAdminRecipeByRef(ref),
     getRegistries(viewer.recipeOnly ? { authorId: viewer.userId } : undefined),
     !viewer.recipeOnly ? listAuthors() : Promise.resolve([]),
+    getNutritionPolicy(),
   ]);
   if (!recipe) redirect("/admin/content");
 
@@ -100,6 +102,8 @@ export default async function RecipeEditPage({
         published: recipe.published,
         isPro: recipe.isPro,
         accessLevel: recipe.accessLevel ?? (recipe.isPro ? "club" : "public"),
+        calorieAccess: getRecipeCalorieSetting(recipe.slug, nutritionPolicy),
+        defaultHealthCalorieAccess: nutritionPolicy.defaultHealthAccess,
         authorId: recipe.authorId,
         verticalId: recipe.verticalId,
         category: recipe.category,

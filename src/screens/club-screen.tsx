@@ -359,11 +359,11 @@ export function ClubScreen({
             <Surface asChild key={key} variant="raised-sm">
               <li className="flex items-start gap-3 p-4">
                 <span
-                  dir="ltr"
+                  dir={isFa ? "rtl" : "ltr"}
                   aria-hidden
-                  className="mt-0.5 shrink-0 rounded-base border-2 border-border bg-ink px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-mustard"
+                  className="mt-0.5 shrink-0 rounded-base border-2 border-border bg-mustard px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-ink-on-accent"
                 >
-                  {String(i + 1).padStart(2, "0")}
+                  {isFa ? toPersianDigits(String(i + 1)) : String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="body-fa text-start">{t(ui, key)}</span>
               </li>
@@ -564,31 +564,36 @@ export function ClubScreen({
 
           <div className="flex flex-col gap-5">
             {clubExperience.studioShowcase.enabled && (
-              <Surface variant="raised" className="bg-ink p-5 text-cream sm:p-6">
+              <Surface variant="raised" className="border-s-4 border-s-mustard bg-surface p-5 text-ink sm:p-6">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-mustard">
-                      BYTE STUDIO · WORKSHOP PREVIEW
+                    <p
+                      className={cn(
+                        "font-bold text-brand-deep",
+                        isFa ? "font-body text-[11px]" : "font-mono text-[10px] uppercase tracking-widest",
+                      )}
+                    >
+                      {isFa ? "پیش‌نمایش کارگاه بایت استودیو" : "BYTE STUDIO · WORKSHOP PREVIEW"}
                     </p>
-                    <h3 className="mt-1 font-display text-base font-bold text-cream sm:text-lg">
+                    <h3 className="mt-1 font-display text-base font-bold text-ink sm:text-lg">
                       {isFa ? clubExperience.studioShowcase.headlineFa : clubExperience.studioShowcase.headlineEn}
                     </h3>
                   </div>
-                  <ClipboardCheck className="size-5 shrink-0 text-mustard" aria-hidden />
+                  <ClipboardCheck className="size-5 shrink-0 text-brand-deep" aria-hidden />
                 </div>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-base border border-cream/20 bg-cream/5 p-3 font-mono text-xs">
+                <div className="mt-4 grid grid-cols-3 gap-2 rounded-base border border-line bg-surface-dim p-3 font-mono text-xs">
                   <div>
-                    <span className="block text-[9px] text-cream/60">{isFa ? "وزن کل خمیر" : "BATCH WEIGHT"}</span>
-                    <strong className="text-mustard">۱۲٫۴ kg</strong>
+                    <span className="block text-[9px] text-ink-soft">{isFa ? "وزن کل خمیر" : "BATCH WEIGHT"}</span>
+                    <strong className="text-brand-deep">۱۲٫۴ kg</strong>
                   </div>
                   <div>
-                    <span className="block text-[9px] text-cream/60">{isFa ? "هزینه هر چانه" : "UNIT COST"}</span>
-                    <strong className="text-cream">۳۸٬۵۰۰ T</strong>
+                    <span className="block text-[9px] text-ink-soft">{isFa ? "هزینه هر چانه" : "UNIT COST"}</span>
+                    <strong className="text-ink">۳۸٬۵۰۰ T</strong>
                   </div>
                   <div>
-                    <span className="block text-[9px] text-cream/60">{isFa ? "حاشیه سود" : "MARGIN"}</span>
-                    <strong className="text-leaf">۴۲٪</strong>
+                    <span className="block text-[9px] text-ink-soft">{isFa ? "حاشیه سود" : "MARGIN"}</span>
+                    <strong className="text-leaf-deep">۴۲٪</strong>
                   </div>
                 </div>
 

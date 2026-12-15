@@ -26,7 +26,7 @@ function Progress({
     >
       <ProgressPrimitive.Indicator
         data-slot="progress-indicator"
-        className="h-full w-full flex-1 border-e-2 border-border bg-main transition-all ltr:-translate-x-[calc(100%-var(--progress-pct))] rtl:translate-x-[calc(100%-var(--progress-pct))]"
+        className="h-full w-full flex-1 border-e-2 border-border bg-main transition-transform duration-100 ltr:-translate-x-[calc(100%-var(--progress-pct))] rtl:translate-x-[calc(100%-var(--progress-pct))]"
         style={
           {
             "--progress-pct": `${safe}%`,

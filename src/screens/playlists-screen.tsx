@@ -1,9 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, BookOpenText, ChefHat, ListVideo, Package, ShoppingBag } from "lucide-react";
+import { BookOpenText, ChefHat, ListVideo, Package, ShoppingBag } from "lucide-react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import {
+  CatalogSidebarLayout,
+  FilterSidebarGroup,
+  FilterSidebarOption,
+} from "@/components/layout/catalog-sidebar-layout";
 import { PageHero } from "@/components/layout/page-hero";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
@@ -20,6 +25,8 @@ import { setLiveTabTitle } from "@/components/system/tab-title";
 import { useToast } from "@/hooks/use-toast";
 import { useContent, type Article, type Product, type RecipeFamily } from "@/data/client";
 import { suggestToolsForContext } from "@/lib/content-graph";
+import { toPersianDigits } from "@/lib/design/numbers";
+import { cn } from "@/lib/utils";
 import type { PublicPlaylistDetail, PublicPlaylistSummary } from "@/lib/repositories/playlists";
 
 type ResolvedEntry = {
@@ -82,7 +89,6 @@ export function PlaylistsScreen({
   const { isFa } = useLanguage();
   const cart = useOptionalCart();
   const { toast } = useToast();
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   const [kindFilter, setKindFilter] = useState<"all" | "recipe" | "article" | "product" | "mixed">("all");
   const liveTitle = slug && playlist ? { fa: playlist.titleFa, en: playlist.titleEn } : null;
 
@@ -99,11 +105,12 @@ export function PlaylistsScreen({
           <section className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-20 text-center sm:px-6">
             <ListVideo className="size-10 text-ink-soft" aria-hidden />
             <h1 className="mt-4 font-display text-2xl font-bold">{isFa ? "این مجموعه در دسترس نیست" : "Collection unavailable"}</h1>
-            <Button asChild variant="mustard" className="mt-5 text-xs">
-              <Link href="/playlists">
-                {isFa ? "دیدن مجموعه‌ها" : "Browse collections"}<Arrow className="size-4" aria-hidden />
-              </Link>
-            </Button>
+            <SectionActionLink
+              href="/playlists"
+              label={isFa ? "دیدن مجموعه‌ها" : "Browse collections"}
+              isFa={isFa}
+              className="mt-5"
+            />
           </section>
         </div>
       );
@@ -123,7 +130,7 @@ export function PlaylistsScreen({
     });
     const title = isFa ? playlist.titleFa : playlist.titleEn;
     const description = isFa ? playlist.descriptionFa : playlist.descriptionEn;
-    const orderedEntries = [...entries].sort((a, b) => a.position - b.position);
+    const orderedEntries = entries.toSorted((a, b) => a.position - b.position);
     const grouped = playlist.layout === "grouped";
     const groups = [
       { kind: "recipe" as const, label: isFa ? "دستورها" : "Recipes", items: orderedEntries.filter((entry) => entry.kind === "recipe") },
@@ -189,7 +196,11 @@ export function PlaylistsScreen({
                   size="sm"
                   disabled={!cart}
                   onClick={addFullKit}
-                  className="gap-2 font-mono text-xs font-bold"
+                  className={
+                    isFa
+                      ? "gap-2 font-body text-xs font-bold normal-case tracking-normal"
+                      : "gap-2 font-mono text-xs font-bold"
+                  }
                 >
                   <ShoppingBag className="size-4" aria-hidden />
                   {isFa ? "افزودن کل کیت به سبد خرید" : "Add full kit to cart"}
@@ -251,6 +262,23 @@ export function PlaylistsScreen({
     product: isFa ? "محصولات" : "Products",
     mixed: isFa ? "ترکیبی" : "Mixed",
   };
+  const fmt = (n: number) => (isFa ? toPersianDigits(String(n)) : String(n));
+  const listContent = visiblePlaylists.length ? (
+    <ul className={cn("grid gap-5 sm:grid-cols-2", presentKinds.length >= 2 ? "xl:grid-cols-3" : "lg:grid-cols-3")}>
+      {visiblePlaylists.map((item) => (
+        <li key={item.id}>
+          <PlaylistCard playlist={item} isFa={isFa} />
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <Surface variant="dashed" className="flex min-h-64 flex-col items-center justify-center p-8 text-center">
+      <ListVideo className="size-9 text-ink-soft" aria-hidden />
+      <h2 className="mt-4 font-display text-xl font-bold">{isFa ? "هنوز مجموعه‌ای منتشر نشده" : "No collections published yet"}</h2>
+      <p className="mt-2 max-w-[50ch] leading-7 text-ink-soft">{isFa ? "مجموعه‌های موضوعی پس از انتشار از همین‌جا در دسترس خواهند بود." : "Published thematic collections will appear here."}</p>
+    </Surface>
+  );
+
   return (
     <div className="flex flex-1 flex-col">
       <PageHero
@@ -262,40 +290,47 @@ export function PlaylistsScreen({
       />
       <section className="flex-1 bg-cream">
         <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 md:py-10 2xl:max-w-[1280px]">
-          {presentKinds.length >= 2 && (
-            <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label={isFa ? "فیلتر نوع مجموعه" : "Filter collection kind"}>
-              {(["all", ...presentKinds] as const).map((kindKey) => {
-                const active = kindFilter === kindKey;
-                return (
-                  <Button
-                    key={kindKey}
-                    type="button"
-                    size="sm"
-                    variant={active ? "ink" : "outline"}
-                    aria-pressed={active}
-                    onClick={() => setKindFilter(kindKey)}
-                    className="min-h-9 px-3 text-xs font-bold"
-                  >
-                    {kindLabels[kindKey]}
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-          {visiblePlaylists.length ? (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {visiblePlaylists.map((playlist) => (
-                <li key={playlist.id}>
-                  <PlaylistCard playlist={playlist} isFa={isFa} />
-                </li>
-              ))}
-            </ul>
+          {presentKinds.length >= 2 ? (
+            <CatalogSidebarLayout
+              sidebarTitle={isFa ? "فیلتر مجموعه‌ها" : "Filter collections"}
+              sidebarLabel={isFa ? "فیلتر نوع مجموعه" : "Collection kind filters"}
+              activeFilterCount={kindFilter !== "all" ? 1 : 0}
+              onClearAll={() => setKindFilter("all")}
+              clearLabel={isFa ? "همه" : "All"}
+              isFa={isFa}
+              resultsSummary={
+                <p className="font-body text-xs font-bold text-ink-soft">
+                  <span dir="ltr" className="text-brand-deep">{fmt(visiblePlaylists.length)}</span>{" "}
+                  {isFa ? "مجموعه" : "collections"}
+                </p>
+              }
+              sidebar={
+                <FilterSidebarGroup title={isFa ? "نوع مجموعه" : "Collection kind"}>
+                  <div role="group" aria-label={isFa ? "فیلتر نوع مجموعه" : "Filter collection kind"} className="space-y-1.5">
+                    {(["all", ...presentKinds] as const).map((kindKey) => {
+                      const active = kindFilter === kindKey;
+                      const count = kindKey === "all"
+                        ? playlists.length
+                        : playlists.filter((p) => p.kind === kindKey).length;
+                      return (
+                        <FilterSidebarOption
+                          key={kindKey}
+                          active={active}
+                          ariaPressed={active}
+                          onClick={() => setKindFilter(kindKey)}
+                          label={kindLabels[kindKey]}
+                          count={fmt(count)}
+                        />
+                      );
+                    })}
+                  </div>
+                </FilterSidebarGroup>
+              }
+            >
+              {listContent}
+            </CatalogSidebarLayout>
           ) : (
-            <Surface variant="dashed" className="flex min-h-64 flex-col items-center justify-center p-8 text-center">
-              <ListVideo className="size-9 text-ink-soft" aria-hidden />
-              <h2 className="mt-4 font-display text-xl font-bold">{isFa ? "هنوز مجموعه‌ای منتشر نشده" : "No collections published yet"}</h2>
-              <p className="mt-2 max-w-[50ch] leading-7 text-ink-soft">{isFa ? "مجموعه‌های موضوعی پس از انتشار از همین‌جا در دسترس خواهند بود." : "Published thematic collections will appear here."}</p>
-            </Surface>
+            listContent
           )}
         </div>
       </section>

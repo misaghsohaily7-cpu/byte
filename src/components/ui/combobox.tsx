@@ -65,14 +65,14 @@ function Combobox({
           aria-expanded={open}
           aria-label={ariaLabel}
           disabled={disabled}
-          className={cn("w-full justify-between font-base normal-case tracking-normal", className)}
+          className={cn("h-11 w-full justify-between font-base normal-case tracking-normal", className)}
         >
           <span className="truncate">{selected ? selected.label : placeholder}</span>
           <ChevronsUpDown className="size-4 shrink-0 opacity-70" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent className={cn("w-[var(--radix-popover-trigger-width)] p-0", contentClassName)}>
-        <Command className="border-0">
+        <Command className="border-0 shadow-none">
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>

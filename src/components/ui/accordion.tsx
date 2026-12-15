@@ -65,7 +65,7 @@ function AccordionTrigger({
         data-slot="accordion-trigger"
         data-variant={variant}
         className={cn(
-          "flex flex-1 cursor-pointer items-center justify-between gap-4 border-border text-start font-heading transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [&[data-state=open]>svg:last-child]:rotate-180",
+          "flex flex-1 cursor-pointer items-center justify-between gap-4 border-border text-start font-heading transition-all duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [&[data-state=open]>svg:last-child]:rotate-180",
           variant === "subtle"
             ? "min-h-11 rounded-base bg-transparent px-1 py-2 text-xs text-foreground hover:bg-surface-dim/60 data-[state=open]:border-b data-[state=open]:border-line data-[state=open]:rounded-b-none"
             : variant === "surface"
@@ -76,7 +76,7 @@ function AccordionTrigger({
         {...props}
       >
         {children}
-        <ChevronDown className="pointer-events-none size-5 shrink-0 transition-transform duration-200" />
+        <ChevronDown className="pointer-events-none size-5 shrink-0 transition-transform duration-100" />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   )
@@ -97,7 +97,7 @@ function AccordionContent({
       data-slot="accordion-content"
       data-variant={variant}
       className={cn(
-        "overflow-hidden text-sm font-base text-foreground transition-all data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
+        "overflow-hidden text-sm font-base text-foreground transition-all duration-100 data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down",
         variant === "subtle" ? "bg-transparent" : "bg-secondary-background",
       )}
       {...props}

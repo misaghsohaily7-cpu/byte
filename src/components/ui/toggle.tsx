@@ -7,14 +7,14 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const toggleVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-base border-2 border-border font-mono text-xs font-heading uppercase tracking-wider whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-base border-2 border-border font-mono text-xs font-heading uppercase tracking-wider whitespace-nowrap transition-[box-shadow,background-color,color] duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
           "bg-secondary-background text-foreground shadow-hard-sm hover:bg-surface-dim data-[state=on]:bg-main data-[state=on]:text-main-foreground data-[state=on]:shadow-none",
         outline:
-          "bg-transparent text-foreground hover:bg-secondary-background data-[state=on]:bg-main data-[state=on]:text-main-foreground",
+          "bg-transparent text-foreground shadow-none hover:bg-secondary-background hover:shadow-none data-[state=on]:bg-main data-[state=on]:text-main-foreground",
       },
       size: {
         default: "h-10 min-w-10 px-3",

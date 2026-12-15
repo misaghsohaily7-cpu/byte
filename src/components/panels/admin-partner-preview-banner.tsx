@@ -15,7 +15,7 @@ export function AdminPartnerPreviewBanner({ businessName }: { businessName?: str
   ] as const;
 
   return (
-    <div dir={dir} className="border-b-2 border-ink bg-mustard px-4 py-2.5 text-ink-on-accent">
+    <div dir={dir} className="border-b-2 border-border bg-mustard px-4 py-2.5 text-ink-on-accent">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-2 font-body text-xs font-bold">
           <ShieldCheck className="size-4 shrink-0" aria-hidden />
@@ -29,7 +29,7 @@ export function AdminPartnerPreviewBanner({ businessName }: { businessName?: str
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-base border-2 border-ink bg-surface px-2.5 py-0.5 font-body text-[11px] font-bold text-ink transition-colors hover:bg-cream"
+              className="rounded-base border-2 border-border bg-surface px-2.5 py-0.5 font-body text-[11px] font-bold text-ink transition-colors hover:bg-cream"
             >
               {text(item.fa, item.en)}
             </Link>

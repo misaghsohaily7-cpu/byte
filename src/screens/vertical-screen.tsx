@@ -22,6 +22,7 @@ import type { Vertical } from "@/data/types";
 import { getVerticalColor } from "@/lib/vertical-colors";
 import { CALCULATORS } from "@/lib/tools/calculator-registry";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { ArticleCard } from "@/components/retro/article-card";
 import { ProductCard } from "@/components/retro/product-card";
 import { RecipeCard } from "@/components/retro/recipe-card";
@@ -128,7 +129,7 @@ function JumpCard({
               {countLabel(count, isFa)} {isFa ? "مطلب" : "items"}
             </p>
           </div>
-          <Arrow className="size-5 shrink-0 text-[var(--vertical-primary)] transition-transform duration-200 group-hover:-translate-x-1 rtl:group-hover:translate-x-1" aria-hidden />
+          <Arrow className="size-5 shrink-0 text-[var(--vertical-primary)] transition-transform duration-100 group-hover:-translate-x-1 rtl:group-hover:translate-x-1" aria-hidden />
         </div>
       </Surface>
     </Link>
@@ -151,7 +152,6 @@ function ContentSection({
   children: React.ReactNode;
 }) {
   const { isFa } = useLanguage();
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   return (
     <section id={id} aria-label={title} className="scroll-mt-24 border-b-2 border-border bg-cream">
       <div className="mx-auto w-full max-w-6xl px-4 py-9 sm:px-6 sm:py-12">
@@ -160,9 +160,7 @@ function ContentSection({
             <p dir="ltr" className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-ink-soft">{code}</p>
             <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{title}</h2>
           </div>
-          <Link href={href} className="pressable-sm group inline-flex min-h-11 items-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider shadow-hard-xs transition-colors hover:bg-mustard hover:text-ink-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-            {allLabel}<Arrow className="size-4 transition-transform group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5" aria-hidden />
-          </Link>
+          <SectionActionLink href={href} label={allLabel} isFa={isFa} />
         </div>
         {children}
       </div>
@@ -214,7 +212,10 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
                 asChild
                 variant="ink"
                 size="lg"
-                className="min-h-12 border-border bg-ink text-cream hover:bg-ink/90"
+                className={cn(
+                  "min-h-12 border-border bg-ink text-cream hover:bg-ink/90",
+                  isFa && "font-body text-sm font-bold normal-case tracking-normal",
+                )}
               >
                 <Link href="#recipes">
                   {isFa ? "دستورها" : "RECIPES"}
@@ -223,9 +224,12 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
               </Button>
               <Button
                 asChild
-                variant="outline"
+                variant="neutral"
                 size="lg"
-                className="min-h-12 border-border bg-cream text-ink hover:bg-surface"
+                className={cn(
+                  "min-h-12 border-border bg-cream text-ink hover:bg-surface",
+                  isFa && "font-body text-sm font-bold normal-case tracking-normal",
+                )}
               >
                 <Link href="#articles">
                   {isFa ? "مقاله‌ها" : "ARTICLES"}
@@ -319,14 +323,16 @@ export function VerticalScreen({ vertical, playlists = [] }: { vertical: Vertica
 }
 
 function EmptyState({ isFa, label }: { isFa: boolean; label: string }) {
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   return (
     <Surface variant="dashed" className="p-6 text-center sm:p-9">
       <span className="mx-auto flex size-12 items-center justify-center rounded-base border-2 border-border bg-surface-dim text-ink-soft"><ChefHat className="size-5" aria-hidden /></span>
       <p className="mt-3 text-sm leading-7 text-ink-soft">{label}</p>
-      <Link href="/search" className="pressable-sm mt-4 inline-flex min-h-10 items-center gap-2 rounded-base border-2 border-border bg-mustard px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-wider text-ink-on-accent">
-        {isFa ? "جست‌وجوی BYTE" : "SEARCH BYTE"}<Arrow className="size-4" aria-hidden />
-      </Link>
+      <SectionActionLink
+        href="/search"
+        label={isFa ? "جست‌وجوی BYTE" : "SEARCH BYTE"}
+        isFa={isFa}
+        className="mt-4"
+      />
     </Surface>
   );
 }

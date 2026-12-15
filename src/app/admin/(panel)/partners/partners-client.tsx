@@ -898,7 +898,7 @@ export function PartnersClient({
                         type="button"
                         onClick={() => toggleCreateVertical(v.id)}
                         className={`cursor-pointer rounded-base border-2 px-2.5 py-1 font-body text-xs font-bold transition-colors ${
-                          active ? "border-ink bg-mustard text-ink-on-accent" : "border-border/50 bg-cream text-ink-soft hover:text-ink"
+                          active ? "border-border bg-mustard text-ink-on-accent" : "border-border/50 bg-cream text-ink-soft hover:text-ink"
                         }`}
                       >
                         {isFa ? v.nameFa : v.nameEn}
@@ -936,7 +936,7 @@ export function PartnersClient({
               "Partner account is approved and ready to sign in:",
             )}
           </p>
-          <div dir="ltr" className="space-y-1.5 rounded-base border-2 border-ink bg-cream p-3 font-mono text-xs">
+          <div dir="ltr" className="space-y-1.5 rounded-base border-2 border-border bg-cream p-3 font-mono text-xs">
             <p><span className="text-ink-soft">Login URL: </span><strong>{createdCreds?.loginUrl}</strong></p>
             <p><span className="text-ink-soft">Username: </span><strong>{createdCreds?.username}</strong></p>
             <p><span className="text-ink-soft">Email: </span><strong>{createdCreds?.email}</strong></p>

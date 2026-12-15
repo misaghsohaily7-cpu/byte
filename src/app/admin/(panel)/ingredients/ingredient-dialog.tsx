@@ -96,11 +96,11 @@ export function IngredientEditDialog({
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className={labelCls}>نام فارسی</Label>
-                  <Input dir="rtl" value={editing?.nameFa ?? ""} onChange={(e) => set({ nameFa: e.target.value })} className="h-9 border-2 border-ink bg-cream text-right" />
+                  <Input dir="rtl" value={editing?.nameFa ?? ""} onChange={(e) => set({ nameFa: e.target.value })} className="h-9 border-2 border-border bg-cream text-right" />
                 </div>
                 <div className="space-y-1">
                   <Label className={labelCls}>English name</Label>
-                  <Input value={editing?.nameEn ?? ""} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono" />
+                  <Input value={editing?.nameEn ?? ""} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-border bg-cream font-mono" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -108,7 +108,7 @@ export function IngredientEditDialog({
                   <Label className={labelCls}>type</Label>
                   <Select value={editing?.type ?? "flour"} onValueChange={(v) => set({ type: v })}>
                     <SelectTrigger aria-label="ingredient type" className={cn(inputCls, "w-full")}><SelectValue /></SelectTrigger>
-                    <SelectContent className="border-2 border-ink font-mono text-xs">
+                    <SelectContent className="border-2 border-border font-mono text-xs">
                       {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -302,11 +302,11 @@ export function IngredientEditDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
+          <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">Cancel · <span dir="rtl">لغو</span></AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => { e.preventDefault(); onSave(); }}
             disabled={busy === "edit"}
-            className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
+            className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface disabled:opacity-50"
           >
             {busy === "edit" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Save · ذخیره"}
           </AlertDialogAction>
@@ -344,11 +344,11 @@ export function IngredientCreateDialog({
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className={labelCls}>نام فارسی *</Label>
-                  <Input dir="rtl" value={draft.nameFa} onChange={(e) => set({ nameFa: e.target.value })} required className="h-9 border-2 border-ink bg-cream text-right" />
+                  <Input dir="rtl" value={draft.nameFa} onChange={(e) => set({ nameFa: e.target.value })} required className="h-9 border-2 border-border bg-cream text-right" />
                 </div>
                 <div className="space-y-1">
                   <Label className={labelCls}>English name</Label>
-                  <Input value={draft.nameEn} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-ink bg-cream font-mono" />
+                  <Input value={draft.nameEn} onChange={(e) => set({ nameEn: e.target.value })} className="h-9 border-2 border-border bg-cream font-mono" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -356,7 +356,7 @@ export function IngredientCreateDialog({
                   <Label className={labelCls}>type</Label>
                   <Select value={draft.type} onValueChange={(v) => set({ type: v })}>
                     <SelectTrigger aria-label="new ingredient type" className={cn(inputCls, "w-full")}><SelectValue /></SelectTrigger>
-                    <SelectContent className="border-2 border-ink font-mono text-xs">
+                    <SelectContent className="border-2 border-border font-mono text-xs">
                       {TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -384,11 +384,11 @@ export function IngredientCreateDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => { e.preventDefault(); onSubmit(e as unknown as React.FormEvent); }}
             disabled={busy === "create" || !draft.nameFa.trim()}
-            className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
+            className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface"
           >
             {busy === "create" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : "Create"}
           </AlertDialogAction>

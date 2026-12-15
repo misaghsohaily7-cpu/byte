@@ -8,18 +8,23 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, LockKeyhole, Sparkles } from "lucide-react";
+import { LockKeyhole, Sparkles } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { UI, useContent } from "@/data/client";
 import { CALCULATORS, CALCULATOR_CATEGORIES, getCalculatorCategoryKey, type CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { CALCULATOR_ICONS } from "@/lib/tools/calculator-icons";
 import { toPersianDigits } from "@/lib/design/numbers";
 import { cn } from "@/lib/utils";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { ToolCard } from "@/components/retro/byte-card";
 import { PageHero } from "@/components/layout/page-hero";
+import {
+  CatalogSidebarLayout,
+  FilterSidebarGroup,
+  FilterSidebarOption,
+} from "@/components/layout/catalog-sidebar-layout";
 import { PageSection } from "@/components/layout/page-section";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Surface } from "@/components/ui/surface";
 import type { ClubFeaturePolicy, ClubTier } from "@/lib/club-policy";
@@ -33,8 +38,6 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
   const { t, isFa } = useLanguage();
   const ui = UI.tools as Record<string, string>;
   const [tierFilter, setTierFilter] = useState<"all" | "free" | "member">("all");
-
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
 
   const { freeCount, memberCount, lockedLiveToolsCount } = useMemo(() => {
     let free = 0;
@@ -82,63 +85,70 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
       />
 
       {/* ---------------- grouped tools from the registry ---------------- */}
-      <PageSection tone="dim" border="none" ariaLabel={t(ui, "title")} containerClassName="py-5 sm:py-8 md:py-10">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
-          <nav
-            aria-label={isFa ? "دسته‌بندی ابزارها" : "Tool categories"}
-            dir={isFa ? "rtl" : "ltr"}
-            className="no-scrollbar flex w-full max-w-full items-center gap-1.5 overflow-x-auto rounded-base border-2 border-border bg-secondary-background p-1.5 pe-4 shadow-shadow sm:inline-flex sm:w-auto sm:pe-1.5"
-          >
-            {CALCULATOR_CATEGORIES.map((category) => (
-              <Button
-                key={category.key}
-                asChild
-                variant="outline"
-                size="sm"
-                className="h-9 min-h-9 shrink-0 font-body text-xs font-semibold normal-case tracking-normal hover:bg-mustard hover:text-ink-on-accent"
-              >
-                <a href={`#tools-${category.key}`}>{isFa ? category.labelFa : category.labelEn}</a>
-              </Button>
-            ))}
-          </nav>
-
-          {memberCount > 0 && freeCount > 0 && (
-            <div
-              role="group"
-              aria-label={isFa ? "فیلتر سطح دسترسی ابزارها" : "Filter tools by access tier"}
-              className="inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-base border-2 border-border bg-surface p-1.5 shadow-hard-xs"
-            >
-              {(
-                [
-                  { id: "all", fa: "همه ابزارها", en: "All", count: freeCount + memberCount },
-                  { id: "free", fa: "رایگان", en: "Free", count: freeCount },
-                  { id: "member", fa: "ویژه اعضا", en: "Members", count: memberCount },
-                ] as const
-              ).map((pill) => {
-                const active = tierFilter === pill.id;
-                const countStr = isFa ? toPersianDigits(String(pill.count)) : String(pill.count);
-                return (
-                  <Button
-                    key={pill.id}
-                    type="button"
-                    size="sm"
-                    variant={active ? "ink" : "outline"}
-                    aria-pressed={active}
-                    onClick={() => setTierFilter(pill.id)}
-                    className="h-9 min-h-9 gap-1.5 px-3 font-body text-xs font-bold"
+      <PageSection
+        tone="dim"
+        border="none"
+        ariaLabel={t(ui, "title")}
+        containerClassName="py-5 sm:py-8 md:py-10 2xl:max-w-[1280px]"
+      >
+        <CatalogSidebarLayout
+          sidebarTitle={isFa ? "فیلتر و دسته‌های ابزار" : "Filter & categories"}
+          sidebarLabel={isFa ? "دسته‌بندی و فیلتر ابزارها" : "Tool categories and filters"}
+          activeFilterCount={tierFilter !== "all" ? 1 : 0}
+          onClearAll={() => setTierFilter("all")}
+          clearLabel={isFa ? "همه" : "All"}
+          isFa={isFa}
+          sidebar={
+            <>
+              {memberCount > 0 && freeCount > 0 && (
+                <FilterSidebarGroup title={isFa ? "سطح دسترسی" : "Access tier"}>
+                  <div
+                    role="group"
+                    aria-label={isFa ? "فیلتر سطح دسترسی ابزارها" : "Filter tools by access tier"}
+                    className="space-y-1.5"
                   >
-                    <span>{isFa ? pill.fa : pill.en}</span>
-                    <span dir="ltr" className="font-mono text-[10px] opacity-80">
-                      {countStr}
-                    </span>
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                    {(
+                      [
+                        { id: "all", fa: "همه ابزارها", en: "All", count: freeCount + memberCount },
+                        { id: "free", fa: "رایگان", en: "Free", count: freeCount },
+                        { id: "member", fa: "ویژه اعضا", en: "Members", count: memberCount },
+                      ] as const
+                    ).map((pill) => {
+                      const active = tierFilter === pill.id;
+                      const countStr = isFa ? toPersianDigits(String(pill.count)) : String(pill.count);
+                      return (
+                        <FilterSidebarOption
+                          key={pill.id}
+                          active={active}
+                          ariaPressed={active}
+                          onClick={() => setTierFilter(pill.id)}
+                          label={isFa ? pill.fa : pill.en}
+                          count={countStr}
+                        />
+                      );
+                    })}
+                  </div>
+                </FilterSidebarGroup>
+              )}
 
-        {CALCULATOR_CATEGORIES.map((category) => {
+              <FilterSidebarGroup title={isFa ? "دسته‌بندی ابزارها" : "Tool categories"}>
+                <nav
+                  aria-label={isFa ? "دسته‌بندی ابزارها" : "Tool categories"}
+                  className="space-y-1.5"
+                >
+                  {CALCULATOR_CATEGORIES.map((category) => (
+                    <FilterSidebarOption
+                      key={category.key}
+                      href={`#tools-${category.key}`}
+                      label={isFa ? category.labelFa : category.labelEn}
+                    />
+                  ))}
+                </nav>
+              </FilterSidebarGroup>
+            </>
+          }
+        >
+          {CALCULATOR_CATEGORIES.map((category) => {
           const tools = CALCULATORS.filter((tool) => {
             if (getCalculatorCategoryKey(tool) !== category.key) return false;
             const policy = toolPolicies[tool.slug];
@@ -166,7 +176,10 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                       : "Formula versioning, scenario comparison, ingredient costing and production sheets"}
                   </span>
                 </span>
-                <Badge variant="mustard" className="px-4 py-2 font-body text-xs font-bold">
+                <Badge
+                  variant="mustard"
+                  className="px-4 py-2 font-body text-xs font-bold transition-colors duration-100 group-hover:bg-surface group-hover:text-ink"
+                >
                   {studioActive
                     ? isFa
                       ? "ورود به کارگاه"
@@ -192,12 +205,14 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                   {isFa ? category.labelFa : category.labelEn}
                 </h2>
                 {studioActive ? (
-                  <Link
-                    href="/tools/production"
-                    className="hover-lift group block rounded-base border-2 border-border border-s-4 border-s-brand-deep bg-secondary-background shadow-shadow transition-colors hover:bg-mustard hover:text-ink-on-accent"
+                  <Surface
+                    variant="raised"
+                    interactive
+                    asChild
+                    className="group block border-2 border-border border-s-4 border-s-brand-deep bg-secondary-background shadow-shadow transition-colors duration-100 hover:bg-mustard hover:text-ink-on-accent"
                   >
-                    {studioCard}
-                  </Link>
+                    <Link href="/tools/production">{studioCard}</Link>
+                  </Surface>
                 ) : (
                   <Card aria-disabled="true" className="gap-0 border-s-4 border-s-brand-deep py-0 opacity-85">
                     {studioCard}
@@ -270,42 +285,44 @@ export function ToolsScreen({ toolPolicies, featurePolicies, accessLevel }: {
                 })}
               </div>
             </section>
-          );
-        })}
+            );
+          })}
 
-        {lockedLiveToolsCount > 0 && (
-          <Surface variant="raised" className="mt-6 bg-cream p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-mustard text-ink-on-accent shadow-hard-xs">
-                  <LockKeyhole className="size-5" aria-hidden />
-                </span>
-                <div>
-                  <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
-                    <Sparkles className="size-3.5" aria-hidden />
-                    BYTE LAB · STUDIO TOOLS
-                  </p>
-                  <p className="mt-1 font-display text-lg font-bold">
-                    {isFa
-                      ? `${toPersianDigits(String(lockedLiveToolsCount))} ابزار تخصصی دیگر با عضویت باز می‌شود`
-                      : `${lockedLiveToolsCount} more specialized calculators unlock with membership`}
-                  </p>
-                  <p className="mt-1 text-xs leading-6 text-ink-soft sm:text-sm">
-                    {isFa
-                      ? "با عضویت آزمایشگاه یا استودیو، به محاسبه‌گرهای حرفه‌ای و کارگاه تولید دسترسی کامل دارید."
-                      : "Upgrade to BYTE LAB or BYTE STUDIO to unlock advanced formula and costing calculators."}
-                  </p>
+          {lockedLiveToolsCount > 0 && (
+            <Surface variant="raised" className="mt-6 border-2 border-border bg-cream p-5 shadow-shadow sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-base border-2 border-border bg-mustard text-ink-on-accent shadow-hard-xs">
+                    <LockKeyhole className="size-5" aria-hidden />
+                  </span>
+                  <div>
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-brand-deep">
+                      <Sparkles className="size-3.5" aria-hidden />
+                      BYTE LAB · STUDIO TOOLS
+                    </p>
+                    <p className="mt-1 font-display text-lg font-bold">
+                      {isFa
+                        ? `${toPersianDigits(String(lockedLiveToolsCount))} ابزار تخصصی دیگر با عضویت باز می‌شود`
+                        : `${lockedLiveToolsCount} more specialized calculators unlock with membership`}
+                    </p>
+                    <p className="mt-1 text-xs leading-6 text-ink-soft sm:text-sm">
+                      {isFa
+                        ? "با عضویت آزمایشگاه یا استودیو، به محاسبه‌گرهای حرفه‌ای و کارگاه تولید دسترسی کامل دارید."
+                        : "Upgrade to BYTE LAB or BYTE STUDIO to unlock advanced formula and costing calculators."}
+                    </p>
+                  </div>
                 </div>
+                <SectionActionLink
+                  href="/club?from=tools"
+                  label={isFa ? "مقایسه پلن‌های عضویت" : "Compare membership plans"}
+                  isFa={isFa}
+                  intent="browse-all"
+                  size="sm"
+                />
               </div>
-              <Button asChild variant="mustard" size="sm" className="gap-2 font-body text-xs font-bold">
-                <Link href="/club?from=tools">
-                  {isFa ? "مقایسه پلن‌های عضویت" : "Compare membership plans"}
-                  <Arrow className="size-4" aria-hidden />
-                </Link>
-              </Button>
-            </div>
-          </Surface>
-        )}
+            </Surface>
+          )}
+        </CatalogSidebarLayout>
       </PageSection>
     </div>
   );

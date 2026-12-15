@@ -41,7 +41,7 @@ export default async function AdminSetupPage() {
           </p>
           <Link
             href="/admin/login"
-            className="inline-block border-2 border-ink bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+            className="inline-block border-2 border-border bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
           >
             Sign in →
           </Link>

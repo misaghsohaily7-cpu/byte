@@ -46,7 +46,7 @@ function ResizableHandle({
     <Separator
       data-slot="resizable-handle"
       className={cn(
-        "relative flex w-1 items-center justify-center bg-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[orientation=vertical]:h-1 data-[orientation=vertical]:w-full",
+        "relative flex w-1 items-center justify-center bg-border transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[orientation=vertical]:h-1 data-[orientation=vertical]:w-full",
         className
       )}
       {...props}

@@ -37,7 +37,7 @@ export function PartnerNav({
   const publicUrl = slug ? `/partners/${slug}` : null;
 
   return (
-    <nav dir={dir} aria-label={isFa ? "بخش‌های پنل همکار" : "Partner sections"} className="border-b-2 border-ink bg-ink text-cream">
+    <nav dir={dir} aria-label={isFa ? "بخش‌های پنل همکار" : "Partner sections"} className="border-b border-border/50 bg-ink text-cream">
       <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-1.5 px-3 py-2 sm:px-6">
         <span className={cn("me-3 inline-flex items-center gap-1.5 font-bold text-mustard", isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-[0.2em]")}>
           <Handshake className="h-4 w-4" aria-hidden />

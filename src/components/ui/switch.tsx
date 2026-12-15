@@ -7,7 +7,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const switchVariants = cva(
-  "peer relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-border p-0 min-h-0 select-none align-middle disabled:cursor-not-allowed disabled:opacity-50",
+  "peer relative inline-flex shrink-0 cursor-pointer items-center rounded-full border-2 border-border p-0 min-h-0 select-none align-middle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       size: {

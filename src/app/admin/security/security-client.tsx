@@ -93,7 +93,7 @@ export function AdminSecurityClient() {
 
   return (
     <main dir="rtl" className="mx-auto min-h-screen w-full max-w-4xl px-4 py-8 text-ink sm:px-8">
-      <header className="mb-6 border-2 border-ink bg-surface p-5 shadow-hard-sm">
+      <header className="mb-6 border-2 border-border bg-surface p-5 shadow-hard-sm">
         <div className="flex items-center gap-3"><ShieldCheck aria-hidden className="h-6 w-6 text-brand" /><p className="font-mono text-xs tracking-widest">BYTE / SECURITY</p></div>
         <h1 className="mt-3 text-2xl font-extrabold">امنیت پنل مدیریت</h1>
         <p className="mt-2 text-sm text-ink-soft">ورود مدیر با نشست امن و قابل لغو محافظت می‌شود. تأیید دومرحله‌ای اختیاری است و می‌توانی هر زمان فعالش کنی.</p>
@@ -104,11 +104,11 @@ export function AdminSecurityClient() {
       {recoveryCodes.length > 0 && <section className="mb-6 border-2 border-mustard bg-mustard/15 p-5">
         <h2 className="font-bold">کدهای بازیابی (فقط همین یک‌بار)</h2>
         <p className="my-2 text-sm">هر کد فقط یک‌بار کار می‌کند. آن‌ها را خارج از این دستگاه امن نگه دار.</p>
-        <div dir="ltr" className="grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-5">{recoveryCodes.map((item) => <code key={item} className="border border-ink bg-surface p-2 text-center">{item}</code>)}</div>
+        <div dir="ltr" className="grid grid-cols-2 gap-2 font-mono text-sm sm:grid-cols-5">{recoveryCodes.map((item) => <code key={item} className="border border-border bg-surface p-2 text-center">{item}</code>)}</div>
         <Button type="button" className="mt-4" onClick={() => navigator.clipboard.writeText(recoveryCodes.join("\n"))}>کپی کدها</Button>
       </section>}
 
-      {!status.enabled ? <section className="border-2 border-ink bg-surface p-5 shadow-hard-sm">
+      {!status.enabled ? <section className="border-2 border-border bg-surface p-5 shadow-hard-sm">
         <h2 className="text-lg font-bold">فعال‌سازی تأیید دومرحله‌ای</h2>
         <p className="my-2 text-sm text-ink-soft">اگر می‌خواهی امنیت بیشتری داشته باشی، از یک برنامهٔ رمزساز سازگار با TOTP استفاده کن. BYTE کلید را رمزگذاری‌شده ذخیره می‌کند.</p>
         {!secret ? <form onSubmit={(event) => { event.preventDefault(); void submit("begin", { password }); }} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -127,7 +127,7 @@ export function AdminSecurityClient() {
           <p className="text-sm text-ink-soft">می‌توانی بدون فعال‌کردن تأیید دومرحله‌ای هم وارد پنل شوی.</p>
           <Button type="button" variant="outline" onClick={continueWithoutMfa}>ادامه بدون تأیید دومرحله‌ای</Button>
         </div>
-      </section> : !currentVerified ? <section className="border-2 border-ink bg-surface p-5 shadow-hard-sm">
+      </section> : !currentVerified ? <section className="border-2 border-border bg-surface p-5 shadow-hard-sm">
         <h2 className="text-lg font-bold">تأیید ورود مدیر</h2>
         <p className="my-2 text-sm text-ink-soft">کد برنامهٔ رمزساز یا یکی از کدهای بازیابی استفاده‌نشده را وارد کن.</p>
         <form onSubmit={(event) => { event.preventDefault(); void submit("verify", { code }); }} className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
@@ -144,14 +144,14 @@ export function AdminSecurityClient() {
         </details>
       </section> : <section className="space-y-5">
         <div className="border-2 border-mustard bg-mustard/10 p-4"><p className="font-bold">تأیید دومرحله‌ای فعال است</p><p className="mt-1 text-sm">کد بازیابی باقی‌مانده: {status.recoveryCodesRemaining}</p></div>
-        <div className="border-2 border-ink bg-surface p-5 shadow-hard-sm">
+        <div className="border-2 border-border bg-surface p-5 shadow-hard-sm">
           <h2 className="text-lg font-bold">نشست‌های فعال مدیر</h2>
           <ul className="mt-4 space-y-3">{status.sessions.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 border border-ink/25 p-3">
             <div className="min-w-0"><p className="flex items-center gap-2 font-bold"><Smartphone className="h-4 w-4" />{item.id === status.currentSessionId ? "این نشست" : "نشست دیگر"}</p><p dir="ltr" className="mt-1 truncate text-xs text-ink-soft">{item.userAgent || "مرورگر نامشخص"}</p><time className="mt-1 block text-xs text-ink-soft">ورود: {new Date(item.createdAt).toLocaleString("fa-IR")}</time></div>
             <Button type="button" variant="outline" disabled={busy} onClick={() => void revokeSession(item.id)} aria-label="لغو نشست"><X className="h-4 w-4" /></Button>
           </li>)}</ul>
         </div>
-        <details className="border-2 border-ink bg-surface p-5"><summary className="cursor-pointer font-bold">غیرفعال‌کردن تأیید دومرحله‌ای</summary>
+        <details className="border-2 border-border bg-surface p-5"><summary className="cursor-pointer font-bold">غیرفعال‌کردن تأیید دومرحله‌ای</summary>
           <form onSubmit={(event) => { event.preventDefault(); void submit("disable", { password, code }); }} className="mt-4 grid gap-3 sm:grid-cols-2">
             <div><Label htmlFor="mfa-disable-password">رمز فعلی</Label><Input id="mfa-disable-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required /></div>
             <div><Label htmlFor="mfa-disable-code">کد TOTP یا بازیابی</Label><Input id="mfa-disable-code" value={code} onChange={(event) => setCode(event.target.value)} required /></div>

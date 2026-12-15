@@ -214,7 +214,7 @@ export function IngredientSearchPicker({
           }}
           placeholder="search · جستجو…"
           aria-label="search ingredients"
-          className="w-full border-b-2 border-ink bg-cream px-2 py-1.5 font-mono text-[11px] outline-none"
+          className="w-full border-b-2 border-border bg-cream px-2 py-1.5 font-mono text-[11px] outline-none"
         />
         <PickerResults results={results} onPick={pick} groupOf={groupOf} canCreate={canCreate} />
         {typed && results.length === MAX_RESULTS && (

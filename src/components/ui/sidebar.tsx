@@ -214,7 +214,7 @@ function Sidebar({
       <div
         data-slot="sidebar-gap"
         className={cn(
-          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative w-(--sidebar-width) bg-transparent transition-[width] duration-100 ease-linear",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[collapsible=icon]:w-(--sidebar-width-icon)"
         )}
@@ -222,7 +222,7 @@ function Sidebar({
       <div
         data-slot="sidebar-container"
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[inset-inline,width] duration-200 ease-linear md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[inset-inline,width] duration-100 ease-linear md:flex",
           side === "start"
             ? "start-0 border-e-2 border-border group-data-[collapsible=offcanvas]:-start-[var(--sidebar-width)]"
             : "end-0 border-s-2 border-border group-data-[collapsible=offcanvas]:-end-[var(--sidebar-width)]",
@@ -389,7 +389,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-base border-2 border-transparent px-2.5 py-2 text-start text-sm font-base outline-none transition-colors hover:border-border hover:bg-main hover:text-main-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-border data-[active=true]:bg-main data-[active=true]:font-heading data-[active=true]:text-main-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+  "flex w-full cursor-pointer items-center gap-2 overflow-hidden rounded-base border-2 border-transparent px-2.5 py-2 text-start text-sm font-base outline-none transition-colors duration-100 hover:border-border hover:bg-main hover:text-main-foreground focus-visible:ring-2 focus-visible:ring-ring data-[active=true]:border-border data-[active=true]:bg-main data-[active=true]:font-heading data-[active=true]:text-main-foreground [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       size: {

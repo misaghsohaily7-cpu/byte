@@ -313,7 +313,7 @@ export function MediaClient() {
                     dir="rtl"
                     value={editing?.altFa ?? ""}
                     onChange={(e) => setEditing((x) => (x ? { ...x, altFa: e.target.value } : x))}
-                    className="h-9 border-2 border-ink bg-cream text-right"
+                    className="h-9 border-2 border-border bg-cream text-right"
                   />
                 </div>
                 <div className="space-y-1">
@@ -321,14 +321,14 @@ export function MediaClient() {
                   <Input
                     value={editing?.altEn ?? ""}
                     onChange={(e) => setEditing((x) => (x ? { ...x, altEn: e.target.value } : x))}
-                    className="h-9 border-2 border-ink bg-cream font-mono"
+                    className="h-9 border-2 border-border bg-cream font-mono"
                   />
                 </div>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-2 border-ink bg-surface font-mono text-xs uppercase">
+            <AlertDialogCancel className="border-2 border-border bg-surface font-mono text-xs uppercase">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
@@ -336,7 +336,7 @@ export function MediaClient() {
                 e.preventDefault();
                 void saveAlt();
               }}
-              className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
+              className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface"
             >
               Save
             </AlertDialogAction>
@@ -365,7 +365,7 @@ export function MediaClient() {
                 e.preventDefault();
                 void doDelete();
               }}
-              className="border-2 border-ink bg-brand font-mono text-xs uppercase text-surface"
+              className="border-2 border-border bg-brand font-mono text-xs uppercase text-surface"
             >
               Delete
             </AlertDialogAction>

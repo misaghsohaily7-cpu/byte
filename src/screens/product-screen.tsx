@@ -42,9 +42,9 @@ import { cn } from "@/lib/utils";
 /** one mono row of the order box (same chrome as the recipe SPEC.SYS rail) */
 function SpecRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-cream/15 py-1.5 last:border-b-0">
-      <span className="font-mono text-[10px] uppercase tracking-widest text-cream/60">{label}</span>
-      <span dir="ltr" className="font-mono text-xs font-bold text-cream">
+    <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-line py-1.5 last:border-b-0">
+      <span className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">{label}</span>
+      <span dir="ltr" className="font-mono text-xs font-bold text-ink">
         {value}
       </span>
     </div>
@@ -247,7 +247,7 @@ export function ProductScreen({ slug }: { slug: string }) {
                         )}
                       >
                         <img src={src} alt="" width={64} height={56} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                        <span className="absolute bottom-0 end-0 bg-ink px-1 font-mono text-[8px] font-bold text-cream">
+                        <span className="absolute bottom-0 end-0 bg-panel-dark/90 px-1 font-mono text-[8px] font-bold text-panel-text">
                           {String(i + 1).padStart(2, "0")}
                         </span>
                       </Button>
@@ -256,14 +256,13 @@ export function ProductScreen({ slug }: { slug: string }) {
                 )}
               </>
             ) : (
-              /* typographic fallback — the seed catalog carries no photos;
-                 the ink panel keeps the shelf's visual weight honest */
-              <Card className="aspect-[4/3] items-center justify-center gap-0 bg-ink p-[var(--sp-6)] text-center shadow-hard-lg">
-                <Package className="h-10 w-10 text-mustard" aria-hidden />
-                <p dir="ltr" className="mt-4 break-all font-pixel text-[10px] leading-relaxed text-cream">
+              /* typographic fallback — warm light-cream card matches BYTE surface system */
+              <Card className="aspect-[4/3] items-center justify-center gap-0 border-s-4 border-s-mustard bg-surface p-[var(--sp-6)] text-center text-ink shadow-hard-lg">
+                <Package className="h-10 w-10 text-brand-deep" aria-hidden />
+                <p dir="ltr" className="mt-4 break-all font-pixel text-[10px] leading-relaxed text-ink">
                   {product.slug.toUpperCase()}
                 </p>
-                <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-cream/60">
+                <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                   {isFa ? ui.no_image_fa : ui.no_image_en}
                 </p>
               </Card>
@@ -300,22 +299,22 @@ export function ProductScreen({ slug }: { slug: string }) {
 
           {/* order box — PRICE / STOCK / SKU / CTA */}
           <aside className="h-fit lg:sticky lg:top-[calc(var(--site-header-h)+1rem)]">
-            <Card className="gap-0 bg-ink p-5 text-cream shadow-hard-lg">
-              <p className={cn("font-bold text-mustard", isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-[0.3em]")}>
+            <Card className="gap-0 border-s-4 border-s-brand-deep bg-surface p-5 text-ink shadow-hard-lg">
+              <p className={cn("font-bold text-brand-deep", isFa ? "font-body text-xs" : "font-mono text-[10px] uppercase tracking-[0.3em]")}>
                 {isFa ? "سفارش محصول" : "PRODUCT ORDER"}
               </p>
               <div className="mt-4">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-cream/60">
+                <p className="font-mono text-[10px] uppercase tracking-widest text-ink-soft">
                   {t(ui, "price_label")}
                 </p>
-                <p className="mt-1 font-mono text-2xl font-bold text-mustard">{priceMain}</p>
+                <p className="mt-1 font-mono text-2xl font-bold text-brand-deep">{priceMain}</p>
                 {priceAlt && (
-                  <p dir="ltr" className="mt-1 font-mono text-[11px] tracking-wider text-cream/60">
+                  <p dir="ltr" className="mt-1 font-mono text-[11px] tracking-wider text-ink-soft">
                     {isFa ? "EN" : "FA"}: {priceAlt}
                   </p>
                 )}
               </div>
-              <div className="mt-4 space-y-0 border-t border-cream/15 pt-3">
+              <div className="mt-4 space-y-0 border-t border-line pt-3">
                 <SpecRow
                   label={isFa ? "فروشنده" : "SELLER"}
                   value={product.partner?.name ?? (isFa ? "فروشگاه بایت" : "BYTE Store")}
@@ -328,8 +327,8 @@ export function ProductScreen({ slug }: { slug: string }) {
               </div>
 
               {variants.length > 0 && (
-                <div className="mt-4 border-t border-cream/15 pt-3">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-mustard">
+                <div className="mt-4 border-t border-line pt-3">
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
                     {isFa ? "انتخاب مدل / وزن" : "SELECT VARIANT"}
                   </p>
                   <div
@@ -350,21 +349,21 @@ export function ProductScreen({ slug }: { slug: string }) {
                           className={cn(
                             "flex items-center justify-between gap-2 rounded-base border px-3 py-2 text-start text-xs transition-colors",
                             active
-                              ? "border-mustard bg-mustard/20 text-cream"
-                              : "border-cream/25 bg-cream/5 text-cream/80 hover:border-cream/50",
+                              ? "border-border bg-mustard/25 text-ink shadow-hard-xs"
+                              : "border-line bg-surface-dim text-ink hover:border-border hover:bg-surface",
                             !variant.in_stock && "opacity-60",
                           )}
                         >
                           <span className="font-body font-bold">
                             {isFa ? variant.name_fa : variant.name_en}
                             {!variant.in_stock && (
-                              <span className="ms-1.5 text-[10px] font-normal text-cream/60">
+                              <span className="ms-1.5 text-[10px] font-normal text-ink-soft">
                                 ({isFa ? "ناموجود" : "Out of stock"})
                               </span>
                             )}
                           </span>
                           {variantPrice && (
-                            <span dir="ltr" className="shrink-0 font-mono text-[11px] font-bold text-mustard">
+                            <span dir="ltr" className="shrink-0 font-mono text-[11px] font-bold text-brand-deep">
                               {variantPrice}
                             </span>
                           )}
@@ -375,14 +374,14 @@ export function ProductScreen({ slug }: { slug: string }) {
                 </div>
               )}
 
-              <div className="mt-4 rounded-base border border-cream/20 bg-cream/5 px-3 py-2.5 text-xs text-cream/85">
-                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-mustard">
+              <div className="mt-4 rounded-base border border-line bg-surface-dim px-3 py-2.5 text-xs text-ink">
+                <p className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-deep">
                   <Truck className="h-3.5 w-3.5" aria-hidden />
                   {t(ui, "shipping_kicker")}
                 </p>
                 <p className="mt-1.5 leading-5">
                   {isFa ? SHOP_SHIPPING_METHODS.pishtaz.nameFa : SHOP_SHIPPING_METHODS.pishtaz.nameEn}:{" "}
-                  <span dir="ltr" className="font-mono font-bold text-cream">
+                  <span dir="ltr" className="font-mono font-bold text-ink">
                     {formatToman(SHOP_SHIPPING_METHODS.pishtaz.defaultFeeToman, isFa)}
                   </span>
                   {SHOP_SHIPPING_METHODS.pishtaz.freeOverToman && (
@@ -390,14 +389,14 @@ export function ProductScreen({ slug }: { slug: string }) {
                       {" · "}
                       <span>
                         {t(ui, "shipping_pishtaz_free")}{" "}
-                        <bdi dir="ltr" className="font-mono font-bold text-mustard">
+                        <bdi dir="ltr" className="font-mono font-bold text-leaf-deep">
                           {formatToman(SHOP_SHIPPING_METHODS.pishtaz.freeOverToman, isFa)}
                         </bdi>
                       </span>
                     </>
                   )}
                 </p>
-                <p className="mt-1 text-cream/70">{t(ui, "shipping_tipax_note")}</p>
+                <p className="mt-1 text-ink-soft">{t(ui, "shipping_tipax_note")}</p>
               </div>
 
               {/* P1 — cart add ⇄ stepper (inquire CTA below stays) */}
@@ -405,7 +404,7 @@ export function ProductScreen({ slug }: { slug: string }) {
               <Button
                 asChild
                 variant="outline"
-                className="mt-3 w-full border-cream/30 bg-transparent text-xs text-cream shadow-none hover:bg-cream hover:text-ink"
+                className="mt-3 w-full text-xs"
               >
                 <Link
                   href={`/contact?product=${encodeURIComponent(product.slug)}`}
@@ -414,7 +413,7 @@ export function ProductScreen({ slug }: { slug: string }) {
                   {t(ui, "order_cta")}
                 </Link>
               </Button>
-              <p className="mt-3 font-mono text-[9px] uppercase leading-relaxed tracking-widest text-cream/50">
+              <p className="mt-3 font-mono text-[9px] uppercase leading-relaxed tracking-widest text-ink-soft">
                 {t(ui, "order_note")}
               </p>
             </Card>

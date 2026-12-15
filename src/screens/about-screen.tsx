@@ -13,6 +13,7 @@ import { UI, useContent } from "@/data/client";
 import { PageHero } from "@/components/layout/page-hero";
 import { PageSection, SectionHeader } from "@/components/layout/page-section";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
+import { toPersianDigits } from "@/lib/design/numbers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Surface } from "@/components/ui/surface";
@@ -82,18 +83,18 @@ export function AboutScreen() {
       </PageSection>
 
       {/* ---------------- stats terminal ---------------- */}
-      <PageSection tone="ink" reveal ariaLabel={t(ui, "stats_title")}>
-        <SectionHeader kicker={ui.stats_kicker} title={t(ui, "stats_title")} inverted />
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-base border-2 border-cream/25 bg-cream/25 lg:grid-cols-4">
+      <PageSection tone="cream" reveal ariaLabel={t(ui, "stats_title")}>
+        <SectionHeader kicker={ui.stats_kicker} title={t(ui, "stats_title")} />
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-base border-2 border-border bg-line shadow-hard lg:grid-cols-4">
           {statCells.map((cell) => (
-            <div key={cell.label} className="bg-ink px-4 py-6 text-center">
+            <div key={cell.label} className="bg-surface px-4 py-6 text-center">
               <dd
-                dir="ltr"
-                className="font-mono text-4xl font-bold text-mustard sm:text-5xl"
+                dir={isFa ? "rtl" : "ltr"}
+                className="font-mono text-4xl font-bold text-brand-deep sm:text-5xl"
               >
-                {String(cell.value).padStart(2, "0")}
+                {isFa ? toPersianDigits(cell.value.toLocaleString("en-US")) : String(cell.value).padStart(2, "0")}
               </dd>
-              <dt className="mt-2 font-mono text-[10px] uppercase tracking-[0.25em] text-cream/70">
+              <dt className="mt-2 font-body text-xs font-semibold text-ink-soft">
                 {cell.label}
               </dt>
             </div>

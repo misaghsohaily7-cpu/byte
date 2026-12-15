@@ -80,8 +80,8 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
 
   const inputCls =
     tone === "admin"
-      ? "h-12 border-2 border-ink bg-cream font-mono text-xs"
-      : "h-10 border-2 border-ink bg-cream text-sm";
+      ? "h-12 border-2 border-border bg-cream font-mono text-xs"
+      : "h-10 border-2 border-border bg-cream text-sm";
   const labelCls =
     tone === "admin"
       ? "font-mono text-[10px] uppercase tracking-wider text-ink-soft"
@@ -192,7 +192,7 @@ export function ChangePasswordCard({ tone = "site" }: { tone?: "site" | "admin" 
       <Button
         type="submit"
         disabled={busy}
-        className="h-10 w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+        className="h-10 w-full border-2 border-border bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
       >
         {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : isFa ? ui.password_save_fa : ui.password_save_en}
       </Button>

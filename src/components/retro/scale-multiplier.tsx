@@ -12,8 +12,11 @@
 
 import { useState } from "react";
 import { useLanguage } from "@/context/language-context";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Surface } from "@/components/ui/surface";
 import { cn } from "@/lib/utils";
 
 export interface ScaleMultiplierProps {
@@ -56,11 +59,12 @@ export function ScaleMultiplier({
   }
 
   return (
-    <div
+    <Surface
+      variant="raised"
       role="group"
       aria-label={isFa ? "ضریب مقیاس" : "Scale multiplier"}
       className={cn(
-        "no-print flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-base border-2 border-border bg-secondary-background px-3 py-2.5 shadow-hard-sm sm:px-4 sm:py-3",
+        "no-print flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-2 border-2 border-border bg-secondary-background px-3 py-2.5 shadow-shadow sm:px-4 sm:py-3",
         className,
       )}
     >
@@ -73,17 +77,17 @@ export function ScaleMultiplier({
             key={p}
             type="button"
             size="sm"
-            variant={value === p ? "ink" : "outline"}
+            variant={value === p ? "mustard" : "neutral"}
             onClick={() => pick(p)}
             aria-pressed={value === p}
             dir="ltr"
-            className="min-h-10 h-10 sm:min-h-[34px] sm:h-[34px] px-2.5 text-[11px]"
+            className="h-9 min-h-9 px-2.5 font-mono text-xs font-bold duration-100"
           >
             ×{fmtFactor(p)}
           </Button>
         ))}
       </div>
-      <label className="ms-auto flex max-w-full items-center gap-2">
+      <Label className="ms-auto flex max-w-full items-center gap-2">
         <Input
           type="number"
           inputMode="decimal"
@@ -95,12 +99,12 @@ export function ScaleMultiplier({
           value={draft}
           onChange={(e) => onDraftChange(e.target.value)}
           onBlur={() => setDraft(fmtFactor(value))}
-          className="h-[34px] w-20 bg-cream px-2 text-center font-mono text-[11px] font-bold"
+          className="h-9 w-20 bg-cream px-2 text-center font-mono text-xs font-bold"
         />
-        <span dir="ltr" className="font-mono text-sm font-bold text-ink">
+        <Badge dir="ltr" size="sm" variant="mustard" className="font-mono text-xs font-bold">
           ×{fmtFactor(value)}
-        </span>
-      </label>
-    </div>
+        </Badge>
+      </Label>
+    </Surface>
   );
 }

@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
+import { SectionActionLink } from "@/components/retro/action-link";
 import { PlaylistCard } from "@/components/retro/byte-card";
 import type { PublicPlaylistSummary } from "@/lib/repositories/playlists";
 import { cn } from "@/lib/utils";
@@ -21,7 +20,6 @@ export function RelatedPlaylistsSection({
   const { isFa } = useLanguage();
   if (!playlists || playlists.length === 0) return null;
 
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   const heading =
     variant === "recipe"
       ? isFa ? "این دستور در این مجموعه‌ها آمده است" : "Featured in These Playlists"
@@ -51,13 +49,11 @@ export function RelatedPlaylistsSection({
             </p>
             <h2 className="mt-1 font-display text-xl font-bold sm:text-2xl">{heading}</h2>
           </div>
-          <Link
+          <SectionActionLink
             href="/playlists"
-            className="inline-flex min-h-9 items-center gap-1.5 font-body text-xs font-bold text-ink-soft transition-colors hover:text-brand-deep"
-          >
-            {isFa ? "همه مجموعه‌ها" : "All playlists"}
-            <Arrow className="size-3.5" aria-hidden />
-          </Link>
+            label={isFa ? "همه مجموعه‌ها" : "All playlists"}
+            isFa={isFa}
+          />
         </div>
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

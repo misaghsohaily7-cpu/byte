@@ -67,7 +67,7 @@ export default async function HomePage() {
     siteConfig,
     maps: popularityMaps,
   });
-  const recentRecipes = [...recipes].reverse().slice(0, 12);
+  const recentRecipes = recipes.toReversed().slice(0, 12);
   const featuredRecipe = pickedFeatured ? recipeCardSummary(pickedFeatured) : undefined;
   const otherRecentRecipes = recentRecipes
     .slice(0, 8)

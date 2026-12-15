@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, ExternalLink, Play, Search, Video, X } from "lucide-react";
+import { ExternalLink, Hash, Play, Search, Video, X } from "lucide-react";
 import { useLanguage } from "@/context/language-context";
 import { normalizeFa, UI, useContent } from "@/data/client";
 import type { Article, RecipeFamily } from "@/data/types";
@@ -18,8 +18,15 @@ import {
 } from "@/lib/video-embeds";
 import { toPersianDigits } from "@/lib/design/numbers";
 import { PageHero } from "@/components/layout/page-hero";
+import {
+  CatalogSidebarLayout,
+  FilterSidebarGroup,
+  FilterSidebarOption,
+} from "@/components/layout/catalog-sidebar-layout";
 import { CatalogPagination } from "@/components/layout/catalog-pagination";
 import { useCatalogPagination } from "@/hooks/use-catalog-pagination";
+import { SectionActionLink } from "@/components/retro/action-link";
+import { ClearFiltersButton } from "@/components/retro/catalog-filter-controls";
 import { ByteCard, ByteCardPhotoPill } from "@/components/retro/byte-card";
 import { VideoEmbedPlayer } from "@/components/retro/video-embed-player";
 import { RecipeCard } from "@/components/retro/recipe-card";
@@ -65,7 +72,6 @@ export function VideosScreen({
   const { t, lang, isFa } = useLanguage();
   const ui = (UI.videos ?? {}) as Record<string, string>;
   const navUi = (UI.header ?? {}) as Record<string, string>;
-  const Arrow = isFa ? ArrowLeft : ArrowRight;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -230,6 +236,12 @@ export function VideosScreen({
   const fmt = (n: number) =>
     isFa ? toPersianDigits(String(n)) : n.toLocaleString("en-US");
 
+  const activeFilterCount =
+    Number(Boolean(query.trim())) +
+    Number(Boolean(activePlatform)) +
+    Number(Boolean(activeVertical)) +
+    Number(Boolean(activeTag));
+
   return (
     <div className="flex flex-1 flex-col bg-cream">
       <PageHero
@@ -237,6 +249,7 @@ export function VideosScreen({
         kicker={t(ui, "kicker")}
         title={t(ui, "title")}
         description={t(ui, "sub")}
+        className="[&>div]:2xl:max-w-[1280px]"
       >
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <Badge variant="mustard" className="font-body text-xs font-bold">
@@ -254,370 +267,397 @@ export function VideosScreen({
         </div>
       </PageHero>
 
-      <section className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-10">
-        {/* Search + Platform filter bar */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="relative w-full lg:max-w-xs">
-            <Search
-              className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t(ui, "search_ph")}
-              aria-label={t(ui, "search_ph")}
-              className="h-10 border-2 border-border bg-surface ps-9 text-sm"
-            />
-          </div>
+      <section className="mx-auto w-full max-w-6xl space-y-8 px-4 py-5 sm:px-6 sm:py-8 2xl:max-w-[1280px]">
+        <CatalogSidebarLayout
+          sidebarTitle={isFa ? "فیلتر ویدیوها" : "Filter videos"}
+          sidebarLabel={isFa ? "فیلترهای ویدیو" : "Video filters"}
+          activeFilterCount={activeFilterCount}
+          onClearAll={resetFilters}
+          clearLabel={isFa ? "پاک‌کردن" : "Reset"}
+          isFa={isFa}
+          resultsSummary={
+            <p className="font-body text-xs font-bold text-ink-soft">
+              <span dir="ltr" className="text-brand-deep">{fmt(filtered.length)}</span>{" "}
+              {isFa ? "ویدیو" : "videos"}
+            </p>
+          }
+          sidebar={
+            <>
+              <FilterSidebarGroup title={isFa ? "جست‌وجو" : "Search"}>
+                <div className="relative">
+                  <Search
+                    className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft"
+                    aria-hidden
+                  />
+                  <Input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t(ui, "search_ph")}
+                    aria-label={t(ui, "search_ph")}
+                    className="h-10 bg-cream ps-9 pe-3 font-body text-xs"
+                  />
+                </div>
+              </FilterSidebarGroup>
 
-          <div
-            role="group"
-            aria-label={isFa ? "فیلتر پلتفرم ویدیو" : "Filter by platform"}
-            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={activePlatform === "" ? "mustard" : "outline"}
-              aria-pressed={activePlatform === ""}
-              onClick={() => updateParam("platform", "")}
-              className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
-            >
-              {t(ui, "all_platforms")}
-            </Button>
-            {PLATFORMS.map((plat) => {
-              const active = activePlatform === plat;
-              const label = isFa ? VIDEO_PLATFORM_LABELS[plat].fa : VIDEO_PLATFORM_LABELS[plat].en;
-              return (
-                <Button
-                  key={plat}
-                  type="button"
-                  size="sm"
-                  variant={active ? "mustard" : "outline"}
-                  aria-pressed={active}
-                  onClick={() => updateParam("platform", plat)}
-                  className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
-                >
-                  {label}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* World filter bar */}
-        <div
-          role="group"
-          aria-label={isFa ? "فیلتر بر اساس بخش" : "Filter by section"}
-          className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
-        >
-          <Button
-            type="button"
-            size="sm"
-            variant={activeVertical === "" ? "ink" : "outline"}
-            aria-pressed={activeVertical === ""}
-            onClick={() => updateParam("vertical", "")}
-            className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
-          >
-            {t(ui, "all_worlds")}
-          </Button>
-          {verticals.map((v) => {
-            const active = activeVertical === v.id;
-            return (
-              <Button
-                key={v.id}
-                type="button"
-                size="sm"
-                variant={active ? "ink" : "outline"}
-                aria-pressed={active}
-                onClick={() => updateParam("vertical", v.id)}
-                className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
-              >
-                {isFa ? v.name_fa : v.name_en}
-              </Button>
-            );
-          })}
-        </div>
-
-        {/* Tag filter bar */}
-        {(videoTagPills.length > 0 || activeTag) && (
-          <div
-            role="group"
-            aria-label={isFa ? "فیلتر ویدیوها بر اساس برچسب" : "Filter videos by tag"}
-            className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1 pe-4 sm:pe-0"
-          >
-            <Button
-              type="button"
-              size="sm"
-              variant={!activeTag ? "mustard" : "outline"}
-              aria-pressed={!activeTag}
-              onClick={() => updateParam("tag", "")}
-              className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
-            >
-              {t(ui, "all_tags")}
-            </Button>
-            {activeTag && !videoTagPills.some((p) => p.slug === activeTag) && (
-              <Button
-                type="button"
-                size="sm"
-                variant="mustard"
-                aria-pressed
-                onClick={() => updateParam("tag", "")}
-                className="h-9 min-h-9 shrink-0 gap-1 px-3 font-body text-xs font-bold"
-              >
-                #{getTagBySlug(activeTag)?.[isFa ? "name_fa" : "name_en"] ?? activeTag}
-                <X className="size-3" aria-hidden />
-              </Button>
-            )}
-            {videoTagPills.map(({ slug, tag }) => {
-              const active = activeTag === slug;
-              const label = tag ? (isFa ? tag.name_fa : tag.name_en) : slug;
-              return (
-                <Button
-                  key={slug}
-                  type="button"
-                  size="sm"
-                  variant={active ? "mustard" : "outline"}
-                  aria-pressed={active}
-                  onClick={() => updateParam("tag", slug)}
-                  className="h-9 min-h-9 shrink-0 px-3 font-body text-xs font-bold"
-                >
-                  #{label}
-                </Button>
-              );
-            })}
-          </div>
-        )}
-
-        {leadVideo ? (
-          <>
-            {/* Featured playable video */}
-            {(() => {
-              const leadVertical = getVertical(leadVideo.vertical);
-              const leadColor = getVerticalColor(leadVertical?.color ?? "brand");
-              const title = isFa ? leadVideo.titleFa : leadVideo.titleEn;
-              const excerpt = isFa ? leadVideo.excerptFa : leadVideo.excerptEn;
-              const leadTags = [
-                ...leadVideo.tags.filter((s) => s !== "video"),
-                ...leadVideo.tags.filter((s) => s === "video"),
-              ].slice(0, 5);
-              const parsed = parseVideoEmbed(leadVideo.videoUrl);
-              return (
-                <Surface
-                  {...leadColor.data}
-                  variant="raised"
-                  className="overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard-lg"
-                >
-                  <div className="grid gap-0 lg:grid-cols-12">
-                    <div className="bg-ink p-3 sm:p-4 lg:col-span-7">
-                      {leadVideo.videoUrl ? (
-                        <VideoEmbedPlayer
-                          url={leadVideo.videoUrl}
-                          title={title}
-                          poster={leadVideo.cover || undefined}
-                          className="border-0 shadow-none"
-                        />
-                      ) : (
-                        <img
-                          src={resolveFoodImage(leadVideo.cover, {
-                            verticalId: leadVideo.vertical,
-                            kind: leadVideo.kind === "recipe" ? "recipe" : "article",
-                            slug: leadVideo.slug,
-                          })}
-                          alt={title}
-                          className="aspect-video w-full rounded-base object-cover"
-                        />
-                      )}
-                    </div>
-                    <div className="flex flex-col justify-between gap-4 p-5 sm:p-7 lg:col-span-5">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="mustard" size="sm" className="font-bold">
-                            {t(ui, "featured")}
-                          </Badge>
-                          <Badge
-                            variant="vertical"
-                            size="sm"
-                            {...leadColor.data}
-                            className={cn("font-bold", leadColor.chip)}
-                          >
-                            {getVerticalDisplayName(leadVideo.vertical, lang as "fa" | "en")}
-                          </Badge>
-                          <Badge variant="outline" size="sm" className="font-bold">
-                            {leadVideo.kind === "recipe"
-                              ? isFa
-                                ? "ویدیوی دستور"
-                                : "Recipe video"
-                              : isFa
-                                ? "ویدیو"
-                                : "Video"}
-                          </Badge>
-                        </div>
-
-                        <Link href={leadVideo.href} className="group block">
-                          <h2 className="mt-3 font-display text-2xl font-bold leading-snug text-ink transition-colors group-hover:text-brand-deep sm:text-3xl">
-                            {title}
-                          </h2>
-                          {excerpt && (
-                            <p className="body-fa mt-3 line-clamp-3 text-sm leading-7 text-ink-soft sm:text-base">
-                              {excerpt}
-                            </p>
-                          )}
-                        </Link>
-
-                        {leadTags.length > 0 && (
-                          <div className="mt-4 flex flex-wrap gap-1.5">
-                            {leadTags.map((tagSlug) => (
-                              <TagChip key={tagSlug} slug={tagSlug} />
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                        <Button asChild size="sm" variant="ink">
-                          <Link href={leadVideo.href} className="gap-1.5 font-body text-xs font-bold">
-                            <span>{t(ui, "watch_here")}</span>
-                            <Arrow className="size-3.5" aria-hidden />
-                          </Link>
-                        </Button>
-                        {parsed && (
-                          <Button asChild size="sm" variant="outline">
-                            <a
-                              href={parsed.watchUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="gap-1.5 font-body text-xs font-bold"
-                            >
-                              <span>
-                                {isFa
-                                  ? VIDEO_PLATFORM_LABELS[parsed.platform].fa
-                                  : VIDEO_PLATFORM_LABELS[parsed.platform].en}
-                              </span>
-                              <ExternalLink className="size-3.5" aria-hidden />
-                            </a>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </Surface>
-              );
-            })()}
-
-            {restVideos.length > 0 && (
-              <>
-                <CatalogPagination pagination={pagination} sticky={false} />
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {pagination.items.map((item) => {
-                    const vertical = getVertical(item.vertical);
-                    const color = getVerticalColor(vertical?.color ?? "mustard");
-                    const title = isFa ? item.titleFa : item.titleEn;
-                    const excerpt = isFa ? item.excerptFa : item.excerptEn;
-                    const visibleTags = [
-                      ...item.tags.filter((s) => s !== "video"),
-                      ...item.tags.filter((s) => s === "video"),
-                    ].slice(0, 3);
-                    const coverSrc = resolveFoodImage(item.cover, {
-                      verticalId: item.vertical,
-                      kind: item.kind === "recipe" ? "recipe" : "article",
-                      slug: item.slug,
-                    });
-                    const platformLabel = item.platform
-                      ? isFa
-                        ? VIDEO_PLATFORM_LABELS[item.platform].fa
-                        : VIDEO_PLATFORM_LABELS[item.platform].en
-                      : isFa
-                        ? "ویدیو"
-                        : "Video";
-
+              <FilterSidebarGroup title={isFa ? "پلتفرم ویدیو" : "Platform"}>
+                <div role="group" aria-label={isFa ? "فیلتر پلتفرم ویدیو" : "Filter by platform"} className="space-y-1.5">
+                  <FilterSidebarOption
+                    active={activePlatform === ""}
+                    ariaPressed={activePlatform === ""}
+                    onClick={() => updateParam("platform", "")}
+                    label={t(ui, "all_platforms")}
+                    count={fmt(allVideos.length)}
+                  />
+                  {PLATFORMS.map((plat) => {
+                    const count = allVideos.filter((v) => v.platform === plat).length;
+                    const active = activePlatform === plat;
+                    const label = isFa ? VIDEO_PLATFORM_LABELS[plat].fa : VIDEO_PLATFORM_LABELS[plat].en;
                     return (
-                      <ByteCard
-                        key={item.id}
-                        href={item.href}
-                        ariaLabel={title}
-                        verticalColor={vertical?.color ?? "mustard"}
-                        isFa={isFa}
-                        photoSrc={coverSrc}
-                        photoAlt={title}
-                        topStartBadges={
-                          <>
-                            <Badge
-                              variant="vertical"
-                              size="sm"
-                              {...color.data}
-                              className={cn("font-bold shadow-hard-xs", color.chip)}
-                            >
-                              {getVerticalDisplayName(item.vertical, lang as "fa" | "en")}
-                            </Badge>
-                            <Badge variant="mustard" size="sm" className="gap-1 font-bold shadow-hard-xs">
-                              <Play className="size-3 fill-current" aria-hidden />
-                              {platformLabel}
-                            </Badge>
-                          </>
-                        }
-                        bottomStartPill={
-                          <ByteCardPhotoPill>
-                            <Video className="size-3 shrink-0 text-mustard" aria-hidden />
-                            <span>
-                              {item.kind === "recipe"
-                                ? isFa
-                                  ? "ویدیوی دستور"
-                                  : "Recipe video"
-                                : isFa
-                                  ? "ویدیوی آموزشی"
-                                  : "Video guide"}
-                            </span>
-                          </ByteCardPhotoPill>
-                        }
-                        title={title}
-                        description={excerpt || undefined}
-                        footerCta={t(ui, "watch_here")}
-                        afterBody={
-                          visibleTags.length > 0 ? (
-                            <div
-                              dir={isFa ? "rtl" : "ltr"}
-                              className="mt-2 flex flex-wrap content-start justify-start gap-1.5"
-                            >
-                              {visibleTags.map((tag) => (
-                                <TagChip key={tag} slug={tag} />
-                              ))}
-                            </div>
-                          ) : undefined
-                        }
+                      <FilterSidebarOption
+                        key={plat}
+                        active={active}
+                        ariaPressed={active}
+                        onClick={() => updateParam("platform", plat)}
+                        label={label}
+                        count={fmt(count)}
                       />
                     );
                   })}
                 </div>
-                <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
-              </>
-            )}
-          </>
-        ) : (
-          <Surface variant="dashed" className="p-8 text-center sm:p-12">
-            <span className="mx-auto flex size-12 items-center justify-center rounded-base border-2 border-border bg-surface-dim text-brand-deep">
-              <Video className="size-5" aria-hidden />
-            </span>
-            <p className="body-fa mx-auto mt-3 max-w-[52ch] text-sm leading-7 text-ink-soft sm:text-base">
-              {t(ui, "empty")}
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-              {(activePlatform || activeVertical || activeTag || query.trim()) && (
-                <Button type="button" variant="outline" size="sm" onClick={resetFilters}>
-                  {isFa ? "پاک‌کردن فیلترها" : "Reset filters"}
-                </Button>
+              </FilterSidebarGroup>
+
+              <FilterSidebarGroup title={isFa ? "بخش‌های بایت" : "Worlds"}>
+                <div role="group" aria-label={isFa ? "فیلتر بر اساس بخش" : "Filter by section"} className="space-y-1.5">
+                  <FilterSidebarOption
+                    active={activeVertical === ""}
+                    ariaPressed={activeVertical === ""}
+                    onClick={() => updateParam("vertical", "")}
+                    label={t(ui, "all_worlds")}
+                  />
+                  {verticals.map((v) => {
+                    const active = activeVertical === v.id;
+                    const vc = getVerticalColor(v.color);
+                    const count = allVideos.filter((item) => item.vertical === v.id).length;
+                    if (count === 0 && !active) return null;
+                    return (
+                      <FilterSidebarOption
+                        key={v.id}
+                        active={active}
+                        ariaPressed={active}
+                        dataAttrs={vc.data}
+                        onClick={() => updateParam("vertical", v.id)}
+                        activeClassName="border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)]"
+                        leading={
+                          <span
+                            aria-hidden
+                            className={cn(
+                              "size-2.5 shrink-0 rounded-full border border-border",
+                              active ? "bg-surface" : "bg-[var(--vertical-primary)]",
+                            )}
+                          />
+                        }
+                        label={isFa ? v.name_fa : v.name_en}
+                        count={fmt(count)}
+                      />
+                    );
+                  })}
+                </div>
+              </FilterSidebarGroup>
+
+              {(videoTagPills.length > 0 || activeTag) && (
+                <FilterSidebarGroup
+                  title={isFa ? "برچسب‌ها" : "Tags"}
+                  icon={<Hash className="size-3.5 text-brand-deep" aria-hidden />}
+                >
+                  <div
+                    role="group"
+                    aria-label={isFa ? "فیلتر ویدیوها بر اساس برچسب" : "Filter videos by tag"}
+                    className="flex flex-wrap gap-1.5"
+                  >
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant={!activeTag ? "mustard" : "neutral"}
+                      aria-pressed={!activeTag}
+                      onClick={() => updateParam("tag", "")}
+                      className="font-body text-[11px] font-bold normal-case tracking-normal"
+                    >
+                      {t(ui, "all_tags")}
+                    </Button>
+                    {activeTag && !videoTagPills.some((p) => p.slug === activeTag) && (
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="mustard"
+                        aria-pressed
+                        onClick={() => updateParam("tag", "")}
+                        className="gap-1 font-body text-[11px] font-bold normal-case tracking-normal"
+                      >
+                        #{getTagBySlug(activeTag)?.[isFa ? "name_fa" : "name_en"] ?? activeTag}
+                        <X className="size-3" aria-hidden />
+                      </Button>
+                    )}
+                    {videoTagPills.map(({ slug, tag }) => {
+                      const active = activeTag === slug;
+                      const label = tag ? (isFa ? tag.name_fa : tag.name_en) : slug;
+                      return (
+                        <Button
+                          key={slug}
+                          type="button"
+                          size="xs"
+                          variant={active ? "mustard" : "neutral"}
+                          aria-pressed={active}
+                          onClick={() => updateParam("tag", slug)}
+                          className="font-body text-[11px] font-bold normal-case tracking-normal"
+                        >
+                          #{label}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </FilterSidebarGroup>
               )}
-              <Button asChild size="sm">
-                <Link href="/recipes" className="gap-1.5 font-body text-xs font-bold">
-                  {t(ui, "all_recipes")}
-                  <Arrow className="size-3.5" aria-hidden />
-                </Link>
-              </Button>
-            </div>
-          </Surface>
-        )}
+            </>
+          }
+        >
+          <div className="hidden flex-wrap items-center justify-between gap-3 lg:flex">
+            <p className="font-body text-sm font-bold text-ink-soft">
+              <span dir="ltr" className="text-brand-deep">{fmt(filtered.length)}</span>{" "}
+              {isFa ? "ویدیو" : "videos"}
+            </p>
+            {activeFilterCount > 0 && (
+              <ClearFiltersButton onClick={resetFilters} label={isFa ? "پاک‌کردن فیلترها" : "Reset filters"} />
+            )}
+          </div>
+
+          {leadVideo ? (
+            <>
+              {/* Featured playable video */}
+              {(() => {
+                const leadVertical = getVertical(leadVideo.vertical);
+                const leadColor = getVerticalColor(leadVertical?.color ?? "brand");
+                const title = isFa ? leadVideo.titleFa : leadVideo.titleEn;
+                const excerpt = isFa ? leadVideo.excerptFa : leadVideo.excerptEn;
+                const leadTags = [
+                  ...leadVideo.tags.filter((s) => s !== "video"),
+                  ...leadVideo.tags.filter((s) => s === "video"),
+                ].slice(0, 5);
+                const parsed = parseVideoEmbed(leadVideo.videoUrl);
+                return (
+                  <Surface
+                    {...leadColor.data}
+                    variant="raised"
+                    className="overflow-hidden border-2 border-border border-s-4 border-s-[var(--vertical-primary)] bg-surface shadow-hard-lg"
+                  >
+                    <div className="grid gap-0 lg:grid-cols-12">
+                      <div className="bg-ink p-3 sm:p-4 lg:col-span-7">
+                        {leadVideo.videoUrl ? (
+                          <VideoEmbedPlayer
+                            url={leadVideo.videoUrl}
+                            title={title}
+                            poster={leadVideo.cover || undefined}
+                            className="border-0 shadow-none"
+                          />
+                        ) : (
+                          <img
+                            src={resolveFoodImage(leadVideo.cover, {
+                              verticalId: leadVideo.vertical,
+                              kind: leadVideo.kind === "recipe" ? "recipe" : "article",
+                              slug: leadVideo.slug,
+                            })}
+                            alt={title}
+                            className="aspect-video w-full rounded-base object-cover"
+                          />
+                        )}
+                      </div>
+                      <div className="flex flex-col justify-between gap-4 p-5 sm:p-7 lg:col-span-5">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="mustard" size="sm" className="font-bold">
+                              {t(ui, "featured")}
+                            </Badge>
+                            <Badge
+                              variant="vertical"
+                              size="sm"
+                              {...leadColor.data}
+                              className={cn("font-bold", leadColor.chip)}
+                            >
+                              {getVerticalDisplayName(leadVideo.vertical, lang as "fa" | "en")}
+                            </Badge>
+                            <Badge variant="outline" size="sm" className="font-bold">
+                              {leadVideo.kind === "recipe"
+                                ? isFa
+                                  ? "ویدیوی دستور"
+                                  : "Recipe video"
+                                : isFa
+                                  ? "ویدیو"
+                                  : "Video"}
+                            </Badge>
+                          </div>
+
+                          <Link href={leadVideo.href} className="group block">
+                            <h2 className="mt-3 font-display text-2xl font-bold leading-snug text-ink transition-colors group-hover:text-brand-deep sm:text-3xl">
+                              {title}
+                            </h2>
+                            {excerpt && (
+                              <p className="body-fa mt-3 line-clamp-3 text-sm leading-7 text-ink-soft sm:text-base">
+                                {excerpt}
+                              </p>
+                            )}
+                          </Link>
+
+                          {leadTags.length > 0 && (
+                            <div className="mt-4 flex flex-wrap gap-1.5">
+                              {leadTags.map((tagSlug) => (
+                                <TagChip key={tagSlug} slug={tagSlug} />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                          <SectionActionLink
+                            href={leadVideo.href}
+                            label={t(ui, "watch_here")}
+                            isFa={isFa}
+                          />
+                          {parsed && (
+                            <Button asChild size="sm" variant="neutral">
+                              <a
+                                href={parsed.watchUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="gap-1.5 font-body text-xs font-bold normal-case tracking-normal"
+                              >
+                                <span>
+                                  {isFa
+                                    ? VIDEO_PLATFORM_LABELS[parsed.platform].fa
+                                    : VIDEO_PLATFORM_LABELS[parsed.platform].en}
+                                </span>
+                                <ExternalLink className="size-3.5" aria-hidden />
+                              </a>
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Surface>
+                );
+              })()}
+
+              {restVideos.length > 0 && (
+                <>
+                  <CatalogPagination pagination={pagination} sticky={false} />
+                  <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    {pagination.items.map((item) => {
+                      const vertical = getVertical(item.vertical);
+                      const color = getVerticalColor(vertical?.color ?? "mustard");
+                      const title = isFa ? item.titleFa : item.titleEn;
+                      const excerpt = isFa ? item.excerptFa : item.excerptEn;
+                      const visibleTags = [
+                        ...item.tags.filter((s) => s !== "video"),
+                        ...item.tags.filter((s) => s === "video"),
+                      ].slice(0, 3);
+                      const coverSrc = resolveFoodImage(item.cover, {
+                        verticalId: item.vertical,
+                        kind: item.kind === "recipe" ? "recipe" : "article",
+                        slug: item.slug,
+                      });
+                      const platformLabel = item.platform
+                        ? isFa
+                          ? VIDEO_PLATFORM_LABELS[item.platform].fa
+                          : VIDEO_PLATFORM_LABELS[item.platform].en
+                        : isFa
+                          ? "ویدیو"
+                          : "Video";
+
+                      return (
+                        <ByteCard
+                          key={item.id}
+                          href={item.href}
+                          ariaLabel={title}
+                          verticalColor={vertical?.color ?? "mustard"}
+                          isFa={isFa}
+                          photoSrc={coverSrc}
+                          photoAlt={title}
+                          topStartBadges={
+                            <>
+                              <Badge
+                                variant="vertical"
+                                size="sm"
+                                {...color.data}
+                                className={cn("font-bold shadow-hard-xs", color.chip)}
+                              >
+                                {getVerticalDisplayName(item.vertical, lang as "fa" | "en")}
+                              </Badge>
+                              <Badge variant="mustard" size="sm" className="gap-1 font-bold shadow-hard-xs">
+                                <Play className="size-3 fill-current" aria-hidden />
+                                {platformLabel}
+                              </Badge>
+                            </>
+                          }
+                          bottomStartPill={
+                            <ByteCardPhotoPill>
+                              <Video className="size-3 shrink-0 text-mustard" aria-hidden />
+                              <span>
+                                {item.kind === "recipe"
+                                  ? isFa
+                                    ? "ویدیوی دستور"
+                                    : "Recipe video"
+                                  : isFa
+                                    ? "ویدیوی آموزشی"
+                                    : "Video guide"}
+                              </span>
+                            </ByteCardPhotoPill>
+                          }
+                          title={title}
+                          description={excerpt || undefined}
+                          footerCta={t(ui, "watch_here")}
+                          afterBody={
+                            visibleTags.length > 0 ? (
+                              <div
+                                dir={isFa ? "rtl" : "ltr"}
+                                className="mt-2 flex flex-wrap content-start justify-start gap-1.5"
+                              >
+                                {visibleTags.map((tag) => (
+                                  <TagChip key={tag} slug={tag} />
+                                ))}
+                              </div>
+                            ) : undefined
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                  <CatalogPagination pagination={pagination} showPageSize={false} sticky={false} />
+                </>
+              )}
+            </>
+          ) : (
+            <Surface variant="dashed" className="p-8 text-center sm:p-12">
+              <span className="mx-auto flex size-12 items-center justify-center rounded-base border-2 border-border bg-surface-dim text-brand-deep">
+                <Video className="size-5" aria-hidden />
+              </span>
+              <p className="body-fa mx-auto mt-3 max-w-[52ch] text-sm leading-7 text-ink-soft sm:text-base">
+                {t(ui, "empty")}
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                {activeFilterCount > 0 && (
+                  <ClearFiltersButton
+                    onClick={resetFilters}
+                    label={isFa ? "پاک‌کردن فیلترها" : "Reset filters"}
+                  />
+                )}
+                <SectionActionLink
+                  href="/recipes"
+                  label={t(ui, "all_recipes")}
+                  isFa={isFa}
+                />
+              </div>
+            </Surface>
+          )}
+        </CatalogSidebarLayout>
 
         {/* Cross-linked recipes & articles */}
         {(connectedRecipes.length > 0 || connectedArticles.length > 0) && (
@@ -629,13 +669,11 @@ export function VideosScreen({
                     <span aria-hidden className="inline-block h-6 w-1.5 shrink-0 rounded-full bg-brand" />
                     {t(ui, "from_recipes")}
                   </h2>
-                  <Link
+                  <SectionActionLink
                     href="/recipes"
-                    className="inline-flex items-center gap-1 font-body text-xs font-bold text-brand-deep hover:underline"
-                  >
-                    {t(ui, "all_recipes")}
-                    <Arrow className="size-3.5" aria-hidden />
-                  </Link>
+                    label={t(ui, "all_recipes")}
+                    isFa={isFa}
+                  />
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {connectedRecipes.map((recipe) => (
@@ -655,13 +693,11 @@ export function VideosScreen({
                     <span aria-hidden className="inline-block h-6 w-1.5 shrink-0 rounded-full bg-brand" />
                     {t(ui, "from_articles")}
                   </h2>
-                  <Link
+                  <SectionActionLink
                     href="/log"
-                    className="inline-flex items-center gap-1 font-body text-xs font-bold text-brand-deep hover:underline"
-                  >
-                    {t(ui, "all_log")}
-                    <Arrow className="size-3.5" aria-hidden />
-                  </Link>
+                    label={t(ui, "all_log")}
+                    isFa={isFa}
+                  />
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {connectedArticles.map((article) => (

@@ -1,7 +1,8 @@
 "use client";
-import { RecipeNutritionCard } from "@/components/recipe/recipe-nutrition";
+import { HealthCalorieLockedCard, RecipeNutritionCard } from "@/components/recipe/recipe-nutrition";
 import { RecipeSocialBar } from "@/components/recipe/recipe-social-bar";
 import { VariationFibonacciGallery } from "@/components/recipe/variation-fibonacci-gallery";
+import type { RecipeCalorieGate } from "@/lib/nutrition-policy-shared";
 import type { RecipeNutrition } from "@/lib/recipe-nutrition";
 import { effectiveServings } from "@/lib/recipe-portions";
 import { AccessPaywall } from "@/components/club/access-paywall";
@@ -177,6 +178,7 @@ export function VariationScreen({
   slug,
   variation: variationSlug,
   computedNutrition,
+  calorieGate,
   memberPlaylists = [],
   initialCookCount = 0,
   initialRatingAverage = 0,
@@ -185,6 +187,7 @@ export function VariationScreen({
   slug: string;
   variation: string;
   computedNutrition?: RecipeNutrition;
+  calorieGate?: RecipeCalorieGate;
   memberPlaylists?: PublicPlaylistSummary[];
   initialCookCount?: number;
   initialRatingAverage?: number;
@@ -490,7 +493,7 @@ export function VariationScreen({
   return (
     <div className="flex flex-1 flex-col">
       {/* print-only masthead — branded paper recipes */}
-      <div className="hidden border-b-2 border-ink px-6 py-4 print:block">
+      <div className="hidden border-b-2 border-border px-6 py-4 print:block">
         <div className="flex items-baseline justify-between gap-4">
           <ByteWordmark className="font-display text-xl font-black tracking-tight" />
           <p dir="ltr" className="font-mono text-[9pt] text-ink-soft">
@@ -663,9 +666,9 @@ export function VariationScreen({
               isFa={isFa}
               priority
             />
-            {computedNutrition && (
+            {computedNutrition ? (
               <RecipeNutritionCard
-                verticalColor={vertical?.color ?? "mustard"}
+                verticalColor={vertical?.color ?? "leaf"}
                 lang={isFa ? "fa" : "en"}
                 nutrition={{
                   ...computedNutrition,
@@ -676,7 +679,9 @@ export function VariationScreen({
                   fiberG: computedNutrition.fiberG == null ? null : computedNutrition.fiberG * scale,
                 }}
               />
-            )}
+            ) : calorieGate === "locked-pro" ? (
+              <HealthCalorieLockedCard lang={isFa ? "fa" : "en"} />
+            ) : null}
           </div>
           </div>
 
@@ -1273,7 +1278,7 @@ export function VariationScreen({
       </div>
 
       {/* print-only footer — reference URL and batch note on paper copy */}
-      <div className="print-only border-t-2 border-ink px-6 py-3 text-xs text-ink-soft">
+      <div className="print-only border-t-2 border-border px-6 py-3 text-xs text-ink-soft">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span>
             {isFa ? recipe.title_fa : recipe.title_en} — {isFa ? variation.name_fa : variation.name_en}

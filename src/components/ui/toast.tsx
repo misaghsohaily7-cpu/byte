@@ -25,7 +25,7 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 const toastVariants = cva(
-  "group pointer-events-auto relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-base border-2 border-border p-4 pe-8 text-sm font-base shadow-shadow transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full rtl:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
+  "group pointer-events-auto relative flex w-full items-center justify-between gap-2 overflow-hidden rounded-base border-2 border-border p-4 pe-8 text-sm font-base shadow-shadow transition-[transform,opacity,background-color,border-color] duration-100 data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full rtl:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
   {
     variants: {
       variant: {
@@ -63,7 +63,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     className={cn(
-      "pressable-sm inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-base border-2 border-border bg-main px-3 font-mono text-xs font-heading uppercase text-main-foreground transition-colors hover:bg-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55 group-[.destructive]:border-surface group-[.destructive]:bg-surface group-[.destructive]:text-brand-deep",
+      "pressable-sm inline-flex min-h-[38px] shrink-0 cursor-pointer items-center justify-center rounded-base border-2 border-border bg-main px-3 font-mono text-xs font-heading uppercase text-main-foreground hover:bg-amber focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55 group-[.destructive]:border-surface group-[.destructive]:bg-surface group-[.destructive]:text-brand-deep",
       className
     )}
     {...props}
@@ -78,7 +78,7 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      "absolute end-1.5 top-1.5 flex size-9 cursor-pointer items-center justify-center rounded-base border-2 border-transparent p-1 text-current opacity-70 transition-opacity hover:opacity-100 focus:opacity-100 focus-visible:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+      "absolute end-1.5 top-1.5 flex size-9 min-h-0 cursor-pointer items-center justify-center rounded-base border-2 border-transparent bg-transparent p-1 text-current opacity-70 shadow-none transition-opacity duration-100 hover:bg-transparent hover:opacity-100 hover:shadow-none focus:opacity-100 focus-visible:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
       className
     )}
     toast-close=""

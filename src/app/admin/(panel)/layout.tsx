@@ -62,7 +62,7 @@ export default async function AdminPanelLayout({
           </p>
           <Link
             href="/"
-            className="inline-block border-2 border-ink bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+            className="inline-block border-2 border-border bg-ink px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
           >
             ← Back to site
           </Link>

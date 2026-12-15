@@ -124,7 +124,7 @@ export function PartnerProductForm({
     }
   }
 
-  const inputCls = "h-10 border-2 border-ink bg-cream text-sm";
+  const inputCls = "h-10 border-2 border-border bg-cream text-sm";
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10" dir="ltr">
@@ -150,11 +150,11 @@ export function PartnerProductForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="pp-blurb-fa" className="font-mono text-xs uppercase tracking-wider">توضیح (FA)</Label>
-            <Textarea id="pp-blurb-fa" dir="rtl" value={blurbFa} onChange={(e) => setBlurbFa(e.target.value)} maxLength={1000} className="min-h-[70px] border-2 border-ink bg-cream text-right text-sm" />
+            <Textarea id="pp-blurb-fa" dir="rtl" value={blurbFa} onChange={(e) => setBlurbFa(e.target.value)} maxLength={1000} className="min-h-[70px] border-2 border-border bg-cream text-right text-sm" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="pp-blurb-en" className="font-mono text-xs uppercase tracking-wider">Blurb (EN)</Label>
-            <Textarea id="pp-blurb-en" value={blurbEn} onChange={(e) => setBlurbEn(e.target.value)} maxLength={1000} className="min-h-[70px] border-2 border-ink bg-cream text-sm" />
+            <Textarea id="pp-blurb-en" value={blurbEn} onChange={(e) => setBlurbEn(e.target.value)} maxLength={1000} className="min-h-[70px] border-2 border-border bg-cream text-sm" />
           </div>
         </div>
 
@@ -181,8 +181,8 @@ export function PartnerProductForm({
                 className={cn(
                   "min-h-[32px] border-2 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors",
                   verticalId === v.id
-                    ? "border-ink bg-ink text-cream"
-                    : "border-line bg-cream text-ink-soft hover:border-ink hover:text-ink",
+                    ? "border-border bg-ink text-cream"
+                    : "border-line bg-cream text-ink-soft hover:border-border hover:text-ink",
                 )}
               >
                 {v.nameEn} · {v.nameFa}
@@ -207,7 +207,7 @@ export function PartnerProductForm({
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" variant="outline" disabled={uploading}
               onClick={() => document.getElementById("pp-img-file")?.click()}
-              className="min-h-[38px] border-2 border-ink bg-cream px-3 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
+              className="min-h-[38px] border-2 border-border bg-cream px-3 font-mono text-[10px] font-bold uppercase shadow-hard-sm">
               {uploading ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-3.5 w-3.5" aria-hidden />}
               upload
             </Button>
@@ -231,7 +231,7 @@ export function PartnerProductForm({
         <Button
           type="submit"
           disabled={busy || nameFa.trim().length < 1 || nameEn.trim().length < 1}
-          className="min-h-[42px] w-full border-2 border-ink bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
+          className="min-h-[42px] w-full border-2 border-border bg-brand-deep font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard-sm hover:bg-brand-deep"
         >
           {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden /> : product ? "ذخیره و ارسال برای بررسی · Save & resubmit" : "ثبت برای بررسی · Submit for review"}
         </Button>

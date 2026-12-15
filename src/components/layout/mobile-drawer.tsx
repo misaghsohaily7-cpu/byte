@@ -299,9 +299,9 @@ export const MobileDrawer = memo(function MobileDrawer({
                       className="size-2.5 shrink-0 rounded-full border border-border bg-[var(--vertical-primary)]"
                     />
                   ) : ToolIcon ? (
-                    <ToolIcon aria-hidden className="size-4 shrink-0 text-brand-deep" />
+                    <ToolIcon aria-hidden className={cn("size-4 shrink-0", !isCurrent && "text-brand-deep")} />
                   ) : entry.icon ? (
-                    <ByteIcon name={SUBMENU_ICONS[entry.icon]} className="size-4 shrink-0 text-brand-deep" />
+                    <ByteIcon name={SUBMENU_ICONS[entry.icon]} className={cn("size-4 shrink-0", !isCurrent && "text-brand-deep")} />
                   ) : null}
                   <span className="min-w-0 flex-1 truncate text-start">{entry.label}</span>
                   {entry.status && (
@@ -342,7 +342,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                     : "hover:bg-surface-dim hover:text-brand-deep",
                 )}
               >
-                <ListVideo className="size-4 shrink-0 text-brand-deep" aria-hidden />
+                <ListVideo className={cn("size-4 shrink-0", currentPath !== "/playlists" && "text-brand-deep")} aria-hidden />
                 <span>{isFa ? "مجموعه‌های منتخب" : "Curated collections"}</span>
               </Link>
             )}
@@ -458,7 +458,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                     : "text-ink hover:bg-surface-dim hover:text-brand-deep",
                 )}
               >
-                <Film className="size-5 shrink-0 text-brand-deep" aria-hidden />
+                <Film className={cn("size-5 shrink-0", !videosActive && "text-brand-deep")} aria-hidden />
                 <span>{t(ui, "videos") !== "videos" ? t(ui, "videos") : isFa ? "ویدیوها" : "Videos"}</span>
               </Link>
 

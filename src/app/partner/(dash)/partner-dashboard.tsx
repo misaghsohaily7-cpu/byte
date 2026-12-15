@@ -83,16 +83,16 @@ export function PartnerDashboard({
           </h2>
           <div className="mt-3 flex flex-wrap items-start gap-4">
             {partner.logoUrl ? (
-              <img src={partner.logoUrl} alt={partner.businessName} className="h-16 w-16 border-2 border-ink object-cover" />
+              <img src={partner.logoUrl} alt={partner.businessName} className="h-16 w-16 border-2 border-border object-cover" />
             ) : (
-              <span aria-hidden className="flex h-16 w-16 items-center justify-center border-2 border-ink bg-cream font-display text-2xl font-bold">
+              <span aria-hidden className="flex h-16 w-16 items-center justify-center border-2 border-border bg-cream font-display text-2xl font-bold">
                 {partner.businessName.slice(0, 1).toUpperCase()}
               </span>
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 {partner.isTrusted && (
-                  <span className="border-2 border-ink bg-mustard px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase">trusted</span>
+                  <span className="border-2 border-border bg-mustard px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase">trusted</span>
                 )}
                 <span className="border-2 border-leaf-deep bg-leaf/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-leaf-deep">
                   commission {partner.commissionRate}%
@@ -177,7 +177,7 @@ export function PartnerDashboard({
         {/* ---------- c. public profile link ---------- */}
         <section
           aria-label="public profile"
-          className="border-2 border-ink bg-cream p-5 shadow-hard lg:col-span-2"
+          className="border-2 border-border bg-cream p-5 shadow-hard lg:col-span-2"
         >
           <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-ink-soft">
             پروفایل عمومی شما · Your Public Profile
@@ -200,7 +200,7 @@ export function PartnerDashboard({
               href={publicPath}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-[42px] items-center gap-1.5 border-2 border-ink bg-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
+              className="flex min-h-[42px] items-center gap-1.5 border-2 border-border bg-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest text-cream shadow-hard-sm hover:bg-ink-soft"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden />
               view
@@ -210,7 +210,7 @@ export function PartnerDashboard({
               onClick={() => void copyLink()}
               aria-label="copy public profile link"
               className={cn(
-                "flex min-h-[42px] items-center gap-1.5 border-2 border-ink px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
+                "flex min-h-[42px] items-center gap-1.5 border-2 border-border px-3 font-mono text-[10px] font-bold uppercase tracking-widest shadow-hard-sm transition-colors",
                 copied ? "border-leaf-deep bg-leaf/20 text-leaf-deep" : "bg-mustard text-ink-on-accent hover:bg-brand-deep hover:text-cream",
               )}
             >
@@ -227,14 +227,14 @@ export function PartnerDashboard({
           </h2>
           <Link
             href="/partner/products/new"
-            className="flex min-h-[56px] items-center gap-2 border-2 border-ink bg-brand px-4 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
+            className="flex min-h-[56px] items-center gap-2 border-2 border-border bg-brand px-4 font-mono text-xs font-bold uppercase tracking-widest text-surface shadow-hard hover:bg-brand-deep"
           >
             <Plus className="h-4 w-4" aria-hidden />
             ثبت محصول جدید · Submit New Product
           </Link>
           <Link
             href="/partner/recipes/new"
-            className="flex min-h-[56px] items-center gap-2 border-2 border-ink bg-cream px-4 font-mono text-xs font-bold uppercase tracking-widest text-ink shadow-hard hover:bg-surface"
+            className="flex min-h-[56px] items-center gap-2 border-2 border-border bg-cream px-4 font-mono text-xs font-bold uppercase tracking-widest text-ink shadow-hard hover:bg-surface"
           >
             <Plus className="h-4 w-4" aria-hidden />
             ثبت دستور جدید · Submit New Recipe

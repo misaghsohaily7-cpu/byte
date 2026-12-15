@@ -10,6 +10,8 @@
 
 import type { CSSProperties } from "react";
 import { useLanguage } from "@/context/language-context";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export interface CalcResultCell {
@@ -50,10 +52,10 @@ export function CalcResultGrid({ rows, className, columns = 3, revealKey }: Calc
       )}
     >
       {rows.map((row, i) => (
-        <div
+        <Card
           key={`${revealKey ?? "static"}|${row.key ?? row.nameEn}`}
           className={cn(
-            "tool-card receipt-line min-w-0 overflow-hidden rounded-base border-2 border-border p-3.5 shadow-hard-sm sm:p-[var(--sp-4)]",
+            "tool-card receipt-line min-w-0 gap-2 overflow-hidden border-2 border-border p-3.5 shadow-shadow transition-colors duration-100 sm:p-4",
             row.highlight ? "bg-cream" : "bg-secondary-background",
           )}
           style={{ "--i": i } as CSSProperties}
@@ -63,23 +65,25 @@ export function CalcResultGrid({ rows, className, columns = 3, revealKey }: Calc
               {isFa ? row.nameFa : row.nameEn}
             </p>
             {row.key && (
-              <span
+              <Badge
                 dir="ltr"
-                className="max-w-[40%] shrink-0 truncate font-mono text-[9px] uppercase tracking-widest text-ink-soft"
+                size="xs"
+                variant={row.highlight ? "mustard" : "neutral"}
+                className="max-w-[40%] shrink-0 truncate font-mono text-[9px] uppercase tracking-widest"
               >
                 {row.key.toUpperCase()}
-              </span>
+              </Badge>
             )}
           </div>
-          <p dir="ltr" className="mt-2 break-words font-mono text-xl font-bold text-ink sm:text-2xl">
+          <p dir="ltr" className="break-words font-mono text-xl font-bold text-ink sm:text-2xl">
             {row.amount}
           </p>
           {row.sub && (
-            <p dir="ltr" className="mt-1 break-words font-mono text-[10px] uppercase tracking-widest text-ink-soft">
+            <p dir="ltr" className="break-words font-mono text-[10px] uppercase tracking-widest text-ink-soft">
               {row.sub}
             </p>
           )}
-        </div>
+        </Card>
       ))}
     </div>
   );
