@@ -27,7 +27,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { AdSlot } from "@/components/ads/ad-slot";
-import { OCCASION_FALLBACK_IMAGES } from "@/lib/fallback-food-image";
+import { OccasionSpotlightRow } from "@/components/retro/occasion-spotlight-row";
+import {
+  resolveHomeOccasionCards,
+  type ResolvedOccasionSpotlight,
+} from "@/lib/curated-discovery";
 import { formatRecipeDuration } from "@/lib/recipe-family-summary";
 import { toPersianDigits } from "@/lib/design/numbers";
 import type { HomePortalItem } from "@/lib/homepage-portal";
@@ -52,63 +56,6 @@ const FEATURED_TOOL_SLUGS = [
   "nutrition-from-ingredients",
 ] as const;
 
-const HOME_OCCASIONS = [
-  {
-    slug: "breakfast",
-    fa: "صبحانه",
-    en: "Breakfast",
-    subFa: "شروع پرانرژی روز",
-    subEn: "Bright morning plates",
-    image: OCCASION_FALLBACK_IMAGES.breakfast,
-    color: "mustard",
-  },
-  {
-    slug: "weeknight",
-    fa: "شام سریع",
-    en: "Weeknight Dinner",
-    subFa: "کم‌زمان و خوش‌طعم",
-    subEn: "Fast everyday dinners",
-    image: OCCASION_FALLBACK_IMAGES.weeknight,
-    color: "cooking",
-  },
-  {
-    slug: "banquet",
-    fa: "مهمانی و دورهمی",
-    en: "Hosting & Banquet",
-    subFa: "سفره‌های مجلسی",
-    subEn: "Crowd-pleasing spreads",
-    image: OCCASION_FALLBACK_IMAGES.banquet,
-    color: "brand",
-  },
-  {
-    slug: "picnic",
-    fa: "پیک‌نیک و بیرون‌بر",
-    en: "Picnic & On-the-Go",
-    subFa: "خوراکی‌های خوش‌سفر",
-    subEn: "Portable bites",
-    image: OCCASION_FALLBACK_IMAGES.picnic,
-    color: "crust",
-  },
-  {
-    slug: "snack",
-    fa: "میان‌وعده و عصرانه",
-    en: "Snacks & Treats",
-    subFa: "لقمه و شیرینی سبک",
-    subEn: "Light afternoon bites",
-    image: OCCASION_FALLBACK_IMAGES.snack,
-    color: "olive",
-  },
-  {
-    slug: "post-workout",
-    fa: "پس از تمرین",
-    en: "Post-Workout",
-    subFa: "پرپروتئین و مقوی",
-    subEn: "High-protein recovery",
-    image: OCCASION_FALLBACK_IMAGES["post-workout"],
-    color: "health",
-  },
-] as const;
-
 type FeedEntry =
   | { kind: "recipe"; slug: string; recipe: RecipeCardSummary }
   | { kind: "article" | "video"; slug: string; article: Article };
@@ -130,6 +77,7 @@ export function HomeDynamicSections({
   railStickyAd = null,
   infeedAd = null,
   siteConfig = DEFAULT_SITE_CONFIG,
+  occasionSpotlight = null,
 }: {
   recentRecipes: RecipeCardSummary[];
   exploreVerticals: ExploreGroup[];
@@ -138,10 +86,24 @@ export function HomeDynamicSections({
   railStickyAd?: PublicAdBanner | null;
   infeedAd?: PublicAdBanner | null;
   siteConfig?: SiteConfig;
+  occasionSpotlight?: ResolvedOccasionSpotlight<RecipeCardSummary> | null;
 }) {
   const { t, isFa } = useLanguage();
   const content = useContent();
   const { getLatestArticles, getProducts } = content;
+  const dbTags = useMemo(
+    () => (typeof content.getTags === "function" ? content.getTags() : []),
+    [content],
+  );
+  const showOccasionsSection = siteConfig.discovery?.showOccasionsSection ?? true;
+  const homeOccasionCards = useMemo(
+    () =>
+      resolveHomeOccasionCards({
+        selectedSlugs: siteConfig.discovery?.homeOccasionSlugs,
+        tags: dbTags,
+      }),
+    [siteConfig.discovery?.homeOccasionSlugs, dbTags],
+  );
   const ui = UI.home as Record<string, string>;
   const shopUi = UI.shop as Record<string, string>;
   const toolsUi = UI.tools as Record<string, string>;
@@ -238,62 +200,70 @@ export function HomeDynamicSections({
   return (
     <>
       {/* ---------------- photo-forward occasions & meal times ---------------- */}
-      <section data-reveal aria-label={occasionsTitle} className="bg-cream">
-        <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 sm:py-10">
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
-            <div>
-              <SectionHeading title={occasionsTitle} />
-              <p className="-mt-3 max-w-[60ch] text-sm leading-6 text-ink-soft">{occasionsSub}</p>
+      {(showOccasionsSection || occasionSpotlight) && (
+        <section data-reveal aria-label={occasionsTitle} className="bg-cream">
+          <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 sm:py-10">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
+              <div>
+                <SectionHeading title={occasionsTitle} />
+                <p className="-mt-3 max-w-[60ch] text-sm leading-6 text-ink-soft">{occasionsSub}</p>
+              </div>
+              <SectionActionLink href="/recipes?tagGroup=occasion" label={occasionsAll} isFa={isFa} />
             </div>
-            <SectionActionLink href="/tags" label={occasionsAll} isFa={isFa} />
-          </div>
 
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5">
-            {HOME_OCCASIONS.map((occasion) => {
-              const vc = getVerticalColor(occasion.color);
-              const label = isFa ? occasion.fa : occasion.en;
-              const sub = isFa ? occasion.subFa : occasion.subEn;
-              return (
-                <div key={occasion.slug} className="byte-lift-shell aspect-[4/3] min-w-0">
-                  <span aria-hidden className="byte-lift-shadow" />
-                  <Link
-                    href={`/tags/${occasion.slug}`}
-                    {...vc.data}
-                    className="byte-lift-face group/occ relative block h-full w-full overflow-hidden surface-flat border-s-4 border-s-[var(--vertical-primary)] bg-panel-dark text-panel-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                  >
-                    <Image
-                      src={occasion.image}
-                      alt={label}
-                      width={800}
-                      height={600}
-                      sizes="(max-width: 640px) 50vw, 33vw"
-                      className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/occ:scale-[1.05] motion-reduce:transform-none motion-reduce:transition-none"
-                    />
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/90 via-panel-dark/35 to-transparent"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-display text-sm font-bold leading-snug text-panel-text transition-colors group-hover/occ:text-mustard sm:text-lg">
-                          {label}
-                        </h3>
-                        <Arrow
-                          className="size-4 shrink-0 text-mustard transition-transform duration-100 group-hover/occ:translate-x-1 rtl:group-hover/occ:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
-                          aria-hidden
+            {occasionSpotlight && (
+              <OccasionSpotlightRow spotlight={occasionSpotlight} isFa={isFa} />
+            )}
+
+            {showOccasionsSection && homeOccasionCards.length > 0 && (
+              <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-5">
+                {homeOccasionCards.map((occasion) => {
+                  const vc = getVerticalColor(occasion.color);
+                  const label = isFa ? occasion.fa : occasion.en;
+                  const sub = isFa ? occasion.subFa : occasion.subEn;
+                  return (
+                    <div key={occasion.slug} className="byte-lift-shell aspect-[4/3] min-w-0">
+                      <span aria-hidden className="byte-lift-shadow" />
+                      <Link
+                        href={`/recipes?tagGroup=occasion&tag=${encodeURIComponent(occasion.slug)}`}
+                        {...vc.data}
+                        className="byte-lift-face group/occ relative block h-full w-full overflow-hidden surface-flat border-s-4 border-s-[var(--vertical-primary)] bg-panel-dark text-panel-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      >
+                        <Image
+                          src={occasion.image}
+                          alt={label}
+                          width={800}
+                          height={600}
+                          sizes="(max-width: 640px) 50vw, 33vw"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover/occ:scale-[1.05] motion-reduce:transform-none motion-reduce:transition-none"
                         />
-                      </div>
-                      <p className="mt-0.5 line-clamp-1 font-body text-[11px] font-medium text-panel-text/85 sm:text-xs">
-                        {sub}
-                      </p>
+                        <div
+                          aria-hidden
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-panel-dark/90 via-panel-dark/35 to-transparent"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 z-10 p-3 sm:p-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-display text-sm font-bold leading-snug text-panel-text transition-colors group-hover/occ:text-mustard sm:text-lg">
+                              {label}
+                            </h3>
+                            <Arrow
+                              className="size-4 shrink-0 text-mustard transition-transform duration-100 group-hover/occ:translate-x-1 rtl:group-hover/occ:-translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
+                              aria-hidden
+                            />
+                          </div>
+                          <p className="mt-0.5 line-clamp-1 font-body text-[11px] font-medium text-panel-text/85 sm:text-xs">
+                            {sub}
+                          </p>
+                        </div>
+                      </Link>
                     </div>
-                  </Link>
-                </div>
-              );
-            })}
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ---------------- Zoomg-style 2-column portal feed + sticky sidebar ---------------- */}
       {siteConfig.sections.showPortalFeed && (recentRecipes.length > 0 || latestArticles.length > 0) && (
@@ -497,7 +467,7 @@ export function HomeDynamicSections({
                       key={vertical.id}
                       value={vertical.id}
                       {...color.data}
-                      className="min-h-11 min-w-24 flex-none justify-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-body text-sm font-bold text-foreground shadow-hard-xs transition-colors data-[state=active]:border-border data-[state=active]:bg-[var(--vertical-primary)] data-[state=active]:text-[var(--vertical-text)] data-[state=active]:shadow-hard-sm"
+                      className="pressable-sm min-h-11 min-w-24 flex-none justify-center gap-2 rounded-base border-2 border-border bg-secondary-background px-3 py-2 font-body text-sm font-bold text-foreground data-[state=active]:border-border data-[state=active]:bg-[var(--vertical-primary)] data-[state=active]:text-[var(--vertical-text)]"
                     >
                       <span>{isFa ? vertical.name_fa : vertical.name_en}</span>
                       {badgeCount > 0 && (

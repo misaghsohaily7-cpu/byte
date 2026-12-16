@@ -36,7 +36,10 @@ import { PixelCrumb } from "@/components/pixel/pixel-crumb";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { SectionActionLink } from "@/components/retro/action-link";
+import { OccasionSpotlightRow } from "@/components/retro/occasion-spotlight-row";
 import { RecipeCard } from "@/components/retro/recipe-card";
+import { resolveOccasionSpotlight } from "@/lib/curated-discovery";
+import { DEFAULT_SITE_CONFIG, type SiteConfig } from "@/lib/site-config";
 import { RecipeQuickFinder } from "@/components/recipe/recipe-quick-finder";
 import { PlaylistShelf } from "@/components/retro/playlist-shelf";
 import { ActiveFilterChip, ClearFiltersButton } from "@/components/retro/catalog-filter-controls";
@@ -93,6 +96,7 @@ export function RecipesScreen({
   verticalToken = "mustard",
   recipeSearchMatches,
   playlists = [],
+  siteConfig = DEFAULT_SITE_CONFIG,
 }: {
   /** UI5 — SSR calorie badges keyed by slug (absent → no badge) */
   nutritionIndex?: Record<string, RecipeFamilyCalorieSummary>;
@@ -101,6 +105,7 @@ export function RecipesScreen({
   /** Full-text results computed from the server's complete recipe snapshot. */
   recipeSearchMatches?: string[];
   playlists?: PublicPlaylistSummary[];
+  siteConfig?: SiteConfig;
 } = {}) {
   const { getRecipes, getRecipeTags, getIngredients, getTags, getVerticals } = useContent();
   const { t, isFa } = useLanguage();
@@ -122,6 +127,7 @@ export function RecipesScreen({
   const [ingredientQuery, setIngredientQuery] = useState("");
   const [tagQuery, setTagQuery] = useState("");
   const [quickFinderOpen, setQuickFinderOpen] = useState(false);
+  const [showAllGroupTags, setShowAllGroupTags] = useState(false);
   const selectedIngredientIds = useMemo(
     () => [...new Set(new URLSearchParams(searchParamsKey).getAll("ingredient"))],
     [searchParamsKey],
@@ -182,14 +188,37 @@ export function RecipesScreen({
   const groupTags = useMemo(() => {
     if (!activeTagGroup) return [];
     const allowedGroups = new Set(TAG_GROUP_CONFIG[activeTagGroup].groups);
+    const includeUnpopulated = activeTagGroup === "occasion" || activeTagGroup === "heritage";
     return tags
-      .filter((tag) => allowedGroups.has(tag.group ?? "") && (recipeTagCountBySlug.get(tag.slug) ?? 0) > 0)
+      .filter((tag) => {
+        if (!allowedGroups.has(tag.group ?? "")) return false;
+        const count = recipeTagCountBySlug.get(tag.slug) ?? 0;
+        return includeUnpopulated || count > 0;
+      })
       .map((tag) => ({
         tag,
         count: recipeTagCountBySlug.get(tag.slug) ?? 0,
       }))
       .sort((a, b) => b.count - a.count || a.tag.name_fa.localeCompare(b.tag.name_fa, "fa"));
   }, [activeTagGroup, tags, recipeTagCountBySlug]);
+
+  const visibleGroupTags = useMemo(() => {
+    const populated = groupTags.filter((item) => item.count > 0);
+    const empty = groupTags.filter((item) => item.count === 0);
+    if (showAllGroupTags || populated.length < 10 || empty.length === 0) {
+      return { items: groupTags, hiddenCount: 0 };
+    }
+    return { items: populated, hiddenCount: empty.length };
+  }, [groupTags, showAllGroupTags]);
+
+  const occasionSpotlight = useMemo(() => {
+    if (activeTagGroup !== "occasion") return null;
+    return resolveOccasionSpotlight({
+      spotlight: siteConfig.occasionSpotlight,
+      recipes: allRecipes,
+      tags,
+    });
+  }, [activeTagGroup, siteConfig.occasionSpotlight, allRecipes, tags]);
 
   const groupTagSlugSet = useMemo(() => {
     if (!activeTagGroup) return null;
@@ -302,7 +331,7 @@ export function RecipesScreen({
     selectedIngredientIds.length +
     selectedTagSlugs.length;
   const selectTriggerClass = cn(
-    "h-11 min-w-0 w-full rounded-base border-2 border-border bg-cream px-3 text-ink shadow-hard-xs transition-colors hover:bg-surface-dim",
+    "h-11 min-w-0 w-full bg-cream px-3 text-ink",
     isFa ? "font-body text-xs font-bold" : "font-mono text-[11px] font-bold",
   );
   const selectContentClass = isFa ? "font-body text-xs" : "font-mono text-[11px]";
@@ -792,6 +821,16 @@ export function RecipesScreen({
             />
           )}
 
+          {/* Admin-Managed Featured Occasion Row right above the occasions ribbon */}
+          {occasionSpotlight && (
+            <OccasionSpotlightRow
+              spotlight={occasionSpotlight}
+              isFa={isFa}
+              nutritionIndex={nutritionIndex}
+              className="mb-0"
+            />
+          )}
+
           {/* Contextual Tag Ribbon when ?tagGroup=heritage|main-ingredient|occasion is active */}
           {activeTagGroup && groupTags.length > 0 && (
             <section
@@ -834,7 +873,7 @@ export function RecipesScreen({
                 >
                   {isFa ? "همه" : "All"}
                 </Button>
-                {groupTags.map(({ tag, count }) => {
+                {visibleGroupTags.items.map(({ tag, count }) => {
                   const active = selectedTagSlugs.includes(tag.slug);
                   return (
                     <Button
@@ -844,7 +883,10 @@ export function RecipesScreen({
                       variant={active ? "default" : "neutral"}
                       aria-pressed={active}
                       onClick={() => pickGroupTag(tag.slug)}
-                      className="gap-1.5 font-body text-xs font-bold normal-case tracking-normal"
+                      className={cn(
+                        "gap-1.5 font-body text-xs font-bold normal-case tracking-normal",
+                        count === 0 && !active && "opacity-75",
+                      )}
                     >
                       <span>{isFa ? tag.name_fa : tag.name_en}</span>
                       <span dir="ltr" className="opacity-70">
@@ -853,6 +895,19 @@ export function RecipesScreen({
                     </Button>
                   );
                 })}
+                {visibleGroupTags.hiddenCount > 0 && (
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => setShowAllGroupTags(true)}
+                    className="font-body text-xs font-bold normal-case tracking-normal text-brand-deep"
+                  >
+                    {isFa
+                      ? `+ ${formatCount(visibleGroupTags.hiddenCount, true)} مورد بیشتر`
+                      : `+ ${visibleGroupTags.hiddenCount} more`}
+                  </Button>
+                )}
               </div>
             </section>
           )}

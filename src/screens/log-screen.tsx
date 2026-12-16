@@ -222,7 +222,7 @@ export function LogScreen({ articleSearchMatches }: { articleSearchMatches?: str
     .slice(0, topicQuery.trim() ? 10 : 8), [selectedTagSlugs, tagCounts, topicQuery, tagsBySlug]);
 
   const selectTriggerClass = cn(
-    "h-11 min-w-0 w-full rounded-base border-2 border-border bg-cream px-3 text-ink shadow-hard-xs transition-colors hover:bg-surface-dim",
+    "h-11 min-w-0 w-full bg-cream px-3 text-ink",
     isFa ? "font-body text-xs font-bold" : "font-mono text-[11px] font-bold",
   );
   const selectContentClass = isFa ? "font-body text-xs" : "font-mono text-[11px]";

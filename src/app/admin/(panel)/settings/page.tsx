@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getHomepagePopularityMaps } from "@/lib/homepage-popularity";
+import { listTagsWithUsage } from "@/lib/repositories/taxonomy";
 import { getLiveUser, isAdminRole, isPanelRole, sessionVersionMatches } from "@/lib/repositories/users";
 import { isGatingEnabled } from "@/lib/settings";
 import { getNutritionPolicy } from "@/lib/nutrition-policy";
@@ -29,7 +30,7 @@ export default async function AdminSettingsPage() {
   }
 
   const isAdmin = isAdminRole(live?.role);
-  const [gatingEnabled, siteConfig, nutritionPolicy, healthRecipes, smsConfig, popularityMaps, recipeRows, articleRows] = await Promise.all([
+  const [gatingEnabled, siteConfig, nutritionPolicy, healthRecipes, smsConfig, popularityMaps, recipeRows, articleRows, adminTags] = await Promise.all([
     isGatingEnabled(),
     isAdmin ? getSiteConfig() : Promise.resolve(null),
     isAdmin ? getNutritionPolicy() : Promise.resolve(null),
@@ -63,6 +64,7 @@ export default async function AdminSettingsPage() {
           select: { slug: true, titleFa: true, titleEn: true },
         })
       : Promise.resolve([]),
+    isAdmin ? listTagsWithUsage() : Promise.resolve([]),
   ]);
 
   const heroCandidates = isAdmin
@@ -98,6 +100,7 @@ export default async function AdminSettingsPage() {
       nutritionPolicy={nutritionPolicy}
       healthRecipes={healthRecipes}
       heroCandidates={heroCandidates}
+      adminTags={adminTags}
       smsConfig={smsConfig}
       smsKeyConfigured={Boolean(process.env.SMS_API_KEY?.trim())}
       googleConfigured={Boolean(

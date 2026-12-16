@@ -4,7 +4,8 @@
  * Escape intent. Shared by the header + drawer and unit-tested directly.
  */
 
-import type { Vertical } from "@/data/types";
+import type { Tag, Vertical } from "@/data/types";
+import { resolveDiscoveryMenuEntries } from "@/lib/curated-discovery";
 import { CALCULATORS, CALCULATOR_CATEGORIES, getCalculatorCategoryKey } from "@/lib/tools/calculator-registry";
 import type { CalculatorDefinition } from "@/lib/tools/calculator-registry";
 import { orderVerticals } from "@/lib/vertical-routes";
@@ -80,20 +81,45 @@ export function getIngredientMenuItems(isFa: boolean): HeaderSubmenuItem[] {
   }));
 }
 
-export function getOccasionMenuItems(isFa: boolean): HeaderSubmenuItem[] {
-  const list: Array<{ slug: string; fa: string; en: string }> = [
-    { slug: "weeknight", fa: "شام روزهای هفته", en: "Weeknight" },
-    { slug: "dinner", fa: "شام", en: "Dinner" },
-    { slug: "breakfast", fa: "صبحانه", en: "Breakfast" },
-    { slug: "banquet", fa: "مهمانی و جمع", en: "Banquet" },
-    { slug: "picnic", fa: "پیک‌نیک", en: "Picnic" },
-    { slug: "post-workout", fa: "پس از تمرین", en: "Post-Workout" },
-  ];
+export interface DiscoveryMenuOptions {
+  configuredSlugs?: readonly string[] | null;
+  dbTags?: readonly Tag[];
+  spotlightSlug?: string | null;
+}
+
+export function getOccasionMenuItems(
+  isFa: boolean,
+  options?: DiscoveryMenuOptions,
+): HeaderSubmenuItem[] {
+  const entries = resolveDiscoveryMenuEntries({
+    kind: "occasion",
+    configuredSlugs: options?.configuredSlugs,
+    dbTags: options?.dbTags,
+  });
+  const spotlightSlug = options?.spotlightSlug?.trim().toLowerCase() || "";
+  let ordered = entries;
+  if (spotlightSlug) {
+    const existing = entries.find((item) => item.slug === spotlightSlug);
+    if (existing) {
+      ordered = [existing, ...entries.filter((item) => item.slug !== spotlightSlug)];
+    } else {
+      const dbTag = options?.dbTags?.find((t) => t.slug.toLowerCase() === spotlightSlug);
+      ordered = [
+        {
+          slug: spotlightSlug,
+          fa: dbTag?.name_fa?.trim() || spotlightSlug,
+          en: dbTag?.name_en?.trim() || spotlightSlug,
+        },
+        ...entries,
+      ];
+    }
+  }
   return [
-    ...list.map((tag) => ({
+    ...ordered.map((tag) => ({
       key: `occ-${tag.slug}`,
-      href: `/recipes?tagGroup=occasion&tag=${tag.slug}`,
+      href: `/recipes?tagGroup=occasion&tag=${encodeURIComponent(tag.slug)}`,
       label: isFa ? tag.fa : tag.en,
+      status: spotlightSlug && tag.slug === spotlightSlug ? (isFa ? "ویژه" : "Featured") : undefined,
     })),
     {
       key: "occ-playlists",
@@ -103,20 +129,18 @@ export function getOccasionMenuItems(isFa: boolean): HeaderSubmenuItem[] {
   ];
 }
 
-export function getCuisineMenuItems(isFa: boolean): HeaderSubmenuItem[] {
-  const list: Array<{ slug: string; fa: string; en: string }> = [
-    { slug: "iranian", fa: "ایرانی", en: "Iranian" },
-    { slug: "italian", fa: "ایتالیایی", en: "Italian" },
-    { slug: "neapolitan", fa: "ناپلی", en: "Neapolitan" },
-    { slug: "mexican", fa: "مکزیکی", en: "Mexican" },
-    { slug: "japanese", fa: "ژاپنی", en: "Japanese" },
-    { slug: "french", fa: "فرانسوی", en: "French" },
-    { slug: "mediterranean", fa: "مدیترانه‌ای", en: "Mediterranean" },
-    { slug: "turkish", fa: "ترکی", en: "Turkish" },
-  ];
-  return list.map((tag) => ({
+export function getCuisineMenuItems(
+  isFa: boolean,
+  options?: Pick<DiscoveryMenuOptions, "configuredSlugs" | "dbTags">,
+): HeaderSubmenuItem[] {
+  const entries = resolveDiscoveryMenuEntries({
+    kind: "heritage",
+    configuredSlugs: options?.configuredSlugs,
+    dbTags: options?.dbTags,
+  });
+  return entries.map((tag) => ({
     key: `cui-${tag.slug}`,
-    href: `/recipes?tagGroup=heritage&tag=${tag.slug}`,
+    href: `/recipes?tagGroup=heritage&tag=${encodeURIComponent(tag.slug)}`,
     label: isFa ? tag.fa : tag.en,
   }));
 }

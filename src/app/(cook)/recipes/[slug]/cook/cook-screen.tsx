@@ -967,7 +967,7 @@ export function PrepPanel({
                         href={guidedModeHref(recipe.slug, sibling.slug, guidedMode)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "pressable-sm inline-flex min-h-9 items-center rounded-base border-2 border-border px-2.5 py-1 font-body text-xs font-bold transition-colors duration-100",
+                          "pressable-sm inline-flex min-h-9 items-center rounded-base border-2 border-border px-2.5 py-1 font-body text-xs font-bold",
                           active
                             ? "bg-mustard text-ink-on-accent"
                             : "bg-cream text-ink hover:bg-surface-dim",
@@ -1518,7 +1518,7 @@ function CookStep({
                     aria-current={active ? "step" : undefined}
                     aria-label={isFa ? `رفتن به مرحلهٔ ${numberText(idx + 1, true)}` : `Go to step ${idx + 1}`}
                     className={cn(
-                      "pressable-sm inline-flex min-h-7 h-7 min-w-7 shrink-0 items-center justify-center rounded-base border-2 px-1.5 font-mono text-[11px] font-bold transition-colors duration-100",
+                      "pressable-sm inline-flex min-h-7 h-7 min-w-7 shrink-0 items-center justify-center rounded-base border-2 px-1.5 font-mono text-[11px] font-bold",
                       active
                         ? "border-border bg-[var(--vertical-primary)] text-[var(--vertical-text)]"
                         : done
@@ -2024,7 +2024,7 @@ function CookDoneExtras({
               <Link
                 key={tool.slug}
                 href={`/tools/${tool.slug}`}
-                className="pressable-sm inline-flex min-h-9 items-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 py-1 text-xs font-bold text-ink transition-colors duration-100 hover:bg-mustard hover:text-ink-on-accent"
+                className="pressable-sm inline-flex min-h-9 items-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 py-1 text-xs font-bold text-ink hover:bg-mustard hover:text-ink-on-accent"
               >
                 {isFa ? tool.nameFa : tool.nameEn}
               </Link>

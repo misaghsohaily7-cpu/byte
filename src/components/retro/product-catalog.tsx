@@ -25,7 +25,7 @@ import { filterProducts, parseTomanBound } from "@/lib/product-catalog-filters";
 import { cn } from "@/lib/utils";
 
 const selectClass =
-  "h-11 min-w-0 w-full surface-raised-sm px-3 font-body text-xs font-bold text-ink hover:bg-surface";
+  "h-11 min-w-0 w-full bg-cream px-3 font-body text-xs font-bold text-ink";
 
 function formatCount(value: number, isFa: boolean): string {
   return isFa ? toPersianDigits(value.toLocaleString("en-US")) : value.toLocaleString("en-US");

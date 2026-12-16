@@ -121,7 +121,7 @@ export function CatalogSidebarLayout({
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-base border-2 border-border/60 bg-cream px-2.5 font-body text-xs font-bold text-ink transition-colors duration-100 hover:border-border hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="pressable-sm inline-flex h-10 cursor-pointer items-center gap-1 rounded-base border-2 border-border/60 bg-cream px-2.5 font-body text-xs font-bold text-ink hover:border-border hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden />
               <span>{resolvedClearLabel}</span>
@@ -161,7 +161,7 @@ export function CatalogSidebarLayout({
                 <button
                   type="button"
                   onClick={onClearAll}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-base border border-border/60 bg-surface px-2 py-1 font-body text-[11px] font-bold text-ink transition-colors duration-100 hover:border-border hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  className="pressable-sm inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-base border border-border/60 bg-surface px-2 py-1 font-body text-[11px] font-bold text-ink hover:border-border hover:bg-brand-deep hover:text-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
                   <RotateCcw className="size-3" aria-hidden />
                   <span>{resolvedClearLabel}</span>
@@ -243,10 +243,10 @@ export function FilterSidebarOption({
   className,
 }: FilterSidebarOptionProps) {
   const sharedClassName = cn(
-    "flex w-full cursor-pointer items-center justify-between gap-2 rounded-base border-2 px-3 py-2 text-start font-body text-xs font-bold transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+    "pressable-sm flex w-full cursor-pointer items-center justify-between gap-2 rounded-base border-2 border-border px-3 py-2 text-start font-body text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
     active
-      ? activeClassName ?? "border-border bg-mustard text-ink-on-accent"
-      : "border-border/50 bg-cream text-ink hover:border-border hover:bg-secondary-background",
+      ? activeClassName ?? "bg-mustard text-ink-on-accent hover:bg-amber"
+      : "bg-cream text-ink hover:bg-secondary-background",
     className,
   );
 

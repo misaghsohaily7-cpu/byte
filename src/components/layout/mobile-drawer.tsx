@@ -43,6 +43,7 @@ import {
   showAdminLink,
   type HeaderSubmenuItem,
 } from "@/lib/header-nav";
+import type { DiscoveryConfig, OccasionSpotlightConfig } from "@/lib/site-config";
 import { ByteIcon, type ByteIconName } from "@/components/brand/byte-icon";
 import { ByteBrandLogo } from "@/components/brand/byte-brand-logo";
 import { CALCULATORS } from "@/lib/tools/calculator-registry";
@@ -53,6 +54,8 @@ interface MobileDrawerProps {
   onClose: () => void;
   currentPath: string;
   account?: AccountView | null;
+  discovery?: DiscoveryConfig;
+  occasionSpotlight?: OccasionSpotlightConfig;
 }
 
 type DrawerMenuKey =
@@ -120,8 +123,15 @@ export const MobileDrawer = memo(function MobileDrawer({
   onClose,
   currentPath,
   account,
+  discovery,
+  occasionSpotlight,
 }: MobileDrawerProps) {
-  const { getVerticals, getRandomVariation } = useContent();
+  const content = useContent();
+  const { getVerticals, getRandomVariation } = content;
+  const dbTags = useMemo(
+    () => (typeof content.getTags === "function" ? content.getTags() : []),
+    [content],
+  );
   const { t, isFa, toggle } = useLanguage();
   const router = useRouter();
   const ui = UI.header as Record<string, string>;
@@ -181,7 +191,11 @@ export const MobileDrawer = memo(function MobileDrawer({
         key: "occasions",
         label: isFa ? "مناسبت‌ها" : "Occasions",
         active: false,
-        items: getOccasionMenuItems(isFa),
+        items: getOccasionMenuItems(isFa, {
+          configuredSlugs: discovery?.menuOccasionSlugs,
+          dbTags,
+          spotlightSlug: occasionSpotlight?.enabled ? occasionSpotlight.tagSlug : undefined,
+        }),
         footerCta: {
           href: "/recipes?tagGroup=occasion",
           label: isFa ? "مشاهده همهٔ مناسبت‌ها" : "View all occasions",
@@ -191,7 +205,10 @@ export const MobileDrawer = memo(function MobileDrawer({
         key: "cuisines",
         label: isFa ? "ملل" : "Cuisines",
         active: false,
-        items: getCuisineMenuItems(isFa),
+        items: getCuisineMenuItems(isFa, {
+          configuredSlugs: discovery?.menuCuisineSlugs,
+          dbTags,
+        }),
         footerCta: {
           href: "/recipes?tagGroup=heritage",
           label: isFa ? "مشاهده همهٔ غذاهای ملل" : "View all cuisines",
@@ -240,7 +257,19 @@ export const MobileDrawer = memo(function MobileDrawer({
         },
       },
     ];
-  }, [communityActive, currentPath, isFa, t, ui, verticals]);
+  }, [
+    communityActive,
+    currentPath,
+    dbTags,
+    discovery?.menuCuisineSlugs,
+    discovery?.menuOccasionSlugs,
+    isFa,
+    occasionSpotlight?.enabled,
+    occasionSpotlight?.tagSlug,
+    t,
+    ui,
+    verticals,
+  ]);
 
   const firstFiveGroups = desktopGroups.slice(0, 5);
   const lastThreeGroups = desktopGroups.slice(5);
@@ -472,10 +501,10 @@ export const MobileDrawer = memo(function MobileDrawer({
               onClick={onClose}
               aria-current={clubActive ? "page" : undefined}
               className={cn(
-                "pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-base border-2 border-border px-3.5 py-2.5 font-body text-sm font-bold transition-colors",
+                "pressable flex min-h-11 w-full items-center justify-between gap-3 rounded-base border-2 border-border px-3.5 py-2.5 font-body text-sm font-bold",
                 clubActive
                   ? "bg-brand-deep text-surface"
-                  : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
+                  : "bg-mustard text-ink-on-accent hover:bg-amber",
               )}
             >
               <span className="inline-flex items-center gap-3">

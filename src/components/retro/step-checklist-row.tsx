@@ -85,10 +85,10 @@ export function StepChecklistRow({
         aria-pressed={checked}
         aria-label={checkLabel ? `${checkLabel} — ${index + 1}` : undefined}
         className={cn(
-          "group relative z-10 flex min-h-12 w-full max-w-full overflow-hidden cursor-pointer items-center gap-2 rounded-base border-2 px-2.5 py-2.5 text-start transition-all duration-[var(--dur-key)] sm:gap-3 sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "group relative z-10 flex min-h-12 w-full max-w-full overflow-hidden cursor-pointer items-center gap-2 rounded-base border-2 px-2.5 py-2.5 text-start sm:gap-3 sm:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           checked
-            ? "translate-x-[var(--byte-press-sm-x)] translate-y-[var(--byte-press-sm-y)] border-border/55 bg-surface-dim/85 text-ink-soft shadow-none hover:bg-surface-dim"
-            : "border-border bg-surface text-ink shadow-hard-sm hover:bg-cream active:translate-x-[var(--byte-press-sm-x)] active:translate-y-[var(--byte-press-sm-y)] active:shadow-none",
+            ? "translate-x-[var(--byte-press-sm-x)] translate-y-[var(--byte-press-sm-y)] border-border/55 bg-surface-dim/70 text-ink-soft shadow-none transition-colors duration-[var(--dur-key)] hover:bg-surface-dim"
+            : "pressable-sm border-border bg-cream text-ink hover:bg-surface",
           checked && bounceOnCheck && "step-row-bounce",
         )}
       >

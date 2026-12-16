@@ -23,10 +23,10 @@ export function FacetOption({
   return (
     <label
       className={cn(
-        "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-base border-2 border-border px-3 py-2 text-sm transition-all duration-[var(--dur-key)] focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+        "pressable-sm flex min-h-11 cursor-pointer items-center gap-2.5 rounded-base border-2 border-border px-3 py-2 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
         checked
-          ? "translate-x-[1px] translate-y-[1px] bg-surface-dim text-ink shadow-none"
-          : "bg-secondary-background text-ink-soft shadow-hard-xs hover:bg-surface-dim hover:text-ink active:translate-x-[1px] active:translate-y-[1px] active:shadow-none",
+          ? "bg-mustard/25 font-semibold text-ink hover:bg-mustard/35"
+          : "bg-secondary-background text-ink-soft hover:bg-surface-dim hover:text-ink",
       )}
     >
       <input

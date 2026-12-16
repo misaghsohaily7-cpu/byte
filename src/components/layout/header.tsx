@@ -35,12 +35,13 @@ import {
   type HeaderSubmenuItem,
   type PrimaryNavKey,
 } from "@/lib/header-nav";
+import type { DiscoveryConfig, OccasionSpotlightConfig } from "@/lib/site-config";
 import type { AccountView } from "@/lib/account-nav";
 
 const HEADER_NAV_TRIGGER =
   "relative inline-flex h-10 shrink-0 items-center border-b-2 border-transparent text-ink transition-colors hover:text-brand-deep focus-within:outline-none";
 const HEADER_KEY =
-  "pressable relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 text-ink shadow-hard-sm transition-colors hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "pressable-sm relative inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 text-ink hover:bg-surface-dim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const HEADER_DROPDOWN =
   "byte-dropdown-panel rounded-base border-2 border-border bg-surface p-2 font-body text-start shadow-hard-lg";
 
@@ -120,6 +121,7 @@ const HeaderDropdown = memo(function HeaderDropdown({
   const dir = isFa ? "rtl" : "ltr";
   const panelId = `header-submenu-${menuKey}`;
   const isToolsMenu = menuKey === "tools" || menuKey === "kitchen";
+  const isTwoColPlainMenu = !isToolsMenu && !items.some((item) => Boolean(item.verticalColor)) && items.length > 8;
 
   const { allItem, verticalItems, plainItems } = useMemo(() => {
     const vertical: HeaderSubmenuItem[] = [];
@@ -167,9 +169,11 @@ const HeaderDropdown = memo(function HeaderDropdown({
 
   const panelWidthClass = isToolsMenu
     ? "w-[min(32rem,calc(100vw-2rem))]"
-    : isVerticalMenu
-      ? "w-64 max-w-[calc(100vw-2rem)]"
-      : "w-52 max-w-[calc(100vw-2rem)]";
+    : isTwoColPlainMenu
+      ? "w-[min(28rem,calc(100vw-2rem))]"
+      : isVerticalMenu
+        ? "w-64 max-w-[calc(100vw-2rem)]"
+        : "w-52 max-w-[calc(100vw-2rem)]";
 
   const alignClass =
     align === "center"
@@ -302,7 +306,13 @@ const HeaderDropdown = memo(function HeaderDropdown({
             </div>
           ) : (
             <div>
-              <div className="space-y-0.5">
+              <div
+                className={cn(
+                  isTwoColPlainMenu
+                    ? "grid max-h-[65vh] grid-cols-2 gap-1 overflow-y-auto pe-0.5"
+                    : "space-y-0.5",
+                )}
+              >
                 {plainItems.map((item) =>
                   item.href ? (
                     <Link
@@ -311,7 +321,8 @@ const HeaderDropdown = memo(function HeaderDropdown({
                       onClick={onCloseImmediate}
                       aria-current={pathname === item.href ? "page" : undefined}
                       className={cn(
-                        "byte-dropdown-option flex min-h-10 items-center gap-2.5 rounded-base border-2 border-transparent px-3 py-2 text-start text-sm font-semibold text-foreground focus-visible:border-border",
+                        "byte-dropdown-option flex min-h-10 min-w-0 items-center gap-2 rounded-base border-2 border-transparent px-3 py-2 text-start font-semibold text-foreground focus-visible:border-border",
+                        isTwoColPlainMenu ? "text-xs" : "text-sm",
                         pathname === item.href && "border-s-brand-deep bg-surface-dim font-bold text-brand-deep",
                       )}
                     >
@@ -329,9 +340,20 @@ const HeaderDropdown = memo(function HeaderDropdown({
   );
 });
 
-export function Header() {
+export function Header({
+  discovery,
+  occasionSpotlight,
+}: {
+  discovery?: DiscoveryConfig;
+  occasionSpotlight?: OccasionSpotlightConfig;
+} = {}) {
   const { t, isFa, toggle } = useLanguage();
-  const { getVerticals, getRandomVariation } = useContent();
+  const content = useContent();
+  const { getVerticals, getRandomVariation } = content;
+  const dbTags = useMemo(
+    () => (typeof content.getTags === "function" ? content.getTags() : []),
+    [content],
+  );
   const { count: favCount } = useFavorites();
   const verticals = getVerticals();
   const ui = UI.header as Record<string, string>;
@@ -420,14 +442,21 @@ export function Header() {
     () => ({
       recipes: getHeaderSubmenuItems("recipes", isFa, verticals),
       ingredients: getIngredientMenuItems(isFa),
-      occasions: getOccasionMenuItems(isFa),
-      cuisines: getCuisineMenuItems(isFa),
+      occasions: getOccasionMenuItems(isFa, {
+        configuredSlugs: discovery?.menuOccasionSlugs,
+        dbTags,
+        spotlightSlug: occasionSpotlight?.enabled ? occasionSpotlight.tagSlug : undefined,
+      }),
+      cuisines: getCuisineMenuItems(isFa, {
+        configuredSlugs: discovery?.menuCuisineSlugs,
+        dbTags,
+      }),
       kitchen: getKitchenMenuItems(isFa),
       articles: getHeaderSubmenuItems("articles", isFa, verticals),
       products: getHeaderSubmenuItems("products", isFa, verticals),
       community: getCommunityMenuItems(isFa),
     }),
-    [isFa, verticals],
+    [dbTags, discovery?.menuCuisineSlugs, discovery?.menuOccasionSlugs, isFa, occasionSpotlight?.enabled, occasionSpotlight?.tagSlug, verticals],
   );
 
   const closeMenuImmediate = useCallback(() => {
@@ -687,7 +716,7 @@ export function Header() {
                 aria-label={favCount > 0 ? `${favLabel} (${favCount})` : favLabel}
                 title={favLabel}
                 className={cn(
-                  "pressable hidden h-10 items-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 font-body text-xs font-bold text-ink shadow-hard-sm transition-colors hover:bg-surface-dim hover:text-brand-deep lg:inline-flex",
+                  "pressable-sm hidden h-10 items-center gap-1.5 rounded-base border-2 border-border bg-cream px-2.5 font-body text-xs font-bold text-ink hover:bg-surface-dim hover:text-brand-deep lg:inline-flex",
                   pathname === "/favorites" && "bg-mustard text-ink-on-accent hover:text-ink-on-accent",
                 )}
               >
@@ -953,10 +982,10 @@ export function Header() {
               aria-current={clubActive ? "page" : undefined}
               onClick={closeMenuImmediate}
               className={cn(
-                "pressable inline-flex h-8 shrink-0 items-center rounded-base border-2 border-border px-3 font-body text-xs font-bold whitespace-nowrap transition-colors",
+                "pressable-sm inline-flex h-8 shrink-0 items-center rounded-base border-2 border-border px-3 font-body text-xs font-bold whitespace-nowrap",
                 clubActive
                   ? "bg-brand-deep text-surface"
-                  : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
+                  : "bg-mustard text-ink-on-accent hover:bg-amber",
               )}
             >
               {navLabel.club}
@@ -1043,10 +1072,10 @@ export function Header() {
                 aria-label={navLabel.club}
                 aria-current={clubActive ? "page" : undefined}
                 className={cn(
-                  "pressable ms-1 inline-flex h-8 min-h-8 shrink-0 items-center rounded-base border-2 border-border px-3 font-body text-xs font-bold whitespace-nowrap transition-colors",
+                  "pressable-sm ms-1 inline-flex h-8 min-h-8 shrink-0 items-center rounded-base border-2 border-border px-3 font-body text-xs font-bold whitespace-nowrap",
                   clubActive
                     ? "bg-brand-deep text-surface"
-                    : "bg-mustard text-ink-on-accent shadow-hard-xs hover:bg-amber",
+                    : "bg-mustard text-ink-on-accent hover:bg-amber",
                 )}
               >
                 {navLabel.club}
@@ -1065,6 +1094,8 @@ export function Header() {
         onClose={closeDrawer}
         currentPath={pathname}
         account={effective}
+        discovery={discovery}
+        occasionSpotlight={occasionSpotlight}
       />
     </>
   );

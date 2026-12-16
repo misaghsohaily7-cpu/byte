@@ -18,6 +18,7 @@ import { listPublicPlaylists } from "@/lib/repositories/playlists";
 import { getSiteConfig } from "@/lib/site-config";
 import { listActiveSponsors } from "@/lib/repositories/sponsors";
 import { SponsorStrip } from "@/components/ads/sponsor-strip";
+import { resolveOccasionSpotlight } from "@/lib/curated-discovery";
 
 /** Canonical absolute origin (same constant as sitemap/metadataBase). */
 const SITE_URL = "https://byte.food";
@@ -93,6 +94,18 @@ export default async function HomePage() {
   const nonEmptyExplore = exploreGroupsAll.filter((group) => (group.totalCount ?? 0) > 0);
   const exploreVerticals = nonEmptyExplore.length > 0 ? nonEmptyExplore : exploreGroupsAll;
 
+  const rawSpotlight = resolveOccasionSpotlight({
+    spotlight: siteConfig.occasionSpotlight,
+    recipes,
+    tags: snapshot.tags,
+  });
+  const occasionSpotlight = rawSpotlight
+    ? {
+        ...rawSpotlight,
+        recipes: rawSpotlight.recipes.map(recipeCardSummary),
+      }
+    : null;
+
   /* SEO1c — ItemList stays aligned with the recipe spotlight rendered in
      the first hero. WebSite + SearchAction rides the PublicShell around it. */
   const featuredList = [
@@ -132,6 +145,7 @@ export default async function HomePage() {
         railStickyAd={homeAds.home_rail_sticky[0] ?? null}
         infeedAd={homeAds.home_infeed[0] ?? null}
         siteConfig={siteConfig}
+        occasionSpotlight={occasionSpotlight}
       />
       {/* Brand Sponsors Strip (renders nothing when none active) */}
       <SponsorStrip sponsors={homeSponsors} variant="home" />

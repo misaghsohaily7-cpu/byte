@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
 import { useAdminLang } from "@/lib/admin/use-admin-lang";
 import type { NutritionPolicy } from "@/lib/nutrition-policy-shared";
+import type { TagWithUsage } from "@/lib/repositories/taxonomy";
 import type { SiteConfig } from "@/lib/site-config";
 import type { SmsAuthConfig } from "@/lib/sms/config";
 
@@ -34,6 +35,7 @@ export function AdminSettingsClient({
   nutritionPolicy,
   healthRecipes = [],
   heroCandidates,
+  adminTags = [],
   smsConfig,
   smsKeyConfigured = false,
   googleConfigured = false,
@@ -47,6 +49,7 @@ export function AdminSettingsClient({
   nutritionPolicy?: NutritionPolicy | null;
   healthRecipes?: AdminHealthRecipeRow[];
   heroCandidates?: HeroCurationCandidates;
+  adminTags?: TagWithUsage[];
   smsConfig?: SmsAuthConfig | null;
   smsKeyConfigured?: boolean;
   googleConfigured?: boolean;
@@ -131,7 +134,13 @@ export function AdminSettingsClient({
         <NutritionAccessAdmin initialPolicy={nutritionPolicy} healthRecipes={healthRecipes} />
       )}
 
-      {isAdmin && siteConfig && <SiteControlCenter initialConfig={siteConfig} heroCandidates={heroCandidates} />}
+      {isAdmin && siteConfig && (
+        <SiteControlCenter
+          initialConfig={siteConfig}
+          heroCandidates={heroCandidates}
+          adminTags={adminTags}
+        />
+      )}
     </div>
   );
 }

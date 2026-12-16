@@ -83,10 +83,10 @@ function PanelNavList({
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "pressable-sm flex min-h-[42px] items-center gap-2.5 rounded-base border-2 px-3 py-2 font-bold transition-colors",
+              "pressable-sm flex min-h-[42px] items-center gap-2.5 rounded-base border-2 px-3 py-2 font-bold",
               isFa ? "font-body text-xs" : "font-mono text-[11px] uppercase tracking-wider",
               active
-                ? "border-mustard bg-mustard text-ink-on-accent shadow-hard-xs"
+                ? "border-mustard bg-mustard text-ink-on-accent"
                 : "border-transparent text-cream/85 hover:border-mustard hover:bg-cream hover:text-ink",
             )}
           >

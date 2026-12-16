@@ -89,7 +89,10 @@ export function PublicShell({
         </Suspense>
         <SeasonalThemeLayer seasonal={siteConfig.seasonal} />
         <TopAnnouncement announcement={siteConfig.announcement} />
-        <Header />
+        <Header
+          discovery={siteConfig.discovery}
+          occasionSpotlight={siteConfig.occasionSpotlight}
+        />
         <AdSlot slot="top_leaderboard" ad={topAd} />
         {/* invisible: one-time sign-in sync for MY_FORMULAS.DAT */}
         <AccountSync />

@@ -31,6 +31,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLanguage } from "@/context/language-context";
 import { useToast } from "@/hooks/use-toast";
 import { SeasonalThemeAdmin } from "@/components/admin/seasonal-theme-admin";
+import { OccasionDiscoveryAdmin } from "@/components/admin/occasion-discovery-admin";
+import type { TagWithUsage } from "@/lib/repositories/taxonomy";
 import { getSeasonalThemeMeta, type SeasonalThemeId } from "@/lib/seasonal-themes";
 import {
   DEFAULT_SITE_CONFIG,
@@ -65,9 +67,11 @@ const AUTO_SLOT = "__auto__";
 export function SiteControlCenter({
   initialConfig,
   heroCandidates,
+  adminTags = [],
 }: {
   initialConfig: SiteConfig;
   heroCandidates?: HeroCurationCandidates;
+  adminTags?: TagWithUsage[];
 }) {
   const { isFa } = useLanguage();
   const { toast } = useToast();
@@ -231,6 +235,15 @@ export function SiteControlCenter({
           ))}
         </div>
       </Surface>
+
+      {/* Occasion Spotlight Row & Occasions/Cuisines Discovery Manager */}
+      <OccasionDiscoveryAdmin
+        config={config}
+        setConfig={setConfig}
+        saving={saving}
+        onSave={() => save()}
+        initialTags={adminTags}
+      />
 
       {/* Top Announcement Ribbon */}
       <Surface variant="raised" className="space-y-4 p-4 sm:p-5">

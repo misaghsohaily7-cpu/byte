@@ -122,4 +122,62 @@ describe("site-config no-code settings", () => {
     });
     expect(badCta.success).toBe(false);
   });
+
+  it("defaults occasionSpotlight & discovery for legacy configs and validates custom values", () => {
+    const {
+      seasonal: _seasonal,
+      occasionSpotlight: _occ,
+      discovery: _disc,
+      ...legacyPayload
+    } = DEFAULT_SITE_CONFIG;
+    void _seasonal;
+    void _occ;
+    void _disc;
+    const legacyParsed = siteConfigSchema.safeParse(legacyPayload);
+    expect(legacyParsed.success).toBe(true);
+    if (legacyParsed.success) {
+      expect(legacyParsed.data.occasionSpotlight).toEqual(DEFAULT_SITE_CONFIG.occasionSpotlight);
+      expect(legacyParsed.data.discovery).toEqual(DEFAULT_SITE_CONFIG.discovery);
+    }
+
+    const activeSpotlight = siteConfigSchema.safeParse({
+      ...DEFAULT_SITE_CONFIG,
+      occasionSpotlight: {
+        enabled: true,
+        tagSlug: "christmas",
+        titleFa: "دستورهای کریسمسی",
+        titleEn: "Christmas Recipes",
+        subtitleFa: "شیرینی و شام شب کریسمس",
+        subtitleEn: "Festive bakes and roasts",
+        badgeFa: "مناسبت ویژه",
+        badgeEn: "Featured Occasion",
+        maxItems: 6,
+        tone: "leaf",
+      },
+      discovery: {
+        showOccasionsSection: true,
+        homeOccasionSlugs: ["christmas", "nowruz", "banquet"],
+        menuOccasionSlugs: ["christmas", "yalda", "weeknight"],
+        menuCuisineSlugs: ["iranian", "italian", "lebanese"],
+      },
+    });
+    expect(activeSpotlight.success).toBe(true);
+    if (activeSpotlight.success) {
+      expect(activeSpotlight.data.occasionSpotlight.enabled).toBe(true);
+      expect(activeSpotlight.data.occasionSpotlight.tagSlug).toBe("christmas");
+      expect(activeSpotlight.data.discovery.homeOccasionSlugs).toEqual(["christmas", "nowruz", "banquet"]);
+    }
+
+    const badMin = siteConfigSchema.safeParse({
+      ...DEFAULT_SITE_CONFIG,
+      occasionSpotlight: { ...DEFAULT_SITE_CONFIG.occasionSpotlight, maxItems: 0 },
+    });
+    expect(badMin.success).toBe(false);
+
+    const badMax = siteConfigSchema.safeParse({
+      ...DEFAULT_SITE_CONFIG,
+      occasionSpotlight: { ...DEFAULT_SITE_CONFIG.occasionSpotlight, maxItems: 99 },
+    });
+    expect(badMax.success).toBe(false);
+  });
 });

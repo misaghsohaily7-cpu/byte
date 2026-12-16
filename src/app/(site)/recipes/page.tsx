@@ -5,6 +5,7 @@ import { ContentProvider } from "@/data/client";
 import { buildPublicSiteShellSnapshot, buildSiteCatalogSnapshot } from "@/lib/site-content";
 import { getRecipeNutritionIndex } from "@/lib/repositories/nutrition";
 import { listPublicPlaylists } from "@/lib/repositories/playlists";
+import { getSiteConfig } from "@/lib/site-config";
 import { RecipesScreen } from "@/screens/recipes-screen";
 import { buildBreadcrumbJsonLd, buildItemListJsonLd, buildWebPageJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata, resolveListingSeoState } from "@/lib/seo/metadata";
@@ -71,12 +72,13 @@ export default async function RecipesPage({
   /* SEO1c — ItemList describes the canonical directory. Search and facet
      query strings are shareable UI state, not separate indexable collections.
      UI5 — one batched SSR read powers every card's calorie badge. */
-  const [{ vertical: vp, q: qp }, snapshot, nutritionIndex, recipesSlotPlaylists, indexPlaylists] = await Promise.all([
+  const [{ vertical: vp, q: qp }, snapshot, nutritionIndex, recipesSlotPlaylists, indexPlaylists, siteConfig] = await Promise.all([
     searchParams,
     buildSiteCatalogSnapshot(),
     getRecipeNutritionIndex(),
     listPublicPlaylists("recipes"),
     listPublicPlaylists("index"),
+    getSiteConfig(),
   ]);
   const seenPlaylistIds = new Set<string>();
   const recipePlaylists = [...recipesSlotPlaylists, ...indexPlaylists].filter((pl) => {
@@ -142,7 +144,13 @@ export default async function RecipesPage({
             </div>
           }
         >
-          <RecipesScreen nutritionIndex={nutritionIndex} verticalToken={vertical?.color ?? "mustard"} recipeSearchMatches={recipeSearchMatches} playlists={recipePlaylists} />
+          <RecipesScreen
+            nutritionIndex={nutritionIndex}
+            verticalToken={vertical?.color ?? "mustard"}
+            recipeSearchMatches={recipeSearchMatches}
+            playlists={recipePlaylists}
+            siteConfig={siteConfig}
+          />
         </Suspense>
       </ContentProvider>
     </>

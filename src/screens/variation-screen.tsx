@@ -145,31 +145,46 @@ function formulaAmountDisplay(
 }
 
 /**
- * Segmented pixel progress meter — one hard-edged cell per step,
- * filled with brand red (leaf when the checklist is complete).
+ * Responsive progress meter — segmented cells for short lists, smooth bar for
+ * long lists so it never overflows narrow sidebars.
  */
 function ProgressMeter({ done, total, complete, label, valueText }: { done: number; total: number; complete: boolean; label: string; valueText: string }) {
+  const safeTotal = Math.max(0, total);
+  const pct = safeTotal > 0 ? Math.min(100, Math.round((done / safeTotal) * 100)) : 0;
+
   return (
     <div
       dir="ltr"
       role="progressbar"
       aria-valuemin={0}
-      aria-valuemax={total}
+      aria-valuemax={safeTotal}
       aria-valuenow={done}
       aria-valuetext={valueText}
       aria-label={label}
-      className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-cream px-1.5 py-1 shadow-hard-xs"
+      className="flex w-full max-w-full items-center gap-1 overflow-hidden rounded-base border-2 border-border bg-cream p-1"
     >
-      {Array.from({ length: total }, (_, i) => (
-        <span
-          key={i}
-          aria-hidden
-          className={cn(
-            "h-2.5 w-3 rounded-[2px] border border-border transition-colors duration-[var(--dur-key)]",
-            i < done ? (complete ? "bg-leaf-deep" : "bg-mustard") : "bg-surface",
-          )}
-        />
-      ))}
+      {safeTotal > 0 && safeTotal <= 12 ? (
+        Array.from({ length: safeTotal }, (_, i) => (
+          <span
+            key={i}
+            aria-hidden
+            className={cn(
+              "h-2 min-w-[4px] flex-1 rounded-[2px] border border-border/70 transition-colors duration-[var(--dur-key)]",
+              i < done ? (complete ? "bg-leaf-deep" : "bg-mustard") : "bg-surface",
+            )}
+          />
+        ))
+      ) : (
+        <span aria-hidden className="relative block h-2 w-full overflow-hidden rounded-[2px] bg-surface">
+          <span
+            className={cn(
+              "block h-full transition-[width,background-color] duration-200 ease-out",
+              complete ? "bg-leaf-deep" : "bg-mustard",
+            )}
+            style={{ width: `${pct}%` }}
+          />
+        </span>
+      )}
     </div>
   );
 }
@@ -722,7 +737,7 @@ export function VariationScreen({
       {/* ---------------- sticky quick-jump bar ---------------- */}
       <nav
         aria-label={isFa ? "پرش سریع در دستور" : "Jump to recipe section"}
-        className="no-print sticky top-[var(--site-header-h)] z-30 border-b border-line bg-surface shadow-hard-xs"
+        className="no-print sticky top-[var(--site-header-h)] z-30 border-b border-line bg-cream shadow-hard-xs"
       >
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
@@ -828,11 +843,11 @@ export function VariationScreen({
       </nav>
 
       {/* ---------------- UNIFIED INGREDIENTS (STICKY) + FULL COOKING BODY ---------------- */}
-      <section aria-label={isFa ? "مواد لازم و مراحل اجرا" : "Ingredients and method"} className="border-b-2 border-border bg-surface">
+      <section aria-label={isFa ? "مواد لازم و مراحل اجرا" : "Ingredients and method"} className="border-b-2 border-border bg-cream">
         <div
           className={cn(
             "mx-auto grid w-full max-w-6xl items-start gap-8 px-4 py-8 sm:px-6 md:py-10",
-            hasIngredientsColumn && "md:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)]",
+            hasIngredientsColumn && "md:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] lg:grid-cols-[minmax(20rem,24rem)_minmax(0,1fr)]",
           )}
         >
           {hasIngredientsColumn && (
@@ -840,10 +855,16 @@ export function VariationScreen({
               id="ingredients"
               className="print-flow min-w-0 scroll-mt-32 md:sticky md:top-[7.5rem] md:self-start md:max-h-[calc(100dvh-8.5rem)] lg:top-[calc(var(--site-header-h)+4.25rem)] lg:max-h-[calc(100dvh-var(--site-header-h)-5.25rem)] md:overflow-y-auto md:overscroll-contain md:p-0.5"
             >
-              <Surface variant="raised" className="overflow-hidden bg-cream p-3 sm:p-4">
-                <h2 className="font-display text-xl font-bold sm:text-2xl">
-                  {showFormulaCalculator ? t(ui, "formula_title") : isFa ? "مواد لازم" : "Ingredients"}
-                </h2>
+              <Surface variant="raised" className="overflow-hidden bg-cream p-4 sm:p-5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="font-display text-xl font-bold sm:text-2xl">
+                    {showFormulaCalculator ? t(ui, "formula_title") : isFa ? "مواد لازم" : "Ingredients"}
+                  </h2>
+                  <span dir="ltr" className="shrink-0 font-mono text-xs font-bold text-ink-soft">
+                    {ingredientsProgress.done.toLocaleString(isFa ? "fa-IR" : "en-US")}/
+                    {ingredientsProgress.total.toLocaleString(isFa ? "fa-IR" : "en-US")}
+                  </span>
+                </div>
                 {showFormulaCalculator && (
                   <p className="mt-1.5 text-xs leading-6 text-ink-soft sm:text-sm">{t(ui, "formula_sub")}</p>
                 )}
@@ -869,7 +890,7 @@ export function VariationScreen({
                       </div>
                     </>
                   ) : (
-                    <Surface variant="raised-sm" className="no-print mt-4 flex flex-wrap items-center gap-3 px-3 py-2.5">
+                    <Surface variant="raised-sm" className="no-print mt-4 flex flex-wrap items-center gap-3 bg-surface px-3 py-2.5">
                       {measureMode === "standard" ? (
                         <Badge dir="ltr" variant="outline" className="bg-cream text-[11px]">
                           Σ {standardWeightText} {isFa ? "گرم" : "G"}
@@ -883,39 +904,41 @@ export function VariationScreen({
                   )
                 )}
 
-                <Surface variant="flat" className="mt-4 overflow-hidden p-2.5 sm:p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-line pb-3">
-                    <div className="flex items-baseline gap-2">
-                      <span className="font-body text-xs font-bold sm:text-sm">
-                        {isFa ? "مواد آماده" : "INGREDIENTS READY"}
+                <div className="mt-4 space-y-3">
+                  <div className="space-y-2.5 border-b border-line pb-3.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-body font-semibold text-ink-soft">
+                        {isFa ? "مواد آماده" : "Ingredients ready"}
                       </span>
-                      <span dir="ltr" className="font-mono text-xs font-bold">
+                      <span dir="ltr" className="font-mono font-bold text-ink">
                         {ingredientsProgress.done.toLocaleString(isFa ? "fa-IR" : "en-US")}/
                         {ingredientsProgress.total.toLocaleString(isFa ? "fa-IR" : "en-US")}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <ProgressMeter
-                        done={ingredientsProgress.done}
-                        total={ingredientsProgress.total}
-                        complete={ingredientsComplete}
-                        label={isFa ? "آمادگی مواد لازم" : "Ingredient readiness"}
-                        valueText={
-                          isFa
-                            ? `${ingredientsProgress.done} از ${ingredientsProgress.total} ماده`
-                            : `${ingredientsProgress.done} of ${ingredientsProgress.total} ingredients`
-                        }
-                      />
+
+                    <ProgressMeter
+                      done={ingredientsProgress.done}
+                      total={ingredientsProgress.total}
+                      complete={ingredientsComplete}
+                      label={isFa ? "آمادگی مواد لازم" : "Ingredient readiness"}
+                      valueText={
+                        isFa
+                          ? `${ingredientsProgress.done} از ${ingredientsProgress.total} ماده`
+                          : `${ingredientsProgress.done} of ${ingredientsProgress.total} ingredients`
+                      }
+                    />
+
+                    <div className="no-print flex items-center gap-2 pt-0.5">
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
                         onClick={onCopyShoppingList}
                         disabled={formula.items.length === 0}
-                        className="no-print min-h-10 gap-1.5 bg-cream font-body text-xs font-bold normal-case tracking-normal text-ink hover:bg-surface-dim"
+                        className="min-h-10 min-w-0 flex-1 gap-1.5 bg-cream px-2.5 font-body text-xs font-bold normal-case tracking-normal text-ink hover:bg-surface"
                       >
-                        <ClipboardList className="h-4 w-4 text-brand-deep" aria-hidden />
-                        {t(ui, "copy_shopping_list")}
+                        <ClipboardList className="h-4 w-4 shrink-0 text-brand-deep" aria-hidden />
+                        <span className="truncate">{t(ui, "copy_shopping_list")}</span>
                       </Button>
                       <Button
                         type="button"
@@ -924,10 +947,10 @@ export function VariationScreen({
                         onClick={() => ingredientsProgress.setAll(true)}
                         disabled={ingredientsComplete || ingredientsProgress.total === 0}
                         aria-pressed={ingredientsComplete}
-                        className="no-print min-h-10 font-body text-xs font-bold normal-case tracking-normal"
+                        className="min-h-10 min-w-0 flex-1 gap-1.5 px-2.5 font-body text-xs font-bold normal-case tracking-normal"
                       >
-                        <CheckCheck className="h-4 w-4" aria-hidden />
-                        {isFa ? "همهٔ مواد را دارم" : "I have all ingredients"}
+                        <CheckCheck className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="truncate">{isFa ? "همه را دارم" : "Have all"}</span>
                       </Button>
                       <Button
                         type="button"
@@ -940,7 +963,7 @@ export function VariationScreen({
                         aria-label={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
                         title={isFa ? "بازنشانی تیک مواد" : "Reset ingredient checks"}
                         className={cn(
-                          "no-print h-10 w-10 shrink-0 bg-cream text-ink hover:bg-mustard",
+                          "h-10 w-10 shrink-0 bg-cream text-ink hover:bg-mustard",
                           ingredientsProgress.done === 0 && "hidden",
                         )}
                       >
@@ -950,12 +973,12 @@ export function VariationScreen({
                   </div>
 
                   {measureMode !== "ratio" && (
-                    <div className="mt-3 border-b border-line pb-3">
+                    <div className="border-b border-line pb-3.5">
                       <MeasureUnitPicker value={displayUnit} onChange={setDisplayUnit} isFa={isFa} />
                     </div>
                   )}
 
-                  <ol className="mt-3 space-y-0">
+                  <ol className="space-y-0">
                     {formula.items.map((item, index) => {
                       const ingredient = getIngredient(item.ingredient);
                       const name = ingredient ? (isFa ? ingredient.name_fa : ingredient.name_en) : item.ingredient;
@@ -999,7 +1022,7 @@ export function VariationScreen({
                       );
                     })}
                   </ol>
-                </Surface>
+                </div>
 
                 {showFormulaCalculator && (
                   <div className="mt-4 space-y-3 border-t-2 border-line pt-4">
@@ -1080,8 +1103,8 @@ export function VariationScreen({
               </div>
 
               {/* live progress meter */}
-              <Surface variant="raised-sm" className="flex flex-col items-start gap-1.5 bg-surface px-4 py-3 sm:items-end">
-                <div className="flex items-baseline gap-2">
+              <Surface variant="raised-sm" className="flex w-full flex-col items-stretch gap-2 bg-cream px-4 py-3 sm:w-auto sm:min-w-[16rem]">
+                <div className="flex items-baseline justify-between gap-2">
                   <span
                     className={cn(
                       "text-ink-soft",

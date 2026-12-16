@@ -699,9 +699,9 @@ export function CartScreen() {
                           onClick={() => setShippingMethod(code)}
                           aria-pressed={active}
                           className={cn(
-                            "pressable-sm flex flex-col items-start rounded-base border-2 p-3 text-start transition-colors",
+                            "pressable-sm flex flex-col items-start rounded-base border-2 p-3 text-start",
                             active
-                              ? "border-border bg-mustard/25 shadow-hard-sm"
+                              ? "border-border bg-mustard/25"
                               : "border-border bg-cream hover:bg-surface-dim",
                           )}
                         >

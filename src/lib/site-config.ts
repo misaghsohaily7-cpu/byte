@@ -104,9 +104,49 @@ export const siteConfigSchema = z.object({
       customMessageEn: "",
       ctaHref: "",
     }),
+  occasionSpotlight: z
+    .object({
+      enabled: z.boolean().default(false),
+      tagSlug: z.string().trim().max(80).default(""),
+      titleFa: z.string().trim().max(120).default(""),
+      titleEn: z.string().trim().max(120).default(""),
+      subtitleFa: z.string().trim().max(240).default(""),
+      subtitleEn: z.string().trim().max(240).default(""),
+      badgeFa: z.string().trim().max(60).default(""),
+      badgeEn: z.string().trim().max(60).default(""),
+      maxItems: z.number().int().min(2).max(12).default(6),
+      tone: z.enum(announcementToneValues).default("brand"),
+    })
+    .default({
+      enabled: false,
+      tagSlug: "",
+      titleFa: "",
+      titleEn: "",
+      subtitleFa: "",
+      subtitleEn: "",
+      badgeFa: "",
+      badgeEn: "",
+      maxItems: 6,
+      tone: "brand",
+    }),
+  discovery: z
+    .object({
+      showOccasionsSection: z.boolean().default(true),
+      homeOccasionSlugs: z.array(z.string().trim().min(1).max(80)).max(12).default([]),
+      menuOccasionSlugs: z.array(z.string().trim().min(1).max(80)).max(24).default([]),
+      menuCuisineSlugs: z.array(z.string().trim().min(1).max(80)).max(24).default([]),
+    })
+    .default({
+      showOccasionsSection: true,
+      homeOccasionSlugs: [],
+      menuOccasionSlugs: [],
+      menuCuisineSlugs: [],
+    }),
 });
 
 export type SiteConfig = z.infer<typeof siteConfigSchema>;
+export type OccasionSpotlightConfig = SiteConfig["occasionSpotlight"];
+export type DiscoveryConfig = SiteConfig["discovery"];
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   announcement: {
@@ -155,6 +195,24 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     customMessageFa: "",
     customMessageEn: "",
     ctaHref: "",
+  },
+  occasionSpotlight: {
+    enabled: false,
+    tagSlug: "",
+    titleFa: "",
+    titleEn: "",
+    subtitleFa: "",
+    subtitleEn: "",
+    badgeFa: "",
+    badgeEn: "",
+    maxItems: 6,
+    tone: "brand",
+  },
+  discovery: {
+    showOccasionsSection: true,
+    homeOccasionSlugs: [],
+    menuOccasionSlugs: [],
+    menuCuisineSlugs: [],
   },
 };
 
